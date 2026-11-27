@@ -1,5 +1,87 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
-  "current": "Preset 1",
+  "current": {
+    "icon_thickness": "regular",
+    "radius_buttons": "rounded",
+    "type_heading_font": "instrument_sans_n5",
+    "type_heading_highlight_font": "instrument_sans_n5",
+    "type_body_font": "dm_sans_n4",
+    "type_subheading_font": "dm_sans_n4",
+    "type_card_title_font": "body",
+    "button_input_height": "lg",
+    "theme_style": "1",
+    "content_for_index": [],
+    "color_schemes": {
+      "scheme-1": {
+        "settings": {
+          "accent": "#111111",
+          "text": "#111111",
+          "text_secondary": "#646464",
+          "background": "#ffffff",
+          "background_gradient": "",
+          "background_secondary": "#f9f9f9",
+          "border": "#1111111a",
+          "shadow": "#1c1c1c",
+          "button_primary_text": "#ffffff",
+          "button_primary_text_hover": "#ffffff",
+          "button_primary_bg": "#111111",
+          "button_primary_bg_hover": "#202020",
+          "button_secondary_text": "#111111",
+          "button_secondary_text_hover": "#ffffff",
+          "button_secondary_bg_hover": "#111111",
+          "input_text": "#111111",
+          "input_border": "#8d8d8d",
+          "input_bg": "#ffffff",
+          "rating": "#111111",
+          "price": "#111111",
+          "sale_accent": "#641723",
+          "status_success": "#218358",
+          "status_warning": "#cc4e00",
+          "status_error": "#ce2c31",
+          "status_processing": "#0d74ce",
+          "status_info": "#0d74ce"
+        }
+      },
+      "scheme-2": {
+        "settings": {
+          "accent": "#ffffff",
+          "text": "#ffffff",
+          "text_secondary": "#ffffffcc",
+          "background": "#111111",
+          "background_gradient": "",
+          "background_secondary": "#202020",
+          "border": "#ffffff1a",
+          "shadow": "#ffffff",
+          "button_primary_text": "#111111",
+          "button_primary_text_hover": "#111111",
+          "button_primary_bg": "#ffffff",
+          "button_primary_bg_hover": "#f9f9f9",
+          "button_secondary_text": "#ffffff",
+          "button_secondary_text_hover": "#111111",
+          "button_secondary_bg_hover": "#ffffff",
+          "input_text": "#ffffff",
+          "input_border": "#ffffff66",
+          "input_bg": "#111111",
+          "rating": "#ffffff",
+          "price": "#ffffff",
+          "sale_accent": "#e5484d",
+          "status_success": "#30a46c",
+          "status_warning": "#ef5f00",
+          "status_error": "#e5484d",
+          "status_processing": "#0090ff",
+          "status_info": "#0090ff"
+        }
+      }
+    }
+  },
   "presets": {
     "Preset 1": {
       "theme_style": "1",

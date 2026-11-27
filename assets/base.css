@@ -24,7 +24,9 @@
   --stf-size-12: 0.75rem;
   --stf-size-14: 0.875rem;
   --stf-size-16: 1rem;
+  --stf-size-18: 1.125rem;
   --stf-size-20: 1.25rem;
+  --stf-size-22: 1.375rem;
   --stf-size-24: 1.5rem;
   --stf-size-28: 1.75rem;
   --stf-size-32: 2rem;
@@ -456,6 +458,19 @@ hr {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* 8. Kiểu chữ - Một text style trong Preset */

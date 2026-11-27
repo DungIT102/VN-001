@@ -1,0 +1,44 @@
+{%- doc -%}
+  Renders an inline decorative SVG icon (currentColor)
+
+  @param {string} [name] - Asset file name without extension
+  @param {string} [class] - Extra CSS classes on the wrapper span
+
+  @example
+  {%- render 'icon', name: 'arrow-right', class: 'button__icon' -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign icon_name = name | default: 'arrow-right'
+  capture icon_svg
+    echo icon_name | append: '.svg' | inline_asset_content
+  endcapture
+  unless icon_svg contains '<svg'
+    capture icon_svg
+      echo 'arrow-right.svg' | inline_asset_content
+    endcapture
+  endunless
+-%}
+
+<span class="icon{% if class != blank %} {{ class | escape }} {% endif %}" aria-hidden="true">{{- icon_svg -}}</span>
+
+{%- stylesheet -%}
+  :where(.icon) {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: var(--stf-icon-size, var(--stf-size-20));
+    height: var(--stf-icon-size, var(--stf-size-20));
+  }
+
+  .icon > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .icon svg * {
+    stroke-width: var(--stf-icon-stroke-width);
+    stroke-linejoin: var(--stf-icon-stroke-linejoin);
+    stroke-linecap: var(--stf-icon-stroke-linecap);
+  }
+{%- endstylesheet -%}

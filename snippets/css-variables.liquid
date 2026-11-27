@@ -52,16 +52,24 @@
   endcase
 
   # Buttons and inputs > Height
+  # Order: height, padding-inline, icon, icon-only icon, radius. Text: font-size, line-height, letter-spacing.
   case settings.button_input_height
     when 'lg'
-      assign button_height_mobile = 'var(--stf-bh-sm)'
-      assign button_height_desktop = 'var(--stf-bh-md)'
+      assign btn_m = 'var(--stf-bh-sm),var(--stf-size-28),var(--stf-size-16),var(--stf-size-16),var(--stf-radius-xs)' | split: ','
+      assign btn_t = 'var(--stf-bh-sm),var(--stf-size-28),var(--stf-size-16),var(--stf-size-16),var(--stf-radius-xs)' | split: ','
+      assign btn_d = 'var(--stf-bh-md),var(--stf-size-32),var(--stf-size-16),var(--stf-size-18),var(--stf-radius-xs)' | split: ','
+      assign btn_t_same = true
+      assign btn_txt = 'md'
     when '2xl'
-      assign button_height_mobile = 'var(--stf-bh-lg)'
-      assign button_height_desktop = 'var(--stf-bh-xl)'
+      assign btn_m = 'var(--stf-bh-md),var(--stf-size-32),var(--stf-size-16),var(--stf-size-18),var(--stf-radius-xs)' | split: ','
+      assign btn_t = 'var(--stf-bh-lg),var(--stf-size-36),var(--stf-size-18),var(--stf-size-20),var(--stf-radius-sm)' | split: ','
+      assign btn_d = 'var(--stf-bh-xl),var(--stf-size-36),var(--stf-size-20),var(--stf-size-24),var(--stf-radius-sm)' | split: ','
+      assign btn_txt = 'lg'
     else
-      assign button_height_mobile = 'var(--stf-bh-md)'
-      assign button_height_desktop = 'var(--stf-bh-lg)'
+      assign btn_m = 'var(--stf-bh-sm),var(--stf-size-28),var(--stf-size-16),var(--stf-size-16),var(--stf-radius-xs)' | split: ','
+      assign btn_t = 'var(--stf-bh-md),var(--stf-size-32),var(--stf-size-16),var(--stf-size-18),var(--stf-radius-xs)' | split: ','
+      assign btn_d = 'var(--stf-bh-lg),var(--stf-size-36),var(--stf-size-18),var(--stf-size-20),var(--stf-radius-sm)' | split: ','
+      assign btn_txt = 'md'
   endcase
 
   # Back to top > Size
@@ -189,10 +197,10 @@
     {%- render 'text-style-presets' -%}
 
     /* Typography > Font */
-    --stf-ff-body: {{ body_font.family | json }}, {{ body_font.fallback_families }};
-    --stf-ff-heading: {{ heading_font.family | json }}, {{ heading_font.fallback_families }};
-    --stf-ff-heading-highlight: {{ highlight_font.family | json }}, {{ highlight_font.fallback_families }};
-    --stf-ff-subheading: {{ subheading_font.family | json }}, {{ subheading_font.fallback_families }};
+    --stf-ff-body: {{ body_font.family}}, {{ body_font.fallback_families }};
+    --stf-ff-heading: {{ heading_font.family}}, {{ heading_font.fallback_families }};
+    --stf-ff-heading-highlight: {{ highlight_font.family}}, {{ highlight_font.fallback_families }};
+    --stf-ff-subheading: {{ subheading_font.family}}, {{ subheading_font.fallback_families }};
     --stf-ff-button: var(--stf-ff-{{ settings.type_button_font }});
     --stf-ff-product-name: var(--stf-ff-{{ settings.type_card_title_font }});
     --stf-ff-product-price: var(--stf-ff-{{ settings.type_card_price_font }});
@@ -266,8 +274,15 @@
     --stf-back-to-top-bottom-offset: {{ settings.back_to_top_bottom_offset | divided_by: 16.0 }}rem;
     --stf-back-to-top-side-offset: {{ settings.back_to_top_side_offset | divided_by: 16.0 }}rem;
     /* Layout/ buttons and inputs */
-    --stf-page-width {{ settings.page_width }}px;
-    --stf-bh: {{ button_height_mobile }};
+    --stf-page-width: {{ settings.page_width }}px;
+    --stf-bh: {{ btn_m[0] }};
+    --stf-button-pad: {{ btn_m[1] }};
+    --stf-button-icon: {{ btn_m[2] }};
+    --stf-button-icon-o: {{ btn_m[3] }};
+    --stf-button-r: {{ btn_m[4] }};
+    --stf-button-fs: var(--stf-fs-{{ btn_txt }});
+    --stf-button-lh: var(--stf-lh-{{ btn_txt }});
+    --stf-button-ls: var(--stf-ls-text-body-{{ btn_txt }});
     /* Colors > Badges */
     --stf-badge-soldout-bg: rgb({{ settings.badge_soldout_bg.rgba }});
     --stf-badge-soldout-text: rgb({{ settings.badge_soldout_text.rgba }});
@@ -295,11 +310,10 @@
     --stf-overlay-backdrop-opacity: {{ settings.overlay_backdrop_opacity | divided_by: 100.0 }};
   }
 
-  @media (min-width: 48em) {
-    :root {
-      --stf-bh: {{ button_height_desktop }};
-    }
-  }
+  {%- unless btn_t_same %}
+  @media (min-width:48em){:root{--stf-bh:{{ btn_t[0] }};--stf-button-pad:{{ btn_t[1] }};--stf-button-icon:{{ btn_t[2] }};--stf-button-icon-o:{{ btn_t[3] }};--stf-button-r:{{ btn_t[4] }}}}
+  {%- endunless %}
+  @media (min-width:75em){:root{--stf-bh:{{ btn_d[0] }};--stf-button-pad:{{ btn_d[1] }};--stf-button-icon:{{ btn_d[2] }};--stf-button-icon-o:{{ btn_d[3] }};--stf-button-r:{{ btn_d[4] }}}}
   /* Color schemes */
   {%- for scheme in settings.color_schemes -%}
     {%- assign s = scheme.settings -%}

@@ -1,3 +1,12 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin language editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "names": {
     "appearance": "Appearance",
@@ -51,7 +60,10 @@
     "empty_cart": "Empty cart",
     "action_after_added": "Action after added",
     "choose_what_happens_after_an_item_is_added": "Choose what happens after an item is added",
-    "free_shipping_bar": "Free shipping bar"
+    "free_shipping_bar": "Free shipping bar",
+    "text": "Text",
+    "icon": "Icon",
+    "text_link": "Text link"
   },
   "settings": {
     "thickness": "Thickness",
@@ -174,7 +186,17 @@
     "modal_color_scheme": "Modal color scheme",
     "backdrop_blur": "Backdrop blur",
     "backdrop_opacity": "Backdrop opacity",
-    "typography_preset": "Typography preset"
+    "typography_preset": "Typography preset",
+    "link": "Link",
+    "open_in_new_tab": "Open link in a new tab",
+    "show_text": "Show text",
+    "show_icon": "Show icon",
+    "label": "Label",
+    "icon": "Icon",
+    "icon_position": "Icon position",
+    "accessible_label": "Accessible label",
+    "underline": "Underline",
+    "underline_thickness": "Underline thickness"
   },
   "options": {
     "thin_1px": "Thin",
@@ -264,7 +286,17 @@
     "preset_1": "Preset 1",
     "preset_2": "Preset 2",
     "preset_3": "Preset 3",
-    "preset_4": "Preset 4"
+    "preset_4": "Preset 4",
+    "solid": "Solid",
+    "outline": "Outline",
+    "soft": "Soft",
+    "account": "Account",
+    "arrow": "Arrow left",
+    "bag": "Bag",
+    "basket": "Basket",
+    "location": "Location",
+    "search": "Search",
+    "arrow_right": "Arrow right"
   },
   "info": {
     "will_be_scaled_down_to_32_x_32px": "Will be scaled down to 32 x 32px",
@@ -281,6 +313,9 @@
     "paste_a_link_or_search": "Paste a link or search",
     "the_selected_product_price_is_used_as_the": "The selected product price is used as the",
     "each_option_is_a_set_of_animations": "Each option is a set of animations",
-    "controls_font_weights_and_letter_spacing_of_text": "Controls font weights and letter spacing of text"
+    "controls_font_weights_and_letter_spacing_of_text": "Controls font weights and letter spacing of text",
+    "show_text_or_icon_required": "Text or icon must stay on. Turn the other one on first to switch.",
+    "accessible_label_fallback": "Name announced by screen readers for the icon-only button. Leave blank to use the text label content.",
+    "underline_off_only_for_standalone_links": "Turn the underline off only when the link stands on its own, not inside a paragraph. Without it, color is the only cue that the text is a link."
   }
 }

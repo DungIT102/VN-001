@@ -1,0 +1,116 @@
+{%- doc -%}
+  Render an inline text link with optional underline
+
+  @param {string} [href] - url
+  @param {string} [new_tab] - open link in a new tab
+  @param {string} [label] - visible text
+  @param {boolean} [underline] - show the bottom border (default true)
+  @param {string} [underline_thickness] - thin (default) | bold
+  @param {string} [attributes] - extra trusted attributes string
+  @param {string} [class] - extra CSS classes
+
+  @example
+  {% render 'text-link', href: '/collections/all', label: 'Shop all', size: '14' %}
+  {% render 'text-link', href: '/pages/about', label: 'About', class: 'my-instance-class' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign has_underline = true
+  if underline == false
+    assign has_underline = false
+  endif
+
+  assign has_link = false
+  if href != blank
+    assign has_link = true
+  endif
+
+  assign should_render = true
+  unless request.design_mode
+    if has_link == false or label == blank
+      assign should_render = false
+    endif
+  endunless
+
+  assign opens_new_tab = false
+  if new_tab and has_link
+    assign opens_new_tab = true
+  endif
+
+  assign classes = 'text-link'
+  if has_underline
+    assign classes = classes | append: ' text-link--underline'
+    assign uw_value = underline_thickness | append: ''
+    if uw_value == 'bold'
+      assign classes = classes | append: ' text-link--uw-bold'
+    endif
+  endif
+  if class != blank
+    assign classes = classes | append: ' ' | append: class
+  endif
+-%}
+
+{%- if should_render -%}
+  <a
+    class="{{ classes | escape }}"
+    {%- if has_link -%}
+      href="{{ href | escape }}"
+    {% endif -%}
+    {%- if opens_new_tab -%}
+      target="_blank" rel="noopener noreferrer"
+    {% endif %}
+    {{ attributes }}
+  >
+    <span class="text-link__label">
+      {{ label | escape }}
+    </span>
+    {%- if opens_new_tab -%}
+      <span class="visually-hidden">{{ 'accessibility.opens_new_window' | t }}</span>
+    {%- endif -%}
+  </a>
+{%- endif -%}
+
+{%- stylesheet -%}
+  .text-link {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: var(--stf-space-4) 0;
+
+    font-family: var(--stf-ff-button, var(--stf-ff-body));
+    font-size: var(--stf-button-fs);
+    font-weight: var(--stf-fw-button, var(--stf-fw-regular));
+    line-height: var(--stf-body-line-height, var(--stf-button-lh));
+    letter-spacing: var(--stf-ls-button, var(--stf-body-letter-spacing, var(--stf-button-ls)));
+
+    color: var(--stf-scheme-text);
+    text-transform: var(--stf-tt-button, none);
+    text-decoration: none;
+  }
+
+  .text-link--uw-bold {
+    --stf-text-link-uw: var(--stf-border-bold);
+  }
+
+  .text-link--underline {
+    padding-bottom: calc(var(--stf-space-4) + var(--stf-border-thin) - var(--stf-text-link-uw, var(--stf-border-thin)));
+    border-bottom: var(--stf-text-link-uw, var(--stf-border-thin)) solid currentColor;
+  }
+
+  .text-link__label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Hiệu ứng tạm sau chỉnh lại bằng animation khác */
+  @media (hover: hover) {
+    .text-link:hover:not(.text-link--underline) .text-link__label {
+      text-decoration: underline;
+    }
+  }
+  @media (forced-colors: active) {
+    .text-link {
+      color: LinkText;
+    }
+  }
+{%- endstylesheet -%}

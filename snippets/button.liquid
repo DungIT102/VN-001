@@ -1,0 +1,217 @@
+{%- doc -%}
+  @param {string} [tag] - 'a' (default) or 'button'
+  @param {string} [href] - URL, used when tag is 'a'
+  @param {string} [new_tab] - open link in a new tab (tag 'a' with href)
+  @param {string} [type] - 'button' (default) | 'submit' | 'reset', used when tag is 'button'
+  @param {string} [disabled] - native disabled, used when tag is 'button'
+  @param {string} [label] - visible text
+  @param {string} [style] - 'solid' (default) | 'outline' | 'soft'
+  @param {string} [icon] - file name in assets; 'none' = no icon
+  @param {string} [icon_position] - 'none' (default) | 'left' | 'right' | 'only'
+  @param {string} [name] - form field name, printed only when tag is 'button' and not blank
+  @param {string} [value] - form field value, printed only when tag is 'button' and not blank
+  @param {string} [form_id] - id of the form the button belongs to, printed only when tag is 'button' and not blank.
+  @param {string} [accessible_label] - accessible name for icon-only buttons
+  @param {string} [attributes] - extra trusted attributes string (block.shopify_attributes; popovertarget...)
+  @param {string} [class] - extra CSS classes
+
+  @example
+  {% render 'button', tag: 'button', type: 'submit', label: 'Add to cart', disabled: true %}
+  {% render 'button', tag: 'button', type: 'submit', label: 'Add to cart', name: 'id', value: variant.id, form: product_form_id %}
+{%- enddoc -%}
+
+{%- liquid
+  assign tag_name = tag | default: 'a'
+  assign style_name = style | default: 'solid'
+
+  assign position = 'none'
+  if icon != blank and icon != 'none'
+    assign position = icon_position
+  endif
+  assign is_icon_only = false
+  if position == 'only'
+    assign is_icon_only = true
+  endif
+
+  assign name_text = accessible_label | default: label
+
+  assign has_content = true
+  if is_icon_only == true and name_text == blank
+    assign has_content = false
+  elsif is_icon_only == false and label == blank
+    assign has_content = false
+  endif
+
+  assign has_link = false
+  if tag_name == 'a' and href != blank
+    assign has_link = true
+  endif
+
+  assign should_render = true
+  unless request.design_mode
+    unless has_content
+      assign should_render = false
+    endunless
+    if tag_name == 'a' and has_link == false
+      assign should_render = false
+    endif
+  endunless
+
+  assign opens_new_tab = false
+  if new_tab and has_link
+    assign opens_new_tab = true
+  endif
+
+  assign aria_label = ''
+  if is_icon_only
+    if opens_new_tab
+      assign aria_label = 'accessibility.label_opens_new_window' | t: label: name_text
+    else
+      assign aria_label = name_text
+    endif
+  endif
+
+  assign classes = 'button button--' | append: style_name
+  if is_icon_only
+    assign classes = classes | append: ' button--icon-only'
+  endif
+  if class != blank
+    assign classes = classes | append: ' ' | append: class
+  endif
+-%}
+
+{%- if should_render -%}
+  <{{ tag_name }}
+    class="{{ classes | escape }}"
+    {%- if tag_name == 'a' -%}
+      {%- if has_link -%}href="{{ href | escape }}"{% endif -%}
+      {%- if opens_new_tab -%}target="_blank" rel="noopener noreferrer"{% endif -%}
+    {%- else -%}
+      {%- if type == 'submit' or type == 'reset' -%}type="{{ type }}"{% else %} type="button"{% endif %}
+      {%- if disabled -%}disabled{% endif -%}
+      {%- if name != blank -%}name="{{ name | escape }}"{% endif -%}
+      {%- if value != blank -%}value="{{ value | escape }}"{% endif -%}
+      {%- if form_id != blank -%}form="{{ form_id | escape }}"{% endif -%}
+    {%- endif -%}
+    {%- if aria_label != blank -%}
+      aria-label="{{ aria_label | escape_once }}"
+    {% endif -%}
+    {{ attributes }}
+  >
+    {%- if position == 'left' -%}
+      {%- render 'icon', name: icon, class: 'button__icon' -%}
+    {%- endif -%}
+    {%- if is_icon_only -%}
+      {%- render 'icon', name: icon, class: 'button__icon' -%}
+    {%- else -%}
+      <span class="button__label">{{ label | escape }}</span>
+    {%- endif -%}
+    {%- if position == 'right' -%}
+      {%- render 'icon', name: icon, class: 'button__icon' -%}
+    {%- endif -%}
+    {%- if opens_new_tab and is_icon_only == false -%}
+      <span class="visually-hidden">{{ 'accessibility.opens_new_window' | t }}</span>
+    {%- endif -%}
+  </{{ tag_name }}>
+{%- endif -%}
+
+{%- stylesheet -%}
+  .button {
+    --stf-button-pull: var(--stf-size-4);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--stf-size-8);
+
+    position: relative;
+    height: var(--stf-bh);
+    min-width: var(--stf-size-48);
+    max-width: 100%;
+    padding: 0 var(--stf-button-pad);
+
+    color: var(--stf-btn-fg);
+    background: var(--stf-btn-bg);
+    border: var(--stf-border-thin) solid transparent;
+    border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
+
+    font-family: var(--stf-ff-button, var(--stf-ff-body));
+    font-size: var(--stf-button-fs);
+    font-weight: var(--stf-fw-button, var(--stf-fw-regular));
+    line-height: var(--stf-body-line-height, var(--stf-button-lh));
+    letter-spacing: var(--stf-ls-button, var(--stf-body-letter-spacing, var(--stf-button-ls)));
+    text-transform: var(--stf-tt-button, none);
+    text-decoration: none;
+  }
+
+  .button__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .button__icon {
+    --stf-icon-size: var(--stf-button-icon);
+    flex-shrink: 0;
+    color: currentColor;
+
+    &:first-child {
+      margin-inline-start: calc(-1 * var(--stf-button-pull));
+    }
+
+    &:not(:first-child) {
+      margin-inline-end: calc(-1 * var(--stf-button-pull));
+    }
+  }
+
+  .button--icon-only {
+    --stf-button-pad: 0;
+    --stf-button-pull: 0;
+    --stf-button-icon: var(--stf-button-icon-o);
+    width: var(--stf-bh);
+    min-width: 0;
+  }
+
+  .button--solid {
+    --stf-btn-bg: var(--stf-button-primary-bg);
+    --stf-btn-fg: var(--stf-button-primary-text);
+  }
+
+  .button--outline {
+    --stf-btn-fg: var(--stf-button-secondary-text);
+    border-color: var(--stf-button-secondary-text);
+  }
+
+  .button--soft {
+    --stf-btn-bg: var(--stf-button-soft-bg, color-mix(in srgb, var(--stf-button-secondary-text) 6%, transparent));
+    --stf-btn-fg: var(--stf-button-soft-text, var(--stf-button-secondary-text));
+  }
+
+  /* Sau có hiệu ứng thì làm lại sau */
+  @media (hover: hover) {
+    .button--solid:is(:hover, :active):not(:disabled) {
+      background: var(--stf-button-primary-bg-hover);
+      color: var(--stf-button-primary-text-hover);
+    }
+    .button--outline:is(:hover, :active):not(:disabled),
+    .button--soft:is(:hover, :active):not(:disabled) {
+      background: var(--stf-button-secondary-bg-hover);
+      color: var(--stf-button-secondary-text-hover);
+    }
+  }
+
+  .button:disabled {
+    opacity: 0.5;
+  }
+
+  @media (forced-colors: active) {
+    .button {
+      border-color: ButtonText;
+    }
+    .button:disabled {
+      border-color: GrayText;
+      color: GrayText;
+      opacity: 1;
+    }
+  }
+{%- endstylesheet -%}

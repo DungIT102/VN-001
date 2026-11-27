@@ -1,0 +1,47 @@
+{%- render 'text-link',
+  href: block.settings.link,
+  label: block.settings.label,
+  underline: block.settings.underline,
+  underline_thickness: block.settings.underline_thickness,
+  new_tab: block.settings.open_in_new_tab,
+  attributes: block.shopify_attributes
+-%}
+
+{% schema %}
+{
+  "name": "t:content.text_link",
+  "tag": null,
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:content.general"
+    },
+    { "type": "text", "id": "label", "label": "t:settings.label", "default": "Text link" },
+    { "type": "url", "id": "link", "label": "t:settings.link" },
+    { "type": "checkbox", "id": "open_in_new_tab", "label": "t:settings.open_in_new_tab", "default": false },
+    {
+      "type": "checkbox",
+      "id": "underline",
+      "label": "t:settings.underline",
+      "info": "t:info.underline_off_only_for_standalone_links",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "underline_thickness",
+      "label": "t:settings.underline_thickness",
+      "options": [
+        { "value": "thin", "label": "t:options.thin_1px" },
+        { "value": "bold", "label": "t:options.bold_2px" }
+      ],
+      "default": "thin",
+      "visible_if": "{{ block.settings.underline }}"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:content.text_link"
+    }
+  ]
+}
+{% endschema %}

@@ -1,9 +1,54 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "sections": {
     "main": {
       "type": "home",
+      "blocks": {
+        "text_link_6k7JkQ": {
+          "type": "text-link",
+          "name": "t:content.text_link",
+          "settings": {
+            "label": "Collection",
+            "link": "shopify://collections",
+            "open_in_new_tab": true,
+            "underline": true,
+            "underline_thickness": "bold"
+          },
+          "blocks": {}
+        },
+        "button_mGUmX7": {
+          "type": "button",
+          "name": "t:content.button",
+          "settings": {
+            "style": "solid",
+            "link": "shopify://collections/all",
+            "open_in_new_tab": true,
+            "show_text": true,
+            "label": "Products",
+            "show_icon": true,
+            "icon": "arrow-right",
+            "icon_position": "right",
+            "accessible_label": ""
+          },
+          "blocks": {}
+        }
+      },
+      "block_order": [
+        "text_link_6k7JkQ",
+        "button_mGUmX7"
+      ],
       "settings": {}
     }
   },
-  "order": ["main"]
+  "order": [
+    "main"
+  ]
 }
