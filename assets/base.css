@@ -676,9 +676,9 @@ h6,
 .heading-lg,
 .heading-md,
 .heading-sm {
-  line-height: var(--stf-heading-line-height, var(--stf-lh-text));
-  letter-spacing: var(--stf-heading-letter-spacing, var(--stf-ls-text));
-  text-transform: var(--stf-heading-text-transform, none);
+  line-height: var(--stf-lh-heading, var(--stf-lh-text));
+  letter-spacing: var(--stf-ls-heading, var(--stf-ls-text));
+  text-transform: var(--stf-tt-heading, none);
 }
 
 /* Body (Theme settings › Typography › Body): áp line-height / letter-spacing / chữ hoa — setting (nếu có) ưu tiên, không thì token */
@@ -691,9 +691,9 @@ body,
 .body-sm,
 .body-xs,
 .body-2xs {
-  line-height: var(--stf-body-line-height, var(--stf-lh-text));
-  letter-spacing: var(--stf-body-letter-spacing, var(--stf-ls-text));
-  text-transform: var(--stf-body-text-transform, none);
+  line-height: var(--stf-lh-body, var(--stf-lh-text));
+  letter-spacing: var(--stf-ls-body, var(--stf-ls-text));
+  text-transform: var(--stf-tt-body, none);
 }
 
 /* Thẻ văn bản có token riêng trong _Typography */

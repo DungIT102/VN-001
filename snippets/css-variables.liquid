@@ -218,17 +218,17 @@
       --stf-lh-heading: {{ settings.type_heading_line_height }};
     {%- endif -%}
     {%- if settings.type_heading_letter_spacing != 0 -%}
-      --stf-ls-heading: {{ settings.type_heading_letter_spacing | divided_by: 100.0 }}em;
+      --stf-ls-heading: {{ settings.type_heading_letter_spacing | round: 2 }}px;
     {%- endif -%}
     {%- if body_lh_x10 != 15 -%}
       --stf-lh-body: {{ settings.type_body_line_height }};
     {%- endif -%}
     {%- if settings.type_body_letter_spacing != 0 -%}
-      --stf-ls-body: {{ settings.type_body_letter_spacing | divided_by: 100.0 }}em;
+      --stf-ls-body: {{ settings.type_body_letter_spacing | round: 2 }}px;
     {%- endif -%}
     /* Typography > Subheading, Button, Product card, Badge, Menu */
     {%- if settings.type_subheading_size != 14 -%}
-      --stf-fs-subheading: {{ settings.type_subheading_size | divided_by: 16.0 }}rem;
+      --stf-fs-subheading: calc({{ settings.type_subheading_size | times: 13.0 | divided_by: 14.0 | divided_by: 16.0 | round: 4 }} * var(--stf-type-m) + {{ settings.type_subheading_size | divided_by: 16.0 | round: 4 }} * var(--stf-type-d));
     {%- endif -%}
     {%- capture nl %} {% endcapture -%}
     {%- liquid
@@ -243,8 +243,8 @@
           echo nl | append: '--stf-fw-' | append: p | append: ': ' | append: settings[weight_key] | append: ';'
         endif
         if settings[ls_key] != 0
-          assign ls = settings[ls_key] | divided_by: 100.0
-          echo nl | append: '--stf-ls-' | append: p | append: ': ' | append: ls | append: 'em;'
+          assign ls = settings[ls_key] | round: 2
+          echo nl | append: '--stf-ls-' | append: p | append: ': ' | append: ls | append: 'px;'
         endif
         unless g == 'card_price'
           if settings[upper_key]

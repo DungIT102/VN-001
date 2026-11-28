@@ -661,6 +661,7 @@
         "id": "type_subheading_font",
         "label": "t:settings.other_font",
         "info": "t:info.used_when_font_is_set_to_other",
+        "visible_if": "{{ settings.type_subheading_font_source == 'other' }}",
         "default": "dm_sans_n4"
       },
       {
