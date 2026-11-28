@@ -63,7 +63,11 @@
     "free_shipping_bar": "Free shipping bar",
     "text": "Text",
     "icon": "Icon",
-    "text_link": "Text link"
+    "text_link": "Text link",
+    "header_buttons": "Header buttons",
+    "header_text": "Header text",
+    "description": "Description",
+    "block_header": "Header"
   },
   "settings": {
     "thickness": "Thickness",
@@ -196,7 +200,18 @@
     "icon_position": "Icon position",
     "accessible_label": "Accessible label",
     "underline": "Underline",
-    "underline_thickness": "Underline thickness"
+    "underline_thickness": "Underline thickness",
+    "alignment": "Alignment",
+    "gap": "Gap",
+    "spacing": "Spacing",
+    "subheading": "Subheading",
+    "heading": "Heading",
+    "heading_tag": "Heading tag",
+    "description": "Description",
+    "content_width": "Content width",
+    "show_buttons": "Show buttons",
+    "button_spacing": "Space above buttons",
+    "equal_button_widths": "Equal button widths"
   },
   "options": {
     "thin_1px": "Thin",
@@ -296,7 +311,28 @@
     "basket": "Basket",
     "location": "Location",
     "search": "Search",
-    "arrow_right": "Arrow right"
+    "arrow_right": "Arrow right",
+    "inherit_from_parent": "Inherit from parent",
+    "space_xs_8px": "XS (8px)",
+    "space_sm_12px": "SM (12px)",
+    "space_md_16px": "MD (16px)",
+    "space_lg_20px": "LG (20px)",
+    "tag_h1": "H1",
+    "tag_h2": "H2",
+    "tag_h3": "H3",
+    "tag_h4": "H4",
+    "tag_h5": "H5",
+    "tag_h6": "H6",
+    "width_xs_320px": "XS (320px)",
+    "width_sm_480px": "SM (480px)",
+    "width_md_576px": "MD (576px)",
+    "width_lg_768px": "LG (768px)",
+    "width_xl_1024px": "XL (1024px)",
+    "button_spacing_2xs_16px": "2XS (16px)",
+    "button_spacing_xs_20px": "XS (20px)",
+    "button_spacing_sm_24px": "SM (24px)",
+    "button_spacing_md_28px": "MD (28px)",
+    "button_spacing_lg_32px": "LG (32px)"
   },
   "info": {
     "will_be_scaled_down_to_32_x_32px": "Will be scaled down to 32 x 32px",
@@ -316,6 +352,11 @@
     "controls_font_weights_and_letter_spacing_of_text": "Controls font weights and letter spacing of text",
     "show_text_or_icon_required": "Text or icon must stay on. Turn the other one on first to switch.",
     "accessible_label_fallback": "Name announced by screen readers for the icon-only button. Leave blank to use the text label content.",
-    "underline_off_only_for_standalone_links": "Turn the underline off only when the link stands on its own, not inside a paragraph. Without it, color is the only cue that the text is a link."
+    "underline_off_only_for_standalone_links": "Turn the underline off only when the link stands on its own, not inside a paragraph. Without it, color is the only cue that the text is a link.",
+    "header_buttons_add_2_5": "Add 2–5 buttons. Buttons after the fifth are hidden.",
+    "heading_tag_one_h1_per_page": "Use only one H1 per page. Pick the level that fits the page outline, or Paragraph when the text is not a heading.",
+    "block_header_content_width": "Maximum width on large screens. On smaller screens the content fills the available width.",
+    "block_header_show_buttons": "Turn off to remove the buttons group. Hiding the group with the editor's hide button works too; both can be used together. Turn this on to edit the buttons; your buttons are kept while it's off.",
+    "header_buttons_equal_width": "Off: each button fits its label."
   }
 }

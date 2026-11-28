@@ -1,0 +1,157 @@
+{%- liquid
+  assign subheading = block.settings.subheading
+  assign heading = block.settings.heading
+  assign description = block.settings.description
+
+  assign align = block.settings.alignment
+  assign align_class = ''
+  if align == 'left' or align == 'center' or align == 'right' or align == 'inherit'
+    assign align_class = ' header-text--align-' | append: align
+  endif
+
+  assign gap = block.settings.spacing
+  unless gap == 'xs' or gap == 'sm' or gap == 'md' or gap == 'lg'
+    assign gap = 'md'
+  endunless
+
+  assign heading_tag = block.settings.heading_tag
+  assign heading_tags = 'h1,h2,h3,h4,h5,h6' | split: ','
+  unless heading_tags contains heading_tag
+    assign heading_tag = 'h2'
+  endunless
+
+  assign has_content = false
+  if subheading != blank or heading != blank or description != blank
+    assign has_content = true
+  endif
+-%}
+
+{%- if has_content or request.design_mode -%}
+  <div class="header-text{{ align_class }} header-text--gap-{{ gap }}" {{ block.shopify_attributes }}>
+    {%- if subheading != blank -%}
+      <p class="header-text__subheading">{{ subheading | escape }}</p>
+    {%- endif -%}
+    {%- if heading != blank -%}
+      <{{ heading_tag }} class="header-text__heading heading-5xl">{{ heading }}</{{ heading_tag }}>
+    {%- endif -%}
+    {%- if description != blank -%}
+      <div class="header-text__description body-base">{{ description }}</div>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{%- stylesheet -%}
+  .header-text {
+    display: flex;
+    max-width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--stf-header-text-gap, var(--stf-space-16));
+    color: var(--stf-scheme-text);
+    text-align: var(--stf-header-align, start);
+    overflow-wrap: anywhere;
+  }
+
+  .header-text--gap-xs {
+    --stf-header-text-gap: var(--stf-space-8);
+  }
+  .header-text--gap-sm {
+    --stf-header-text-gap: var(--stf-space-12);
+  }
+  .header-text--gap-md {
+    --stf-header-text-gap: var(--stf-space-16);
+  }
+  .header-text--gap-lg {
+    --stf-header-text-gap: var(--stf-space-20);
+  }
+  .header-text--align-left {
+    --stf-header-align: start;
+  }
+  .header-text--align-center {
+    --stf-header-align: center;
+  }
+  .header-text--align-right {
+    --stf-header-align: end;
+  }
+
+  .header-text--align-inherit {
+    --stf-header-align: var(--stf-parent-align);
+  }
+
+  .header-text__description > * + * {
+    margin-block-start: var(--stf-header-text-gap, var(--stf-space-16));
+  }
+  .header-text__subheading {
+    font-family: var(--stf-ff-subheading);
+    font-size: var(--stf-fs-subheading, var(--stf-fs-lg));
+    line-height: var(--stf-lh-lg);
+    font-weight: var(--stf-fw-subheading, var(--stf-fw-regular));
+    letter-spacing: var(--stf-ls-subheading, 0);
+    text-transform: var(--stf-tt-subheading, none);
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:content.header_text",
+  "tag": null,
+  "settings": [
+    { "type": "header", "content": "t:content.general" },
+    {
+      "type": "select",
+      "id": "alignment",
+      "label": "t:settings.alignment",
+      "options": [
+        { "value": "inherit", "label": "t:options.inherit_from_parent" },
+        { "value": "left", "label": "t:options.left" },
+        { "value": "center", "label": "t:options.center" },
+        { "value": "right", "label": "t:options.right" }
+      ],
+      "default": "inherit"
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:settings.spacing",
+      "options": [
+        { "value": "xs", "label": "t:options.space_xs_8px" },
+        { "value": "sm", "label": "t:options.space_sm_12px" },
+        { "value": "md", "label": "t:options.space_md_16px" },
+        { "value": "lg", "label": "t:options.space_lg_20px" }
+      ],
+      "default": "md"
+    },
+    { "type": "header", "content": "t:content.subheading" },
+    { "type": "text", "id": "subheading", "label": "t:settings.subheading", "default": "Subheading" },
+    { "type": "header", "content": "t:content.heading" },
+    { "type": "inline_richtext", "id": "heading", "label": "t:settings.heading", "default": "Heading" },
+    {
+      "type": "select",
+      "id": "heading_tag",
+      "label": "t:settings.heading_tag",
+      "info": "t:info.heading_tag_one_h1_per_page",
+      "options": [
+        { "value": "h1", "label": "t:options.tag_h1" },
+        { "value": "h2", "label": "t:options.tag_h2" },
+        { "value": "h3", "label": "t:options.tag_h3" },
+        { "value": "h4", "label": "t:options.tag_h4" },
+        { "value": "h5", "label": "t:options.tag_h5" },
+        { "value": "h6", "label": "t:options.tag_h6" }
+      ],
+      "default": "h2"
+    },
+    { "type": "header", "content": "t:content.description" },
+    {
+      "type": "richtext",
+      "id": "description",
+      "label": "t:settings.description",
+      "default": "<p>Short description that supports the heading.</p>"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:content.header_text"
+    }
+  ]
+}
+{% endschema %}

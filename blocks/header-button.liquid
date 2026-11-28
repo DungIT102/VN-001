@@ -1,0 +1,134 @@
+{%- liquid
+  assign align = block.settings.alignment
+  assign align_class = ''
+  if align == 'left' or align == 'center' or align == 'right' or align == 'inherit'
+    assign align_class = ' header-buttons--align-' | append: align
+  endif
+
+  assign gap = block.settings.gap
+  unless gap == 'xs' or gap == 'sm' or gap == 'md' or gap == 'lg'
+    assign gap = 'md'
+  endunless
+
+  assign width_equal = ''
+  if block.settings.equal_width == true
+    assign width_equal = ' header-buttons--auto-width'
+  endif
+-%}
+
+<div
+  class="header-buttons{{ align_class }} header-buttons--gap-{{ gap }}{{ width_equal }}"
+  {{ block.shopify_attributes }}
+>
+  {%- content_for 'blocks' -%}
+</div>
+
+{%- stylesheet -%}
+  .header-buttons {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: var(--stf-header-buttons-gap, var(--stf-space-16));
+    justify-content: var(--stf-header-align, start);
+  }
+
+  .header-buttons:empty,
+  .header-buttons > a:nth-of-type(n + 6) {
+    display: none;
+  }
+
+  .header-buttons > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .header-buttons--auto-width > * {
+    flex: 1 0 0;
+  }
+
+  .header-buttons--align-left {
+    --stf-header-align: start;
+  }
+
+  .header-buttons--align-center {
+    --stf-header-align: center;
+  }
+
+  .header-buttons--algin-right {
+    --stf-header-align: end;
+  }
+
+  .header-buttons--align-inherit {
+    --stf-header-align: var(--stf-parent-align);
+  }
+
+  .header-buttons--gap-xs {
+    --stf-header-buttons-gap: var(--stf-space-8);
+  }
+
+  .header-buttons--gap-sm {
+    --stf-header-buttons-gap: var(--stf-space-12);
+  }
+
+  .header-buttons--gap-md {
+    --stf-header-buttons-gap: var(--stf-space-16);
+  }
+
+  .header-buttons--gap-lg {
+    --stf-header-buttons-gap: var(--stf-space-20);
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:content.header_buttons",
+  "tag": null,
+  "blocks": [{ "type": "button" }],
+  "settings": [
+    { "type": "paragraph", "content": "t:info.header_buttons_add_2_5" },
+    { "type": "header", "content": "t:content.general" },
+    {
+      "type": "select",
+      "id": "alignment",
+      "label": "t:settings.alignment",
+      "options": [
+        { "value": "inherit", "label": "t:options.inherit_from_parent" },
+        { "value": "left", "label": "t:options.left" },
+        { "value": "center", "label": "t:options.center" },
+        { "value": "right", "label": "t:options.right" }
+      ],
+      "default": "inherit"
+    },
+    {
+      "type": "select",
+      "id": "gap",
+      "label": "t:settings.gap",
+      "options": [
+        { "value": "xs", "label": "t:options.space_xs_8px" },
+        { "value": "sm", "label": "t:options.space_sm_12px" },
+        { "value": "md", "label": "t:options.space_md_16px" },
+        { "value": "lg", "label": "t:options.space_lg_20px" }
+      ],
+      "default": "md"
+    },
+    {
+      "type": "checkbox",
+      "id": "equal_width",
+      "label": "t:settings.equal_button_widths",
+      "info": "t:info.header_buttons_equal_width",
+      "default": false
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:content.header_buttons",
+      "blocks": {
+        "button_1": { "type": "button", "settings": { "label": "Button", "style": "solid" } },
+        "button_2": { "type": "button", "settings": { "label": "Button", "style": "solid" } }
+      },
+      "block_order": ["button_1", "button_2"]
+    }
+  ]
+}
+{% endschema %}

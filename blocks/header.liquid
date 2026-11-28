@@ -1,0 +1,150 @@
+{%- liquid
+  assign align = block.settings.alignment
+  unless align == 'left' or align == 'center' or align == 'right'
+    assign align = 'left'
+  endunless
+
+  assign width = block.settings.content_width
+  unless width == 'xs' or width == 'sm' or width == 'md' or width == 'lg' or width == 'xl'
+    assign width = 'xs'
+  endunless
+
+  assign space = block.settings.button_spacing
+  unless space == '2xs' or space == 'xs' or space == 'sm' or space == 'md' or space == 'lg'
+    assign space = 'lg'
+  endunless
+-%}
+
+<div
+  class="header header--align-{{ align }} header--w-{{ width }} header--space-{{ space }}"
+  {{ block.shopify_attributes }}
+>
+  {%- content_for 'block', type: 'header-text', id: 'header_text' -%}
+  {%- if block.settings.show_buttons -%}
+    {%- content_for 'block', type: 'header-button', id: 'header_button' -%}
+  {%- endif -%}
+</div>
+
+{%- stylesheet -%}
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-block-header-gap, var(--stf-space-32));
+    width: 100%;
+    max-width: var(--stf-block-header-w, var(--stf-size-320));
+  }
+  .header--align-left {
+    --stf-parent-align: start;
+    margin-inline-end: auto;
+  }
+  .header--align-center {
+    --stf-parent-align: center;
+    margin-inline: auto;
+  }
+  .header--align-right {
+    --stf-parent-align: end;
+    margin-inline-start: auto;
+  }
+  .header--w-xs {
+    --stf-block-header-w: var(--stf-size-320);
+  }
+  .header--w-sm {
+    --stf-block-header-w: var(--stf-size-480);
+  }
+  .header--w-md {
+    --stf-block-header-w: var(--stf-size-576);
+  }
+  .header--w-lg {
+    --stf-block-header-w: var(--stf-size-768);
+  }
+  .header--w-xl {
+    --stf-block-header-w: var(--stf-size-1024);
+  }
+  .header--space-2xs {
+    --stf-block-header-gap: var(--stf-space-16);
+  }
+  .header--space-xs {
+    --stf-block-header-gap: var(--stf-space-20);
+  }
+  .header--space-sm {
+    --stf-block-header-gap: var(--stf-space-24);
+  }
+  .header--space-md {
+    --stf-block-header-gap: var(--stf-space-28);
+  }
+  .header--space-lg {
+    --stf-block-header-gap: var(--stf-space-32);
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:content.block_header",
+  "tag": null,
+  "settings": [
+    { "type": "header", "content": "t:content.general" },
+    {
+      "type": "select",
+      "id": "alignment",
+      "label": "t:settings.alignment",
+      "options": [
+        { "value": "left", "label": "t:options.left" },
+        { "value": "center", "label": "t:options.center" },
+        { "value": "right", "label": "t:options.right" }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "select",
+      "id": "content_width",
+      "label": "t:settings.content_width",
+      "info": "t:info.block_header_content_width",
+      "options": [
+        { "value": "xs", "label": "t:options.width_xs_320px" },
+        { "value": "sm", "label": "t:options.width_sm_480px" },
+        { "value": "md", "label": "t:options.width_md_576px" },
+        { "value": "lg", "label": "t:options.width_lg_768px" },
+        { "value": "xl", "label": "t:options.width_xl_1024px" }
+      ],
+      "default": "xs"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_buttons",
+      "label": "t:settings.show_buttons",
+      "info": "t:info.block_header_show_buttons",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "button_spacing",
+      "label": "t:settings.button_spacing",
+      "options": [
+        { "value": "2xs", "label": "t:options.button_spacing_2xs_16px" },
+        { "value": "xs", "label": "t:options.button_spacing_xs_20px" },
+        { "value": "sm", "label": "t:options.button_spacing_sm_24px" },
+        { "value": "md", "label": "t:options.button_spacing_md_28px" },
+        { "value": "lg", "label": "t:options.button_spacing_lg_32px" }
+      ],
+      "default": "lg",
+      "visible_if": "{{ block.settings.show_buttons }}"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:content.block_header",
+      "blocks": {
+        "header_button": {
+          "type": "header-button",
+          "static": true,
+          "blocks": {
+            "button_1": { "type": "button" },
+            "button_2": { "type": "button" }
+          },
+          "block_order": ["button_1", "button_2"]
+        }
+      }
+    }
+  ]
+}
+{% endschema %}

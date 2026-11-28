@@ -12,6 +12,76 @@
     "main": {
       "type": "home",
       "blocks": {
+        "header_f4Q9Hp": {
+          "type": "header",
+          "name": "t:content.block_header",
+          "settings": {
+            "alignment": "center",
+            "content_width": "xs",
+            "show_buttons": true,
+            "button_spacing": "lg"
+          },
+          "blocks": {
+            "header_text": {
+              "type": "header-text",
+              "static": true,
+              "settings": {
+                "alignment": "inherit",
+                "spacing": "md",
+                "subheading": "Subheading",
+                "heading": "Heading",
+                "heading_tag": "h2",
+                "description": "<p>Short description that supports the heading.</p>"
+              },
+              "blocks": {}
+            },
+            "header_button": {
+              "type": "header-button",
+              "static": true,
+              "settings": {
+                "alignment": "inherit",
+                "gap": "md"
+              },
+              "blocks": {
+                "button_XrtPeb": {
+                  "type": "button",
+                  "settings": {
+                    "style": "solid",
+                    "link": "",
+                    "open_in_new_tab": false,
+                    "show_text": true,
+                    "label": "Button",
+                    "show_icon": false,
+                    "icon": "arrow-right",
+                    "icon_position": "right",
+                    "accessible_label": ""
+                  },
+                  "blocks": {}
+                },
+                "button_jzxqb8": {
+                  "type": "button",
+                  "settings": {
+                    "style": "solid",
+                    "link": "",
+                    "open_in_new_tab": false,
+                    "show_text": true,
+                    "label": "Button",
+                    "show_icon": false,
+                    "icon": "arrow-right",
+                    "icon_position": "right",
+                    "accessible_label": ""
+                  },
+                  "blocks": {}
+                }
+              },
+              "block_order": [
+                "button_XrtPeb",
+                "button_jzxqb8"
+              ]
+            }
+          },
+          "block_order": []
+        },
         "text_link_6k7JkQ": {
           "type": "text-link",
           "name": "t:content.text_link",
@@ -42,6 +112,7 @@
         }
       },
       "block_order": [
+        "header_f4Q9Hp",
         "text_link_6k7JkQ",
         "button_mGUmX7"
       ],

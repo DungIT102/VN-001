@@ -11,10 +11,11 @@
   "current": {
     "icon_thickness": "regular",
     "radius_buttons": "rounded",
-    "type_heading_font": "instrument_sans_n5",
+    "type_heading_font": "abril_fatface_n4",
     "type_heading_highlight_font": "instrument_sans_n5",
     "type_body_font": "dm_sans_n4",
-    "type_subheading_font": "dm_sans_n4",
+    "type_subheading_font_source": "other",
+    "type_subheading_font": "azeret_mono_n4",
     "type_card_title_font": "body",
     "button_input_height": "lg",
     "theme_style": "1",
