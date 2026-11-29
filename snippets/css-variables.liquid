@@ -308,6 +308,8 @@
     /* Overlays */
     --stf-overlay-backdrop-blur: {{ settings.overlay_backdrop_blur }}px;
     --stf-overlay-backdrop-opacity: {{ settings.overlay_backdrop_opacity | divided_by: 100.0 }};
+    --stf-overlay-backdrop-color: rgb(0 0 0 / var(--stf-overlay-backdrop-opacity));
+    --stf-overlay-backdrop-filter: {% if settings.overlay_backdrop_blur > 0 %}blur({{ settings.overlay_backdrop_blur }}px){% else %}none{% endif %};
   }
 
   {%- unless btn_t_same %}

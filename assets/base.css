@@ -49,6 +49,7 @@
   --stf-size-480: 30rem;
   --stf-size-560: 35rem;
   --stf-size-576: 36rem;
+  --stf-size-600: 37.5rem; /* số = px theo quy ước code; khác biến Figma size-600 (24 px) */
   --stf-size-640: 40rem;
   --stf-size-720: 45rem;
   --stf-size-768: 48rem;
@@ -59,6 +60,9 @@
   --stf-size-1600: 100rem;
   --stf-size-1920: 120rem;
   --stf-size-max: 9999px;
+
+  /* Opacity */
+  --stf-opacity-50: 0.5;
 
   /* letter spacing - rem (do có số thập phân nên ở phần value của tên * 10 và bỏ dấu âm) */
   --stf-ls-tighter-20: -0.125rem;
@@ -172,6 +176,10 @@
   --stf-shadow-xl: 0 20px 24px -4px rgb(0 0 0 / 0.08), 0 8px 8px -4px rgb(0 0 0 / 0.03);
   --stf-shadow-2xl: 0 24px 48px -12px rgb(0 0 0 / 0.18);
   --stf-shadow-3xl: 0 32px 64px -12px rgb(0 0 0 / 0.14);
+
+  /* Motion */
+  --stf-duration-base: 0.3s;
+  --stf-ease-out: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* Grid theo thiết bị: mobile -> tablet -> desktop */
@@ -260,6 +268,10 @@
 
   /* Semantics */
   --stf-status-info: #0d74ce;
+
+  /* Điều khiển phủ trên media: độc lập color scheme */
+  --stf-color-on-media: rgb(255 255 255);
+  --stf-color-scrim: rgb(0 0 0 / 0.7);
 }
 
 /* 6. Color Scheme - Ở đây chỉ áp màu chữ và nền */

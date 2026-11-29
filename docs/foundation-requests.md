@@ -13,6 +13,7 @@ Chủ dự án tự sửa các file nền tảng. Mỗi mục: tầng đích, CS
   Nếu chủ dự án muốn token chung (không riêng overlay), đổi tên thành `--stf-duration-base` / `--stf-ease-out` rồi báo để block đổi theo.
 - **Lý do:** base.css không có token thời lượng/easing (spec mục 5, dòng "Thời lượng/easing"). `snippets/overlay-dialog.liquid` đọc `var(--stf-overlay-duration, .3s)` và `var(--stf-overlay-ease, …)`: khi token có thật thì tự dùng, chỉ cần xóa fallback.
 - **Block dùng:** overlay-dialog (PRD-01), sau đó cart drawer, search, newsletter, announcement.
+- **ĐÃ ÁP (FR-TOKENS t01):** đổi tên thành `--stf-duration-base` / `--stf-ease-out`, `assets/base.css` mục 2. Chưa ánh xạ: cần chủ dự án thêm vào token-map.
 
 ## FR-OD-2 — Màu lớp phủ backdrop
 - **Tầng đích:** 2a, `snippets/css-variables.liquid` (cạnh `--stf-overlay-backdrop-blur/-opacity`, dòng ~309–310), hoặc `base.css` mục 5 nếu là màu cố định.
@@ -23,6 +24,7 @@ Chủ dự án tự sửa các file nền tảng. Mỗi mục: tầng đích, CS
   Khối `::backdrop` của snippet khi đó đổi thành `background: var(--stf-overlay-backdrop-color);`.
 - **Lý do:** chỉ có độ mờ và blur, chưa có màu gốc. Tạm dùng `color-mix(in srgb, black <opacity>, transparent)`. Không dùng `--stf-scheme-text` vì scheme tối có chữ sáng, lớp phủ thành màu trắng (đã thấy ở fixture scheme-2).
 - **Block dùng:** overlay-dialog.
+- **ĐÃ ÁP (FR-TOKENS t01):** `snippets/css-variables.liquid` sau dòng opacity. Chưa ánh xạ: cần chủ dự án thêm `--stf-overlay-backdrop-color` vào token-map.
 
 ## FR-OD-3 — Giữ chỗ thanh cuộn khi khóa cuộn (`scrollbar-gutter`)
 - **Trạng thái (2026-11-29, người dùng chọn phương án b):** snippet `overlay-dialog` ĐÃ tự áp `scrollbar-gutter: stable` trong luật khóa cuộn `html:has(dialog[data-overlay-dialog]:modal)`, nên CHỈ có hiệu lực khi có modal mở. Trang không còn dịch 15 px khi mở/đóng (đo: bề rộng nội dung 1425 không đổi). Đánh đổi đã chấp nhận: drawer-end cách mép phải 15 px (x = 825, w = 600). FR này nay CHỈ CÒN LÀ TÙY CHỌN cho chủ dự án, không chặn block nào.
@@ -34,7 +36,7 @@ html {
   scrollbar-gutter: stable;
 }
 ```
-- **Lý do:** khóa cuộn `html:has(dialog[data-overlay-dialog]:modal){overflow:hidden}` làm thanh cuộn biến mất và trang dịch ngang bằng bề rộng thanh cuộn (đo ở Chromium Windows: 15 px). Cần lưu ý: khi bật `scrollbar-gutter: stable` (đã thử trong snippet), khung `position: fixed` (kể cả dialog ở top layer) thu lại còn viewport trừ gutter. Số đo: drawer-end ở desktop có x = 825 thay vì 840 (cách mép phải 15 px, lộ dải trang phía sau); mobile w = 360 thay vì 375. Vì vậy snippet KHÔNG tự thêm `scrollbar-gutter`; chủ dự án quyết đánh đổi: (a) giữ như hiện tại, trang dịch 15 px dưới lớp phủ mờ; (b) thêm FR này và chấp nhận dải 15 px cạnh drawer; (c) overlay-scrollbar (macOS, di động) không bị cả hai.
+- **Lý do:** khóa cuộn `html:has(dialog[data-overlay-dialog]:modal){overflow:hidden}` làm thanh cuộn biến mất và trang dịch ngang bằng bề rộng thanh cuộn (đo ở Chromium Windows: 15 px). Cần lưu ý: khi bật `scrollbar-gutter: stable` (đã thử trong snippet), khung `position: fixed` (kể cả dialog ở top layer) thu lại còn viewport trừ gutter. Số đo: drawer-end ở desktop có x = 825 thay vì 840 (cách mép phải 15 px, lộ dải trang phía sau); mobile w = 360 thay vì 375. (Đoạn trên là phân tích ban đầu; quyết định cuối xem dòng "Trạng thái" ở đầu mục: snippet đã tự áp gutter khi có modal mở.)
 - **Block dùng:** mọi block mở dialog (PRD-03, 05, 07, 09, 10).
 
 ## FR-OD-4 — Chiều rộng drawer 37.5rem chưa có token kích thước
@@ -46,6 +48,7 @@ html {
   Rồi `@media (min-width: 48em)` của snippet đổi `min(37.5rem,100%)` thành `min(var(--stf-size-600),100%)`.
 - **Lý do:** token gốc có 480, 576, 640, 1200 nhưng không có 600 (spec mục 2: drawer ước lượng ~600 px). Giá trị chờ designer xác nhận (spec Q2); nếu designer chốt 576 hoặc 640 thì dùng token có sẵn, không cần FR này.
 - **Block dùng:** overlay-dialog (drawer-end, drawer-start).
+- **ĐÃ ÁP (FR-TOKENS t01):** `assets/base.css` mục 1, kèm chú thích: số = px theo quy ước code, khác biến Figma `size-600` (24 px). Chưa ánh xạ: cần chủ dự án thêm `--stf-size-600` vào token-map.
 
 ## FR-OD-5 — Tắt hẳn làm mờ backdrop khi merchant đặt blur = 0
 - **Tầng đích:** 2a, `snippets/css-variables.liquid` (thay dòng `--stf-overlay-backdrop-blur`, ~309).
@@ -56,6 +59,7 @@ html {
   Rồi snippet `overlay-dialog` đổi `backdrop-filter: blur(var(--stf-overlay-backdrop-blur));` thành `backdrop-filter: var(--stf-overlay-backdrop-filter, none);` (một dòng, css-builder làm khi FR được áp dụng). Có thể giữ `--stf-overlay-backdrop-blur` nếu nơi khác cần.
 - **Lý do:** hiện biến luôn xuất `0px` nên `blur(0px)` vẫn tạo lớp lọc (backdrop root, compositing) dù merchant muốn tắt. Người dùng chốt 2026-11-29 (Biên bản `docs/plans/overlay-dialog.md`): giữ blur mọi thiết bị như thiết kế, merchant tắt được bằng setting. Cân nhắc thêm (chủ dự án quyết): đổi mặc định `overlay_backdrop_blur` (config) nếu muốn mặc định nhẹ hơn. Đo 2026-11-29: blur KHÔNG gây long task lần mở (Layout lần đầu mới là nguyên nhân), nên FR này là tùy chọn cho merchant/GPU máy yếu, không phải sửa lỗi perf.
 - **Block dùng:** overlay-dialog (mọi biến thể).
+- **ĐÃ ÁP (FR-TOKENS t01):** `snippets/css-variables.liquid`; giữ `--stf-overlay-backdrop-blur`. Chưa ánh xạ: cần chủ dự án thêm `--stf-overlay-backdrop-filter` vào token-map.
 
 ## FR-CAR-1 — Token độ mờ cho chấm chỉ báo (carousel)
 - **Tầng đích:** 1, `assets/base.css` mục 1 (token gốc).
@@ -66,6 +70,7 @@ html {
   Rồi snippet `carousel` đổi `opacity: 0.5;` (đang có chú thích `MOVE→base.css`) thành `opacity: var(--stf-opacity-50);`.
 - **Lý do:** spec carousel mục 12.3: độ mờ chấm chưa có token; chấm chưa hiện cần ≥ 3:1 (1.4.11). Giá trị 0.5 là tạm, a11y-auditor đo lại; designer có thể chọn giá trị khác.
 - **Block dùng:** carousel (chấm `.carousel__dot`).
+- **ĐÃ ÁP (FR-TOKENS t01):** `assets/base.css` mục 1. Chưa ánh xạ: cần chủ dự án thêm `--stf-opacity-50` vào token-map.
 
 ## FR-CAR-2 — Token màu phủ trên media (carousel hero)
 - **Tầng đích:** 1, `assets/base.css` mục 1 (token gốc).
@@ -77,3 +82,9 @@ html {
   Rồi snippet `carousel` đổi hai biến cục bộ `--stf-carousel-fg` / `--stf-carousel-dim` (đang có chú thích `MOVE→base.css`) sang `var(--stf-color-on-media)` / `var(--stf-color-scrim)`.
 - **Lý do:** kiểu nút hero "c1" (chốt 2026-11-29, thay "c"): mọi điều khiển hero nền tròn tối mờ (scrim) + dải chấm trong pill tối, icon/chấm sáng (on-media), focus 2 lớp sáng + quầng tối — độc lập color scheme vì nằm trên ảnh. Chưa có token trắng/đen cố định; giá trị tạm đã được a11y-auditor đo đạt (icon 6.6–14:1, chấm thường 3.53/5.31, focus ≥ 7.2). Không đổi alpha scrim xuống dưới 0.7 (chấm thường sát ngưỡng).
 - **Block dùng:** carousel (hero); các block có điều khiển phủ trên ảnh sau này.
+- **ĐÃ ÁP (FR-TOKENS t01):** đặt ở `assets/base.css` mục 5 (màu toàn cục cố định, ngoài color scheme). Chưa ánh xạ: cần chủ dự án thêm `--stf-color-on-media`, `--stf-color-scrim` vào token-map.
+
+## FR-CFG-1 — Bo góc mặc định: schema `square` lệch bảng `rounded`
+- **Tầng đích:** `config/settings_schema.json` (vùng chủ dự án), hoặc `docs/design-system/theme-settings.csv`.
+- **Hiện trạng:** schema mặc định `square` (5 setting bo góc), `theme-settings.csv` ghi `rounded` (codebase-map 2026-11-29).
+- **Quyết định tạm (người dùng 2026-11-29):** giữ `square`, không agent nào sửa. Chủ dự án đồng bộ một trong hai nguồn khi rảnh.
