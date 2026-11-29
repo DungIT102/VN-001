@@ -9,6 +9,7 @@
  */
 {
   "names": {
+    "home": "Home",
     "appearance": "Appearance",
     "favicon": "Favicon",
     "colors": "Colors",
@@ -70,6 +71,7 @@
     "block_header": "Header"
   },
   "settings": {
+    "rounded": "Rounded",
     "thickness": "Thickness",
     "sharpness": "Sharpness",
     "buttons": "Buttons",

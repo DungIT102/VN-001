@@ -1,24 +1,22 @@
-<style>
-  .section-wrapper {
+{% stylesheet %}
+  .home__wrapper {
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 1.2rem;
+    gap: var(--stf-space-20);
   }
-</style>
+{% endstylesheet %}
 
-<div class="section-wrapper">
-  <h1>Home</h1>
-
+<div class="home__wrapper">
   {%- content_for 'blocks' -%}
 </div>
 
 {% schema %}
 {
-  "name": "Home",
+  "name": "t:names.home",
   "settings": [],
   "blocks": [{ "type": "@theme" }],
-  "presets": [{ "name": "Home" }]
+  "presets": [{ "name": "t:names.home" }]
 }
 {% endschema %}
