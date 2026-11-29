@@ -1,0 +1,162 @@
+# carousel.liquid — lý do, giải pháp, ưu nhược điểm
+
+File: `snippets/carousel.liquid`
+Liên quan: [carousel-slider-js.md](carousel-slider-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) (FR-CAR-1, FR-CAR-2) · kế hoạch `docs/plans/carousel.md` · báo cáo `docs/reports/carousel.md`
+
+Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, nút tạm dừng và một track cuộn `scroll-snap`. Nó là "nguyên liệu" dùng chung cho PRD-03 (announcement-bar, biến thể `bar`) và PRD-11 (slideshow, biến thể `hero`). Viết tay, tầng 3 của kiến trúc CSS (snippet render markup thì sở hữu CSS). Không có schema, không có setting theo instance. Hành vi (chuyển slide, autoplay) nằm ở [carousel-slider-js.md](carousel-slider-js.md).
+
+## 0. Trước khi sửa tay
+- Nguồn sự thật: code của file này, rồi Biên bản chốt §0 của `docs/plans/carousel.md`.
+- Không có generator ghi đè. Hai dòng `MOVE→base.css` (độ mờ chấm = FR-CAR-1; màu `--stf-carousel-fg`/`--stf-carousel-dim` = FR-CAR-2) sẽ bị đổi khi chủ dự án áp FR; giữ [foundation-requests.md](foundation-requests.md) làm bản đối chiếu.
+- **Lệch cần biết:** văn bản FR-CAR-2 trong `foundation-requests.md` vẫn mô tả kiểu nút hero "c" (không nền, viền bóng). Code thật là "c1" (mục 5). Giá trị `rgb(255 255 255)` / `rgb(0 0 0 / 0.7)` vẫn đúng.
+- Hợp đồng DOM (mục 3) là hợp đồng với JS: đổi tên class `carousel__*`, `data-carousel-status`, `data-label-*` là gãy JS mà không báo lỗi.
+
+## 1. Vì sao track scroll-snap + custom element
+**Vấn đề.** Announcement và slideshow đều cần trượt, autoplay đạt WCAG 2.2.2, ít JS.
+
+**Giải pháp (phương án A, người dùng "chốt" 2026-11-29).** Track CSS `scroll-snap` (vuốt có sẵn của trình duyệt) + custom element `<carousel-slider>` lo nút, chấm, phím, autoplay. Snippet chèn `<script type="module">` (trình duyệt khử trùng module cùng URL).
+
+**Ưu điểm.** Vuốt cảm ứng miễn phí; không JS thì vẫn là track ngang vuốt được; 1 request dù n instance.
+**Nhược điểm.** Chế độ dọc (end/start) không vuốt tay (chấp nhận, Biên bản (7)). Thanh cuộn ẩn nên phụ thuộc nút/chấm/phím.
+
+**Cách khác đã cân nhắc (Biên bản §0).**
+| Phương án | Vì sao loại |
+|---|---|
+| B: slide xếp chồng + JS | Không vuốt sẵn, thêm ~0,8 KB JS để vuốt; không JS chỉ thấy slide 1 |
+| CSS thuần `::scroll-marker`/`::scroll-button` | Chỉ Chromium; autoplay vẫn cần JS |
+
+## 2. Tham số `render` (10 tham số)
+| Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
+|---|---|---|---|---|
+| `id` | string | Có | — | Id duy nhất trong trang; id track là `<id>-track` (cho `aria-controls`) |
+| `label` | string | Có | — | Tên truy cập của carousel, **đã dịch** |
+| `slides` | string (HTML) | Có | — | HTML các slide, truyền bằng `capture`; snippet **không tự bọc** |
+| `count` | number | Có | — | Số slide; dùng cho chấm và nhãn. Nơi gọi phải khớp số slide thật |
+| `variant` | string | Không | `hero` | `hero` · `bar`; giá trị khác → `hero` |
+| `controls_position` | string | Không | `end` | `end` · `start` · `bottom`; giá trị khác → `end`; bỏ qua với `bar` |
+| `autoplay` | **boolean** | Không | true | Chỉ `false` (boolean) mới tắt. **Bẫy:** chuỗi `'false'` không tắt (code so `autoplay != false`) |
+| `interval` | number (giây) | Không | 5 | Trống hoặc ≤ 0 → 5; in ra `data-interval` dạng ms |
+| `show_dots` | **boolean** | Không | true với `hero`, false với `bar` | `bar` chỉ hiện chấm khi `show_dots == true`; `hero` chỉ ẩn khi `show_dots == false` |
+| `class` | string | Không | — | Class thêm vào `<carousel-slider>` (đã `escape`) |
+
+Quy tắc suy ra (trong khối `liquid` đầu file): `count <= 1` → không điều khiển, không autoplay, không thẻ script. Autoplay cần `count > 1`. `aria-live` của track: `off` nếu có autoplay, `polite` nếu không (JS đổi lại lúc chạy).
+
+Nơi gọi (Grep 2026-11-29): chỉ fixture `sections/qa-carousel.liquid` (gitignored). Nơi dùng sau: PRD-03 (`bar`), PRD-11 (`hero`).
+
+## 3. Hợp đồng DOM
+```
+carousel-slider#id.carousel.carousel--{variant}[.carousel--controls-{pos}]  role=region aria-roledescription=carousel aria-label
+  [data-label-slide="{{ index }} of N" với [i] thay chỗ index]   ← chỉ khi count > 1
+  [data-autoplay data-interval data-label-pause data-label-play] ← chỉ khi có autoplay
+  .carousel__controls                                            ← chỉ khi count > 1
+    button.carousel__button.carousel__prev
+    [.carousel__dots > button.carousel__dot[aria-current] × count]
+    [button.carousel__button.carousel__pause > icon pause + icon play]
+    button.carousel__button.carousel__next
+  .visually-hidden[role=status][data-carousel-status]            ← vùng status rỗng, JS ghi "x of y"
+  .carousel__track#id-track[tabindex=0][aria-live]
+```
+Thứ tự DOM cố định (trước → chấm → tạm dừng → sau → status → track); CSS sắp vị trí. Nút tạm dừng đến sớm trong thứ tự Tab (APG).
+
+**Slide do nơi gọi dựng** (snippet không bọc):
+```html
+<div class="carousel__slide" role="group" aria-roledescription="slide"
+     aria-label="{{ 'carousel.slide_label' | t: index: forloop.index, count: count }}"
+     data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>…</div>
+```
+| Chọn thế này | Lý do (đã ghi nhận) |
+|---|---|
+| Track `tabindex="0"` | Axe `scrollable-region-focusable`; người dùng chấp nhận thêm 1 điểm dừng Tab (như body overlay-dialog) |
+| `role=status` + `data-label-slide` | Sau a11y-auditor T04: `aria-live` trên track không đọc khi nhấn Next vì DOM không đổi; JS ghi chữ "x of y" vào status. Không thêm khóa locale |
+| `data-block-id` trên slide | Kế hoạch §5 ghi hợp đồng này. Lệch: JS thật không đọc `data-block-id`, nó tìm slide chứa `event.target` (xem [carousel-slider-js.md](carousel-slider-js.md)). Thuộc tính vô hại, giữ theo kế hoạch |
+| Điều khiển trước track | Thứ tự Tab theo APG |
+
+## 4. Chiều cao: `--stf-carousel-height`
+Track đọc `block-size: var(--stf-carousel-height, auto)`. **Nơi gọi tự khai biến** trên phần tử `carousel-slider` (ví dụ trong `{% style %}` của section, neo `#<id>`). Hero có điều khiển dọc (end/start) **cần** chiều cao này để track dọc có chỗ cuộn; fixture đặt sẵn. Quy tắc CLS chung: slide phải giữ chỗ bằng `aspect-ratio` hoặc chiều cao.
+
+## 5. CSS: nhà của từng quy tắc
+| Tầng | Có trong file | Nội dung |
+|---|---|---|
+| 1 base.css | Chỉ đọc | `--stf-size-*`, `--stf-space-*`, `--stf-radius-full`, `--stf-border-bold/thin`, `:focus-visible`, `.visually-hidden` |
+| 3 `{% stylesheet %}` | Có | Toàn bộ luật |
+| 5 `{% style %}` | Không | Chiều cao do nơi gọi khai |
+
+Biến cục bộ: `--stf-carousel-height` (nơi gọi), `--stf-carousel-fg` (`rgb(255 255 255)`), `--stf-carousel-dim` (`rgb(0 0 0 / 0.7)`) — hai biến sau chỉ trên `.carousel--hero`.
+
+### 5.1 Vị trí điều khiển và hướng chuyển
+| `controls_position` | < 48em | ≥ 48em | Hướng track |
+|---|---|---|---|
+| `bottom` | Hàng ngang giữa đáy | Như < 48em | Ngang (`scroll-snap-type: x`) |
+| `end` (mặc định) | Đáy, ngang | Cột dọc mép cuối (`inset-inline-end: --stf-space-32`) | Dọc (`y`), chỉ khi `:defined` |
+| `start` | Đáy, ngang | Cột dọc mép đầu | Dọc, chỉ khi `:defined` |
+| `bar` | Lưới `auto minmax(0,1fr) auto auto`: prev \| track \| next \| pause; chấm hàng 2 | Như < 48em | Ngang |
+
+- Dọc: mũi tên xoay `rotate(90deg)` (không xuất icon mới), `writing-mode: vertical-lr` cho dải chấm, `overflow: hidden` để cuộn chuột vẫn cuộn trang.
+- `:defined` (chỉ chọn custom element đã đăng ký): không JS hoặc module lỗi → track vẫn ngang, vuốt được. Điều khiển `:not(:defined)` là `visibility: hidden` (giữ chỗ, CLS 0, ra khỏi thứ tự Tab).
+- `.carousel--bar:has(> .carousel__controls)`: bar 1 slide (không điều khiển) vẫn là block thường, không có cột trống.
+- Track dọc luôn có ở ≥ 48em; JS đọc lại trục khi media query `(min-width: 48em)` đổi.
+
+### 5.2 Kiểu nút hero: a/b/c/c1/c2 (lịch sử c → c1)
+Biên bản chỉ ghi các kiểu "c" và "c1"; nội dung a, b, c2 trong nguồn tôi đọc **chưa được ghi nhận** (xem Câu hỏi mở).
+| Kiểu | Trạng thái | Nội dung (Biên bản) |
+|---|---|---|
+| c | Đã thay | Mũi tên và chấm KHÔNG nền, viền bóng tối `filter: drop-shadow`; nút tạm dừng tròn tối. Người dùng chọn sau design-fidelity-qa P2 |
+| c1 | **Đang dùng** | Prev, next, pause đều nền tròn tối mờ `--stf-carousel-dim`, icon `--stf-carousel-fg`; dải chấm trong "pill" tối cùng màu; bỏ `drop-shadow`; focus 2 lớp: outline sáng + quầng tối (`box-shadow`) |
+
+**Vấn đề (vì sao c → c1).** a11y-auditor đo kiểu c: chấm thường trên nền sáng ~1.9:1, mũi tên 2.3–3.7:1, focus `#111` trên slide tối 1.0:1. **Giải pháp.** c1; người dùng "c1. ok cho trần 3,4 KB". **Ưu.** Tương phản độc lập ảnh: chấm thường 3.53, chấm hiện tại 5.31, icon 6.6–14, focus ≥ 7.2 (báo cáo T02-A1/A2, tỷ lệ tương phản đo trên slide thử). **Nhược.** +205 B CSS (3277 → 3482 B trần); chấm thường 3.53:1 sát ngưỡng 3:1 (P2, không giảm opacity/alpha pill); tương phản trên **ảnh thật** chưa đo, làm ở PRD-11. **Cách khác:** kiểu c (loại vì đo trượt).
+
+### 5.3 Chấm: hộp cố định + `scale` (lý do CLS)
+**Vấn đề.** Bản đầu đổi `inline-size` của `.carousel__dot[aria-current='true']` từ 24 → 48; mỗi tick autoplay làm chấm giữa dịch, CLS 0.00017–0.00025 mỗi lần (perf-auditor T06).
+**Giải pháp (người dùng chọn "b").** Hộp chấm cố định 1.5rem (vùng chạm); `::before` là thanh 20×4 px; chấm thường là thanh đó `scale: 0.2 1` (4 px), chấm hiện tại `scale: 1`. Chỉ `transform`/`opacity`. Ở cột dọc đổi trục: `scale: 1 0.2`. `scale` là thuộc tính vật lý nên phải tự đổi trục (**bẫy**: quên thì chấm dọc bị dẹt sai chiều).
+**Ưu.** CLS carousel = 0 sau sửa. **Nhược.** Phải duy trì quy tắc đổi trục; opacity 0.5 là giá trị tạm (FR-CAR-1). **Cách khác:** giữ đổi `inline-size` — loại vì CLS.
+
+### 5.4 forced-colors
+`@media (forced-colors: active)`: nút có `border: var(--stf-border-thin) solid ButtonText`; chấm `background-color: ButtonText; opacity: 1`; bỏ `box-shadow` focus. Kết quả kiểm: nút/chấm hiện (AC-T07, báo cáo).
+
+### 5.5 Bẫy CSS
+- `.carousel__pause .icon:last-child { display:none }` rồi `[data-paused] … :last-child { display:inline-flex }`: phần phục hồi cần vì snippet `icon` đặt `display` bằng `:where` (độ đặc hiệu 0). `data-paused` chỉ đặt trên root `carousel-slider`.
+- `outline-offset` của track âm (`--stf-border-bold`) để viền focus nằm trong, vì mép track có thể sát viewport.
+- Luật hero ghi đè màu/offset của `:focus-visible` trong base.css.
+
+## 6. Khả năng truy cập (tóm tắt, số đo trong báo cáo)
+axe 0 vi phạm (112 lượt, T07-A1). Nút ≥ 36 px (thiết kế 36, chấm 24). `prefers-reduced-motion`: JS chuyển `instant`, không autoplay. NVDA/VoiceOver: **CHỜ NGƯỜI** (kịch bản 10 bước trong báo cáo).
+
+## 7. Hiệu năng (báo cáo 2026-11-29)
+| Mục | Trần | Đo |
+|---|---|---|
+| CSS snippet, minified | 3482 B (đã nâng 1843 → 3277 → 3482 B, người dùng "ok" mỗi lần) | 3400 B; gzip 1020 B |
+| JS | xem [carousel-slider-js.md](carousel-slider-js.md) | 1916 B gzip |
+| Request | 1 module dù n instance | 1 request / 7 instance; trang không carousel: 0 |
+| CLS thuộc carousel | 0 | 0 sau sửa chấm. Tải trang QA 0.0296 là do BODY dịch 24 px (thanh preview Shopify + font fallback), không do carousel |
+| Lighthouse mobile (1 lần, tham khảo) | — | trang QA perf 0.90, a11y 0.98, LCP 1.0 s; home perf 0.88, a11y 1.00; TBT ~430 ms từ script Shopify |
+
+## 8. Cách gọi mẫu
+**PRD-03 announcement (bar, không chấm):**
+```liquid
+{%- capture bar_slides -%}
+  {%- for block in section.blocks -%}
+    <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: forloop.index, count: section.blocks.size }}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>…</div>
+  {%- endfor -%}
+{%- endcapture -%}
+{%- render 'carousel', id: 'announcement', label: 'Announcements', slides: bar_slides, count: section.blocks.size, variant: 'bar' -%}
+```
+**PRD-11 slideshow (hero):** như trên, thêm `variant: 'hero', controls_position: section.settings.controls_position, autoplay: section.settings.autoplay, interval: section.settings.interval` (**setting `checkbox` cho `autoplay` là boolean thật; đừng truyền chuỗi**), và `{% style %}` khai `#<id> { --stf-carousel-height: …; }`. Tên setting ở đây là ví dụ minh họa, **không** lấy từ code hiện có (chưa có nơi gọi thật).
+
+## 9. Phạm vi ảnh hưởng
+Gọi `snippets/icon.liquid` với `arrow-left`, `arrow-right`, `pause`, `play` (`assets/*.svg` đã có). Dùng `.visually-hidden` của base.css. Khóa locale `carousel.*` ([en-default-json.md](en-default-json.md)). Chi tiết ở [impact-map.md](impact-map.md).
+
+## 10. Tự kiểm tra khi sửa
+1. `shopify theme check --path .` → 0 error; không `TranslationKeyExists` cho 6 khóa `carousel.*`.
+2. Gọi `count: 1` → DOM không có `.carousel__controls`, không `<script>`, không `data-autoplay`.
+3. Gọi `count: 3` mặc định → 1 request `carousel-slider.js`; `data-interval="5000"`; track `aria-live="off"`.
+4. `autoplay: false` → không có `.carousel__pause`, track `aria-live="polite"`.
+5. 1440 px, `controls_position: end` → cột dọc ở mép cuối, track cuộn dọc khi `:defined`; 375 px → hàng ngang ở đáy.
+6. CLS từ phần tử `.carousel*` qua 5 tick autoplay = 0.
+7. CSS minified ≤ 3482 B (vượt thì báo người dùng).
+8. Chấm thường vẫn ≥ 3:1 (đo hiện tại 3.53).
+
+Cập nhật tài liệu này khi: đổi tham số/mặc định, đổi class hoặc `data-*`, áp FR-CAR-1/2, đổi trần byte, hoặc PRD-03/PRD-11 có nơi gọi thật.
+
+## Câu hỏi mở
+- Nội dung các kiểu nút a, b, c2 (mục 5.2): chưa đọc được bản ghi; hỏi lead hoặc người dùng.
+- Setting tên gì ở PRD-03/PRD-11 để truyền `controls_position`/`autoplay` (mục 8 chỉ là ví dụ).

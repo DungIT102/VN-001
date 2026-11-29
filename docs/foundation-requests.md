@@ -75,5 +75,5 @@ html {
 --stf-color-scrim: rgb(0 0 0 / 0.7);
 ```
   Rồi snippet `carousel` đổi hai biến cục bộ `--stf-carousel-fg` / `--stf-carousel-dim` (đang có chú thích `MOVE→base.css`) sang `var(--stf-color-on-media)` / `var(--stf-color-scrim)`.
-- **Lý do:** kiểu nút hero "c" (không nền) cần icon/chấm sáng + viền bóng tối và nút tạm dừng nền tối, độc lập color scheme vì nằm trên ảnh. Chưa có token trắng/đen cố định; giá trị tạm, a11y-auditor đo lại.
+- **Lý do:** kiểu nút hero "c1" (chốt 2026-11-29, thay "c"): mọi điều khiển hero nền tròn tối mờ (scrim) + dải chấm trong pill tối, icon/chấm sáng (on-media), focus 2 lớp sáng + quầng tối — độc lập color scheme vì nằm trên ảnh. Chưa có token trắng/đen cố định; giá trị tạm đã được a11y-auditor đo đạt (icon 6.6–14:1, chấm thường 3.53/5.31, focus ≥ 7.2). Không đổi alpha scrim xuống dưới 0.7 (chấm thường sát ngưỡng).
 - **Block dùng:** carousel (hero); các block có điều khiển phủ trên ảnh sau này.
