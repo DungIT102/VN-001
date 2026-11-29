@@ -7,7 +7,7 @@ Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, n
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: code của file này, rồi Biên bản chốt §0 của `docs/plans/carousel.md`.
-- Không có generator ghi đè. Hai dòng `MOVE→base.css` (độ mờ chấm = FR-CAR-1; màu `--stf-carousel-fg`/`--stf-carousel-dim` = FR-CAR-2) sẽ bị đổi khi chủ dự án áp FR; giữ [foundation-requests.md](foundation-requests.md) làm bản đối chiếu.
+- Không có generator ghi đè. FR-CAR-1 và FR-CAR-2 đã áp (FR-TOKENS t02): độ mờ chấm đọc `--stf-opacity-50`; `--stf-carousel-fg`/`--stf-carousel-dim` đọc `--stf-color-on-media`/`--stf-color-scrim` (base.css mục 1 và 5, xem [base-css.md](base-css.md)). Không còn chú thích `MOVE→base.css`. Giữ [foundation-requests.md](foundation-requests.md) làm bản đối chiếu.
 - **Lệch cần biết:** văn bản FR-CAR-2 trong `foundation-requests.md` vẫn mô tả kiểu nút hero "c" (không nền, viền bóng). Code thật là "c1" (mục 5). Giá trị `rgb(255 255 255)` / `rgb(0 0 0 / 0.7)` vẫn đúng.
 - Hợp đồng DOM (mục 3) là hợp đồng với JS: đổi tên class `carousel__*`, `data-carousel-status`, `data-label-*` là gãy JS mà không báo lỗi.
 
@@ -81,7 +81,7 @@ Track đọc `block-size: var(--stf-carousel-height, auto)`. **Nơi gọi tự k
 | 3 `{% stylesheet %}` | Có | Toàn bộ luật |
 | 5 `{% style %}` | Không | Chiều cao do nơi gọi khai |
 
-Biến cục bộ: `--stf-carousel-height` (nơi gọi), `--stf-carousel-fg` (`rgb(255 255 255)`), `--stf-carousel-dim` (`rgb(0 0 0 / 0.7)`) — hai biến sau chỉ trên `.carousel--hero`.
+Biến cục bộ: `--stf-carousel-height` (nơi gọi), `--stf-carousel-fg` (`var(--stf-color-on-media)` = `rgb(255 255 255)`), `--stf-carousel-dim` (`var(--stf-color-scrim)` = `rgb(0 0 0 / 0.7)`) — hai biến sau chỉ trên `.carousel--hero`.
 
 ### 5.1 Vị trí điều khiển và hướng chuyển
 | `controls_position` | < 48em | ≥ 48em | Hướng track |
@@ -108,7 +108,7 @@ Biên bản chỉ ghi các kiểu "c" và "c1"; nội dung a, b, c2 trong nguồ
 ### 5.3 Chấm: hộp cố định + `scale` (lý do CLS)
 **Vấn đề.** Bản đầu đổi `inline-size` của `.carousel__dot[aria-current='true']` từ 24 → 48; mỗi tick autoplay làm chấm giữa dịch, CLS 0.00017–0.00025 mỗi lần (perf-auditor T06).
 **Giải pháp (người dùng chọn "b").** Hộp chấm cố định 1.5rem (vùng chạm); `::before` là thanh 20×4 px; chấm thường là thanh đó `scale: 0.2 1` (4 px), chấm hiện tại `scale: 1`. Chỉ `transform`/`opacity`. Ở cột dọc đổi trục: `scale: 1 0.2`. `scale` là thuộc tính vật lý nên phải tự đổi trục (**bẫy**: quên thì chấm dọc bị dẹt sai chiều).
-**Ưu.** CLS carousel = 0 sau sửa. **Nhược.** Phải duy trì quy tắc đổi trục; opacity 0.5 là giá trị tạm (FR-CAR-1). **Cách khác:** giữ đổi `inline-size` — loại vì CLS.
+**Ưu.** CLS carousel = 0 sau sửa. **Nhược.** Phải duy trì quy tắc đổi trục; opacity chấm thường = `var(--stf-opacity-50)` (0.5; FR-CAR-1 đã áp, đo chấm 3.53 / 5.31 không đổi). **Cách khác:** giữ đổi `inline-size` — loại vì CLS.
 
 ### 5.4 forced-colors
 `@media (forced-colors: active)`: nút có `border: var(--stf-border-thin) solid ButtonText`; chấm `background-color: ButtonText; opacity: 1`; bỏ `box-shadow` focus. Kết quả kiểm: nút/chấm hiện (AC-T07, báo cáo).
@@ -124,7 +124,7 @@ axe 0 vi phạm (112 lượt, T07-A1). Nút ≥ 36 px (thiết kế 36, chấm 2
 ## 7. Hiệu năng (báo cáo 2026-11-29)
 | Mục | Trần | Đo |
 |---|---|---|
-| CSS snippet, minified | 3482 B (đã nâng 1843 → 3277 → 3482 B, người dùng "ok" mỗi lần) | 3400 B; gzip 1020 B |
+| CSS snippet, minified | 3482 B (đã nâng 1843 → 3277 → 3482 B, người dùng "ok" mỗi lần) | 3435 B min (trước FR-TOKENS: 3400 B, +35 B); gzip chưa đo lại |
 | JS | xem [carousel-slider-js.md](carousel-slider-js.md) | 1916 B gzip |
 | Request | 1 module dù n instance | 1 request / 7 instance; trang không carousel: 0 |
 | CLS thuộc carousel | 0 | 0 sau sửa chấm. Tải trang QA 0.0296 là do BODY dịch 24 px (thanh preview Shopify + font fallback), không do carousel |
@@ -155,7 +155,7 @@ Gọi `snippets/icon.liquid` với `arrow-left`, `arrow-right`, `pause`, `play` 
 7. CSS minified ≤ 3482 B (vượt thì báo người dùng).
 8. Chấm thường vẫn ≥ 3:1 (đo hiện tại 3.53).
 
-Cập nhật tài liệu này khi: đổi tham số/mặc định, đổi class hoặc `data-*`, áp FR-CAR-1/2, đổi trần byte, hoặc PRD-03/PRD-11 có nơi gọi thật.
+Cập nhật tài liệu này khi: đổi tham số/mặc định, đổi class hoặc `data-*`, đổi tên token FR-CAR-1/2 (đã áp 2026-11-29), đổi trần byte, hoặc PRD-03/PRD-11 có nơi gọi thật.
 
 ## Câu hỏi mở
 - Nội dung các kiểu nút a, b, c2 (mục 5.2): chưa đọc được bản ghi; hỏi lead hoặc người dùng.

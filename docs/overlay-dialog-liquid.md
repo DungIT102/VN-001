@@ -7,7 +7,7 @@ Snippet này render một thẻ `<dialog>` modal (tiêu đề, nút đóng, thâ
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: code của file này, rồi Biên bản chốt §0 của `docs/plans/overlay-dialog.md`.
-- Không có generator ghi đè file này. Nhưng các dòng chú thích `MOVE→base.css` (FR-OD-1, 2, 4) sẽ bị XÓA/ĐỔI khi chủ dự án áp dụng FR tương ứng; giữ [foundation-requests.md](foundation-requests.md) làm bản đối chiếu.
+- Không có generator ghi đè file này. FR-OD-1, 2, 4, 5 đã áp (FR-TOKENS t02): không còn chú thích `MOVE→base.css` hay giá trị tạm trong file. Snippet nay đọc token của `assets/base.css` và `snippets/css-variables.liquid`; đổi tên token ở đó là gãy snippet này. Giữ [foundation-requests.md](foundation-requests.md) làm bản đối chiếu; xem [base-css.md](base-css.md) và [css-variables-liquid.md](css-variables-liquid.md).
 - Hợp đồng DOM (mục 3) là hợp đồng với JS và với mọi nơi dùng: đổi tên class/thuộc tính `data-overlay-dialog` là gãy cả JS lẫn luật khóa cuộn.
 
 ## 1. Vì sao dùng `<dialog>` + Invoker Commands
@@ -81,13 +81,13 @@ Biến dùng (đã đọc trong code): `--stf-layout-gutter`, `--stf-layout-padd
 Bảng biến thể:
 | Biến thể | < 48em | ≥ 48em |
 |---|---|---|
-| `drawer-end` | rộng 100%, cao 100%, bám phải, trượt `translateX(100%)` | `min(37.5rem,100%)` |
+| `drawer-end` | rộng 100%, cao 100%, bám phải, trượt `translateX(100%)` | `min(var(--stf-size-600),100%)` (`--stf-size-600` = 37.5rem; FR-OD-4) |
 | `drawer-start` | như trên, bám trái, `translateX(-100%)` | như trên |
 | `modal` | `min(var(--stf-size-1200), 100% - inset)` giữa màn hình, fade | như trái |
 | `popup` | trải ngang đáy (`margin: auto 0 0`) | `min(var(--stf-size-480), 100% - inset)`, góc dưới-trái cách `gutter` |
 
 ### 4.1 Chuyển động
-**Vấn đề.** `<dialog>` đổi `display: none` ↔ `block` nên transition thường không chạy. **Giải pháp.** `@starting-style` cho trạng thái đầu khi mở, và `transition: … display …allow-discrete, overlay …allow-discrete` để lúc đóng vẫn chạy hết hiệu ứng. Chỉ `transform` và `opacity` (compositor). Thời lượng/easing đọc `var(--stf-overlay-duration,.3s)` và `var(--stf-overlay-ease,…)`: token chưa có trong base.css nên fallback đang là giá trị thật (FR-OD-1). **Đã chấp nhận:** backdrop vẫn fade 0.3s khi `prefers-reduced-motion` (chỉ opacity). **Lưu ý:** snippet này không có khối `@media (prefers-reduced-motion)` riêng; báo cáo ghi AC "reduced-motion: không transition transform" đạt (T0204-A). Chưa xác minh cơ chế cụ thể (có thể từ base.css); cần hỏi css-builder.
+**Vấn đề.** `<dialog>` đổi `display: none` ↔ `block` nên transition thường không chạy. **Giải pháp.** `@starting-style` cho trạng thái đầu khi mở, và `transition: … display …allow-discrete, overlay …allow-discrete` để lúc đóng vẫn chạy hết hiệu ứng. Chỉ `transform` và `opacity` (compositor). Thời lượng/easing: `--stf-od-motion: var(--stf-duration-base) var(--stf-ease-out)` (0.3s, `cubic-bezier(0.32, 0.72, 0, 1)`; token chung trong base.css mục 2, FR-OD-1 đã áp, không còn fallback). **Đã chấp nhận:** backdrop vẫn fade 0.3s khi `prefers-reduced-motion` (chỉ opacity). **Lưu ý:** snippet này không có khối `@media (prefers-reduced-motion)` riêng; báo cáo ghi AC "reduced-motion: không transition transform" đạt (T0204-A). Chưa xác minh cơ chế cụ thể (có thể từ base.css); cần hỏi css-builder.
 
 ### 4.2 Khóa cuộn + `scrollbar-gutter`
 ```css
@@ -99,7 +99,7 @@ html:has(dialog[data-overlay-dialog]:modal) { overflow: hidden; scrollbar-gutter
 - **Cách khác:** (a) không gutter: trang dịch 15 px dưới lớp mờ; (c) `html{scrollbar-gutter:stable}` toàn cục: FR-OD-3 tùy chọn, chưa áp.
 
 ### 4.3 Backdrop
-`background: color-mix(in srgb, black calc(opacity*100%), transparent)` + `backdrop-filter: blur()`. Màu đen là tạm (FR-OD-2): dùng `--stf-scheme-text` sẽ ra lớp phủ trắng ở scheme tối. Blur luôn bật kể cả = 0 (`blur(0px)` vẫn tạo lớp lọc); FR-OD-5 sửa ở css-variables.
+`background: var(--stf-overlay-backdrop-color)` (= `rgb(0 0 0 / var(--stf-overlay-backdrop-opacity))`, FR-OD-2) + `backdrop-filter: var(--stf-overlay-backdrop-filter,none)`. Màu đen cố định vì dùng `--stf-scheme-text` sẽ ra lớp phủ trắng ở scheme tối. **FR-OD-5 (đổi có chủ đích):** blur = 0 nay ra `none` thay vì `blur(0px)`, nên không còn lớp lọc/backdrop root khi merchant tắt blur; blur mặc định 12 vẫn là `blur(12px)`. Hai biến này do css-variables phát; `--stf-overlay-backdrop-blur` vẫn còn (script QA đọc).
 
 ### 4.4 forced-colors
 `@media (forced-colors: active)`: dialog có viền `CanvasText`, nút đóng viền `ButtonText` (vì ngoài forced-colors nút không viền).
@@ -108,7 +108,7 @@ html:has(dialog[data-overlay-dialog]:modal) { overflow: hidden; scrollbar-gutter
 36px (`--stf-size-36`), tròn, nền `--stf-scheme-bg-secondary`, **không viền**. Biên bản dòng 12: viền bằng `--stf-scheme-border` chỉ ~1.24:1 nên bỏ; nhận diện bằng icon X (14.56:1, đủ WCAG 1.4.11). Lệch ảnh thiết kế: nút luôn ở bên phải (ảnh Cart để trái). `align-self: flex-start` giữ nút ở đỉnh khi tiêu đề xuống nhiều dòng.
 
 ### 4.6 Bẫy CSS
-- Chú thích `MOVE→base.css` trong file: FR-OD-1 (duration, ease), FR-OD-2 (màu backdrop), FR-OD-4 (rộng drawer 37.5rem chưa có token). Giá trị `37.5rem` chờ designer xác nhận.
+- Token đang dùng: `--stf-duration-base`, `--stf-ease-out` (`--stf-od-motion`), `--stf-overlay-backdrop-color`, `--stf-overlay-backdrop-filter` (`.overlay-dialog::backdrop`), `--stf-size-600` (rộng drawer). Giá trị 600 px (37.5rem) vẫn chờ designer xác nhận.
 - `margin` của drawer/popup ghi đè `margin:auto` của base.css; xóa sẽ làm panel nhảy ra giữa.
 - `overflow-wrap: anywhere` ở body để không cuộn ngang ở 320px.
 
@@ -121,7 +121,7 @@ Snippet không có JS riêng; xem [overlay-dialog-js.md](overlay-dialog-js.md).
 ## 7. Hiệu năng
 | Hạng mục | Ngân sách | Số đo |
 |---|---|---|
-| CSS snippet (min) | 2.8 KB (nâng từ 1.5 KB theo người dùng) | 2712 B min · 913 B gzip |
+| CSS snippet (min) | 2.8 KB (nâng từ 1.5 KB theo người dùng) | 2636 B min (trước FR-TOKENS: 2712 B, −76 B); gzip chưa đo lại |
 | DOM | ≤ 10 node/instance | 8 node không footer / 9 có footer (đếm tay từ markup, tính cả `<span class="icon">` và `<svg>`; chưa đo bằng công cụ) |
 | CLS | 0 | 0 (không tính hadRecentInput) |
 | Long task mở lần đầu (375, CPU 4×) | ≤ 150 ms | trung vị 69–90 ms, max 141 ms; từ lần 2: 17/18 chu kỳ 0 long task |
@@ -151,4 +151,4 @@ Chi tiết ở [impact-map.md](impact-map.md). Nay R0 (chỉ fixture); R2 khi PR
 2. Cơ chế reduced-motion cụ thể (xem 4.1): css-builder xác nhận.
 3. Lý do chọn `border-bottom` header chỉ cho drawer (`--stf-od-line` chỉ đặt ở drawer) chưa được ghi nhận: hỏi css-builder/designer.
 
-Cập nhật tài liệu này khi: đổi tham số, đổi hợp đồng DOM, FR-OD-1..5 được áp dụng, hoặc designer chốt kích thước.
+Cập nhật tài liệu này khi: đổi tham số, đổi hợp đồng DOM, FR-OD-1..5 đổi (đã áp 2026-11-29), hoặc designer chốt kích thước.
