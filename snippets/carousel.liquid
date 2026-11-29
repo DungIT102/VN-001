@@ -105,4 +105,205 @@
 </carousel-slider>
 
 {%- stylesheet -%}
+  .carousel {
+    position: relative;
+    display: block;
+  }
+
+  /* horizontal by default, also before the element is defined; hidden scrollbar keeps the track clean */
+  .carousel__track {
+    display: flex;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    block-size: var(--stf-carousel-height, auto);
+  }
+
+  /* inset outline: the track edge can sit at the viewport edge (overrides the offset of base.css :focus-visible) */
+  .carousel__track:focus-visible {
+    outline-offset: calc(var(--stf-border-bold) * -1);
+  }
+
+  .carousel__slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  .carousel:not(:defined) .carousel__controls {
+    visibility: hidden; /* no script yet: buttons would be dead; the box keeps its place (CLS 0) */
+  }
+
+  .carousel__button {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--stf-size-36);
+    height: var(--stf-size-36);
+    border-radius: var(--stf-radius-full);
+    --stf-icon-size: var(--stf-size-12);
+  }
+
+  .carousel__pause .icon:last-child {
+    display: none;
+  }
+
+  .carousel[data-paused] .carousel__pause .icon:first-child {
+    display: none;
+  }
+
+  /* restores what display:none above removed; the icon snippet sets display with :where (specificity 0) */
+  .carousel[data-paused] .carousel__pause .icon:last-child {
+    display: inline-flex;
+  }
+
+  .carousel__dots {
+    display: flex;
+  }
+
+  /* logical sizes: the vertical column only flips writing-mode on .carousel__dots. The 1.5rem box is the touch target, the dot is ::before */
+  .carousel__dot {
+    display: grid;
+    place-items: center;
+    inline-size: var(--stf-size-24);
+    block-size: var(--stf-size-24);
+  }
+
+  .carousel__dot::before {
+    content: '';
+    inline-size: var(--stf-size-4);
+    block-size: var(--stf-size-4);
+    border-radius: var(--stf-radius-full);
+    background-color: currentColor;
+    opacity: 0.5; /* MOVE→base.css: no opacity token yet (FR-CAR-1) */
+  }
+
+  .carousel__dot[aria-current='true'] {
+    inline-size: var(--stf-size-48);
+  }
+
+  .carousel__dot[aria-current='true']::before {
+    inline-size: 100%;
+    opacity: 1;
+  }
+
+  /* hero: controls float over the slides, 3 positions */
+  /* MOVE→base.css: media-overlay colors need tokens (FR-CAR-2) */
+  .carousel--hero {
+    --stf-carousel-fg: rgb(255 255 255);
+    --stf-carousel-dim: rgb(0 0 0 / 0.7);
+  }
+
+  .carousel--hero .carousel__controls {
+    color: var(--stf-carousel-fg);
+    position: absolute;
+    inset: auto 0 var(--stf-space-16);
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+    width: max-content;
+    margin-inline: auto;
+  }
+
+  /* dim disc / pill behind every hero control: light glyphs stay legible on light and dark slides */
+  .carousel--hero :is(.carousel__button, .carousel__dots) {
+    background-color: var(--stf-carousel-dim);
+  }
+
+  .carousel--hero .carousel__dots {
+    border-radius: var(--stf-radius-full);
+  }
+
+  /* two-layer focus ring: light outline + dark halo, >= 3:1 on light and dark slides (overrides base.css :focus-visible color and offset) */
+  .carousel--hero :is(.carousel__button, .carousel__dot):focus-visible {
+    outline-color: var(--stf-carousel-fg);
+    outline-offset: 0;
+    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-carousel-dim);
+  }
+
+  /* bar: prev | track | next | pause on one row, controls dissolve into the grid */
+  /* :has keeps the single-slide bar (no controls) a plain block without the empty columns */
+  .carousel--bar:has(> .carousel__controls) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: var(--stf-space-8);
+  }
+
+  .carousel--bar .carousel__controls {
+    display: contents;
+  }
+
+  .carousel--bar .carousel__track {
+    grid-area: 1 / 2;
+  }
+
+  .carousel--bar .carousel__prev {
+    grid-area: 1 / 1;
+  }
+
+  .carousel--bar .carousel__next {
+    grid-area: 1 / 3;
+  }
+
+  .carousel--bar .carousel__pause {
+    grid-area: 1 / 4;
+  }
+
+  .carousel--bar .carousel__dots {
+    grid-area: 2 / 1 / auto / -1;
+    justify-self: center;
+  }
+
+  @media (min-width: 48em) {
+    /* controls move to a vertical column at the side (does not depend on :defined) */
+    :is(.carousel--controls-end, .carousel--controls-start) .carousel__controls {
+      inset-block: 0;
+      inset-inline: auto;
+      width: auto;
+      height: max-content;
+      margin: auto 0;
+      flex-direction: column;
+    }
+
+    .carousel--controls-end .carousel__controls {
+      inset-inline-end: var(--stf-space-32);
+    }
+
+    .carousel--controls-start .carousel__controls {
+      inset-inline-start: var(--stf-space-32);
+    }
+
+    /* arrow-left / arrow-right turn into up / down */
+    :is(.carousel--controls-end, .carousel--controls-start) :is(.carousel__prev, .carousel__next) .icon {
+      transform: rotate(90deg);
+    }
+
+    :is(.carousel--controls-end, .carousel--controls-start) .carousel__dots {
+      writing-mode: vertical-lr;
+    }
+
+    /* vertical track only once the script runs; wheel keeps scrolling the page */
+    :is(.carousel--controls-end, .carousel--controls-start):defined .carousel__track {
+      flex-direction: column;
+      overflow: hidden;
+      scroll-snap-type: y mandatory;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .carousel--hero :is(.carousel__button, .carousel__dot):focus-visible {
+      box-shadow: none;
+    }
+
+    .carousel__button {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+
+    .carousel__dot::before {
+      background-color: ButtonText;
+      opacity: 1;
+    }
+  }
 {%- endstylesheet -%}

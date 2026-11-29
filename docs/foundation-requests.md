@@ -56,3 +56,24 @@ html {
   Rồi snippet `overlay-dialog` đổi `backdrop-filter: blur(var(--stf-overlay-backdrop-blur));` thành `backdrop-filter: var(--stf-overlay-backdrop-filter, none);` (một dòng, css-builder làm khi FR được áp dụng). Có thể giữ `--stf-overlay-backdrop-blur` nếu nơi khác cần.
 - **Lý do:** hiện biến luôn xuất `0px` nên `blur(0px)` vẫn tạo lớp lọc (backdrop root, compositing) dù merchant muốn tắt. Người dùng chốt 2026-11-29 (Biên bản `docs/plans/overlay-dialog.md`): giữ blur mọi thiết bị như thiết kế, merchant tắt được bằng setting. Cân nhắc thêm (chủ dự án quyết): đổi mặc định `overlay_backdrop_blur` (config) nếu muốn mặc định nhẹ hơn. Đo 2026-11-29: blur KHÔNG gây long task lần mở (Layout lần đầu mới là nguyên nhân), nên FR này là tùy chọn cho merchant/GPU máy yếu, không phải sửa lỗi perf.
 - **Block dùng:** overlay-dialog (mọi biến thể).
+
+## FR-CAR-1 — Token độ mờ cho chấm chỉ báo (carousel)
+- **Tầng đích:** 1, `assets/base.css` mục 1 (token gốc).
+- **CSS để dán:**
+```css
+--stf-opacity-50: 0.5;
+```
+  Rồi snippet `carousel` đổi `opacity: 0.5;` (đang có chú thích `MOVE→base.css`) thành `opacity: var(--stf-opacity-50);`.
+- **Lý do:** spec carousel mục 12.3: độ mờ chấm chưa có token; chấm chưa hiện cần ≥ 3:1 (1.4.11). Giá trị 0.5 là tạm, a11y-auditor đo lại; designer có thể chọn giá trị khác.
+- **Block dùng:** carousel (chấm `.carousel__dot`).
+
+## FR-CAR-2 — Token màu phủ trên media (carousel hero)
+- **Tầng đích:** 1, `assets/base.css` mục 1 (token gốc).
+- **CSS để dán:**
+```css
+--stf-color-on-media: rgb(255 255 255);
+--stf-color-scrim: rgb(0 0 0 / 0.7);
+```
+  Rồi snippet `carousel` đổi hai biến cục bộ `--stf-carousel-fg` / `--stf-carousel-dim` (đang có chú thích `MOVE→base.css`) sang `var(--stf-color-on-media)` / `var(--stf-color-scrim)`.
+- **Lý do:** kiểu nút hero "c" (không nền) cần icon/chấm sáng + viền bóng tối và nút tạm dừng nền tối, độc lập color scheme vì nằm trên ảnh. Chưa có token trắng/đen cố định; giá trị tạm, a11y-auditor đo lại.
+- **Block dùng:** carousel (hero); các block có điều khiển phủ trên ảnh sau này.
