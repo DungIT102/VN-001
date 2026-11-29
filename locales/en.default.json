@@ -21,6 +21,12 @@
     "go_to_slide": "Go to slide {{ index }} of {{ count }}",
     "slide_label": "{{ index }} of {{ count }}"
   },
+  "announcement_bar": {
+    "label": "Announcement",
+    "view_all": "View all announcements",
+    "all_title": "Announcements",
+    "shop_now": "Shop now"
+  },
   "blocks": {
     "button": {
       "default_label": "Button"

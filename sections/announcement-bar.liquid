@@ -1,0 +1,155 @@
+{%- liquid
+  assign bar_scheme = section.settings.color_scheme.id
+  assign bar_count = 0
+  assign bar_first = null
+  for block in section.blocks
+    if block.settings.heading != blank or block.settings.text != blank
+      assign bar_count = bar_count | plus: 1
+      if bar_first == null
+        assign bar_first = block
+      endif
+    endif
+  endfor
+  assign bar_index = 0
+  assign dialog_id = 'announcement-' | append: section.id
+  assign carousel_id = dialog_id | append: '-carousel'
+  assign bar_label = 'announcement_bar.label' | t
+  assign bar_dialog_title = 'announcement_bar.all_title' | t
+-%}
+
+{%- if bar_count == 1 -%}
+  {%- assign block = bar_first -%}
+  <div class="announcement-bar color-{{ bar_scheme }}" role="region" aria-label="{{ bar_label }}">
+    <p class="announcement-bar__item" {{ block.shopify_attributes }}>
+      {%- if block.settings.link != blank -%}<a class="announcement-bar__link" href="{{ block.settings.link }}">{%- endif -%}
+      {%- if block.settings.heading != blank -%}<span class="announcement-bar__heading">{{ block.settings.heading }}</span> {% endif -%}
+      {%- if block.settings.text != blank -%}<span class="announcement-bar__text">{{ block.settings.text }}</span>{%- endif -%}
+      {%- if block.settings.link != blank -%}</a>{%- endif -%}
+    </p>
+  </div>
+{%- elsif bar_count > 1 -%}
+  {%- capture bar_slides -%}
+    {%- for block in section.blocks -%}
+      {%- if block.settings.heading == blank and block.settings.text == blank -%}{%- continue -%}{%- endif -%}
+      {%- assign bar_index = bar_index | plus: 1 -%}
+      <div class="carousel__slide announcement-bar__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: bar_index, count: bar_count }}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>
+        <p class="announcement-bar__item">
+          {%- if block.settings.link != blank -%}<a class="announcement-bar__link" href="{{ block.settings.link }}">{%- endif -%}
+          {%- if block.settings.heading != blank -%}<span class="announcement-bar__heading">{{ block.settings.heading }}</span> {% endif -%}
+          {%- if block.settings.text != blank -%}<span class="announcement-bar__text">{{ block.settings.text }}</span>{%- endif -%}
+          {%- if block.settings.link != blank -%}</a>{%- endif -%}
+        </p>
+        <button type="button" class="announcement-bar__more" command="show-modal" commandfor="{{ dialog_id }}" aria-haspopup="dialog" aria-label="{{ 'announcement_bar.view_all' | t }}">
+          {%- render 'icon', name: 'chevron-down' -%}
+        </button>
+      </div>
+    {%- endfor -%}
+  {%- endcapture -%}
+
+  {%- capture bar_list -%}
+    <ul class="announcement-bar__list">
+      {%- for block in section.blocks -%}
+        {%- if block.settings.heading == blank and block.settings.text == blank -%}{%- continue -%}{%- endif -%}
+        <li class="announcement-bar__list-item">
+          {%- if block.settings.heading != blank -%}<p class="announcement-bar__list-heading">{{ block.settings.heading }}</p>{%- endif -%}
+          {%- if block.settings.text != blank -%}<p class="announcement-bar__list-text">{{ block.settings.text }}</p>{%- endif -%}
+          {%- if block.settings.link != blank -%}
+            <a class="announcement-bar__list-link" href="{{ block.settings.link }}">
+              {%- if block.settings.link_label != blank -%}{{ block.settings.link_label }}{%- else -%}{{ 'announcement_bar.shop_now' | t }}{%- endif -%}
+            </a>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+  {%- endcapture -%}
+
+  <div class="announcement-bar color-{{ bar_scheme }}">
+    {%- render 'carousel',
+      id: carousel_id,
+      label: bar_label,
+      slides: bar_slides,
+      count: bar_count,
+      variant: 'bar',
+      autoplay: section.settings.autoplay,
+      interval: section.settings.interval
+    -%}
+    {%- render 'overlay-dialog',
+      id: dialog_id,
+      title: bar_dialog_title,
+      title_hidden: true,
+      variant: 'modal',
+      content: bar_list
+    -%}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:announcement_bar.name",
+  "max_blocks": 5,
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:announcement_bar.settings.color_scheme.label",
+      "default": "scheme-2"
+    },
+    {
+      "type": "checkbox",
+      "id": "autoplay",
+      "label": "t:announcement_bar.settings.autoplay.label",
+      "info": "t:announcement_bar.settings.autoplay.info",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "interval",
+      "label": "t:announcement_bar.settings.interval.label",
+      "min": 3,
+      "max": 10,
+      "step": 1,
+      "unit": "s",
+      "default": 5
+    }
+  ],
+  "blocks": [
+    {
+      "type": "announcement",
+      "name": "t:announcement_bar.block.name",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "t:announcement_bar.block.heading.label",
+          "default": "Hassle-free returns"
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "t:announcement_bar.block.text.label",
+          "default": "30-day postage paid returns"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "t:announcement_bar.block.link.label"
+        },
+        {
+          "type": "text",
+          "id": "link_label",
+          "label": "t:announcement_bar.block.link_label.label",
+          "info": "t:announcement_bar.block.link_label.info"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:announcement_bar.name",
+      "blocks": [
+        { "type": "announcement" }
+      ]
+    }
+  ]
+}
+{% endschema %}

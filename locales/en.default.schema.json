@@ -8,6 +8,28 @@
  * ------------------------------------------------------------
  */
 {
+  "announcement_bar": {
+    "name": "Announcement bar",
+    "group_name": "Header",
+    "settings": {
+      "color_scheme": { "label": "Color scheme" },
+      "autoplay": {
+        "label": "Auto-rotate announcements",
+        "info": "Applies when there are two or more announcements."
+      },
+      "interval": { "label": "Change every" }
+    },
+    "block": {
+      "name": "Announcement",
+      "heading": { "label": "Heading" },
+      "text": { "label": "Text" },
+      "link": { "label": "Link" },
+      "link_label": {
+        "label": "Link label",
+        "info": "Shown in the list of all announcements. Leave blank to use \"Shop now\"."
+      }
+    }
+  },
   "names": {
     "home": "Home",
     "appearance": "Appearance",

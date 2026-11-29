@@ -1,0 +1,17 @@
+{
+  "type": "header",
+  "name": "t:announcement_bar.group_name",
+  "sections": {
+    "announcement-bar": {
+      "type": "announcement-bar",
+      "blocks": {
+        "announcement-1": {
+          "type": "announcement"
+        }
+      },
+      "block_order": ["announcement-1"]
+    }
+  },
+  "order": ["announcement-bar"]
+}
+
