@@ -178,22 +178,20 @@
     block-size: var(--stf-size-24);
   }
 
+  /* fixed box: the bar is 20px and the idle dot is the same bar scaled to 4px (transform only, no layout shift on slide change). scale is physical, so the vertical column swaps the axis */
   .carousel__dot::before {
     content: '';
-    inline-size: var(--stf-size-4);
+    inline-size: var(--stf-size-20);
     block-size: var(--stf-size-4);
     border-radius: var(--stf-radius-full);
     background-color: currentColor;
     opacity: 0.5; /* MOVE→base.css: no opacity token yet (FR-CAR-1) */
-  }
-
-  .carousel__dot[aria-current='true'] {
-    inline-size: var(--stf-size-48);
+    scale: 0.2 1;
   }
 
   .carousel__dot[aria-current='true']::before {
-    inline-size: 100%;
     opacity: 1;
+    scale: 1;
   }
 
   /* hero: controls float over the slides, 3 positions */
@@ -290,6 +288,10 @@
 
     :is(.carousel--controls-end, .carousel--controls-start) .carousel__dots {
       writing-mode: vertical-lr;
+    }
+
+    :is(.carousel--controls-end, .carousel--controls-start) .carousel__dot:not([aria-current='true'])::before {
+      scale: 1 0.2;
     }
 
     /* vertical track only once the script runs; wheel keeps scrolling the page */
