@@ -1,6 +1,7 @@
 {%- doc -%}
   Renders a modal <dialog> (header with title and close button, scrollable body, optional footer).
   Open it with a button: command="show-modal" commandfor="<id>" aria-haspopup="dialog".
+  The body has tabindex="0" so it can be scrolled with the keyboard when content overflows.
 
   @param {string} id - Required. Unique dialog id on the page; the title id is "<id>-title".
   @param {string} title - Required. Already translated dialog title; it is the dialog accessible name, so never leave it blank.
@@ -47,7 +48,7 @@
         {%- render 'icon', name: 'close' -%}
       </button>
     </div>
-    <div class="overlay-dialog__body">{{ content }}</div>
+    <div class="overlay-dialog__body" tabindex="0">{{ content }}</div>
     {%- if footer != blank -%}
       <div class="overlay-dialog__footer">{{ footer }}</div>
     {%- endif -%}
@@ -55,4 +56,148 @@
 </dialog>
 
 {%- stylesheet -%}
+  .overlay-dialog {
+    /* MOVE→base.css: FR-OD-1 (duration, ease) */
+    --stf-od-motion: var(--stf-overlay-duration,.3s) var(--stf-overlay-ease,cubic-bezier(.32,.72,0,1));
+    --stf-od-inset: calc(2 * var(--stf-layout-gutter));
+    --stf-od-pad: var(--stf-space-16) var(--stf-layout-padding);
+    /* UA: width fit-content, padding 1em, border, max-size 100% - 2em - 6px */
+    width: 100%;
+    max-width: none;
+    max-height: calc(100% - var(--stf-od-inset));
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: var(--stf-od-from,none);
+    transition: transform var(--stf-od-motion), opacity var(--stf-od-motion), display var(--stf-od-motion) allow-discrete, overlay var(--stf-od-motion) allow-discrete;
+  }
+
+  .overlay-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    transform: none;
+  }
+
+  .overlay-dialog::backdrop {
+    /* MOVE→base.css: FR-OD-2 (backdrop colour; scheme-text would turn light on dark schemes) */
+    background: color-mix(in srgb,black calc(var(--stf-overlay-backdrop-opacity) * 100%),transparent);
+    backdrop-filter: blur(var(--stf-overlay-backdrop-blur));
+    opacity: 0;
+    transition: opacity var(--stf-od-motion);
+  }
+
+  .overlay-dialog[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .overlay-dialog[open] {
+      opacity: 0;
+      transform: var(--stf-od-from,none);
+    }
+
+    .overlay-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .overlay-dialog--drawer-end,
+  .overlay-dialog--drawer-start {
+    --stf-od-line: var(--stf-border-thin);
+    height: 100%;
+    max-height: none;
+  }
+
+  /* margin on drawer and popup overrides base.css dialog margin:auto to pin the panel to an edge/corner */
+  .overlay-dialog--drawer-end {
+    --stf-od-from: translateX(100%);
+    margin: 0 0 0 auto;
+  }
+
+  .overlay-dialog--drawer-start {
+    --stf-od-from: translateX(-100%);
+    margin: 0 auto 0 0;
+  }
+
+  .overlay-dialog--modal {
+    width: min(var(--stf-size-1200),100% - var(--stf-od-inset));
+  }
+
+  .overlay-dialog--popup {
+    margin: auto 0 0; /* overrides base.css margin:auto: bottom sheet on mobile, corner popup from 48em */
+  }
+
+  @media (min-width: 48em) {
+    .overlay-dialog--drawer-end,
+    .overlay-dialog--drawer-start {
+      /* MOVE→base.css: FR-OD-4 (drawer width 37.5rem has no size token) */
+      width: min(37.5rem,100%);
+    }
+
+    .overlay-dialog--popup {
+      width: min(var(--stf-size-480),100% - var(--stf-od-inset));
+      margin: auto auto var(--stf-layout-gutter) var(--stf-layout-gutter);
+    }
+  }
+
+  .overlay-dialog__panel {
+    display: grid;
+    grid-template-rows: auto minmax(0,1fr) auto;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .overlay-dialog__header {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-16);
+    padding: var(--stf-od-pad);
+    border-bottom: var(--stf-od-line,0) solid var(--stf-scheme-border);
+  }
+
+  .overlay-dialog__title {
+    min-width: 0;
+  }
+
+  .overlay-dialog__close {
+    display: grid;
+    place-items: center;
+    align-self: flex-start; /* stays at the top edge when the title wraps to several lines */
+    flex-shrink: 0;
+    width: var(--stf-size-36);
+    height: var(--stf-size-36);
+    margin-inline-start: auto; /* keeps the button at the end when the title is visually hidden */
+    border-radius: var(--stf-radius-full);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .overlay-dialog__body {
+    padding: var(--stf-od-pad);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+
+  .overlay-dialog__footer {
+    padding: var(--stf-od-pad);
+    border-top: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  /* scroll lock without JS; stable gutter keeps the page from shifting by the scrollbar width (FR-OD-3) */
+  html:has(dialog[data-overlay-dialog]:modal) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  @media (forced-colors: active) {
+    .overlay-dialog {
+      border: var(--stf-border-thin) solid CanvasText;
+    }
+
+    .overlay-dialog__close {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+  }
 {%- endstylesheet -%}

@@ -10,6 +10,8 @@ Spec: `docs/specs/overlay-dialog.md` (nguồn ảnh `Sources/`, không Figma). L
 - Lead quyết theo lộ trình: JS cart/search nạp lười qua sự kiện của dialog; header section tên `site-header`.
 - 2026-11-29 (lead, G2a): thẻ script layout chuyển sang Task.03 (cùng lúc tạo file JS, tránh trỏ asset chưa có). `title` bắt buộc (ghi trong `{% doc %}`). WebKit trả focus về body sau click chuột: P2, không mở rộng hợp đồng JS. Agent được lưu script dùng lại vào `tools/qa/`.
 - 2026-11-29 (người dùng "ok" — ĐÃ CHỐT, thay quyết định (1)): quyết định (1) sai số liệu — `--stf-scheme-border` chỉ ~1.24:1. Đề xuất: bỏ viền, nút đóng nhận diện bằng icon X (14.56:1 ≥ 3:1, đủ WCAG 1.4.11 vì icon là chỉ báo của nút), giữ nền như ảnh.
+- 2026-11-29 (người dùng "ok", sau lần đo đầu T02-04): (a) trần CSS snippet nâng 1.5 KB → 2.8 KB minified (đo 2666 B / gzip 894 B; phần vượt là chức năng bắt buộc; giảm thêm khi FR-OD-1/2 áp dụng); (b) hợp đồng DOM: `.overlay-dialog__body` thêm `tabindex="0"` (axe `scrollable-region-focusable`; đánh đổi: thêm một điểm dừng Tab). Lead quyết: backdrop màu đen tạm (FR-OD-2); `scrollbar-gutter` không đưa vào snippet (FR-OD-3); backdrop fade 0.3s khi reduced-motion chấp nhận (chỉ opacity).
+- 2026-11-29 (người dùng "b", sau perf-auditor đo CLS 0.002–0.013 với thanh cuộn cổ điển, dịch ngang 15px): thêm `scrollbar-gutter: stable` vào luật khóa cuộn `html:has(dialog[data-overlay-dialog]:modal)` trong snippet; chấp nhận drawer cách mép phải ~15px (dải gutter) khi mở trên desktop có thanh cuộn cổ điển. Thay quyết định "scrollbar-gutter không đưa vào snippet". AC-T0204-P2 giữ "CLS 0".
 - Mở: kích thước thật chờ designer (dùng spec ước lượng: drawer `min(37.5rem, 100%)`, popup `30rem`, modal `min(75rem, 100% - 2×gutter)`); thiếu token thời lượng/easing và màu backdrop → `docs/foundation-requests.md`, tạm tầng 4 kèm `/* MOVE→base.css */`.
 
 ## 1. AC của block
@@ -46,7 +48,7 @@ Không động: `assets/base.css`, `snippets/css-variables.liquid`, `config/*`, 
       <h2 id="{id}-title" class="overlay-dialog__title[ visually-hidden]">{title}</h2>
       <button type="button" class="overlay-dialog__close" command="close" commandfor="{id}" aria-label="{{ 'accessibility.close' | t }}">{% render 'icon', name: 'close' %}</button>
     </div>
-    <div class="overlay-dialog__body">{content}</div>
+    <div class="overlay-dialog__body" tabindex="0">{content}</div>
     [<div class="overlay-dialog__footer">{footer}</div>]
   </div>
 </dialog>

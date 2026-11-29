@@ -63,10 +63,10 @@ FIX-01 (`fix/FIX-01-p1-cleanup-t01-02`) CHƯA merge `dev` → dừng trước t0
 - **Đầu vào:** class/fixture từ T01; kế hoạch §2 quyết định (1)(2)(3), §6.
 - **Làm:** reset UA của dialog cần thiết (padding, border, max-width/height) và vị trí/kích thước từng biến thể; panel lưới header/body/footer, body `overflow-y:auto`; `::backdrop` đọc `--stf-overlay-backdrop-*`; `@starting-style` + `allow-discrete` (transform/opacity); khóa cuộn `html:has(...:modal)`; khối `forced-colors`; ghi FR.
 - **KHÔNG làm:** sửa markup (báo liquid-builder), JS, `base.css`/`css-variables`.
-- **File được phép sửa:** `snippets/overlay-dialog.liquid` (chỉ `{% stylesheet %}`), `docs/foundation-requests.md` (mới).
+- **File được phép sửa:** `snippets/overlay-dialog.liquid` (chỉ `{% stylesheet %}`), `docs/foundation-requests.md` (mới); markup đúng 1 thay đổi: `tabindex="0"` trên `.overlay-dialog__body` (liquid-builder, cùng file và cùng commit t02-04, không mở nhánh fix).
 - **LƯU Ý riêng:**
   1. KHÔNG đặt `display` trên `dialog`/`.overlay-dialog` không điều kiện: đè `dialog:not([open]){display:none}` của UA → dialog đóng vẫn hiện. Bố cục đặt ở `__panel` hoặc `[open]`.
-  2. UA `max-height: calc(100% - 2em - 6px)` làm drawer không full cao; panel phải phủ kín dialog (padding 0) để T03 nhận diện bấm backdrop đúng.
+  2. UA `max-height: calc(100% - 2em - 6px)` làm drawer không full cao; panel phải phủ kín dialog (padding 0) để T03 nhận diện bấm backdrop đúng. Biên bản 2026-11-29: `.overlay-dialog__body` có `tabindex="0"` (kế hoạch §5) để vùng cuộn focus được bằng bàn phím (axe `scrollable-region-focusable`); không thêm `role`/`aria-label` cho body.
   3. Không lặp base.css:285 (margin/color/background), :441 (`:focus-visible`), :450 (reduced-motion đã đưa transition về 0,01ms, nên KHÔNG viết khối reduce lặp lại), :463. Được ghi đè `margin` khác giá trị cho drawer/popup.
   4. Biên bản 2026-11-29: nút đóng KHÔNG viền, nền `--stf-scheme-bg-secondary`, nhận diện bằng icon X (14,56:1); không thêm `border`/`outline` tĩnh cho nút. Viền hệ thống chỉ trong `@media (forced-colors: active)`.
   5. `::backdrop` phải nhận được custom property (thừa kế từ phần tử gốc): đo computed trên cả 3 engine; hỗ trợ theo phiên bản: chưa tra được (Shopify Dev MCP không có trong phiên).
@@ -76,14 +76,14 @@ FIX-01 (`fix/FIX-01-p1-cleanup-t01-02`) CHƯA merge `dev` → dừng trước t0
 |---|---|---|---|---|---|---|
 | AC-T0204-N1 | N | 1440 và 375: drawer-end/start bám mép, cao = viewport; rộng `min(37.5rem,100%)` (≥ 48em) / 100% (< 48em); modal giữa ngang, rộng `min(75rem, 100% - 2×gutter)`; popup dưới-trái desktop, trải đáy mobile; so ảnh PNG mức bố cục: 0 lệch P0/P1 (nút đóng không viền, nền `--stf-scheme-bg-secondary`, theo Biên bản 2026-11-29) | Playwright `getBoundingClientRect`, sai số ≤ 1px; ảnh chụp 8 tổ hợp | design-fidelity-qa | bảng số đo + ảnh | AC-2 |
 | AC-T0204-N2 | N | Nội dung dài: cuộn body 500px thì rect header/footer đổi 0px; tiêu đề 1,5× không chồng nút đóng ở 375; dialog đóng `display:none`; đang mở `html` overflow hidden, `scrollY` không đổi sau wheel | Playwright computed + rect | design-fidelity-qa | log số đo | AC-1, AC-3 |
-| AC-T0204-P1 | P | CSS minified ≤ 1536 B (trần ước tính, chốt sau lần đo đầu); `transition-property` chỉ gồm transform, opacity, display, overlay | esbuild `--minify` ra scratchpad, `wc -c`; grep | code-reviewer | số byte, grep | AC-5 |
+| AC-T0204-P1 | P | CSS minified ≤ 2867 B (2,8 KB; trần chốt lại 2026-11-29 sau lần đo đầu 2666 B); `transition-property` chỉ gồm transform, opacity, display, overlay | esbuild `--minify` ra scratchpad, `wc -c`; grep | code-reviewer | số byte, grep | AC-5 |
 | AC-T0204-P2 | P | CLS 0 khi mở và đóng mỗi biến thể ở 1440/375 (entry không `hadRecentInput`); ghi độ dịch ngang nội dung trang khi khóa cuộn (px) | PerformanceObserver `layout-shift`, Chromium, 3 lần | perf-auditor | log CLS + px | AC-5 |
 | AC-T0204-A1 | A | Nút đóng ≥ 24×24 (2.5.8, dự kiến 36×36); icon X so với nền nút `--stf-scheme-bg-secondary` ≥ 3:1 (1.4.11; nút không viền), đo cả scheme-1 và 2; outline `:focus-visible` ≥ 3:1 với nền panel (2.4.7) | rect + công thức WCAG, nêu số | a11y-auditor | bảng tỉ lệ | AC-4 |
-| AC-T0204-A2 | A | 320px và zoom 400%: 0 cuộn ngang (1.4.10); forced-colors: thấy mép panel và thấy nút đóng (viền hệ thống trong `@media (forced-colors: active)` được phép) (ảnh); reduced-motion: transition panel ≤ 0,01ms | Playwright emulate `forcedColors`, `reducedMotion`; `scrollWidth ≤ clientWidth` | a11y-auditor | ảnh + computed | AC-3, AC-4 |
+| AC-T0204-A2 | A | 320px và zoom 400%: 0 cuộn ngang (1.4.10); forced-colors: thấy mép panel và thấy nút đóng (viền hệ thống trong `@media (forced-colors: active)` được phép) (ảnh); reduced-motion: transition panel ≤ 0,01ms; nội dung dài: `.overlay-dialog__body` có `tabindex="0"`, Tab tới được và `:focus-visible` hiện, axe `scrollable-region-focusable` = 0 vi phạm (2.1.1) | Playwright emulate `forcedColors`, `reducedMotion`; `scrollWidth ≤ clientWidth`; axe + Tab | a11y-auditor | ảnh + computed | AC-3, AC-4 |
 | AC-T0204-R1 | R | 0 khai báo lặp luật base.css (mục 7 Reset, 8 Kiểu chữ) hoặc của snippet tầng 3 được render (`icon`), trừ khai báo có chú thích lý do | bảng đối chiếu khai báo ↔ dòng base.css (285, 441, 450, 463) | code-reviewer | bảng | DoD 02 |
 | AC-T0204-R2 | R | 0 hard-code ngoài ngoại lệ (giá trị `/* MOVE→base.css */`, `48em`, system color trong forced-colors); FR có đủ 4 mục kèm CSS sẵn dán; file đổi ⊆ danh sách; theme check 0 error | grep hex/px/ms/rem số; `git diff --stat` | code-reviewer | grep, log | AC-7 |
 **Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng 02 và 04 đạt, cổng của lead qua.
-- **DoD tầng:** theo CLAUDE.md mục 9; CSS ≤ 1,5 KB min, CLS 0.
+- **DoD tầng:** theo CLAUDE.md mục 9; CSS ≤ 2,8 KB min (2867 B), CLS 0.
 - **Lượt kiểm chứng:** design-fidelity-qa, perf-auditor, a11y-auditor, code-reviewer.
 - **Đầu ra bàn giao:** panel phủ kín dialog (bấm vào dialog ngoài panel = backdrop); danh sách token đã dùng; FR id; trạng thái đã phủ (đóng, mở, cuộn dài, reduce, forced-colors).
 
@@ -157,3 +157,4 @@ Không còn câu hỏi mở. Đã đóng (lead trả lời 2026-11-29): (1) vi�
 ## Lịch sử thay đổi
 - 2026-11-29 task-planner: lập bản đầu.
 - 2026-11-29 task-planner: theo Biên bản chốt (bỏ viền nút đóng) sửa AC-T0204-A1, A2, N1, LƯU Ý 4 Task.02-04, bảng §1 dòng AC 4; đóng Câu hỏi 1–4; trạng thái ĐÃ DUYỆT.
+- 2026-11-29 task-planner: theo Biên bản chốt (người dùng "ok"): (a) trần CSS 1536 B → 2867 B (2,8 KB) sau đo đầu 2666 B: sửa AC-T0204-P1 và DoD Task.02-04; (b) `tabindex="0"` trên `.overlay-dialog__body`: thêm vào File được phép sửa và LƯU Ý 2 Task.02-04, thêm điều kiện axe `scrollable-region-focusable` vào AC-T0204-A2. AC-T01-* giữ nguyên.

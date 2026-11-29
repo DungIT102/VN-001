@@ -1,0 +1,48 @@
+# Foundation requests (đề xuất cho vùng nền tảng)
+
+Chủ dự án tự sửa các file nền tảng. Mỗi mục: tầng đích, CSS sẵn để dán, lý do, block dùng. Trong lúc chờ, block giữ giá trị tạm tầng 4 kèm `/* MOVE→base.css */`.
+
+## FR-OD-1 — Token thời lượng và easing chuyển động
+- **Tầng đích:** 1, `assets/base.css` mục 2 "Token theme" (khối `:root`).
+- **CSS để dán:**
+```css
+  /* Motion */
+  --stf-overlay-duration: 0.3s;
+  --stf-overlay-ease: cubic-bezier(0.32, 0.72, 0, 1);
+```
+  Nếu chủ dự án muốn token chung (không riêng overlay), đổi tên thành `--stf-duration-base` / `--stf-ease-out` rồi báo để block đổi theo.
+- **Lý do:** base.css không có token thời lượng/easing (spec mục 5, dòng "Thời lượng/easing"). `snippets/overlay-dialog.liquid` đọc `var(--stf-overlay-duration, .3s)` và `var(--stf-overlay-ease, …)`: khi token có thật thì tự dùng, chỉ cần xóa fallback.
+- **Block dùng:** overlay-dialog (PRD-01), sau đó cart drawer, search, newsletter, announcement.
+
+## FR-OD-2 — Màu lớp phủ backdrop
+- **Tầng đích:** 2a, `snippets/css-variables.liquid` (cạnh `--stf-overlay-backdrop-blur/-opacity`, dòng ~309–310), hoặc `base.css` mục 5 nếu là màu cố định.
+- **CSS để dán:**
+```css
+--stf-overlay-backdrop-color: rgb(0 0 0 / var(--stf-overlay-backdrop-opacity));
+```
+  Khối `::backdrop` của snippet khi đó đổi thành `background: var(--stf-overlay-backdrop-color);`.
+- **Lý do:** chỉ có độ mờ và blur, chưa có màu gốc. Tạm dùng `color-mix(in srgb, black <opacity>, transparent)`. Không dùng `--stf-scheme-text` vì scheme tối có chữ sáng, lớp phủ thành màu trắng (đã thấy ở fixture scheme-2).
+- **Block dùng:** overlay-dialog.
+
+## FR-OD-3 — Giữ chỗ thanh cuộn khi khóa cuộn (`scrollbar-gutter`)
+- **Trạng thái (2026-11-29, người dùng chọn phương án b):** snippet `overlay-dialog` ĐÃ tự áp `scrollbar-gutter: stable` trong luật khóa cuộn `html:has(dialog[data-overlay-dialog]:modal)`, nên CHỈ có hiệu lực khi có modal mở. Trang không còn dịch 15 px khi mở/đóng (đo: bề rộng nội dung 1425 không đổi). Đánh đổi đã chấp nhận: drawer-end cách mép phải 15 px (x = 825, w = 600). FR này nay CHỈ CÒN LÀ TÙY CHỌN cho chủ dự án, không chặn block nào.
+- **Tùy chọn toàn cục (không bắt buộc):** `html { scrollbar-gutter: stable; }` ở `assets/base.css` mục 7. Ưu: gutter luôn có sẵn, trang không đổi bề rộng giữa các trang dài/ngắn. Nhược: trang ngắn không cuộn vẫn mất 15 px bên phải trên thanh cuộn cổ điển (dải trống lệch với nền full-bleed); không ảnh hưởng overlay-scrollbar (macOS, di động). Nếu thêm, có thể bỏ khai báo trong snippet.
+- **Tầng đích (nếu làm):** 1, `assets/base.css` mục 7 Reset.
+- **CSS để dán:**
+```css
+html {
+  scrollbar-gutter: stable;
+}
+```
+- **Lý do:** khóa cuộn `html:has(dialog[data-overlay-dialog]:modal){overflow:hidden}` làm thanh cuộn biến mất và trang dịch ngang bằng bề rộng thanh cuộn (đo ở Chromium Windows: 15 px). Cần lưu ý: khi bật `scrollbar-gutter: stable` (đã thử trong snippet), khung `position: fixed` (kể cả dialog ở top layer) thu lại còn viewport trừ gutter. Số đo: drawer-end ở desktop có x = 825 thay vì 840 (cách mép phải 15 px, lộ dải trang phía sau); mobile w = 360 thay vì 375. Vì vậy snippet KHÔNG tự thêm `scrollbar-gutter`; chủ dự án quyết đánh đổi: (a) giữ như hiện tại, trang dịch 15 px dưới lớp phủ mờ; (b) thêm FR này và chấp nhận dải 15 px cạnh drawer; (c) overlay-scrollbar (macOS, di động) không bị cả hai.
+- **Block dùng:** mọi block mở dialog (PRD-03, 05, 07, 09, 10).
+
+## FR-OD-4 — Chiều rộng drawer 37.5rem chưa có token kích thước
+- **Tầng đích:** 1, `assets/base.css` mục 1 (token gốc `--stf-size-*`).
+- **CSS để dán:**
+```css
+--stf-size-600: 37.5rem;
+```
+  Rồi `@media (min-width: 48em)` của snippet đổi `min(37.5rem,100%)` thành `min(var(--stf-size-600),100%)`.
+- **Lý do:** token gốc có 480, 576, 640, 1200 nhưng không có 600 (spec mục 2: drawer ước lượng ~600 px). Giá trị chờ designer xác nhận (spec Q2); nếu designer chốt 576 hoặc 640 thì dùng token có sẵn, không cần FR này.
+- **Block dùng:** overlay-dialog (drawer-end, drawer-start).
