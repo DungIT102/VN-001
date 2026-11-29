@@ -1,0 +1,108 @@
+{%- doc -%}
+  Renders a carousel frame: region, optional controls (previous, dots, pause, next) and a scroll-snap track.
+  The caller supplies the slides as HTML (capture); this snippet does not wrap them.
+  Behavior comes from the <carousel-slider> custom element (assets/carousel-slider.js); CSS lives in this file.
+  Each slide must be an element like:
+  <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: forloop.index, count: count }}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>...</div>
+  Hero with vertical controls (end/start) needs a height: the caller sets --stf-carousel-height on the carousel-slider element (for example in its own {% style %} on "#<id>").
+  With count <= 1 no controls, no autoplay and no script are rendered.
+
+  @param {string} id - Required. Unique carousel id on the page; the track id is "<id>-track".
+  @param {string} label - Required. Already translated carousel accessible name.
+  @param {string} slides - Required. Slides HTML (use capture).
+  @param {number} count - Required. Number of slides, used for dots and labels.
+  @param {string} [variant] - 'hero' (default) or 'bar'
+  @param {string} [controls_position] - 'end' (default), 'start' or 'bottom'; ignored for 'bar'
+  @param {boolean} [autoplay] - Autoplay with a pause button; defaults to true
+  @param {number} [interval] - Seconds between slides; defaults to 5 (blank or <= 0 also gives 5)
+  @param {boolean} [show_dots] - Show dots; defaults to true for 'hero', false for 'bar'
+  @param {string} [class] - Extra CSS classes on the carousel
+
+  @example
+  {%- capture carousel_slides -%}
+    <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: 1, count: 2 }}">One</div>
+    <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: 2, count: 2 }}">Two</div>
+  {%- endcapture -%}
+  {%- render 'carousel', id: 'promo', label: 'Promotions', slides: carousel_slides, count: 2 -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign carousel_id = id | escape
+  assign carousel_count = count | plus: 0
+  assign carousel_variant = variant | default: 'hero'
+  unless carousel_variant == 'bar'
+    assign carousel_variant = 'hero'
+  endunless
+  assign carousel_pos = controls_position | default: 'end'
+  unless carousel_pos == 'start' or carousel_pos == 'bottom'
+    assign carousel_pos = 'end'
+  endunless
+  assign has_controls = false
+  if carousel_count > 1
+    assign has_controls = true
+  endif
+  assign has_autoplay = false
+  if has_controls and autoplay != false
+    assign has_autoplay = true
+  endif
+  assign carousel_seconds = interval | times: 1
+  unless carousel_seconds > 0
+    assign carousel_seconds = 5
+  endunless
+  assign interval_ms = carousel_seconds | times: 1000 | round
+  assign has_dots = true
+  if carousel_variant == 'bar'
+    assign has_dots = false
+    if show_dots == true
+      assign has_dots = true
+    endif
+  elsif show_dots == false
+    assign has_dots = false
+  endif
+  assign live_mode = 'polite'
+  if has_autoplay
+    assign live_mode = 'off'
+  endif
+-%}
+
+<carousel-slider
+  id="{{ carousel_id }}"
+  class="carousel carousel--{{ carousel_variant }}{% if carousel_variant == 'hero' %} carousel--controls-{{ carousel_pos }}{% endif %}{% if class != blank %} {{ class | escape }}{% endif %}"
+  role="region"
+  aria-roledescription="carousel"
+  aria-label="{{ label | escape }}"
+  {%- if has_autoplay %}
+  data-autoplay
+  data-interval="{{ interval_ms }}"
+  data-label-pause="{{ 'carousel.pause' | t }}"
+  data-label-play="{{ 'carousel.play' | t }}"
+  {%- endif %}
+>
+  {%- if has_controls -%}
+    <div class="carousel__controls">
+      <button type="button" class="carousel__button carousel__prev" aria-controls="{{ carousel_id }}-track" aria-label="{{ 'carousel.previous' | t }}">
+        {%- render 'icon', name: 'arrow-left' -%}
+      </button>
+      {%- if has_dots -%}
+        <div class="carousel__dots">
+          {%- for i in (1..carousel_count) -%}
+            <button type="button" class="carousel__dot" aria-controls="{{ carousel_id }}-track" aria-label="{{ 'carousel.go_to_slide' | t: index: i, count: carousel_count }}" aria-current="{% if forloop.first %}true{% else %}false{% endif %}"></button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+      {%- if has_autoplay -%}
+        <button type="button" class="carousel__button carousel__pause" aria-label="{{ 'carousel.pause' | t }}">
+          {%- render 'icon', name: 'pause' -%}
+          {%- render 'icon', name: 'play' -%}
+        </button>
+      {%- endif -%}
+      <button type="button" class="carousel__button carousel__next" aria-controls="{{ carousel_id }}-track" aria-label="{{ 'carousel.next' | t }}">
+        {%- render 'icon', name: 'arrow-right' -%}
+      </button>
+    </div>
+  {%- endif -%}
+  <div class="carousel__track" id="{{ carousel_id }}-track" tabindex="0" aria-live="{{ live_mode }}">{{ slides }}</div>
+</carousel-slider>
+
+{%- stylesheet -%}
+{%- endstylesheet -%}
