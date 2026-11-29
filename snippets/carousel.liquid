@@ -103,6 +103,9 @@
   {%- endif -%}
   <div class="carousel__track" id="{{ carousel_id }}-track" tabindex="0" aria-live="{{ live_mode }}">{{ slides }}</div>
 </carousel-slider>
+{%- if has_controls -%}
+  <script src="{{ 'carousel-slider.js' | asset_url }}" type="module"></script>
+{%- endif -%}
 
 {%- stylesheet -%}
   .carousel {
