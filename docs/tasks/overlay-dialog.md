@@ -134,8 +134,9 @@ Nhóm P: không áp dụng vì task chỉ đổi chuỗi.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T06-P1 | P | Home mobile+desktop: `overlay-dialog.js` không chặn render, transfer ≤ 1 KB, tải 1 lần | Lighthouse (trung vị 3), tab network | perf-auditor | JSON Lighthouse | AC-5 |
-| AC-T06-P2 | P | Fixture 375, CPU 4×, blur 12px: mở/đóng drawer 0 long task > 50 ms, CLS 0 | trace Playwright | perf-auditor | trace + số | AC-5 |
+| AC-T06-P2 | P | Fixture 375, CPU 4×, blur 12px, trang cuộn được: lần mở ĐẦU (lạnh) ≤ 150 ms task dài nhất; từ lần mở thứ hai 0 long task > 50 ms; CLS (entry không `hadRecentInput`) 0 | trace Playwright, trung vị nhiều lần (lạnh = tải trang mới mỗi lần) | perf-auditor | trace + số | AC-5 |
 Điểm Lighthouse thật ở mốc template. Lượt: perf-auditor.
+Ghi chú (Biên bản 2026-11-29): long task lần mở lạnh (trung vị 69–90 ms, CPU 4×, 375) do Layout lần đầu + cache chữ, không do blur/transition. Thử `contain` với nội dung thật ở PRD-07. FR-OD-5 (tắt blur khi setting = 0) là tùy chọn nền tảng, không thuộc task này.
 
 ### Task.07 — A11y cấp block
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
@@ -158,3 +159,4 @@ Không còn câu hỏi mở. Đã đóng (lead trả lời 2026-11-29): (1) vi�
 - 2026-11-29 task-planner: lập bản đầu.
 - 2026-11-29 task-planner: theo Biên bản chốt (bỏ viền nút đóng) sửa AC-T0204-A1, A2, N1, LƯU Ý 4 Task.02-04, bảng §1 dòng AC 4; đóng Câu hỏi 1–4; trạng thái ĐÃ DUYỆT.
 - 2026-11-29 task-planner: theo Biên bản chốt (người dùng "ok"): (a) trần CSS 1536 B → 2867 B (2,8 KB) sau đo đầu 2666 B: sửa AC-T0204-P1 và DoD Task.02-04; (b) `tabindex="0"` trên `.overlay-dialog__body`: thêm vào File được phép sửa và LƯU Ý 2 Task.02-04, thêm điều kiện axe `scrollable-region-focusable` vào AC-T0204-A2. AC-T01-* giữ nguyên.
+- 2026-11-29 task-planner: theo Biên bản chốt (người dùng "ok"): AC-T06-P2 tách lần mở lạnh (≤ 150 ms task dài nhất) và từ lần hai (0 long task > 50 ms), CLS không `hadRecentInput` 0; thêm ghi chú Task.06 (`contain` ở PRD-07, FR-OD-5 tùy chọn). AC khác giữ nguyên.

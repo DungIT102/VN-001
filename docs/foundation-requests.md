@@ -46,3 +46,13 @@ html {
   Rồi `@media (min-width: 48em)` của snippet đổi `min(37.5rem,100%)` thành `min(var(--stf-size-600),100%)`.
 - **Lý do:** token gốc có 480, 576, 640, 1200 nhưng không có 600 (spec mục 2: drawer ước lượng ~600 px). Giá trị chờ designer xác nhận (spec Q2); nếu designer chốt 576 hoặc 640 thì dùng token có sẵn, không cần FR này.
 - **Block dùng:** overlay-dialog (drawer-end, drawer-start).
+
+## FR-OD-5 — Tắt hẳn làm mờ backdrop khi merchant đặt blur = 0
+- **Tầng đích:** 2a, `snippets/css-variables.liquid` (thay dòng `--stf-overlay-backdrop-blur`, ~309).
+- **CSS/Liquid để dán:**
+```liquid
+--stf-overlay-backdrop-filter: {% if settings.overlay_backdrop_blur > 0 %}blur({{ settings.overlay_backdrop_blur }}px){% else %}none{% endif %};
+```
+  Rồi snippet `overlay-dialog` đổi `backdrop-filter: blur(var(--stf-overlay-backdrop-blur));` thành `backdrop-filter: var(--stf-overlay-backdrop-filter, none);` (một dòng, css-builder làm khi FR được áp dụng). Có thể giữ `--stf-overlay-backdrop-blur` nếu nơi khác cần.
+- **Lý do:** hiện biến luôn xuất `0px` nên `blur(0px)` vẫn tạo lớp lọc (backdrop root, compositing) dù merchant muốn tắt. Người dùng chốt 2026-11-29 (Biên bản `docs/plans/overlay-dialog.md`): giữ blur mọi thiết bị như thiết kế, merchant tắt được bằng setting. Cân nhắc thêm (chủ dự án quyết): đổi mặc định `overlay_backdrop_blur` (config) nếu muốn mặc định nhẹ hơn. Đo 2026-11-29: blur KHÔNG gây long task lần mở (Layout lần đầu mới là nguyên nhân), nên FR này là tùy chọn cho merchant/GPU máy yếu, không phải sửa lỗi perf.
+- **Block dùng:** overlay-dialog (mọi biến thể).
