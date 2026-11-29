@@ -1,0 +1,163 @@
+﻿stt,cap,nhom,muc_con,nhan,id,loai,lua_chon,mac_dinh_schema,preset_1,preset_2,preset_3,preset_4,info,doc_o,bien_css,hieu_luc
+1,setting,Appearance,Icons,Thickness,icon_thickness,select,thin = Thin (1px) | regular = Regular (1.5px) | bold = Bold (2px),thin,thin,thin,thin,thin,,snippets/css-variables.liquid,#NAME?,Biến CSS
+2,setting,Appearance,Icons,Sharpness,icon_sharpness,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,,snippets/css-variables.liquid,"--stf-icon-stroke-linecap, --stf-icon-stroke-linejoin",Biến CSS
+3,setting,Appearance,Corner radius,Buttons,radius_buttons,select,square = Square | rounded = Rounded | pill = Pill,rounded,square,square,square,square,,snippets/css-variables.liquid,#NAME?,Biến CSS
+4,setting,Appearance,Corner radius,Inputs,radius_inputs,select,square = Square | rounded = Rounded | pill = Pill,rounded,square,square,square,square,,snippets/css-variables.liquid,#NAME?,Biến CSS
+5,setting,Appearance,Corner radius,Blocks,radius_blocks,select,square = Square | rounded = Rounded,rounded,square,square,square,square,,snippets/css-variables.liquid,#NAME?,Biến CSS
+6,setting,Appearance,Corner radius,Product cards,radius_product_cards,select,square = Square | rounded = Rounded,rounded,square,square,square,square,,snippets/css-variables.liquid,#NAME?,Biến CSS
+7,setting,Appearance,Corner radius,Product badges,radius_product_badges,select,square = Square | rounded = Rounded | pill = Pill,rounded,square,square,square,square,,snippets/css-variables.liquid,#NAME?,Biến CSS
+8,setting,Appearance,Back to top,Enable back-to-top button,back_to_top_enable,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,,,,Chưa nối
+9,setting,Appearance,Back to top,Color scheme,back_to_top_color_scheme,color_scheme,,scheme-1,scheme-1,scheme-1,scheme-1,scheme-1,,,,Chưa nối
+10,setting,Appearance,Back to top,Position,back_to_top_position,select,left = Left | right = Right,right,right,right,right,right,,,,Chưa nối
+11,setting,Appearance,Back to top,Size,back_to_top_size,select,small = Small | medium = Medium | large = Large,medium,medium,medium,medium,medium,,snippets/css-variables.liquid,#NAME?,Biến CSS
+12,setting,Appearance,Back to top,Show after scrolling,back_to_top_show_after,range,"100 … 1200, bước 50 px",400,400,400,400,400,,,,Chưa nối
+13,setting,Appearance,Back to top,Show on mobile,back_to_top_show_mobile,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+14,setting,Appearance,Back to top,Bottom offset,back_to_top_bottom_offset,range,"8 … 120, bước 4 px",24,24,24,24,24,,snippets/css-variables.liquid,#NAME?,Biến CSS
+15,setting,Appearance,Back to top,Side offset,back_to_top_side_offset,range,"8 … 120, bước 4 px",24,24,24,24,24,,snippets/css-variables.liquid,#NAME?,Biến CSS
+16,setting,Favicon,,Favicon,favicon,image_picker,,,,,,,Will be scaled down to 32 x 32px,layout/theme.liquid,,Ngay
+17,setting,Colors,,Color schemes,color_schemes,color_scheme_group,26 trường màu mỗi scheme,"scheme-1, scheme-2",(xem các dòng scheme),(xem các dòng scheme),(xem các dòng scheme),(xem các dòng scheme),,snippets/css-variables.liquid (vòng lặp settings.color_schemes),29 biến (xem các dòng scheme),Ngay + Biến CSS
+18,trường scheme,Colors,Scheme › General,Accent,color_schemes.accent,color,,#111111,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,,snippets/css-variables.liquid (s.accent),#NAME?,Ngay
+19,trường scheme,Colors,Scheme › General,Text,color_schemes.text,color,,#111111,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,,snippets/css-variables.liquid (s.text),#NAME?,Ngay
+20,trường scheme,Colors,Scheme › General,Secondary text,color_schemes.text_secondary,color,,#646464,"scheme-1: #646464 · scheme-2: rgba(255,255,255,0.8)","scheme-1: #646464 · scheme-2: rgba(255,255,255,0.8)","scheme-1: #646464 · scheme-2: rgba(255,255,255,0.8)","scheme-1: #646464 · scheme-2: rgba(255,255,255,0.8)",,snippets/css-variables.liquid (s.text_secondary),#NAME?,Ngay
+21,trường scheme,Colors,Scheme › General,Background,color_schemes.background,color,,#FFFFFF,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,,snippets/css-variables.liquid (s.background),"--stf-input-bg-hover, --stf-scheme-bg",Ngay
+22,trường scheme,Colors,Scheme › General,Background gradient,color_schemes.background_gradient,color_background,,,scheme-1:  · scheme-2: ,scheme-1:  · scheme-2: ,scheme-1:  · scheme-2: ,scheme-1:  · scheme-2: ,,snippets/css-variables.liquid (s.background_gradient),#NAME?,Biến CSS
+23,trường scheme,Colors,Scheme › General,Secondary background,color_schemes.background_secondary,color,,#F9F9F9,scheme-1: #F9F9F9 · scheme-2: #202020,scheme-1: #F9F9F9 · scheme-2: #202020,scheme-1: #F9F9F9 · scheme-2: #202020,scheme-1: #F9F9F9 · scheme-2: #202020,,snippets/css-variables.liquid (s.background_secondary),#NAME?,Biến CSS
+24,trường scheme,Colors,Scheme › General,Lines and borders,color_schemes.border,color,,#111111,"scheme-1: rgba(17,17,17,0.1) · scheme-2: rgba(255,255,255,0.1)","scheme-1: rgba(17,17,17,0.1) · scheme-2: rgba(255,255,255,0.1)","scheme-1: rgba(17,17,17,0.1) · scheme-2: rgba(255,255,255,0.1)","scheme-1: rgba(17,17,17,0.1) · scheme-2: rgba(255,255,255,0.1)",,snippets/css-variables.liquid (s.border),#NAME?,Ngay
+25,trường scheme,Colors,Scheme › General,Shadow,color_schemes.shadow,color,,#1C1C1C,scheme-1: #1C1C1C · scheme-2: #FFFFFF,scheme-1: #1C1C1C · scheme-2: #FFFFFF,scheme-1: #1C1C1C · scheme-2: #FFFFFF,scheme-1: #1C1C1C · scheme-2: #FFFFFF,,snippets/css-variables.liquid (s.shadow),#NAME?,Biến CSS
+26,trường scheme,Colors,Scheme › Primary button,Text,color_schemes.button_primary_text,color,,#FFFFFF,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,,snippets/css-variables.liquid (s.button_primary_text),#NAME?,Biến CSS
+27,trường scheme,Colors,Scheme › Primary button,Text hover,color_schemes.button_primary_text_hover,color,,#FFFFFF,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,,snippets/css-variables.liquid (s.button_primary_text_hover),#NAME?,Biến CSS
+28,trường scheme,Colors,Scheme › Primary button,Background,color_schemes.button_primary_bg,color,,#111111,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,,snippets/css-variables.liquid (s.button_primary_bg),#NAME?,Biến CSS
+29,trường scheme,Colors,Scheme › Primary button,Background hover,color_schemes.button_primary_bg_hover,color,,#202020,scheme-1: #202020 · scheme-2: #F9F9F9,scheme-1: #202020 · scheme-2: #F9F9F9,scheme-1: #202020 · scheme-2: #F9F9F9,scheme-1: #202020 · scheme-2: #F9F9F9,,snippets/css-variables.liquid (s.button_primary_bg_hover),#NAME?,Biến CSS
+30,trường scheme,Colors,Scheme › Secondary button,Text,color_schemes.button_secondary_text,color,,#111111,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,,snippets/css-variables.liquid (s.button_secondary_text),#NAME?,Biến CSS
+31,trường scheme,Colors,Scheme › Secondary button,Text hover,color_schemes.button_secondary_text_hover,color,,#FFFFFF,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,,snippets/css-variables.liquid (s.button_secondary_text_hover),#NAME?,Biến CSS
+32,trường scheme,Colors,Scheme › Secondary button,Background hover,color_schemes.button_secondary_bg_hover,color,,#111111,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,,snippets/css-variables.liquid (s.button_secondary_bg_hover),#NAME?,Biến CSS
+33,trường scheme,Colors,Scheme › Input,Text,color_schemes.input_text,color,,#111111,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,,snippets/css-variables.liquid (s.input_text),#NAME?,Ngay
+34,trường scheme,Colors,Scheme › Input,Borders,color_schemes.input_border,color,,#8D8D8D,"scheme-1: #8D8D8D · scheme-2: rgba(255,255,255,0.4)","scheme-1: #8D8D8D · scheme-2: rgba(255,255,255,0.4)","scheme-1: #8D8D8D · scheme-2: rgba(255,255,255,0.4)","scheme-1: #8D8D8D · scheme-2: rgba(255,255,255,0.4)",,snippets/css-variables.liquid (s.input_border),#NAME?,Biến CSS
+35,trường scheme,Colors,Scheme › Input,Background,color_schemes.input_bg,color,,#FFFFFF,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,scheme-1: #FFFFFF · scheme-2: #111111,,snippets/css-variables.liquid (s.input_bg),#NAME?,Ngay
+36,trường scheme,Colors,Scheme › Product,Rating,color_schemes.rating,color,,#111111,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,,snippets/css-variables.liquid (s.rating),#NAME?,Biến CSS
+37,trường scheme,Colors,Scheme › Product,Price,color_schemes.price,color,,#111111,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,scheme-1: #111111 · scheme-2: #FFFFFF,,snippets/css-variables.liquid (s.price),#NAME?,Biến CSS
+38,trường scheme,Colors,Scheme › Product,On-sale accent,color_schemes.sale_accent,color,,#641723,scheme-1: #641723 · scheme-2: #E5484D,scheme-1: #641723 · scheme-2: #E5484D,scheme-1: #641723 · scheme-2: #E5484D,scheme-1: #641723 · scheme-2: #E5484D,,snippets/css-variables.liquid (s.sale_accent),#NAME?,Biến CSS
+39,trường scheme,Colors,Scheme › Semantics,Success,color_schemes.status_success,color,,#218358,scheme-1: #218358 · scheme-2: #30A46C,scheme-1: #218358 · scheme-2: #30A46C,scheme-1: #218358 · scheme-2: #30A46C,scheme-1: #218358 · scheme-2: #30A46C,,snippets/css-variables.liquid (s.status_success),"--stf-status-success, --stf-status-success-soft",Biến CSS
+40,trường scheme,Colors,Scheme › Semantics,Warning,color_schemes.status_warning,color,,#CC4E00,scheme-1: #CC4E00 · scheme-2: #EF5F00,scheme-1: #CC4E00 · scheme-2: #EF5F00,scheme-1: #CC4E00 · scheme-2: #EF5F00,scheme-1: #CC4E00 · scheme-2: #EF5F00,,snippets/css-variables.liquid (s.status_warning),#NAME?,Biến CSS
+41,trường scheme,Colors,Scheme › Semantics,Error,color_schemes.status_error,color,,#CE2C31,scheme-1: #CE2C31 · scheme-2: #E5484D,scheme-1: #CE2C31 · scheme-2: #E5484D,scheme-1: #CE2C31 · scheme-2: #E5484D,scheme-1: #CE2C31 · scheme-2: #E5484D,,snippets/css-variables.liquid (s.status_error),"--stf-status-danger, --stf-status-danger-soft",Biến CSS
+42,trường scheme,Colors,Scheme › Semantics,Processing,color_schemes.status_processing,color,,#0D74CE,scheme-1: #0D74CE · scheme-2: #0090FF,scheme-1: #0D74CE · scheme-2: #0090FF,scheme-1: #0D74CE · scheme-2: #0090FF,scheme-1: #0D74CE · scheme-2: #0090FF,,snippets/css-variables.liquid (s.status_processing),#NAME?,Biến CSS
+43,trường scheme,Colors,Scheme › Semantics,Info,color_schemes.status_info,color,,#0D74CE,scheme-1: #0D74CE · scheme-2: #0090FF,scheme-1: #0D74CE · scheme-2: #0090FF,scheme-1: #0D74CE · scheme-2: #0090FF,scheme-1: #0D74CE · scheme-2: #0090FF,,snippets/css-variables.liquid (s.status_info),#NAME?,Biến CSS
+44,setting,Colors,Badges,Sold out background,badge_soldout_bg,color,,#646464,#646464,#646464,#646464,#646464,,snippets/css-variables.liquid,#NAME?,Biến CSS
+45,setting,Colors,Badges,Sold out text,badge_soldout_text,color,,#FCFCFC,#FCFCFC,#FCFCFC,#FCFCFC,#FCFCFC,,snippets/css-variables.liquid,#NAME?,Biến CSS
+46,setting,Colors,Badges,Sale background,badge_sale_bg,color,,#641723,#641723,#641723,#641723,#641723,,snippets/css-variables.liquid,#NAME?,Biến CSS
+47,setting,Colors,Badges,Sale text,badge_sale_text,color,,#FFFCFC,#FFFCFC,#FFFCFC,#FFFCFC,#FFFCFC,,snippets/css-variables.liquid,#NAME?,Biến CSS
+48,setting,Colors,Badges,Hot background,badge_hot_bg,color,,#9C3434,#9C3434,#9C3434,#9C3434,#9C3434,,snippets/css-variables.liquid,#NAME?,Biến CSS
+49,setting,Colors,Badges,Hot text,badge_hot_text,color,,#FFFCFC,#FFFCFC,#FFFCFC,#FFFCFC,#FFFCFC,,snippets/css-variables.liquid,#NAME?,Biến CSS
+50,setting,Colors,Badges,New background,badge_new_bg,color,,#4D5D4C,#4D5D4C,#4D5D4C,#4D5D4C,#4D5D4C,,snippets/css-variables.liquid,#NAME?,Biến CSS
+51,setting,Colors,Badges,New text,badge_new_text,color,,#FBFEFC,#FBFEFC,#FBFEFC,#FBFEFC,#FBFEFC,,snippets/css-variables.liquid,#NAME?,Biến CSS
+52,setting,Colors,Badges,Pre-order background,badge_preorder_bg,color,,#63635E,#63635E,#63635E,#63635E,#63635E,,snippets/css-variables.liquid,#NAME?,Biến CSS
+53,setting,Colors,Badges,Pre-order text,badge_preorder_text,color,,#FDFDFC,#FDFDFC,#FDFDFC,#FDFDFC,#FDFDFC,,snippets/css-variables.liquid,#NAME?,Biến CSS
+54,setting,Colors,Cart count bubble,Background,cart_bubble_bg,color,,#111111,#111111,#111111,#111111,#111111,,snippets/css-variables.liquid,#NAME?,Biến CSS
+55,setting,Colors,Cart count bubble,Text,cart_bubble_text,color,,#FFFFFF,#FFFFFF,#FFFFFF,#FFFFFF,#FFFFFF,,snippets/css-variables.liquid,#NAME?,Biến CSS
+56,setting,Typography,,Base size,type_base_size,range,"11 … 20, bước 1 px",16,16,16,16,16,Sizes automatically scale based on the font base size,snippets/css-variables.liquid,#NAME?,Ngay
+57,setting,Typography,,Mobile base size,type_base_size_mobile,range,"11 … 20, bước 1 px",14,14,14,14,14,,snippets/css-variables.liquid,#NAME?,Ngay
+58,setting,Typography,Heading,Font,type_heading_font,font_picker,,instrument_sans_n5,instrument_sans_n5,jost_n4,syne_n6,schibsted_grotesk_n5,,snippets/css-variables.liquid; layout/theme.liquid,#NAME?,Ngay
+59,setting,Typography,Heading,Uppercase,type_heading_uppercase,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,,snippets/css-variables.liquid,#NAME?,Ngay
+60,setting,Typography,Heading,Line height,type_heading_line_height,range,"0.8 … 2, bước 0.1",1.2,1.2,1.2,1.2,1.2,1.2 = use the line heights of the design system,snippets/css-variables.liquid,#NAME?,Ngay
+61,setting,Typography,Heading,Letter spacing,type_heading_letter_spacing,range,"âm 2 … 2, bước 0.1 px",0,0,0,0,0,,snippets/css-variables.liquid,#NAME?,Ngay
+62,setting,Typography,Highlighted heading,Font,type_heading_highlight_font,font_picker,,instrument_sans_n5,instrument_sans_n5,jost_n4,syne_n6,schibsted_grotesk_n5,,snippets/css-variables.liquid,#NAME?,Biến CSS
+63,setting,Typography,Body,Font,type_body_font,font_picker,,dm_sans_n4,dm_sans_n4,jost_n4,geist_n4,schibsted_grotesk_n4,,snippets/css-variables.liquid; layout/theme.liquid,#NAME?,Ngay
+64,setting,Typography,Body,Uppercase,type_body_uppercase,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,,snippets/css-variables.liquid,#NAME?,Ngay
+65,setting,Typography,Body,Line height,type_body_line_height,range,"1 … 2, bước 0.1",1.5,1.5,1.5,1.5,1.5,1.5 = use the line heights of the design system,snippets/css-variables.liquid,#NAME?,Ngay
+66,setting,Typography,Body,Letter spacing,type_body_letter_spacing,range,"âm 2 … 2, bước 0.1 px",0,0,0,0,0,,snippets/css-variables.liquid,#NAME?,Ngay
+67,setting,Typography,Subheading,Font,type_subheading_font_source,select,body = Body | heading = Heading | other = Other,body,body,body,body,body,,snippets/css-variables.liquid,#NAME?,Biến CSS
+68,setting,Typography,Subheading,Other font,type_subheading_font,font_picker,,dm_sans_n4,dm_sans_n4,jost_n4,geist_n4,schibsted_grotesk_n4,Used when Font is set to Other,snippets/css-variables.liquid,#NAME?,Biến CSS
+69,setting,Typography,Subheading,Size,type_subheading_size,range,"11 … 20, bước 1 px",14,14,14,14,14,,snippets/css-variables.liquid,#NAME?,Biến CSS
+70,setting,Typography,Subheading,Font weight,type_subheading_weight,select,inherit = Inherit | 300 = Light | 400 = Regular | 500 = Medium | 600 = Semibold | 700 = Bold,inherit,inherit,inherit,inherit,inherit,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+71,setting,Typography,Subheading,Uppercase,type_subheading_uppercase,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+72,setting,Typography,Subheading,Letter spacing,type_subheading_letter_spacing,range,"âm 2 … 2, bước 0.1 px",0,0,0,0,0,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+73,setting,Typography,Button,Font,type_button_font,select,body = Body | heading = Heading,body,body,body,body,body,,snippets/css-variables.liquid,#NAME?,Biến CSS
+74,setting,Typography,Button,Font weight,type_button_weight,select,inherit = Inherit | 300 = Light | 400 = Regular | 500 = Medium | 600 = Semibold | 700 = Bold,inherit,inherit,inherit,inherit,inherit,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+75,setting,Typography,Button,Uppercase,type_button_uppercase,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+76,setting,Typography,Button,Letter spacing,type_button_letter_spacing,range,"âm 2 … 2, bước 0.1 px",0,0,0,0,0,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+77,setting,Typography,Product card title,Font,type_card_title_font,select,body = Body | heading = Heading,body,body,body,heading,body,,snippets/css-variables.liquid,#NAME?,Biến CSS
+78,setting,Typography,Product card title,Font weight,type_card_title_weight,select,inherit = Inherit | 300 = Light | 400 = Regular | 500 = Medium | 600 = Semibold | 700 = Bold,inherit,inherit,inherit,inherit,inherit,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+79,setting,Typography,Product card title,Uppercase,type_card_title_uppercase,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+80,setting,Typography,Product card title,Letter spacing,type_card_title_letter_spacing,range,"âm 2 … 2, bước 0.1 px",0,0,0,0,0,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+81,setting,Typography,Product card price,Font,type_card_price_font,select,body = Body | heading = Heading,body,body,body,body,body,,snippets/css-variables.liquid,#NAME?,Biến CSS
+82,setting,Typography,Product card price,Font weight,type_card_price_weight,select,inherit = Inherit | 300 = Light | 400 = Regular | 500 = Medium | 600 = Semibold | 700 = Bold,inherit,inherit,inherit,inherit,inherit,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+83,setting,Typography,Product card price,Letter spacing,type_card_price_letter_spacing,range,"âm 2 … 2, bước 0.1 px",0,0,0,0,0,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+84,setting,Typography,Product badges,Font,type_badge_font,select,body = Body | heading = Heading,body,body,body,body,body,,snippets/css-variables.liquid,#NAME?,Biến CSS
+85,setting,Typography,Product badges,Font weight,type_badge_weight,select,inherit = Inherit | 300 = Light | 400 = Regular | 500 = Medium | 600 = Semibold | 700 = Bold,inherit,inherit,inherit,inherit,inherit,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+86,setting,Typography,Product badges,Uppercase,type_badge_uppercase,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+87,setting,Typography,Product badges,Letter spacing,type_badge_letter_spacing,range,"âm 2 … 2, bước 0.1 px",0,0,0,0,0,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+88,setting,Typography,Header top-level menu,Font,type_menu_font,select,body = Body | heading = Heading,body,body,body,body,body,,snippets/css-variables.liquid,#NAME?,Biến CSS
+89,setting,Typography,Header top-level menu,Font weight,type_menu_weight,select,inherit = Inherit | 300 = Light | 400 = Regular | 500 = Medium | 600 = Semibold | 700 = Bold,inherit,inherit,inherit,inherit,inherit,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+90,setting,Typography,Header top-level menu,Uppercase,type_menu_uppercase,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+91,setting,Typography,Header top-level menu,Letter spacing,type_menu_letter_spacing,range,"âm 2 … 2, bước 0.1 px",0,0,0,0,0,,snippets/css-variables.liquid (ghép tên trong vòng lặp),#NAME?,Biến CSS
+92,setting,Layout,,Page width,page_width,range,"1000 … 1800, bước 10 px",1410,1410,1410,1410,1410,,snippets/css-variables.liquid,#NAME?,Biến CSS
+93,setting,Buttons and inputs,,Height,button_input_height,select,lg = Large (44px) | xl = Extra large (48px) | 2xl = 2X Large (56px),xl,xl,xl,xl,xl,Mobile uses one size smaller (minimum 40px),snippets/css-variables.liquid,#NAME?,Biến CSS
+94,setting,Product badges,,Show sale badge,badge_sale_show,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+95,setting,Product badges,,Sale badge type,badge_sale_type,select,text = Sale text | percentage = Percentage off (%) | amount = Amount off,text,text,text,text,text,,,,Chưa nối
+96,setting,Product badges,,Show in price,badge_sale_in_price,select,percentage = Percentage off (%) | amount = Amount off | off = Off,percentage,percentage,percentage,percentage,percentage,,,,Chưa nối
+97,setting,Product badges,,Show new badge,badge_new_show,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+98,setting,Product badges,,New badge period (days),badge_new_period,range,"1 … 100, bước 1",7,7,7,7,7,,,,Chưa nối
+99,setting,Product badges,,Show sold out badge,badge_soldout_show,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+100,setting,Product badges,,Show pre-order badge,badge_preorder_show,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+101,setting,Product badges,,Show custom badges,badge_custom_show,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+102,setting,Product badges,,Custom badge source,badge_custom_source,select,tag = Tag | metafield = Metafield,tag,tag,tag,tag,tag,,,,Chưa nối
+103,setting,Product badges,,Badge tag prefix,badge_custom_tag_prefix,text,,badge:,badge:,badge:,badge:,badge:,"For example, badge:Best seller.",,,Chưa nối
+104,setting,Product badges,Product card badges,Direction,badge_card_direction,select,vertical = Vertical | horizontal = Horizontal,horizontal,horizontal,horizontal,horizontal,horizontal,,,,Chưa nối
+105,setting,Product badges,Product card badges,Position,badge_card_position,select,top_left = Top left | top_right = Top right,top_left,top_left,top_left,top_left,top_left,,,,Chưa nối
+106,setting,Product badges,Product card badges,Size,badge_card_size,select,small = Small | medium = Medium,small,small,small,small,small,,,,Chưa nối
+107,setting,Product cards,,Color scheme,card_color_scheme,color_scheme,,scheme-1,scheme-1,scheme-1,scheme-1,scheme-1,,,,Chưa nối
+108,setting,Product cards,Images,Image ratio,card_image_ratio,select,adapt = Adapt to image | square = Square (1:1) | portrait_4_5 = Portrait (4:5) | portrait_3_4 = Portrait (3:4) | portrait_2_3 = Portrait (2:3) | landscape_5_4 = Landscape (5:4) | landscape_4_3 = Landscape (4:3) | landscape_3_2 = Landscape (3:2),adapt,adapt,adapt,adapt,adapt,,snippets/css-variables.liquid,#NAME?,Biến CSS
+109,setting,Product cards,Images,Image hover zones,card_image_hover_zones,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+110,setting,Product cards,Content,Content alignment,card_content_alignment,select,left = Left | center = Center,left,left,left,left,left,,snippets/css-variables.liquid,#NAME?,Biến CSS
+111,setting,Product cards,Swatches,Show swatches,card_swatches_show,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+112,setting,Product cards,Swatches,Maximum swatches,card_swatches_max,range,"2 … 6, bước 1",3,3,3,3,3,,,,Chưa nối
+113,setting,Product cards,Swatches,Swatch width,card_swatch_width,select,xs = xs (16px) | sm = sm (20px) | md = md (24px) | lg = lg (32px) | xl = xl (40px),xs,xs,xs,xs,xs,,snippets/css-variables.liquid,"--stf-card-swatch-height, --stf-card-swatch-width",Biến CSS
+114,setting,Product cards,Swatches,Swatch position,card_swatch_position,select,top = Top of content | bottom = Bottom of content,top,top,top,top,top,,,,Chưa nối
+115,setting,Product cards,Swatches,Swatch shape,card_swatch_shape,select,circle = Circle | square = Square | portrait = Portrait | landscape = Landscape,portrait,portrait,portrait,portrait,portrait,,snippets/css-variables.liquid,"--stf-card-swatch-height, --stf-card-swatch-radius, --stf-card-swatch-width",Biến CSS
+116,setting,Product cards,Swatches,Rounded,card_swatch_rounded,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,"Applies to Square, Portrait and Landscape",snippets/css-variables.liquid,#NAME?,Biến CSS
+117,setting,Product cards,Price,Show price,card_show_price,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+118,setting,Product cards,Price,Show compare-at price,card_show_compare_price,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+119,setting,Product cards,Price,Show price range,card_show_price_range,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,Use this when variants have different prices.,,,Chưa nối
+120,setting,Product cards,Actions,Show quick add,card_quick_add_show,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+121,setting,Product cards,Actions,Quick add color,card_quick_add_color_scheme,color_scheme,,scheme-1,scheme-1,scheme-1,scheme-1,scheme-1,,,,Chưa nối
+122,setting,Product cards,Actions,Quick add icon,card_quick_add_icon,select,header = Same as header icon | icon-plus = Plus | icon-cart = Cart | icon-bag-modern = Bag modern | icon-bag-classic = Bag classic | icon-tote-bag-minimal = Tote bag minimal | icon-tote-bag-circle = Tote bag circle | icon-tote-bag-modern = Tote bag modern | icon-basket-minimal = Basket minimal | icon-basket-classic = Basket classic,header,header,header,header,header,,,,Chưa nối
+123,setting,Product cards,Actions,Show quick view,card_quick_view_show,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+124,setting,Product cards,Actions,Quick view color,card_quick_view_color_scheme,color_scheme,,scheme-1,scheme-1,scheme-1,scheme-1,scheme-1,,,,Chưa nối
+125,setting,Product cards,Actions,Quick view action,card_quick_view_action,select,drawer = Open quick view drawer | modal = Open modal,drawer,drawer,drawer,drawer,drawer,,,,Chưa nối
+126,setting,Product cards,Actions,Quick view icon,card_quick_view_icon,select,expand = Expand/Scale | magnifier = Magnifier | eye = Eye,expand,expand,expand,expand,expand,,,,Chưa nối
+127,setting,Product listing,,Column gap,listing_column_gap,select,none = None | 2xs = 2xs (4px) | xs = Extra small (8px) | sm = Small (12px) | md = Medium (16px) | lg = Large (24px) | xl = Extra large (32px) | 2xl = 2xl (48px),xs,xs,xs,xs,xs,"If set to none, a border will be added to separate product cards.",snippets/css-variables.liquid,"--stf-product-grid-border-width, --stf-product-grid-gap",Biến CSS
+128,setting,Cart,,Allow note to seller,cart_note,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+129,setting,Cart,,Allow discounts in cart,cart_discounts,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+130,setting,Cart,,Installments,cart_installments,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,,,,Chưa nối
+131,setting,Cart,,Accelerated checkout buttons,cart_accelerated_checkout,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+132,setting,Cart,,Allow shipping rate calculation,cart_shipping_calculator,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+133,setting,Cart,,Gift wrapping,cart_gift_wrapping,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+134,setting,Cart,Empty cart,Message,cart_empty_message,text,,,,,,,Leave blank to use the text from the language file,,,Chưa nối
+135,setting,Cart,Empty cart,Button label,cart_empty_button_label,text,,,,,,,Leave blank to use the text from the language file,,,Chưa nối
+136,setting,Cart,Empty cart,Button link,cart_empty_button_link,url,,,,,,,,,,Chưa nối
+137,setting,Cart,Empty cart,Collection recommendations,cart_empty_collections,collection_list,,,,,,,,,,Chưa nối
+138,setting,Cart,Empty cart,Product recommendations,cart_empty_products,product_list,,,,,,,,,,Chưa nối
+139,setting,Cart,Action after added,Action,cart_action_after_add,select,none = No action. Stay on the current page | drawer = Open cart drawer | page = Go to cart page | checkout = Go to checkout page | custom = Go to custom link,drawer,drawer,drawer,drawer,drawer,,,,Chưa nối
+140,setting,Cart,Action after added,Custom link,cart_action_custom_link,url,,,,,,,Paste a link or search,,,Chưa nối
+141,setting,Cart,Free shipping bar,Show free shipping bar,cart_free_shipping_show,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+142,setting,Cart,Free shipping bar,Free shipping threshold product,cart_free_shipping_product,product,,,,,,,The selected product price is used as the free shipping threshold.,,,Chưa nối
+143,setting,Search,,Empty state collection,search_empty_collection,collection,,,,,,,,,,Chưa nối
+144,setting,Countdown timezone,,Timezone,countdown_timezone,select,shop = Shop time zone | local = User local time zone,local,local,local,local,local,,,,Chưa nối
+145,setting,Social media,,Facebook,social_facebook_link,text,,,,,,,,,,Chưa nối
+146,setting,Social media,,Instagram,social_instagram_link,text,,,,,,,,,,Chưa nối
+147,setting,Social media,,YouTube,social_youtube_link,text,,,,,,,,,,Chưa nối
+148,setting,Social media,,TikTok,social_tiktok_link,text,,,,,,,,,,Chưa nối
+149,setting,Social media,,X (Twitter),social_twitter_link,text,,,,,,,,snippets/meta-tags.liquid,,Ngay
+150,setting,Social media,,Pinterest,social_pinterest_link,text,,,,,,,,,,Chưa nối
+151,setting,Social media,,Snapchat,social_snapchat_link,text,,,,,,,,,,Chưa nối
+152,setting,Social media,,Tumblr,social_tumblr_link,text,,,,,,,,,,Chưa nối
+153,setting,Social media,,Vimeo,social_vimeo_link,text,,,,,,,,,,Chưa nối
+154,setting,Animations,,Enable animations,animations_enable,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+155,setting,Animations,,Style,animations_style,select,style_1 = Style 1 | style_2 = Style 2 | style_3 = Style 3,style_1,style_1,style_1,style_1,style_1,Each option is a set of animations,,,Chưa nối
+156,setting,Animations,,Enable page transition,animations_page_transition,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+157,setting,Animations,,Reveal sections on scroll,animations_reveal_on_scroll,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
+158,setting,Overlays,,Drawer color scheme,drawer_color_scheme,color_scheme,,scheme-1,scheme-1,scheme-1,scheme-1,scheme-1,,,,Chưa nối
+159,setting,Overlays,,Modal color scheme,modal_color_scheme,color_scheme,,scheme-1,scheme-1,scheme-1,scheme-1,scheme-1,,,,Chưa nối
+160,setting,Overlays,,Backdrop blur,overlay_backdrop_blur,range,"0 … 16, bước 1 px",12,12,12,12,12,,snippets/css-variables.liquid,#NAME?,Biến CSS
+161,setting,Overlays,,Backdrop opacity,overlay_backdrop_opacity,range,"0 … 60, bước 5 %",30,30,30,30,30,,snippets/css-variables.liquid,#NAME?,Biến CSS
+162,setting,Theme style,,Typography preset,theme_style,select,1 = Preset 1 | 2 = Preset 2 | 3 = Preset 3 | 4 = Preset 4,1,1,2,3,4,Controls font weights and letter spacing of text styles,snippets/text-style-presets.liquid,"--stf-fw-text-body-2xl, --stf-fw-text-body-2xs, --stf-fw-text-body-base, --stf-fw-text-body-lg, --stf-fw-text-body-md, --stf-fw-text-body-sm, --stf-fw-text-body-xl, --stf-fw-text-body-xs, --stf-fw-text-display-7xl, --stf-fw-text-display-8xl, --stf-fw-text-heading-2xl, --stf-fw-text-heading-3xl, --stf-fw-text-heading-4xl, --stf-fw-text-heading-5xl, --stf-fw-text-heading-6xl, --stf-fw-text-heading-base, --stf-fw-text-heading-lg, --stf-fw-text-heading-md, --stf-fw-text-heading-sm, --stf-fw-text-heading-xl, --stf-ls-text-body-2xl, --stf-ls-text-body-2xs, --stf-ls-text-body-base, --stf-ls-text-body-lg, --stf-ls-text-body-md, --stf-ls-text-body-sm, --stf-ls-text-body-xl, --stf-ls-text-body-xs, --stf-ls-text-display-7xl, --stf-ls-text-display-8xl, --stf-ls-text-heading-2xl, --stf-ls-text-heading-3xl, --stf-ls-text-heading-4xl, --stf-ls-text-heading-5xl, --stf-ls-text-heading-6xl, --stf-ls-text-heading-base, --stf-ls-text-heading-lg, --stf-ls-text-heading-md, --stf-ls-text-heading-sm, --stf-ls-text-heading-xl",Ngay
