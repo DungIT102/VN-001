@@ -185,7 +185,7 @@
     block-size: var(--stf-size-4);
     border-radius: var(--stf-radius-full);
     background-color: currentColor;
-    opacity: 0.5; /* MOVE→base.css: no opacity token yet (FR-CAR-1) */
+    opacity: var(--stf-opacity-50);
     scale: 0.2 1;
   }
 
@@ -195,10 +195,9 @@
   }
 
   /* hero: controls float over the slides, 3 positions */
-  /* MOVE→base.css: media-overlay colors need tokens (FR-CAR-2) */
   .carousel--hero {
-    --stf-carousel-fg: rgb(255 255 255);
-    --stf-carousel-dim: rgb(0 0 0 / 0.7);
+    --stf-carousel-fg: var(--stf-color-on-media);
+    --stf-carousel-dim: var(--stf-color-scrim);
   }
 
   .carousel--hero .carousel__controls {

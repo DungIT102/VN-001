@@ -57,8 +57,7 @@
 
 {%- stylesheet -%}
   .overlay-dialog {
-    /* MOVE→base.css: FR-OD-1 (duration, ease) */
-    --stf-od-motion: var(--stf-overlay-duration,.3s) var(--stf-overlay-ease,cubic-bezier(.32,.72,0,1));
+    --stf-od-motion: var(--stf-duration-base) var(--stf-ease-out);
     --stf-od-inset: calc(2 * var(--stf-layout-gutter));
     --stf-od-pad: var(--stf-space-16) var(--stf-layout-padding);
     /* UA: width fit-content, padding 1em, border, max-size 100% - 2em - 6px */
@@ -81,9 +80,8 @@
   }
 
   .overlay-dialog::backdrop {
-    /* MOVE→base.css: FR-OD-2 (backdrop colour; scheme-text would turn light on dark schemes) */
-    background: color-mix(in srgb,black calc(var(--stf-overlay-backdrop-opacity) * 100%),transparent);
-    backdrop-filter: blur(var(--stf-overlay-backdrop-blur));
+    background: var(--stf-overlay-backdrop-color);
+    backdrop-filter: var(--stf-overlay-backdrop-filter,none);
     opacity: 0;
     transition: opacity var(--stf-od-motion);
   }
@@ -132,8 +130,7 @@
   @media (min-width: 48em) {
     .overlay-dialog--drawer-end,
     .overlay-dialog--drawer-start {
-      /* MOVE→base.css: FR-OD-4 (drawer width 37.5rem has no size token) */
-      width: min(37.5rem,100%);
+      width: min(var(--stf-size-600),100%);
     }
 
     .overlay-dialog--popup {
