@@ -111,8 +111,9 @@ Lỗ hổng: editor thật (AC-2).
 - **Mục tiêu:** autoplay lặp vòng, điều kiện dừng, pause/play, `aria-live`, editor. **Agent:** js-builder · 0,5–0,75 ngày
 - **Đầu vào:** hàm chuyển + signal T03; `[data-paused]` T02; `data-*` T01.
 - **Làm:** `setTimeout` theo `data-interval`; dừng khi hover, focus trong, ra viewport, tab ẩn, người dùng pause; không chạy khi reduced-motion/`Shopify.designMode`; `shopify:block:select` theo `data-block-id`; `section:select` dừng.
-- **KHÔNG làm:** snippet (thiếu thuộc tính → báo lead), CSS.
-- **File được phép sửa:** `assets/carousel-slider.js`.
+- **KHÔNG làm:** CSS; snippet ngoài phần được phép bên dưới.
+- **File được phép sửa:** `assets/carousel-slider.js`; `snippets/carousel.liquid` (liquid-builder, CHỈ: phần tử `role="status"` ẩn trực quan `[data-carousel-status]`, `data-label-slide` trên root khi count > 1, 1 câu doc; Biên bản plans §0 2026-11-29).
+- **Làm thêm (Biên bản 2026-11-29):** ghi "x of y" vào `[data-carousel-status]` khi slide đổi do người dùng hoặc khi đang dừng, KHÔNG ghi khi tự chạy; sửa 5 P2 code-reviewer: lọc deselect theo phần tử, `go` chỉ khi i ≥ 0, IO lấy entry cuối, đặt lại timer sau vuốt, `shopify:block:select` gắn cho MỌI carousel kể cả không autoplay (plan AC-2).
 - **LƯU Ý riêng:**
   1. Pause của người dùng là cờ riêng (G2a): bấm Play khi focus/hover trong → chạy ngay, dừng lại khi rời rồi vào lại.
   2. Cảm ứng có `pointerenter` không `pointerleave` → chỉ tính `pointerType === 'mouse'`.
@@ -124,11 +125,12 @@ Lỗ hổng: editor thật (AC-2).
 |---|---|---|---|---|---|---|
 | AC-T04-N1 | N | Autoplay 5 s: chuyển mỗi 5 ± 0,3 s, cuối → 1; pause: 0 chuyển trong 12 s, nhãn "Play"; bấm lại chạy, "Pause" | Playwright 3 engine | functional-qa | mốc thời gian | AC-2 |
 | AC-T04-N2 | N | Dừng khi hover chuột, focus trong, ra viewport, tab hidden; hết điều kiện thì chạy lại (trừ user pause); bấm Play khi focus trong → chuyển slide kế sau ≤ interval + 0,3 s, 0 cần rời focus | Playwright từng điều kiện | functional-qa | log | AC-2 |
-| AC-T04-N3 | N | `reducedMotion` hoặc `Shopify.designMode` (addInitScript): 0 tự chuyển; CustomEvent `shopify:block:select` (`detail.blockId`) → slide đó; `section:select` → dừng | Playwright | functional-qa | log | AC-2 |
+| AC-T04-N3 | N | `reducedMotion` hoặc `Shopify.designMode` (addInitScript): 0 tự chuyển; CustomEvent `shopify:block:select` (`detail.blockId`) → slide đó; `section:select` → dừng; carousel KHÔNG autoplay (mô phỏng: xóa `data-autoplay`) cũng nhảy slide khi `shopify:block:select` | Playwright | functional-qa | log | AC-2 |
 | AC-T04-N4 | N | 2 instance độc lập (pause A, B vẫn chạy); thay `outerHTML`: 0 timer cũ bắn, 0 lỗi | đếm chuyển 15 s | functional-qa | log | AC-6 |
 | AC-T04-P1 | P | Tổng JS ≤ 1843 B min+gzip; không `setInterval` | esbuild + gzip; grep | code-reviewer | byte | AC-5 |
 | AC-T04-A1 | A | Track `aria-live` off khi tự chạy, polite khi dừng, kể cả dừng tạm do hover/focus (4.1.3); nhãn Pause/Play đổi (4.1.2); dừng được mọi lúc (2.2.2) | đọc thuộc tính qua các trạng thái | a11y-auditor | log | AC-4 |
-| AC-T04-R1 | R | Chỉ JS đổi; theme check 0 error | `git diff --stat` | code-reviewer | log | AC-7 |
+| AC-T04-A2 | A | Khi đang dừng, bấm Next/Prev/chấm/phím → `[data-carousel-status]` có text "x of y" mới; khi tự chạy → text không đổi (4.1.3) | Playwright đọc textContent trước/sau, cả hai trạng thái | a11y-auditor | log | AC-4 |
+| AC-T04-R1 | R | Chỉ JS và phần status của snippet đổi; theme check 0 error | `git diff --stat` | code-reviewer | log | AC-7 |
 **Task xong khi:** mọi AC ĐẠT, DoD tầng đạt, cổng lead qua. **DoD:** mục 9; JS ≤ 1843 B. **Lượt:** functional-qa, a11y-auditor, code-reviewer.
 - **Đầu ra:** bảng trạng thái → `data-paused`/`aria-live`/nhãn; hướng dẫn editor cho PRD-03.
 
@@ -172,4 +174,5 @@ Không còn.
 - 2026-11-29 task-planner: nhập 7 câu trả lời G2a; DỰ THẢO → ĐÃ DUYỆT; sửa T01 (LƯU Ý 4, P1, A1), T02 (LƯU Ý 5, N2, A2), T04-N2; bỏ Câu hỏi mở.
 - 2026-11-29 task-planner: AC-T01-A1 bỏ target-size (thuộc tầng style), chuyển kiểm sang AC-T02-A1 — sau khi a11y-auditor Task.01 báo target-size 20×27 px do chưa CSS.
 - 2026-11-29 task-planner: theo Biên bản plans §0: trần CSS 1843 → 3277 B (T02-P1, DoD, §4; trần JS 1843 B T04-P1 giữ); T02-P2, T02-A1 theo kiểu nút "c"; thêm LƯU Ý T02-7, T03-6, T04-6 (`data-paused` chỉ trên root).
+- 2026-11-29 task-planner: theo Biên bản plans §0 (người dùng "Ok"): T04 thêm vùng `[data-carousel-status]` + `data-label-slide` (snippet, liquid-builder), sửa 5 P2 T04; thêm AC-T04-A2, mở rộng AC-T04-N3, R1.
 - 2026-11-29 task-planner: AC-T02-A1 trượt lần 1 với kiểu "c"; theo Biên bản plans §0 (người dùng "c1"): kiểu nút "c" → "c1" (nền tròn tối mờ `--stf-carousel-dim`, icon `--stf-carousel-fg`, chấm trong pill tối, bỏ drop-shadow, focus 2 lớp); T02-P1, DoD, §4 trần 3277 → 3482 B; T02-A1 viết lại (icon/nền tròn ≥ 3:1, nền tròn/pill so slide sáng ≥ 3:1, chấm so pill ≥ 3:1, focus 2 lớp ≥ 3:1 trên nền sáng và tối, đo pixel tiếp giáp); LƯU Ý T02-7 sang "c1".
