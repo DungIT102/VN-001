@@ -1,0 +1,126 @@
+{%- liquid
+  assign show_text = block.settings.show_text
+  assign show_icon = block.settings.show_icon
+  assign label = block.settings.label
+  if show_text == null
+    assign show_text = true
+  endif
+  if show_text == false and show_icon != true
+    assign show_text = true
+    if label == blank
+      assign label = 'blocks.button.default_label' | t
+    endif
+  endif
+
+  assign icon_name = 'none'
+  assign icon_pos = 'none'
+  if show_icon
+    assign icon_name = block.settings.icon
+    if icon_name == blank
+      assign icon_name = 'arrow-right'
+    endif
+    if show_text
+      assign icon_pos = block.settings.icon_position | default: 'right'
+    else
+      assign icon_pos = 'only'
+    endif
+  endif
+-%}
+
+{%- render 'button',
+  href: block.settings.link,
+  label: label,
+  style: block.settings.style,
+  icon: icon_name,
+  icon_position: icon_pos,
+  accessible_label: block.settings.accessible_label,
+  new_tab: block.settings.open_in_new_tab,
+  attributes: block.shopify_attributes
+-%}
+
+{% schema %}
+{
+  "name": "t:content.button",
+  "tag": null,
+  "settings": [
+    { "type": "header", "content": "t:content.general" },
+    {
+      "type": "select",
+      "id": "style",
+      "label": "t:settings.style",
+      "options": [
+        { "value": "solid", "label": "t:options.solid" },
+        { "value": "outline", "label": "t:options.outline" },
+        { "value": "soft", "label": "t:options.soft" }
+      ],
+      "default": "solid"
+    },
+    { "type": "url", "id": "link", "label": "t:settings.link" },
+    { "type": "checkbox", "id": "open_in_new_tab", "label": "t:settings.open_in_new_tab", "default": false },
+
+    { "type": "header", "content": "t:content.text" },
+    {
+      "type": "checkbox",
+      "id": "show_text",
+      "label": "t:settings.show_text",
+      "default": true,
+      "visible_if": "{{ block.settings.show_icon }}"
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "t:settings.label",
+      "default": "Button",
+      "visible_if": "{{ block.settings.show_text }}"
+    },
+    { "type": "header", "content": "t:content.icon" },
+    {
+      "type": "checkbox",
+      "id": "show_icon",
+      "label": "t:settings.show_icon",
+      "info": "t:info.show_text_or_icon_required",
+      "default": false,
+      "visible_if": "{{ block.settings.show_text }}"
+    },
+    {
+      "type": "select",
+      "id": "icon",
+      "label": "t:settings.icon",
+      "options": [
+        { "value": "account", "label": "t:options.account" },
+        { "value": "arrow-right", "label": "t:options.arrow_right" },
+        { "value": "bag", "label": "t:options.bag" },
+        { "value": "basket", "label": "t:options.basket" },
+        { "value": "cart", "label": "t:options.cart" },
+        { "value": "location", "label": "t:options.location" },
+        { "value": "search", "label": "t:options.search" }
+      ],
+      "default": "arrow-right",
+      "visible_if": "{{ block.settings.show_icon }}"
+    },
+    {
+      "type": "select",
+      "id": "icon_position",
+      "label": "t:settings.icon_position",
+      "options": [
+        { "value": "left", "label": "t:options.left" },
+        { "value": "right", "label": "t:options.right" }
+      ],
+      "default": "right",
+      "visible_if": "{{ block.settings.show_icon and block.settings.show_text }}"
+    },
+    {
+      "type": "text",
+      "id": "accessible_label",
+      "label": "t:settings.accessible_label",
+      "info": "t:info.accessible_label_fallback",
+      "visible_if": "{{ block.settings.show_icon and block.settings.show_text == false }}"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:content.button"
+    }
+  ]
+}
+{% endschema %}

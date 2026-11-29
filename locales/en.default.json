@@ -1,0 +1,20 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin language editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "accessibility": {
+    "opens_new_window": "opens in a new window",
+    "label_opens_new_window": "{{ label }} (opens in a new window)"
+  },
+  "blocks": {
+    "button": {
+      "default_label": "Button"
+    }
+  }
+}
