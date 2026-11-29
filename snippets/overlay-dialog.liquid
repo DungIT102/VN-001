@@ -1,0 +1,58 @@
+{%- doc -%}
+  Renders a modal <dialog> (header with title and close button, scrollable body, optional footer).
+  Open it with a button: command="show-modal" commandfor="<id>" aria-haspopup="dialog".
+
+  @param {string} id - Required. Unique dialog id on the page; the title id is "<id>-title".
+  @param {string} title - Required. Already translated dialog title; it is the dialog accessible name, so never leave it blank.
+  @param {string} [variant] - 'drawer-end' (default), 'drawer-start', 'modal' or 'popup'
+  @param {boolean} [title_hidden] - Hide the title visually (still read by screen readers)
+  @param {string} [content] - Body HTML (use capture)
+  @param {string} [footer] - Footer HTML (use capture); the footer is rendered only when not blank
+  @param {string} [scheme] - Color scheme id, e.g. 'scheme-2'; defaults to the drawer or modal scheme of theme settings
+  @param {string} [class] - Extra CSS classes on the dialog
+
+  @example
+  {%- capture dialog_body -%}<p>Body</p>{%- endcapture -%}
+  {%- render 'overlay-dialog', id: 'cart-dialog', title: 'Cart', content: dialog_body -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign dialog_variant = variant | default: 'drawer-end'
+  assign dialog_scheme = scheme
+  if dialog_scheme == blank
+    if dialog_variant contains 'drawer'
+      assign dialog_scheme = settings.drawer_color_scheme.id
+    else
+      assign dialog_scheme = settings.modal_color_scheme.id
+    endif
+  endif
+-%}
+
+<dialog
+  id="{{ id | escape }}"
+  class="overlay-dialog overlay-dialog--{{ dialog_variant | escape }} color-{{ dialog_scheme | escape }}{% if class != blank %} {{ class | escape }}{% endif %}"
+  aria-labelledby="{{ id | escape }}-title"
+  data-overlay-dialog
+>
+  <div class="overlay-dialog__panel">
+    <div class="overlay-dialog__header">
+      <h2 id="{{ id | escape }}-title" class="overlay-dialog__title{% if title_hidden %} visually-hidden{% endif %}">{{ title }}</h2>
+      <button
+        type="button"
+        class="overlay-dialog__close"
+        command="close"
+        commandfor="{{ id | escape }}"
+        aria-label="{{ 'accessibility.close' | t }}"
+      >
+        {%- render 'icon', name: 'close' -%}
+      </button>
+    </div>
+    <div class="overlay-dialog__body">{{ content }}</div>
+    {%- if footer != blank -%}
+      <div class="overlay-dialog__footer">{{ footer }}</div>
+    {%- endif -%}
+  </div>
+</dialog>
+
+{%- stylesheet -%}
+{%- endstylesheet -%}

@@ -8,13 +8,15 @@ Spec: `docs/specs/overlay-dialog.md` (nguồn ảnh `Sources/`, không Figma). L
 - Đã loại: Popover API (không modal, không bẫy focus, nền không inert); `<div role="dialog">` + JS tự bẫy focus (JS gấp ~3, tái phát minh).
 - Quyết định: (1) nút đóng một cỡ 2.25rem, luôn góc trên phải (end), nền `--stf-scheme-bg-secondary` + viền 1px `--stf-scheme-border` để ranh giới ≥ 3:1 (lệch ảnh: cart để trái, ảnh không viền); (2) < 48em: drawer 100% rộng, modal gần toàn màn, popup trải ngang đáy; (3) chuyển động: drawer trượt ngang, modal/popup + backdrop fade; chỉ theo `prefers-reduced-motion`; `animations_enable` để sau (FR).
 - Lead quyết theo lộ trình: JS cart/search nạp lười qua sự kiện của dialog; header section tên `site-header`.
+- 2026-11-29 (lead, G2a): thẻ script layout chuyển sang Task.03 (cùng lúc tạo file JS, tránh trỏ asset chưa có). `title` bắt buộc (ghi trong `{% doc %}`). WebKit trả focus về body sau click chuột: P2, không mở rộng hợp đồng JS. Agent được lưu script dùng lại vào `tools/qa/`.
+- 2026-11-29 (người dùng "ok" — ĐÃ CHỐT, thay quyết định (1)): quyết định (1) sai số liệu — `--stf-scheme-border` chỉ ~1.24:1. Đề xuất: bỏ viền, nút đóng nhận diện bằng icon X (14.56:1 ≥ 3:1, đủ WCAG 1.4.11 vì icon là chỉ báo của nút), giữ nền như ảnh.
 - Mở: kích thước thật chờ designer (dùng spec ước lượng: drawer `min(37.5rem, 100%)`, popup `30rem`, modal `min(75rem, 100% - 2×gutter)`); thiếu token thời lượng/easing và màu backdrop → `docs/foundation-requests.md`, tạm tầng 4 kèm `/* MOVE→base.css */`.
 
 ## 1. AC của block
 1. Cho trước nút `command="show-modal" commandfor=X`, khi bấm chuột/Enter/Space, thì dialog X mở dạng modal, focus vào trong dialog, nền inert, trang không cuộn; Esc, nút đóng, bấm backdrop đều đóng và focus về nút mở — đúng trên Chromium, Firefox, WebKit, kể cả trình duyệt không hỗ trợ `command` (fallback JS).
 2. Cho trước 4 biến thể, ở 1440 và 375 px, thì bố cục khớp spec mục 2–4 (drawer bám mép, cao 100dvh; modal giữa; popup góc dưới-trái desktop, trải đáy mobile; drawer 100% rộng < 48em).
 3. Cho trước nội dung dài, thì chỉ body cuộn; header/footer cố định; không cuộn ngang ở 320 px/zoom 400%.
-4. A11y: axe 0 vi phạm ở trạng thái mở; dialog có tên qua `aria-labelledby` (tiêu đề có thể ẩn bằng `.visually-hidden`); nút đóng có tên qua `t`, vùng chạm ≥ 24×24, ranh giới ≥ 3:1, `:focus-visible` rõ; forced-colors thấy nút đóng và mép panel; reduced-motion: không transition transform.
+4. A11y: axe 0 vi phạm ở trạng thái mở; dialog có tên qua `aria-labelledby` (tiêu đề có thể ẩn bằng `.visually-hidden`); nút đóng có tên qua `t`, vùng chạm ≥ 24×24, icon X ≥ 3:1 so với nền nút (1.4.11; nút không viền), `:focus-visible` rõ; forced-colors thấy nút đóng và mép panel; reduced-motion: không transition transform.
 5. Perf: `assets/overlay-dialog.js` ≤ 1 KB min+gzip, nạp một lần `defer`, không chặn render; CSS snippet ≤ 1.5 KB min (trần ước tính, chốt sau lần đo đầu); chuyển động chỉ `transform`/`opacity`; CLS 0 khi mở/đóng; không đọc-ghi layout xen kẽ.
 6. Nhiều instance id khác nhau trên một trang chạy độc lập; theme editor thay markup section (Section Rendering) vẫn mở/đóng được (ủy quyền sự kiện trên `document`, không init theo instance).
 7. `theme check --path .` 0 error; 0 chuỗi cứng; chỉ token (trừ mục FR tạm có chú thích).
