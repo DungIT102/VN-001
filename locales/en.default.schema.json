@@ -32,6 +32,7 @@
   "site_header": {
     "name": "Header",
     "headers": {
+      "navigation": "Navigation",
       "logo": "Logo",
       "icons": "Icons",
       "transparent": "Transparent header"
@@ -53,6 +54,17 @@
         "label": "Desktop layout",
         "info": "More layouts will be available in a later update."
       },
+      "menu": { "label": "Menu" },
+      "drawer_menu": {
+        "label": "Drawer menu",
+        "info": "Leave blank to use the menu above."
+      },
+      "secondary_menu": {
+        "label": "Secondary menu",
+        "info": "This menu won't show dropdown items and will only be visible in drawer mode."
+      },
+      "customer_account_menu": { "label": "Customer account menu" },
+      "show_nested_arrow": { "label": "Show arrow for nested menus" },
       "logo": {
         "label": "Image",
         "info": "Use a wide logo (about 3:1). Taller logos are scaled down to fit the header. Leave blank to show the store name."

@@ -30,6 +30,11 @@
   },
   "site_header": {
     "menu": "Menu",
+    "drawer": {
+      "main_nav": "Main menu",
+      "secondary_nav": "Secondary menu",
+      "account_nav": "Account menu"
+    },
     "account": "Account",
     "search": "Search",
     "cart": "Cart",

@@ -9,14 +9,34 @@
   assign logo_sizes = '(min-width: 768px) ' | append: logo_width | append: 'px, ' | append: logo_width_mobile | append: 'px'
   assign transparent_logo = section.settings.transparent_logo
   assign shop_name = shop.name | truncate: 40, ''
+  assign drawer_menu = section.settings.drawer_menu
+  if drawer_menu == blank or drawer_menu.links.size == 0
+    assign drawer_menu = section.settings.menu
+  endif
+  assign secondary_menu = section.settings.secondary_menu
+  assign account_menu = section.settings.customer_account_menu
+  assign has_drawer = false
+  if drawer_menu.links.size > 0 or secondary_menu.links.size > 0 or account_menu.links.size > 0
+    assign has_drawer = true
+  endif
+  assign drawer_id = 'MenuDrawer-' | append: section.id
 -%}
 
 <site-header class="site-header color-{{ header_scheme }}"{% if section.settings.sticky %} data-sticky{% endif %}{% if section.settings.hide_on_scroll %} data-hide-on-scroll{% endif %}>
   <header class="site-header__bar">
-    <button type="button" class="site-header__menu body-sm" data-site-header-menu>
-      {%- render 'icon', name: 'hamberger' -%}
-      <span class="site-header__menu-label">{{ 'site_header.menu' | t }}</span>
-    </button>
+    {%- if has_drawer -%}
+      <button
+        type="button"
+        class="site-header__menu body-sm"
+        data-site-header-menu
+        commandfor="{{ drawer_id }}"
+        command="show-modal"
+        aria-haspopup="dialog"
+      >
+        {%- render 'icon', name: 'hamberger' -%}
+        <span class="site-header__menu-label">{{ 'site_header.menu' | t }}</span>
+      </button>
+    {%- endif -%}
 
     <a class="site-header__logo" href="{{ routes.root_url }}">
       {%- if logo != blank -%}
@@ -72,6 +92,16 @@
     </div>
   </header>
 </site-header>
+
+{%- if has_drawer -%}
+  {%- render 'menu-drawer',
+    section_id: section.id,
+    menu: drawer_menu,
+    secondary_menu: secondary_menu,
+    account_menu: account_menu,
+    show_arrow: section.settings.show_nested_arrow
+  -%}
+{%- endif -%}
 
 {%- if section.settings.sticky -%}
   <script src="{{ 'site-header.js' | asset_url }}" defer></script>
@@ -297,6 +327,39 @@
         { "value": "drawer", "label": "t:site_header.options.drawer" }
       ],
       "default": "drawer"
+    },
+    {
+      "type": "header",
+      "content": "t:site_header.headers.navigation"
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "t:site_header.settings.menu.label",
+      "default": "main-menu"
+    },
+    {
+      "type": "link_list",
+      "id": "drawer_menu",
+      "label": "t:site_header.settings.drawer_menu.label",
+      "info": "t:site_header.settings.drawer_menu.info"
+    },
+    {
+      "type": "link_list",
+      "id": "secondary_menu",
+      "label": "t:site_header.settings.secondary_menu.label",
+      "info": "t:site_header.settings.secondary_menu.info"
+    },
+    {
+      "type": "link_list",
+      "id": "customer_account_menu",
+      "label": "t:site_header.settings.customer_account_menu.label"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_nested_arrow",
+      "label": "t:site_header.settings.show_nested_arrow.label",
+      "default": true
     },
     {
       "type": "header",

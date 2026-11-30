@@ -1,0 +1,97 @@
+{%- doc -%}
+  Renders the navigation drawer (modal dialog opened by the header Menu button).
+  Main menu items with children become <details> accordions (up to 3 levels, no JavaScript).
+  Open it with a button: command="show-modal" commandfor="MenuDrawer-<section_id>" aria-haspopup="dialog".
+
+  @param {string} section_id - Required. Section id; the dialog id is "MenuDrawer-<section_id>".
+  @param {object} menu - Required. Main menu (linklist) shown as the main navigation.
+  @param {object} [secondary_menu] - Secondary menu (linklist); first level only, small text.
+  @param {object} [account_menu] - Customer account menu (linklist); first level only, shown last.
+  @param {boolean} [show_arrow] - Show the arrow on items that have child links
+
+  @example
+  {%- render 'menu-drawer', section_id: section.id, menu: linklists['main-menu'], show_arrow: true -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign drawer_id = 'MenuDrawer-' | append: section_id
+  assign drawer_title = 'site_header.menu' | t
+-%}
+
+{%- capture drawer_content -%}
+  {%- if menu.links.size > 0 -%}
+    <nav class="menu-drawer__nav" aria-label="{{ 'site_header.drawer.main_nav' | t }}">
+      <ul class="menu-drawer__list" role="list">
+        {%- for link in menu.links -%}
+          <li class="menu-drawer__item">
+            {%- if link.links.size > 0 -%}
+              <details class="menu-drawer__details">
+                <summary class="menu-drawer__summary heading-6xl">
+                  <span class="menu-drawer__summary-text">{{ link.title | escape }}</span>
+                  {%- if show_arrow -%}{%- render 'icon', name: 'chevron-down', class: 'menu-drawer__arrow' -%}{%- endif -%}
+                </summary>
+                <ul class="menu-drawer__sublist" role="list">
+                  {%- for child in link.links -%}
+                    <li class="menu-drawer__item">
+                      {%- if child.links.size > 0 -%}
+                        <details class="menu-drawer__details">
+                          <summary class="menu-drawer__summary heading-xl">
+                            <span class="menu-drawer__summary-text">{{ child.title | escape }}</span>
+                            {%- if show_arrow -%}{%- render 'icon', name: 'chevron-down', class: 'menu-drawer__arrow' -%}{%- endif -%}
+                          </summary>
+                          <ul class="menu-drawer__sublist" role="list">
+                            {%- for grandchild in child.links -%}
+                              <li class="menu-drawer__item">
+                                <a class="menu-drawer__link body-lg" href="{{ grandchild.url | escape }}"{% if grandchild.current %} aria-current="page"{% endif %}>{{ grandchild.title | escape }}</a>
+                              </li>
+                            {%- endfor -%}
+                          </ul>
+                        </details>
+                      {%- else -%}
+                        <a class="menu-drawer__link heading-xl" href="{{ child.url | escape }}"{% if child.current %} aria-current="page"{% endif %}>{{ child.title | escape }}</a>
+                      {%- endif -%}
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              </details>
+            {%- else -%}
+              <a class="menu-drawer__link heading-6xl" href="{{ link.url | escape }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+            {%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+    </nav>
+  {%- endif -%}
+
+  {%- if secondary_menu.links.size > 0 -%}
+    <nav class="menu-drawer__secondary" aria-label="{{ 'site_header.drawer.secondary_nav' | t }}">
+      <ul class="menu-drawer__list" role="list">
+        {%- for link in secondary_menu.links -%}
+          <li class="menu-drawer__item">
+            <a class="menu-drawer__link body-sm" href="{{ link.url | escape }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+          </li>
+        {%- endfor -%}
+      </ul>
+    </nav>
+  {%- endif -%}
+
+  {%- if account_menu.links.size > 0 -%}
+    <nav class="menu-drawer__account" aria-label="{{ 'site_header.drawer.account_nav' | t }}">
+      <ul class="menu-drawer__list" role="list">
+        {%- for link in account_menu.links -%}
+          <li class="menu-drawer__item">
+            <a class="menu-drawer__link body-sm" href="{{ link.url | escape }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+          </li>
+        {%- endfor -%}
+      </ul>
+    </nav>
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- render 'overlay-dialog',
+  id: drawer_id,
+  title: drawer_title,
+  variant: 'drawer-start',
+  class: 'menu-drawer',
+  content: drawer_content
+-%}
