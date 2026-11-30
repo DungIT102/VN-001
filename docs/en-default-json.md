@@ -1,9 +1,9 @@
 # en.default.json — lý do, giải pháp, ưu nhược điểm
 
 File: `locales/en.default.json`
-Liên quan: [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [carousel-liquid.md](carousel-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md)
+Liên quan: [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [carousel-liquid.md](carousel-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md)
 
-Chuỗi giao diện khách, ngôn ngữ mặc định. Viết tay. Tài liệu này mới ghi phần PRD-01, PRD-02 và PRD-03 thêm; các khóa khác chưa được tài liệu hóa.
+Chuỗi giao diện khách, ngôn ngữ mặc định. Viết tay. Tài liệu này mới ghi phần PRD-01, PRD-02, PRD-03 và PRD-04 thêm; các khóa khác chưa được tài liệu hóa.
 
 ## 0. Trước khi sửa tay
 Nguồn sự thật: file. Các locale ngôn ngữ khác (nếu có) cần khóa cùng cấu trúc: chưa xác minh có file nào; Grep `locales/` trước khi kết luận.
@@ -39,10 +39,23 @@ Dùng ở `sections/announcement-bar.liquid` ([announcement-bar-liquid.md](annou
 | `announcement_bar.shop_now` | `Shop now` | Nhãn link trong modal khi `link_label` rỗng |
 **Bẫy:** `shop_now` còn được viết thẳng trong chuỗi `info` của `link_label` (schema). Đổi giá trị mà không đổi `info` thì editor và storefront lệch. Đổi tên khóa: Liquid không báo lỗi, chỉ hiện chuỗi thiếu dịch. Locale ngôn ngữ khác: chỉ có `en.default*` trong `locales/` (Grep ngày ghi).
 
+## 1d. Khóa PRD-04 thêm (6 khóa `site_header.*` + 1 khóa `accessibility`)
+Dùng ở `sections/site-header.liquid` ([site-header-liquid.md](site-header-liquid.md)) và `layout/theme.liquid` ([theme-liquid.md](theme-liquid.md)).
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `accessibility.skip_to_content` | `Skip to content` | Skip link đầu `<body>` |
+| `site_header.menu` | `Menu` | Chữ nút Menu |
+| `site_header.account` | `Account` | `aria-label` link account |
+| `site_header.search` | `Search` | `aria-label` link search |
+| `site_header.cart` | `Cart` | Chữ ẩn trong link cart (tên truy cập, KHÔNG `aria-label`) |
+| `site_header.cart_items.one` / `.other` | `{{ count }} item` / `{{ count }} items` | Chữ ẩn cạnh số giỏ, truyền `count: cart.item_count` |
+**Bẫy.** `cart_items` là khóa số nhiều (`one`/`other`): bỏ `count:` thì không chọn được dạng. Giỏ rỗng: bong bóng có `hidden`, tên link chỉ còn "Cart". Tên link giỏ 2 món là "Cart 2 items" (đo T05-N2: giỏ 1 → "Cart 1 item"). Locale ngôn ngữ khác: chỉ có `en.default*` (Grep ngày ghi), nên chưa có việc "cần dịch".
+
 ## 2. Tự kiểm tra
 1. Nút đóng trong fixture có `aria-label="Close"`.
 2. `theme check --path .` không báo `TranslationKeyExists` cho `accessibility.close` và 6 khóa `carousel.*`.
 3. Carousel 3 slide: nút trước `aria-label="Previous slide"`, chấm 2 là "Go to slide 2 of 3", slide 2 là "2 of 3".
+4b. Header (PRD-04): nút "Menu", link "Account"/"Search" có `aria-label`; giỏ 2 món đọc "Cart 2 items"; `theme check` không báo `TranslationKeyExists` cho `site_header.*` và `accessibility.skip_to_content`.
 4. Thanh thông báo ≥ 2 thông báo: chevron có `aria-label="View all announcements"`; dialog có tên "Announcements"; link modal không nhãn hiện "Shop now".
 
-Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close` hoặc `carousel.*`.
+Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.skip_to_content`, `carousel.*` hoặc `site_header.*`.

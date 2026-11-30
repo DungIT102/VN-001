@@ -1,9 +1,9 @@
 # en.default.schema.json — lý do, giải pháp, ưu nhược điểm
 
 File: `locales/en.default.schema.json`
-Liên quan: [announcement-bar-liquid.md](announcement-bar-liquid.md) · [header-group-json.md](header-group-json.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
+Liên quan: [site-header-liquid.md](site-header-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [header-group-json.md](header-group-json.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
 
-Chuỗi dùng TRONG schema (tên setting, `info`, tên block, giá trị `default`), tham chiếu bằng tiền tố `t:` (ví dụ `t:announcement_bar.name`). Khác `en.default.json` (chuỗi khách hàng thấy, dùng bằng filter `t`). Tên file theo CLAUDE.md mục 2: `<ngôn-ngữ>.default.schema.json`. Tài liệu này mới ghi khối `announcement_bar` (PRD-03); các khối khác (`names`, `content`, `settings`, `options`, `info`) chưa được tài liệu hóa.
+Chuỗi dùng TRONG schema (tên setting, `info`, tên block, giá trị `default`), tham chiếu bằng tiền tố `t:` (ví dụ `t:announcement_bar.name`). Khác `en.default.json` (chuỗi khách hàng thấy, dùng bằng filter `t`). Tên file theo CLAUDE.md mục 2: `<ngôn-ngữ>.default.schema.json`. Tài liệu này mới ghi khối `announcement_bar` (PRD-03) và `site_header` (PRD-04); các khối khác (`names`, `content`, `settings`, `options`, `info`) chưa được tài liệu hóa.
 
 ## 0. Trước khi sửa tay
 - Đầu file có chú thích "auto-generated … may be overwritten" (mẫu của Shopify). Dự án sửa tay; **chưa xác minh** Shopify admin có ghi đè file này không. Giữ git làm bản đối chiếu.
@@ -26,6 +26,25 @@ Chuỗi dùng TRONG schema (tên setting, `info`, tên block, giá trị `defaul
 | `announcement_bar.block.link_label.label` | `Link label` | Setting `link_label` |
 | `announcement_bar.block.link_label.info` | `Shown in the list of all announcements. Leave blank to use "Shop now".` | Giải thích `link_label` |
 
+## 1b. Khối `site_header` (PRD-04)
+Dùng ở schema của `sections/site-header.liquid` ([site-header-liquid.md](site-header-liquid.md) mục 2).
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `site_header.name` | `Header` | Tên section và preset |
+| `site_header.headers.logo` / `.icons` / `.transparent` | `Logo` / `Icons` / `Transparent header` | Tiêu đề nhóm (`type: header`) |
+| `site_header.paragraphs.transparent` | `To show a transparent header, add a compatible section (such as a slideshow) as the first section of the page.` | Đoạn hướng dẫn (`type: paragraph`) |
+| `site_header.settings.sticky.label` | `Enable sticky header` | `sticky` |
+| `site_header.settings.hide_on_scroll.label` / `.info` | `Hide on scroll` / `Hides the header when scrolling down and shows it when scrolling up. Works only when the sticky header is enabled.` | `hide_on_scroll` |
+| `site_header.settings.mobile_layout.label` / `.info`, `desktop_layout.label` / `.info` | `Mobile layout` / `Desktop layout`; cả hai info: `More layouts will be available in a later update.` | `mobile_layout`, `desktop_layout` |
+| `site_header.settings.color_scheme.label` | `Color scheme` | `color_scheme` |
+| `site_header.settings.logo.label` / `.info` | `Image` / `Use a wide logo (about 3:1). Taller logos are scaled down to fit the header. Leave blank to show the store name.` | `logo` |
+| `site_header.settings.logo_width.label`, `logo_width_mobile.label`, `icon_size.label` | `Image width`, `Mobile image width`, `Icon size` | `logo_width`, `logo_width_mobile`, `icon_size` |
+| `site_header.settings.transparent_text.label` | `Text` | `transparent_text` |
+| `site_header.settings.transparent_logo.label` / `.info` | `Logo image` / `Shown on a transparent header instead of the main logo. Uses the same dimensions as the main logo. Shown only when a main logo image is set.` | `transparent_logo` |
+| `site_header.settings.transparent_overlay.label` / `.info` | `Overlay opacity` / `Use at least 80% over light images so text and icons stay readable.` | `transparent_overlay` |
+| `site_header.options.logo_left` / `.drawer` | `Logo left` / `Drawer` | Nhãn option của hai select |
+**Bẫy.** (1) `info` của `transparent_overlay` nhúng con số **80%** (đo T04-A1 trên nền `#B29888`, 4,77:1); đổi `scrim` hoặc cách vẽ gradient thì phải đo lại và sửa chuỗi này, hệ thống không báo lệch. (2) Nhãn `logo_width` ("Image width") không ghi đơn vị: đơn vị `px` đến từ `unit` trong schema (chưa qua `t:`, giống `interval` của announcement-bar).
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.
@@ -35,6 +54,7 @@ Chuỗi dùng TRONG schema (tên setting, `info`, tên block, giá trị `defaul
 1. `shopify theme check --path .` → 0 error (`ValidSchemaTranslations`, `MatchingTranslations`).
 2. Editor: mở section "Announcement bar": nhãn hiện đủ, không hiện khóa thô `t:…`.
 3. Thêm block mới: heading hiện "Hassle-free returns", text hiện "30-day postage paid returns".
+4b. Editor: mở section "Header": ba nhóm "Logo", "Icons", "Transparent header" hiện đủ nhãn, không có khóa thô; `info` của "Overlay opacity" nói 80%.
 4. Đổi giá trị `announcement_bar.shop_now` (nếu cần) và `info` của `link_label` cùng lượt.
 
 Cập nhật tài liệu này khi: thêm khóa hoặc ngôn ngữ, đổi giá trị `shop_now`, hoặc đã tài liệu hóa các khối còn lại.
