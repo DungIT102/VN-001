@@ -12,7 +12,7 @@
   const opened = new WeakSet(); // dialogs whose current open already emitted overlay:open
 
   const emit = (dialog, type) =>
-    dialog.dispatchEvent(new CustomEvent(type, { bubbles: true, detail: { id: dialog.id } }));
+    dialog.dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable: true, detail: { id: dialog.id } }));
 
   const emitOpen = (dialog) => {
     if (opened.has(dialog)) return;
@@ -24,7 +24,8 @@
     const target = event.target;
     const onBackdrop = downOnBackdrop;
     downOnBackdrop = false;
-    if (!(target instanceof Element)) return;
+    // preventDefault upstream cancels native invoker commands; honour it on every path (fallback, backdrop, opener)
+    if (!(target instanceof Element) || event.defaultPrevented) return;
 
     if (target.matches(selector)) {
       // the panel fills the dialog, so a click whose target is the dialog itself hit the backdrop
@@ -42,6 +43,10 @@
     if (command === 'show-modal' && !dialog.open) {
       opener = button;
       byPointer = event.detail > 0; // detail 0: keyboard-generated click
+      // next task runs after the native command / fallback: still closed = the open was blocked, drop the opener
+      setTimeout(() => {
+        if (opener === button && !dialog.open) opener = null;
+      });
     }
     if (hasCommand) return;
 
@@ -76,8 +81,11 @@
     const dialog = event.target;
     if (!(dialog instanceof HTMLDialogElement) || !dialog.matches(selector)) return;
     opened.delete(dialog);
-    emit(dialog, 'overlay:close');
-    const back = opener;
+    const before = doc.activeElement;
+    const prevented = !emit(dialog, 'overlay:close');
+    const after = doc.activeElement;
+    // a handler that cancelled the event or moved focus itself keeps control of focus
+    const back = prevented || (after !== before && !dialog.contains(after)) ? null : opener;
     const quiet = byPointer && !viaKey; // keyboard close (Esc, Enter/Space) keeps the default ring
     opener = null;
     moved = false;

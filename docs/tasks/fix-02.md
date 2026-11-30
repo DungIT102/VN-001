@@ -38,6 +38,29 @@ Nhóm A khác (aria, markup) không áp dụng: không đổi markup. **Task xon
 - **Lượt kiểm chứng:** code-reviewer, functional-qa, a11y-auditor (một lượt song song).
 - **Đầu ra bàn giao:** hợp đồng không đổi (`overlay:open`/`overlay:close` bubbles, `detail.id`, `command=show-modal|close` + `commandfor`); hành vi mới: focus trả về nút mở mọi đường. doc-writer (nhánh tài liệu sau): cập nhật `docs/overlay-dialog-js.md` (quy tắc trả focus, điều kiện không cướp), `docs/impact-map.md` dòng 9–10 (kiểm lại PRD-03 ở mốc template), đóng ghi chú "hành vi trình duyệt" ở `docs/reports/overlay-dialog.md:30`.
 
+## 3b. Task.02 — follow-up (P2 sau review)
+- **Mục tiêu:** đóng 2 P2 code-reviewer của Task.01. · **Agent:** js-builder · **Ước tính:** 1–2 giờ (chưa hiệu chỉnh). · **Nhánh:** `fix/FIX-02-overlay-dialog-focus-followup` xếp chồng lên `feat/PRD-03-announcement-bar-t04-states` @e412146.
+- **Đầu vào:** `assets/overlay-dialog.js` sau Task.01 (opener cho mọi đường mở; trả focus sau `close`).
+- **Làm:** (1) `overlay:close` thành `cancelable: true`; consumer gọi `event.preventDefault()` thì KHÔNG trả focus về nút mở; ghi `doc.activeElement` ngay trước dispatch, sau dispatch nếu đã đổi sang phần tử ngoài dialog (handler tự chuyển focus đồng bộ) thì không trả focus. (2) Sau click mở, ở tác vụ kế (hoặc microtask sau activation) nếu dialog vẫn không `open` thì xóa `opener`/`byPointer`.
+- **KHÔNG làm:** dùng điều kiện `tabIndex` (gốc lỗi Task.01); đổi tên/`detail.id` của `overlay:open`/`overlay:close`; thêm listener ngoài `document`; sửa markup/CSS/locale; sửa `docs/` ngoài file này.
+- **File được phép sửa:** `assets/overlay-dialog.js`, `docs/tasks/fix-02.md`.
+- **LƯU Ý:**
+  1. WebKit tự đặt focus SAU sự kiện close (tác vụ kế): phép so `activeElement` trước/sau dispatch đồng bộ không bị ảnh hưởng.
+  2. Handler đổi focus BẤT ĐỒNG BỘ không được bảo vệ: phải dùng `preventDefault()`; ghi vào tài liệu cho doc-writer.
+  3. Click mở bị `preventDefault` (listener capture trên nút) thì dialog không mở: `opener` cũ không được sống sang lần mở/đóng khác bằng JS.
+
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T02-N1 | N | Handler `overlay:close` gọi `preventDefault()` thì focus không về nút mở, ở lại nơi handler đặt/không bị kéo; handler gọi `.focus()` đồng bộ vào phần tử ngoài dialog thì focus ở lại đó; không handler thì về nút mở như Task.01 | Playwright 3 kịch bản × nhánh native và fallback × Chromium/Firefox/WebKit, 0 lệch | functional-qa | log `activeElement` | P2 review #1 |
+| AC-T02-N2 | N | Click mở bị `preventDefault` (listener capture trên nút) thì dialog không mở; sau đó mở/đóng dialog khác bằng JS (`showModal()`/`close()`) thì focus KHÔNG nhảy về nút cũ | Playwright 3 engine, 0 lệch | functional-qa | log `activeElement` | P2 review #2 |
+| AC-T02-N3 | N | Hồi quy: ma trận Task.01 (N1, N2, A1) vẫn ĐẠT | Chạy lại `fix02.cjs` của a11y-auditor + script N1/N2 Task.01, 0 lệch | functional-qa + a11y-auditor | log | AC-T01-N1, N2, A1 |
+| AC-T02-P1 | P | Tổng tăng so HEAD trước FIX-02 (582 B gzip) ≤ 150 B | esbuild `--minify` + gzip -9, trước và sau | code-reviewer | hai số byte | AC-T01-P1 |
+| AC-T02-R1 | R | Chỉ sửa file được phép; listener chỉ trên `document`; `shopify theme check --path .` 0 error; `validate_theme` sạch | `git diff --name-only`, đọc diff, theme check, validate_theme | code-reviewer | lệnh + kết quả, file:dòng | DoD tầng 03 |
+
+Nhóm A: không áp dụng riêng (hồi quy 2.4.3/2.4.7 nằm ở AC-T02-N3). **Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng đạt, cổng của lead qua.
+- **Lượt kiểm chứng:** code-reviewer, functional-qa, a11y-auditor.
+- **Đầu ra bàn giao:** doc-writer ghi hợp đồng `overlay:close` cancelable (preventDefault chặn trả focus; handler đổi focus đồng bộ được phát hiện; bất đồng bộ phải dùng preventDefault) vào `docs/overlay-dialog-js.md`.
+
 ## 4. Rủi ro
 PRD-05/07/09/10 chưa build: kiểm qua fixture, hồi quy thật ở các block đó. Mặc định giữ cuộn mặc định của `focus()`; chỉ thêm `preventScroll` nếu đo thấy CLS.
 
@@ -47,4 +70,5 @@ PRD-05/07/09/10 chưa build: kiểm qua fixture, hồi quy thật ở các block
 
 ## Lịch sử thay đổi
 - 2026-11-30: lập bản DỰ THẢO.
+- 2026-11-30: thêm Task.02 follow-up (overlay:close cancelable + phát hiện handler đổi focus đồng bộ; xóa opener khi dialog không mở). Người dùng duyệt.
 - 2026-11-30: LƯU Ý 2 bỏ tín hiệu focusin (trình duyệt tự đặt focus khi đóng sinh focusin, chặn đúng ca lỗi); chỉ pointerdown/keydown của người dùng sau close (lead).
