@@ -142,3 +142,10 @@ html {
 - **Đề xuất:** (1) SVG hai vạch cách nhau khoảng 4px ở khung 16px (ảnh `Header-01.1.png`); bản hiện tại khoảng vạch ~6,7px (số từ Biên bản). (2) Đổi tên file `hamberger.svg` → `hamburger.svg` (lỗi chính tả).
 - **Bẫy đổi tên:** `render 'icon', name: 'hamberger'` ở `sections/site-header.liquid` KHÔNG báo lỗi khi file đổi tên; `icon.liquid` rơi về `arrow-right.svg`. Đổi file và chỗ gọi cùng lượt.
 - **Block dùng:** site-header (nút Menu).
+
+## FR-MD-1 — Reduced-motion phủ cả `::backdrop`
+- **Trạng thái:** ĐỀ XUẤT, chờ chủ dự án (a11y-auditor PRD-05b T04, P2, WCAG 2.3.3 khuyến nghị; người dùng ok 2026-12-01).
+- **Tầng đích:** tầng 1 `assets/base.css` (khối `@media (prefers-reduced-motion: reduce)`, khoảng dòng 471–481).
+- **Vấn đề:** selector chỉ phủ `*`, `::before`, `::after`; `.overlay-dialog::backdrop` (snippets/overlay-dialog.liquid:82–87, fade opacity) vẫn transition 0,3 s khi người dùng chọn giảm chuyển động.
+- **Đoạn để dán:** thêm một dòng vào danh sách selector: `*:not([data-motion='essential'])::backdrop`.
+- **Block dùng:** mọi overlay-dialog (menu-drawer, announcement-bar modal, cart/search drawer sau này).

@@ -11,6 +11,7 @@ Spec: `docs/specs/menu-drawer-styles.md` (ảnh `Sources/Drop-down menus style-b
 - 2026-12-01 (người dùng "ok", sau css-builder T02 đo 5.681 B min / 1.284 B gzip): trần CSS snippet 6,0 KB min sau T02, 6,8 KB sau T04 (chốt sau đo); class chữ theo kiểu ở markup (Sidebar `heading-3xl`/`body-lg`), `visually-hidden` cho nhãn Back Sidebar → CSS không ép font-size (CLAUDE §3).
 - 2026-12-01 (người dùng "xử lý luôn", P2 code-reviewer T02): T04 gỡ luật sr-only chép tay (`.menu-drawer--sidebar .menu-drawer__back > :not(.icon)`): template bọc nhãn Back trong `span.menu-drawer__back-text` (+ `visually-hidden` khi Sidebar), JS gắn tên cha vào span đó; dùng `.visually-hidden` của base.css.
 - 2026-12-01 (người dùng chọn "B", P1 fidelity T02): Below chỉ dùng CSS, căn theo header ở y=0 (sticky). Trang ở đầu có thanh thông báo phía trên → thanh trên dialog và `::backdrop` lệch header đúng bằng chiều cao thanh thông báo (~38 px): CHẤP NHẬN LỆCH, không đo header bằng JS.
+- 2026-12-01 (người dùng "ok", a11y T04): P1 ring `.overlay-dialog__body` bị viewport cắt → sửa gốc ở `snippets/overlay-dialog.liquid` (outline-offset âm) bằng nhánh `fix/` riêng sau T04 (ngoại lệ có chủ đích cho "không sửa overlay-dialog"; impact-map). P1 crumb cấp 3 sai tên cha (lỗi T03) → nhánh `fix/` riêng. P2: X forced-colors đè "Menu" sửa trong T04; `::backdrop` reduced-motion → foundation-requests; RTL translateX ghi nợ.
 - Designer (không chặn): hover/focus, chuyển cảnh panel, mobile, cấp 3, màu đúng "NEWS", 12 giá trị chưa ánh xạ.
 
 ## 1. AC của block

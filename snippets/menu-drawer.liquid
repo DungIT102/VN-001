@@ -73,10 +73,19 @@
       </div>
     {%- endif -%}
 
+    {%- liquid
+      assign back_class = 'menu-drawer__back'
+      assign back_text_class = 'menu-drawer__back-text'
+      if style_name == 'sidebar'
+        assign back_text_class = back_text_class | append: ' visually-hidden'
+      else
+        assign back_class = back_class | append: ' body-sm'
+      endif
+    -%}
     <template data-menu-drawer-back>
-      <button type="button" class="menu-drawer__back">
+      <button type="button" class="{{ back_class }}">
         {%- render 'icon', name: back_icon, class: 'menu-drawer__back-icon' -%}
-        <span class="menu-drawer__back-label">{{ 'site_header.drawer.back' | t }}</span>
+        <span class="{{ back_text_class }}"><span class="menu-drawer__back-label">{{ 'site_header.drawer.back' | t }}</span> </span>
       </button>
     </template>
 
@@ -230,11 +239,44 @@
     text-decoration: underline;
   }
 
+  .menu-drawer__back-text {
+    text-underline-offset: var(--stf-size-4); /* fixed offset, see above */
+  }
+
   @media (hover: hover) {
     /* underline on hover, colour kept: opacity 50% drops text below 4.5:1 */
     .menu-drawer__link:hover,
-    .menu-drawer__summary:hover .menu-drawer__summary-text {
+    .menu-drawer__summary:hover .menu-drawer__summary-text,
+    .menu-drawer__back:hover .menu-drawer__back-text {
       text-decoration: underline;
+    }
+  }
+
+  /* view change: the entered view fades and slides in (compositor props only). Exit is instant: display:none cannot be animated without JS.
+     Reduced motion is forced to 0.01 ms by base.css */
+  @keyframes menu-drawer-enter {
+    from {
+      opacity: 0;
+      transform: translateX(var(--stf-md-shift, var(--stf-size-24)));
+    }
+  }
+
+  [data-enhanced] :is(.menu-drawer__nav, .menu-drawer__secondary, .menu-drawer__account, .menu-drawer__panel) {
+    animation: menu-drawer-enter var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .menu-drawer .overlay-dialog__body {
+    overflow-x: clip; /* the slide-in shift must not flash a horizontal scrollbar */
+  }
+
+  [data-direction='back'] {
+    --stf-md-shift: calc(-1 * var(--stf-size-24));
+  }
+
+  /* back pill loses its background in forced colors: outline keeps its shape */
+  @media (forced-colors: active) {
+    .menu-drawer--below .menu-drawer__back {
+      outline: var(--stf-border-thin) solid ButtonText;
     }
   }
 
@@ -269,6 +311,13 @@
     justify-items: start; /* overrides overlay-dialog place-items:center: glyph at box start like the header icon */
     margin-inline: 0 calc(var(--stf-icon-size) - var(--stf-size-36)); /* box overlaps the gap: glyph -> title = header gap; overrides margin-inline-start:auto */
     background: none; /* overrides overlay-dialog round background */
+  }
+
+  /* forced-colors: overlay-dialog draws a border on the 36px box; drop the negative margin so the title clears it */
+  @media (forced-colors: active) {
+    .menu-drawer--below .overlay-dialog__close {
+      margin-inline-end: 0;
+    }
   }
 
   /* title "MENU": h2 would use heading-5xl; the design shows body-sm size (G2a exception) */
@@ -313,9 +362,6 @@
     padding-inline: var(--stf-size-10);
     border-radius: var(--stf-radius-full);
     background-color: var(--stf-scheme-bg-secondary);
-    font-size: var(--stf-fs-sm);
-    line-height: var(--stf-lh-sm);
-    letter-spacing: var(--stf-ls-text-body-sm);
     text-transform: uppercase;
   }
 
@@ -408,16 +454,6 @@
   .menu-drawer--sidebar .menu-drawer__back {
     min-width: var(--stf-size-24);
     min-height: var(--stf-size-44);
-  }
-
-  /* back label + parent name stay for screen readers; the row shows chevron + title. No class hook (DOM cloned from the template), same recipe as .visually-hidden */
-  .menu-drawer--sidebar .menu-drawer__back > :not(.icon) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* exception: JS copies the summary preset (heading-3xl) onto the panel title; the design shows lg */

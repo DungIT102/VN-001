@@ -20,6 +20,7 @@ customElements.get('menu-drawer') || customElements.define('menu-drawer', class 
       for (const r of roots()) r.hidden = false;
       stack.length = 0;
       this.dataset.level = 0;
+      delete this.dataset.direction;
     };
 
     const go = (next, forward) => {
@@ -75,7 +76,7 @@ customElements.get('menu-drawer') || customElements.define('menu-drawer', class 
           const crumb = document.createElement('span');
           crumb.className = 'menu-drawer__back-parent';
           crumb.textContent = parentName;
-          bk.append(crumb);
+          (bk.querySelector('.menu-drawer__back-text') || bk).append(crumb);
           box.append(bk, title);
           items.push([d, open, box, list]);
         }
