@@ -44,7 +44,7 @@
       "sticky": { "label": "Enable sticky header" },
       "hide_on_scroll": {
         "label": "Hide on scroll",
-        "info": "Hides the header when scrolling down and shows it when scrolling up. Applies when the sticky header is on."
+        "info": "Hides the header when scrolling down and shows it when scrolling up. Works only when the sticky header is enabled."
       },
       "mobile_layout": {
         "label": "Mobile layout",

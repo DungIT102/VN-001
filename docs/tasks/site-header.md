@@ -95,7 +95,7 @@ Tổ hợp setting header chỉ đổi được ở `sections/header-group.json`
 | AC-T03-N1 | N | Sticky + ẩn: cuộn xuống quá ngưỡng (Câu hỏi 2) → `data-hidden`; cuộn lên ≥ 1px → bỏ; scrollY < ngưỡng không bao giờ ẩn; Chromium, Firefox, WebKit | Playwright `mouse.wheel` | functional-qa | log 3 engine | AC-2 |
 | AC-T03-N2 | N | Fixture ready: đầu trang trong suốt; cuộn qua section ready → `data-solid`, quay lại → trong suốt; fixture solid: đặc từ đầu | Playwright | functional-qa | log attribute | AC-3 |
 | AC-T03-N3 | N | Thay outerHTML section ×3 + `shopify:section:unload/load` mô phỏng: 0 lỗi console, listener scroll trên window không tăng, hành vi N1 vẫn đúng | CDP `getEventListeners` | functional-qa | số listener | AC-6 |
-| AC-T03-P1 | P | `site-header.js` ≤ 0,8 KB min (esbuild); `defer`; tắt cả sticky và ẩn → 0 request | byte + đọc Liquid | code-reviewer | byte, trích | AC-5 |
+| AC-T03-P1 | P | `site-header.js` ≤ 1,55 KB min (esbuild; chốt 2026-11-30 sau vòng sửa P1, đo 1.516 B); `defer`; tắt cả sticky và ẩn → 0 request | byte + đọc Liquid | code-reviewer | byte, trích | AC-5 |
 | AC-T03-P2 | P | 375, CPU ×4: 0 long task > 50 ms do `site-header.js` (connect + 20 lần cuộn) | trace | perf-auditor | trace | AC-5 |
 | AC-T03-A1 | A | Header đang ẩn: Shift+Tab/Tab vào link header → header hiện, phần tử focus nằm trọn viewport (2.4.11, 2.1.1); 0 `inert`/`aria-hidden` trên header | Playwright | a11y-auditor | log rect | AC-2, 4 |
 | AC-T03-R1 | R | `disconnectedCallback` dọn hết; 0 `dispatchEvent`/`{% javascript %}`; diff section chỉ dòng script; theme check 0, upload OK | đọc, diff | code-reviewer | trích | DoD 03 |
@@ -175,3 +175,5 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 ## Lịch sử thay đổi
 - 2026-11-30: lập bản đầu (task-planner).
 - 2026-11-30: trần CSS T02 = 2,1 KB (đo 2.084 B), cả block = 2,8 KB. Người dùng duyệt.
+- 2026-11-30: trần JS site-header.js = 1,1 KB (đo 1.098 B). Người dùng duyệt.
+- 2026-11-30: trần JS site-header.js = 1,55 KB (sau sửa 3 P1 code-reviewer, đo 1.516 B / 727 gzip). Người dùng duyệt.

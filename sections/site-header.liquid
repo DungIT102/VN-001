@@ -70,6 +70,10 @@
   </header>
 </site-header>
 
+{%- if section.settings.sticky -%}
+  <script src="{{ 'site-header.js' | asset_url }}" defer></script>
+{%- endif -%}
+
 {% stylesheet %}
   .site-header {
     display: block;
@@ -131,12 +135,18 @@
     align-items: center;
     min-width: 0;
     min-height: var(--stf-size-44);
-    overflow-wrap: anywhere;
     text-decoration: none;
+  }
+
+  .site-header__logo-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* Fallback = schema default 70px (mobile) / 85px (desktop); keep in sync */
   .site-header__logo-image {
+    flex-shrink: 0;
     width: var(--stf-sh-logo-width-mobile, 4.375rem);
     height: auto;
   }
@@ -172,7 +182,7 @@
   @media (min-width: 48em) {
     .site-header__bar {
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
     }
 
     .site-header__menu {
