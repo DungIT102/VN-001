@@ -441,6 +441,18 @@
         }
       },
       {
+        "type": "color_scheme",
+        "id": "header_color_scheme",
+        "label": "t:settings.header_color_scheme",
+        "default": "scheme-1"
+      },
+      {
+        "type": "color_scheme",
+        "id": "announcement_color_scheme",
+        "label": "t:settings.announcement_color_scheme",
+        "default": "scheme-3"
+      },
+      {
         "type": "header",
         "content": "t:content.badges"
       },

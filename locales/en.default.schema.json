@@ -12,7 +12,6 @@
     "name": "Announcement bar",
     "group_name": "Header",
     "settings": {
-      "color_scheme": { "label": "Color scheme" },
       "autoplay": {
         "label": "Auto-rotate announcements",
         "info": "Applies when there are two or more announcements."
@@ -54,7 +53,6 @@
         "label": "Desktop layout",
         "info": "More layouts will be available in a later update."
       },
-      "color_scheme": { "label": "Color scheme" },
       "logo": {
         "label": "Image",
         "info": "Use a wide logo (about 3:1). Taller logos are scaled down to fit the header. Leave blank to show the store name."
@@ -257,6 +255,8 @@
     "style": "Style",
     "enable_page_transition": "Enable page transition",
     "reveal_sections_on_scroll": "Reveal sections on scroll",
+    "header_color_scheme": "Header color scheme",
+    "announcement_color_scheme": "Announcement bar color scheme",
     "drawer_color_scheme": "Drawer color scheme",
     "modal_color_scheme": "Modal color scheme",
     "backdrop_blur": "Backdrop blur",

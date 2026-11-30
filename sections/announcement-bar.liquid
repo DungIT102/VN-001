@@ -1,5 +1,5 @@
 {%- liquid
-  assign bar_scheme = section.settings.color_scheme.id
+  assign bar_scheme = settings.announcement_color_scheme.id
   assign bar_count = 0
   assign bar_first = null
   for block in section.blocks
@@ -229,12 +229,6 @@
   "name": "t:announcement_bar.name",
   "max_blocks": 5,
   "settings": [
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:announcement_bar.settings.color_scheme.label",
-      "default": "scheme-2"
-    },
     {
       "type": "checkbox",
       "id": "autoplay",

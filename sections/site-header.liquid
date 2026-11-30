@@ -1,5 +1,5 @@
 {%- liquid
-  assign header_scheme = section.settings.color_scheme.id
+  assign header_scheme = settings.header_color_scheme.id
   assign logo = section.settings.logo
   assign logo_width = section.settings.logo_width
   assign logo_width_mobile = section.settings.logo_width_mobile
@@ -293,12 +293,6 @@
         { "value": "drawer", "label": "t:site_header.options.drawer" }
       ],
       "default": "drawer"
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:site_header.settings.color_scheme.label",
-      "default": "scheme-1"
     },
     {
       "type": "header",
