@@ -69,7 +69,7 @@
       },
       "transparent_overlay": {
         "label": "Overlay opacity",
-        "info": "Darkens the image behind a transparent header. Check that the text stays readable on the lightest part of the image."
+        "info": "Use at least 80% over light images so text and icons stay readable."
       }
     },
     "options": {

@@ -80,10 +80,14 @@
   }
 
   /* MOVE→base.css FR-SH-1 (thang z-index) */
+  .shopify-section:has(> site-header) {
+    position: relative; /* stacking above the first section when transparent + not sticky */
+    z-index: var(--stf-z-header, 100);
+  }
+
   .shopify-section:has(> site-header[data-sticky]) {
     position: sticky;
     top: 0;
-    z-index: var(--stf-z-header, 100);
   }
 
   :root:has(site-header[data-sticky]) {
@@ -118,6 +122,7 @@
   .site-header__menu,
   .site-header__icon {
     display: inline-flex;
+    color: var(--stf-scheme-text); /* overrides base.css a accent (menu is a button: no-op) */
     align-items: center;
     justify-content: center;
     min-width: var(--stf-size-44);
@@ -131,6 +136,7 @@
 
   .site-header__logo {
     display: flex;
+    color: var(--stf-scheme-text); /* overrides base.css a accent; transparent state rebinds the var */
     flex: 1;
     align-items: center;
     min-width: 0;
@@ -148,7 +154,8 @@
   .site-header__logo-image {
     flex-shrink: 0;
     width: var(--stf-sh-logo-width-mobile, 4.375rem);
-    height: auto;
+    max-height: var(--stf-size-44); /* keeps the row at 56px; matches logo tap area */
+    object-fit: contain;
   }
 
   /* default hide; Task.04 shows it in the transparent state */
@@ -201,6 +208,53 @@
       justify-self: end;
     }
   }
+
+  /* Hidden on scroll down: wrapper slides away (compositor only) */
+  @media (prefers-reduced-motion: no-preference) {
+    .shopify-section:has(> site-header[data-sticky]) {
+      transition: transform var(--stf-duration-base) var(--stf-ease-out);
+    }
+  }
+
+  .shopify-section:has(> site-header[data-hidden]) {
+    transform: translateY(-100%);
+  }
+
+  /* Transparent over the first section. Fixed negative margin keeps the box identical to solid (CLS 0). */
+  body:has(main > .shopify-section:first-child [data-transparent-header-ready]) {
+    .shopify-section:has(> site-header) {
+      margin-bottom: calc(-1 * var(--stf-sh-height, var(--stf-size-56)));
+    }
+
+    /* forced-colors: system colors take over, keep the scrim and logo swap out of it */
+    @media (forced-colors: none) {
+      .site-header:not([data-solid]) {
+        --stf-scheme-text: var(--stf-sh-transparent-text, var(--stf-color-on-media));
+        background-color: transparent;
+
+        /* scrim lives on the bar (no pseudo-element, no stacking context); 0% paints nothing */
+        .site-header__bar {
+          border-color: currentcolor;
+          background-image: linear-gradient(color-mix(in srgb, var(--stf-color-scrim) calc(var(--stf-sh-overlay, 0) * 1%), transparent), transparent);
+        }
+
+        .site-header__logo-image--transparent {
+          display: block;
+        }
+
+        .site-header__logo-image:has(+ .site-header__logo-image--transparent) {
+          display: none;
+        }
+      }
+    }
+  }
+
+  @media (hover: hover) {
+    .site-header__menu:hover,
+    .site-header__icon:hover {
+      opacity: var(--stf-opacity-50);
+    }
+  }
 {% endstylesheet %}
 
 {%- liquid
@@ -209,9 +263,13 @@
   assign sh_icon = section.settings.icon_size
 -%}
 {%- comment -%} 85 / 70 / 16 must match the schema defaults of logo_width, logo_width_mobile, icon_size {%- endcomment -%}
-{%- if sh_logo_w != 85 or sh_logo_wm != 70 or sh_icon != 16 -%}
+{%- assign sh_text = section.settings.transparent_text | color_to_hex -%}
+{%- assign sh_overlay = section.settings.transparent_overlay -%}
+{%- if sh_logo_w != 85 or sh_logo_wm != 70 or sh_icon != 16 or sh_text != '#ffffff' or sh_overlay != 0 -%}
   {%- style -%}
     #shopify-section-{{ section.id }} {
+      {%- if sh_text != '#ffffff' %} --stf-sh-transparent-text: {{ sh_text }};{% endif -%}
+      {%- if sh_overlay != 0 %} --stf-sh-overlay: {{ sh_overlay }};{% endif -%}
       {%- if sh_logo_w != 85 %} --stf-sh-logo-width: {{ sh_logo_w | divided_by: 16.0 }}rem;{% endif -%}
       {%- if sh_logo_wm != 70 %} --stf-sh-logo-width-mobile: {{ sh_logo_wm | divided_by: 16.0 }}rem;{% endif -%}
       {%- if sh_icon != 16 %} --stf-sh-icon-size: {{ sh_icon | divided_by: 16.0 }}rem;{% endif -%}
@@ -333,7 +391,7 @@
       "label": "t:site_header.settings.transparent_overlay.label",
       "info": "t:site_header.settings.transparent_overlay.info",
       "min": 0,
-      "max": 60,
+      "max": 100,
       "step": 10,
       "unit": "%",
       "default": 0

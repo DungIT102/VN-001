@@ -113,6 +113,7 @@ html {
 - **Tầng đích:** 1, `assets/base.css` mục 5 (token toàn cục).
 - **CSS để dán:** `--stf-z-header: 100; --stf-z-dropdown: 200; --stf-z-overlay: 300; --stf-z-skip: 400;`
 - **Lý do:** header dính (wrapper `.shopify-section`) nằm trên nội dung; dropdown mega menu (PRD-05) trên header; overlay/drawer trên dropdown; skip link trên tất cả. Hiện tạm: `site-header.liquid` dùng `var(--stf-z-header, 100)`, `var(--stf-z-skip, 400)` kèm `MOVE→base.css FR-SH-1`.
+- **CSS để dán (wrapper header, cùng FR-SH-1):** `.shopify-section:has(> site-header) { position: relative; z-index: var(--stf-z-header); }` (dính/sticky: `site-header.liquid` đang thêm `position: sticky` ở tầng 4, giữ nguyên). Hiện tạm ở tầng 4 của `site-header.liquid` kèm `MOVE→base.css FR-SH-1`.
 - **Block dùng:** site-header; về sau mega menu, drawer.
 
 ## FR-SH-2 — Skip link ẩn đến khi focus

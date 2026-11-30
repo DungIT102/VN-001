@@ -11,7 +11,7 @@ Nguồn: `docs/specs/site-header.md`, `docs/plans/site-header.md` (ĐÃ CHỐT 2
 | 01 Khung | có | liquid-builder | section, group, layout, 2 locale, fixture | 0,75 | PRD-03 ở `dev` | `feat/PRD-04-site-header-t01-frame` |
 | 02 Style | có | css-builder (+ liquid-builder class preset) | 2 thẻ style, FR | 0,75 | 01 | `…-t02-content-style` |
 | 03 Hành vi | có | js-builder | `assets/site-header.js`, 1 dòng script | 0,5–0,75 | 02 | `…-t03-behavior` |
-| 04 Trạng thái | có | css-builder | 2 thẻ style | 0,5–0,75 | 03 | `…-t04-states` |
+| 04 Trạng thái | có | css-builder (+ liquid-builder schema) | 2 thẻ style, schema `transparent_overlay`, 1 khóa info | 0,5–0,75 | 03 | `…-t04-states` |
 | 05 i18n | có | liquid-builder | 2 locale, section (`t`) | 0,25 | 04 | `…-t05-i18n` |
 | 06 Perf | cấp block (a–d) | perf-auditor | — | 0,25 | 05 | `perf/PRD-04-site-header-t06` nếu đổi file |
 | 07 A11y | cấp block | a11y-auditor | — | 0,25 | 05 | `a11y/PRD-04-site-header-t07` nếu đổi file |
@@ -106,7 +106,7 @@ Tổ hợp setting header chỉ đổi được ở `sections/header-group.json`
 - **Mục tiêu:** trong suốt (đè, lớp phủ, logo), ẩn, reduced-motion, forced-colors, hover. **Agent:** css-builder · 0,5–0,75 ngày · **Đầu vào:** T03 attribute; Biên bản (1), (3).
 - **Làm:** CSS tầng 4 theo §5–6; `{% style %}` thêm `transparent_text`, `transparent_overlay` khi khác default.
 - **KHÔNG làm:** JS, markup, sửa base.css.
-- **File được phép sửa:** `sections/site-header.liquid` (2 thẻ style).
+- **File được phép sửa:** `sections/site-header.liquid` (2 thẻ style; `{% schema %}` chỉ `transparent_overlay` max 100 + `info`), `locales/en.default.schema.json` (chỉ khóa info đó). Agent thêm: liquid-builder (schema).
 - **LƯU Ý riêng:**
   1. Đè bằng lề âm cố định trên wrapper: trong suốt ↔ đặc chỉ đổi màu/nền, không đổi box (CLS).
   2. Ring theo chữ trong suốt bằng đổi biến `--stf-scheme-text` trong header, không viết lại `:focus-visible`.
@@ -119,8 +119,8 @@ Tổ hợp setting header chỉ đổi được ở `sections/header-group.json`
 | AC-T04-N2 | N | Ready: top section = top header ±1; solid: `main` dưới header; chặn JS: trạng thái đầu đúng | rect, `page.route` | design-fidelity-qa | rect | AC-3 |
 | AC-T04-N3 | N | Editor thật: đổi sticky/ẩn/lớp phủ/màu, render lại không lỗi, JS chạy lại | kịch bản functional-qa | người dùng (CHỜ NGƯỜI) | xác nhận | AC-6 |
 | AC-T04-P1 | P | CLS nguồn trong header group = 0: tải, trong suốt ↔ đặc ×3, ẩn/hiện ×3, mở/đóng modal; 1440 + 375, chặn font (CLAUDE §13) | script CLS có nguồn | perf-auditor | JSON | AC-2, 5 |
-| AC-T04-P2 | P | CSS phần T04 ≤ 0,7 KB min (cả block ≤ 2,8 KB min, trừ T02 2,1 KB; chốt 2026-11-30); transition chỉ `transform`/`opacity`/màu | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
-| AC-T04-A1 | A | Nền #B29888: lớp phủ 0% ghi số (spec 2,71); 40%: chữ ≥ 4,5, icon + focus ≥ 3 (ước tính ~6,5) (1.4.3, 1.4.11) | alpha-blend | a11y-auditor | bảng | AC-4 |
+| AC-T04-P2 | P | CSS cả stylesheet ≤ 3,2 KB min (phần T04 ≈ 1,15 KB; chốt 2026-11-30 sau lần đo đầu 3.051 B); transition chỉ `transform`/`opacity`/màu | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
+| AC-T04-A1 | A | Nền #B29888, header trong suốt: lớp phủ 0% ghi số (spec 2,71, đã chấp nhận kèm `info`); tìm mức `transparent_overlay` TỐI THIỂU (bước 10) để chữ trắng ≥ 4,5 và icon + focus ≥ 3 tại tâm phần tử (gradient mờ dần × scrim alpha 0,7; đo được 80% = 4,77:1, ghi 2026-11-30); mức đó ≤ 100 và được ghi trong `info` của setting (1.4.3, 1.4.11) | alpha-blend | a11y-auditor | bảng | AC-4 |
 | AC-T04-A2 | A | Reduced-motion: ẩn/hiện ≤ 0,01 ms; forced-colors: chữ, icon, kẻ, focus hiện ở cả 2 nền | computed, ảnh | a11y-auditor | ảnh | AC-4 |
 | AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R2); 0 hard-code; diff chỉ 2 thẻ style | bảng, diff | code-reviewer | bảng | DoD 04 |
 **Task xong khi:** như T01 (N3 cần người dùng). **Lượt:** design-fidelity-qa, perf-auditor, a11y-auditor, code-reviewer; functional-qa soạn kịch bản N3 (8 AC: 3 trạng thái). **Đầu ra:** bảng trạng thái, CLS, tỉ lệ.
@@ -176,4 +176,6 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 - 2026-11-30: lập bản đầu (task-planner).
 - 2026-11-30: trần CSS T02 = 2,1 KB (đo 2.084 B), cả block = 2,8 KB. Người dùng duyệt.
 - 2026-11-30: trần JS site-header.js = 1,1 KB (đo 1.098 B). Người dùng duyệt.
+- 2026-11-30: trần CSS cả block = 3,2 KB (T04 đo 3.051 B). Người dùng duyệt.
 - 2026-11-30: trần JS site-header.js = 1,55 KB (sau sửa 3 P1 code-reviewer, đo 1.516 B / 727 gzip). Người dùng duyệt.
+- 2026-11-30: AC-T04-A1 đổi (lớp phủ gradient giữ nguyên; đo mức tối thiểu đạt 4,5, ghi vào info; max setting 100). Lý do: a11y đo 40% chỉ 3,61:1. Người dùng chọn B.
