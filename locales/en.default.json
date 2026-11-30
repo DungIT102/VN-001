@@ -10,6 +10,7 @@
 {
   "accessibility": {
     "close": "Close",
+    "skip_to_content": "Skip to content",
     "opens_new_window": "opens in a new window",
     "label_opens_new_window": "{{ label }} (opens in a new window)"
   },
@@ -26,6 +27,16 @@
     "view_all": "View all announcements",
     "all_title": "Announcements",
     "shop_now": "Shop now"
+  },
+  "site_header": {
+    "menu": "Menu",
+    "account": "Account",
+    "search": "Search",
+    "cart": "Cart",
+    "cart_items": {
+      "one": "{{ count }} item",
+      "other": "{{ count }} items"
+    }
   },
   "blocks": {
     "button": {

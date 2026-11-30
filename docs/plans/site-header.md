@@ -1,0 +1,60 @@
+# Kế hoạch site-header (PRD-04, header khung) — ĐÃ CHỐT
+
+Spec: `docs/specs/site-header.md` (ảnh `Sources/Header-01..03`, `Home page.png`; không Figma). Nguyên liệu: `snippets/icon.liquid`, header group (PRD-03).
+
+## 0. Biên bản chốt
+- 2026-11-30, người dùng "Chốt" theo đề xuất: **Phương án A**: section `sections/site-header.liquid` trong `header-group` (sau announcement-bar), chưa có block (PRD-05 thêm local block Mega menu), + custom element nhỏ `assets/site-header.js` (IntersectionObserver trong suốt → đặc; scroll listener thụ động cho hướng cuộn; chỉ nạp khi sticky hoặc ẩn khi cuộn bật).
+- Đã loại: B chỉ CSS (bỏ "Hide on scroll"; trong suốt dính đè nội dung → trượt tương phản); theme block logo/icon (chỉ trong header); scroll-state query (thiếu Firefox/Safari). Không động: `snippets/icon.liquid`, `assets/*.svg`, base.css (trừ FR duyệt).
+- Mặc định nhận: (1) theo mặc định spec §12, hỏi designer song song: mobile logo trái + MENU + 3 icon; nền đặc theo scheme + kẻ dưới `--stf-border-thin`/`--stf-scheme-border`; ẩn/hiện `transform` 0,3s `--stf-ease-out`, reduced-motion không chuyển; cao 3.5rem, vùng chạm icon 2.75rem; thanh thông báo cuộn đi, header dính `top:0`. (2) Setting chỉ khung (mục 4); menu PRD-05, localization PRD-06; "MENU" `<button>` chữ dịch được (chưa mở gì, hook PRD-05); logo ảnh, không ảnh thì tên shop dạng chữ; KHÔNG `h1`. (3) Lớp phủ gradient (mặc định 0%) + `info` cảnh báo tương phản.
+- 2026-11-30 (lead, sau task-planner, mặc định câu hỏi mở): link cart KHÔNG `aria-label` (tên = chữ ẩn "Cart" + số, để số đọc được); logo trong suốt `lazy`; cho phép từ khóa `transparent`; FR-SH-3 biến chữ menu (weight/uppercase/ls).
+- Hợp đồng PRD-07 (code-reviewer T01 #4): `[data-cart-count]` bọc số hiển thị (`aria-hidden`) + chữ ẩn "N items"; JS cập nhật giỏ phải đổi CẢ HAI (hoặc render lại section).
+- Nền tảng: thang z-index (FR-SH-1) và kiểu skip link (FR-SH-2) → `docs/foundation-requests.md`; tạm tầng 4 kèm `/* MOVE→base.css FR-SH-n */`.
+- Còn mở (designer, không chặn): 13 câu spec §12 (Q1 mobile, Q6 nền đặc, Q9 overlay…).
+
+## 1. AC của block
+1. Cho trước header group, Khi render mọi trang, Thì có `<header>` (banner) sau thanh thông báo: nút "MENU", logo (ảnh có `alt` = tên cửa hàng hoặc chữ) là `<a href="/">`, ba `<a>` account/search/cart có tên truy cập; bong bóng giỏ có chỗ (hook `data-cart-count`, ẩn khi 0) đọc được bằng chữ ẩn.
+2. Cho trước sticky bật, Khi cuộn, Thì header dính `top:0`, chiều cao không đổi (CLS do header = 0); ẩn khi cuộn bật: cuộn xuống quá chiều cao header thì ẩn (`transform`), cuộn lên thì hiện; focus vào phần tử trong header thì header hiện; `scroll-padding-top` = chiều cao header (2.4.11).
+3. Cho trước section đầu template tương thích (đánh dấu `data-transparent-header-ready`), Khi ở đầu trang, Thì header trong suốt đè section đó (không đẩy nội dung), chữ/icon theo setting màu trong suốt; cuộn qua → nền đặc theo scheme. Trang khác: nền đặc từ đầu.
+4. (A11y) axe 0; skip link "Skip to content" là điểm Tab đầu, tới `<main id="MainContent">`; vùng chạm icon ≥ 44×44; tương phản nền đặc ≥ 4.5 (chữ), ≥ 3 (icon, focus); trong suốt có lớp phủ đo được ≥ ngưỡng với ảnh mẫu; reduced-motion không trượt; reflow 320 không cuộn ngang.
+5. (Perf) JS `site-header.js` ≤ 0,8 KB min, `defer`, 0 long task > 50 ms, chỉ nạp khi sticky/ẩn bật; CSS section ≤ 1,5 KB min (ước tính, chốt sau lần đo đầu); DOM ≤ 40 node; logo `loading="eager"`, không `fetchpriority`, có width/height; không hồi quy Lighthouse `/` so baseline (cùng cách AC-T06-P1 PRD-03).
+6. Theme editor: chọn/đổi setting, section render lại không lỗi, JS kết nối lại (CHỜ NGƯỜI phần editor thật); `theme check` 0, `validate_theme` sạch, upload OK.
+
+5W1H: header khung · điều hướng toàn trang · khách/merchant · header group · PRD-04 · section + custom element nhỏ.
+
+## 2. File (đường dẫn · chủ · tầng)
+| File | Việc | Chủ | Task |
+|---|---|---|---|
+| `sections/site-header.liquid` | mới: markup, schema, `{% stylesheet %}`, `{% style %}` | liquid-builder (markup/schema) · css-builder (2 thẻ style) | 01, 02, 04 |
+| `assets/site-header.js` | mới: custom element `site-header` | js-builder | 03 |
+| `sections/header-group.json` | thêm section `site-header` sau announcement-bar | liquid-builder | 01 |
+| `layout/theme.liquid` | skip link trước `{% sections 'header-group' %}`; `<main id="MainContent">` | liquid-builder | 01 |
+| `locales/en.default.json`, `en.default.schema.json` | khóa `site_header.*`, `accessibility.skip_to_content` | liquid-builder | 01, 05 |
+| `docs/foundation-requests.md` | FR-SH-1 z-index, FR-SH-2 skip link | css-builder | 02 |
+| `templates/index.qa-site-header.json` | fixture (gitignored) | liquid-builder | 01 |
+
+## 3. Cây block / preset
+Không block ở PRD-04 (section khai `"blocks": []` để PRD-05 thêm local block). Header group chỉ đặt section; giá trị khác default: không.
+
+## 4. Schema (setting id · type · default)
+`sticky` checkbox true · `hide_on_scroll` checkbox true · `mobile_layout` select `logo_left` (một option, PRD sau mở rộng) · `desktop_layout` select `drawer` · `logo` image_picker · `logo_width` range 40–200 step 5 px default 85 · `logo_width_mobile` range 40–150 step 5 px default 70 · `icon_size` range 12–24 step 2 px default 16 · `color_scheme` color_scheme default `scheme-1` · `transparent_text` color `#ffffff` · `transparent_logo` image_picker · `transparent_overlay` range 0–60 step 10 % default 0 (+ `info` cảnh báo tương phản). Nhãn `t:` ở `en.default.schema.json`. Range ≥ 3 bước (CLAUDE §13).
+
+## 5. Hợp đồng DOM
+`<site-header class="site-header color-{{scheme}}" data-sticky data-hide-on-scroll>` > `<header class="site-header__bar">` > `__menu` (`<button type="button" aria-label?>` chữ "Menu", `data-site-header-menu` hook PRD-05) · `__logo` (`<a href="/">` + `image_tag` hoặc tên shop) · `__icons` (`<a>` account/search/cart có `aria-label` t; cart chứa `<span class="site-header__cart-count" data-cart-count hidden>` + chữ ẩn). Vùng trống chừa cho localization (PRD-06) trước icon. Trạng thái bằng attribute trên `site-header`: `data-transparent`, `data-solid`, `data-hidden` (JS đặt). Trong suốt chỉ bật khi `body:has(main > .shopify-section:first-child [data-transparent-header-ready])`.
+
+## 6. Hợp đồng CSS
+| Nhóm | Tầng | Nhà |
+|---|---|---|
+| Bố cục hàng, logo, icon, sticky, trong suốt/đặc/ẩn, bubble chỗ, scroll-padding | 4 | `{% stylesheet %}` section |
+| logo width, icon size, màu chữ trong suốt, độ mờ lớp phủ | 5 | `{% style %}` neo `#shopify-section-{{ section.id }}`, chỉ khi khác default → `--stf-sh-*` |
+| z-index header | 1 (FR-SH-1) | tạm tầng 4 + MOVE |
+| skip link | 1 (FR-SH-2) | tạm tầng 4 + MOVE |
+Chuyển động chỉ `transform`/`opacity`; `prefers-reduced-motion`; `forced-colors`. Chữ dùng preset/biến menu có sẵn (`--stf-ff-menu`…), không định nghĩa lại cỡ.
+
+## 7. Hợp đồng JS
+`site-header` (custom element): `connectedCallback` tạo sentinel/IntersectionObserver (trong suốt ↔ đặc) và scroll listener `{ passive: true }` + rAF (hướng cuộn, ngưỡng = chiều cao header); `focusin` → bỏ `data-hidden`; `disconnectedCallback` dọn bằng `AbortController` + `observer.disconnect()`. Không đọc-ghi layout xen kẽ. Không phát sự kiện. Nạp `<script src defer>` trong section chỉ khi `sticky` hoặc `hide_on_scroll`.
+
+## 8–9. Ảnh · ngân sách
+Logo `image_tag` widths 1×/2× độ rộng, `sizes` px, eager, không preload (hint ≤ 2); logo trong suốt chỉ render khi có `transparent_logo`. CSS ≤ 1,5 KB min (ước tính) · JS ≤ 0,8 KB min (theme ≤ ~7/16 KB) · DOM ≤ 40 · +1 request JS có điều kiện · CLS 0.
+
+## 10. Ảnh hưởng · kiểm thử · rủi ro
+Chạm `layout/theme.liquid` (mọi trang), `header-group.json`, locale; kiểm lại announcement-bar, overlay-dialog (scroll lock + sticky), fixture PRD-01/02/03. Kiểm: fixture `?view=qa-site-header` + `/`; sticky × hide × trong suốt × 1440/768/375 × scheme-1/2/3 × lớp phủ 0/40%; cực đoan: không logo, logo rộng, tên shop dài, Tab khi đang ẩn. Rủi ro: chưa có slideshow (PRD-11) → trong suốt kiểm bằng fixture có `data-transparent-header-ready`; z-index chờ FR-SH-1.

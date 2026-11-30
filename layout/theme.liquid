@@ -13,8 +13,9 @@
   </head>
 
   <body>
+    <a class="skip-link" href="#MainContent">{{ 'accessibility.skip_to_content' | t }}</a>
     {% sections 'header-group' %}
-    <main role="main" tabindex="-1">
+    <main role="main" tabindex="-1" id="MainContent">
       {{ content_for_layout }}
     </main>
     <script src="{{ 'overlay-dialog.js' | asset_url }}" defer></script>

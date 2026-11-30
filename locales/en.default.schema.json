@@ -30,6 +30,53 @@
       }
     }
   },
+  "site_header": {
+    "name": "Header",
+    "headers": {
+      "logo": "Logo",
+      "icons": "Icons",
+      "transparent": "Transparent header"
+    },
+    "paragraphs": {
+      "transparent": "To show a transparent header, add a compatible section (such as a slideshow) as the first section of the page."
+    },
+    "settings": {
+      "sticky": { "label": "Enable sticky header" },
+      "hide_on_scroll": {
+        "label": "Hide on scroll",
+        "info": "Hides the header when scrolling down and shows it when scrolling up. Applies when the sticky header is on."
+      },
+      "mobile_layout": {
+        "label": "Mobile layout",
+        "info": "More layouts will be available in a later update."
+      },
+      "desktop_layout": {
+        "label": "Desktop layout",
+        "info": "More layouts will be available in a later update."
+      },
+      "color_scheme": { "label": "Color scheme" },
+      "logo": {
+        "label": "Image",
+        "info": "Recommended size 280 x 80 px. Leave blank to show the store name."
+      },
+      "logo_width": { "label": "Image width" },
+      "logo_width_mobile": { "label": "Mobile image width" },
+      "icon_size": { "label": "Icon size" },
+      "transparent_text": { "label": "Text" },
+      "transparent_logo": {
+        "label": "Logo image",
+        "info": "Shown on a transparent header instead of the main logo. Uses the same dimensions as the main logo. Shown only when a main logo image is set."
+      },
+      "transparent_overlay": {
+        "label": "Overlay opacity",
+        "info": "Darkens the image behind a transparent header. Check that the text stays readable on the lightest part of the image."
+      }
+    },
+    "options": {
+      "logo_left": "Logo left",
+      "drawer": "Drawer"
+    }
+  },
   "names": {
     "home": "Home",
     "appearance": "Appearance",

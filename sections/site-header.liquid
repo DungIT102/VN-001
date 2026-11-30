@@ -1,0 +1,199 @@
+{%- liquid
+  assign header_scheme = section.settings.color_scheme.id
+  assign logo = section.settings.logo
+  assign logo_width = section.settings.logo_width
+  assign logo_width_mobile = section.settings.logo_width_mobile
+  assign logo_width_2x = logo_width | times: 2
+  assign logo_width_mobile_2x = logo_width_mobile | times: 2
+  assign logo_widths = logo_width_mobile | append: ', ' | append: logo_width | append: ', ' | append: logo_width_mobile_2x | append: ', ' | append: logo_width_2x
+  assign logo_sizes = '(min-width: 768px) ' | append: logo_width | append: 'px, ' | append: logo_width_mobile | append: 'px'
+  assign transparent_logo = section.settings.transparent_logo
+  assign shop_name = shop.name | truncate: 40, ''
+-%}
+
+<site-header class="site-header color-{{ header_scheme }}"{% if section.settings.sticky %} data-sticky{% endif %}{% if section.settings.hide_on_scroll %} data-hide-on-scroll{% endif %}>
+  <header class="site-header__bar">
+    <button type="button" class="site-header__menu" data-site-header-menu>{{ 'site_header.menu' | t }}</button>
+
+    <a class="site-header__logo" href="{{ routes.root_url }}">
+      {%- if logo != blank -%}
+        {%- assign logo_height = logo_width | divided_by: logo.aspect_ratio | round -%}
+        {{
+          logo
+          | image_url: width: logo_width_2x
+          | image_tag:
+            class: 'site-header__logo-image',
+            alt: shop.name,
+            width: logo_width,
+            height: logo_height,
+            widths: logo_widths,
+            sizes: logo_sizes,
+            loading: 'eager'
+        }}
+        {%- if transparent_logo != blank -%}
+          {%- assign transparent_logo_height = logo_width | divided_by: transparent_logo.aspect_ratio | round -%}
+          {{
+            transparent_logo
+            | image_url: width: logo_width_2x
+            | image_tag:
+              class: 'site-header__logo-image site-header__logo-image--transparent',
+              alt: '',
+              width: logo_width,
+              height: transparent_logo_height,
+              widths: logo_widths,
+              sizes: logo_sizes,
+              loading: 'lazy'
+          }}
+        {%- endif -%}
+      {%- else -%}
+        <span class="site-header__logo-text">{{ shop_name }}</span>
+      {%- endif -%}
+    </a>
+
+    <div class="site-header__icons">
+      {%- comment -%} PRD-06 puts the country/language selector here, before the icons. {%- endcomment -%}
+      <a class="site-header__icon" href="{{ routes.account_url }}" aria-label="{{ 'site_header.account' | t }}">
+        {%- render 'icon', name: 'account' -%}
+      </a>
+      <a class="site-header__icon" href="{{ routes.search_url }}" aria-label="{{ 'site_header.search' | t }}">
+        {%- render 'icon', name: 'search' -%}
+      </a>
+      <a class="site-header__icon site-header__cart" href="{{ routes.cart_url }}">
+        {%- render 'icon', name: 'cart' -%}
+        <span class="visually-hidden">{{ 'site_header.cart' | t }}</span>
+        <span class="site-header__cart-count" data-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>
+          <span aria-hidden="true">{{ cart.item_count }}</span>
+          <span class="visually-hidden">{{ 'site_header.cart_items' | t: count: cart.item_count }}</span>
+        </span>
+      </a>
+    </div>
+  </header>
+</site-header>
+
+{% schema %}
+{
+  "name": "t:site_header.name",
+  "blocks": [],
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "sticky",
+      "label": "t:site_header.settings.sticky.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_on_scroll",
+      "label": "t:site_header.settings.hide_on_scroll.label",
+      "info": "t:site_header.settings.hide_on_scroll.info",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "mobile_layout",
+      "label": "t:site_header.settings.mobile_layout.label",
+      "info": "t:site_header.settings.mobile_layout.info",
+      "options": [
+        { "value": "logo_left", "label": "t:site_header.options.logo_left" }
+      ],
+      "default": "logo_left"
+    },
+    {
+      "type": "select",
+      "id": "desktop_layout",
+      "label": "t:site_header.settings.desktop_layout.label",
+      "info": "t:site_header.settings.desktop_layout.info",
+      "options": [
+        { "value": "drawer", "label": "t:site_header.options.drawer" }
+      ],
+      "default": "drawer"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:site_header.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:site_header.headers.logo"
+    },
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "t:site_header.settings.logo.label",
+      "info": "t:site_header.settings.logo.info"
+    },
+    {
+      "type": "range",
+      "id": "logo_width",
+      "label": "t:site_header.settings.logo_width.label",
+      "min": 40,
+      "max": 200,
+      "step": 5,
+      "unit": "px",
+      "default": 85
+    },
+    {
+      "type": "range",
+      "id": "logo_width_mobile",
+      "label": "t:site_header.settings.logo_width_mobile.label",
+      "min": 40,
+      "max": 150,
+      "step": 5,
+      "unit": "px",
+      "default": 70
+    },
+    {
+      "type": "header",
+      "content": "t:site_header.headers.icons"
+    },
+    {
+      "type": "range",
+      "id": "icon_size",
+      "label": "t:site_header.settings.icon_size.label",
+      "min": 12,
+      "max": 24,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "header",
+      "content": "t:site_header.headers.transparent"
+    },
+    {
+      "type": "paragraph",
+      "content": "t:site_header.paragraphs.transparent"
+    },
+    {
+      "type": "color",
+      "id": "transparent_text",
+      "label": "t:site_header.settings.transparent_text.label",
+      "default": "#ffffff"
+    },
+    {
+      "type": "image_picker",
+      "id": "transparent_logo",
+      "label": "t:site_header.settings.transparent_logo.label",
+      "info": "t:site_header.settings.transparent_logo.info"
+    },
+    {
+      "type": "range",
+      "id": "transparent_overlay",
+      "label": "t:site_header.settings.transparent_overlay.label",
+      "info": "t:site_header.settings.transparent_overlay.info",
+      "min": 0,
+      "max": 60,
+      "step": 10,
+      "unit": "%",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:site_header.name"
+    }
+  ]
+}
+{% endschema %}

@@ -13,8 +13,11 @@
         }
       },
       "block_order": ["announcement-1"]
+    },
+    "site-header": {
+      "type": "site-header",
+      "settings": {}
     }
   },
-  "order": ["announcement-bar"]
+  "order": ["announcement-bar", "site-header"]
 }
-
