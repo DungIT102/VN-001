@@ -71,7 +71,7 @@ Tổ hợp setting header chỉ đổi được ở `sections/header-group.json`
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | Solid, 1440/768/375 × scheme-1/2/3: cao 56px ±1, logo desktop giữa ±2, rộng = setting ±1; cuộn 2000px: top 0 ±1; 0 lệch P0/P1 | rect + ảnh | design-fidelity-qa | bảng, ảnh | AC-2 |
 | AC-T02-N2 | N | Giỏ 0/1/120: rect link cart Δ 0; tên shop 40 ký tự ở 320 không chồng icon | rect, ảnh | design-fidelity-qa | rect | AC-1 |
-| AC-T02-P1 | P | CSS T02 ≤ 1,0 KB min (trần ước tính, chốt sau lần đo đầu); default 0 `<style>`; 0 transition layout | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
+| AC-T02-P1 | P | CSS T02 ≤ 2,1 KB min (đã chốt sau lần đo đầu 2.084 B); default 0 `<style>`; 0 transition layout | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
 | AC-T02-A1 | A | Scheme-1/2/3: chữ ≥ 4,5, icon + focus ≥ 3, có số (1.4.3, 1.4.11) | công thức WCAG | a11y-auditor | bảng | AC-4 |
 | AC-T02-A2 | A | Menu, logo, icon ≥ 44×44 (2.5.8); skip link focus hiện trọn; 320, 1280@400% 0 cuộn ngang (1.4.10); axe 0 | rect, axe | a11y-auditor | log | AC-4 |
 | AC-T02-A3 | A | Tab/Shift+Tab qua link `qa-tall`: rect focus không giao rect header (2.4.11) | Playwright | a11y-auditor | log | AC-2 |
@@ -119,7 +119,7 @@ Tổ hợp setting header chỉ đổi được ở `sections/header-group.json`
 | AC-T04-N2 | N | Ready: top section = top header ±1; solid: `main` dưới header; chặn JS: trạng thái đầu đúng | rect, `page.route` | design-fidelity-qa | rect | AC-3 |
 | AC-T04-N3 | N | Editor thật: đổi sticky/ẩn/lớp phủ/màu, render lại không lỗi, JS chạy lại | kịch bản functional-qa | người dùng (CHỜ NGƯỜI) | xác nhận | AC-6 |
 | AC-T04-P1 | P | CLS nguồn trong header group = 0: tải, trong suốt ↔ đặc ×3, ẩn/hiện ×3, mở/đóng modal; 1440 + 375, chặn font (CLAUDE §13) | script CLS có nguồn | perf-auditor | JSON | AC-2, 5 |
-| AC-T04-P2 | P | CSS section ≤ 1,5 KB min (trần ước tính, chốt sau lần đo đầu); transition chỉ `transform`/`opacity`/màu | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
+| AC-T04-P2 | P | CSS phần T04 ≤ 0,7 KB min (cả block ≤ 2,8 KB min, trừ T02 2,1 KB; chốt 2026-11-30); transition chỉ `transform`/`opacity`/màu | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
 | AC-T04-A1 | A | Nền #B29888: lớp phủ 0% ghi số (spec 2,71); 40%: chữ ≥ 4,5, icon + focus ≥ 3 (ước tính ~6,5) (1.4.3, 1.4.11) | alpha-blend | a11y-auditor | bảng | AC-4 |
 | AC-T04-A2 | A | Reduced-motion: ẩn/hiện ≤ 0,01 ms; forced-colors: chữ, icon, kẻ, focus hiện ở cả 2 nền | computed, ảnh | a11y-auditor | ảnh | AC-4 |
 | AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R2); 0 hard-code; diff chỉ 2 thẻ style | bảng, diff | code-reviewer | bảng | DoD 04 |
@@ -174,3 +174,4 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 
 ## Lịch sử thay đổi
 - 2026-11-30: lập bản đầu (task-planner).
+- 2026-11-30: trần CSS T02 = 2,1 KB (đo 2.084 B), cả block = 2,8 KB. Người dùng duyệt.

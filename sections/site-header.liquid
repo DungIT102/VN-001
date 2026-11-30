@@ -13,7 +13,7 @@
 
 <site-header class="site-header color-{{ header_scheme }}"{% if section.settings.sticky %} data-sticky{% endif %}{% if section.settings.hide_on_scroll %} data-hide-on-scroll{% endif %}>
   <header class="site-header__bar">
-    <button type="button" class="site-header__menu" data-site-header-menu>{{ 'site_header.menu' | t }}</button>
+    <button type="button" class="site-header__menu body-sm" data-site-header-menu>{{ 'site_header.menu' | t }}</button>
 
     <a class="site-header__logo" href="{{ routes.root_url }}">
       {%- if logo != blank -%}
@@ -61,7 +61,7 @@
       <a class="site-header__icon site-header__cart" href="{{ routes.cart_url }}">
         {%- render 'icon', name: 'cart' -%}
         <span class="visually-hidden">{{ 'site_header.cart' | t }}</span>
-        <span class="site-header__cart-count" data-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>
+        <span class="site-header__cart-count body-2xs" data-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>
           <span aria-hidden="true">{{ cart.item_count }}</span>
           <span class="visually-hidden">{{ 'site_header.cart_items' | t: count: cart.item_count }}</span>
         </span>
@@ -69,6 +69,145 @@
     </div>
   </header>
 </site-header>
+
+{% stylesheet %}
+  .site-header {
+    display: block;
+  }
+
+  /* MOVE→base.css FR-SH-1 (thang z-index) */
+  .shopify-section:has(> site-header[data-sticky]) {
+    position: sticky;
+    top: 0;
+    z-index: var(--stf-z-header, 100);
+  }
+
+  :root:has(site-header[data-sticky]) {
+    scroll-padding-top: var(--stf-size-56);
+  }
+
+  /* MOVE→base.css FR-SH-2 (skip link) */
+  .skip-link {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: var(--stf-z-skip, 400);
+    padding: var(--stf-size-12) var(--stf-size-16);
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
+    transform: translateY(-100%);
+  }
+
+  .skip-link:focus-visible {
+    transform: none;
+  }
+
+  .site-header__bar {
+    --stf-icon-size: var(--stf-sh-icon-size, var(--stf-size-16));
+    display: flex;
+    align-items: center;
+    gap: var(--stf-size-8);
+    min-height: var(--stf-size-56);
+    padding-inline: var(--stf-layout-padding);
+    border-bottom: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .site-header__menu,
+  .site-header__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--stf-size-44);
+    min-height: var(--stf-size-44);
+  }
+
+  .site-header__menu {
+    /* overrides .body-sm font per type_menu_font setting (css-variables:208) */
+    font-family: var(--stf-ff-menu);
+  }
+
+  .site-header__logo {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    min-height: var(--stf-size-44);
+    overflow-wrap: anywhere;
+    text-decoration: none;
+  }
+
+  /* Fallback = schema default 70px (mobile) / 85px (desktop); keep in sync */
+  .site-header__logo-image {
+    width: var(--stf-sh-logo-width-mobile, 4.375rem);
+    height: auto;
+  }
+
+  /* default hide; Task.04 shows it in the transparent state */
+  .site-header__logo-image--transparent {
+    display: none;
+  }
+
+  .site-header__icons {
+    display: flex;
+    align-items: center;
+  }
+
+  .site-header__cart {
+    position: relative;
+  }
+
+  .site-header__cart-count {
+    position: absolute;
+    inset: var(--stf-size-4) var(--stf-size-2) auto auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--stf-size-16);
+    min-height: var(--stf-size-16);
+    padding-inline: var(--stf-size-4);
+    color: var(--stf-cart-bubble-text);
+    background-color: var(--stf-cart-bubble-bg);
+    border-radius: var(--stf-radius-full);
+  }
+
+  @media (min-width: 48em) {
+    .site-header__bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+    }
+
+    .site-header__menu {
+      justify-self: start;
+    }
+
+    .site-header__logo {
+      justify-content: center;
+    }
+
+    .site-header__logo-image {
+      width: var(--stf-sh-logo-width, 5.3125rem); /* = schema default 85px; keep in sync */
+    }
+
+    .site-header__icons {
+      justify-self: end;
+    }
+  }
+{% endstylesheet %}
+
+{%- liquid
+  assign sh_logo_w = section.settings.logo_width
+  assign sh_logo_wm = section.settings.logo_width_mobile
+  assign sh_icon = section.settings.icon_size
+-%}
+{%- comment -%} 85 / 70 / 16 must match the schema defaults of logo_width, logo_width_mobile, icon_size {%- endcomment -%}
+{%- if sh_logo_w != 85 or sh_logo_wm != 70 or sh_icon != 16 -%}
+  {%- style -%}
+    #shopify-section-{{ section.id }} {
+      {%- if sh_logo_w != 85 %} --stf-sh-logo-width: {{ sh_logo_w | divided_by: 16.0 }}rem;{% endif -%}
+      {%- if sh_logo_wm != 70 %} --stf-sh-logo-width-mobile: {{ sh_logo_wm | divided_by: 16.0 }}rem;{% endif -%}
+      {%- if sh_icon != 16 %} --stf-sh-icon-size: {{ sh_icon | divided_by: 16.0 }}rem;{% endif -%}
+    }
+  {%- endstyle -%}
+{%- endif -%}
 
 {% schema %}
 {

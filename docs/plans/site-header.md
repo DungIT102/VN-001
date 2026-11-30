@@ -8,6 +8,7 @@ Spec: `docs/specs/site-header.md` (ảnh `Sources/Header-01..03`, `Home page.png
 - Mặc định nhận: (1) theo mặc định spec §12, hỏi designer song song: mobile logo trái + MENU + 3 icon; nền đặc theo scheme + kẻ dưới `--stf-border-thin`/`--stf-scheme-border`; ẩn/hiện `transform` 0,3s `--stf-ease-out`, reduced-motion không chuyển; cao 3.5rem, vùng chạm icon 2.75rem; thanh thông báo cuộn đi, header dính `top:0`. (2) Setting chỉ khung (mục 4); menu PRD-05, localization PRD-06; "MENU" `<button>` chữ dịch được (chưa mở gì, hook PRD-05); logo ảnh, không ảnh thì tên shop dạng chữ; KHÔNG `h1`. (3) Lớp phủ gradient (mặc định 0%) + `info` cảnh báo tương phản.
 - 2026-11-30 (lead, sau task-planner, mặc định câu hỏi mở): link cart KHÔNG `aria-label` (tên = chữ ẩn "Cart" + số, để số đọc được); logo trong suốt `lazy`; cho phép từ khóa `transparent`; FR-SH-3 biến chữ menu (weight/uppercase/ls).
 - Hợp đồng PRD-07 (code-reviewer T01 #4): `[data-cart-count]` bọc số hiển thị (`aria-hidden`) + chữ ẩn "N items"; JS cập nhật giỏ phải đổi CẢ HAI (hoặc render lại section).
+- 2026-11-30 (người dùng "ok theo mặc định", sau đo T02 2.084 B): trần CSS Task.02 = 2,1 KB min; trần cả block = 2,8 KB min (T04 thêm trong suốt/ẩn/lớp phủ ~0,6 KB). Skip link + z-index rời section khi FR-SH-1/2 được áp.
 - Nền tảng: thang z-index (FR-SH-1) và kiểu skip link (FR-SH-2) → `docs/foundation-requests.md`; tạm tầng 4 kèm `/* MOVE→base.css FR-SH-n */`.
 - Còn mở (designer, không chặn): 13 câu spec §12 (Q1 mobile, Q6 nền đặc, Q9 overlay…).
 

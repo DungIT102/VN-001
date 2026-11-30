@@ -108,3 +108,21 @@ html {
 - **Đề xuất:** thêm preset "Announcement heading" (hoa, đậm, letter-spacing rộng, cỡ ~0.8125rem). CSS để dán: `.announcement-heading { font-family: var(--stf-ff-heading); font-weight: var(--stf-fw-semibold); letter-spacing: var(--stf-ls-wider-10); text-transform: uppercase; }` (cỡ chữ: chủ dự án chọn token).
 - **Hiện tạm:** `.announcement-bar__heading` ghi bằng token, chú thích `MOVE→ FR-AB-3`. Chữ Text của thanh đã dùng `.body-lg`, modal dùng `.heading-xl`/`.body-md` có sẵn: không cần đề xuất thêm.
 - **Block dùng:** announcement-bar.
+
+## FR-SH-1 — Thang z-index (header / dropdown / overlay / skip link)
+- **Tầng đích:** 1, `assets/base.css` mục 5 (token toàn cục).
+- **CSS để dán:** `--stf-z-header: 100; --stf-z-dropdown: 200; --stf-z-overlay: 300; --stf-z-skip: 400;`
+- **Lý do:** header dính (wrapper `.shopify-section`) nằm trên nội dung; dropdown mega menu (PRD-05) trên header; overlay/drawer trên dropdown; skip link trên tất cả. Hiện tạm: `site-header.liquid` dùng `var(--stf-z-header, 100)`, `var(--stf-z-skip, 400)` kèm `MOVE→base.css FR-SH-1`.
+- **Block dùng:** site-header; về sau mega menu, drawer.
+
+## FR-SH-2 — Skip link ẩn đến khi focus
+- **Tầng đích:** 1, `assets/base.css` (cạnh `.visually-hidden`). Markup có sẵn ở `layout/theme.liquid:16` (`.skip-link`).
+- **CSS để dán:** `.skip-link { position: fixed; inset: 0 auto auto 0; z-index: var(--stf-z-skip); padding: var(--stf-size-12) var(--stf-size-16); color: var(--stf-scheme-text); background-color: var(--stf-scheme-bg); transform: translateY(-100%); } .skip-link:focus-visible { transform: none; }`
+- **Lý do:** cần ở mọi trang; hiện nằm trong stylesheet site-header (chỉ có khi trang có header) kèm `MOVE→base.css FR-SH-2`.
+- **Block dùng:** mọi trang qua layout.
+
+## FR-SH-3 — Biến weight / uppercase / letter-spacing của menu
+- **Tầng đích:** 2a, `snippets/css-variables.liquid`, theo `type_menu_weight`, `type_menu_uppercase`, `type_menu_letter_spacing` (theme-settings.csv dòng 89-92). Hiện chỉ có `--stf-ff-menu` (dòng 208).
+- **Đề xuất tên:** `--stf-fw-menu`, `--stf-tt-menu` (`uppercase`/`none`), `--stf-ls-menu`.
+- **Hiện tạm:** `.site-header__menu` đọc `var(--stf-fw-menu, var(--stf-fw-regular))`, `var(--stf-tt-menu, none)`, `var(--stf-ls-menu, var(--stf-ls-normal))`; chưa có biến thì dùng mặc định. Chưa ánh xạ trong token-map.
+- **Block dùng:** site-header (và menu PRD-05).
