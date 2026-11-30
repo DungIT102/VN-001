@@ -33,7 +33,8 @@
     "drawer": {
       "main_nav": "Main menu",
       "secondary_nav": "Secondary menu",
-      "account_nav": "Account menu"
+      "account_nav": "Account menu",
+      "back": "Back"
     },
     "account": "Account",
     "search": "Search",

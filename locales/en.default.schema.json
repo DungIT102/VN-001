@@ -65,6 +65,10 @@
       },
       "customer_account_menu": { "label": "Customer account menu" },
       "show_nested_arrow": { "label": "Show arrow for nested menus" },
+      "drawer_style": {
+        "label": "Drop-down menus style",
+        "info": "Layout of the menu drawer. Below opens under the header; Sidebar opens as a full-height panel with the logo."
+      },
       "logo": {
         "label": "Image",
         "info": "Use a wide logo (about 3:1). Taller logos are scaled down to fit the header. Leave blank to show the store name."
@@ -84,7 +88,9 @@
     },
     "options": {
       "logo_left": "Logo left",
-      "drawer": "Drawer"
+      "drawer": "Drawer",
+      "below": "Below",
+      "sidebar": "Sidebar"
     }
   },
   "names": {

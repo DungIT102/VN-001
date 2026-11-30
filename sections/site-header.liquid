@@ -69,7 +69,7 @@
           }}
         {%- endif -%}
       {%- else -%}
-        <span class="site-header__logo-text">{{ shop_name }}</span>
+        <span class="site-header__logo-text">{{ shop_name | escape }}</span>
       {%- endif -%}
     </a>
 
@@ -99,7 +99,11 @@
     menu: drawer_menu,
     secondary_menu: secondary_menu,
     account_menu: account_menu,
-    show_arrow: section.settings.show_nested_arrow
+    show_arrow: section.settings.show_nested_arrow,
+    drawer_style: section.settings.drawer_style,
+    logo: logo,
+    logo_width: logo_width,
+    shop_name: shop_name
   -%}
 {%- endif -%}
 
@@ -380,6 +384,17 @@
       "id": "show_nested_arrow",
       "label": "t:site_header.settings.show_nested_arrow.label",
       "default": true
+    },
+    {
+      "type": "select",
+      "id": "drawer_style",
+      "label": "t:site_header.settings.drawer_style.label",
+      "info": "t:site_header.settings.drawer_style.info",
+      "options": [
+        { "value": "below", "label": "t:site_header.options.below" },
+        { "value": "sidebar", "label": "t:site_header.options.sidebar" }
+      ],
+      "default": "sidebar"
     },
     {
       "type": "header",
