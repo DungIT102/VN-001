@@ -71,8 +71,8 @@ Lỗ hổng: không. AC-6 chỉ ĐẠT khi người dùng xác nhận T04-N3.
 | AC-T03-N1 | N | Click/Enter/Space trên mục có con → panel con hiện, panel cha ẩn, focus tiêu đề panel; Back → về cha, focus mục đã mở; cấp 3 tương tự; 2 kiểu × 3 engine | Playwright mới | functional-qa | log | AC-2 |
 | AC-T03-N2 | N | Esc ở cấp 2/3 lùi một cấp, dialog vẫn `open`; Esc ở cấp 1 đóng, focus nút Menu; đóng ở cấp con rồi mở lại → cấp 1 | Playwright, 3 engine | functional-qa | log | AC-2 |
 | AC-T03-N3 | N | JS ném lỗi trong `connectedCallback` → 0 `data-enhanced`, accordion đủ mục | route sửa JS | functional-qa | log | AC-3 |
-| AC-T03-N4 | N | Thay section qua Section Rendering API ×5: listener element cũ = 0 (CDP `getEventListeners`), bản mới drill-down được; 2 instance (section `qa-*`) độc lập | CDP, chromium | functional-qa | log | AC-6 |
-| AC-T03-P1 | P | `menu-drawer.js` ≤ 1,5 KB min (esbuild, ghi gzip); `defer`; tổng JS trang xấu nhất ≤ 16 KB nén, ghi số | esbuild | code-reviewer | byte | AC-5 |
+| AC-T03-N4 | N | Thay section qua Section Rendering API ×5: listener element cũ = 0 (CDP `getEventListeners`), bản mới drill-down được; 2 instance (section `qa-*`) độc lập (phần 2 instance: CHƯA KIỂM, fixture chỉ 1 section; nợ nhỏ) | CDP, chromium | functional-qa | log | AC-6 |
+| AC-T03-P1 | P | `menu-drawer.js` ≤ 3 KB min (đo 2.857 B / 1.126 B gzip; esbuild); `defer`; tổng JS trang xấu nhất ≤ 16 KB nén, ghi số | esbuild | code-reviewer | byte | AC-5 |
 | AC-T03-P2 | P | 0 long task > 50 ms khi tải + 10 lần đổi cấp, CPU ×4 | script kiểu `site-header-longtask.cjs` | perf-auditor | JSON | AC-5 |
 | AC-T03-A1 | A | Cây AX CDP: nút mở có tên = tên mục, `expanded` false/true đúng; Back có tên chứa tên cha; tiêu đề panel nhận focus có tên (2.1.1, 2.4.3, 4.1.2) | CDP `Accessibility.getFullAXTree` | a11y-auditor | cây AX | AC-2, 4 |
 | AC-T03-R1 | R | `AbortController` cho mọi listener; 0 chuỗi/SVG cứng; 0 lệnh ngoài `assets/menu-drawer.js`; không phát sự kiện mới | đọc code, grep | code-reviewer | file:dòng | DoD 03 |
@@ -113,7 +113,7 @@ Lỗ hổng: không. AC-6 chỉ ĐẠT khi người dùng xác nhận T04-N3.
 | AC-T04-N1 | N | Ép 2 kiểu × 1440/375: hover (đo sau `mouse.move` ra ngoài rồi vào), focus-visible, mục hiện tại gạch chân, không JS mở/đóng icon khác góc ≥ 90°; 0 lệch P0/P1 | computed + ảnh | design-fidelity-qa | ảnh | AC-1 |
 | AC-T04-N3 | N | Editor thật: đổi `drawer_style`, menu, mũi tên → render lại, drill-down chạy, mở lại được | kịch bản (functional-qa soạn) | người dùng (CHỜ NGƯỜI) | xác nhận | AC-6 |
 | AC-T04-P1 | P | CLS trang = 0: tải, mở/đóng ×3, đổi cấp ×3, 2 kiểu × 1440/375, chặn font | `qa/menu-drawer-cls.cjs` mở rộng | perf-auditor | JSON | AC-5 |
-| AC-T04-P2 | P | CSS cả snippet ≤ 4,0 KB min (trần ước tính); transition chỉ `transform`/`opacity`; JS vẫn ≤ 1,5 KB | minify, esbuild | code-reviewer | byte | AC-5 |
+| AC-T04-P2 | P | CSS cả snippet ≤ 4,0 KB min (trần ước tính); transition chỉ `transform`/`opacity`; JS vẫn ≤ 3 KB | minify, esbuild | code-reviewer | byte | AC-5 |
 | AC-T04-A1 | A | Reduced-motion: chuyển cảnh ≤ 0,01 ms; forced-colors: hover/hiện tại/focus/Back/X thấy được TRÊN ẢNH chụp (không dựa computed) | computed, ảnh | a11y-auditor | ảnh | AC-4, 5 |
 | AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 opacity cho hover; 0 `!important`; diff ⊆ danh sách | bảng, diff | code-reviewer | bảng | DoD 04 |
 **Task xong khi:** như T01 (N3 cần người dùng). **Lượt:** design-fidelity-qa, perf-auditor, a11y-auditor, code-reviewer; functional-qa soạn kịch bản N3. **Đầu ra:** bảng trạng thái, CLS, byte.
@@ -162,3 +162,4 @@ Không còn câu mở. Đã đóng (lead, G2a, 2026-12-01):
 - 2026-12-01: lập bản đầu (task-planner).
 - 2026-12-01 (lead): T01 bỏ `<script src menu-drawer.js>` (file chưa có, MissingAsset); thẻ script chuyển sang T03; phần "1 script defer" của AC-T01-P1 do T03 chứng minh.
 - 2026-12-01: áp Biên bản lead G2a (5 trả lời) vào T01/T02/T03, đóng câu hỏi 1–5, DỰ THẢO → ĐÃ DUYỆT (task-planner).
+- 2026-12-01: theo Biên bản plan §0, trần `menu-drawer.js` 1,5 → 3 KB min (AC-T03-P1, AC-T04-P2); ghi nợ AC-T03-N4 phần 2 instance CHƯA KIỂM.

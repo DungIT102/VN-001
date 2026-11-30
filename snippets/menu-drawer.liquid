@@ -1,7 +1,7 @@
 {%- doc -%}
   Renders the navigation drawer (modal dialog opened by the header Menu button).
   Main menu items with children become <details> accordions (up to 3 levels). The <menu-drawer> element
-  wraps the content; menu-drawer.js (loaded in a later task) upgrades the accordions to drill-down panels.
+  wraps the content; menu-drawer.js (loaded by a deferred script tag after the element) upgrades the accordions to drill-down panels.
   Open it with a button: command="show-modal" commandfor="MenuDrawer-<section_id>" aria-haspopup="dialog".
 
   @param {string} section_id - Required. Section id; the dialog id is "MenuDrawer-<section_id>".
@@ -138,6 +138,7 @@
       </nav>
     {%- endif -%}
   </menu-drawer>
+  <script src="{{ 'menu-drawer.js' | asset_url }}" defer></script>
 {%- endcapture -%}
 
 {%- render 'overlay-dialog',
