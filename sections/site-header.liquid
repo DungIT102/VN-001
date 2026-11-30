@@ -141,6 +141,10 @@
     min-height: var(--stf-size-44);
   }
 
+  .site-header__icon {
+    border-block-end: var(--stf-border-thin) solid transparent; /* hover indicator slot, box stays equal */
+  }
+
   .site-header__menu {
     gap: var(--stf-size-12); /* icon + label; flex/centering already from the shared rule above */
     /* overrides .body-sm font per type_menu_font setting (css-variables:208) */
@@ -262,10 +266,26 @@
     }
   }
 
+  /* Hover indicator without opacity (keeps contrast): underline on text, bottom border on icons */
   @media (hover: hover) {
-    .site-header__menu:hover,
+    .site-header__menu:hover .site-header__menu-label {
+      text-decoration: underline;
+      text-underline-offset: var(--stf-size-4); /* fixed px: em fails at forced-colors on large text */
+    }
+
     .site-header__icon:hover {
-      opacity: var(--stf-opacity-50);
+      border-block-end-color: currentcolor;
+    }
+  }
+
+  /* Transparent border would paint as a system color here: add it only on hover (border-box + min-height keep the box) */
+  @media (forced-colors: active) {
+    .site-header__icon {
+      border-block-end-width: 0;
+    }
+
+    .site-header__icon:hover {
+      border-block-end-width: var(--stf-border-thin);
     }
   }
 {% endstylesheet %}
