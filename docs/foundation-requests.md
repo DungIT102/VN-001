@@ -94,8 +94,10 @@ html {
 - **Giá trị để dán:** scheme nền `#785C43` (V1, một thông báo) và `#352323` (V2, nhiều thông báo), chữ `#FFFFFF` (tương phản 6.16:1 và 14.83:1, spec §10).
 - **Lý do:** scheme-1/2 là `#FFFFFF`/`#111111`, không khớp ảnh. Hiện tạm: setting `color_scheme` mặc định `scheme-2`; hex thật chưa có từ designer (Q8); V1 khác V2 nên cần hai scheme.
 - **Block dùng:** announcement-bar.
+- **ĐÃ ÁP 2026-11-30 (nhánh `feat/FR-AB-colors-t01`).** Ghi chú: scheme-3/4 đã thêm trong `config/settings_data.json`; `header-group` dùng scheme-3; hex chờ designer xác nhận; chủ dự án cần thêm hai scheme vào `docs/design-system/theme-settings.csv`.
 
 ## FR-AB-2 — Màu kẻ giữa các mục modal #EBEBEB
+- **ĐÃ ÁP 2026-11-30 (nhánh `feat/FR-AB-colors-t01`):** `--stf-color-divider` ở base.css mục 5; announcement-bar đã dùng.
 - **Tầng đích:** 1, `assets/base.css` mục 5 (hoặc scheme border).
 - **CSS để dán:** `--stf-color-divider: #ebebeb;` rồi block đổi `border-top` sang `var(--stf-color-divider)`.
 - **Lý do:** thiết kế #EBEBEB (trang trí, 1.19:1 với trắng); `--stf-scheme-border` ≈ #E7E7E7. Hiện tạm dùng `--stf-scheme-border` (chú thích `MOVE→ FR-AB-2` trong stylesheet).

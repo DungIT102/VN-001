@@ -272,6 +272,9 @@
   /* Điều khiển phủ trên media: độc lập color scheme */
   --stf-color-on-media: rgb(255 255 255);
   --stf-color-scrim: rgb(0 0 0 / 0.7);
+
+  /* Đường kẻ phân cách trang trí giữa các mục */
+  --stf-color-divider: #ebebeb;
 }
 
 /* 6. Color Scheme - Ở đây chỉ áp màu chữ và nền */

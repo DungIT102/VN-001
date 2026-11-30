@@ -4,6 +4,9 @@
   "sections": {
     "announcement-bar": {
       "type": "announcement-bar",
+      "settings": {
+        "color_scheme": "scheme-3"
+      },
       "blocks": {
         "announcement-1": {
           "type": "announcement"
