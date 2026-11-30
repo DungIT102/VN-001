@@ -110,6 +110,7 @@ html {
 - **Block dùng:** announcement-bar.
 
 ## FR-SH-1 — Thang z-index (header / dropdown / overlay / skip link)
+- **Trạng thái: ĐÃ ÁP (FR-SH t01, 2026-11-30)** tại `assets/base.css`: token trong `:root` mục 5; wrapper `.shopify-section:has(> site-header)` ngay sau `.skip-link` (trước mục 8). Fallback và luật tạm đã gỡ khỏi `site-header.liquid`. Tên `--stf-z-*` chưa có trong token-map.csv (chưa ánh xạ).
 - **Tầng đích:** 1, `assets/base.css` mục 5 (token toàn cục).
 - **CSS để dán:** `--stf-z-header: 100; --stf-z-dropdown: 200; --stf-z-overlay: 300; --stf-z-skip: 400;`
 - **Lý do:** header dính (wrapper `.shopify-section`) nằm trên nội dung; dropdown mega menu (PRD-05) trên header; overlay/drawer trên dropdown; skip link trên tất cả. Hiện tạm: `site-header.liquid` dùng `var(--stf-z-header, 100)`, `var(--stf-z-skip, 400)` kèm `MOVE→base.css FR-SH-1`.
@@ -117,6 +118,7 @@ html {
 - **Block dùng:** site-header; về sau mega menu, drawer.
 
 ## FR-SH-2 — Skip link ẩn đến khi focus
+- **Trạng thái: ĐÃ ÁP (FR-SH t01, 2026-11-30)** tại `assets/base.css`, `.skip-link` ngay sau `.visually-hidden`; luật tạm đã gỡ khỏi `site-header.liquid`.
 - **Tầng đích:** 1, `assets/base.css` (cạnh `.visually-hidden`). Markup có sẵn ở `layout/theme.liquid:16` (`.skip-link`).
 - **CSS để dán:** `.skip-link { position: fixed; inset: 0 auto auto 0; z-index: var(--stf-z-skip); padding: var(--stf-size-12) var(--stf-size-16); color: var(--stf-scheme-text); background-color: var(--stf-scheme-bg); transform: translateY(-100%); } .skip-link:focus-visible { transform: none; }`
 - **Lý do:** cần ở mọi trang; hiện nằm trong stylesheet site-header (chỉ có khi trang có header) kèm `MOVE→base.css FR-SH-2`.

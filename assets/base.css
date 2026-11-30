@@ -275,6 +275,12 @@
 
   /* Đường kẻ phân cách trang trí giữa các mục */
   --stf-color-divider: #ebebeb;
+
+  /* Thang z-index: header < dropdown < overlay < skip link */
+  --stf-z-header: 100;
+  --stf-z-dropdown: 200;
+  --stf-z-overlay: 300;
+  --stf-z-skip: 400;
 }
 
 /* 6. Color Scheme - Ở đây chỉ áp màu chữ và nền */
@@ -486,6 +492,26 @@ hr {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: var(--stf-z-skip);
+  padding: var(--stf-size-12) var(--stf-size-16);
+  color: var(--stf-scheme-text);
+  background-color: var(--stf-scheme-bg);
+  transform: translateY(-100%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* Header wrapper: nằm trên nội dung khi trong suốt và không dính */
+.shopify-section:has(> site-header) {
+  position: relative;
+  z-index: var(--stf-z-header);
 }
 
 /* 8. Kiểu chữ - Một text style trong Preset */

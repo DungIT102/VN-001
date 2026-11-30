@@ -79,12 +79,6 @@
     display: block;
   }
 
-  /* MOVE→base.css FR-SH-1 (thang z-index) */
-  .shopify-section:has(> site-header) {
-    position: relative; /* stacking above the first section when transparent + not sticky */
-    z-index: var(--stf-z-header, 100);
-  }
-
   .shopify-section:has(> site-header[data-sticky]) {
     position: sticky;
     top: 0;
@@ -92,21 +86,6 @@
 
   :root:has(site-header[data-sticky]) {
     scroll-padding-top: var(--stf-size-56);
-  }
-
-  /* MOVE→base.css FR-SH-2 (skip link) */
-  .skip-link {
-    position: fixed;
-    inset: 0 auto auto 0;
-    z-index: var(--stf-z-skip, 400);
-    padding: var(--stf-size-12) var(--stf-size-16);
-    color: var(--stf-scheme-text);
-    background-color: var(--stf-scheme-bg);
-    transform: translateY(-100%);
-  }
-
-  .skip-link:focus-visible {
-    transform: none;
   }
 
   .site-header__bar {
