@@ -73,7 +73,7 @@ Script: đọc `tools/qa/README.md`; dùng lại `overlay-dialog-behavior.cjs`, 
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | Mở drawer 1440/375 × scheme-1 so `Menu_drawer.png`: X trái tiêu đề, gap 16 ±2, không nền tròn, kẻ dưới 1px; mục cấp 1 lề = `--stf-layout-padding` ±2, font-size = `--stf-fs-6xl` (44/34 ±1); 0 lệch P0/P1 | rect + computed + ảnh | design-fidelity-qa | bảng, ảnh | AC-2 |
 | AC-T02-N2 | N | Link 40 ký tự ở 320: xuống dòng, không cắt, panel 0 cuộn ngang; cấp 2/3 thụt so cấp trên; thứ tự main → secondary (chữ nhỏ) → account | ảnh, rect | design-fidelity-qa | ảnh | AC-4, 6 |
-| AC-T02-P1 | P | CSS T02 ≤ 1,0 KB min (phần của trần 1,3 KB, trần ước tính, chốt sau lần đo đầu); 0 transition thuộc tính layout | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
+| AC-T02-P1 | P | CSS T02 ≤ 1,0 KB min (phần của trần 1,4 KB, trần ước tính, chốt sau lần đo đầu); 0 transition thuộc tính layout | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
 | AC-T02-A1 | A | Scheme-1/2/3: chữ mục, secondary, account ≥ 4,5; X + focus ≥ 3; ghi số (1.4.3, 1.4.11) | công thức WCAG | a11y-auditor | bảng | AC-6 |
 | AC-T02-A2 | A | Link, summary, nút đóng, mục secondary ≥ 24×24 (ghi số so 44) (2.5.8); 320 và 1280@400%: 0 cuộn ngang (1.4.10); ring không bị cắt (2.4.7) | rect, ảnh | a11y-auditor | log, ảnh | AC-6 |
 | AC-T02-R1 | R | 0 hard-code (CLAUDE §6); ghi đè overlay-dialog chỉ `.menu-drawer .overlay-dialog__*`, 0 `!important`; file ⊆ danh sách | grep | code-reviewer | log | DoD 02 |
@@ -91,6 +91,7 @@ Script: đọc `tools/qa/README.md`; dùng lại `overlay-dialog-behavior.cjs`, 
   3. Reduced-motion đã ép ở base.css:471: không viết lại.
   4. Mục hiện tại: chỉ báo không chỉ bằng màu (gạch chân) theo `[aria-current=page]` (1.4.1; Câu hỏi 6).
   5. forced-colors: không dùng nền/box-shadow làm chỉ báo duy nhất.
+  6. Hover KHÔNG dùng opacity: gạch chân khi hover, giữ màu (opacity 50% = 3,54:1 < 4,5 cho chữ nhỏ). Gạch chân mục hiện tại dùng offset `--stf-size-4` (offset em không vẽ ở forced-colors với chữ lớn).
   6. `summary` không mang URL, không thêm link cha vào cấp con (G2a).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
@@ -98,8 +99,8 @@ Script: đọc `tools/qa/README.md`; dùng lại `overlay-dialog-behavior.cjs`, 
 | AC-T04-N2 | N | Ép 1440/375: cấp con đóng/mở, mũi tên 0°/180° ±1, mục hiện tại có gạch chân, hover; 0 lệch P0/P1 so mặc định spec Q6 | computed + ảnh | design-fidelity-qa | ảnh | AC-3 |
 | AC-T04-N3 | N | Editor thật: đổi `menu`, `drawer_menu`, secondary, account, mũi tên → render lại không lỗi, drawer mở lại được | kịch bản | người dùng (CHỜ NGƯỜI) | xác nhận | AC-7 |
 | AC-T04-P1 | P | CLS trang = 0: tải, mở/đóng drawer ×3, mở/đóng cấp con ×3; 1440 + 375, chặn font (CLAUDE §13) | `qa/cls-dialog-toggle.cjs` | perf-auditor | JSON | AC-5 |
-| AC-T04-P2 | P | CSS cả snippet ≤ 1,3 KB min (kế hoạch §9, trần ước tính); transition chỉ `transform`/`opacity` | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
-| AC-T04-A1 | A | Reduced-motion: transition mũi tên + dialog ≤ 0,01 ms; forced-colors: summary, mũi tên, gạch chân hiện tại, focus thấy được; ariaSnapshot summary expanded true/false (4.1.2) | computed, ảnh | a11y-auditor | ảnh, snapshot | AC-6 |
+| AC-T04-P2 | P | CSS cả snippet ≤ 1,4 KB min (kế hoạch §9; người dùng ok, đo 1.368 B; trần ước tính); transition chỉ `transform`/`opacity` | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
+| AC-T04-A1 | A | Reduced-motion: transition mũi tên + dialog ≤ 0,01 ms; forced-colors: summary, mũi tên, gạch chân hiện tại, focus thấy được; cây AX (CDP `Accessibility.getFullAXTree`) summary expanded true/false (4.1.2) | computed, ảnh | a11y-auditor | ảnh, cây AX | AC-6 |
 | AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R2); 0 `!important`; diff chỉ `{% stylesheet %}` | bảng, diff | code-reviewer | bảng | DoD 04 |
 **Task xong khi:** như T01 (N3 cần người dùng). **Lượt:** functional-qa, design-fidelity-qa, perf-auditor, a11y-auditor, code-reviewer; functional-qa soạn kịch bản N3. **Đầu ra:** bảng trạng thái, CLS, byte.
 
@@ -139,7 +140,7 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 - Menu lớn tăng DOM mọi trang (spec §11): T06-P2 ghi số.
 
 ## 5. Câu hỏi mở
-Đã đóng (lead, G2a, 2026-11-30): 1 bỏ `default` của `customer_account_menu`; 2 cả 3 menu rỗng → không render drawer và nút Menu; 3 tiêu đề đè bằng `body-sm` trong `.menu-drawer` (ngoại lệ T02-R2); 4 `summary` không mang URL; 8 baseline T06 = khóa `prd04_t05_6f247e6_x10`.
+Đã đóng (lead, G2a, 2026-11-30): 1 bỏ `default` của `customer_account_menu`; 2 cả 3 menu rỗng → không render drawer và nút Menu; 3 tiêu đề đè bằng `body-sm` trong `.menu-drawer` (ngoại lệ T02-R2); 4 `summary` không mang URL; 8 baseline T06 = khóa `prd04_t05_6f247e6_x10`. Ngoài phạm vi (Biên bản 2026-11-30): PRD-05b (drawer Below/Sidebar) và Countdown timer là block riêng sau PRD-05.
 Còn mở:
 5. Designer: chữ cấp 2/3, secondary, account. Mặc định: cấp 2 `.heading-xl`, cấp 3 `.body-lg`, secondary/account `.body-sm`.
 6. Designer: chỉ báo mục hiện tại. Mặc định: gạch chân + `aria-current`.
@@ -148,3 +149,4 @@ Còn mở:
 ## Lịch sử thay đổi
 - 2026-11-30: lập bản đầu (task-planner).
 - 2026-11-30: áp Biên bản lead G2a (5 trả lời: bỏ default account menu; 3 menu rỗng → không nút Menu; tiêu đề `body-sm` ngoại lệ; summary không URL; baseline `prd04_t05_6f247e6_x10`); đóng câu hỏi 1–4, 8; ĐÃ DUYỆT.
+- 2026-11-30: áp Biên bản mới: trần CSS cả snippet 1,3 → 1,4 KB (đo 1.368 B); AC-T04-A1 dùng cây AX CDP thay ariaSnapshot; LƯU Ý T04 thêm 6 (hover không opacity, offset gạch chân `--stf-size-4`); ghi PRD-05b và Countdown timer là block riêng.

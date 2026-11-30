@@ -138,6 +138,7 @@
     min-height: var(--stf-size-32);
     color: inherit; /* base.css a { accent color } */
     text-decoration: none;
+    text-underline-offset: var(--stf-size-4); /* fixed offset for current/hover underline: an em offset on large text is not painted in forced-colors */
   }
 
   .menu-drawer__summary {
@@ -158,5 +159,27 @@
     /* margin, not padding: ul[role=list]{padding:0} (base.css, 0,1,1) beats a one-class padding */
     margin-inline-start: var(--stf-size-16);
     margin-block-end: var(--stf-size-8);
+  }
+
+  .menu-drawer__arrow {
+    transition: transform var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  /* ">" keeps an open parent from rotating the arrows of its child levels */
+  .menu-drawer__details[open] > .menu-drawer__summary .menu-drawer__arrow {
+    transform: rotate(180deg);
+  }
+
+  /* current page: underline, not colour only (WCAG 1.4.1) */
+  .menu-drawer__link[aria-current='page'] {
+    text-decoration: underline;
+  }
+
+  @media (hover: hover) {
+    /* underline on hover, colour kept: opacity 50% drops text below 4.5:1 */
+    .menu-drawer__link:hover,
+    .menu-drawer__summary:hover .menu-drawer__summary-text {
+      text-decoration: underline;
+    }
   }
 {%- endstylesheet -%}
