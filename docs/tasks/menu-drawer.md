@@ -52,7 +52,7 @@ Script: đọc `tools/qa/README.md`; dùng lại `overlay-dialog-behavior.cjs`, 
 | AC-T01-N1 | N | 1 `dialog#MenuDrawer-<section.id>` `.menu-drawer` drawer-start; `li` cấp 1 = link menu hiệu lực; secondary/account blank → 0 nav, có → nav sau menu chính; 3 menu rỗng → 0 dialog VÀ 0 nút Menu trong DOM | `qa/preview.cjs`, 4 tổ hợp | code-reviewer | HTML | AC-2, 4, 5 |
 | AC-T01-N2 | N | Click/Enter/Space → mở, focus nút đóng; Esc, X, backdrop → đóng, focus về Menu; 3 engine, ghi native/fallback (overlay-dialog.js:36–60) | Playwright | functional-qa | log | AC-1 |
 | AC-T01-N3 | N | Menu `qa-drawer`: `details > summary` + `ul` tới cấp 3; đúng 1 `aria-current=page`; mũi tên tắt → 0 icon summary | HTML | code-reviewer (CHỜ NGƯỜI tới khi có menu) | HTML | AC-2, 3 |
-| AC-T01-P1 | P | 0 `<script>`/`<style>` mới; phần tử `dialog *` ≤ 15 + 3 × link cấp 1 (§9), ghi số | đếm | code-reviewer | số | AC-5 |
+| AC-T01-P1 | P | 0 `<script>`/`<style>` mới; phần tử `dialog *` ≤ 15 + 3 × MỌI mục menu kể cả cấp con (§9), ghi số | đếm | code-reviewer | số | AC-5 |
 | AC-T01-A1 | A | Tên dialog "Menu"; mỗi `nav` nhãn riêng; axe 0 mở 1440/375 (1.3.1, 4.1.2) | axe | a11y-auditor | log | AC-1, 4 |
 | AC-T01-R1 | R | File ⊆ danh sách; theme check 0; `validate_theme` sạch; upload 200/302; 0 `range` mới | lệnh | code-reviewer | log | AC-7 |
 | AC-T01-R2 | R | Preset trùng default: 0; 5 id đúng §4; default `link_list` ∈ {`main-menu`, `footer`, không}; `customer_account_menu` không `default` | bảng | code-reviewer | bảng | DoD 01 |
@@ -124,8 +124,8 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 - **Agent:** perf-auditor · 0,25 ngày · `/` thật.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T06-P1 | P | `/` mobile + desktop ≥ 10 lần/thiết bị so baseline khóa `prd04_t05_6f247e6_x10` trong `docs/perf/baseline.json` (không đo lại `dev`; G2a): chênh trung vị ≤ 2 điểm VÀ Mann–Whitney p ≥ 0,05; CLS ≤ 0,1 | `qa/lighthouse-store.mjs` | perf-auditor | JSON | AC-5 |
-| AC-T06-P2 | P | `shopify theme profile /`: ghi ms render `menu-drawer`; số phần tử drawer trên `/` ≤ ngân sách T01-P1 | lệnh, đếm | perf-auditor | log | AC-5 |
+| AC-T06-P1 | P | `/` mobile + desktop ≥ 10 lần/thiết bị đo A/B cùng thời điểm: khóa `ab_dev_24734ea_mobile_x10` (A) so `ab_prd05_3209782_mobile_x10` (B) trong `docs/perf/baseline.json`: chênh trung vị ≤ 2 điểm VÀ Mann–Whitney p ≥ 0,05; CLS ≤ 0,1 | `qa/lighthouse-store.mjs` | perf-auditor | JSON | AC-5 |
+| AC-T06-P2 | P | `shopify theme profile /`: ghi ms render `menu-drawer`; số phần tử drawer trên `/` ≤ ngân sách T01-P1 (15 + 3 × mọi mục menu kể cả cấp con) | lệnh, đếm | perf-auditor | log | AC-5 |
 
 ### Task.07 — A11y (cấp block)
 - **Agent:** a11y-auditor · 0,25 ngày.
@@ -150,3 +150,4 @@ Còn mở:
 - 2026-11-30: lập bản đầu (task-planner).
 - 2026-11-30: áp Biên bản lead G2a (5 trả lời: bỏ default account menu; 3 menu rỗng → không nút Menu; tiêu đề `body-sm` ngoại lệ; summary không URL; baseline `prd04_t05_6f247e6_x10`); đóng câu hỏi 1–4, 8; ĐÃ DUYỆT.
 - 2026-11-30: áp Biên bản mới: trần CSS cả snippet 1,3 → 1,4 KB (đo 1.368 B); AC-T04-A1 dùng cây AX CDP thay ariaSnapshot; LƯU Ý T04 thêm 6 (hover không opacity, offset gạch chân `--stf-size-4`); ghi PRD-05b và Countdown timer là block riêng.
+- 2026-12-01: áp Biên bản mới: AC-T06-P1 baseline = đo A/B cùng thời điểm (`ab_dev_24734ea_mobile_x10` vs `ab_prd05_3209782_mobile_x10`), giữ ngưỡng; AC-T01-P1 và AC-T06-P2 ngân sách DOM = 15 + 3 × mọi mục menu kể cả cấp con (§9).

@@ -45,6 +45,9 @@ Dùng ở `sections/site-header.liquid` ([site-header-liquid.md](site-header-liq
 |---|---|---|
 | `accessibility.skip_to_content` | `Skip to content` | Skip link đầu `<body>` |
 | `site_header.menu` | `Menu` | Chữ nút Menu |
+| `site_header.drawer.main_nav` | `Main menu` | `aria-label` của `<nav>` menu chính trong drawer (`snippets/menu-drawer.liquid`, PRD-05) |
+| `site_header.drawer.secondary_nav` | `Secondary menu` | `aria-label` nav phụ trong drawer |
+| `site_header.drawer.account_nav` | `Account menu` | `aria-label` nav tài khoản trong drawer |
 | `site_header.account` | `Account` | `aria-label` link account |
 | `site_header.search` | `Search` | `aria-label` link search |
 | `site_header.cart` | `Cart` | Chữ ẩn trong link cart (tên truy cập, KHÔNG `aria-label`) |

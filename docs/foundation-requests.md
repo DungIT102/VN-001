@@ -113,8 +113,8 @@ html {
 - **Trạng thái: ĐÃ ÁP (FR-SH t01, 2026-11-30)** tại `assets/base.css`: token trong `:root` mục 5; wrapper `.shopify-section:has(> site-header)` ngay sau `.skip-link` (trước mục 8). Fallback và luật tạm đã gỡ khỏi `site-header.liquid`. Tên `--stf-z-*` chưa có trong token-map.csv (chưa ánh xạ).
 - **Tầng đích:** 1, `assets/base.css` mục 5 (token toàn cục).
 - **CSS để dán:** `--stf-z-header: 100; --stf-z-dropdown: 200; --stf-z-overlay: 300; --stf-z-skip: 400;`
-- **Lý do:** header dính (wrapper `.shopify-section`) nằm trên nội dung; dropdown mega menu (PRD-05) trên header; overlay/drawer trên dropdown; skip link trên tất cả. Hiện tạm: `site-header.liquid` dùng `var(--stf-z-header, 100)`, `var(--stf-z-skip, 400)` kèm `MOVE→base.css FR-SH-1`.
-- **CSS để dán (wrapper header, cùng FR-SH-1):** `.shopify-section:has(> site-header) { position: relative; z-index: var(--stf-z-header); }` (dính/sticky: `site-header.liquid` đang thêm `position: sticky` ở tầng 4, giữ nguyên). Hiện tạm ở tầng 4 của `site-header.liquid` kèm `MOVE→base.css FR-SH-1`.
+- **Lý do:** header dính (wrapper `.shopify-section`) nằm trên nội dung; dropdown mega menu (PRD-05) trên header; overlay/drawer trên dropdown; skip link trên tất cả. ĐÃ ÁP: fallback `var(--stf-z-header, 100)`, `var(--stf-z-skip, 400)` và chú thích `MOVE→base.css FR-SH-1` đã gỡ khỏi `site-header.liquid`.
+- **CSS để dán (wrapper header, cùng FR-SH-1):** `.shopify-section:has(> site-header) { position: relative; z-index: var(--stf-z-header); }` (dính/sticky: `site-header.liquid` thêm `position: sticky` ở tầng 4, giữ nguyên). ĐÃ ÁP ở `assets/base.css`.
 - **Block dùng:** site-header; về sau mega menu, drawer.
 
 ## FR-SH-2 — Skip link ẩn đến khi focus
@@ -129,3 +129,16 @@ html {
 - **Đề xuất tên:** `--stf-fw-menu`, `--stf-tt-menu` (`uppercase`/`none`), `--stf-ls-menu`.
 - **Hiện tạm:** `.site-header__menu` đọc `var(--stf-fw-menu, var(--stf-fw-regular))`, `var(--stf-tt-menu, none)`, `var(--stf-ls-menu, var(--stf-ls-normal))`; chưa có biến thì dùng mặc định. Chưa ánh xạ trong token-map.
 - **Block dùng:** site-header (và menu PRD-05).
+
+## FR-SH-4 — `scrollbar-gutter: stable` toàn cục (liên quan FR-OD-3)
+- **Trạng thái:** ĐỀ XUẤT, chờ chủ dự án. Cùng nội dung tùy chọn của FR-OD-3 (CSS để dán và đánh đổi xem mục đó), nay có thêm bằng chứng.
+- **Tầng đích:** 1, `assets/base.css` mục 7 Reset: `html { scrollbar-gutter: stable; }`.
+- **Lý do:** drawer menu (PRD-05) khóa cuộn bằng luật của `overlay-dialog` (đã có `scrollbar-gutter: stable` khi có modal mở) nhưng đo vẫn còn shift có input ≤ 0,0044 khi mở/đóng. **Nguyên nhân chưa xác minh**; nghi cùng gốc với shift 0,98 đã thấy ở PRD-03. Gutter có sẵn từ đầu có thể loại bỏ dịch ngang khi khóa cuộn, nhưng chưa thử.
+- **Block dùng:** mọi block mở dialog; đo ở [menu-drawer-liquid.md](menu-drawer-liquid.md) mục 7–8.
+
+## FR-SH-5 — SVG icon menu khớp ảnh Header-01.1 và đổi tên `hamberger` → `hamburger`
+- **Trạng thái:** ĐỀ XUẤT, chờ chủ dự án (Biên bản FIX-MENU-ICON ghi "SVG khớp ảnh → FR cho chủ dự án").
+- **Tầng đích:** file `assets/hamberger.svg` (của chủ dự án).
+- **Đề xuất:** (1) SVG hai vạch cách nhau khoảng 4px ở khung 16px (ảnh `Header-01.1.png`); bản hiện tại khoảng vạch ~6,7px (số từ Biên bản). (2) Đổi tên file `hamberger.svg` → `hamburger.svg` (lỗi chính tả).
+- **Bẫy đổi tên:** `render 'icon', name: 'hamberger'` ở `sections/site-header.liquid` KHÔNG báo lỗi khi file đổi tên; `icon.liquid` rơi về `arrow-right.svg`. Đổi file và chỗ gọi cùng lượt.
+- **Block dùng:** site-header (nút Menu).

@@ -1,24 +1,25 @@
 # site-header.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/site-header.liquid`
-Liên quan: [site-header-js.md](site-header-js.md) · [header-group-json.md](header-group-json.md) · [theme-liquid.md](theme-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) (FR-SH-1..3) · spec `docs/specs/site-header.md` · kế hoạch `docs/plans/site-header.md` · báo cáo `docs/reports/site-header.md`
+Liên quan: [site-header-js.md](site-header-js.md) · [header-group-json.md](header-group-json.md) · [theme-liquid.md](theme-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) (FR-SH-1..4) · [menu-drawer-liquid.md](menu-drawer-liquid.md) · [base-css.md](base-css.md) · [settings-data-json.md](settings-data-json.md) · [settings-schema-json.md](settings-schema-json.md) · spec `docs/specs/site-header.md` · kế hoạch `docs/plans/site-header.md` · báo cáo `docs/reports/site-header.md`
 
-Section header khung (PRD-04): nút "Menu", logo, ba icon (account, search, cart). Viết tay, không sinh bằng script. Nằm trong header group, ngay sau thanh thông báo ([header-group-json.md](header-group-json.md)). Tự có `{% stylesheet %}` (tầng 4) và `{% style %}` (tầng 5); JS nằm ở [site-header-js.md](site-header-js.md). Menu thật (PRD-05) và bộ chọn quốc gia/ngôn ngữ (PRD-06) **chưa có**: section chỉ chừa chỗ.
+Section header khung (PRD-04): nút "Menu" (mở ngăn kéo điều hướng của PRD-05), logo, ba icon (account, search, cart). Viết tay, không sinh bằng script. Nằm trong header group, ngay sau thanh thông báo ([header-group-json.md](header-group-json.md)). Tự có `{% stylesheet %}` (tầng 4) và `{% style %}` (tầng 5); JS nằm ở [site-header-js.md](site-header-js.md). Từ PRD-05, section còn `render 'menu-drawer'` ([menu-drawer-liquid.md](menu-drawer-liquid.md)) và có nhóm setting Navigation. Màu nền/chữ không còn setting riêng của section: lấy từ Theme settings `header_color_scheme` (FIX-SCHEME). Bộ chọn quốc gia/ngôn ngữ (PRD-06) **chưa có**: section chỉ chừa chỗ.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
 |---|---|
 | Đơn vị kiến trúc | Section (`sections/site-header.liquid`) + custom element `site-header` (JS riêng) |
 | Nơi dùng | `sections/header-group.json` (mọi trang) |
-| Mã PRD | PRD-04 |
+| Mã PRD | PRD-04; sửa thêm: FR-SH (z-index, skip link), FIX-SCHEME (màu theo Theme settings), FIX-MENU-ICON (icon Menu), PRD-05 (nút Menu mở drawer + nhóm Navigation) |
 | JS | Có, `assets/site-header.js`, chỉ nạp khi bật `sticky` |
-| Ngân sách | CSS stylesheet ≤ 3,2 KB min (trần chốt 2026-11-30; đo T04 = 3.199 B) · JS 1.581 B min (xem JS doc) · DOM ≤ 40 node · CLS 0 |
+| Ngân sách | CSS stylesheet ≤ 3,2 KB min (trần chốt 2026-11-30) · **đo lại 2026-12-01: 2.878 B min / 945 B gzip** (`tools/qa/minify-stylesheet.cjs`; thấp hơn 3.199 B của T04 vì FR-SH chuyển 2 luật sang `base.css`, dù đã thêm luật icon Menu) · JS 1.581 B min (xem JS doc) · DOM ≤ 40 node (**chưa đo**; nút Menu thêm tối đa 5 node, xem mục 3) · CLS 0 |
 
 ## 0.1 Trước khi sửa tay
 - Nguồn sự thật: code file này, rồi Biên bản chốt mục 0 của `docs/plans/site-header.md` (nhiều dòng ngày 2026-11-30).
 - Không có generator ghi đè. Header group là file editor có thể ghi đè (xem [header-group-json.md](header-group-json.md)), còn file section này thì không.
 - **Ba giá trị mặc định lặp ở hai nơi** (schema và `{% style %}`/`{% stylesheet %}`): 85, 70, 16 (px) và `#ffffff`. Đổi default trong schema mà quên đổi `{% style %}` (so sánh `!= 85`…) và fallback CSS (`5.3125rem`, `4.375rem`) thì kết quả sai mà không báo lỗi (mục 4.3).
-- Chú thích `MOVE→base.css FR-SH-1` và `FR-SH-2` trong stylesheet: luật tạm chờ chủ dự án đưa vào `base.css`. Khi FR được áp thì sửa file này theo, đừng giữ hai bản.
+- **FR-SH-1/2 ĐÃ ÁP** (nhánh `feat/FR-SH-foundation-t01`, @443a633): z-index, wrapper header và skip link nay nằm ở `assets/base.css` (mục 4.1). Không còn chú thích `MOVE→base.css FR-SH-1/2` trong section. Đừng thêm lại luật `.skip-link` hay wrapper vào đây (hai bản).
+- **Màu section theo Theme settings** (FIX-SCHEME): `site-header.liquid` đọc `settings.header_color_scheme.id`. Setting `color_scheme` của section đã gỡ; giá trị `color_scheme` đã lưu ở theme cũ (nếu có) sẽ không còn ai đọc (chưa xác minh trên theme đã có dữ liệu merchant).
 
 ## 1. Quyết định kiến trúc
 ### 1.1 Section + custom element nhỏ (phương án A)
@@ -44,6 +45,19 @@ Section header khung (PRD-04): nút "Menu", logo, ba icon (account, search, cart
 **Số đo.** Trên nền mẫu `#B29888`, mức tối thiểu để chữ trắng ≥ 4,5:1 là **80% = 4,77:1** (T04-A1; lớp phủ 40% chỉ 3,61:1 vì gradient mờ dần nhân với alpha 0,7 của scrim). Mức này ghi trong `info` của setting.
 **Nhược.** Mặc định 0 nên merchant phải tự bật; chữ trắng trên ảnh sáng KHÔNG đạt nếu để 0. Người dùng đã chọn giữ gradient mờ dần (phương án B, 2026-11-30) thay vì scrim phẳng.
 
+### 1.4 Màu theo Theme settings, không theo section (FIX-SCHEME)
+**Vấn đề.** Trước đây `site-header` và `announcement-bar` mỗi section có `color_scheme` riêng; merchant phải chọn lặp ở nhiều nơi và có thể chọn lệch nhau.
+**Giải pháp (người dùng "ok theo A" 2026-11-30, ĐỔI HƯỚNG sau khi chốt).** Thêm hai setting toàn cục `header_color_scheme` (mặc định `scheme-1`) và `announcement_color_scheme` (mặc định `scheme-3`) vào `config/settings_schema.json`, cùng kiểu và nhóm với `drawer_color_scheme`; gỡ `color_scheme` khỏi hai section, khỏi `header-group.json` và gỡ khóa locale thừa. Phạm vi quy tắc: header, thanh thông báo và mọi section "khung" về sau (footer, drawer…); section nội dung (slideshow, newsletter…) vẫn có `color_scheme` riêng.
+**Ưu.** Một nơi chỉnh màu khung. **Nhược.** Đổi giá trị chung là đổi mọi trang cùng lúc; không còn cách đặt header khác màu theo từng instance. Thay thế quyết định lộ trình cũ "một `color_scheme` mỗi section" cho section khung. Chi tiết: [settings-schema-json.md](settings-schema-json.md), [settings-data-json.md](settings-data-json.md).
+**Bẫy.** Phần CSS không đổi: stylesheet vẫn rebind `--stf-scheme-text` ở trạng thái trong suốt. Class `color-<id>` vẫn phải có trong `css-variables.liquid` (mọi scheme được sinh biến).
+
+### 1.5 Icon trước chữ "Menu" (FIX-MENU-ICON)
+**Vấn đề.** Ảnh thiết kế `Header-01.1.png` có icon hai vạch bên trái chữ "MENU"; ảnh cũ bị nhãn editor che nên spec cũ ghi "không có icon".
+**Giải pháp (người dùng "Chốt, giữ số" 2026-11-30).** `{%- render 'icon', name: 'hamberger' -%}` trước `<span class="site-header__menu-label">`; icon `aria-hidden` (do `icon.liquid`), tên truy cập vẫn là chữ "Menu"; cỡ icon theo `icon_size` như ba icon phải (qua `--stf-icon-size` đặt trên `.site-header__bar`); `gap: var(--stf-size-12)` giữa icon và chữ. Hàng giữ 3.5rem. Ngân sách DOM nút Menu ≤ +5 node (span icon + svg + 2 path + span nhãn).
+**Lệch đã chấp nhận.** Tên file là `hamberger.svg` (viết sai chính tả của "hamburger"; `render 'icon', name: 'hamberger'` phải khớp đúng tên này). SVG hiện có: 2 vạch dài 20 trong khung 24, cách nhau 10 (tỉ lệ 0,5); ở khung 16 px vạch dài 13,3 và cách 6,7. Ảnh cho vạch dài ~16, cách ~4 (tỉ lệ 0,25). Người dùng "ok" dùng `hamberger.svg` có sẵn; SVG khớp ảnh và đổi tên thành `hamburger` là FR-SH-5 trong [foundation-requests.md](foundation-requests.md). Gap 12 px: ảnh ~13 px (chưa có token 13, dùng `--stf-size-12`).
+**Cách khác.** Chỉnh SVG ngay: loại vì `assets/*.svg` là vùng không động trong PRD-04/05 (kế hoạch). "MENU" in hoa: không ép trong code, chờ FR-SH-3.
+**Bẫy đổi tên.** Khi FR-SH-5 đổi `hamberger` → `hamburger`, `render 'icon', name: 'hamberger'` vẫn KHÔNG báo lỗi: `icon.liquid` rơi về `arrow-right.svg` khi không tìm thấy file, nên nút Menu sẽ hiện mũi tên thay vì icon. Đổi tên file thì đổi cả chỗ gọi cùng lượt.
+
 ## 2. Schema
 ### 2.1 Setting
 Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
@@ -53,7 +67,12 @@ Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
 | `hide_on_scroll` | Ẩn khi cuộn xuống | checkbox, **true** | Thuộc tính `data-hide-on-scroll`; **chỉ có tác dụng khi `sticky` bật** (JS không nạp nếu tắt sticky) | Ngay (khi sticky) |
 | `mobile_layout` | Bố cục mobile | select, một giá trị `logo_left`, **`logo_left`** | Chưa nơi nào đọc (`section.settings.mobile_layout` không xuất hiện ngoài schema) | **Chưa nối, có chủ đích** (giữ chỗ: PRD sau mở rộng thêm lựa chọn) |
 | `desktop_layout` | Bố cục desktop | select, một giá trị `drawer`, **`drawer`** | Như trên | **Chưa nối, có chủ đích** |
-| `color_scheme` | Color scheme của header | color_scheme, **`scheme-1`** | Class `color-<id>` ở `<site-header>` | Ngay |
+| ~~`color_scheme`~~ (ĐÃ GỠ, FIX-SCHEME) | — | — | Thay bằng Theme setting `header_color_scheme` (color_scheme, **`scheme-1`**, nhóm Colors): `assign header_scheme = settings.header_color_scheme.id` → class `color-<id>` ở `<site-header>`. Xem [settings-schema-json.md](settings-schema-json.md) | Ngay |
+| `menu` | Menu hiện ở drawer (cấp 1 trở xuống) | link_list, mặc định `main-menu` | `drawer_menu` trống hoặc 0 link thì drawer dùng `menu`; truyền vào `menu-drawer` | Ngay |
+| `drawer_menu` | Menu riêng cho drawer | link_list, rỗng (trống = dùng `menu`) | Ưu tiên hơn `menu` khi có ít nhất 1 link | Ngay |
+| `secondary_menu` | Menu phụ | link_list, rỗng | `<nav>` thứ hai trong drawer; chỉ cấp 1, chữ nhỏ | Ngay |
+| `customer_account_menu` | Menu tài khoản | link_list, rỗng (**không default**: link_list chỉ nhận default `main-menu`/`footer`, CLAUDE.md mục 13 và Biên bản) | `<nav>` thứ ba, cuối drawer | Ngay |
+| `show_nested_arrow` | Mũi tên ở mục có cấp con | checkbox, **true** | Tham số `show_arrow` của `menu-drawer` | Ngay |
 | `logo` | Ảnh logo | image_picker, rỗng | `image_tag`; rỗng thì hiện tên cửa hàng (chữ, cắt 40 ký tự) | Ngay |
 | `logo_width` | Rộng logo desktop | range 40–200, bước 5, px, **85** | `--stf-sh-logo-width` (≥ 768px), `width`/`height`/`widths`/`sizes` của ảnh | Ngay |
 | `logo_width_mobile` | Rộng logo mobile | range 40–150, bước 5, px, **70** | `--stf-sh-logo-width-mobile`, `sizes` | Ngay |
@@ -61,14 +80,17 @@ Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
 | `transparent_text` | Màu chữ/icon khi trong suốt | color, **`#ffffff`** | `--stf-sh-transparent-text` | Ngay (khi trong suốt) |
 | `transparent_logo` | Logo riêng khi trong suốt | image_picker, rỗng | Ảnh thứ hai (`lazy`, `alt=""`), chỉ hiện khi trong suốt; chỉ render khi đã có `logo` | Ngay (khi trong suốt) |
 | `transparent_overlay` | Độ đậm lớp phủ | range 0–100, bước 10, %, **0** | `--stf-sh-overlay` (số 0–100) | Ngay (khi trong suốt) |
-Còn có `header` và `paragraph` trong schema (nhãn nhóm "Logo", "Icons", "Transparent header" và đoạn hướng dẫn). Mọi `range` có ≥ 3 bước (CLAUDE.md mục 13). Preset: một preset tên `t:site_header.name`. Chuỗi `t:` nằm ở [en-default-schema-json.md](en-default-schema-json.md).
+**Nhóm Navigation (PRD-05, 5 setting).** `menu`, `drawer_menu`, `secondary_menu`, `customer_account_menu`, `show_nested_arrow`, đặt sau `desktop_layout`, dưới `header` "Navigation" (`t:site_header.headers.navigation`). HOÃN có chủ đích (Biên bản menu-drawer): "Drop-down menus style" và "Open dropdown items on" (chỉ có tác dụng ở layout inline, chưa làm). Nhóm Logo, Icons, Transparent header (nhãn nhóm "Logo", "Icons", "Transparent header" và đoạn hướng dẫn) là `header`/`paragraph` trong schema. Mọi `range` có ≥ 3 bước (CLAUDE.md mục 13). Preset: một preset tên `t:site_header.name`. Chuỗi `t:` nằm ở [en-default-schema-json.md](en-default-schema-json.md).
 **Bẫy.** `mobile_layout` và `desktop_layout` mỗi cái chỉ có một lựa chọn: merchant thấy ô chọn nhưng không đổi được gì. Có ghi trong `info` ("More layouts will be available in a later update."). Đây là quyết định theo kế hoạch ("một option, PRD sau mở rộng"): giữ sẵn id setting để khi PRD sau thêm lựa chọn, merchant không mất giá trị đã lưu. Không phải lỗi.
 
 ## 3. Cấu trúc HTML
 ```
 <site-header.site-header.color-X [data-sticky] [data-hide-on-scroll]>
   <header.site-header__bar>                 // landmark banner
-    <button.site-header__menu.body-sm [data-site-header-menu]>Menu
+    {% if has_drawer %}
+    <button.site-header__menu.body-sm [data-site-header-menu] commandfor="MenuDrawer-<section.id>" command="show-modal" aria-haspopup="dialog">
+      span.icon (hamberger, aria-hidden) + span.site-header__menu-label "Menu"
+    {% endif %}
     <a.site-header__logo href="/">
       <img.site-header__logo-image>  (+ img--transparent nếu có)  |  <span.site-header__logo-text>
     <div.site-header__icons>
@@ -77,12 +99,15 @@ Còn có `header` và `paragraph` trong schema (nhãn nhóm "Logo", "Icons", "Tr
       <a.site-header__icon.site-header__cart>  icon + .visually-hidden "Cart"
         <span.site-header__cart-count.body-2xs [data-cart-count] [hidden]>
           <span aria-hidden>N</span> <span.visually-hidden>"N items"</span>
+<dialog#MenuDrawer-<section.id>.menu-drawer>  (render 'menu-drawer', chỉ khi has_drawer; nằm NGOÀI <site-header>, sau nó)
 <script src=site-header.js defer>  (chỉ khi sticky)
 ```
+**Điều kiện render nút Menu và drawer (`has_drawer`).** `has_drawer` = đúng khi `drawer_menu` (hoặc `menu` nếu `drawer_menu` rỗng/0 link), `secondary_menu` hoặc `customer_account_menu` có ít nhất 1 link. Cả ba rỗng thì KHÔNG render nút Menu và KHÔNG render drawer (lead, 2026-11-30). **Rủi ro chưa xác minh:** ở ≥ 48em hàng là lưới 3 cột (`minmax(max-content, 1fr) auto minmax(max-content, 1fr)`) và các phần tử con được đặt tự động; khi nút Menu vắng chỉ còn 2 con, theo đọc CSS logo sẽ rơi vào cột 1 và cụm icon vào cột 2 (không còn logo ở giữa). Chưa ai kiểm bằng ảnh trạng thái này (báo cáo chỉ kiểm "0 nút Menu trong DOM"). Cần lead/css-builder kiểm.
+**Bộ ba thuộc tính nút → dialog.** `commandfor` + `command="show-modal"` + `aria-haspopup="dialog"`; giá trị `commandfor` phải bằng id dialog do snippet in (`'MenuDrawer-' | append: section_id`). Sai một ký tự thì nút không mở gì và không báo lỗi. `data-site-header-menu` giữ làm hook; Grep `assets/` và `snippets/` (2026-12-01) không thấy chỗ nào đọc nó (`overlay-dialog.js` bắt theo `[commandfor]`).
 | Thẻ | Vì sao |
 |---|---|
 | `<header>` | Landmark banner; không có `h1` (Biên bản: trang chủ có `h1` là việc của PRD-11) |
-| `<button type="button">` "Menu" | Là hành động, chưa mở gì; `data-site-header-menu` là hook để PRD-05 gắn menu |
+| `<button type="button">` "Menu" | Là hành động (mở dialog), không phải điều hướng; từ PRD-05 mở drawer bằng Invoker Commands |
 | `<a href="{{ routes.root_url }}">` cho logo | Điều hướng. Ảnh có `alt: shop.name`; ảnh logo trong suốt `alt=""` vì trang trí |
 | Link cart **không** `aria-label` | Tên truy cập = chữ ẩn "Cart" + số trong bong bóng, để số đọc được (Biên bản 2026-11-30). Giỏ 2 món đọc "Cart 2 items" (đã đo, không đọc lặp số nhờ `aria-hidden` ở số hiển thị) |
 | `loading="eager"` cho logo | Logo trên màn hình đầu; không `fetchpriority`, không preload (hạn chế resource hint ≤ 2) |
@@ -93,11 +118,11 @@ Còn có `header` và `paragraph` trong schema (nhãn nhóm "Logo", "Icons", "Tr
 ### 4.1 Nhà của từng quy tắc
 | Tầng | Nội dung | Nơi |
 |---|---|---|
-| 1 (tạm ở 4, `MOVE→base.css FR-SH-1`) | `.shopify-section:has(> site-header)` có `position: relative; z-index: var(--stf-z-header, 100)` | `{% stylesheet %}` |
-| 1 (tạm ở 4, `MOVE→base.css FR-SH-2`) | `.skip-link` (fixed, `translateY(-100%)`, hiện khi `:focus-visible`), z-index `var(--stf-z-skip, 400)` | `{% stylesheet %}` |
+| 1 (FR-SH-1, ĐÃ ÁP) | `.shopify-section:has(> site-header)` có `position: relative; z-index: var(--stf-z-header)`; 4 token `--stf-z-header/-dropdown/-overlay/-skip` | `assets/base.css` ([base-css.md](base-css.md) mục 2.4) |
+| 1 (FR-SH-2, ĐÃ ÁP) | `.skip-link` (fixed, `translateY(-100%)`, hiện khi `:focus-visible`), z-index `var(--stf-z-skip)` | `assets/base.css` |
 | 4 | Hàng, logo, icon, sticky, ẩn, trong suốt, bong bóng, hover, `scroll-padding-top` | `{% stylesheet %}` |
 | 5 | `--stf-sh-*` khi khác mặc định | `{% style %}` neo `#shopify-section-{{ section.id }}` |
-`--stf-z-header` và `--stf-z-skip` **chưa được định nghĩa** ở file nào (Grep): luôn dùng giá trị dự phòng 100 và 400 cho tới khi FR-SH-1 được áp.
+Hai token z-index nay có trong `base.css` (100 và 400, Grep 2026-12-01); section không còn đọc chúng trực tiếp, chỉ `base.css` đọc. Luật sticky của section (`.shopify-section:has(> site-header[data-sticky])`, `position: sticky`) có độ đặc hiệu cao hơn luật `relative` của base.css nên vẫn thắng; kiểm bằng computed `position` = `sticky` khi bật sticky (AC FR-SH T01-N1).
 
 ### 4.2 Biến `--stf-sh-*` và hợp đồng chiều cao
 | Biến | Ai ghi | Ai đọc | Mặc định khi vắng |
@@ -109,12 +134,14 @@ Còn có `header` và `paragraph` trong schema (nhãn nhóm "Logo", "Icons", "Tr
 | `--stf-sh-overlay` | `{% style %}` (0–100) | gradient scrim (`calc(var(--stf-sh-overlay, 0) * 1%)`) | `0` |
 | `--stf-sh-height` | **JS**, trên `<html>` (`style.setProperty`) | lề âm của wrapper khi trong suốt | `var(--stf-size-56)` |
 **Hợp đồng `--stf-sh-height`.** Biến này do JS ghi vào `document.documentElement` và gỡ khi `<site-header>` bị gỡ. JS chỉ nạp khi `sticky` bật, nên CSS luôn đọc kèm giá trị dự phòng 56 px. Người dùng khác (PRD-05 mega menu…) muốn đọc chiều cao header cũng phải kèm giá trị dự phòng. Ai đọc hiện nay: chỉ chính file này (Grep).
-**`scroll-padding-top` dùng hằng.** `:root:has(site-header[data-sticky])` dùng cố định `var(--stf-size-56)`, không dùng `--stf-sh-height`. Lý do (người dùng "ok" mặc định, Biên bản 2026-11-30 C2): `--stf-sh-height` do JS đặt trên `html` và JS chỉ nạp khi sticky; hằng luôn đúng vì header cố định 3.5rem. Luật này sẽ rời section cùng FR-SH-1/2.
+**`scroll-padding-top` dùng hằng.** `:root:has(site-header[data-sticky])` dùng cố định `var(--stf-size-56)`, không dùng `--stf-sh-height`. Lý do (người dùng "ok" mặc định, Biên bản 2026-11-30 C2): `--stf-sh-height` do JS đặt trên `html` và JS chỉ nạp khi sticky; hằng luôn đúng vì header cố định 3.5rem. Luật này **vẫn nằm trong section** (Biên bản dự kiến rời cùng FR-SH-1/2, nhưng FR-SH-1/2 chỉ chuyển z-index, wrapper và skip link; Grep 2026-12-01 xác nhận `scroll-padding-top` còn ở `site-header.liquid`).
 
 ### 4.3 Bẫy
 - **`<style>` anh em.** `{% style %}` in một `<style>` sau `<site-header>`; đừng dùng `:nth-child` để đếm.
 - **Mặc định lặp.** `{% style %}` so sánh `!= 85`, `!= 70`, `!= 16`, `!= '#ffffff'`, `!= 0` để chỉ in khi khác mặc định (CLAUDE.md mục 3). Đổi default schema là phải đổi các số này và fallback trong stylesheet.
-- **`.site-header__menu` chỉ đổi `font-family`** theo `--stf-ff-menu`. FR-SH-3 (đề xuất biến `--stf-fw-menu`, `--stf-tt-menu`, `--stf-ls-menu`) là ĐỀ XUẤT để chủ dự án thêm ba biến này; section sẽ đọc chúng khi FR được áp. **Không phải lệch:** code chỉ đọc `--stf-ff-menu` theo quyết định câu mở 7 của `docs/tasks/site-header.md`. Hiện chữ Menu dùng weight/uppercase/letter-spacing của class `body-sm`.
+- **Nút Menu và icon dùng chung một luật** (`.site-header__menu, .site-header__icon`: `inline-flex`, màu `--stf-scheme-text`, tối thiểu 44×44). `.site-header__menu` thêm `gap: var(--stf-size-12)` (FIX-MENU-ICON) và `font-family`. Bỏ luật chung thì nút Menu mất căn giữa và vùng chạm.
+- **Hover vẫn là `opacity: var(--stf-opacity-50)`** cho `.site-header__menu` và `.site-header__icon` (trong `@media (hover: hover)`). Biên bản 2026-11-30 (a11y PRD-05 T04) quyết đổi sang gạch chân vì chữ nhỏ "Menu" còn 3,54:1 < 4,5; việc đó nằm ở task FIX-HOVER, **chưa làm** (code hiện chưa đổi). Cập nhật mục này khi FIX-HOVER xong.
+- **`.site-header__menu` đổi `font-family`** theo `--stf-ff-menu`. FR-SH-3 (đề xuất biến `--stf-fw-menu`, `--stf-tt-menu`, `--stf-ls-menu`) là ĐỀ XUẤT để chủ dự án thêm ba biến này; section sẽ đọc chúng khi FR được áp. **Không phải lệch:** code chỉ đọc `--stf-ff-menu` theo quyết định câu mở 7 của `docs/tasks/site-header.md`. Hiện chữ Menu dùng weight/uppercase/letter-spacing của class `body-sm`.
 - **Màu liên kết.** `.site-header__logo` và `.site-header__icon` ghi đè màu `a` (accent) của base.css bằng `--stf-scheme-text`; ở trạng thái trong suốt biến này được gán lại nên logo chữ và icon đổi màu theo.
 - **`forced-colors`.** Khối trong suốt bọc trong `@media (forced-colors: none)`: màu hệ thống thắng, scrim và đổi logo bị tắt.
 - **Reduced motion.** Chỉ khi `prefers-reduced-motion: no-preference` mới có `transition: transform`. Trượt ẩn dùng `transform: translateY(-100%)` trên wrapper (chỉ compositor).
@@ -159,15 +186,17 @@ Mobile 89 < mục tiêu dự án 90 là điểm cả trang, sẽ đo lại ở m
 | Sticky tắt | Không JS; header cuộn đi theo trang; trong suốt (nếu có hero tương thích) chỉ ở đầu trang, không bao giờ chuyển đặc khi cuộn vì header đã cuộn khỏi màn hình |
 
 ## 9. Phạm vi ảnh hưởng
-- `layout/theme.liquid`: skip link và `id="MainContent"` ([theme-liquid.md](theme-liquid.md)). **Class `skip-link` được định nghĩa trong file này**: gỡ header (hoặc xóa section khỏi group) là skip link mất style (hiện chữ lộ ra), cho tới khi FR-SH-2 vào `base.css`.
-- `sections/header-group.json`: thêm `site-header` sau `announcement-bar`.
-- Locale: khóa `site_header.*` và `accessibility.skip_to_content`.
-- `snippets/icon.liquid` + `assets/account.svg`, `search.svg`, `cart.svg`.
+- `layout/theme.liquid`: skip link và `id="MainContent"` ([theme-liquid.md](theme-liquid.md)). Class `skip-link` nay được định nghĩa ở `base.css` (FR-SH-2): gỡ header không làm skip link mất style nữa.
+- `sections/header-group.json`: thêm `site-header` sau `announcement-bar`; `settings: {}` (không còn `color_scheme`).
+- `config/settings_schema.json` + `settings_data.json`: `header_color_scheme`.
+- `snippets/menu-drawer.liquid` (gọi), `snippets/overlay-dialog.liquid` (qua menu-drawer).
+- Locale: khóa `site_header.*` (kể cả `site_header.drawer.*`, `site_header.headers.navigation`, nhãn Navigation) và `accessibility.skip_to_content`.
+- `snippets/icon.liquid` + `assets/account.svg`, `search.svg`, `cart.svg`, `hamberger.svg`.
 - Phụ thuộc: chiều cao thanh thông báo (ngưỡng ẩn tính cả các section phía trên trong group); khóa cuộn `html` của overlay-dialog; `scroll-padding-top` trên `:root`.
 Chi tiết ở [impact-map.md](impact-map.md).
 
 ## 10. Tự kiểm tra / Checklist khi sửa file này
-1. `shopify theme check --path .` → 0 error. Cảnh báo `ValidScopedCSSClass` cho `skip-link` ở `layout/theme.liquid` là đã biết (chờ FR-SH-1/2).
+1. `shopify theme check --path .` → 0 error. (Cảnh báo `ValidScopedCSSClass` cho `skip-link` từng ghi nhận trước FR-SH; báo cáo PRD-05 ghi 35 file 0 offense. Còn thấy cảnh báo này thì báo lead.)
 2. Upload theme dev: `sections/site-header.liquid` HTTP 200/302; log không có "Failed" (nhất là `header-group.json` sau khi đổi nhánh; xem [header-group-json.md](header-group-json.md) mục 3).
 3. `/` ở 1440: `.site-header__bar` cao 56 px; icon 44×44; có đúng 1 `<header>` trong `<site-header>`.
 4. Mặc định: `<style>` của section KHÔNG được in (mọi setting bằng default). Đổi `logo_width` thành 100 → có `--stf-sh-logo-width: 6.25rem`.
@@ -177,8 +206,12 @@ Chi tiết ở [impact-map.md](impact-map.md).
 8. Tab đầu tiên là "Skip to content", Enter đưa focus vào `#MainContent`.
 9. Giỏ có 2 món: tên link cart "Cart 2 items", không đọc lặp số.
 10. CLS = 0 (chặn font) ở 1440 và 375.
+11. Nút Menu: `/` ở 1440 có icon 16×16 nằm trái chữ, khoảng cách icon-chữ = 12 px (`--stf-size-12`), nút ≥ 44×44; tên truy cập = "Menu".
+12. Bấm Menu: `dialog#MenuDrawer-<section.id>` mở (xem [menu-drawer-liquid.md](menu-drawer-liquid.md) mục 10). Đặt cả 3 menu rỗng: 0 `[data-site-header-menu]` và 0 `dialog.menu-drawer`.
+13. Header dùng `settings.header_color_scheme`: đổi trong Theme settings → Colors thì class `color-<id>` của `<site-header>` đổi theo (mặc định `scheme-1` → class `color-scheme-1`).
+14. `node tools/qa/minify-stylesheet.cjs sections/site-header.liquid` → ≈ 2.878 B (≤ 3.200).
 
-Cập nhật tài liệu này khi: đổi setting hoặc default, thêm block (PRD-05), thêm bộ chọn ngôn ngữ (PRD-06), FR-SH-1/2/3 được áp (xóa các luật `MOVE→`), PRD-07 đổi `data-cart-count`, hoặc `base.css` định nghĩa `--stf-z-header`/`--stf-z-skip`.
+Cập nhật tài liệu này khi: đổi setting hoặc default, thêm block, thêm bộ chọn ngôn ngữ (PRD-06), FIX-HOVER xong, FR-SH-3 / FR-SH-5 được áp, PRD-07 đổi `data-cart-count`, hoặc `base.css` đổi `--stf-z-header`/`--stf-z-skip`.
 
 ## Câu hỏi mở
-Đã được người dùng trả lời (Biên bản 2026-11-30 C2): hằng 56px của `scroll-padding-top`, bỏ sentinel, `mobile_layout`/`desktop_layout` một option, FR-SH-3 (không lệch). FR-SH-1/2 giữ chế độ ĐỀ XUẤT, chủ dự án tự áp, lead nhắc trước PRD-05; trong lúc chờ: cảnh báo `ValidScopedCSSClass` (`layout/theme.liquid`, `skip-link`) vẫn còn, và skip link mất style nếu gỡ header. Còn mở: 13 câu thiết kế của spec §12 (mặc định tạm đang dùng), giá trị `max-height` logo 44px (cần designer xác nhận), số đo bù ở mốc template (mục 7).
+Đã được người dùng trả lời (Biên bản 2026-11-30 C2): hằng 56px của `scroll-padding-top`, bỏ sentinel, `mobile_layout`/`desktop_layout` một option, FR-SH-3 (không lệch). FR-SH-1/2 đã áp (mục 0.1). Còn mở: `.site-header__menu` chữ "Menu" in hoa chưa theo setting (FR-SH-3); icon Menu lệch tỉ lệ so ảnh (FR-SH-5, cần designer xác nhận Q-A2: bản vẽ icon nào); hàng 3.5rem so ảnh (Q-A1); mobile có icon + chữ như desktop hay chỉ icon (Q-A5); hover header (FIX-HOVER); trạng thái nút Menu vắng ở desktop chưa kiểm bằng ảnh. Còn mở khác: 13 câu thiết kế của spec §12 (mặc định tạm đang dùng), giá trị `max-height` logo 44px (cần designer xác nhận), số đo bù ở mốc template (mục 7).

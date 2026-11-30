@@ -15,7 +15,7 @@ Section group (nhóm section dùng chung mọi trang) tên `header`. Hiện ch�
   "type": "header",
   "name": "t:announcement_bar.group_name",
   "sections": {
-    "announcement-bar": { "type": "announcement-bar", "settings": { "color_scheme": "scheme-3" }, "blocks": { "announcement-1": { "type": "announcement" } }, "block_order": ["announcement-1"] },
+    "announcement-bar": { "type": "announcement-bar", "settings": {}, "blocks": { "announcement-1": { "type": "announcement" } }, "block_order": ["announcement-1"] },
     "site-header": { "type": "site-header", "settings": {} }
   },
   "order": ["announcement-bar", "site-header"]
@@ -26,10 +26,10 @@ Section group (nhóm section dùng chung mọi trang) tên `header`. Hiện ch�
 | `type` | `header` | Loại group do Shopify định sẵn (ràng buộc nền tảng) |
 | `name` | `t:announcement_bar.group_name` = "Header" | Tên hiện trong editor; khóa nằm trong `locales/en.default.schema.json` |
 | `sections.announcement-bar.type` | `announcement-bar` | Phải trùng tên file `sections/announcement-bar.liquid` |
-| `sections.announcement-bar.settings.color_scheme` | `scheme-3` | Nền nâu #785c43 (thanh 1 thông báo), thêm ở FR-AB-1 (@f158e6b). Màu xem [settings-data-json.md](settings-data-json.md). **Lưu ý:** file chỉ có một giá trị; thanh nhiều thông báo muốn `scheme-4` thì merchant chọn tay (chưa thấy cơ chế tự đổi, chưa xác minh) |
+| `sections.announcement-bar.settings` | `{}` | **FIX-SCHEME (2026-11-30): đã gỡ `color_scheme: scheme-3`.** Màu thanh nay lấy từ Theme setting `announcement_color_scheme` (mặc định `scheme-3`, nền nâu #785c43), xem [announcement-bar-liquid.md](announcement-bar-liquid.md) mục 2.1 và [settings-data-json.md](settings-data-json.md). Mọi thanh dùng chung một scheme |
 | `blocks.announcement-1` | block `announcement` không có `settings` | Dùng `default` của schema (`t:` heading/text), nên 0 chuỗi cứng trong JSON |
 | `sections.site-header.type` | `site-header` | Phải trùng tên file `sections/site-header.liquid` (PRD-04) |
-| `sections.site-header.settings` | `{}` | Mọi setting dùng `default` của schema (sticky, ẩn khi cuộn, `scheme-1`…) |
+| `sections.site-header.settings` | `{}` | Mọi setting dùng `default` của schema (sticky, ẩn khi cuộn…). Từ PRD-05 site-header có thêm 5 setting nhóm Navigation (`menu`, `drawer_menu`, `secondary_menu`, `customer_account_menu`, `show_nested_arrow`): đang ở giá trị mặc định nên KHÔNG nằm trong group; chỉ được ghi vào đây khi merchant đổi trong editor. Màu header theo Theme setting `header_color_scheme` (không còn setting `color_scheme` của section) |
 | `order` | `["announcement-bar", "site-header"]` | Thanh thông báo trước, header sau. Thứ tự này quyết định ngưỡng ẩn của header: JS cộng chiều cao mọi section đứng trước nó trong group ([site-header-js.md](site-header-js.md) mục 2.3) |
 Preset section có 1 block `announcement` (Biên bản); group cũng có đúng 1, nên không lặp quá mức.
 

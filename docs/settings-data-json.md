@@ -13,10 +13,18 @@ Liên quan: [css-variables-liquid.md](css-variables-liquid.md) · [header-group-
 ## 1. Hai scheme mới
 | Scheme | Nền | Dùng cho | Nơi đang dùng (Grep) |
 |---|---|---|---|
-| `scheme-3` | `#785c43` | Thanh 1 thông báo | `sections/header-group.json` (`color_scheme`) |
+| `scheme-3` | `#785c43` | Thanh thông báo | Theme setting `announcement_color_scheme` (mặc định, xem mục 1b); `header-group.json` không còn khóa `color_scheme` (FIX-SCHEME) |
 | `scheme-4` | `#352323` | Thanh nhiều thông báo | Chưa nơi nào chọn; merchant chọn tay trong editor |
 
 Mỗi scheme có mặt trong **5 khối** `color_schemes` của file (Grep `"scheme-N"` ra 5 kết quả).
+
+## 1b. Giá trị scheme của header và thanh thông báo (FIX-SCHEME)
+Khối `current` của file có hai khóa (Grep ngày ghi):
+| Khóa | Giá trị | Ai đọc |
+|---|---|---|
+| `header_color_scheme` | `scheme-1` | `sections/site-header.liquid` |
+| `announcement_color_scheme` | `scheme-3` | `sections/announcement-bar.liquid` |
+Khai báo setting: [settings-schema-json.md](settings-schema-json.md). Chỉ khối `current` có hai khóa này theo Grep (các khối preset khác chưa kiểm).
 
 ## 2. Quyết định: chép 26 trường từ scheme-2, chỉ đổi nền
 **Vấn đề.** Thiết kế cần hai nền nâu mà scheme-1/2 không có. **Giải pháp.** Thêm scheme-3/4 với 26 trường chép từ scheme-2, chỉ đổi nền. **Ưu:** chữ, nút, viền giữ quan hệ của scheme-2 (nền tối), không phải đặt tên biến mới. **Nhược:** các trường phụ như `background_secondary`, `input_bg` **chưa hợp tông nâu** (vẫn là giá trị scheme-2); chưa đo tương phản trên nền nâu. **Cách khác:** biến riêng cho thanh trong css-variables (FR-AB-1 nêu như lựa chọn); lý do chọn thêm scheme chưa ghi chi tiết ngoài FR-AB-1, cần hỏi chủ dự án.

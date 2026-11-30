@@ -45,11 +45,12 @@ Số thông báo `bar_count` chỉ đếm block có `heading` hoặc `text` khô
 ### 2.1 Setting của section
 | Setting · id | Chỉnh gì | Giá trị (mặc định đậm) | Ảnh hưởng ở đâu | Hiệu lực |
 |---|---|---|---|---|
-| `color_scheme` | Color scheme của thanh | color_scheme, **`scheme-2`** | Class `color-<id>` ở gốc; biến scheme do `css-variables.liquid` khai trong `.color-<id>` | Ngay |
+| ~~`color_scheme`~~ (ĐÃ GỠ, FIX-SCHEME 2026-11-30) | — | — | Thay bằng Theme setting `announcement_color_scheme` (color_scheme, **`scheme-3`**, nhóm Colors): class `color-<id>` ở gốc đọc từ `settings.announcement_color_scheme`. Xem [settings-schema-json.md](settings-schema-json.md) | Ngay |
 | `autoplay` | Tự đổi thông báo | checkbox, **true** | Tham số `autoplay` của `carousel` (chỉ có tác dụng khi ≥ 2 thông báo) | Ngay (khi ≥ 2) |
 | `interval` | Giây giữa hai thông báo | range 3–10, bước 1, đơn vị `s`, **5** | Tham số `interval` của `carousel` | Ngay (khi ≥ 2) |
 Khác: `"max_blocks": 5` (section được phép; theme block thì không, xem CLAUDE.md mục 13). `range` 3–10 bước 1 có 8 bước, đạt yêu cầu ≥ 3 bước.
 **Lưu ý:** `unit: "s"` của `interval` chưa qua `t:` (P2 đã biết, báo cáo C1).
+**Hệ quả FIX-SCHEME (Biên bản `docs/plans/announcement-bar.md` và `site-header.md`, 2026-11-30, người dùng "ok theo A").** Màu thanh là cài đặt TOÀN THEME: đổi `announcement_color_scheme` thì MỌI thanh thông báo đổi cùng lúc; không còn chọn scheme riêng từng instance, và `header-group.json` không còn khóa `color_scheme` ([header-group-json.md](header-group-json.md)). Giá trị `color_scheme` đã lưu ở theme cũ sẽ không còn ai đọc (chưa xác minh trên theme có dữ liệu merchant). **Bẫy:** thanh một thông báo và thanh nhiều thông báo trước đây có thể chọn `scheme-3`/`scheme-4` khác nhau; nay cùng một scheme, `scheme-4` không còn tự dùng ở đâu.
 
 ### 2.2 Block `announcement`
 | Setting · id | Chỉnh gì | Giá trị (mặc định đậm) | Ảnh hưởng ở đâu | Hiệu lực |

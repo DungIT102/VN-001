@@ -15,7 +15,7 @@ Chuỗi dùng TRONG schema (tên setting, `info`, tên block, giá trị `defaul
 |---|---|---|
 | `announcement_bar.name` | `Announcement bar` | Tên section và preset |
 | `announcement_bar.group_name` | `Header` | Tên header group (`sections/header-group.json`) |
-| `announcement_bar.settings.color_scheme.label` | `Color scheme` | Setting `color_scheme` |
+| ~~`announcement_bar.settings.color_scheme.label`~~ | (ĐÃ GỠ, FIX-SCHEME) | Setting `color_scheme` của section không còn; màu theo `settings.announcement_color_scheme` (mục 1c) |
 | `announcement_bar.settings.autoplay.label` | `Auto-rotate announcements` | Setting `autoplay` |
 | `announcement_bar.settings.autoplay.info` | `Applies when there are two or more announcements.` | Giải thích `autoplay` |
 | `announcement_bar.settings.interval.label` | `Change every` | Setting `interval` |
@@ -36,7 +36,13 @@ Dùng ở schema của `sections/site-header.liquid` ([site-header-liquid.md](si
 | `site_header.settings.sticky.label` | `Enable sticky header` | `sticky` |
 | `site_header.settings.hide_on_scroll.label` / `.info` | `Hide on scroll` / `Hides the header when scrolling down and shows it when scrolling up. Works only when the sticky header is enabled.` | `hide_on_scroll` |
 | `site_header.settings.mobile_layout.label` / `.info`, `desktop_layout.label` / `.info` | `Mobile layout` / `Desktop layout`; cả hai info: `More layouts will be available in a later update.` | `mobile_layout`, `desktop_layout` |
-| `site_header.settings.color_scheme.label` | `Color scheme` | `color_scheme` |
+| ~~`site_header.settings.color_scheme.label`~~ | (ĐÃ GỠ, FIX-SCHEME) | Màu header nay theo `settings.header_color_scheme` (mục 1c) |
+| `site_header.headers.navigation` | `Navigation` | Tiêu đề nhóm Navigation (PRD-05) |
+| `site_header.settings.menu.label` | `Menu` | Setting `menu` |
+| `site_header.settings.drawer_menu.label` / `.info` | `Drawer menu` / `Leave blank to use the menu above.` | `drawer_menu` |
+| `site_header.settings.secondary_menu.label` / `.info` | `Secondary menu` / `This menu won't show dropdown items and will only be visible in drawer mode.` | `secondary_menu` |
+| `site_header.settings.customer_account_menu.label` | `Customer account menu` | `customer_account_menu` |
+| `site_header.settings.show_nested_arrow.label` | `Show arrow for nested menus` | `show_nested_arrow` |
 | `site_header.settings.logo.label` / `.info` | `Image` / `Use a wide logo (about 3:1). Taller logos are scaled down to fit the header. Leave blank to show the store name.` | `logo` |
 | `site_header.settings.logo_width.label`, `logo_width_mobile.label`, `icon_size.label` | `Image width`, `Mobile image width`, `Icon size` | `logo_width`, `logo_width_mobile`, `icon_size` |
 | `site_header.settings.transparent_text.label` | `Text` | `transparent_text` |
@@ -44,6 +50,14 @@ Dùng ở schema của `sections/site-header.liquid` ([site-header-liquid.md](si
 | `site_header.settings.transparent_overlay.label` / `.info` | `Overlay opacity` / `Use at least 80% over light images so text and icons stay readable.` | `transparent_overlay` |
 | `site_header.options.logo_left` / `.drawer` | `Logo left` / `Drawer` | Nhãn option của hai select |
 **Bẫy.** (1) `info` của `transparent_overlay` nhúng con số **80%** (đo T04-A1 trên nền `#B29888`, 4,77:1); đổi `scrim` hoặc cách vẽ gradient thì phải đo lại và sửa chuỗi này, hệ thống không báo lệch. (2) Nhãn `logo_width` ("Image width") không ghi đơn vị: đơn vị `px` đến từ `unit` trong schema (chưa qua `t:`, giống `interval` của announcement-bar).
+
+## 1c. Khóa setting Theme (FIX-SCHEME)
+Nằm trong khối `settings` (cấp gốc, không phải `site_header.settings`); dùng ở `config/settings_schema.json` ([settings-schema-json.md](settings-schema-json.md)).
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `settings.header_color_scheme` | `Header color scheme` | Nhãn setting `header_color_scheme` |
+| `settings.announcement_color_scheme` | `Announcement bar color scheme` | Nhãn setting `announcement_color_scheme` |
+**Bẫy.** Khóa `settings.color_scheme` (`Color scheme`) vẫn còn, các setting khác dùng chung; chỉ gỡ khóa riêng của section. Section còn tham chiếu khóa đã gỡ thì editor hiện khóa thô (loại lỗi `theme check` tương ứng: chưa xác minh).
 
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
