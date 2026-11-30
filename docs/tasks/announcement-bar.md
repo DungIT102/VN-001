@@ -1,5 +1,5 @@
 # announcement-bar — kế hoạch task (PRD-03)
-Nguồn: `docs/specs/announcement-bar.md`, `docs/plans/announcement-bar.md` (ĐÃ CHỐT 2026-11-29). 2026-11-29, task-planner. Trạng thái: ĐÃ DUYỆT (lead 2026-11-30): Câu hỏi 1 → ≥ 2 thông báo gốc KHÔNG role/aria-label (plan §0, §5 đã sửa); Câu hỏi 2 → bỏ chồng lưới (plan §6); Câu hỏi 4 → không `enabled_on`; Câu hỏi 3 chờ người dùng (mặc định −2 điểm so dev @2d9eb67).
+Nguồn: `docs/specs/announcement-bar.md`, `docs/plans/announcement-bar.md` (ĐÃ CHỐT 2026-11-29). 2026-11-29, task-planner. Trạng thái: ĐÃ DUYỆT (lead 2026-11-30): Câu hỏi 1 → ≥ 2 thông báo gốc KHÔNG role/aria-label (plan §0, §5 đã sửa); Câu hỏi 2 → bỏ chồng lưới (plan §6); Câu hỏi 4 → không `enabled_on`; Câu hỏi 3 ĐÃ ĐÓNG (Biên bản 2026-11-30, xem AC-T06-P1).
 
 ## 0. Tóm tắt
 **Đường:** đầy đủ. (1) không JS mới nhưng nạp `carousel-slider.js` khi ≥ 2 → đạt một phần; (2) sửa `layout/theme.liquid` (mọi trang), tạo `header-group.json` → vi phạm; (3) 3 setting section + 4 setting block, trạng thái 1/nhiều, modal mở, tạm dừng, xuống dòng → > 3, vi phạm; (4) không ảnh → đạt; (5) không dữ liệu product → đạt.
@@ -130,7 +130,7 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 - **Agent:** perf-auditor · 0,25 ngày · trang chủ thật (header group), không fixture.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T06-P1 | P | `/` mobile + desktop trung vị 3 lần: Performance ≥ 90, CLS ≤ 0,1; giảm ≤ 2 điểm so `dev` @2d9eb67 (đề xuất, chờ xác nhận, Câu hỏi 3) | `qa/lighthouse-store.mjs` | perf-auditor | JSON | AC-4 |
+| AC-T06-P1 | P | `/` mobile + desktop, ≥ 10 lần/thiết bị, cùng điều kiện với baseline `dev` @2d9eb67 (`docs/perf/baseline.json`): không hồi quy (chênh trung vị Perf ≤ 2 điểm VÀ Mann–Whitney p ≥ 0,05); 0 long task > 50 ms từ file theme; CLS ≤ 0,1. Mục tiêu dự án mobile ≥ 90 đo ở mốc template (3 trang), không ở cấp block | `qa/lighthouse-store.mjs` | perf-auditor | JSON | AC-4 |
 | AC-T06-P2 | P | ≥ 2 thông báo: `carousel-slider.js` 1 request, 0 long task > 50 ms do connect (CPU ×4); 1 thông báo: 0 request; ghi `shopify theme profile` | `qa/carousel-longtask.cjs` | perf-auditor | log, trace | AC-4 |
 
 ### Task.07 — A11y (cấp block)
@@ -149,7 +149,7 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 ## 5. Câu hỏi mở
 1. Landmark trùng (lead + người dùng). Mặc định: ≥ 2 thông báo thì gốc bỏ `role`/`aria-label` (carousel đã là region).
 2. Bỏ "chồng lưới" ở §6 (lead). Mặc định: bỏ, dựa flex.
-3. Ngưỡng hồi quy Lighthouse `/` (người dùng; chưa có `docs/perf/baseline.json`). Mặc định: giảm ≤ 2 điểm.
+3. ĐÃ ĐÓNG theo Biên bản 2026-11-30: ngưỡng hồi quy Lighthouse `/` xem AC-T06-P1.
 4. `enabled_on` chỉ header group (lead). Mặc định: không khai (fixture cần đặt section vào template).
 
 ## Lịch sử thay đổi
@@ -157,3 +157,4 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 - 2026-11-30: AC-T02-P1 trần CSS sửa thành ≤ 2,6 KB min (cũ: 1,4 KB ước tính). Lý do: lần đo đầu 2.516 B min (+80%), phần lớn do override lưới carousel 5 cột (~0,7 KB) và luật danh sách modal. Người dùng đã duyệt 2026-11-30.
 - 2026-11-30: Task.02 cho liquid-builder thêm class preset vào markup; LƯU Ý 4 sửa, thêm LƯU Ý 6 và AC-T02-A3 (focus chevron bị cắt, a11y-auditor phát hiện P1). Người dùng đã duyệt.
 - 2026-11-30: AC-T01-P1 phần cố định ≤ 32 (cũ ≤ 30; đo bù ở T04 suy ra 31, tổng 5 đủ link 96 ≤ 100); Task.04 thêm LƯU Ý 5 hover (hover: hover). Người dùng đã duyệt.
+- 2026-11-30: AC-T06-P1 đổi sang "không hồi quy so baseline (≥ 10 lần, Mann–Whitney) + 0 long task theme + CLS ≤ 0,1"; mobile ≥ 90 chuyển mốc template. Lý do: baseline không có block mobile 88,5 do TBT script Shopify. Người dùng duyệt.

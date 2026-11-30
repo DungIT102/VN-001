@@ -1,0 +1,200 @@
+# announcement-bar.liquid — lý do, giải pháp, ưu nhược điểm
+
+File: `sections/announcement-bar.liquid`
+Liên quan: [header-group-json.md](header-group-json.md) · [carousel-liquid.md](carousel-liquid.md) · [carousel-slider-js.md](carousel-slider-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [theme-liquid.md](theme-liquid.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) (FR-AB-1..3) · kế hoạch `docs/plans/announcement-bar.md` · báo cáo `docs/reports/announcement-bar.md`
+
+Section thanh thông báo trên đầu mọi trang (PRD-03). Viết tay, không sinh bằng script. Nó không tự vẽ carousel hay modal: nó **ghép** hai snippet có sẵn là `carousel` (variant `bar`) và `overlay-dialog` (variant `modal`), rồi thêm CSS riêng (tầng 4). Không có JS riêng: JS đến từ `carousel-slider.js` (chỉ khi có từ 2 thông báo) và `overlay-dialog.js` (layout nạp mọi trang). Được đặt vào trang qua [header-group-json.md](header-group-json.md).
+
+## 0. Trước khi sửa tay
+- Nguồn sự thật: code file này, rồi Biên bản chốt mục 0 của `docs/plans/announcement-bar.md` (nhiều dòng ngày 2026-11-30).
+- Không có generator ghi đè. Không có `{% style %}` (không biến theo instance ngoài color scheme).
+- **Chú thích trong code có `MOVE→`** (FR-AB-2, FR-AB-3): đó là luật tạm chờ chủ dự án đưa vào `base.css`/preset. Khi FR được áp thì sửa file này theo, đừng giữ hai bản.
+- **Tên khóa dịch `announcement_bar.shop_now` có hai nơi dùng:** Liquid (nhãn mặc định của link trong modal) và chuỗi `info` của `link_label` trong `locales/en.default.schema.json` có chữ "Shop now" viết thẳng. Đổi giá trị khóa này thì phải đổi cả `info` (mục 2.3).
+
+## 1. Quyết định kiến trúc
+### 1.1 Vì sao là một section (không phải theme block) ghép hai snippet
+**Vấn đề.** Cần thanh một dòng, trượt nhiều thông báo, có nút mở danh sách đầy đủ. Carousel và dialog đều đã có (PRD-01, PRD-02), nên viết lại là lặp.
+**Giải pháp (phương án A, người dùng "chốt" 2026-11-29).** Section `announcement-bar` với section block `announcement`. Từ 2 thông báo: `render 'carousel'` (`variant: 'bar'`) cộng `render 'overlay-dialog'` (`variant: 'modal'`). Đúng 1 thông báo: một đoạn `<p>`, không điều khiển, không chevron, không dialog. Không JS mới, không sửa snippet.
+**Ưu.** 0 JS mới của block; 1 thông báo không tải `carousel-slider.js` (đo T06-P2: 0 request ở trang chủ thật). **Nhược.** Phải ghi đè một phần lưới của carousel bằng selector `.announcement-bar .carousel--bar …` (mục 4.2), nên đổi lưới của carousel là phải kiểm lại bar. Mỗi slide có một nút chevron riêng (n nút cùng tên, cùng mở một modal): người dùng chấp nhận.
+**Cách khác đã cân nhắc (Biên bản).**
+| Phương án | Vì sao loại |
+|---|---|
+| B: theme block `blocks/announcement.liquid` | Không nơi nào khác dùng block này; thêm file và preset; quyết định một chiều |
+| C: bỏ modal | Lệch thiết kế V3 (có danh sách đầy đủ) |
+
+### 1.2 Một thông báo khác nhiều thông báo (đổi hình dạng DOM)
+| | 1 thông báo | ≥ 2 thông báo |
+|---|---|---|
+| Gốc | `<div class="announcement-bar body-lg color-<scheme>" role="region" aria-label>` | `<div class="announcement-bar body-lg color-<scheme>">` **không** `role`/`aria-label` |
+| Vì sao | Cần landmark | `carousel` đã là `region`; hai landmark lồng trùng tên là lỗi (Biên bản 2026-11-30 (a)) |
+| Điều khiển | không | prev/next/pause (carousel), chevron mỗi slide |
+| Dialog | không | 1 `<dialog>` chung |
+| Script | không | `carousel-slider.js` (module) |
+Số thông báo `bar_count` chỉ đếm block có `heading` hoặc `text` không rỗng. **Bẫy:** block để trống cả hai bị bỏ qua (không vào thanh, không vào modal), và `aria-label` "x of y" dùng `bar_count`, không dùng số block.
+
+### 1.3 Chữ dùng class preset trong markup, không khai tay
+**Vấn đề.** Khai `font-size` bằng token tay bỏ qua setting line-height của merchant (code-reviewer T02 P2 #2). **Giải pháp (Biên bản 2026-11-30).** Thêm class preset vào markup.
+| Phần tử | Class preset |
+|---|---|
+| Gốc thanh | `body-lg` |
+| Tiêu đề từng mục trong modal | `heading-xl` |
+| Link trong modal | `body-md` |
+`.announcement-bar__heading` (chữ Heading trên thanh: hoa, đậm, letter-spacing rộng) chưa có preset nên ghi bằng token kèm chú thích `MOVE→text-style-presets FR-AB-3`. **Nhược:** hai chỗ giữ chữ (class + luật tạm) cho tới khi FR-AB-3 được áp.
+
+## 2. Schema
+### 2.1 Setting của section
+| Setting · id | Chỉnh gì | Giá trị (mặc định đậm) | Ảnh hưởng ở đâu | Hiệu lực |
+|---|---|---|---|---|
+| `color_scheme` | Color scheme của thanh | color_scheme, **`scheme-2`** | Class `color-<id>` ở gốc; biến scheme do `css-variables.liquid` khai trong `.color-<id>` | Ngay |
+| `autoplay` | Tự đổi thông báo | checkbox, **true** | Tham số `autoplay` của `carousel` (chỉ có tác dụng khi ≥ 2 thông báo) | Ngay (khi ≥ 2) |
+| `interval` | Giây giữa hai thông báo | range 3–10, bước 1, đơn vị `s`, **5** | Tham số `interval` của `carousel` | Ngay (khi ≥ 2) |
+Khác: `"max_blocks": 5` (section được phép; theme block thì không, xem CLAUDE.md mục 13). `range` 3–10 bước 1 có 8 bước, đạt yêu cầu ≥ 3 bước.
+**Lưu ý:** `unit: "s"` của `interval` chưa qua `t:` (P2 đã biết, báo cáo C1).
+
+### 2.2 Block `announcement`
+| Setting · id | Chỉnh gì | Giá trị (mặc định đậm) | Ảnh hưởng ở đâu | Hiệu lực |
+|---|---|---|---|---|
+| `heading` | Chữ nhấn (hoa, đậm) | text, **`t:announcement_bar.block.heading.default`** = "Hassle-free returns" | Thanh + `<p>` đầu mục trong modal | Ngay |
+| `text` | Nội dung | text, **`t:announcement_bar.block.text.default`** = "30-day postage paid returns" | Thanh + đoạn trong modal | Ngay |
+| `link` | Địa chỉ | url, rỗng | Bọc heading+text bằng `<a>` ở thanh; thêm link ở modal | Ngay |
+| `link_label` | Nhãn link trong modal | text, rỗng → khóa `announcement_bar.shop_now` | Chỉ modal (thanh dùng chính chữ heading+text làm link) | Ngay |
+Block `announcement` là loại khai trong section (`"blocks"`), không phải theme block. Tên block trong editor là tên cố định `t:announcement_bar.block.name`.
+Preset section: một block `announcement`. `sections/header-group.json` đặt sẵn một thông báo mặc định.
+
+### 2.3 Chuỗi dịch trong schema
+Khóa nằm ở [en-default-schema-json.md](en-default-schema-json.md). Hai điểm bẫy:
+- `default` của `heading`/`text` dùng `t:` (Biên bản 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm khóa vào `en.default.schema.json` là đủ cho tiếng Anh.
+- `info` của `link_label` chứa chữ `"Shop now"` viết thẳng trong chuỗi. Đổi giá trị của `announcement_bar.shop_now` mà quên đổi `info` thì editor nói một đằng, storefront hiện một nẻo. Không báo lỗi.
+
+## 3. Cấu trúc HTML
+```
+1 thông báo
+  div.announcement-bar.body-lg.color-X[role=region][aria-label]
+    p.announcement-bar__item  {{ block.shopify_attributes }}
+      a.announcement-bar__link?   (chỉ khi có link)
+        span.announcement-bar__heading + " " + span.announcement-bar__text
+
+≥ 2 thông báo
+  div.announcement-bar.body-lg.color-X
+    carousel (variant bar, id "announcement-<section.id>-carousel")
+      div.carousel__slide.announcement-bar__slide[role=group][aria-roledescription=slide][data-block-id]  {{ block.shopify_attributes }}
+        p.announcement-bar__item  (như trên)
+        button.announcement-bar__more[command=show-modal][commandfor="announcement-<section.id>"][aria-haspopup=dialog][aria-label]
+          icon chevron-down
+    dialog (overlay-dialog, id "announcement-<section.id>", variant modal, tiêu đề ẩn)
+      ul.announcement-bar__list > li.announcement-bar__list-item
+        p.announcement-bar__list-heading.heading-xl · p.announcement-bar__list-text · a.announcement-bar__list-link.body-md
+```
+| Chọn | Vì sao (nguồn) |
+|---|---|
+| `<p>` + `<span>`, không heading thật | Thanh/modal là chữ đoạn, không phải đề mục trang (kế hoạch mục 5) |
+| `<button type="button" command="show-modal" commandfor>` | Mở `<dialog>` bằng Invoker Commands; `overlay-dialog.js` làm fallback |
+| `aria-label` của slide = `carousel.slide_label` với `index`, `count` | Hợp đồng slide của carousel |
+| `{{ block.shopify_attributes }}` trên `.carousel__slide` | Editor phát `shopify:block:select` với target nằm trong slide; `carousel-slider.js` tìm slide bằng `slide.contains(event.target)` rồi nhảy tới đó. Với 1 thông báo thì thuộc tính nằm trên `<p>` |
+| `data-block-id` trên slide | Section in thêm thuộc tính này; Grep `carousel-slider.js` không thấy nơi đọc nó. Mục đích chưa được ghi nhận (hỏi liquid-builder) |
+**Bẫy:** `p` ở slide dùng `display: inline` để chevron nằm cạnh dòng chữ cuối. Chữ trong `<p>` không được thêm khối (block) vào trong.
+
+## 4. CSS
+### 4.1 Nhà của từng quy tắc (5 tầng)
+| Quy tắc | Tầng | Nhà |
+|---|---|---|
+| Nền, màu chữ scheme | 2a | `css-variables.liquid` + class `color-<id>` |
+| Cỡ/dòng chữ thanh, tiêu đề modal, link modal | 1 | `base.css` (class `body-lg`, `heading-xl`, `body-md`) |
+| Lưới carousel bar mặc định | 3 | `snippets/carousel.liquid` |
+| Mọi luật `.announcement-bar*` còn lại | 4 | `{% stylesheet %}` của section |
+| `{% style %}` theo instance | 5 | **Không dùng** |
+
+### 4.2 Lưới 3 cột (mobile) → 7 cột (≥ 48em)
+Carousel bar mặc định là `auto | 1fr | auto | auto` (prev, track, next, pause). Section ghi đè, chỉ khi có điều khiển (`:has(> .carousel__controls)`).
+| Viewport | `grid-template-columns` | Điều khiển |
+|---|---|---|
+| < 48em | `var(--stf-size-36) minmax(0,1fr) var(--stf-size-36)`, `column-gap: 0` | Prev/next ẩn (`display: none`). Pause ở cột 3. Cột 1 trống đối xứng với pause để chữ ở giữa. Track giữ `grid-area: 1 / 2` do `carousel.liquid` đặt |
+| ≥ 48em | `36 · 1fr · 36 · minmax(0, page-width − 2×36) · 36 · 1fr · 36` | Prev cột 3, track cột 4, next cột 5, pause cột 7 |
+Công thức cột giữa: `calc(var(--stf-page-width, var(--stf-container-xl)) - 2 * var(--stf-size-36))`. Cột prev + giữa + next cộng lại đúng bằng `--stf-page-width`, nên hai mũi tên nằm ở mép khung nội dung căn giữa; hai cột `1fr` hai bên là gutter bằng nhau; pause sát mép viewport (Biên bản 2026-11-30, nhánh fix P2 @ae6b330). Biến `--stf-page-width` do `css-variables.liquid` in từ setting `page_width`; nếu thiếu thì lùi về `--stf-container-xl`.
+Ví dụ số (đo ở T02/fix P2 theo báo cáo, 1904px): mũi tên cách nhau ~1375px quanh tâm, pause nằm ngoài cặp mũi tên. Viewport hẹp hơn khung thì hai gutter về 0 và bố cục là prev | track | next | pause cạnh nhau (như trước fix).
+**Bẫy:** `display: none` ở mobile bị `.carousel__button` đặt lại `display`; bản ≥ 48em phải viết `display: grid` để khôi phục. Quên dòng này thì mũi tên mất vĩnh viễn trên desktop.
+**Bẫy:** cả bar mobile phụ thuộc `.carousel--bar .carousel__track { grid-area: 1 / 2 }` trong `snippets/carousel.liquid` (mobile section không tự đặt lại track). Đổi lưới carousel thì kiểm lại ([impact-map.md](impact-map.md)).
+
+### 4.3 Các quyết định CSS nhỏ
+| Luật | Lý do ghi nhận |
+|---|---|
+| `.announcement-bar__slide { align-content: center }` | Track kéo mọi slide cao bằng slide cao nhất; slide thấp hơn căn chữ + chevron ở giữa. Đặt trên slide dạng block, không đổi `display` (Task.04) |
+| Link: `text-decoration: none`, gạch chân ở `:focus-visible`; `:hover` gạch chân chỉ trong `@media (hover: hover)` | Gạch chân là dấu hiệu ngoài màu (WCAG 1.4.1). Bọc `hover: hover` để chạm cảm ứng không để lại gạch chân dính (Biên bản dòng 13) |
+| `.announcement-bar__more:focus-visible { outline-offset: calc(-1 * var(--stf-border-bold)) }` | Track có `overflow` cắt, cao bằng nút: vòng focus offset dương bị cắt 1–2 cạnh. Offset âm vẽ vòng bên trong hộp nên đủ 4 cạnh (a11y-auditor phát hiện P1 ở T02, AC-T02-A3) |
+| Nút chevron `24×36`, glyph 12px (`--stf-size-12`) | Vùng chạm ≥ 24×24 (WCAG 2.5.8); đo 36 cao vì cao bằng dòng thanh |
+| Danh sách modal: cột `--stf-size-720`, `margin-inline: auto`, `padding: 0` | `base.css` chỉ zero margin; `ul` có padding mặc định |
+| Kẻ giữa mục chỉ ở `+` (không kẻ cuối) | Theo thiết kế; màu hiện `--stf-scheme-border`, thiết kế là #EBEBEB (FR-AB-2) |
+| `.announcement-bar__list-heading { text-transform: uppercase }` | Hoa là thiết kế; preset `heading-xl` có `text-transform: none` trừ khi setting đổi |
+
+## 5. JavaScript
+Section không có JS riêng. Phụ thuộc:
+| File | Khi nào chạy | Ghi chú |
+|---|---|---|
+| `assets/carousel-slider.js` | Chỉ khi `bar_count` ≥ 2 (snippet in `<script type="module">`) | 1 request dù n instance |
+| `assets/overlay-dialog.js` | Mọi trang (layout) | Hợp đồng focus mới ở [overlay-dialog-js.md](overlay-dialog-js.md) mục 2b: đóng modal trả focus về đúng chevron đã bấm |
+Không có `{% javascript %}`. Trong theme editor, section render lại: `carousel-slider.js` xử lý `shopify:block:select` (đã mô phỏng, T04-N2 ĐẠT); **editor thật chưa kiểm** (nợ, mục 9).
+
+## 6. Khả năng truy cập
+| Hạng mục | Kết quả đo (nguồn: báo cáo C1) |
+|---|---|
+| Tương phản chữ (scheme mặc định) | 18,88:1 (T02-A1) |
+| axe (thanh 1/3 tb, modal mở) | 0 vi phạm (T01-A1, T02-A2, T07-A1) |
+| Vùng chạm | mọi nút ≥ 24×24 (T02-A2) |
+| Reflow | 320px và 1280px@400%: 0 cuộn ngang (T02-A2) |
+| Focus chevron | vòng khép kín 4 cạnh (T02-A3) |
+| Dấu hiệu ngoài màu của link | gạch chân hover/focus ở thanh, luôn gạch ở modal; forced-colors OK (T04-A1) |
+| Chuỗi dài 1,5× | 320px 0 cuộn ngang (T05-A1) |
+| Luồng Tab prev → pause → next → chevron → modal → đóng → về chevron | ĐẠT trên Chromium + WebKit, 1440/375 (T07-A1) |
+| NVDA / VoiceOver | **CHỜ NGƯỜI** (T07-A2) |
+reduced-motion: carousel không tự chạy. P2 đã biết: vùng chạm 24×36/36×36 < 44 khuyến nghị; chữ lệch tâm dọc ~1,5px (metric font); n chevron cùng tên.
+
+## 7. Hiệu năng
+| Hạng mục | Ngân sách | Đo | Nguồn |
+|---|---|---|---|
+| CSS section (min) | ≤ 2,6 KB (nâng từ 1,4 KB ước tính; lần đo đầu 2.516 B) | **2.444 B** (gzip ~0,7 KB) | T02-P1, T04-R1 |
+| JS mới của block | 0 B | 0 B | T04-R1 |
+| DOM phần cố định (carousel + dialog) | ≤ 32 node | 31 (suy ra) | T01-P1 |
+| DOM mỗi thông báo | ≤ 14 node | — | Biên bản dòng 10, 13 |
+| DOM 5 thông báo đủ link | ≤ 100 | 96 (suy ra, chưa đo trực tiếp) | T01-P1 |
+| CLS | ≤ 0,1 (AC: 0) | 0 (tính điểm); ≤ 0,0003 trang chủ | T04-P1, T06-P1 |
+| Lighthouse `/` mobile | không hồi quy vs baseline `dev` | 88 vs 88,5 (10 lần, Mann–Whitney p=0,85) | T06-P1 |
+| Lighthouse `/` desktop | | 100 | T06-P1 |
+Điều kiện: theme dev, Lighthouse 13.6.0, 10 lần mỗi thiết bị, trung vị. **Lưu ý:** TBT mobile ~426–458 ms gần như toàn bộ do script Shopify (wpm, perf-kit), nằm ngoài theme. Mục tiêu dự án mobile ≥ 90 chuyển sang mốc template (Biên bản dòng 15). LCP của trang chủ là chữ thanh (~1,85 s trong lượt đo T06).
+
+## 8. Trạng thái và nội dung biên
+| Trạng thái | Kết quả |
+|---|---|
+| 0 block, hoặc mọi block rỗng | `bar_count` = 0: không in gì (cả `<div>` gốc) |
+| 1 block | Dạng một thông báo (mục 1.2) |
+| Block có link, không heading/text | Vẫn bị bỏ (điều kiện chỉ xét `heading`, `text`) |
+| Text dài (120 ký tự) ở 375/320 | Xuống dòng, không cắt; chiều cao thanh theo mục dài nhất (T02-N2) |
+| `link_label` rỗng | "Shop now" từ `announcement_bar.shop_now` |
+| Nhiều hơn 5 block | Editor chặn bằng `max_blocks: 5` |
+| `autoplay` tắt hoặc reduced-motion | Không tự chạy |
+
+## 9. Phạm vi ảnh hưởng và nợ kiểm
+- Section dùng ở `sections/header-group.json` → hiện ở mọi template (xem [header-group-json.md](header-group-json.md)).
+- Gọi `snippets/carousel.liquid`, `snippets/overlay-dialog.liquid`, `snippets/icon.liquid` (`chevron-down`): đây là nơi gọi production đầu tiên của hai snippet đầu. Chi tiết [impact-map.md](impact-map.md).
+- **FR đang chờ chủ dự án:** FR-AB-1 (hai nền nâu `#785C43` và `#352323`, hiện tạm `scheme-2`), FR-AB-2 (kẻ #EBEBEB), FR-AB-3 (preset Heading của thanh).
+- **Nợ kiểm** (phải trả trước merge `dev` → `staging`): (1) theme editor thật, kịch bản 10 bước (AC-T04-N3); (2) NVDA + VoiceOver (AC-T07-A2); (3) luồng carousel + modal trên TRANG THẬT khi header group có ≥ 2 thông báo (hiện 1, đã kiểm trên fixture); (4) Lighthouse mobile ≥ 90 ở mốc template.
+- Locale ngôn ngữ khác: chỉ có `en.default*` trong `locales/` (Grep ngày ghi), chưa có bản dịch nào cần đồng bộ.
+
+## 10. Tự kiểm tra / Checklist khi sửa file này
+1. `shopify theme check --path .` → 0 error (kể cả `ValidSchemaTranslations`, `TranslationKeyExists`).
+2. Header group với 1 thông báo: có `role="region"`, 0 `<button>`, 0 `<dialog>`, 0 request `carousel-slider.js`.
+3. Với 3 thông báo: gốc không có `role`; 3 `.announcement-bar__more`, 1 `<dialog id="announcement-<section.id>">`, 3 `<li>` đúng thứ tự.
+4. 1440px, `page_width` mặc định: hai mũi tên cách nhau đúng `page_width` (±2px); 375px: 0 mũi tên hiện, chevron + pause còn.
+5. Tab tới chevron, Enter mở modal, Esc đóng: focus về chính chevron; vòng focus đủ 4 cạnh.
+6. Rê chuột lên link ở thanh (thiết bị có hover): có gạch chân; chạm trên cảm ứng: không dính gạch chân.
+7. `node qa/minify-stylesheet.cjs ../sections/announcement-bar.liquid` (trong `tools/`) → ≤ 2.600 B (hiện 2.444 B).
+8. Đếm DOM với 5 thông báo đủ link ≤ 100.
+9. Đổi giá trị khóa `announcement_bar.shop_now` → mở lại `info` của `link_label` trong editor và sửa cùng lượt.
+
+## Câu hỏi mở
+1. **Designer:** hex hai nền nâu (FR-AB-1; `#785C43`/`#352323` là số trong spec §10, chưa xác nhận là bản cuối); kiểu chuyển động, hover, preset chữ gần nhất (Biên bản dòng 16: "không chặn").
+2. **Chủ dự án:** áp FR-AB-1/2/3.
+3. **Chủ dự án/lead:** lý do chọn tối đa 5 thông báo và khoảng `interval` 3–10 s chưa được ghi nhận ngoài Biên bản (dòng 8 chỉ ghi "tối đa 5"); cần hỏi người quyết định.
+4. **liquid-builder:** mục đích của `data-block-id` trên slide (không thấy JS đọc).
+5. Chưa xác minh: số node DOM thật của 5 thông báo đủ link (96 là suy ra, không đo trực tiếp).
+
+Cập nhật tài liệu này khi: đổi schema/khóa dịch, đổi lưới carousel bar, áp FR-AB-1/2/3, thêm locale ngôn ngữ khác, hoặc trả nợ kiểm ở mục 9.

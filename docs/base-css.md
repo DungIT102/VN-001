@@ -24,7 +24,7 @@ Liên quan: [css-variables-liquid.md](css-variables-liquid.md) · [overlay-dialo
 
 ## 2. Các quyết định (người dùng chốt 2026-11-29)
 ### 2.1 Tên chung `--stf-duration-base` / `--stf-ease-out`
-**Vấn đề.** Đề xuất ban đầu FR-OD-1 là token riêng của overlay (`--stf-overlay-duration`, `--stf-overlay-ease`). **Giải pháp.** Đổi thành tên chung để block khác dùng lại. **Ưu.** Một nguồn chuyển động cho toàn theme. **Nhược.** Đổi giá trị là ảnh hưởng mọi nơi dùng (hiện chỉ overlay-dialog). Lý do đổi tên chỉ được ghi là quyết định người dùng; không có lý do chi tiết hơn.
+**Vấn đề.** Đề xuất ban đầu FR-OD-1 là token riêng của overlay (`--stf-overlay-duration`, `--stf-overlay-ease`). **Giải pháp.** Đổi thành tên chung để block khác dùng lại. **Ưu.** Một nguồn chuyển động cho toàn theme. **Nhược.** Đổi giá trị là ảnh hưởng mọi nơi dùng (hiện chỉ overlay-dialog). **Lý do (người dùng xác nhận 2026-11-29):** mọi chuyển động của theme dùng chung hai token này, không riêng dialog; vì vậy tên không mang tiền tố `overlay`.
 
 ### 2.2 Màu on-media/scrim ở mục 5, ngoài color scheme
 **Vấn đề.** Nút/chấm hero nằm trên ảnh, nền không đổi theo scheme sáng/tối. **Giải pháp.** Đặt ở mục 5 "Màu toàn cục cố định" (không `light-dark()`, không trong khối scheme). **Ưu.** Tương phản độc lập scheme (chấm thường 3.53:1, hiện tại 5.31:1, đo không đổi). **Nhược.** Merchant không đổi được bằng Theme settings. **Cách khác:** mục 1 (token gốc, như FR-CAR-2 ban đầu ghi): không chọn, vì đây là màu có ngữ nghĩa, không phải thang số.
