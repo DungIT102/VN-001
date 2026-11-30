@@ -88,3 +88,21 @@ html {
 - **Tầng đích:** `config/settings_schema.json` (vùng chủ dự án), hoặc `docs/design-system/theme-settings.csv`.
 - **Hiện trạng:** schema mặc định `square` (5 setting bo góc), `theme-settings.csv` ghi `rounded` (codebase-map 2026-11-29).
 - **Quyết định tạm (người dùng 2026-11-29):** giữ `square`, không agent nào sửa. Chủ dự án đồng bộ một trong hai nguồn khi rảnh.
+
+## FR-AB-1 — Hai nền nâu của thanh thông báo (announcement-bar)
+- **Tầng đích:** 2a, `snippets/css-variables.liquid` (color scheme) hoặc thêm hai scheme vào `config/settings_data.json` (chủ dự án chọn).
+- **Giá trị để dán:** scheme nền `#785C43` (V1, một thông báo) và `#352323` (V2, nhiều thông báo), chữ `#FFFFFF` (tương phản 6.16:1 và 14.83:1, spec §10).
+- **Lý do:** scheme-1/2 là `#FFFFFF`/`#111111`, không khớp ảnh. Hiện tạm: setting `color_scheme` mặc định `scheme-2`; hex thật chưa có từ designer (Q8); V1 khác V2 nên cần hai scheme.
+- **Block dùng:** announcement-bar.
+
+## FR-AB-2 — Màu kẻ giữa các mục modal #EBEBEB
+- **Tầng đích:** 1, `assets/base.css` mục 5 (hoặc scheme border).
+- **CSS để dán:** `--stf-color-divider: #ebebeb;` rồi block đổi `border-top` sang `var(--stf-color-divider)`.
+- **Lý do:** thiết kế #EBEBEB (trang trí, 1.19:1 với trắng); `--stf-scheme-border` ≈ #E7E7E7. Hiện tạm dùng `--stf-scheme-border` (chú thích `MOVE→ FR-AB-2` trong stylesheet).
+- **Block dùng:** announcement-bar (modal); có thể overlay-dialog.
+
+## FR-AB-3 — Preset Heading cho thanh thông báo (chưa ánh xạ)
+- **Tầng đích:** 1, `assets/base.css` mục 8 (class preset) + `snippets/text-style-presets.liquid` (fw/ls).
+- **Đề xuất:** thêm preset "Announcement heading" (hoa, đậm, letter-spacing rộng, cỡ ~0.8125rem). CSS để dán: `.announcement-heading { font-family: var(--stf-ff-heading); font-weight: var(--stf-fw-semibold); letter-spacing: var(--stf-ls-wider-10); text-transform: uppercase; }` (cỡ chữ: chủ dự án chọn token).
+- **Hiện tạm:** `.announcement-bar__heading` ghi bằng token, chú thích `MOVE→ FR-AB-3`. Chữ Text của thanh đã dùng `.body-lg`, modal dùng `.heading-xl`/`.body-md` có sẵn: không cần đề xuất thêm.
+- **Block dùng:** announcement-bar.

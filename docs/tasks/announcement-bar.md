@@ -57,23 +57,25 @@ Lỗ hổng: không; AC-5 chỉ ĐẠT khi người dùng xác nhận T04-N3.
 - **Đầu ra:** class, id, setting id, khóa theo §4–5; bảng instance fixture.
 
 ### Task.02 — Style
-- **Mục tiêu:** bố cục, chữ §6. **Agent:** css-builder · 0,5–0,75 ngày · **Đầu vào:** T01; Biên bản (1)–(3); spec §2–4.
+- **Mục tiêu:** bố cục, chữ §6. **Agent:** css-builder (+ liquid-builder chỉ thêm class preset vào markup) · 0,5–0,75 ngày · **Đầu vào:** T01; Biên bản (1)–(3); spec §2–4.
 - **Làm:** `{% stylesheet %}` §6 tầng 4; FR nền nâu, kẻ #EBEBEB, preset chữ.
-- **KHÔNG làm:** markup (thiếu thì báo lead), hover/forced-colors (04), snippet.
-- **File được phép sửa:** `sections/announcement-bar.liquid` (chỉ `{% stylesheet %}`), `docs/foundation-requests.md`.
+- **KHÔNG làm:** markup ngoài việc thêm class preset, hover/forced-colors (04), snippet.
+- **File được phép sửa:** `sections/announcement-bar.liquid` (`{% stylesheet %}`; markup CHỈ thêm class preset `body-lg`/`heading-xl`/`body-md`), `docs/foundation-requests.md`.
 - **LƯU Ý riêng:**
   1. Track carousel là flex ngang scroll-snap (`carousel.liquid:122-140`): KHÔNG đổi `display`/chồng grid track hay slide (gãy cuộn + JS); hàng flex đã cao bằng slide cao nhất (Câu hỏi 2).
   2. Override snippet chỉ qua `.announcement-bar …`; ẩn prev/next < 48em: kiểm khe cột thừa không lệch tâm.
   3. base.css:726 `a` = `--stf-scheme-accent`: link thanh theo màu chữ scheme, đo cả scheme-1/2.
-  4. Chữ dùng preset có sẵn (CLAUDE §3); preset gần nhất ghi "chưa ánh xạ".
+  4. Chữ dùng class preset có sẵn: `body-lg` trên gốc `.announcement-bar`, `heading-xl` trên tiêu đề modal, `body-md` trên link modal; không khai lại font-size/line-height/letter-spacing/weight mà class đã có. Heading của thanh chưa có preset → FR-AB-3 (ghi chưa ánh xạ).
   5. Glyph chevron 12px: nút ≥ 24×24; cột modal tối đa 45rem, 320px không tràn.
+  6. Nút chevron cao bằng track carousel (`overflow: auto hidden`): vòng `:focus-visible` không được bị cắt (đo bằng ảnh focus).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | So ảnh `Sources/Announcement bar-01..03.png` ở 1440: thanh 1 dòng 36px ±2, chevron cách chữ 16px ±2, cột modal 720px ±4, kẻ giữa mục, 0 kẻ cuối; 0 lệch P0/P1 | rect + ảnh | design-fidelity-qa | bảng, ảnh | AC-2 |
 | AC-T02-N2 | N | Chữ 120 ký tự ở 375/320: xuống dòng, không cắt; < 48em 0 mũi tên hiển thị, chevron + pause còn | `qa/measure-carousel.cjs` + ảnh | design-fidelity-qa | rect, ảnh | AC-3, Biên bản (3) |
-| AC-T02-P1 | P | CSS ≤ 1,4 KB min (trần ước tính, chốt sau lần đo đầu); 0 transition/animation thuộc tính layout | `node qa/minify-stylesheet.cjs ../sections/announcement-bar.liquid` | code-reviewer | byte | AC-4 |
+| AC-T02-P1 | P | CSS ≤ 2,6 KB min (đã chốt sau lần đo đầu 2.516 B min / 712 B gzip); 0 transition/animation thuộc tính layout | `node qa/minify-stylesheet.cjs ../sections/announcement-bar.liquid` | code-reviewer | byte | AC-4 |
 | AC-T02-A1 | A | Tương phản chữ/link ≥ 4,5, icon + focus ring ≥ 3, scheme-1 và scheme-2 + modal, có số (1.4.3, 1.4.11) | công thức WCAG trên computed | a11y-auditor | bảng tỉ lệ | AC-3 |
 | AC-T02-A2 | A | axe 0 kể cả `target-size`; mọi nút ≥ 24×24 (2.5.8); 320px và 1280px@400% 0 cuộn ngang (1.4.10) | `qa/a11y-carousel-t02.cjs`, `qa/a11y-dialog-t0204.cjs` | a11y-auditor | rect, log | AC-3 |
+| AC-T02-A3 | A | Vòng focus chevron (`.announcement-bar__more:focus-visible`) hiển thị khép kín 4 cạnh, không bị overflow track cắt, scheme-1 và scheme-2 (2.4.7) | Tab thật + ảnh chụp + rect outline so rect track | a11y-auditor | ảnh, rect | AC-3 |
 | AC-T02-R1 | R | 0 hard-code (màu, px chữ/khoảng ngoài ngoại lệ CLAUDE §6); file ⊆ danh sách | grep | code-reviewer | log grep | DoD 02 |
 | AC-T02-R2 | R | Lặp tầng thấp: 0 khai báo lặp base.css mục 7 Reset, 8 Kiểu chữ, `:focus-visible` (base.css:453) hoặc stylesheet carousel/overlay-dialog, trừ khai báo có chú thích lý do | bảng đối chiếu | code-reviewer | bảng | DoD 02 |
 **Task xong khi:** như T01. **Lượt:** code-reviewer, design-fidelity-qa, a11y-auditor.
@@ -143,3 +145,5 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 
 ## Lịch sử thay đổi
 - 2026-11-30: AC-T01-P1 ngân sách DOM sửa thành ≤ 30 cố định + ≤ 14/thông báo, ≤ 100 với 5 đủ link (cũ: 15/tb, 90). Lý do: bỏ quên phần cố định carousel + dialog ≈ 28 node. Người dùng đã duyệt.
+- 2026-11-30: AC-T02-P1 trần CSS sửa thành ≤ 2,6 KB min (cũ: 1,4 KB ước tính). Lý do: lần đo đầu 2.516 B min (+80%), phần lớn do override lưới carousel 5 cột (~0,7 KB) và luật danh sách modal. Người dùng đã duyệt 2026-11-30.
+- 2026-11-30: Task.02 cho liquid-builder thêm class preset vào markup; LƯU Ý 4 sửa, thêm LƯU Ý 6 và AC-T02-A3 (focus chevron bị cắt, a11y-auditor phát hiện P1). Người dùng đã duyệt.

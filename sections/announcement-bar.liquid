@@ -19,7 +19,7 @@
 
 {%- if bar_count == 1 -%}
   {%- assign block = bar_first -%}
-  <div class="announcement-bar color-{{ bar_scheme }}" role="region" aria-label="{{ bar_label }}">
+  <div class="announcement-bar body-lg color-{{ bar_scheme }}" role="region" aria-label="{{ bar_label }}">
     <p class="announcement-bar__item" {{ block.shopify_attributes }}>
       {%- if block.settings.link != blank -%}<a class="announcement-bar__link" href="{{ block.settings.link }}">{%- endif -%}
       {%- if block.settings.heading != blank -%}<span class="announcement-bar__heading">{{ block.settings.heading }}</span> {% endif -%}
@@ -51,10 +51,10 @@
       {%- for block in section.blocks -%}
         {%- if block.settings.heading == blank and block.settings.text == blank -%}{%- continue -%}{%- endif -%}
         <li class="announcement-bar__list-item">
-          {%- if block.settings.heading != blank -%}<p class="announcement-bar__list-heading">{{ block.settings.heading }}</p>{%- endif -%}
+          {%- if block.settings.heading != blank -%}<p class="announcement-bar__list-heading heading-xl">{{ block.settings.heading }}</p>{%- endif -%}
           {%- if block.settings.text != blank -%}<p class="announcement-bar__list-text">{{ block.settings.text }}</p>{%- endif -%}
           {%- if block.settings.link != blank -%}
-            <a class="announcement-bar__list-link" href="{{ block.settings.link }}">
+            <a class="announcement-bar__list-link body-md" href="{{ block.settings.link }}">
               {%- if block.settings.link_label != blank -%}{{ block.settings.link_label }}{%- else -%}{{ 'announcement_bar.shop_now' | t }}{%- endif -%}
             </a>
           {%- endif -%}
@@ -63,7 +63,7 @@
     </ul>
   {%- endcapture -%}
 
-  <div class="announcement-bar color-{{ bar_scheme }}">
+  <div class="announcement-bar body-lg color-{{ bar_scheme }}">
     {%- render 'carousel',
       id: carousel_id,
       label: bar_label,
@@ -82,6 +82,131 @@
     -%}
   </div>
 {%- endif -%}
+
+{% stylesheet %}
+  /* background: the color-scheme class (FR-AB-1 will add the two brown schemes); text-align centers the one-line bar; type comes from .body-lg in the markup */
+  .announcement-bar {
+    text-align: center;
+  }
+
+  /* single notice: the p is the whole bar (36px = 2 x space-8 + line) */
+  .announcement-bar > .announcement-bar__item {
+    padding-block: var(--stf-space-8);
+  }
+
+  /* inline in the slide so the chevron sits on the last text line; the slide itself is left as the carousel made it */
+  .announcement-bar__slide .announcement-bar__item {
+    display: inline;
+  }
+
+  /* a overrides base.css a (accent color); no underline on the bar (hover/focus underline: Task.04) */
+  .announcement-bar__link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* MOVE→text-style-presets FR-AB-3: uppercase, bold, wide tracking */
+  .announcement-bar__heading {
+    font-family: var(--stf-ff-heading);
+    font-weight: var(--stf-fw-semibold);
+    letter-spacing: var(--stf-ls-wider-10);
+    text-transform: uppercase;
+    margin-inline-end: var(--stf-space-4);
+  }
+
+  /* 24px wide x 36px tall hit area around a 12px glyph; 8px margin + the inline space + 6px inset = ~16px gap to the text */
+  .announcement-bar__more {
+    display: inline-grid;
+    place-items: center;
+    vertical-align: middle;
+    width: var(--stf-size-24);
+    height: var(--stf-size-36);
+    margin-inline-start: var(--stf-space-8);
+    --stf-icon-size: var(--stf-size-12);
+  }
+
+  /* the track clips (overflow) and is as tall as the button: draw the ring inside the box so all 4 sides show (base.css ring is offset 2px outward) */
+  .announcement-bar__more:focus-visible {
+    outline-offset: calc(-1 * var(--stf-border-bold));
+  }
+
+  /* mobile: symmetric columns (empty one mirrors the pause button) keep the text centered; gap 0 because the carousel gap would unbalance the hidden arrows */
+  .announcement-bar .carousel--bar:has(> .carousel__controls) {
+    grid-template-columns: var(--stf-size-36) minmax(0, 1fr) var(--stf-size-36);
+    column-gap: 0;
+  }
+
+  .announcement-bar .carousel--bar .carousel__track {
+    grid-area: 1 / 2;
+  }
+
+  .announcement-bar .carousel--bar .carousel__pause {
+    grid-area: 1 / 3;
+  }
+
+  .announcement-bar .carousel--bar :is(.carousel__prev, .carousel__next) {
+    display: none;
+  }
+
+  @media (min-width: 48em) {
+    .announcement-bar .carousel--bar:has(> .carousel__controls) {
+      grid-template-columns: repeat(2, var(--stf-size-36)) minmax(0, 1fr) repeat(2, var(--stf-size-36));
+    }
+
+    .announcement-bar .carousel--bar .carousel__prev {
+      display: grid; /* restores .carousel__button display after the mobile hide */
+      grid-area: 1 / 2;
+    }
+
+    .announcement-bar .carousel--bar .carousel__track {
+      grid-area: 1 / 3;
+    }
+
+    .announcement-bar .carousel--bar .carousel__next {
+      display: grid; /* same as prev */
+      grid-area: 1 / 4;
+    }
+
+    .announcement-bar .carousel--bar .carousel__pause {
+      grid-area: 1 / 5;
+    }
+  }
+
+  /* modal list: 720px column, rules between items only */
+  .announcement-bar__list {
+    max-width: var(--stf-size-720);
+    margin-inline: auto; /* base.css only zeroes margin: the column needs centering */
+    padding: 0; /* ul default padding */
+    list-style: none;
+  }
+
+  .announcement-bar__list-item {
+    display: grid;
+    justify-items: start;
+    row-gap: var(--stf-space-12);
+    padding-block: var(--stf-space-32);
+  }
+
+  .announcement-bar__list-item + .announcement-bar__list-item {
+    border-top: var(--stf-border-thin) solid var(--stf-scheme-border); /* MOVE→ FR-AB-2: #EBEBEB */
+  }
+
+  /* type from .heading-xl; uppercase is the design (the preset's text-transform is none unless a setting sets it) */
+  .announcement-bar__list-heading {
+    text-transform: uppercase;
+  }
+
+  /* type from .body-md */
+  .announcement-bar__list-link {
+    padding-block: var(--stf-space-4); /* target >= 24px high */
+    margin-block-start: var(--stf-space-20);
+    text-transform: uppercase;
+    color: var(--stf-scheme-text); /* overrides base.css a accent */
+    text-decoration: underline;
+    text-decoration-thickness: var(--stf-border-thin);
+    text-underline-offset: var(--stf-space-4);
+  }
+{% endstylesheet %}
 
 {% schema %}
 {
