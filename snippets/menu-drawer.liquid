@@ -95,3 +95,68 @@
   class: 'menu-drawer',
   content: drawer_content
 -%}
+
+{%- stylesheet -%}
+  /* top bar: bare X on the left of the title, same 36x36 hit area (border stays off: forced-colors border in overlay-dialog) */
+  .menu-drawer .overlay-dialog__close {
+    order: -1;
+    margin-inline-start: 0; /* overrides overlay-dialog margin-inline-start:auto */
+    background: none; /* overrides overlay-dialog round background */
+  }
+
+  /* title "MENU": h2 would use heading-5xl; the design shows body-sm size (G2a exception) */
+  .menu-drawer .overlay-dialog__title {
+    font-family: var(--stf-ff-body);
+    font-weight: var(--stf-fw-text-body-sm);
+    font-size: var(--stf-fs-sm);
+    --stf-lh-text: var(--stf-lh-sm);
+    --stf-ls-text: var(--stf-ls-text-body-sm);
+    /* follows menu uppercase setting once FR-SH-3 lands; heading transform (base.css h2) must not apply */
+    text-transform: none;
+    /* h2: line-height/letter-spacing follow --stf-lh-heading/--stf-ls-heading (base.css) when merchant changes them; accepted (P2) */
+  }
+
+  .menu-drawer .overlay-dialog__body {
+    padding-block-start: var(--stf-size-28);
+  }
+
+  .menu-drawer__secondary,
+  .menu-drawer__account {
+    margin-block-start: var(--stf-size-32);
+  }
+
+  /* menu font setting replaces the preset font (heading-6xl uses --stf-ff-heading) */
+  .menu-drawer .menu-drawer__link,
+  .menu-drawer .menu-drawer__summary {
+    font-family: var(--stf-ff-menu);
+  }
+
+  .menu-drawer__link,
+  .menu-drawer__summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--stf-size-32);
+    color: inherit; /* base.css a { accent color } */
+    text-decoration: none;
+  }
+
+  .menu-drawer__summary {
+    justify-content: space-between;
+    gap: var(--stf-space-16);
+    list-style: none;
+  }
+
+  .menu-drawer__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .menu-drawer__summary-text {
+    min-width: 0;
+  }
+
+  .menu-drawer__sublist {
+    /* margin, not padding: ul[role=list]{padding:0} (base.css, 0,1,1) beats a one-class padding */
+    margin-inline-start: var(--stf-size-16);
+    margin-block-end: var(--stf-size-8);
+  }
+{%- endstylesheet -%}
