@@ -118,6 +118,14 @@ Lỗ hổng: không; AC-5 chỉ ĐẠT khi người dùng xác nhận T04-N3.
 | AC-T05-R1 | R | File ⊆ danh sách; theme check 0 error; upload OK | lệnh | code-reviewer | log | AC-6 |
 Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01. **Lượt:** code-reviewer, a11y-auditor.
 
+### Task.05b — Siêu nhanh: `default` dịch được (CLAUDE 12.6)
+- **Agent:** liquid-builder · **File:** `sections/announcement-bar.liquid` (chỉ `default` của setting `heading`, `text` trong `{% schema %}`), `locales/en.default.schema.json`. Nhánh `fix/PRD-03-announcement-bar-default-i18n`.
+- **Làm:** `default` → `t:announcement_bar.block.heading.default` / `t:announcement_bar.block.text.default`, giá trị tiếng Anh giữ nguyên chữ cũ. Preset không khai lại giá trị trùng default.
+| ID | Tiêu chuẩn | Người kiểm |
+|---|---|---|
+| AC-T05b-N1 | 2 khóa có trong `en.default.schema.json`, giá trị = chữ cũ; `default` dùng `t:`; 0 chuỗi cứng khác trong `default` | code-reviewer |
+| AC-T05b-R1 | Diff chỉ 2 file trên; `theme check --path .` 0 error (ValidSchemaTranslations); theme dev upload 200 | code-reviewer |
+
 ### Task.06 — Perf (cấp block)
 - **Agent:** perf-auditor · 0,25 ngày · trang chủ thật (header group), không fixture.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
