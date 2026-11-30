@@ -57,7 +57,7 @@
       "color_scheme": { "label": "Color scheme" },
       "logo": {
         "label": "Image",
-        "info": "Recommended size 280 x 80 px. Leave blank to show the store name."
+        "info": "Use a wide logo (about 3:1). Taller logos are scaled down to fit the header. Leave blank to show the store name."
       },
       "logo_width": { "label": "Image width" },
       "logo_width_mobile": { "label": "Mobile image width" },
