@@ -136,10 +136,6 @@
     column-gap: 0;
   }
 
-  .announcement-bar .carousel--bar .carousel__track {
-    grid-area: 1 / 2;
-  }
-
   .announcement-bar .carousel--bar .carousel__pause {
     grid-area: 1 / 3;
   }
@@ -149,26 +145,30 @@
   }
 
   @media (min-width: 48em) {
+    /* mirror | gutter | prev | track | next | gutter | pause. prev..next span the centered page width; the track takes its max first, then the equal 1fr gutters (arrows at the frame edges, pause at the viewport edge, text centered). A narrow viewport leaves 0 gutters: prev | track | next | pause side by side */
     .announcement-bar .carousel--bar:has(> .carousel__controls) {
-      grid-template-columns: repeat(2, var(--stf-size-36)) minmax(0, 1fr) repeat(2, var(--stf-size-36));
+      grid-template-columns:
+        var(--stf-size-36) minmax(0, 1fr) var(--stf-size-36)
+        minmax(0, calc(var(--stf-page-width, var(--stf-container-xl)) - 2 * var(--stf-size-36)))
+        var(--stf-size-36) minmax(0, 1fr) var(--stf-size-36);
     }
 
     .announcement-bar .carousel--bar .carousel__prev {
       display: grid; /* restores .carousel__button display after the mobile hide */
-      grid-area: 1 / 2;
+      grid-area: 1 / 3;
     }
 
     .announcement-bar .carousel--bar .carousel__track {
-      grid-area: 1 / 3;
+      grid-area: 1 / 4;
     }
 
     .announcement-bar .carousel--bar .carousel__next {
       display: grid; /* same as prev */
-      grid-area: 1 / 4;
+      grid-area: 1 / 5;
     }
 
     .announcement-bar .carousel--bar .carousel__pause {
-      grid-area: 1 / 5;
+      grid-area: 1 / 7;
     }
   }
 
@@ -202,7 +202,6 @@
     margin-block-start: var(--stf-space-20);
     text-transform: uppercase;
     color: var(--stf-scheme-text); /* overrides base.css a accent */
-    text-decoration: underline;
     text-decoration-thickness: var(--stf-border-thin);
     text-underline-offset: var(--stf-space-4);
   }
