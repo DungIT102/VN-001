@@ -49,7 +49,7 @@ Lỗ hổng: không; AC-5 chỉ ĐẠT khi người dùng xác nhận T04-N3.
 | AC-T01-N1 | N | Cho trước fixture, Khi render, Thì 1: 0 nút, 0 dialog, 0 script carousel; 3/5: carousel bar 0 chấm, n chevron trỏ 1 dialog, n `<li>` đúng thứ tự; 0 id trùng | `qa/preview.cjs`, đếm | code-reviewer | HTML | AC-1, 2 |
 | AC-T01-N2 | N | Có Link: `<a>` ở thanh và modal, nhãn rỗng → "Shop now"; không Link: 0 `<a>` | 2 tổ hợp | code-reviewer | HTML | AC-1, 2 |
 | AC-T01-N3 | N | `/` và fixture: 1 header group chứa thanh, trước `<main>` | HTML | code-reviewer | trích | AC-6 |
-| AC-T01-P1 | P | Section tự in 0 script/`{% style %}`; DOM (`section.querySelectorAll('*')` trong wrapper section) ≤ 30 node cố định (carousel + dialog) + ≤ 14 node/thông báo; ≤ 100 với 5 thông báo đủ Link + heading + text | đếm node, đo cả fixture 5 và tổ hợp "5 đủ link" | code-reviewer | số | AC-1, 4 |
+| AC-T01-P1 | P | Section tự in 0 script/`{% style %}`; DOM (`section.querySelectorAll('*')` trong wrapper section) ≤ 32 node cố định (carousel + dialog) + ≤ 14 node/thông báo; ≤ 100 với 5 thông báo đủ Link + heading + text | đếm node, đo cả fixture 5 và tổ hợp "5 đủ link" | code-reviewer | số | AC-1, 4 |
 | AC-T01-A1 | A | axe 0 (trừ `target-size`) thanh 1/3, modal mở; region, dialog, chevron có tên (1.3.1, 4.1.2) | `qa/axe-dialog.cjs` | a11y-auditor | log | AC-3 |
 | AC-T01-R1 | R | File ⊆ danh sách; theme check 0 error; upload OK (`/`, fixture 200); `validate_theme` sạch | lệnh | code-reviewer | log | AC-6 |
 | AC-T01-R2 | R | Preset trùng default: 0 (preset section, preset block, group so `default`) | bảng so khóa | code-reviewer | bảng | DoD 01 |
@@ -91,6 +91,7 @@ Lỗ hổng: không; AC-5 chỉ ĐẠT khi người dùng xác nhận T04-N3.
   2. Chevron trong slide khuất vẫn nhận Tab: dựa hành vi carousel đưa slide vào khung, không thêm `tabindex`/`inert`.
   3. n chevron cùng mở một dialog: đóng phải trả focus về ĐÚNG chevron đã bấm.
   4. Mô phỏng `shopify:block:select` không thay editor thật (nợ PRD-01/02).
+  5. Hover gạch chân link thanh bọc `@media (hover: hover)` (tránh dính trên cảm ứng, tiền lệ snippets/button.liquid:191, text-link.liquid:106); `:focus-visible` để ngoài media.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T04-N1 | N | Chevron (chuột, Enter, Space) ở slide 1 và 3 mở đúng 1 dialog liệt kê đủ thông báo theo thứ tự; Esc và nút đóng trả focus về chevron đã bấm; 2 instance độc lập; Chromium, Firefox, WebKit | `qa/overlay-dialog-focus.cjs` | functional-qa | log 3 engine | AC-2 |
@@ -147,3 +148,4 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 - 2026-11-30: AC-T01-P1 ngân sách DOM sửa thành ≤ 30 cố định + ≤ 14/thông báo, ≤ 100 với 5 đủ link (cũ: 15/tb, 90). Lý do: bỏ quên phần cố định carousel + dialog ≈ 28 node. Người dùng đã duyệt.
 - 2026-11-30: AC-T02-P1 trần CSS sửa thành ≤ 2,6 KB min (cũ: 1,4 KB ước tính). Lý do: lần đo đầu 2.516 B min (+80%), phần lớn do override lưới carousel 5 cột (~0,7 KB) và luật danh sách modal. Người dùng đã duyệt 2026-11-30.
 - 2026-11-30: Task.02 cho liquid-builder thêm class preset vào markup; LƯU Ý 4 sửa, thêm LƯU Ý 6 và AC-T02-A3 (focus chevron bị cắt, a11y-auditor phát hiện P1). Người dùng đã duyệt.
+- 2026-11-30: AC-T01-P1 phần cố định ≤ 32 (cũ ≤ 30; đo bù ở T04 suy ra 31, tổng 5 đủ link 96 ≤ 100); Task.04 thêm LƯU Ý 5 hover (hover: hover). Người dùng đã duyệt.

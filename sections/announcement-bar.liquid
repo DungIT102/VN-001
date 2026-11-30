@@ -99,10 +99,26 @@
     display: inline;
   }
 
-  /* a overrides base.css a (accent color); no underline on the bar (hover/focus underline: Task.04) */
+  /* the track stretches every slide to the tallest one: center the text and chevron in the shorter ones (block slide, display untouched) */
+  .announcement-bar__slide {
+    align-content: center;
+  }
+
+  /* a overrides base.css a (accent color); underline only on hover/focus (non-color cue, paint only) */
   .announcement-bar__link {
     color: inherit;
     text-decoration: none;
+  }
+
+  .announcement-bar__link:focus-visible {
+    text-decoration: underline;
+  }
+
+  /* hover only on hover-capable pointers: no sticky underline after a touch */
+  @media (hover: hover) {
+    .announcement-bar__link:hover {
+      text-decoration: underline;
+    }
   }
 
   /* MOVE→text-style-presets FR-AB-3: uppercase, bold, wide tracking */
