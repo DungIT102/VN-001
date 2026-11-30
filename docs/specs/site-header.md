@@ -180,3 +180,57 @@ Câu hỏi (mỗi câu có mặc định đề xuất):
 11. Phần panel Header bị cắt dưới "Transparent header > Logo image": còn setting nào (màu nền, scheme, padding, đường viền, kích thước cart bubble)? Mặc định: không có thêm; dùng scheme của section.
 12. Bộ chọn quốc gia/ngôn ngữ ở ảnh chỉ có cờ + "VND ₫" (country name TẮT, language BẬT nhưng không thấy chữ ngôn ngữ): trạng thái ngôn ngữ trên header, vạch phân cách dọc sau nó, hành vi khi merchant chỉ có một thị trường/ngôn ngữ (ẩn cả cụm)? Mặc định: ẩn cả cụm và vạch khi chỉ có một lựa chọn (PRD-06).
 13. Các block con hiện thấy ("Add Mega menu" ở cây editor): chỉ ghi nhận; có block nào khác trong header ngoài Mega menu? Mặc định: chỉ Mega menu (PRD-05).
+
+## Cập nhật 2026-11-30 từ Header-01.1.png
+
+Nguồn: `Sources/Header-01.1.png` (PNG 1291x69, ảnh editor, không Figma). Ảnh này KHÔNG còn nhãn "Image" che đầu trái, nên có icon menu bên trái chữ "MENU": SỬA mục 2 điểm 1 ("không thấy icon hamburger") và Q3 (phần "không icon hamburger") là sai do bị che. Số đo đọc từ pixel (canvas Chromium, ngưỡng sáng > 225), đơn vị px ẢNH. Pixel các vạch là trắng thuần #FFFFFF, cạnh sắc không khử răng cưa; nền tại đó #BE8972 (190,137,114) bên trái, #BB7B67 (187,123,103) bên phải. Hàng pixel y=0 là viền xanh editor (25,90,232), còn lại nền ảnh slideshow.
+
+### A. Icon menu (trái)
+| Thuộc tính | Giá trị đo (px ảnh) | Ghi chú |
+|---|---|---|
+| Dạng | 2 vạch ngang song song, không có vạch thứ ba | pixel sáng chỉ ở hàng y=26 và y=30 |
+| Rộng | 16 (x 27-42) | hai vạch cùng độ dài |
+| Khoảng cách hai vạch | 4 tâm-tâm (3 hàng trống giữa) | chiều cao tổng của glyph 5 (y 26-30) |
+| Độ dày nét | 1 (mỗi vạch đúng 1 hàng pixel đặc) | |
+| Gap icon ↔ chữ "MENU" | 13 hàng trống (icon kết thúc x=42, chữ bắt đầu x=56) | chữ MENU x 56-90, y 24-32 |
+| Căn dọc | tâm icon y=28; tâm chữ MENU y=28; logo y 22-33 (tâm 27,5); account y 21-33 (tâm 27) | căn tâm với chữ và các icon phải |
+| Màu | trắng #FFFFFF, cùng màu chữ "MENU" (cả hai pixel đọc 255,255,255) | |
+| Vị trí x | icon bắt đầu x=27 từ mép ảnh | ảnh này không có thanh editor trái nên khác số đo cũ (39 px); không so sánh trực tiếp |
+
+Quy đổi sang CSS px (KHÔNG chắc; hai căn cứ cho kết quả khác nhau, nêu cả hai):
+- Căn cứ 1, theo chiều cao hàng đã chốt 56 px CSS: ảnh cao 69 px, trừ hàng viền xanh y=0 thì hàng ≈ 68 px ảnh (giả định ảnh chỉ gồm đúng hàng header; mép dưới hàng thật không xác định). Hệ số ≈ 56/68 = 0,82. Khi đó: icon rộng ≈ 13,2 px; khoảng cách hai vạch ≈ 3,3 px; gap icon-chữ ≈ 10,7 px; nét ≈ 0,82 px.
+- Căn cứ 2, theo icon bên phải (setting `icon_size` = 16 px): glyph account 14x13, search 13x13 px ảnh (glyph có đệm trong khung 16) khớp hệ số ≈ 1,0. Nét 1 px sắc, pixel nguyên, không khử răng cưa cũng gợi ý ảnh ở tỉ lệ 1:1. Khi đó: icon rộng 16; khoảng cách vạch 4; gap 13; nét 1.
+- Hai căn cứ mâu thuẫn (nếu 1:1 thì hàng header ≈ 68 px, không phải 56 đã chốt). Chưa kết luận hệ số; xem Q-A1.
+
+### B. Đối chiếu bộ icon trong `assets/`
+`assets/hamberger.svg`: `width=24 height=24 viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`, không khai `stroke-width` (mặc định 1 đơn vị viewBox), 2 path: `M2 7H22` và `M2 17H22` (mỗi vạch dài 20, cách nhau 10).
+- Số vạch: KHỚP (2 vạch ngang).
+- Tỉ lệ: KHÔNG KHỚP. Ảnh: khoảng cách vạch / chiều dài vạch = 4/16 = 0,25. SVG: 10/20 = 0,5. SVG hiển thị ở khung 16 px: vạch dài 13,3, cách 6,7; ở khung 24: dài 20, cách 10. Ảnh có vạch dài 16 và cách 4 (hoặc theo căn cứ 1: 13,2 và 3,3) nên SVG hiện có không tái tạo đúng ảnh ở kích thước khung nào.
+- Nét: ảnh 1 px sắc; SVG 1 đơn vị viewBox (0,67 px ở khung 16, co theo khung). Màu `currentColor` KHỚP với "cùng màu chữ".
+- Chưa rõ `hamberger.svg` có phải bản chủ dự án định dùng cho icon menu: Q-A2.
+
+### C. Ánh xạ token (đối chiếu `docs/design-system/token-map.csv`, `assets/base.css`)
+| Thuộc tính | Giá trị | Token | Tầng CSS gợi ý | Ghi chú |
+|---|---|---|---|---|
+| Kích thước icon menu (căn cứ 2) | 16 px (vạch dài 16) | `--stf-size-16` (token-map: size-400 = 16, Khớp, base.css:26) | tĩnh riêng block, hoặc động theo setting "Desktop icon size" nếu dùng chung với ba icon phải | khớp setting = 16 và icon phải. Theo căn cứ 1 (13,2 px) KHÔNG có token: chưa ánh xạ |
+| Độ dày nét | 1 px | `--stf-icon-thin` (token-map: icon-thick-thin = 1px, Khớp, base.css:167); setting toàn cục `icon_thickness` (mặc định thin, theme-settings.csv dòng 2) | động toàn cục | khớp mặc định thin; merchant đổi regular/bold thì nét đổi |
+| Khoảng cách hai vạch | 4 px tâm-tâm | không token | nằm trong hình icon (path SVG) | xem mục B |
+| Gap icon ↔ chữ "MENU" | 13 px (căn cứ 2) hoặc ≈ 10,7 px (căn cứ 1) | CHƯA ÁNH XẠ | tĩnh riêng block | hai bên là `--stf-size-12` (12) và `--stf-size-14` (14); không làm tròn |
+| Màu icon | #FFFFFF (header trong suốt) | cùng nguồn màu chữ trong suốt (chưa ánh xạ số 2, mục 12) | động theo setting instance | `currentColor` |
+| Căn dọc | căn tâm với chữ MENU | không có token | tĩnh riêng block | |
+
+So với icon phải: setting `icon_size` = 16 (mặc định theo ảnh setting); glyph ảnh account/search 13-14 px nằm trong khung 16. Icon menu đo rộng 16 = đúng bằng cả khung 16, tức vẽ tràn sát mép khung, khác `hamberger.svg` (vạch dài 20/24 với đệm 2/24 mỗi bên).
+
+### D. Chi tiết khác thấy trong ảnh (ngoài phạm vi PRD-04, chỉ ghi)
+- Chấm trên icon giỏ: chấm trắng đặc tròn nhỏ ở góc trên phải glyph giỏ, 4x4 px ảnh (x 1266-1269, y 18-21), không có số bên trong. Quyết định của người dùng: GIỮ bong bóng số lượng giỏ (thuộc PRD-07: hình dạng, kích thước, màu, hiển thị khi 0 chốt ở đó). Sự thật cần ghi: chấm trắng #FFFFFF, KHÔNG trùng `cart_bubble_bg` mặc định #111111; không rõ nó là chấm báo "có hàng" hay bong bóng chưa hiện số (Q-A3). Cập nhật mục 5 và Q8: "không có bong bóng trong ảnh" nay là "có một chấm tham chiếu 4x4".
+- Bộ chọn quốc gia (PRD-06): cờ Việt Nam tròn (đỏ, sao vàng) x ≈ 1065-1085; "VND ₫" x 1094-1127, y 24-33; chevron xuống ngay sau chữ.
+- Vạch ngăn dọc "|" (PRD-06): x=1167, rộng 1 px, màu #D0A395 (208,163,149) trên nền #BB7B67, tương ứng trắng alpha ≈ 0,31 ((208-187)/(255-187)); chiều cao không đo. Không có token cho màu (đã ở chưa ánh xạ số 6).
+- Cụm icon phải: account x 1189-1202, search x 1221-1233, cart x 1253-1269 (gồm cả chấm); tâm ≈ 1195,5 / 1227 / 1261 (cách nhau ≈ 31,5-34). Logo chữ "DEV-SOMEHOW" x 591-704 (rộng 114), tâm 647,5 (tâm ảnh 645,5, lệch 2 px).
+- Tương phản trắng #FFFFFF trên nền mới (tính theo WCAG): trái #BE8972 = 2,99 (icon menu, chữ MENU: chữ nhỏ TRƯỢT 4,5; icon 2,99 trượt sát ngưỡng 3); phải #BB7B67 = 3,42 (icon phải đạt 3; chữ VND trượt 4,5). Không đổi số cặp trượt đã ghi ở mục 12 (đều thuộc nhóm "trắng trên ảnh be").
+
+### E. Câu hỏi cho designer (bổ sung; mỗi câu có mặc định)
+- Q-A1: Chiều cao hàng header thật (CSS px) và ảnh `Header-01.1.png` ở tỉ lệ nào (1:1 hay đã scale)? Hai căn cứ cho hệ số 0,82 hoặc 1,0. Mặc định: coi ảnh 1:1 cho icon (khung 16, vạch dài 16, cách 4, nét 1, gap 13), giữ hàng 56 px đã chốt; cần designer xác nhận.
+- Q-A2: Icon menu dùng bản vẽ nào: hamburger 2 vạch dài 16 cách 4 theo ảnh, hay `assets/hamberger.svg` hiện có (dài 20, cách 10 trong khung 24)? Mặc định: xuất SVG mới khớp ảnh (viewBox vuông 16, hai vạch cách 4) nếu designer xác nhận; nếu không thì dùng `hamberger.svg` và ghi nhận lệch.
+- Q-A3: Chấm trắng trên icon giỏ là chấm báo "có hàng" hay bong bóng số (người dùng quyết giữ bong bóng số)? Kích thước, vị trí, màu bong bóng có số (2 chữ số, 99+) và khi giỏ rỗng? Mặc định: bong bóng góc trên phải dùng `cart_bubble_bg`/`cart_bubble_text`, ẩn khi 0 (PRD-07 chốt).
+- Q-A4: Gap icon ↔ "MENU" (13 hoặc ≈ 10,7 px) không có token; designer muốn 12 (`--stf-size-12`) hay 14 (`--stf-size-14`)? Mặc định: 12, sau khi designer xác nhận; không tự làm tròn.
+- Q-A5: Mobile có icon menu cùng dạng, và có chữ "MENU" cạnh icon không? Ảnh mới không có mobile (bổ sung cho Q1, Q3). Mặc định: chỉ icon (kèm tên truy cập) trên mobile; cần ảnh.
