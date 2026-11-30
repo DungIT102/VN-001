@@ -52,12 +52,14 @@ customElements.get('menu-drawer') || customElements.define('menu-drawer', class 
         // read everything first, build detached nodes, then write
         const tpl = this.querySelector('template[data-menu-drawer-back]');
         const items = [];
-        for (const d of this.querySelectorAll('details.menu-drawer__details')) {
+        const names = new Map(); // read all names before any node is moved out of its summary
+        const all = this.querySelectorAll('details.menu-drawer__details');
+        for (const d of all) names.set(d, d.querySelector(':scope > summary .menu-drawer__summary-text').textContent);
+        for (const d of all) {
           const summary = d.querySelector(':scope > summary');
           const list = d.querySelector(':scope > ul');
-          const name = summary.querySelector('.menu-drawer__summary-text').textContent;
-          const parent = d.parentElement.closest('details');
-          const parentName = parent ? parent.querySelector('.menu-drawer__summary-text').textContent : '';
+          const name = names.get(d);
+          const parentName = names.get(d.parentElement.closest('details')) || '';
           const open = document.createElement('button');
           open.type = 'button';
           open.className = summary.className + ' menu-drawer__open';
