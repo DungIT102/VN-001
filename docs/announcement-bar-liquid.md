@@ -8,7 +8,7 @@ Section thanh thông báo trên đầu mọi trang (PRD-03). Viết tay, không 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: code file này, rồi Biên bản chốt mục 0 của `docs/plans/announcement-bar.md` (nhiều dòng ngày 2026-11-30).
 - Không có generator ghi đè. Không có `{% style %}` (không biến theo instance ngoài color scheme).
-- **Chú thích trong code có `MOVE→`** (FR-AB-2, FR-AB-3): đó là luật tạm chờ chủ dự án đưa vào `base.css`/preset. Khi FR được áp thì sửa file này theo, đừng giữ hai bản.
+- **Chú thích trong code có `MOVE→`** (còn FR-AB-3; ghi chú FR-AB-2 đã bỏ khi FR được áp): đó là luật tạm chờ chủ dự án đưa vào `base.css`/preset. Khi FR được áp thì sửa file này theo, đừng giữ hai bản.
 - **Tên khóa dịch `announcement_bar.shop_now` có hai nơi dùng:** Liquid (nhãn mặc định của link trong modal) và chuỗi `info` của `link_label` trong `locales/en.default.schema.json` có chữ "Shop now" viết thẳng. Đổi giá trị khóa này thì phải đổi cả `info` (mục 2.3).
 
 ## 1. Quyết định kiến trúc
@@ -123,7 +123,8 @@ Ví dụ số (đo ở T02/fix P2 theo báo cáo, 1904px): mũi tên cách nhau 
 | `.announcement-bar__more:focus-visible { outline-offset: calc(-1 * var(--stf-border-bold)) }` | Track có `overflow` cắt, cao bằng nút: vòng focus offset dương bị cắt 1–2 cạnh. Offset âm vẽ vòng bên trong hộp nên đủ 4 cạnh (a11y-auditor phát hiện P1 ở T02, AC-T02-A3) |
 | Nút chevron `24×36`, glyph 12px (`--stf-size-12`) | Vùng chạm ≥ 24×24 (WCAG 2.5.8); đo 36 cao vì cao bằng dòng thanh |
 | Danh sách modal: cột `--stf-size-720`, `margin-inline: auto`, `padding: 0` | `base.css` chỉ zero margin; `ul` có padding mặc định |
-| Kẻ giữa mục chỉ ở `+` (không kẻ cuối) | Theo thiết kế; màu hiện `--stf-scheme-border`, thiết kế là #EBEBEB (FR-AB-2) |
+| Kẻ giữa mục chỉ ở `+` (không kẻ cuối) | Theo thiết kế; `border-top: var(--stf-border-thin) solid var(--stf-color-divider)`; token `#ebebeb` ở base.css mục 5 (FR-AB-2 ĐÃ ÁP @f158e6b, xem [base-css.md](base-css.md)); không đổi theo scheme |
+| **Bẫy:** `.announcement-bar__list { text-align: start }` | Modal nằm TRONG `.announcement-bar` (có `text-align: center`) nên thừa hưởng canh giữa: chữ nhiều dòng của `.announcement-bar__list-text` bị canh giữa, thiết kế canh trái. Lỗi tìm thấy sau t02, sửa @7752055 ở tầng 4. Đặt dialog trong phần tử có `text-align` riêng thì nhớ đặt lại |
 | `.announcement-bar__list-heading { text-transform: uppercase }` | Hoa là thiết kế; preset `heading-xl` có `text-transform: none` trừ khi setting đổi |
 
 ## 5. JavaScript
@@ -151,7 +152,7 @@ reduced-motion: carousel không tự chạy. P2 đã biết: vùng chạm 24×36
 ## 7. Hiệu năng
 | Hạng mục | Ngân sách | Đo | Nguồn |
 |---|---|---|---|
-| CSS section (min) | ≤ 2,6 KB (nâng từ 1,4 KB ước tính; lần đo đầu 2.516 B) | **2.444 B** (gzip ~0,7 KB) | T02-P1, T04-R1 |
+| CSS section (min) | ≤ 2,6 KB (nâng từ 1,4 KB ước tính; lần đo đầu 2.516 B) | **2.461 B** (trước đó 2.444 B, +17 B do `text-align: start`; gzip chưa đo lại) | T02-P1, T04-R1 |
 | JS mới của block | 0 B | 0 B | T04-R1 |
 | DOM phần cố định (carousel + dialog) | ≤ 32 node | 31 (suy ra) | T01-P1 |
 | DOM mỗi thông báo | ≤ 14 node | — | Biên bản dòng 10, 13 |
@@ -175,7 +176,7 @@ reduced-motion: carousel không tự chạy. P2 đã biết: vùng chạm 24×36
 ## 9. Phạm vi ảnh hưởng và nợ kiểm
 - Section dùng ở `sections/header-group.json` → hiện ở mọi template (xem [header-group-json.md](header-group-json.md)).
 - Gọi `snippets/carousel.liquid`, `snippets/overlay-dialog.liquid`, `snippets/icon.liquid` (`chevron-down`): đây là nơi gọi production đầu tiên của hai snippet đầu. Chi tiết [impact-map.md](impact-map.md).
-- **FR đang chờ chủ dự án:** FR-AB-1 (hai nền nâu `#785C43` và `#352323`, hiện tạm `scheme-2`), FR-AB-2 (kẻ #EBEBEB), FR-AB-3 (preset Heading của thanh).
+- **FR:** FR-AB-1 (nền nâu) và FR-AB-2 (kẻ `--stf-color-divider`) ĐÃ ÁP @f158e6b: `scheme-3`/`scheme-4` trong `config/settings_data.json`, header-group dùng `scheme-3` (xem [settings-data-json.md](settings-data-json.md)). Còn chờ chủ dự án: FR-AB-3 (preset Heading của thanh).
 - **Nợ kiểm** (phải trả trước merge `dev` → `staging`): (1) theme editor thật, kịch bản 10 bước (AC-T04-N3); (2) NVDA + VoiceOver (AC-T07-A2); (3) luồng carousel + modal trên TRANG THẬT khi header group có ≥ 2 thông báo (hiện 1, đã kiểm trên fixture); (4) Lighthouse mobile ≥ 90 ở mốc template.
 - Locale ngôn ngữ khác: chỉ có `en.default*` trong `locales/` (Grep ngày ghi), chưa có bản dịch nào cần đồng bộ.
 
@@ -186,15 +187,15 @@ reduced-motion: carousel không tự chạy. P2 đã biết: vùng chạm 24×36
 4. 1440px, `page_width` mặc định: hai mũi tên cách nhau đúng `page_width` (±2px); 375px: 0 mũi tên hiện, chevron + pause còn.
 5. Tab tới chevron, Enter mở modal, Esc đóng: focus về chính chevron; vòng focus đủ 4 cạnh.
 6. Rê chuột lên link ở thanh (thiết bị có hover): có gạch chân; chạm trên cảm ứng: không dính gạch chân.
-7. `node qa/minify-stylesheet.cjs ../sections/announcement-bar.liquid` (trong `tools/`) → ≤ 2.600 B (hiện 2.444 B).
+7. `node qa/minify-stylesheet.cjs ../sections/announcement-bar.liquid` (trong `tools/`) → ≤ 2.600 B (hiện 2.461 B).
 8. Đếm DOM với 5 thông báo đủ link ≤ 100.
 9. Đổi giá trị khóa `announcement_bar.shop_now` → mở lại `info` của `link_label` trong editor và sửa cùng lượt.
 
 ## Câu hỏi mở
-1. **Designer:** hex hai nền nâu (FR-AB-1; `#785C43`/`#352323` là số trong spec §10, chưa xác nhận là bản cuối); kiểu chuyển động, hover, preset chữ gần nhất (Biên bản dòng 16: "không chặn").
-2. **Chủ dự án:** áp FR-AB-1/2/3.
+1. **Designer:** hex hai nền nâu (FR-AB-1 đã áp bằng số từ ảnh; `#785C43`/`#352323` chưa xác nhận là bản cuối, spec Q8); kiểu chuyển động, hover, preset chữ gần nhất (Biên bản dòng 16: "không chặn").
+2. **Chủ dự án:** áp FR-AB-3; thêm scheme-3/4 vào `theme-settings.csv`; kiểm scheme-3/4 trong picker editor thật (AC-T01-N2, CHỜ NGƯỜI).
 3. **Chủ dự án/lead:** lý do chọn tối đa 5 thông báo và khoảng `interval` 3–10 s chưa được ghi nhận ngoài Biên bản (dòng 8 chỉ ghi "tối đa 5"); cần hỏi người quyết định.
 4. **liquid-builder:** mục đích của `data-block-id` trên slide (không thấy JS đọc).
 5. Chưa xác minh: số node DOM thật của 5 thông báo đủ link (96 là suy ra, không đo trực tiếp).
 
-Cập nhật tài liệu này khi: đổi schema/khóa dịch, đổi lưới carousel bar, áp FR-AB-1/2/3, thêm locale ngôn ngữ khác, hoặc trả nợ kiểm ở mục 9.
+Cập nhật tài liệu này khi: đổi schema/khóa dịch, đổi lưới carousel bar, áp FR-AB-3, thêm locale ngôn ngữ khác, hoặc trả nợ kiểm ở mục 9.

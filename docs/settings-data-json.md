@@ -1,0 +1,41 @@
+# settings_data.json — lý do, giải pháp, ưu nhược điểm (phần scheme-3 / scheme-4)
+
+File: `config/settings_data.json`
+Liên quan: [css-variables-liquid.md](css-variables-liquid.md) · [header-group-json.md](header-group-json.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [base-css.md](base-css.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) (FR-AB-1)
+
+**Tài liệu CHƯA phủ toàn file.** Đây là file giá trị Theme settings (vùng nền tảng của chủ dự án, mục 4 CLAUDE.md). Tài liệu này chỉ ghi phần FR-AB-1 thêm (@f158e6b): hai color scheme nâu cho thanh thông báo. `snippets/css-variables.liquid` đọc file này và in biến CSS trong `<head>` mọi trang.
+
+## 0. Trước khi sửa tay
+- Nguồn sự thật: chính file. **Theme editor ghi đè file này** khi merchant lưu setting: giữ bản git làm bản đối chiếu.
+- Hex nâu lấy từ ảnh thiết kế, **chưa được designer xác nhận** (spec announcement-bar, Q8).
+- Chủ dự án cần thêm scheme-3/4 vào `docs/design-system/theme-settings.csv` (agent không sửa CSV).
+
+## 1. Hai scheme mới
+| Scheme | Nền | Dùng cho | Nơi đang dùng (Grep) |
+|---|---|---|---|
+| `scheme-3` | `#785c43` | Thanh 1 thông báo | `sections/header-group.json` (`color_scheme`) |
+| `scheme-4` | `#352323` | Thanh nhiều thông báo | Chưa nơi nào chọn; merchant chọn tay trong editor |
+
+Mỗi scheme có mặt trong **5 khối** `color_schemes` của file (Grep `"scheme-N"` ra 5 kết quả).
+
+## 2. Quyết định: chép 26 trường từ scheme-2, chỉ đổi nền
+**Vấn đề.** Thiết kế cần hai nền nâu mà scheme-1/2 không có. **Giải pháp.** Thêm scheme-3/4 với 26 trường chép từ scheme-2, chỉ đổi nền. **Ưu:** chữ, nút, viền giữ quan hệ của scheme-2 (nền tối), không phải đặt tên biến mới. **Nhược:** các trường phụ như `background_secondary`, `input_bg` **chưa hợp tông nâu** (vẫn là giá trị scheme-2); chưa đo tương phản trên nền nâu. **Cách khác:** biến riêng cho thanh trong css-variables (FR-AB-1 nêu như lựa chọn); lý do chọn thêm scheme chưa ghi chi tiết ngoài FR-AB-1, cần hỏi chủ dự án.
+**Lưu ý:** Cần designer xác nhận hex nâu và các trường phụ.
+
+## 3. Ảnh hưởng
+- `css-variables.liquid` sinh biến cho mọi scheme nên in thêm 2 khối trên MỌI trang: **~+3,4 KB chưa nén, ước tính, chưa đo** (file `css-variables.liquid` hiện 16.759 B).
+- scheme-3/4 hiện trong picker `color_scheme` của mọi section/block: chưa kiểm editor thật (AC-T01-N2, CHỜ NGƯỜI).
+
+## 4. Tự kiểm tra / Checklist
+1. Grep `"scheme-3"` và `"scheme-4"` trong `config/settings_data.json`: mỗi tên 5 lần.
+2. Thanh thông báo ở trang chủ: nền computed `rgb(120, 92, 67)`.
+3. Mở editor, picker scheme của thanh: đủ scheme-1..4.
+4. Đo kích thước phần inline của `css-variables` trước/sau, ghi số thật thay cho ~3,4 KB.
+5. `shopify theme check --path .`: 0 error.
+
+## Câu hỏi mở
+1. **Designer:** hex #785c43 / #352323 là bản cuối (Q8)? Giá trị `background_secondary`, `input_bg` hợp tông nâu?
+2. **Chủ dự án:** thêm scheme-3/4 vào `theme-settings.csv`.
+3. **Lead:** thanh nhiều thông báo có cần tự dùng scheme-4 không (hiện merchant chọn tay)?
+
+Cập nhật tài liệu này khi: đổi hex scheme-3/4, thêm scheme, hoặc đo xong kích thước phần inline.

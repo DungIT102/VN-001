@@ -23,6 +23,7 @@ Section group (nhóm section dùng chung mọi trang) tên `header`. Hiện ch�
 | `type` | `header` | Loại group do Shopify định sẵn (ràng buộc nền tảng) |
 | `name` | `t:announcement_bar.group_name` = "Header" | Tên hiện trong editor; khóa nằm trong `locales/en.default.schema.json` |
 | `sections.announcement-bar.type` | `announcement-bar` | Phải trùng tên file `sections/announcement-bar.liquid` |
+| `sections.announcement-bar.settings.color_scheme` | `scheme-3` | Nền nâu #785c43 (thanh 1 thông báo), thêm ở FR-AB-1 (@f158e6b). Màu xem [settings-data-json.md](settings-data-json.md). **Lưu ý:** file chỉ có một giá trị; thanh nhiều thông báo muốn `scheme-4` thì merchant chọn tay (chưa thấy cơ chế tự đổi, chưa xác minh) |
 | `blocks.announcement-1` | block `announcement` không có `settings` | Dùng `default` của schema (`t:` heading/text), nên 0 chuỗi cứng trong JSON |
 | `order` | `["announcement-bar"]` | Thứ tự section trong group |
 Preset section có 1 block `announcement` (Biên bản); group cũng có đúng 1, nên không lặp quá mức.

@@ -19,8 +19,9 @@ Liên quan: [css-variables-liquid.md](css-variables-liquid.md) · [overlay-dialo
 | `--stf-ease-out` | `cubic-bezier(0.32, 0.72, 0, 1)` | như trên | `overlay-dialog.liquid`: `--stf-od-motion` | FR-OD-1 |
 | `--stf-color-on-media` | `rgb(255 255 255)` | 5 Màu toàn cục cố định | `carousel.liquid`: `--stf-carousel-fg` (`.carousel--hero`) | FR-CAR-2 |
 | `--stf-color-scrim` | `rgb(0 0 0 / 0.7)` | 5 | `carousel.liquid`: `--stf-carousel-dim` | FR-CAR-2 |
+| `--stf-color-divider` | `#ebebeb` | 5 Màu toàn cục cố định (cuối khối) | `sections/announcement-bar.liquid`: `border-top` giữa các mục modal (Grep 2026-11-30; không nơi dùng khác) | FR-AB-2 (ĐÃ ÁP, @f158e6b). Không đổi theo scheme; đường kẻ trang trí, 1.19:1 với trắng |
 
-(Bảng có 6 token trong base.css; token thứ 7 nằm ở css-variables, xem [css-variables-liquid.md](css-variables-liquid.md).)
+(Bảng có 7 token trong base.css kể cả `--stf-color-divider` thêm sau FR-TOKENS; token thứ 7 nằm ở css-variables, xem [css-variables-liquid.md](css-variables-liquid.md).)
 
 ## 2. Các quyết định (người dùng chốt 2026-11-29)
 ### 2.1 Tên chung `--stf-duration-base` / `--stf-ease-out`
@@ -33,7 +34,7 @@ Liên quan: [css-variables-liquid.md](css-variables-liquid.md) · [overlay-dialo
 **Bẫy:** biến Figma `size-600` = 24 px (code là `--stf-size-24`). Theo quy ước code (số = px, như `--stf-size-576: 36rem`) thì `--stf-size-600: 37.5rem` đúng. Khi đối chiếu Figma với code **đừng ghép theo tên**. Có ghi chú ngay trong base.css. **Lưu ý:** 600 px do người làm ước lượng từ ảnh; cần designer xác nhận (spec overlay-dialog Q2).
 
 ## 3. Chưa ánh xạ token-map.csv
-Cần chủ dự án thêm: `--stf-size-600`, `--stf-opacity-50`, `--stf-duration-base`, `--stf-ease-out`, `--stf-color-on-media`, `--stf-color-scrim`, `--stf-overlay-backdrop-filter` (token thứ 7, css-variables). `--stf-overlay-backdrop-color` cũng không có trong token-map (Grep 2026-11-29), nên danh sách thực tế là 8 tên; kế hoạch ghi 7.
+Cần chủ dự án thêm: `--stf-size-600`, `--stf-opacity-50`, `--stf-duration-base`, `--stf-ease-out`, `--stf-color-on-media`, `--stf-color-scrim`, `--stf-color-divider` (FR-AB-2, cũng chưa có trong token-map), `--stf-overlay-backdrop-filter` (token thứ 7, css-variables). `--stf-overlay-backdrop-color` cũng không có trong token-map (Grep 2026-11-29), nên danh sách thực tế là 8 tên; kế hoạch ghi 7.
 
 ## 4. Số đo (FR-TOKENS)
 | Hạng mục | Trước | Sau | Điều kiện |
@@ -43,13 +44,13 @@ Cần chủ dự án thêm: `--stf-size-600`, `--stf-opacity-50`, `--stf-duratio
 | Computed style | 246 giá trị | giống hệt | `tools/qa/token-computed.cjs` |
 | Tương phản chấm hero | 3.53 / 5.31 | 3.53 / 5.31 | `tools/qa/contrast-carousel-dots-c1.cjs` |
 
-Mục tiêu mềm 15 KB minified: còn dư ~442 B.
+Sau FR-AB-2: base.css minified **14.587 B** (+29 B so với 14.558 B; số từ commit f158e6b, gzip chưa đo lại). Mục tiêu mềm 15 KB minified: còn dư ~413 B.
 
 ## 5. Tự kiểm tra / Checklist khi sửa phần này
 1. Grep từng tên trong bảng mục 1: đúng 1 khai báo trong `assets/base.css`.
-2. `base.css` minified ≈ 14.558 B (±) và gzip ≈ 3.078 B; lệch nhiều thì có thay đổi ngoài FR-TOKENS.
+2. `base.css` minified ≈ 14.587 B (±) và gzip ≈ 3.078 B (gzip chưa đo lại sau FR-AB-2); lệch nhiều thì có thay đổi ngoài FR-TOKENS.
 3. Mở `?view=qa-overlay-dialog`, drawer ở 1440px: rộng 600 px; transition 0.3s.
 4. Mở `?view=qa-carousel` hero: nút trắng `rgb(255,255,255)`, nền `rgba(0,0,0,0.7)`, chấm thường opacity 0.5.
 5. `shopify theme check --path .`: 0 error.
 
-Cập nhật tài liệu này khi: đổi tên/giá trị 6 token trên, token-map.csv được thêm các tên, hoặc có tài liệu phủ toàn file.
+Cập nhật tài liệu này khi: đổi tên/giá trị 7 token trên, token-map.csv được thêm các tên, hoặc có tài liệu phủ toàn file.
