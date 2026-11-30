@@ -35,6 +35,16 @@
     assign back_icon = 'chevron-left'
   endif
   assign drawer_logo_width = logo_width | default: 85
+  assign class_top = 'heading-6xl'
+  assign class_child = 'body-sm'
+  assign class_leaf = 'body-sm'
+  assign class_secondary = 'body-sm'
+  if style_name == 'sidebar'
+    assign class_top = 'heading-3xl'
+    assign class_child = 'body-lg'
+    assign class_leaf = 'body-lg'
+    assign class_secondary = 'body-lg'
+  endif
 -%}
 
 {%- capture drawer_content -%}
@@ -77,7 +87,7 @@
             <li class="menu-drawer__item">
               {%- if link.links.size > 0 -%}
                 <details class="menu-drawer__details" id="{{ drawer_id }}-{{ forloop.index }}">
-                  <summary class="menu-drawer__summary heading-6xl">
+                  <summary class="menu-drawer__summary {{ class_top }}">
                     <span class="menu-drawer__summary-text">{{ link.title | escape }}</span>
                     {%- if show_arrow -%}{%- render 'icon', name: item_icon, class: 'menu-drawer__arrow' -%}{%- endif -%}
                   </summary>
@@ -86,27 +96,27 @@
                       <li class="menu-drawer__item">
                         {%- if child.links.size > 0 -%}
                           <details class="menu-drawer__details" id="{{ drawer_id }}-{{ forloop.parentloop.index }}-{{ forloop.index }}">
-                            <summary class="menu-drawer__summary heading-xl">
+                            <summary class="menu-drawer__summary {{ class_child }}">
                               <span class="menu-drawer__summary-text">{{ child.title | escape }}</span>
                               {%- if show_arrow -%}{%- render 'icon', name: item_icon, class: 'menu-drawer__arrow' -%}{%- endif -%}
                             </summary>
                             <ul class="menu-drawer__sublist" role="list">
                               {%- for grandchild in child.links -%}
                                 <li class="menu-drawer__item">
-                                  <a class="menu-drawer__link body-lg" href="{{ grandchild.url | escape }}"{% if grandchild.current %} aria-current="page"{% endif %}>{{ grandchild.title | escape }}</a>
+                                  <a class="menu-drawer__link {{ class_leaf }}" href="{{ grandchild.url | escape }}"{% if grandchild.current %} aria-current="page"{% endif %}>{{ grandchild.title | escape }}</a>
                                 </li>
                               {%- endfor -%}
                             </ul>
                           </details>
                         {%- else -%}
-                          <a class="menu-drawer__link heading-xl" href="{{ child.url | escape }}"{% if child.current %} aria-current="page"{% endif %}>{{ child.title | escape }}</a>
+                          <a class="menu-drawer__link {{ class_child }}" href="{{ child.url | escape }}"{% if child.current %} aria-current="page"{% endif %}>{{ child.title | escape }}</a>
                         {%- endif -%}
                       </li>
                     {%- endfor -%}
                   </ul>
                 </details>
               {%- else -%}
-                <a class="menu-drawer__link heading-6xl" href="{{ link.url | escape }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+                <a class="menu-drawer__link {{ class_top }}" href="{{ link.url | escape }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
               {%- endif -%}
             </li>
           {%- endfor -%}
@@ -119,7 +129,7 @@
         <ul class="menu-drawer__list" role="list">
           {%- for link in secondary_menu.links -%}
             <li class="menu-drawer__item">
-              <a class="menu-drawer__link body-sm" href="{{ link.url | escape }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+              <a class="menu-drawer__link {{ class_secondary }}" href="{{ link.url | escape }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
             </li>
           {%- endfor -%}
         </ul>
@@ -131,7 +141,7 @@
         <ul class="menu-drawer__list" role="list">
           {%- for link in account_menu.links -%}
             <li class="menu-drawer__item">
-              <a class="menu-drawer__link body-sm" href="{{ link.url | escape }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+              <a class="menu-drawer__link {{ class_secondary }}" href="{{ link.url | escape }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
             </li>
           {%- endfor -%}
         </ul>
@@ -151,27 +161,13 @@
 -%}
 
 {%- stylesheet -%}
-  /* top bar: bare X on the left of the title, same 36x36 hit area (border stays off: forced-colors border in overlay-dialog) */
-  .menu-drawer .overlay-dialog__close {
-    order: -1;
-    margin-inline-start: 0; /* overrides overlay-dialog margin-inline-start:auto */
-    background: none; /* overrides overlay-dialog round background */
+  /* drawer width 480 in both styles (plan 0.2); overrides overlay-dialog drawer-start 600 from 48em */
+  .menu-drawer.overlay-dialog {
+    width: min(var(--stf-size-480), 100%);
   }
 
-  /* title "MENU": h2 would use heading-5xl; the design shows body-sm size (G2a exception) */
-  .menu-drawer .overlay-dialog__title {
-    font-family: var(--stf-ff-body);
-    font-weight: var(--stf-fw-text-body-sm);
-    font-size: var(--stf-fs-sm);
-    --stf-lh-text: var(--stf-lh-sm);
-    --stf-ls-text: var(--stf-ls-text-body-sm);
-    /* follows menu uppercase setting once FR-SH-3 lands; heading transform (base.css h2) must not apply */
-    text-transform: none;
-    /* h2: line-height/letter-spacing follow --stf-lh-heading/--stf-ls-heading (base.css) when merchant changes them; accepted (P2) */
-  }
-
-  .menu-drawer .overlay-dialog__body {
-    padding-block-start: var(--stf-size-28);
+  .menu-drawer__content {
+    display: block; /* custom element is inline by default */
   }
 
   .menu-drawer__secondary,
@@ -209,6 +205,11 @@
     min-width: 0;
   }
 
+  .menu-drawer__open {
+    width: 100%; /* a button is fit-content, a summary is block */
+    text-align: start;
+  }
+
   .menu-drawer__sublist {
     /* margin, not padding: ul[role=list]{padding:0} (base.css, 0,1,1) beats a one-class padding */
     margin-inline-start: var(--stf-size-16);
@@ -235,5 +236,197 @@
     .menu-drawer__summary:hover .menu-drawer__summary-text {
       text-decoration: underline;
     }
+  }
+
+  /* drill-down panels exist only when menu-drawer.js set data-enhanced; the visible view is the one without [hidden] (base.css) */
+  .menu-drawer__panel {
+    display: grid;
+    align-items: center;
+  }
+
+  .menu-drawer__panel > .menu-drawer__sublist {
+    margin: 0; /* no accordion indent inside a panel */
+  }
+
+  .menu-drawer__back {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* ===== Below: bar "X MENU" as tall as the header, drawn over the Menu button ===== */
+  .menu-drawer--below .overlay-dialog__header {
+    min-height: var(--stf-sh-height, var(--stf-size-56));
+    padding-block: 0;
+    gap: var(--stf-size-12); /* = site-header__menu gap icon -> label; overrides overlay-dialog gap */
+  }
+
+  /* bare X replaces the header hamburger: glyph = header icon size, at the box start (x = layout padding), 36x36 hit area kept
+     (border stays off: forced-colors border in overlay-dialog) */
+  .menu-drawer--below .overlay-dialog__close {
+    --stf-icon-size: var(--stf-sh-icon-size, var(--stf-size-16));
+    order: -1;
+    align-self: center; /* overrides overlay-dialog flex-start */
+    justify-items: start; /* overrides overlay-dialog place-items:center: glyph at box start like the header icon */
+    margin-inline: 0 calc(var(--stf-icon-size) - var(--stf-size-36)); /* box overlaps the gap: glyph -> title = header gap; overrides margin-inline-start:auto */
+    background: none; /* overrides overlay-dialog round background */
+  }
+
+  /* title "MENU": h2 would use heading-5xl; the design shows body-sm size (G2a exception) */
+  .menu-drawer--below .overlay-dialog__title {
+    font-family: var(--stf-ff-body);
+    font-weight: var(--stf-fw-text-body-sm);
+    font-size: var(--stf-fs-sm);
+    --stf-lh-text: var(--stf-lh-sm);
+    --stf-ls-text: var(--stf-ls-text-body-sm);
+    /* follows menu uppercase setting once FR-SH-3 lands; heading transform (base.css h2) must not apply */
+    text-transform: none;
+  }
+
+  .menu-drawer--below .overlay-dialog__body {
+    padding-block-start: var(--stf-size-32);
+  }
+
+  /* backdrop covers the whole frame by default (header not visible); it starts under the header only when the header is pinned and shown */
+  :root:has(site-header[data-sticky]:not([data-hidden])) .menu-drawer--below::backdrop {
+    inset-block-start: var(--stf-sh-height, var(--stf-size-56));
+  }
+
+  .menu-drawer--below .menu-drawer__summary {
+    justify-content: flex-start;
+    gap: var(--stf-size-20);
+  }
+
+  .menu-drawer--below .menu-drawer__arrow {
+    --stf-icon-size: var(--stf-size-36);
+  }
+
+  .menu-drawer--below .menu-drawer__panel {
+    row-gap: var(--stf-size-8);
+    padding-block-start: var(--stf-size-4);
+  }
+
+  .menu-drawer--below .menu-drawer__back {
+    justify-self: start;
+    gap: var(--stf-size-8);
+    min-height: var(--stf-size-28);
+    margin-block-end: var(--stf-size-16);
+    padding-inline: var(--stf-size-10);
+    border-radius: var(--stf-radius-full);
+    background-color: var(--stf-scheme-bg-secondary);
+    font-size: var(--stf-fs-sm);
+    line-height: var(--stf-lh-sm);
+    letter-spacing: var(--stf-ls-text-body-sm);
+    text-transform: uppercase;
+  }
+
+  .menu-drawer--below .menu-drawer__back-icon {
+    --stf-icon-size: var(--stf-size-12);
+  }
+
+  .menu-drawer__back-parent {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  /* panel items: small caps, 28 line step; size/weight/tracking come from the body-sm class (letter-spacing = --stf-ls-text-body-sm) */
+  .menu-drawer--below .menu-drawer__panel :is(.menu-drawer__link, .menu-drawer__open) {
+    min-height: var(--stf-size-28);
+    text-transform: uppercase;
+  }
+
+  .menu-drawer--below .menu-drawer__panel .menu-drawer__arrow {
+    --stf-icon-size: var(--stf-size-16);
+  }
+
+  /* exception: JS copies the summary preset (heading-6xl) onto the panel title; the design shows small uppercase */
+  .menu-drawer--below .menu-drawer__panel-title {
+    font-family: var(--stf-ff-body);
+    font-size: var(--stf-fs-sm);
+    font-weight: var(--stf-fw-text-body-sm);
+    --stf-lh-text: var(--stf-lh-sm);
+    --stf-ls-text: var(--stf-ls-text-body-sm);
+    text-transform: uppercase;
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  /* ===== Sidebar: logo row with the round X (overlay-dialog default) on the right ===== */
+  .menu-drawer--sidebar .overlay-dialog__header {
+    position: absolute; /* out of the grid flow so the logo in the body shares its row */
+    inset-block-start: var(--stf-size-6);
+    inset-inline-end: var(--stf-size-8);
+    padding: 0;
+    border: 0;
+  }
+
+  .menu-drawer--sidebar .overlay-dialog__body {
+    grid-row: 2; /* header left the grid flow: keeps the 1fr (scrolling) row */
+    padding-block-start: var(--stf-size-6);
+  }
+
+  .menu-drawer__logo {
+    display: flex;
+    align-items: center;
+    min-height: var(--stf-size-36);
+    margin-block-end: var(--stf-size-14);
+    padding-inline-end: var(--stf-size-48); /* clear of the X */
+  }
+
+  .menu-drawer--sidebar :is(.menu-drawer__link, .menu-drawer__summary) {
+    min-height: var(--stf-size-40);
+  }
+
+  .menu-drawer--sidebar :is(.menu-drawer__arrow, .menu-drawer__back-icon) {
+    --stf-icon-size: var(--stf-size-16);
+  }
+
+  /* chevron-left drawn as ">" on items that open a panel */
+  .menu-drawer--sidebar [data-enhanced] .menu-drawer__arrow {
+    transform: rotate(180deg);
+  }
+
+  /* full-bleed rule: negative margin cancels the body padding, padding gives it back to the text */
+  .menu-drawer--sidebar .menu-drawer__secondary,
+  .menu-drawer--sidebar .menu-drawer__panel > .menu-drawer__sublist {
+    margin-inline: calc(-1 * var(--stf-layout-padding));
+    padding-inline: var(--stf-layout-padding);
+    border-block-start: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .menu-drawer--sidebar .menu-drawer__secondary {
+    margin-block-start: var(--stf-size-20);
+    padding-block-start: var(--stf-size-18);
+  }
+
+  .menu-drawer--sidebar .menu-drawer__panel {
+    grid-template-columns: auto 1fr;
+    column-gap: var(--stf-size-16);
+  }
+
+  .menu-drawer--sidebar .menu-drawer__panel > .menu-drawer__sublist {
+    grid-column: 1 / -1;
+  }
+
+  .menu-drawer--sidebar .menu-drawer__back {
+    min-width: var(--stf-size-24);
+    min-height: var(--stf-size-44);
+  }
+
+  /* back label + parent name stay for screen readers; the row shows chevron + title. No class hook (DOM cloned from the template), same recipe as .visually-hidden */
+  .menu-drawer--sidebar .menu-drawer__back > :not(.icon) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* exception: JS copies the summary preset (heading-3xl) onto the panel title; the design shows lg */
+  .menu-drawer--sidebar .menu-drawer__panel-title {
+    font-family: var(--stf-ff-menu);
+    font-size: var(--stf-fs-lg);
+    font-weight: var(--stf-fw-text-heading-lg);
+    --stf-lh-text: var(--stf-lh-lg);
+    --stf-ls-text: var(--stf-ls-text-heading-lg);
+    text-transform: uppercase;
   }
 {%- endstylesheet -%}

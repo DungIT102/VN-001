@@ -11,7 +11,7 @@ Nguồn: `docs/specs/menu-drawer-styles.md`, `docs/plans/menu-drawer-styles.md` 
 | 01 Khung | có | liquid-builder | snippet (markup), section, 2 locale | 0,5–0,75 | `dev` @60f76d3 | `feat/PRD-05b-menu-drawer-styles-t01-frame` |
 | 03 Hành vi | có (làm TRƯỚC 02: style cần DOM do JS tạo) | js-builder | `assets/menu-drawer.js` | 0,75–1 | 01 | `…-t03-behavior` |
 | 02 Style | có | css-builder | `{% stylesheet %}` snippet | 0,75–1 | 03 | `…-t02-content-style` |
-| 04 Trạng thái | có | css-builder (+ js-builder nếu cần) | stylesheet, JS | 0,5–0,75 | 02 | `…-t04-states` |
+| 04 Trạng thái | có | liquid-builder (template Back) → js-builder → css-builder | template Back, JS, stylesheet | 0,5–0,75 | 02 | `…-t04-states` |
 | 05 i18n | có | liquid-builder | 2 locale, thẻ `t` | 0,25 | 04 | `…-t05-i18n` |
 | 06 Perf | cấp block (b, c, d) | perf-auditor | — | 0,25 | 05 | `perf/PRD-05b-menu-drawer-styles-t06` nếu đổi file |
 | 07 A11y | cấp block | a11y-auditor | — | 0,25–0,5 | 05 | `a11y/PRD-05b-menu-drawer-styles-t07` nếu đổi file |
@@ -82,7 +82,7 @@ Lỗ hổng: không. AC-6 chỉ ĐẠT khi người dùng xác nhận T04-N3.
 - **Mục tiêu:** 2 kiểu theo spec §2–4 và Biên bản (2). **Agent:** css-builder · 0,75–1 (vượt thì tách 02a Below / 02b Sidebar) · **Đầu vào:** class T01, T03.
 - **Làm:** `{% stylesheet %}` tầng 3; luật drill-down chỉ dưới `[data-enhanced]`; thiếu token → `docs/foundation-requests.md`.
 - **KHÔNG làm:** hover, chuyển cảnh, forced-colors, mục hiện tại (04); markup; `{% style %}`.
-- **File được phép sửa:** `snippets/menu-drawer.liquid` (chỉ `{% stylesheet %}`), `docs/foundation-requests.md`.
+- **File được phép sửa:** `snippets/menu-drawer.liquid` (`{% stylesheet %}` do css-builder; markup chỉ thêm class preset chữ theo kiểu do liquid-builder, Biên bản 2026-12-01), `docs/foundation-requests.md`.
 - **LƯU Ý riêng:**
   1. Luật PRD-05 (X trần bên trái, tiêu đề `body-sm`) nay chỉ đúng Below: thu phạm vi về `.menu-drawer--below`, Sidebar giữ X tròn bên phải của overlay-dialog.
   2. Below (G2a-3): dialog VẪN từ `top: 0` (overlay-dialog:69 `overflow: hidden` nên không đặt dưới header); thanh trên cao bằng header (`--stf-sh-height`, fallback `--stf-size-56`; biến chỉ có khi sticky, site-header.js:26) chứa "X MENU" đè đúng nút Menu; CHỈ `::backdrop` bắt đầu dưới header (phần phải header vẫn thấy, inert). Header không hiện (không sticky đã cuộn / đang ẩn) → backdrop phủ toàn khung; css-builder chọn selector và ghi lý do.
@@ -90,19 +90,19 @@ Lỗ hổng: không. AC-6 chỉ ĐẠT khi người dùng xác nhận T04-N3.
   4. 12 giá trị chưa ánh xạ: dùng token gần nhất theo Biên bản (2), lệch là P2, không đặt tên biến mới.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T02-N1 | N | Below 1440 scheme-1 so `below-01/02`: panel rộng 480 ±2, dialog top=0, thanh trên cao = header ±1, `::backdrop` bắt đầu ở đáy header ±1 (header thấy; header ẩn → backdrop toàn khung), "X MENU" trùng rect nút Menu ±2, viên Back nền `bg-secondary`, tên cha màu `text-secondary`; 0 lệch P0/P1 | rect + computed + ảnh | design-fidelity-qa | bảng, ảnh | AC-1 |
+| AC-T02-N1 | N | Below 1440 scheme-1 so `below-01/02`: panel rộng 480 ±2, dialog top=0, thanh trên cao = header ±1, `::backdrop` bắt đầu ở đáy header ±1 (header thấy; header ẩn → backdrop toàn khung; điều kiện đo: header ở y=0 (sticky, đã cuộn); trang ở đầu có thanh thông báo phía trên → lệch bằng chiều cao thanh thông báo là LỆCH CHẤP NHẬN (Biên bản B), không tính), "X MENU" trùng rect nút Menu ±2, viên Back nền `bg-secondary`, tên cha màu `text-secondary`; 0 lệch P0/P1 | rect + computed + ảnh | design-fidelity-qa | bảng, ảnh | AC-1 |
 | AC-T02-N2 | N | Sidebar 1440 so `sidebar-01/02`: panel cao 100% từ y=0, logo trái + X tròn 36 phải, kẻ ngang trước secondary, secondary chữ nhỏ; 375: panel 100% rộng; link 40 ký tự ở 320 xuống dòng, 0 cuộn ngang | ảnh, rect | design-fidelity-qa | ảnh | AC-1 |
-| AC-T02-P1 | P | CSS cả snippet ≤ 3,4 KB min (trần ước tính, chốt sau lần đo đầu, Câu hỏi 4); 0 transition thuộc tính layout | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
+| AC-T02-P1 | P | CSS cả snippet ≤ 6,0 KB min (trần ước tính, chốt sau lần đo đầu; đo đầu 5.681 B trước khi gỡ luật ép font); 0 transition thuộc tính layout | `qa/minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
 | AC-T02-A1 | A | Scheme-1/2/3: chữ mục, Back, tên cha ≥ 4,5:1; X ≥ 3:1; ghi số (1.4.3, 1.4.11) | công thức WCAG | a11y-auditor | bảng | AC-4 |
 | AC-T02-A2 | A | Nút mở, Back, X ≥ 24×24 (ghi so 44) (2.5.8); 320 và 1280@400% 0 cuộn ngang (1.4.10); ring không bị cắt (2.4.7) | rect, ảnh | a11y-auditor | ảnh | AC-4 |
-| AC-T02-R1 | R | 0 hard-code (CLAUDE §6); Lặp tầng thấp: 0 khai báo lặp base.css Reset (295–516), Kiểu chữ (517+, `.heading-*`), stylesheet overlay-dialog, icon.liquid `:where(.icon)`, luật menu-drawer có sẵn, trừ khai báo có chú thích | bảng đối chiếu | code-reviewer | bảng | DoD 02 |
+| AC-T02-R1 | R | 0 hard-code (CLAUDE §6); Lặp tầng thấp: 0 khai báo lặp base.css Reset (295–516), Kiểu chữ (517+, `.heading-*`), stylesheet overlay-dialog, icon.liquid `:where(.icon)`, luật menu-drawer có sẵn, trừ khai báo có chú thích; 0 luật ép font-size/weight preset cho mục danh sách theo kiểu (class preset đặt ở markup); ngoại lệ có chú thích: tiêu đề dialog Below body-sm (G2a) và tiêu đề panel | bảng đối chiếu | code-reviewer | bảng | DoD 02 |
 **Task xong khi:** như T01. **Lượt:** code-reviewer, design-fidelity-qa, a11y-auditor. **Đầu ra:** byte CSS, FR (nếu có), cách đặt "X MENU".
 
 ### Task.04 — Trạng thái
-- **Mục tiêu:** chuyển cảnh panel, hover, mục hiện tại, reduced-motion, forced-colors, mũi tên accordion không JS. **Agent:** css-builder (+ js-builder nếu chuyển cảnh cần) · 0,5–0,75 · **Đầu vào:** T02.
-- **Làm:** luật trạng thái cùng `{% stylesheet %}`; hover trong `@media (hover: hover)`.
-- **KHÔNG làm:** markup, sửa base.css, sự kiện JS mới.
-- **File được phép sửa:** `snippets/menu-drawer.liquid` (chỉ `{% stylesheet %}`), `assets/menu-drawer.js`.
+- **Mục tiêu:** chuyển cảnh panel, hover, mục hiện tại, reduced-motion, forced-colors, mũi tên accordion không JS. **Agent:** liquid-builder → js-builder → css-builder (theo thứ tự này) · 0,5–0,75 · **Đầu vào:** T02.
+- **Làm:** luật trạng thái cùng `{% stylesheet %}`; hover trong `@media (hover: hover)`. Gỡ luật sr-only chép tay `.menu-drawer--sidebar .menu-drawer__back > :not(.icon)`: (a) liquid-builder: trong `<template data-menu-drawer-back>` bọc nhãn Back trong `<span class="menu-drawer__back-text">` (thêm class `visually-hidden` khi kiểu Sidebar); (b) js-builder: `assets/menu-drawer.js` gắn `span.menu-drawer__back-parent` vào trong `.menu-drawer__back-text` (fallback: vào nút như cũ); (c) css-builder xóa luật chép tay, sửa selector Below nếu phụ thuộc cấu trúc cũ.
+- **KHÔNG làm:** sửa base.css, sự kiện JS mới; markup ngoài `<template>` Back.
+- **File được phép sửa:** `snippets/menu-drawer.liquid` (`{% stylesheet %}` + phần `<template>` Back, liquid-builder), `assets/menu-drawer.js`.
 - **LƯU Ý riêng:**
   1. Chuyển cảnh chỉ `transform`/`opacity`; panel `hidden` cần `@starting-style`/`allow-discrete` hoặc JS; không animate chiều cao.
   2. Hover KHÔNG opacity: gạch chân/viền, offset `--stf-size-4` (offset em không vẽ ở forced-colors).
@@ -113,9 +113,10 @@ Lỗ hổng: không. AC-6 chỉ ĐẠT khi người dùng xác nhận T04-N3.
 | AC-T04-N1 | N | Ép 2 kiểu × 1440/375: hover (đo sau `mouse.move` ra ngoài rồi vào), focus-visible, mục hiện tại gạch chân, không JS mở/đóng icon khác góc ≥ 90°; 0 lệch P0/P1 | computed + ảnh | design-fidelity-qa | ảnh | AC-1 |
 | AC-T04-N3 | N | Editor thật: đổi `drawer_style`, menu, mũi tên → render lại, drill-down chạy, mở lại được | kịch bản (functional-qa soạn) | người dùng (CHỜ NGƯỜI) | xác nhận | AC-6 |
 | AC-T04-P1 | P | CLS trang = 0: tải, mở/đóng ×3, đổi cấp ×3, 2 kiểu × 1440/375, chặn font | `qa/menu-drawer-cls.cjs` mở rộng | perf-auditor | JSON | AC-5 |
-| AC-T04-P2 | P | CSS cả snippet ≤ 4,0 KB min (trần ước tính); transition chỉ `transform`/`opacity`; JS vẫn ≤ 3 KB | minify, esbuild | code-reviewer | byte | AC-5 |
+| AC-T04-P2 | P | CSS cả snippet ≤ 6,8 KB min (trần ước tính); transition chỉ `transform`/`opacity`; JS vẫn ≤ 3 KB | minify, esbuild | code-reviewer | byte | AC-5 |
 | AC-T04-A1 | A | Reduced-motion: chuyển cảnh ≤ 0,01 ms; forced-colors: hover/hiện tại/focus/Back/X thấy được TRÊN ẢNH chụp (không dựa computed) | computed, ảnh | a11y-auditor | ảnh | AC-4, 5 |
-| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 opacity cho hover; 0 `!important`; diff ⊆ danh sách | bảng, diff | code-reviewer | bảng | DoD 04 |
+| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 opacity cho hover; 0 `!important`; 0 công thức ẩn trực quan chép tay (dùng `.visually-hidden` base.css); diff ⊆ danh sách | bảng, diff, grep | code-reviewer | bảng | DoD 04 |
+| AC-T04-A2 | A | AC-T03-A1 còn đúng sau đổi cấu trúc Back: tên truy cập của Back chứa tên mục cha ở cả 2 kiểu (Below, Sidebar) | cây AX (`menu-drawer-a11y.cjs`), 2 kiểu | a11y-auditor | cây AX | AC-2, 4 |
 **Task xong khi:** như T01 (N3 cần người dùng). **Lượt:** design-fidelity-qa, perf-auditor, a11y-auditor, code-reviewer; functional-qa soạn kịch bản N3. **Đầu ra:** bảng trạng thái, CLS, byte.
 
 ### Task.05 — i18n
@@ -148,6 +149,7 @@ a11y-auditor · 0,25–0,5.
 ## 4. Rủi ro và điểm cần người quyết
 - Default `sidebar` đổi giao diện drawer PRD-05 hiện có trên mọi store (không có giá trị lưu): chủ đích (Biên bản 1).
 - Below khi header không thấy (không sticky đã cuộn, hoặc `hide_on_scroll` đang ẩn): theo G2a-3, backdrop phủ toàn khung, dialog vẫn từ top 0. design-fidelity-qa ghi ảnh 3 tình huống ở T02.
+- Giới hạn chấp nhận (Biên bản B, 2026-12-01): Below khi trang ở đầu và có thanh thông báo phía trên header, `::backdrop` bắt đầu ở đáy header thật nên lệch đúng bằng chiều cao thanh thông báo so với Figma; không tính lỗi, AC-T02-N1 đo ở header y=0.
 - Script chèn bằng Section Rendering lúc editor bật menu từ rỗng có thể không chạy → accordion (AC-3 vẫn giữ); T04-N3 ghi lại.
 
 ## 5. Câu hỏi mở
@@ -155,7 +157,7 @@ Không còn câu mở. Đã đóng (lead, G2a, 2026-12-01):
 1. Back cho JS bằng `<template>` trong `menu-drawer`.
 2. Logo Sidebar không link, `alt=""` (designer vẫn có thể đổi, không chặn).
 3. Below: dialog từ top 0, thanh trên cao bằng header, chỉ `::backdrop` dưới header; header ẩn → backdrop toàn khung.
-4. Trần CSS 3,4 KB (T02) / 4,0 KB (T04), chốt sau lần đo đầu.
+4. Trần CSS 6,0 KB (T02) / 6,8 KB (T04) min, chốt sau lần đo đầu (người dùng "ok" 2026-12-01; cũ 3,4/4,0).
 5. Esc cấp con dùng `preventDefault()`, không chỉ `stopPropagation`.
 
 ## Lịch sử thay đổi
@@ -163,3 +165,6 @@ Không còn câu mở. Đã đóng (lead, G2a, 2026-12-01):
 - 2026-12-01 (lead): T01 bỏ `<script src menu-drawer.js>` (file chưa có, MissingAsset); thẻ script chuyển sang T03; phần "1 script defer" của AC-T01-P1 do T03 chứng minh.
 - 2026-12-01: áp Biên bản lead G2a (5 trả lời) vào T01/T02/T03, đóng câu hỏi 1–5, DỰ THẢO → ĐÃ DUYỆT (task-planner).
 - 2026-12-01: theo Biên bản plan §0, trần `menu-drawer.js` 1,5 → 3 KB min (AC-T03-P1, AC-T04-P2); ghi nợ AC-T03-N4 phần 2 instance CHƯA KIỂM.
+- 2026-12-01: theo Biên bản plan §0 (css-builder T02 đo 5.681 B): trần CSS 3,4 → 6,0 KB (AC-T02-P1), 4,0 → 6,8 KB (AC-T04-P2); T02 thêm quyền sửa markup class preset chữ (liquid-builder); AC-T02-R1 thêm cấm luật ép font-size/weight mục danh sách; sửa câu hỏi 4.
+- 2026-12-01: theo Biên bản plan §0 ("xử lý luôn"): T04 thêm gỡ luật sr-only chép tay của Back (liquid-builder `<template>` Back → js-builder → css-builder), thêm file/agent, AC-T04-R1 cấm công thức ẩn chép tay, thêm AC-T04-A2 (tên Back chứa tên cha, 2 kiểu).
+- 2026-12-01: theo Biên bản plan §0 (người dùng chọn "B"): AC-T02-N1 thêm điều kiện đo header y=0, lệch bằng chiều cao thanh thông báo là chấp nhận; mục 4 thêm giới hạn này (task-planner).
