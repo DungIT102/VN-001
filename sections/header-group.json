@@ -2,6 +2,13 @@
   "type": "header",
   "name": "t:announcement_bar.group_name",
   "sections": {
+    "countdown-timer": {
+      "type": "countdown-timer",
+      "disabled": true,
+      "settings": {
+        "expiration_date": "2030-07-03 12:00"
+      }
+    },
     "announcement-bar": {
       "type": "announcement-bar",
       "settings": {},
@@ -17,5 +24,5 @@
       "settings": {}
     }
   },
-  "order": ["announcement-bar", "site-header"]
+  "order": ["countdown-timer", "announcement-bar", "site-header"]
 }

@@ -28,6 +28,17 @@
     "all_title": "Announcements",
     "shop_now": "Shop now"
   },
+  "countdown_timer": {
+    "label": "Countdown",
+    "ends": "Ends {{ date }}",
+    "toggle": "Pause countdown",
+    "units": {
+      "days": "days",
+      "hours": "hrs",
+      "minutes": "min",
+      "seconds": "sec"
+    }
+  },
   "site_header": {
     "menu": "Menu",
     "drawer": {

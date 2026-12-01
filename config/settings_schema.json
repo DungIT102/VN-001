@@ -453,6 +453,12 @@
         "default": "scheme-3"
       },
       {
+        "type": "color_scheme",
+        "id": "countdown_color_scheme",
+        "label": "t:settings.countdown_color_scheme",
+        "default": "scheme-2"
+      },
+      {
         "type": "header",
         "content": "t:content.badges"
       },
