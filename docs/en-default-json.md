@@ -55,7 +55,18 @@ Dùng ở `sections/site-header.liquid` ([site-header-liquid.md](site-header-liq
 | `site_header.cart_items.one` / `.other` | `{{ count }} item` / `{{ count }} items` | Chữ ẩn cạnh số giỏ, truyền `count: cart.item_count` |
 **Bẫy.** `cart_items` là khóa số nhiều (`one`/`other`): bỏ `count:` thì không chọn được dạng. Giỏ rỗng: bong bóng có `hidden`, tên link chỉ còn "Cart". Tên link giỏ 2 món là "Cart 2 items" (đo T05-N2: giỏ 1 → "Cart 1 item"). Locale ngôn ngữ khác: chỉ có `en.default*` (Grep ngày ghi), nên chưa có việc "cần dịch".
 
+## 1e. Khối `countdown_timer` (PRD-05c)
+Dùng ở `sections/countdown-timer.liquid` (nơi dùng từng khóa chưa Grep riêng).
+| Khóa | Giá trị |
+|---|---|
+| `countdown_timer.label` | `Countdown` |
+| `countdown_timer.ends` | `Ends {{ date }}` (nội suy `date`; T05 dùng định dạng ngày theo locale) |
+| `countdown_timer.toggle` | `Pause countdown` |
+| `countdown_timer.units.days` / `hours` / `minutes` / `seconds` | `days` / `hrs` / `min` / `sec` |
+Locale khác: chỉ có `en.default*`, chưa có việc "cần dịch".
+
 ## 2. Tự kiểm tra
+0. `theme check --path .` không báo `TranslationKeyExists` cho `countdown_timer.*`.
 1. Nút đóng trong fixture có `aria-label="Close"`.
 2. `theme check --path .` không báo `TranslationKeyExists` cho `accessibility.close` và 6 khóa `carousel.*`.
 3. Carousel 3 slide: nút trước `aria-label="Previous slide"`, chấm 2 là "Go to slide 2 of 3", slide 2 là "2 of 3".

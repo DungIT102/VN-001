@@ -29,6 +29,41 @@
       }
     }
   },
+  "countdown_timer": {
+    "name": "Countdown timer",
+    "settings": {
+      "heading": { "label": "Heading", "default": "End of season soon" },
+      "layout": {
+        "label": "Layout",
+        "options": { "center": "Center", "split": "Split" }
+      },
+      "timer_header": {
+        "content": "Timer",
+        "info": "The expiration date follows Theme settings > Countdown timezone (store timezone or the visitor's local time)."
+      },
+      "expiration_date": {
+        "label": "Expiration date",
+        "info": "Use the format YYYY-MM-DD HH:MM (hours and minutes are optional)"
+      },
+      "expiry_behavior": {
+        "label": "When timer expires...",
+        "options": {
+          "leave_zero": "Leave timer at zero",
+          "hide_timer": "Hide timer",
+          "hide_section": "Hide section"
+        }
+      },
+      "show_inline_timer": { "label": "Show inline timer" },
+      "button_header": { "content": "Button" },
+      "button_label": { "label": "Text", "default": "Last chance" },
+      "button_link": { "label": "Link" },
+      "button_style": {
+        "label": "Button style",
+        "options": { "outline": "Outline", "solid": "Solid", "link": "Link" }
+      },
+      "connect_with_heading": { "label": "Connect with heading" }
+    }
+  },
   "site_header": {
     "name": "Header",
     "headers": {
@@ -275,6 +310,7 @@
     "reveal_sections_on_scroll": "Reveal sections on scroll",
     "header_color_scheme": "Header color scheme",
     "announcement_color_scheme": "Announcement bar color scheme",
+    "countdown_color_scheme": "Countdown timer color scheme",
     "drawer_color_scheme": "Drawer color scheme",
     "modal_color_scheme": "Modal color scheme",
     "backdrop_blur": "Backdrop blur",

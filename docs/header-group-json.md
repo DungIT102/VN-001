@@ -31,6 +31,13 @@ Section group (nhóm section dùng chung mọi trang) tên `header`. Hiện ch�
 | `sections.site-header.type` | `site-header` | Phải trùng tên file `sections/site-header.liquid` (PRD-04) |
 | `sections.site-header.settings` | `{}` | Mọi setting dùng `default` của schema (sticky, ẩn khi cuộn…). Từ PRD-05 site-header có thêm 5 setting nhóm Navigation (`menu`, `drawer_menu`, `secondary_menu`, `customer_account_menu`, `show_nested_arrow`): đang ở giá trị mặc định nên KHÔNG nằm trong group; chỉ được ghi vào đây khi merchant đổi trong editor. Màu header theo Theme setting `header_color_scheme` (không còn setting `color_scheme` của section) |
 | `order` | `["announcement-bar", "site-header"]` | Thanh thông báo trước, header sau. Thứ tự này quyết định ngưỡng ẩn của header: JS cộng chiều cao mọi section đứng trước nó trong group ([site-header-js.md](site-header-js.md) mục 2.3) |
+**PRD-05c (2026-12-01):** group nay có thêm `"countdown-timer": { "type": "countdown-timer", "disabled": true, "settings": { "expiration_date": "2030-07-03 12:00" } }` và `order` là `["countdown-timer", "announcement-bar", "site-header"]`.
+| Khóa | Giá trị | Ý nghĩa |
+|---|---|---|
+| `sections.countdown-timer.type` | `countdown-timer` | Trùng file `sections/countdown-timer.liquid` |
+| `sections.countdown-timer.disabled` | `true` | Section tắt mặc định, không hiện trên mọi trang cho tới khi merchant bật (Biên bản plan §2). Khóa `disabled` hợp lệ: chưa xác minh bằng Shopify Dev MCP trong tài liệu này |
+| `sections.countdown-timer.settings.expiration_date` | `2030-07-03 12:00` | Ngày hết hạn mẫu |
+| `order` (vị trí đầu) | đứng trước thanh thông báo | Chiều cao thanh đếm ngược cộng vào ngưỡng ẩn của header (xem [impact-map.md](impact-map.md)). Bẫy cũ về thứ tự upload group áp dụng như mục 3 |
 Preset section có 1 block `announcement` (Biên bản); group cũng có đúng 1, nên không lặp quá mức.
 
 ## 2. Vì sao header group

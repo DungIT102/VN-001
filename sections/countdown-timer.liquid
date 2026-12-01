@@ -1,0 +1,364 @@
+{%- liquid
+  assign cd_scheme = settings.countdown_color_scheme.id
+  assign cd_layout = section.settings.layout
+  assign cd_behavior = section.settings.expiry_behavior
+  assign cd_date = section.settings.expiration_date | strip
+  assign cd_label = 'countdown_timer.label' | t
+
+  comment
+    Valid date = YYYY-MM-DD[ HH:MM] that the date filter turns into epoch seconds (a bad string comes back unchanged and is not a positive number).
+  endcomment
+  assign cd_end = 0
+  if cd_date != blank and cd_date.size >= 10
+    assign cd_probe = cd_date | slice: 4, 1
+    if cd_probe == '-'
+      assign cd_epoch = cd_date | date: '%s'
+      assign cd_epoch_num = cd_epoch | plus: 0
+      assign cd_epoch_text = cd_epoch_num | append: ''
+      if cd_epoch_num > 0 and cd_epoch == cd_epoch_text
+        assign cd_end = cd_epoch_num
+      endif
+    endif
+  endif
+
+  assign cd_tz = settings.countdown_timezone
+  if cd_tz != 'shop'
+    assign cd_tz = 'local'
+  endif
+  assign cd_has_timer = false
+  assign cd_expired = false
+  assign cd_days = 0
+  assign cd_hours = 0
+  assign cd_minutes = 0
+  assign cd_seconds = 0
+  if cd_end > 0
+    assign cd_has_timer = true
+    assign cd_end_text = cd_end | date: format: 'date_at_time'
+    assign cd_local = cd_end | date: '%Y-%m-%dT%H:%M'
+    assign cd_now = 'now' | date: '%s' | plus: 0
+    assign cd_left = cd_end | minus: cd_now
+    if cd_left <= 0
+      comment
+        shop: expired as soon as the moment passes. local: the visitor's zone is unknown on the server, so only treat it as expired once it is more than 26 h (93600 s) past: the latest visitor zone UTC-12 can be up to store offset + 12 h behind; inside that window JS decides.
+      endcomment
+      if cd_tz == 'shop' or cd_left < -93600
+        assign cd_expired = true
+      endif
+      assign cd_left = 0
+    endif
+    assign cd_days = cd_left | divided_by: 86400
+    if cd_days > 99
+      assign cd_days = 99
+    endif
+    assign cd_rest = cd_left | modulo: 86400
+    assign cd_hours = cd_rest | divided_by: 3600
+    assign cd_rest = cd_rest | modulo: 3600
+    assign cd_minutes = cd_rest | divided_by: 60
+    assign cd_seconds = cd_rest | modulo: 60
+  endif
+
+  assign cd_render = true
+  if cd_expired and cd_behavior == 'hide_section' and request.design_mode == false
+    assign cd_render = false
+  endif
+  if cd_expired and cd_behavior == 'hide_timer'
+    assign cd_has_timer = false
+  endif
+
+  assign cd_root_class = 'countdown-timer countdown-timer--' | append: cd_layout | append: ' body-md color-' | append: cd_scheme
+  if section.settings.show_inline_timer
+    assign cd_root_class = cd_root_class | append: ' countdown-timer--inline-timer'
+  endif
+  if section.settings.connect_with_heading
+    assign cd_root_class = cd_root_class | append: ' countdown-timer--connected'
+  endif
+
+  assign cd_button_label = section.settings.button_label
+  assign cd_button_link = section.settings.button_link
+  assign cd_button_style = section.settings.button_style
+-%}
+
+{%- if cd_render -%}
+  {%- capture cd_button -%}
+    {%- if cd_button_style == 'link' -%}
+      {%- render 'text-link', href: cd_button_link, label: cd_button_label, class: 'countdown-timer__button' -%}
+    {%- else -%}
+      {%- render 'button', style: cd_button_style, href: cd_button_link, label: cd_button_label, class: 'countdown-timer__button' -%}
+    {%- endif -%}
+  {%- endcapture -%}
+  {%- assign cd_button = cd_button | strip -%}
+
+  <div id="countdown-{{ section.id }}" class="{{ cd_root_class }}" role="region" aria-label="{{ cd_label }}">
+    <div class="countdown-timer__start">
+      {%- if section.settings.heading != blank -%}
+        <p class="countdown-timer__heading">{{ section.settings.heading }}</p>
+      {%- endif -%}
+      {%- if section.settings.connect_with_heading -%}{{ cd_button }}{%- endif -%}
+    </div>
+
+    {%- if cd_has_timer or section.settings.connect_with_heading == false -%}
+      <div class="countdown-timer__end">
+        {%- unless section.settings.connect_with_heading -%}{{ cd_button }}{%- endunless -%}
+        {%- if cd_has_timer -%}
+          <countdown-timer class="countdown-timer__timer" data-tz="{{ cd_tz }}"{% if cd_tz == 'local' %} data-local="{{ cd_local }}"{% else %} data-end="{{ cd_end }}"{% endif %} data-expiry="{{ cd_behavior }}">
+            {%- if cd_tz == 'local' -%}
+              <time class="visually-hidden" datetime="{{ cd_local }}">{{ 'countdown_timer.ends' | t: date: cd_end_text }}</time>
+            {%- else -%}
+              <time class="visually-hidden" datetime="{{ cd_end | date: '%Y-%m-%dT%H:%M:%S%:z' }}">{{ 'countdown_timer.ends' | t: date: cd_end_text }}</time>
+            {%- endif %}
+            <span class="countdown-timer__clock" aria-hidden="true">
+              <span class="countdown-timer__item"><span class="countdown-timer__value" data-unit="days">{{ cd_days | append: '' | prepend: '00' | slice: -2, 2 }}</span><span class="countdown-timer__unit">{{ 'countdown_timer.units.days' | t }}</span></span>
+              <span class="countdown-timer__separator">:</span>
+              <span class="countdown-timer__item"><span class="countdown-timer__value" data-unit="hours">{{ cd_hours | append: '' | prepend: '00' | slice: -2, 2 }}</span><span class="countdown-timer__unit">{{ 'countdown_timer.units.hours' | t }}</span></span>
+              <span class="countdown-timer__separator">:</span>
+              <span class="countdown-timer__item"><span class="countdown-timer__value" data-unit="minutes">{{ cd_minutes | append: '' | prepend: '00' | slice: -2, 2 }}</span><span class="countdown-timer__unit">{{ 'countdown_timer.units.minutes' | t }}</span></span>
+              <span class="countdown-timer__separator">:</span>
+              <span class="countdown-timer__item"><span class="countdown-timer__value" data-unit="seconds">{{ cd_seconds | append: '' | prepend: '00' | slice: -2, 2 }}</span><span class="countdown-timer__unit">{{ 'countdown_timer.units.seconds' | t }}</span></span>
+            </span>
+            <button type="button" class="countdown-timer__toggle" aria-pressed="false" aria-label="{{ 'countdown_timer.toggle' | t }}">
+              {%- render 'icon', name: 'pause', class: 'countdown-timer__icon countdown-timer__icon--pause' -%}
+              {%- render 'icon', name: 'play', class: 'countdown-timer__icon countdown-timer__icon--play' -%}
+            </button>
+          </countdown-timer>
+          <script src="{{ 'countdown-timer.js' | asset_url }}" defer></script>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{%- stylesheet -%}
+  /* Mobile first: 2 hàng căn giữa (heading + nút / timer). Màu nền, chữ do class color-scheme-* trên root. */
+  .countdown-timer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--stf-space-4);
+    min-height: var(--stf-size-40); /* ~42px thiết kế: token gần nhất (lệch P2); nút cao hơn thì thanh cao theo */
+    padding: var(--stf-space-8) var(--stf-space-16);
+    text-align: center;
+  }
+
+  .countdown-timer__start,
+  .countdown-timer__end,
+  .countdown-timer__timer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .countdown-timer__start {
+    gap: var(--stf-space-4) var(--stf-space-24); /* ~26px thiết kế → space-24 (lệch P2) */
+  }
+
+  .countdown-timer__end {
+    gap: var(--stf-space-4) var(--stf-space-16);
+  }
+
+  .countdown-timer__timer {
+    gap: var(--stf-space-4) var(--stf-space-8);
+  }
+
+  .countdown-timer__heading,
+  .countdown-timer__clock {
+    text-transform: uppercase;
+  }
+
+  /* Nhãn nút in hoa: đặt trên label vì .text-link/.button tự đặt text-transform trên thẻ gốc */
+  .countdown-timer__button :is(.text-link__label, .button__label) {
+    text-transform: uppercase;
+  }
+
+  .countdown-timer__button {
+    min-height: var(--stf-size-24); /* vùng chạm >= 24px (.text-link chỉ đệm 4px dọc); không đụng height của .button */
+  }
+
+  /* Gạch chân sát chữ: bỏ đệm dọc + min-height của hộp (border ở đáy hộp); vùng chạm mở bằng ::before, 4px mỗi phía để không phủ phần tử kề (gap hàng 4px) */
+  .countdown-timer__button.text-link--underline {
+    position: relative;
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  .countdown-timer__button.text-link--underline::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--stf-size-4)) 0;
+  }
+
+  .countdown-timer__clock {
+    display: inline-flex;
+    flex-wrap: wrap; /* 1 dòng khi đủ chỗ; nhãn dài (de/fr) thì xuống dòng thay vì tràn (WCAG 1.4.10) */
+    justify-content: center;
+    align-items: baseline;
+    gap: var(--stf-size-4) clamp(var(--stf-size-6), 2.5vw, var(--stf-size-10)); /* ~10px quanh dấu ":" ở desktop, co lại ở 320 */
+    min-width: 0;
+  }
+
+  .countdown-timer__item {
+    display: inline-flex;
+    white-space: nowrap; /* cặp số + nhãn không tách đôi */
+    align-items: baseline;
+    gap: var(--stf-size-4);
+  }
+
+  .countdown-timer__value,
+  .countdown-timer__separator {
+    font-weight: var(--stf-fw-bold);
+  }
+
+  .countdown-timer__value {
+    font-variant-numeric: tabular-nums; /* đổi số không đổi bề rộng ô: CLS 0 */
+  }
+
+  .countdown-timer__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--stf-size-24);
+    min-height: var(--stf-size-24);
+    --stf-icon-size: var(--stf-size-16);
+  }
+
+  .countdown-timer__toggle[aria-pressed='false'] .countdown-timer__icon--play,
+  .countdown-timer__toggle[aria-pressed='true'] .countdown-timer__icon--pause {
+    display: none;
+  }
+
+  /* Nút dừng: hover = viền mảnh currentColor (không opacity); .text-link/.button đã có hover riêng nên không lặp */
+  @media (hover: hover) {
+    .countdown-timer__toggle:hover {
+      border-radius: var(--stf-radius-full); /* base.css reset button không đặt radius */
+      box-shadow: inset 0 0 0 var(--stf-border-thin) currentColor;
+    }
+  }
+
+  /* Forced-colors: viền hệ thống để thấy vùng nút (box-shadow bị bỏ); icon stroke/fill currentColor -> ButtonText */
+  @media (forced-colors: active) {
+    .countdown-timer__toggle {
+      color: ButtonText;
+      border: var(--stf-border-thin) solid ButtonText;
+      border-radius: var(--stf-radius-full);
+    }
+  }
+
+  /* Giữ chỗ nút dừng trước khi JS nâng cấp element: visibility, không display/hidden (tránh xê dịch) */
+  countdown-timer:not(:defined) .countdown-timer__toggle {
+    visibility: hidden;
+  }
+
+  @media (min-width: 48em) {
+    .countdown-timer {
+      flex-direction: row;
+      flex-wrap: wrap;
+      column-gap: var(--stf-space-24); /* khoảng giữa start và end (trước 4px, dính chữ) */
+      padding-inline: var(--stf-space-28); /* lề ~27/30px thiết kế → space-28 (lệch P2) */
+    }
+
+    .countdown-timer--split.countdown-timer--inline-timer {
+      justify-content: space-between;
+    }
+
+    /* Timer xuống hàng dưới khi tắt inline */
+    .countdown-timer__end {
+      flex-basis: 100%;
+    }
+
+    .countdown-timer--inline-timer .countdown-timer__end {
+      flex-basis: auto;
+      flex-shrink: 0;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:countdown_timer.name",
+  "settings": [
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:countdown_timer.settings.heading.label",
+      "default": "t:countdown_timer.settings.heading.default"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "t:countdown_timer.settings.layout.label",
+      "options": [
+        { "value": "center", "label": "t:countdown_timer.settings.layout.options.center" },
+        { "value": "split", "label": "t:countdown_timer.settings.layout.options.split" }
+      ],
+      "default": "split"
+    },
+    {
+      "type": "header",
+      "content": "t:countdown_timer.settings.timer_header.content",
+      "info": "t:countdown_timer.settings.timer_header.info"
+    },
+    {
+      "type": "text",
+      "id": "expiration_date",
+      "label": "t:countdown_timer.settings.expiration_date.label",
+      "info": "t:countdown_timer.settings.expiration_date.info"
+    },
+    {
+      "type": "select",
+      "id": "expiry_behavior",
+      "label": "t:countdown_timer.settings.expiry_behavior.label",
+      "options": [
+        { "value": "leave_zero", "label": "t:countdown_timer.settings.expiry_behavior.options.leave_zero" },
+        { "value": "hide_timer", "label": "t:countdown_timer.settings.expiry_behavior.options.hide_timer" },
+        { "value": "hide_section", "label": "t:countdown_timer.settings.expiry_behavior.options.hide_section" }
+      ],
+      "default": "leave_zero"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_inline_timer",
+      "label": "t:countdown_timer.settings.show_inline_timer.label",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:countdown_timer.settings.button_header.content"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:countdown_timer.settings.button_label.label",
+      "default": "t:countdown_timer.settings.button_label.default"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "t:countdown_timer.settings.button_link.label"
+    },
+    {
+      "type": "select",
+      "id": "button_style",
+      "label": "t:countdown_timer.settings.button_style.label",
+      "options": [
+        { "value": "outline", "label": "t:countdown_timer.settings.button_style.options.outline" },
+        { "value": "solid", "label": "t:countdown_timer.settings.button_style.options.solid" },
+        { "value": "link", "label": "t:countdown_timer.settings.button_style.options.link" }
+      ],
+      "default": "link"
+    },
+    {
+      "type": "checkbox",
+      "id": "connect_with_heading",
+      "label": "t:countdown_timer.settings.connect_with_heading.label",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:countdown_timer.name"
+    }
+  ]
+}
+{% endschema %}

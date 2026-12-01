@@ -22,6 +22,7 @@
     "content_for_index": [],
     "header_color_scheme": "scheme-1",
     "announcement_color_scheme": "scheme-3",
+    "countdown_color_scheme": "scheme-2",
     "color_schemes": {
       "scheme-1": {
         "settings": {
