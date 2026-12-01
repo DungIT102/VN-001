@@ -176,7 +176,7 @@
     min-height: var(--stf-size-24); /* vùng chạm >= 24px (.text-link chỉ đệm 4px dọc); không đụng height của .button */
   }
 
-  /* Gạch chân sát chữ: bỏ đệm dọc + min-height của hộp (border ở đáy hộp); vùng chạm mở bằng ::before */
+  /* Gạch chân sát chữ: bỏ đệm dọc + min-height của hộp (border ở đáy hộp); vùng chạm mở bằng ::before, 4px mỗi phía để không phủ phần tử kề (gap hàng 4px) */
   .countdown-timer__button.text-link--underline {
     position: relative;
     min-height: 0;
@@ -186,18 +186,21 @@
   .countdown-timer__button.text-link--underline::before {
     content: '';
     position: absolute;
-    inset: calc(-1 * var(--stf-size-8)) 0;
+    inset: calc(-1 * var(--stf-size-4)) 0;
   }
 
   .countdown-timer__clock {
     display: inline-flex;
+    flex-wrap: wrap; /* 1 dòng khi đủ chỗ; nhãn dài (de/fr) thì xuống dòng thay vì tràn (WCAG 1.4.10) */
+    justify-content: center;
     align-items: baseline;
-    gap: clamp(var(--stf-size-6), 2.5vw, var(--stf-size-10)); /* ~10px quanh dấu ":" ở desktop, co lại ở 320 */
-    white-space: nowrap;
+    gap: var(--stf-size-4) clamp(var(--stf-size-6), 2.5vw, var(--stf-size-10)); /* ~10px quanh dấu ":" ở desktop, co lại ở 320 */
+    min-width: 0;
   }
 
   .countdown-timer__item {
     display: inline-flex;
+    white-space: nowrap; /* cặp số + nhãn không tách đôi */
     align-items: baseline;
     gap: var(--stf-size-4);
   }
