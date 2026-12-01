@@ -37,7 +37,7 @@ if (!customElements.get('countdown-timer')) {
           () => (document.hidden ? this.stop() : this.paused || this.tick()),
           { signal }
         );
-        if (!document.hidden && !this.paused) this.tick();
+        if (endMs <= Date.now() || (!document.hidden && !this.paused)) this.tick();
       }
 
       disconnectedCallback() {
@@ -65,7 +65,15 @@ if (!customElements.get('countdown-timer')) {
           const text = String(values[unit]).padStart(2, '0');
           if (cell && cell.textContent !== text) cell.textContent = text;
         }
-        if (left > 0) this.timer = setTimeout(() => this.tick(), 1005 - (now % 1000));
+        if (left > 0) return (this.timer = setTimeout(() => this.tick(), 1005 - (now % 1000)));
+        const mode = this.dataset.expiry;
+        const el = mode === 'hide_timer' ? this : mode === 'hide_section' && !window.Shopify?.designMode && this.closest('.countdown-timer');
+        if (el) {
+          // AbortController exposes a `signal` getter, so passing it as the options object removes the listener on disconnect; hiding waits for focus to leave (WCAG 2.4.3).
+          el.contains(document.activeElement)
+            ? el.addEventListener('focusout', (e) => el.contains(e.relatedTarget) || (el.hidden = true), this.abort)
+            : (el.hidden = true);
+        }
       }
     }
   );

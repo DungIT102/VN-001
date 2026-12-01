@@ -59,7 +59,7 @@ Lỗ hổng: không. AC-6 chỉ ĐẠT khi người dùng xác nhận T04-N2.
 
 ### Task.02 — Style
 - **Mục tiêu:** Split/Center/inline/connect/mobile theo Biên bản (2). **Agent:** css-builder · 0,75–1 · **Đầu vào:** class T01.
-- **Làm:** `{% stylesheet %}`; class preset `body-sm` ở markup (liquid-builder), số bold, `tabular-nums`, in hoa; ô số giữ bề rộng; thiếu token → `docs/foundation-requests.md`.
+- **Làm:** `{% stylesheet %}`; class preset `body-md` ở markup (liquid-builder), số bold, `tabular-nums`, in hoa; ô số giữ bề rộng; thiếu token → `docs/foundation-requests.md`.
 - **KHÔNG làm:** hover/forced-colors/trạng thái (04); `{% style %}` (không giá trị theo instance); đè chiều cao `.button`.
 - **File được phép sửa:** `sections/countdown-timer.liquid` (`{% stylesheet %}`; class preset ở markup do liquid-builder), `docs/foundation-requests.md`.
 - **LƯU Ý riêng:**
@@ -93,7 +93,7 @@ Lỗ hổng: không. AC-6 chỉ ĐẠT khi người dùng xác nhận T04-N2.
 | AC-T03-N1 | N | Sau kết nối ≤ 1 s, ô = còn lại ±1 s; 10 tick liên tiếp giảm đúng 1 s; dừng → 3 s không đổi, tiếp → nhảy đúng giờ thật; 3 engine | Playwright `page.clock` | functional-qa | log | AC-1 |
 | AC-T03-N2 | N | Section Rendering ×5: listener element cũ 0 (CDP), timeout đang chờ 1/instance; 2 instance dừng độc lập | CDP, chromium | functional-qa | log | AC-6 |
 | AC-T03-N3 | N | `data-tz="local"` cùng `data-local`: Playwright `timezoneId` `Asia/Ho_Chi_Minh` vs `America/Los_Angeles` → cùng giờ đồng hồ đích (mốc dựng từ cùng `data-local`), mốc epoch khác nhau đúng chênh múi giờ ±1 s; `shop` không đổi theo `timezoneId` | Playwright 2 context | functional-qa | log | AC-1 |
-| AC-T03-P1 | P | `countdown-timer.js` ≤ 1,5 KB min (giữ nguyên sau khi thêm nhánh `local`), ghi gzip; `defer`; instance rỗng/hết giờ ẩn → 0 request | esbuild, network | code-reviewer | byte, log | AC-5 |
+| AC-T03-P1 | P | `countdown-timer.js` ≤ 1,7 KB min (giữ nguyên sau khi thêm nhánh `local`), ghi gzip; `defer`; instance rỗng/hết giờ ẩn → 0 request | esbuild, network | code-reviewer | byte, log | AC-5 |
 | AC-T03-P2 | P | 0 long task > 50 ms (tải + 30 tick, CPU ×4); tab ẩn 10 s → 0 lần ghi DOM | script kiểu `site-header-longtask.cjs` | perf-auditor | JSON | AC-5 |
 | AC-T03-A1 | A | Tab tới nút dừng, Enter/Space đổi `aria-pressed` false↔true, focus giữ nguyên (2.1.1, 2.2.2, 4.1.2) | cây AX + bàn phím | a11y-auditor | log | AC-4 |
 | AC-T03-R1 | R | `AbortController` cho mọi listener; 0 chuỗi/SVG cứng; 0 `setInterval`; diff ⊆ danh sách | đọc code, grep | code-reviewer | file:dòng | DoD 03 |
@@ -105,7 +105,7 @@ Lỗ hổng: không. AC-6 chỉ ĐẠT khi người dùng xác nhận T04-N2.
 - **KHÔNG làm:** markup, base.css, sự kiện mới.
 - **File được phép sửa:** `assets/countdown-timer.js`, `sections/countdown-timer.liquid` (`{% stylesheet %}`).
 - **LƯU Ý riêng:**
-  1. `hide_timer`/`hide_section` lúc đang xem đổi chiều cao thanh (mọi trang dời) → xem mục 4. Nhánh `local` quá khứ: JS áp `expiry_behavior` ngay khi kết nối (server không áp), xem rủi ro mục 4.
+  1. `hide_timer`/`hide_section` lúc đang xem đổi chiều cao thanh (mọi trang dời) → xem mục 4. Nhánh `local` quá hạn > 26 h theo giờ cửa hàng: server áp như `shop` (tránh CLS mỗi lần tải); ≤ 26 h: JS áp khi kết nối (co thanh 1 lần, P2). Hết giờ khi focus trong phần tử: hoãn ẩn đến khi focus rời (2.4.3). Xem mục 4.
   2. Không opacity cho hover; reduced-motion đã có ở base.css:471, không viết lại.
   3. Icon SVG `currentColor` để forced-colors thấy được.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
@@ -145,7 +145,7 @@ a11y-auditor · 0,25–0,5.
 
 ## 4. Rủi ro và điểm cần người quyết
 - `hide_timer`/`hide_section` khi hết giờ lúc đang xem (hoặc HTML cache cũ hơn mốc) làm thanh đổi cao → dời cả trang. ĐÃ CHỐT (G2a): chấp nhận co thanh một lần; CLS 0 chỉ cho tải trang + leave_zero (AC-T04-P1).
-- P2, chấp nhận (Biên bản nối `countdown_timezone`): `local` + ngày đã qua: JS áp hết giờ sau tải nên `hide_section`/`hide_timer` có thể co thanh một lần; chỉ xảy ra khi quá hạn ≤ chênh múi giờ (server không biết múi giờ người xem). CLS 0 lúc tải vẫn là mục tiêu cho mọi trường hợp khác (AC-T04-P1 đo `leave_zero` và ngày tương lai).
+- P2, chấp nhận (Biên bản nối `countdown_timezone`): `local` + ngày đã qua: quá hạn > 26 h theo giờ cửa hàng (độ trễ tối đa của khách = offset cửa hàng + 12 h) thì server áp hết giờ như `shop`; ≤ 26 h thì JS áp sau tải nên `hide_section`/`hide_timer` co thanh một lần (P2, chấp nhận). Hết giờ khi focus đang trong phần tử: JS hoãn ẩn đến khi focus rời (2.4.3). CLS 0 lúc tải vẫn là mục tiêu cho mọi trường hợp khác (AC-T04-P1 đo `leave_zero` và ngày tương lai).
 - Kết luận múi giờ (T01-N1) là UTC → cách bù offset phải bàn lại (DST).
 - Nút solid/outline cao hơn 42 px → thanh cao hơn ảnh; chờ designer (nút Outline/Solid), không chặn.
 
@@ -156,3 +156,4 @@ a11y-auditor · 0,25–0,5.
 - 2026-12-01: lập bản đầu (task-planner).
 - 2026-12-01: ĐÃ DUYỆT (lead G2a); đóng 3 câu hỏi mở theo Biên bản, áp vào AC-T01-N1/N3, AC-T04-N1/P1, mục 4; rút Task.01.
 - 2026-12-01: theo Biên bản nối `countdown_timezone` (shop/local): sửa T01 (Làm, lưu ý 5, N1/N3, `--inline-timer`), T03 (đọc `data-tz`, AC-T03-N3), T04 (lưu ý 1), mục 4 (rủi ro P2), T05 (mốc "Ends …").
+- 2026-12-01: theo Biên bản (nâng trần, lead T02, lead perf T04): trần JS 1,5 → 1,7 KB (AC-T03-P1); T02 preset `body-md` thay `body-sm`; T04 lưu ý 1 + mục 4: local quá hạn > 26 h server áp, ≤ 26 h JS áp, hoãn ẩn khi focus trong phần tử.

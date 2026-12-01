@@ -38,10 +38,13 @@
     assign cd_now = 'now' | date: '%s' | plus: 0
     assign cd_left = cd_end | minus: cd_now
     if cd_left <= 0
-      assign cd_left = 0
-      if cd_tz == 'shop'
+      comment
+        shop: expired as soon as the moment passes. local: the visitor's zone is unknown on the server, so only treat it as expired once it is more than 26 h (93600 s) past: the latest visitor zone UTC-12 can be up to store offset + 12 h behind; inside that window JS decides.
+      endcomment
+      if cd_tz == 'shop' or cd_left < -93600
         assign cd_expired = true
       endif
+      assign cd_left = 0
     endif
     assign cd_days = cd_left | divided_by: 86400
     if cd_days > 99
@@ -220,6 +223,23 @@
   .countdown-timer__toggle[aria-pressed='false'] .countdown-timer__icon--play,
   .countdown-timer__toggle[aria-pressed='true'] .countdown-timer__icon--pause {
     display: none;
+  }
+
+  /* Nút dừng: hover = viền mảnh currentColor (không opacity); .text-link/.button đã có hover riêng nên không lặp */
+  @media (hover: hover) {
+    .countdown-timer__toggle:hover {
+      border-radius: var(--stf-radius-full); /* base.css reset button không đặt radius */
+      box-shadow: inset 0 0 0 var(--stf-border-thin) currentColor;
+    }
+  }
+
+  /* Forced-colors: viền hệ thống để thấy vùng nút (box-shadow bị bỏ); icon stroke/fill currentColor -> ButtonText */
+  @media (forced-colors: active) {
+    .countdown-timer__toggle {
+      color: ButtonText;
+      border: var(--stf-border-thin) solid ButtonText;
+      border-radius: var(--stf-radius-full);
+    }
   }
 
   /* Giữ chỗ nút dừng trước khi JS nâng cấp element: visibility, không display/hidden (tránh xê dịch) */
