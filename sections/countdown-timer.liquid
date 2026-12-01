@@ -62,7 +62,7 @@
     assign cd_has_timer = false
   endif
 
-  assign cd_root_class = 'countdown-timer countdown-timer--' | append: cd_layout | append: ' body-sm color-' | append: cd_scheme
+  assign cd_root_class = 'countdown-timer countdown-timer--' | append: cd_layout | append: ' body-md color-' | append: cd_scheme
   if section.settings.show_inline_timer
     assign cd_root_class = cd_root_class | append: ' countdown-timer--inline-timer'
   endif
@@ -122,6 +122,133 @@
     {%- endif -%}
   </div>
 {%- endif -%}
+
+{%- stylesheet -%}
+  /* Mobile first: 2 hàng căn giữa (heading + nút / timer). Màu nền, chữ do class color-scheme-* trên root. */
+  .countdown-timer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--stf-space-4);
+    min-height: var(--stf-size-40); /* ~42px thiết kế: token gần nhất (lệch P2); nút cao hơn thì thanh cao theo */
+    padding: var(--stf-space-8) var(--stf-space-16);
+    text-align: center;
+  }
+
+  .countdown-timer__start,
+  .countdown-timer__end,
+  .countdown-timer__timer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .countdown-timer__start {
+    gap: var(--stf-space-4) var(--stf-space-24); /* ~26px thiết kế → space-24 (lệch P2) */
+  }
+
+  .countdown-timer__end {
+    gap: var(--stf-space-4) var(--stf-space-16);
+  }
+
+  .countdown-timer__timer {
+    gap: var(--stf-space-4) var(--stf-space-8);
+  }
+
+  .countdown-timer__heading,
+  .countdown-timer__clock {
+    text-transform: uppercase;
+  }
+
+  /* Nhãn nút in hoa: đặt trên label vì .text-link/.button tự đặt text-transform trên thẻ gốc */
+  .countdown-timer__button :is(.text-link__label, .button__label) {
+    text-transform: uppercase;
+  }
+
+  .countdown-timer__button {
+    min-height: var(--stf-size-24); /* vùng chạm >= 24px (.text-link chỉ đệm 4px dọc); không đụng height của .button */
+  }
+
+  /* Gạch chân sát chữ: bỏ đệm dọc + min-height của hộp (border ở đáy hộp); vùng chạm mở bằng ::before */
+  .countdown-timer__button.text-link--underline {
+    position: relative;
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  .countdown-timer__button.text-link--underline::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--stf-size-8)) 0;
+  }
+
+  .countdown-timer__clock {
+    display: inline-flex;
+    align-items: baseline;
+    gap: clamp(var(--stf-size-6), 2.5vw, var(--stf-size-10)); /* ~10px quanh dấu ":" ở desktop, co lại ở 320 */
+    white-space: nowrap;
+  }
+
+  .countdown-timer__item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--stf-size-4);
+  }
+
+  .countdown-timer__value,
+  .countdown-timer__separator {
+    font-weight: var(--stf-fw-bold);
+  }
+
+  .countdown-timer__value {
+    font-variant-numeric: tabular-nums; /* đổi số không đổi bề rộng ô: CLS 0 */
+  }
+
+  .countdown-timer__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--stf-size-24);
+    min-height: var(--stf-size-24);
+    --stf-icon-size: var(--stf-size-16);
+  }
+
+  .countdown-timer__toggle[aria-pressed='false'] .countdown-timer__icon--play,
+  .countdown-timer__toggle[aria-pressed='true'] .countdown-timer__icon--pause {
+    display: none;
+  }
+
+  /* Giữ chỗ nút dừng trước khi JS nâng cấp element: visibility, không display/hidden (tránh xê dịch) */
+  countdown-timer:not(:defined) .countdown-timer__toggle {
+    visibility: hidden;
+  }
+
+  @media (min-width: 48em) {
+    .countdown-timer {
+      flex-direction: row;
+      flex-wrap: wrap;
+      column-gap: var(--stf-space-24); /* khoảng giữa start và end (trước 4px, dính chữ) */
+      padding-inline: var(--stf-space-28); /* lề ~27/30px thiết kế → space-28 (lệch P2) */
+    }
+
+    .countdown-timer--split.countdown-timer--inline-timer {
+      justify-content: space-between;
+    }
+
+    /* Timer xuống hàng dưới khi tắt inline */
+    .countdown-timer__end {
+      flex-basis: 100%;
+    }
+
+    .countdown-timer--inline-timer .countdown-timer__end {
+      flex-basis: auto;
+      flex-shrink: 0;
+    }
+  }
+{%- endstylesheet -%}
 
 {% schema %}
 {
