@@ -443,7 +443,7 @@
   }
 
   .menu-drawer--sidebar .menu-drawer__panel {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr); /* 1fr alone has min-width:auto: a long title widens the panel */
     column-gap: var(--stf-size-16);
   }
 
