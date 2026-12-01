@@ -33,7 +33,7 @@
   assign cd_seconds = 0
   if cd_end > 0
     assign cd_has_timer = true
-    assign cd_end_text = cd_end | date: '%Y-%m-%d %H:%M'
+    assign cd_end_text = cd_end | date: format: 'date_at_time'
     assign cd_local = cd_end | date: '%Y-%m-%dT%H:%M'
     assign cd_now = 'now' | date: '%s' | plus: 0
     assign cd_left = cd_end | minus: cd_now
