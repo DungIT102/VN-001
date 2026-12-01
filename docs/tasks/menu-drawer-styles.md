@@ -49,7 +49,7 @@ Lỗ hổng: không. AC-6 chỉ ĐẠT khi người dùng xác nhận T04-N3.
 |---|---|---|---|---|---|---|
 | AC-T01-N1 | N | Mỗi kiểu: 1 `menu-drawer[data-style]` trong `dialog.menu-drawer--<kiểu>`; Sidebar có logo + tiêu đề `visually-hidden`, Below 0 logo; icon đúng kiểu; mũi tên tắt → 0 icon | `qa/preview.cjs` 2 kiểu × mũi tên bật/tắt | code-reviewer | HTML | AC-1 |
 | AC-T01-N2 | N | Chặn `menu-drawer.js` (`page.route`): accordion PRD-05 mở/đóng cấp 2–3, đủ mục | `qa/menu-drawer-t04.cjs n1` + route chặn | functional-qa | log | AC-3 |
-| AC-T01-P1 | P | `dialog *` (kể cả node SVG) ≤ 15 + 4 × mọi mục kể cả cấp con (§9), ghi số; 1 `<script defer>` chỉ khi drawer render; 3 menu rỗng → 0 request `menu-drawer.js` | đếm DOM, network | code-reviewer | số, log | AC-5 |
+| AC-T01-P1 | P | `dialog *` (kể cả node SVG) ≤ 15 + 4 × mọi mục kể cả cấp con (§9), ghi số (công thức áp cho DOM trước khi JS nâng cấp (accordion); sau nâng cấp xem AC-T06-P2); 1 `<script defer>` chỉ khi drawer render; 3 menu rỗng → 0 request `menu-drawer.js` | đếm DOM, network | code-reviewer | số, log | AC-5 |
 | AC-T01-A1 | A | Tên dialog vẫn "Menu" ở 2 kiểu (cây AX CDP); 0 id trùng; không `role="menu"` (1.3.1, 4.1.2) | `qa/menu-drawer-a11y.cjs` | a11y-auditor | cây AX | AC-4 |
 | AC-T01-R1 | R | File ⊆ danh sách; `theme check --path .` 0 error; `validate_theme` sạch; theme dev upload 200/302; 0 `range` mới | lệnh | code-reviewer | log | AC-6 |
 | AC-T01-R2 | R | Preset trùng default: 0 (preset site-header không khai `drawer_style`); id, option, default `sidebar` đúng §3–4 | bảng so | code-reviewer | bảng | DoD 01 |
@@ -136,8 +136,8 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 perf-auditor · 0,25 · `/` thật.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T06-P1 | P | A/B CÙNG thời điểm, `dev` @60f76d3 vs nhánh t05, mobile ≥ 10 lần/chân: chênh trung vị ≤ 2 điểm VÀ Mann–Whitney p ≥ 0,05; CLS ≤ 0,1; không dùng baseline cũ | `qa/lighthouse-store.mjs` | perf-auditor | JSON | AC-5 |
-| AC-T06-P2 | P | `shopify theme profile /`: ms render `menu-drawer`; DOM drawer ≤ T01-P1 | lệnh, đếm | perf-auditor | log | AC-5 |
+| AC-T06-P1 | P | A/B xen kẽ CÙNG thời điểm: chân A = theme UNPUBLISHED `192388989224` (git archive `dev` @60f76d3), chân B = theme dev (nhánh t05); mobile ≥ 10 lần/chân: chênh trung vị ≤ 2 điểm VÀ Mann–Whitney p ≥ 0,05; CLS ≤ 0,1; không dùng baseline cũ | `qa/lighthouse-store.mjs` | perf-auditor | JSON | AC-5 |
+| AC-T06-P2 | P | `shopify theme profile /`: ms render `menu-drawer`; DOM drawer sau JS nâng cấp ≤ 15 + 4 × số mục + 10 × số panel (fixture 8 mục, 2 panel → 67) | lệnh, đếm | perf-auditor | log | AC-5 |
 
 ### Task.07 — A11y (cấp block)
 a11y-auditor · 0,25–0,5.
@@ -162,6 +162,7 @@ Không còn câu mở. Đã đóng (lead, G2a, 2026-12-01):
 
 ## Lịch sử thay đổi
 - 2026-12-01: lập bản đầu (task-planner).
+- 2026-12-01 (task-planner): theo Biên bản "ok perf T06": AC-T06-P1 ghi phương pháp A/B (theme unpublished 192388989224 = `dev` @60f76d3 vs theme dev, xen kẽ); AC-T06-P2 đổi trần DOM sau JS nâng cấp thành 15 + 4×mục + 10×panel (67); AC-T01-P1 chú thích phạm vi trước JS.
 - 2026-12-01 (lead): T01 bỏ `<script src menu-drawer.js>` (file chưa có, MissingAsset); thẻ script chuyển sang T03; phần "1 script defer" của AC-T01-P1 do T03 chứng minh.
 - 2026-12-01: áp Biên bản lead G2a (5 trả lời) vào T01/T02/T03, đóng câu hỏi 1–5, DỰ THẢO → ĐÃ DUYỆT (task-planner).
 - 2026-12-01: theo Biên bản plan §0, trần `menu-drawer.js` 1,5 → 3 KB min (AC-T03-P1, AC-T04-P2); ghi nợ AC-T03-N4 phần 2 instance CHƯA KIỂM.

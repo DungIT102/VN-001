@@ -1,6 +1,6 @@
 # Impact map — bản đồ ảnh hưởng của file dùng chung
 
-Liên quan: [site-header-liquid.md](site-header-liquid.md) · [site-header-js.md](site-header-js.md) · [header-group-json.md](header-group-json.md) · [carousel-liquid.md](carousel-liquid.md) · [carousel-slider-js.md](carousel-slider-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [theme-liquid.md](theme-liquid.md) · [en-default-json.md](en-default-json.md) · [foundation-requests.md](foundation-requests.md)
+Liên quan: [site-header-liquid.md](site-header-liquid.md) · [site-header-js.md](site-header-js.md) · [header-group-json.md](header-group-json.md) · [carousel-liquid.md](carousel-liquid.md) · [carousel-slider-js.md](carousel-slider-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [menu-drawer-js.md](menu-drawer-js.md) · [theme-liquid.md](theme-liquid.md) · [en-default-json.md](en-default-json.md) · [foundation-requests.md](foundation-requests.md)
 
 Mức: R0 chưa ai dùng · R1 một block · R2 vài block · R3 nhiều block/section · R4 mọi trang. Nơi gọi lấy bằng Grep ngày ghi.
 
@@ -55,6 +55,13 @@ Ghi chú về code-reviewer: trong `docs/reports/progress-history-2026-11-30.md`
 | `assets/base.css`: `.skip-link`, `--stf-z-*`, wrapper `.shopify-section:has(> site-header)` | Mọi trang (skip link ở `layout/theme.liquid`), `sections/site-header.liquid` | R4 | FR-SH-1/2 ĐÃ ÁP: kiểm Tab đầu tiên hiện skip link, thứ tự xếp chồng header/drawer/skip. Xem [base-css.md](base-css.md) | FR-SH · 2026-11-30 |
 | `config/settings_schema.json` + `config/settings_data.json` (`header_color_scheme`, `announcement_color_scheme`) | `sections/site-header.liquid`, `sections/announcement-bar.liquid` | R3 (R4 vì cả hai nằm trong group mọi trang) | Đổi id hoặc mặc định: kiểm header (scheme-1) và thanh (scheme-3) mọi template. Xem [settings-schema-json.md](settings-schema-json.md), [settings-data-json.md](settings-data-json.md) | FIX-SCHEME · 2026-11-30 |
 | `snippets/icon.liquid` (nơi gọi mới) | `hamberger` trong `sections/site-header.liquid` (nút Menu); `chevron-down` trong `snippets/menu-drawer.liquid` (đã có nơi gọi ở `sections/announcement-bar.liquid`) | R3 (không sửa file) | **Tên icon sai không báo lỗi:** `icon.liquid` rơi về `arrow-right.svg`. FR-SH-5 đổi `hamberger` → `hamburger` thì đổi cả chỗ gọi cùng lượt | FIX-MENU-ICON, PRD-05 · 2026-12-01 |
+
+### PRD-05b menu-drawer-styles (2026-12-01, Grep lại ngày này)
+| File | Nơi gọi | Mức | Trang/trạng thái cần kiểm lại | PRD/ngày |
+|---|---|---|---|---|
+| `snippets/overlay-dialog.liquid` (ring body): `.overlay-dialog__body:focus-visible { outline-offset: calc(-1 * var(--stf-border-bold)) }` | `sections/announcement-bar.liquid` (modal), `snippets/menu-drawer.liquid` (2 kiểu), fixture `sections/qa-overlay-dialog.liquid` (gitignored) | R2 | Tab vào body ở modal và drawer: ring đủ 4 cạnh, không bị cắt; kiểm forced-colors. Xem [overlay-dialog-liquid.md](overlay-dialog-liquid.md) | PRD-05b · 2026-12-01 |
+| `assets/menu-drawer.js` (mới) | Nạp `<script defer>` từ `snippets/menu-drawer.liquid`, chỉ khi drawer render | R1 | Đổi hợp đồng DOM (`.menu-drawer__open`, `__panel`, `__back`, `__back-text`, `__back-parent`, `__panel-title`, `data-enhanced`, `data-level`, `data-direction`) thì phải sửa CSS trong snippet. Xem [menu-drawer-js.md](menu-drawer-js.md) | PRD-05b · 2026-12-01 |
+| `snippets/menu-drawer.liquid` (cập nhật) | `sections/site-header.liquid` | R1 | Setting `drawer_style` (2 kiểu), keyframes `menu-drawer-enter`, `--stf-md-shift`, class preset theo kiểu: kiểm 2 kiểu × 1440/375. Xem [menu-drawer-liquid.md](menu-drawer-liquid.md) | PRD-05b · 2026-12-01 |
 
 Ghi chú: mức R của `snippets/icon.liquid` do doc-writer tự gán theo số nơi gọi; chưa có báo cáo code-reviewer "Cần cập nhật impact-map" để đối chiếu.
 

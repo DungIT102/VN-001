@@ -48,6 +48,7 @@ Dùng ở `sections/site-header.liquid` ([site-header-liquid.md](site-header-liq
 | `site_header.drawer.main_nav` | `Main menu` | `aria-label` của `<nav>` menu chính trong drawer (`snippets/menu-drawer.liquid`, PRD-05) |
 | `site_header.drawer.secondary_nav` | `Secondary menu` | `aria-label` nav phụ trong drawer |
 | `site_header.drawer.account_nav` | `Account menu` | `aria-label` nav tài khoản trong drawer |
+| `site_header.drawer.back` (PRD-05b) | `Back` | Nhãn nút Back trong `<template data-menu-drawer-back>` (`snippets/menu-drawer.liquid`, span `.menu-drawer__back-label`). Tên truy cập cuối = "Back " + tên mục cha (JS thêm `span.menu-drawer__back-parent`); Sidebar ẩn chữ bằng `visually-hidden`. Xem [menu-drawer-liquid.md](menu-drawer-liquid.md) mục 3.3 |
 | `site_header.account` | `Account` | `aria-label` link account |
 | `site_header.search` | `Search` | `aria-label` link search |
 | `site_header.cart` | `Cart` | Chữ ẩn trong link cart (tên truy cập, KHÔNG `aria-label`) |

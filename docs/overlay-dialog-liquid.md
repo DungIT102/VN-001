@@ -1,7 +1,7 @@
 # overlay-dialog.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `snippets/overlay-dialog.liquid`
-Liên quan: [overlay-dialog-js.md](overlay-dialog-js.md) · [theme-liquid.md](theme-liquid.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) · kế hoạch `docs/plans/overlay-dialog.md` · báo cáo `docs/reports/overlay-dialog.md`
+Liên quan: [overlay-dialog-js.md](overlay-dialog-js.md) · [menu-drawer-liquid.md](menu-drawer-liquid.md) · [theme-liquid.md](theme-liquid.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) · kế hoạch `docs/plans/overlay-dialog.md` · báo cáo `docs/reports/overlay-dialog.md`
 
 Snippet này render một thẻ `<dialog>` modal (tiêu đề, nút đóng, thân cuộn được, chân tùy chọn) có 4 biến thể. Nó là "nguyên liệu" dùng chung cho cart, search, menu, announcement, newsletter (PRD-03, 05, 07, 09, 10). Viết tay, tầng 3 của kiến trúc CSS (snippet sở hữu markup thì sở hữu CSS). Không có schema, không có setting theo instance. Hành vi mở/đóng nâng cao nằm ở [overlay-dialog-js.md](overlay-dialog-js.md).
 
@@ -111,6 +111,12 @@ html:has(dialog[data-overlay-dialog]:modal) { overflow: hidden; scrollbar-gutter
 - Token đang dùng: `--stf-duration-base`, `--stf-ease-out` (`--stf-od-motion`), `--stf-overlay-backdrop-color`, `--stf-overlay-backdrop-filter` (`.overlay-dialog::backdrop`), `--stf-size-600` (rộng drawer). Giá trị 600 px (37.5rem) vẫn chờ designer xác nhận.
 - `margin` của drawer/popup ghi đè `margin:auto` của base.css; xóa sẽ làm panel nhảy ra giữa.
 - `overflow-wrap: anywhere` ở body để không cuộn ngang ở 320px.
+- **Ring focus của body vẽ vào trong (PRD-05b, fix `8f1e51e`).** `.overlay-dialog__body:focus-visible { outline-offset: calc(-1 * var(--stf-border-bold)) }`.
+  - **Vấn đề.** Body có `tabindex="0"` (để cuộn bằng bàn phím) và phủ kín panel của drawer. Ring toàn cục của base.css là `outline: var(--stf-border-bold) solid var(--stf-scheme-text); outline-offset: 2px` (vẽ RA NGOÀI 2px), nên viền bị viewport/`overflow: hidden` của dialog cắt: focus không nhìn thấy (WCAG 2.4.7). Phát hiện bởi a11y-auditor ở T04 của PRD-05b (P1).
+  - **Giải pháp.** Offset âm bằng đúng độ dày viền (2px) → ring nằm vừa trong body. Dùng token `--stf-border-bold`, không số thô.
+  - **Ưu.** Sửa gốc ở file dùng chung, mọi dialog có body phủ kín đều được; không cần luật riêng ở từng nơi gọi. **Nhược.** Ngoại lệ có chủ đích với "không sửa overlay-dialog" của kế hoạch PRD-05b (người dùng "ok" 2026-12-01); file dùng chung R2 nên phải kiểm lại announcement-bar modal (impact-map). Ring nay ở trong, đè lên nội dung mép body.
+  - **Cách khác.** Luật riêng trong `menu-drawer` (`.menu-drawer .overlay-dialog__body:focus-visible`): không được ghi nhận lý do loại; Biên bản chọn "sửa gốc". Cần hỏi lead nếu muốn xác nhận.
+  - Đã kiểm: modal announcement-bar 1440/375 — ĐẠT (báo cáo block, "Tích hợp").
 
 ## 5. JavaScript
 Snippet không có JS riêng; xem [overlay-dialog-js.md](overlay-dialog-js.md).
@@ -121,7 +127,7 @@ Snippet không có JS riêng; xem [overlay-dialog-js.md](overlay-dialog-js.md).
 ## 7. Hiệu năng
 | Hạng mục | Ngân sách | Số đo |
 |---|---|---|
-| CSS snippet (min) | 2.8 KB (nâng từ 1.5 KB theo người dùng) | 2636 B min (trước FR-TOKENS: 2712 B, −76 B); gzip chưa đo lại |
+| CSS snippet (min) | 2.8 KB (nâng từ 1.5 KB theo người dùng) | **2.721 B min / 890 B gzip** (đo 2026-12-01 bằng `tools/qa/minify-stylesheet.cjs`, sau luật ring body +85 B so với 2636 B; trước FR-TOKENS: 2712 B) |
 | DOM | ≤ 10 node/instance | 8 node không footer / 9 có footer (đếm tay từ markup, tính cả `<span class="icon">` và `<svg>`; chưa đo bằng công cụ) |
 | CLS | 0 | 0 (không tính hadRecentInput) |
 | Long task mở lần đầu (375, CPU 4×) | ≤ 150 ms | trung vị 69–90 ms, max 141 ms; từ lần 2: 17/18 chu kỳ 0 long task |
@@ -136,7 +142,7 @@ Nguyên nhân long task: Layout lần đầu của cây dialog + cache chữ, kh
 | `title` trống | Dialog mất tên truy cập: **lỗi người gọi** |
 
 ## 9. Phạm vi ảnh hưởng
-Chi tiết ở [impact-map.md](impact-map.md). Nay R0 (chỉ fixture); R2 khi PRD-03.. gọi. Luật `html:has(dialog[data-overlay-dialog]:modal)` ảnh hưởng mọi trang có dialog mở. Tên khóa `accessibility.close` dùng chung locale.
+Chi tiết ở [impact-map.md](impact-map.md). Nơi gọi (Grep `render 'overlay-dialog'` 2026-12-01): `sections/announcement-bar.liquid`, `snippets/menu-drawer.liquid` (hai kiểu; ghi đè `.overlay-dialog__header|__close|__title|__body` trong `.menu-drawer`, xem [menu-drawer-liquid.md](menu-drawer-liquid.md)), `sections/qa-overlay-dialog.liquid` (fixture, gitignored). Mức R2. Luật ring body của PRD-05b áp cho mọi nơi gọi: kiểm modal announcement-bar. Luật `html:has(dialog[data-overlay-dialog]:modal)` ảnh hưởng mọi trang có dialog mở. Tên khóa `accessibility.close` dùng chung locale.
 
 ## 10. Tự kiểm tra khi sửa
 1. `shopify theme check --path .` → 0 error.
@@ -145,6 +151,7 @@ Chi tiết ở [impact-map.md](impact-map.md). Nay R0 (chỉ fixture); R2 khi PR
 4. Axe trên dialog mở: 0 vi phạm.
 5. Mở/đóng trên Chromium: CLS 0; Esc đóng và focus về nút mở.
 6. Tắt `command` (xóa `HTMLButtonElement.prototype.command`) → vẫn mở/đóng (fallback JS).
+7. Ring body: mở drawer, Tab tới body (khi nội dung cuộn được; body có `tabindex="0"`): ring 2px nằm TRONG panel, cạnh trên/dưới/trái/phải đều thấy (không bị cắt) ở 1440 và 375; `getComputedStyle(body).outlineOffset` = `-2px`. Kiểm lại modal announcement-bar.
 
 ## Câu hỏi mở
 1. Kích thước drawer 37.5rem, popup 30rem, modal 75rem chỉ là ước lượng từ ảnh: designer xác nhận (spec Q2).

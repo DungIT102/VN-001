@@ -43,12 +43,14 @@ Dùng ở schema của `sections/site-header.liquid` ([site-header-liquid.md](si
 | `site_header.settings.secondary_menu.label` / `.info` | `Secondary menu` / `This menu won't show dropdown items and will only be visible in drawer mode.` | `secondary_menu` |
 | `site_header.settings.customer_account_menu.label` | `Customer account menu` | `customer_account_menu` |
 | `site_header.settings.show_nested_arrow.label` | `Show arrow for nested menus` | `show_nested_arrow` |
+| `site_header.settings.drawer_style.label` / `.info` (PRD-05b) | `Drop-down menus style` / `Below opens the drawer under the header, with a close (X) and Menu title. Sidebar opens a full-height panel that includes the logo.` | `drawer_style`. **Bẫy:** info nói Below mở "under the header", code đặt dialog từ top 0 với thanh trên đè header (xem [menu-drawer-liquid.md](menu-drawer-liquid.md) mục 1.5) |
 | `site_header.settings.logo.label` / `.info` | `Image` / `Use a wide logo (about 3:1). Taller logos are scaled down to fit the header. Leave blank to show the store name.` | `logo` |
 | `site_header.settings.logo_width.label`, `logo_width_mobile.label`, `icon_size.label` | `Image width`, `Mobile image width`, `Icon size` | `logo_width`, `logo_width_mobile`, `icon_size` |
 | `site_header.settings.transparent_text.label` | `Text` | `transparent_text` |
 | `site_header.settings.transparent_logo.label` / `.info` | `Logo image` / `Shown on a transparent header instead of the main logo. Uses the same dimensions as the main logo. Shown only when a main logo image is set.` | `transparent_logo` |
 | `site_header.settings.transparent_overlay.label` / `.info` | `Overlay opacity` / `Use at least 80% over light images so text and icons stay readable.` | `transparent_overlay` |
 | `site_header.options.logo_left` / `.drawer` | `Logo left` / `Drawer` | Nhãn option của hai select |
+| `site_header.options.below` / `.sidebar` (PRD-05b) | `Below` / `Sidebar` | Nhãn option của `drawer_style` |
 **Bẫy.** (1) `info` của `transparent_overlay` nhúng con số **80%** (đo T04-A1 trên nền `#B29888`, 4,77:1); đổi `scrim` hoặc cách vẽ gradient thì phải đo lại và sửa chuỗi này, hệ thống không báo lệch. (2) Nhãn `logo_width` ("Image width") không ghi đơn vị: đơn vị `px` đến từ `unit` trong schema (chưa qua `t:`, giống `interval` của announcement-bar).
 
 ## 1c. Khóa setting Theme (FIX-SCHEME)
