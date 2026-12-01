@@ -177,6 +177,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* body fills the dialog, so the global outward ring (base.css offset 2px) is clipped; draw it inside */
+  .overlay-dialog__body:focus-visible {
+    outline-offset: calc(-1 * var(--stf-border-bold));
+  }
+
   .overlay-dialog__footer {
     padding: var(--stf-od-pad);
     border-top: var(--stf-border-thin) solid var(--stf-scheme-border);
