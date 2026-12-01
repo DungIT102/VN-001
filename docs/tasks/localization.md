@@ -54,8 +54,8 @@ Lỗ hổng: không. AC-1 cần market thứ 2 (người dùng thêm trước T0
 | AC-T01-N1 | N | ≥ 2 market (ghi `available_countries.size`): nút hiện cờ `flags/<iso>`, mã + ký hiệu của `localization.country`; grep 0 "VND"/"₫"/"USD"/"flags/vn" cứng | `preview.cjs` mỗi market + grep | code-reviewer | HTML, grep | AC-1 |
 | AC-T01-N2 | N | Cho trước market X, Khi mở từ header rồi từ drawer và bấm Y, Thì tải lại cùng đường dẫn, nút = Y, giá fixture theo tiền tệ Y; 3 engine | Playwright | functional-qa | log, ảnh | AC-1 |
 | AC-T01-N3 | N | JS tắt, 3 engine: cả 2 nút mở dialog (native `command`), bấm nước → đổi market; engine nào không mở → KHÔNG ĐẠT, báo lead | Playwright | functional-qa | log | AC-3 |
-| AC-T01-N4 | N | Mỗi trang đúng 1 `form#localization_form` + 1 dialog bộ chọn; 2 nút cùng `commandfor` = id dialog; 4 toggle đổi cả 2 nút; tắt/1 nước + 1 ngôn ngữ → 0 node; 2 kiểu drawer | sửa tạm group, `querySelectorAll` | code-reviewer | bảng | AC-2, 6 |
-| AC-T01-P1 | P | 0 `<script>` mới; cờ có `width`/`height`, cờ danh sách `lazy`; DOM cụm cả trang ≤ 12 + 5 × số nước + 2 nút (ghi số) | đếm DOM | code-reviewer | số | AC-5 |
+| AC-T01-N4 | N | Mỗi trang đúng 1 form `id="LocalizationForm-{section.id}"` (không dùng `localization_form` mặc định) + 1 dialog bộ chọn; 2 nút cùng `commandfor` = id dialog; 4 toggle đổi cả 2 nút; tắt/1 nước + 1 ngôn ngữ → 0 node; 2 kiểu drawer | sửa tạm group, `querySelectorAll` | code-reviewer | bảng | AC-2, 6 |
+| AC-T01-P1 | P | 0 `<script>` mới; cờ có `width`/`height`, cờ danh sách `lazy`; DOM cụm cả trang ≤ 12 + 6 × số nước (Biên bản lead T01; mỗi dòng: li, nút, cờ, 2 span; ghi số) | đếm DOM | code-reviewer | số | AC-5 |
 | AC-T01-A1 | A | 0 id trùng; tên nút = nước + tiền tệ kể cả khi tắt tên; cờ `alt=""`; `aria-current="true"`; dialog có tiêu đề (1.1.1, 1.3.1, 4.1.2) | CDP AX | a11y-auditor | cây AX | AC-4, 6 |
 | AC-T01-A2 | A | Menu → nút bộ chọn → Esc → Esc: focus về nút bộ chọn trong drawer rồi nút Menu, drawer không đóng ở Esc đầu; 3 engine (2.4.3) | bàn phím | a11y-auditor | log | AC-4 |
 | AC-T01-R1 | R | File ⊆ danh sách; theme check 0; `validate_theme` sạch; upload 200/302; preset trùng default 0 (4 khóa mới); id/kiểu/default đúng §4; 1 `return_to`; dialog không có tổ tiên `site-header` hay `dialog.menu-drawer` (`closest`) | lệnh, bảng | code-reviewer | log, bảng | DoD 01 |
@@ -64,7 +64,8 @@ Lỗ hổng: không. AC-1 cần market thứ 2 (người dùng thêm trước T0
 ### Task.02 — Style
 - **Mục tiêu:** nút, cờ, danh sách, vạch, chân drawer theo spec §2–4. **Agent:** css-builder · 0,5–0,75 · **Đầu vào:** class T01.
 - **Làm:** tầng 3 `{% stylesheet %}`; cờ 20×15 bo nhẹ; chữ dùng preset có sẵn (class ở markup do liquid-builder); ẩn bản header < 48em; 9 giá trị chưa ánh xạ → token gần nhất (P2); thiếu token → `docs/foundation-requests.md`.
-- **KHÔNG làm:** hover/focus/`aria-current`/forced-colors (04); `{% style %}`; luật cho overlay-dialog/site-header/menu-drawer.
+- **Ghi nhận:** gạch chân mục `aria-current` đã làm ở T02; T04 giữ/tinh chỉnh (không làm lại từ đầu).
+- **KHÔNG làm:** hover/focus/forced-colors (04); `{% style %}`; luật cho overlay-dialog/site-header/menu-drawer.
 - **File được phép sửa:** `snippets/localization-form.liquid` (`{% stylesheet %}`; class preset ở markup do liquid-builder), `docs/foundation-requests.md`.
 - **LƯU Ý riêng:**
   1. Nút header cao ≥ 24 (hướng 44 như `.site-header__icon`, site-header:144) mà không đẩy hàng 56.
@@ -74,7 +75,7 @@ Lỗ hổng: không. AC-1 cần market thứ 2 (người dùng thêm trước T0
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | 1440 so `Header-01.1.png`/`sidebar-01.png`: cờ 20×15 ±1, khoảng cờ→chữ, chữ→chevron ±2 px; 375: header 0 bộ chọn, chân drawer có; bật tên "Bosnia and Herzegovina" ở 768 không tràn; 0 lệch P0/P1 | rect + ảnh | design-fidelity-qa | ảnh, bảng | AC-2 |
-| AC-T02-P1 | P | CSS ≤ 1,8 KB min (trần ước tính, chốt sau lần đo đầu); 0 transition thuộc tính layout | `minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
+| AC-T02-P1 | P | CSS ≤ 2,1 KB min (Biên bản "ok" T02; đo 2.084 B); 0 transition thuộc tính layout | `minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
 | AC-T02-A1 | A | Chữ nút ≥ 4,5:1 trên header đặc scheme 1–4 và chân drawer; danh sách trong dialog ≥ 4,5:1; chevron ≥ 3:1; ghi số (1.4.3, 1.4.11); header trong suốt trên hero theo quyết định PRD-04 | công thức WCAG | a11y-auditor | bảng | AC-4 |
 | AC-T02-A2 | A | Nút mở và mỗi dòng danh sách ≥ 24×24 (ghi so 44) (2.5.8); 320 và 1280@400%: 0 cuộn ngang trong dialog (1.4.10) | rect, ảnh | a11y-auditor | ảnh | AC-4 |
 | AC-T02-R1 | R | 0 hard-code (CLAUDE §6); 0 khai báo lặp base.css mục 7 Reset (295–516), mục 8 Kiểu chữ (517+), stylesheet `overlay-dialog.liquid` (58–205), `icon.liquid` (25–44), `menu-drawer.liquid` (172–468), `site-header.liquid` (114–295), trừ khai báo có chú thích | bảng đối chiếu | code-reviewer | bảng | DoD 02 |
@@ -82,9 +83,10 @@ Lỗ hổng: không. AC-1 cần market thứ 2 (người dùng thêm trước T0
 
 ### Task.04 — Trạng thái
 - **Mục tiêu:** hover, focus, mục đang chọn, header trong suốt, forced-colors, cờ tắt/tên bật. **Agent:** css-builder · 0,5 · **Đầu vào:** T02.
-- **Làm:** hover trong `@media (hover: hover)` (gạch chân, không opacity); `[aria-current]` đánh dấu không chỉ bằng màu (icon check có sẵn hoặc đậm + gạch); forced-colors cho vạch/cờ/viền dòng.
-- **KHÔNG làm:** markup, JS, xoay chevron (dialog che nút khi mở), sửa overlay-dialog.
-- **File được phép sửa:** `snippets/localization-form.liquid` (`{% stylesheet %}`).
+- **Làm:** hover trong `@media (hover: hover)` (gạch chân, không opacity); `[aria-current]` đánh dấu không chỉ bằng màu (icon check có sẵn hoặc đậm + gạch); forced-colors cho vạch/cờ/viền dòng; giữ/tinh chỉnh gạch chân `aria-current` từ T02.
+  - Chân drawer dính đáy panel (như ảnh sidebar): `{% stylesheet %}` của `snippets/menu-drawer.liquid` (chỉ thẻ này), Sidebar và Below.
+- **KHÔNG làm:** markup, JS, xoay chevron (dialog che nút khi mở), sửa overlay-dialog; sửa phần ngoài `{% stylesheet %}` của menu-drawer.
+- **File được phép sửa:** `snippets/localization-form.liquid` (`{% stylesheet %}`), `snippets/menu-drawer.liquid` (chỉ `{% stylesheet %}`, Biên bản "ok" T02).
 - **LƯU Ý riêng:**
   1. Hover dùng `border`/`text-decoration` đã giữ chỗ (mẫu site-header:149) để không xê dịch.
   2. Reduced-motion đã có ở base.css:471, không viết lại; transition của dialog thuộc overlay-dialog.
@@ -93,9 +95,10 @@ Lỗ hổng: không. AC-1 cần market thứ 2 (người dùng thêm trước T0
 |---|---|---|---|---|---|---|
 | AC-T04-N1 | N | Ép từng trạng thái (hover, focus, `aria-current`, cờ tắt, tên bật, header trong suốt/đặc, Sidebar/Below) × 1440/375: ảnh đủ, 0 lệch P0/P1 | ảnh | design-fidelity-qa | ảnh | AC-2 |
 | AC-T04-N2 | N | Editor thật: đổi 4 toggle → header và drawer render lại đúng, mở/đóng dialog vẫn chạy | kịch bản (functional-qa soạn) | người dùng (CHỜ NGƯỜI) | xác nhận | AC-6 |
+| AC-T04-N3 | N | Cho trước menu dài hơn panel, Khi mở drawer kiểu Sidebar (và Below), Thì chân bộ chọn dính đáy panel, không che mục nav cuối (cuộn tới được, khoảng hở ≥ 0 px giữa mục cuối và chân), 0 cuộn ngang; 320 và 375 | rect + ảnh, menu 20+ mục | design-fidelity-qa | ảnh, bảng | AC-2 |
 | AC-T04-P1 | P | CLS = 0: tải (chặn font) + mở/đóng bộ chọn ×3 ở header và trong drawer, 1440/375 | mẫu `site-header-cls.cjs` | perf-auditor | JSON | AC-5 |
 | AC-T04-A1 | A | Forced-colors: mục đang chọn, ring focus, vạch thấy TRÊN ẢNH; đang chọn không chỉ dựa màu (1.4.1, 2.4.7) | ảnh | a11y-auditor | ảnh | AC-4 |
-| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS tổng ≤ 1,8 KB min; diff ⊆ danh sách | bảng, minify | code-reviewer | bảng | AC-5, DoD 04 |
+| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS snippet ≤ ~2,6 KB min (Biên bản "ok" T02, đề xuất chốt sau đo); `menu-drawer.liquid` chỉ đổi trong `{% stylesheet %}`; diff ⊆ danh sách | bảng, minify | code-reviewer | bảng | AC-5, DoD 04 |
 **Task xong khi:** như T01 (N2 cần người dùng). **Lượt:** design-fidelity-qa, perf-auditor, a11y-auditor, code-reviewer; functional-qa soạn kịch bản N2.
 
 ### Task.05 — i18n
@@ -135,4 +138,5 @@ a11y-auditor · 0,25–0,5.
 
 ## Lịch sử thay đổi
 - 2026-12-01: lập bản đầu (task-planner).
+- 2026-12-01: theo Biên bản T01/T02: T01-N4 id form, T01-P1 DOM 12+6n; T02-P1 trần 2,1 KB; T04 thêm chân drawer dính đáy (Làm, file `menu-drawer.liquid` chỉ stylesheet, AC-T04-N3, R1 ~2,6 KB), ghi nhận gạch chân `aria-current` từ T02 (task-planner).
 - 2026-12-01: theo Biên bản "ok" sau G2a: T01 sang 1 snippet `part: toggle|dialog`, 1 form + 1 dialog/trang; gộp R1+R2 (bỏ so computed 2 nơi, thêm kiểm tổ tiên); A2 modal chồng modal; DOM cả trang; đóng câu 1–4; ĐÃ DUYỆT (task-planner).
