@@ -70,7 +70,11 @@
       "navigation": "Navigation",
       "logo": "Logo",
       "icons": "Icons",
-      "transparent": "Transparent header"
+      "transparent": "Transparent header",
+      "country_selector": "Country/region selector",
+      "country_selector_info": "To add a country/region, go to your [markets settings](/admin/settings/markets).",
+      "language_selector": "Language selector",
+      "language_selector_info": "To add a language, go to your [language settings](/admin/settings/languages)."
     },
     "paragraphs": {
       "transparent": "To show a transparent header, add a compatible section (such as a slideshow) as the first section of the page."
@@ -111,6 +115,10 @@
       "logo_width": { "label": "Image width" },
       "logo_width_mobile": { "label": "Mobile image width" },
       "icon_size": { "label": "Icon size" },
+      "show_country_selector": { "label": "Show country/region selector" },
+      "show_country_name": { "label": "Show country name" },
+      "show_country_flag": { "label": "Show country flag" },
+      "show_language_selector": { "label": "Show language selector" },
       "transparent_text": { "label": "Text" },
       "transparent_logo": {
         "label": "Logo image",

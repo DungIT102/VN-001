@@ -1,0 +1,176 @@
+{%- doc -%}
+  Country/region, currency and language selector (Shopify Markets). Renders in two parts that share one dialog:
+  'toggle' = the button that opens the dialog (header desktop, drawer footer); 'dialog' = ONE modal dialog with the
+  Shopify localization form, rendered once per page outside <site-header> and the drawer dialog.
+  Outputs nothing (0 nodes) when the selector is off, or when there is a single country and a single language.
+  Each toggle is a native Invoker Command button (command="show-modal"), so no JS is needed.
+
+  @param {string} part - Required. 'toggle' or 'dialog'.
+  @param {string} section_id - Required. Section id; the dialog id is "Localization-<section_id>".
+  @param {string} [location] - 'header' (default) or 'drawer'. Toggle only; header also prints the vertical divider.
+  @param {boolean} [show_country_selector] - Show the country/region selector
+  @param {boolean} [show_country_name] - Show the country name in the toggle
+  @param {boolean} [show_country_flag] - Show the country flag
+  @param {boolean} [show_language_selector] - Show the language selector
+
+  @example
+  {%- render 'localization-form', part: 'toggle', location: 'header', section_id: section.id, show_country_selector: true, show_country_name: false, show_country_flag: true, show_language_selector: true -%}
+  {%- render 'localization-form', part: 'dialog', section_id: section.id, show_country_selector: true, show_country_flag: true, show_language_selector: true -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign has_countries = false
+  if show_country_selector and localization.available_countries.size > 1
+    assign has_countries = true
+  endif
+  assign has_languages = false
+  if show_language_selector and localization.available_languages.size > 1
+    assign has_languages = true
+  endif
+  assign dialog_id = 'Localization-' | append: section_id
+  assign form_id = 'LocalizationForm-' | append: section_id
+  assign current_country = localization.country
+  assign current_currency = current_country.currency
+  assign current_language = localization.language
+-%}
+
+{%- if has_countries or has_languages -%}
+  {%- if part == 'toggle' -%}
+    {%- liquid
+      assign toggle_location = location | default: 'header'
+      if toggle_location != 'drawer'
+        assign toggle_location = 'header'
+      endif
+      assign flag_loading = 'eager'
+      if toggle_location == 'drawer'
+        assign flag_loading = 'lazy'
+      endif
+      assign currency_text = current_currency.iso_code | append: ' ' | append: current_currency.symbol
+      if has_countries
+        assign toggle_name = 'localization_form.toggle_label' | t: country: current_country.name, currency: currency_text
+      else
+        assign toggle_name = 'localization_form.toggle_label_language' | t: language: current_language.endonym_name
+      endif
+    -%}
+    <div class="localization-form__trigger localization-form__trigger--{{ toggle_location }}">
+      <button
+        type="button"
+        class="localization-form__toggle body-sm"
+        command="show-modal"
+        commandfor="{{ dialog_id }}"
+        aria-haspopup="dialog"
+      >
+        <span class="visually-hidden">{{ toggle_name }}</span>
+        <span class="localization-form__toggle-content" aria-hidden="true">
+          {%- if has_countries -%}
+            {%- if show_country_flag -%}
+              {{
+                current_country
+                | image_url: width: 40
+                | image_tag:
+                  class: 'localization-form__flag',
+                  alt: '',
+                  width: 20,
+                  height: 15,
+                  widths: '20, 40',
+                  sizes: '20px',
+                  loading: flag_loading
+              }}
+            {%- endif -%}
+            {%- if show_country_name -%}
+              <span class="localization-form__country-name">{{ current_country.name | escape }}</span>
+            {%- endif -%}
+            <span class="localization-form__currency">{{ currency_text | escape }}</span>
+          {%- else -%}
+            <span class="localization-form__language-name" lang="{{ current_language.iso_code }}">{{ current_language.endonym_name | escape }}</span>
+          {%- endif -%}
+          {%- render 'icon', name: 'chevron-down-small', class: 'localization-form__chevron' -%}
+        </span>
+      </button>
+      {%- if toggle_location == 'header' -%}
+        <span class="localization-form__divider" aria-hidden="true"></span>
+      {%- endif -%}
+    </div>
+  {%- elsif part == 'dialog' -%}
+    {%- liquid
+      if has_countries and has_languages
+        assign dialog_title = 'localization_form.title_both' | t
+      elsif has_countries
+        assign dialog_title = 'localization_form.title_country' | t
+      else
+        assign dialog_title = 'localization_form.title_language' | t
+      endif
+    -%}
+    {%- capture dialog_body -%}
+      {%- form 'localization', id: form_id, class: 'localization-form localization-form--dialog' -%}
+        {%- if has_countries -%}
+          {%- assign list_label_id = dialog_id | append: '-title' -%}
+          {%- if has_languages -%}
+            {%- assign list_label_id = dialog_id | append: '-countries' -%}
+            <h3 class="localization-form__heading body-sm" id="{{ list_label_id }}">{{ 'localization_form.country_heading' | t }}</h3>
+          {%- endif -%}
+          <ul class="localization-form__list" role="list" aria-labelledby="{{ list_label_id }}">
+            {%- for country in localization.available_countries -%}
+              <li class="localization-form__item">
+                <button
+                  type="submit"
+                  class="localization-form__option body-sm"
+                  name="country_code"
+                  value="{{ country.iso_code }}"
+                  {%- if country.iso_code == current_country.iso_code %} aria-current="true"{% endif -%}
+                >
+                  {%- if show_country_flag -%}
+                    {{
+                      country
+                      | image_url: width: 40
+                      | image_tag:
+                        class: 'localization-form__flag',
+                        alt: '',
+                        width: 20,
+                        height: 15,
+                        widths: '20, 40',
+                        sizes: '20px',
+                        loading: 'lazy'
+                    }}
+                  {%- endif -%}
+                  <span class="localization-form__option-name">{{ country.name | escape }}</span>
+                  <span class="localization-form__option-currency">{{ country.currency.iso_code | escape }} {{ country.currency.symbol | escape }}</span>
+                </button>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+        {%- if has_languages -%}
+          {%- assign list_label_id = dialog_id | append: '-title' -%}
+          {%- if has_countries -%}
+            {%- assign list_label_id = dialog_id | append: '-languages' -%}
+            <h3 class="localization-form__heading body-sm" id="{{ list_label_id }}">{{ 'localization_form.language_heading' | t }}</h3>
+          {%- endif -%}
+          <ul class="localization-form__list" role="list" aria-labelledby="{{ list_label_id }}">
+            {%- for language in localization.available_languages -%}
+              <li class="localization-form__item">
+                <button
+                  type="submit"
+                  class="localization-form__option body-sm"
+                  name="language_code"
+                  value="{{ language.iso_code }}"
+                  lang="{{ language.iso_code }}"
+                  {%- if language.iso_code == current_language.iso_code %} aria-current="true"{% endif -%}
+                >
+                  <span class="localization-form__option-name">{{ language.endonym_name | escape }}</span>
+                </button>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      {%- endform -%}
+    {%- endcapture -%}
+    {%- render 'overlay-dialog',
+      id: dialog_id,
+      title: dialog_title,
+      variant: 'drawer-end',
+      class: 'localization-dialog',
+      content: dialog_body
+    -%}
+  {%- endif -%}
+{%- endif -%}

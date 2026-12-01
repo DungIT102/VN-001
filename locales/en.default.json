@@ -55,6 +55,15 @@
       "other": "{{ count }} items"
     }
   },
+  "localization_form": {
+    "toggle_label": "Country/region and currency: {{ country }}, {{ currency }}",
+    "toggle_label_language": "Language: {{ language }}",
+    "title_both": "Country/region and language",
+    "title_country": "Country/region",
+    "title_language": "Language",
+    "country_heading": "Country/region",
+    "language_heading": "Language"
+  },
   "blocks": {
     "button": {
       "default_label": "Button"

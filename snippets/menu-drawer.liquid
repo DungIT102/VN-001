@@ -13,6 +13,10 @@
   @param {object} [logo] - Image of the header logo (sidebar only); blank shows the shop name
   @param {number} [logo_width] - Logo width in px (sidebar only); default 85
   @param {string} [shop_name] - Text shown when there is no logo (sidebar only)
+  @param {boolean} [show_country_selector] - Passed to 'localization-form' (drawer footer toggle)
+  @param {boolean} [show_country_name] - Passed to 'localization-form'
+  @param {boolean} [show_country_flag] - Passed to 'localization-form'
+  @param {boolean} [show_language_selector] - Passed to 'localization-form'
 
   @example
   {%- render 'menu-drawer', section_id: section.id, menu: linklists['main-menu'], show_arrow: true, drawer_style: 'sidebar' -%}
@@ -156,6 +160,8 @@
         </ul>
       </nav>
     {%- endif -%}
+
+    {%- render 'localization-form', part: 'toggle', location: 'drawer', section_id: section_id, show_country_selector: show_country_selector, show_country_name: show_country_name, show_country_flag: show_country_flag, show_language_selector: show_language_selector -%}
   </menu-drawer>
   <script src="{{ 'menu-drawer.js' | asset_url }}" defer></script>
 {%- endcapture -%}
