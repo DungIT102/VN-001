@@ -67,7 +67,7 @@
       "show_nested_arrow": { "label": "Show arrow for nested menus" },
       "drawer_style": {
         "label": "Drop-down menus style",
-        "info": "Layout of the menu drawer. Below opens under the header; Sidebar opens as a full-height panel with the logo."
+        "info": "Below opens the drawer under the header, with a close (X) and Menu title. Sidebar opens a full-height panel that includes the logo."
       },
       "logo": {
         "label": "Image",
