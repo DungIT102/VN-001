@@ -15,7 +15,9 @@ Liên quan: [settings-data-json.md](settings-data-json.md) · [site-header-liqui
 |---|---|---|---|---|
 | `header_color_scheme` | `color_scheme` | **`scheme-1`** | `sections/site-header.liquid` (`settings.header_color_scheme.id`) | Ngay |
 | `announcement_color_scheme` | `color_scheme` | **`scheme-3`** | `sections/announcement-bar.liquid` | Ngay |
-Nhãn: khóa `settings.header_color_scheme`, `settings.announcement_color_scheme` ([en-default-schema-json.md](en-default-schema-json.md)).
+| `countdown_color_scheme` (PRD-05c, 2026-12-01) | `color_scheme` | **`scheme-2`** (`settings_data.json`) | `sections/countdown-timer.liquid` (`settings.countdown_color_scheme.id`) | Ngay |
+| `countdown_timezone` (nhóm riêng, có sẵn) | `select` `shop`/`local` | **`local`** | `sections/countdown-timer.liquid` + `assets/countdown-timer.js`; trước PRD-05c: Chưa nối | Ngay (PRD-05c nối; mốc "shop" dùng múi giờ store, Biên bản plan §0) |
+Nhãn: khóa `settings.header_color_scheme`, `settings.announcement_color_scheme`, `settings.countdown_color_scheme` ([en-default-schema-json.md](en-default-schema-json.md)).
 
 ## 2. Vì sao là Theme setting, không phải setting của section
 **Vấn đề.** Mỗi section "khung" (header, thanh thông báo) có `color_scheme` riêng thì merchant phải sửa từng nơi và `header-group.json` mang giá trị màu. **Giải pháp (người dùng "ok theo A", 2026-11-30, đổi hướng sau chốt).** Đặt `header_color_scheme` và `announcement_color_scheme` ở Theme settings cùng nhóm/kiểu với `drawer_color_scheme`; gỡ `color_scheme` khỏi hai section. Quy tắc áp cho header, thanh thông báo và mọi section khung về sau (footer, drawer…); section nội dung (slideshow, newsletter…) vẫn có `color_scheme` riêng.

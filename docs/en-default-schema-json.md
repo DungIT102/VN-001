@@ -57,6 +57,8 @@ Nằm trong khối `settings` (cấp gốc, không phải `site_header.settings`
 |---|---|---|
 | `settings.header_color_scheme` | `Header color scheme` | Nhãn setting `header_color_scheme` |
 | `settings.announcement_color_scheme` | `Announcement bar color scheme` | Nhãn setting `announcement_color_scheme` |
+| `settings.countdown_color_scheme` | `Countdown timer color scheme` | Nhãn setting `countdown_color_scheme` (PRD-05c) |
+**Khối `countdown_timer` (PRD-05c, 2026-12-01):** tên "Countdown timer"; `settings` gồm `heading` (default "End of season soon"), `layout` (center/split), `timer_header`, `expiration_date` (info: "Use the format YYYY-MM-DD HH:MM (hours and minutes are optional)"), `expiry_behavior` (leave_zero/hide_timer/hide_section), `show_inline_timer`, `button_header`, `button_label` (default "Last chance"), `button_link`, `button_style` (outline/solid/link), `connect_with_heading`. **Bẫy:** `info` của `timer_header` nhúng chữ "Countdown timezone"; đổi khóa `settings.timezone`/`names.countdown_timezone` thì sửa cùng lúc, hệ thống không báo lệch.
 **Bẫy.** Khóa `settings.color_scheme` (`Color scheme`) vẫn còn, các setting khác dùng chung; chỉ gỡ khóa riêng của section. Section còn tham chiếu khóa đã gỡ thì editor hiện khóa thô (loại lỗi `theme check` tương ứng: chưa xác minh).
 
 ## 2. Hai điểm cần biết
