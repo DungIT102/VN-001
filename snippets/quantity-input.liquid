@@ -1,0 +1,57 @@
+{%- doc -%}
+  Renders the quantity control of a cart line: a number input named "updates[]" (submitted with the surrounding cart form) and, optionally, minus/plus buttons that need script to work.
+
+  @param {number} quantity - Required. Current quantity of the line.
+  @param {string} product_title - Required. Product title; it is part of the accessible names.
+  @param {string} key - Required. Cart line key (item.key); makes the ids unique per line.
+  @param {string} [id_prefix] - Id prefix; defaults to 'CartLine'. Use another prefix when two carts are on one page.
+  @param {boolean} [stepper] - Print the minus and plus buttons (type="button", no function without script). Default false.
+  @param {number} [min] - Minimum value; defaults to 0 (0 removes the line).
+  @param {number} [max] - Maximum value; printed only when set.
+  @param {string} [error_id] - Id of the line error paragraph; linked with aria-describedby.
+
+  @example
+  {% render 'quantity-input', quantity: item.quantity, product_title: item.product.title, key: item.key, stepper: true %}
+{%- enddoc -%}
+
+{%- liquid
+  assign q_prefix = id_prefix | default: 'CartLine'
+  assign q_min = min | default: 0
+  assign q_id = q_prefix | append: '-Quantity-' | append: key
+-%}
+
+<div class="quantity-input" data-quantity-input>
+  {%- if stepper -%}
+    <button
+      type="button"
+      class="quantity-input__button quantity-input__button--minus"
+      data-quantity-action="decrease"
+      aria-label="{{ 'cart.line.decrease' | t: product: product_title }}"
+    >
+      {%- render 'icon', name: 'minus' -%}
+    </button>
+  {%- endif -%}
+  <label class="visually-hidden" for="{{ q_id | escape }}">{{ 'cart.line.quantity' | t: product: product_title }}</label>
+  <input
+    id="{{ q_id | escape }}"
+    class="quantity-input__field"
+    type="number"
+    name="updates[]"
+    value="{{ quantity }}"
+    min="{{ q_min }}"
+    {%- if max != blank %} max="{{ max }}"{% endif %}
+    inputmode="numeric"
+    {%- if error_id != blank %} aria-describedby="{{ error_id | escape }}"{% endif %}
+    data-quantity-field
+  >
+  {%- if stepper -%}
+    <button
+      type="button"
+      class="quantity-input__button quantity-input__button--plus"
+      data-quantity-action="increase"
+      aria-label="{{ 'cart.line.increase' | t: product: product_title }}"
+    >
+      {%- render 'icon', name: 'plus' -%}
+    </button>
+  {%- endif -%}
+</div>

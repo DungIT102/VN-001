@@ -1,0 +1,69 @@
+{%- doc -%}
+  Renders one cart line as a list item: variant image, product link, options, line price, quantity control, remove link and an empty alert paragraph for line errors.
+  Render it inside a <ul role="list"> that sits inside the cart <form>.
+
+  @param {object} item - Required. A line_item from cart.items.
+  @param {number} index - Required. 1-based position of the line (forloop.index).
+  @param {string} [id_prefix] - Id prefix for the error paragraph and the quantity field; defaults to 'CartLine'. Use another prefix when two carts are on one page.
+  @param {boolean} [stepper] - Print minus/plus buttons in the quantity control. Default false.
+
+  @example
+  {% for item in cart.items %}
+    {% render 'cart-line-item', item: item, index: forloop.index, stepper: true %}
+  {% endfor %}
+{%- enddoc -%}
+
+{%- liquid
+  assign line_prefix = id_prefix | default: 'CartLine'
+  assign error_id = line_prefix | append: '-Error-' | append: item.key
+  assign image_width = 88
+-%}
+
+<li class="cart-line-item" data-line="{{ index }}" data-key="{{ item.key | escape }}">
+  <div class="cart-line-item__media">
+    {%- if item.image -%}
+      {%- liquid
+        assign image_height = image_width | divided_by: item.image.aspect_ratio | round
+      -%}
+      {{-
+        item.image
+        | image_url: width: 176
+        | image_tag:
+          widths: '88, 176',
+          sizes: '88px',
+          width: image_width,
+          height: image_height,
+          loading: 'lazy',
+          alt: '',
+          class: 'cart-line-item__image'
+      -}}
+    {%- else -%}
+      <div class="cart-line-item__placeholder" aria-hidden="true"></div>
+    {%- endif -%}
+  </div>
+  <div class="cart-line-item__info">
+    <a class="cart-line-item__name" href="{{ item.url }}">{{ item.product.title | escape }}</a>
+    {%- unless item.product.has_only_default_variant -%}
+      <p class="cart-line-item__variant">{{ item.variant.options | join: ' / ' | escape }}</p>
+    {%- endunless -%}
+    <div class="cart-line-item__actions">
+      {%- render 'quantity-input',
+        quantity: item.quantity,
+        product_title: item.product.title,
+        key: item.key,
+        id_prefix: line_prefix,
+        stepper: stepper,
+        error_id: error_id
+      -%}
+      <a
+        class="cart-line-item__remove"
+        href="{{ item.url_to_remove }}"
+        aria-label="{{ 'cart.line.remove' | t: product: item.product.title }}"
+      >
+        {%- render 'icon', name: 'delete' -%}
+      </a>
+    </div>
+  </div>
+  <div class="cart-line-item__price">{{ item.final_line_price | money_with_currency }}</div>
+  <p class="cart-line-item__error" id="{{ error_id | escape }}" role="alert"></p>
+</li>

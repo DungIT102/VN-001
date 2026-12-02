@@ -149,3 +149,16 @@ html {
 - **Vấn đề:** selector chỉ phủ `*`, `::before`, `::after`; `.overlay-dialog::backdrop` (snippets/overlay-dialog.liquid:82–87, fade opacity) vẫn transition 0,3 s khi người dùng chọn giảm chuyển động.
 - **Đoạn để dán:** thêm một dòng vào danh sách selector: `*:not([data-motion='essential'])::backdrop`.
 - **Block dùng:** mọi overlay-dialog (menu-drawer, announcement-bar modal, cart/search drawer sau này).
+
+## FR-CD-1 — Setting toàn cục cho cart drawer chưa có trong theme
+- **Trạng thái:** ĐỀ XUẤT, chờ chủ dự án (Biên bản PRD-07 2026-12-02, người dùng "ok": không lặp `cart_*` trong section).
+- **Tầng đích:** `config/settings_schema.json` (nhóm Cart) + `docs/design-system/theme-settings.csv`.
+- **Đề xuất (từ `Sources/Cart drawer-03_setting.png`):** `cart_show_checkout_button` (checkbox, mặc định true), `cart_show_taxes_text` (checkbox, true), `cart_show_view_cart` (checkbox, false), `cart_terms_checkbox` (checkbox, false). Ảnh cũng có "Allow discount application" TẮT trong khi `cart_discounts` mặc định true — chủ dự án chọn mặc định.
+- **Trong lúc chờ:** PRD-07 luôn hiện nút Checkout và dòng thuế/ship; View cart, điều khoản, mã giảm giá HOÃN.
+- **Block dùng:** cart-drawer, main-cart.
+
+## FR-CD-2 — Giá trị chưa ánh xạ của cart drawer
+- **Trạng thái:** ĐỀ XUẤT, chờ chủ dự án / designer (spec docs/specs/cart-drawer.md §12).
+- **Giá trị:** rộng ảnh dòng 88 px, rộng stepper 105 px, cao thanh tiêu đề 72 px, cao nút 45 px (token 44/48), khoảng biến thể → stepper 14 px, nền nút đóng #EDEDED.
+- **Trong lúc chờ:** builder dùng token gần nhất, ghi chú tại chỗ.
+- **Block dùng:** cart-drawer, cart-line-item, quantity-input.

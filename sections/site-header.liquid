@@ -94,7 +94,7 @@
       <a class="site-header__icon" href="{{ routes.search_url }}" aria-label="{{ 'site_header.search' | t }}">
         {%- render 'icon', name: 'search' -%}
       </a>
-      <a class="site-header__icon site-header__cart" href="{{ routes.cart_url }}">
+      <a class="site-header__icon site-header__cart" href="{{ routes.cart_url }}" data-cart-drawer-trigger>
         {%- render 'icon', name: 'cart' -%}
         <span class="visually-hidden">{{ 'site_header.cart' | t }}</span>
         <span class="site-header__cart-count body-2xs" data-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>

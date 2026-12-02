@@ -1,0 +1,11 @@
+{
+  "type": "custom.overlay",
+  "name": "t:cart_drawer.group_name",
+  "sections": {
+    "cart-drawer": {
+      "type": "cart-drawer",
+      "settings": {}
+    }
+  },
+  "order": ["cart-drawer"]
+}

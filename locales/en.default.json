@@ -55,6 +55,30 @@
       "other": "{{ count }} items"
     }
   },
+  "cart_drawer": {
+    "title": "Cart ({{ count }})",
+    "title_empty": "Cart",
+    "empty_message": "Your cart is empty",
+    "empty_button": "Continue shopping",
+    "items_label": "Cart items",
+    "note_toggle": "Order note",
+    "note_label": "Order note",
+    "total": "Total",
+    "checkout": "Checkout",
+    "taxes_shipping": "Taxes and shipping calculated at checkout"
+  },
+  "cart": {
+    "page": {
+      "title": "Cart",
+      "update": "Update cart"
+    },
+    "line": {
+      "quantity": "Quantity of {{ product }}",
+      "decrease": "Decrease quantity of {{ product }}",
+      "increase": "Increase quantity of {{ product }}",
+      "remove": "Remove {{ product }}"
+    }
+  },
   "localization_form": {
     "toggle_label": "Country/region and currency: {{ country }}, {{ code }} {{ symbol }}",
     "currency": "{{ code }} {{ symbol }}",

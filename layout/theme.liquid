@@ -18,6 +18,7 @@
     <main role="main" tabindex="-1" id="MainContent">
       {{ content_for_layout }}
     </main>
+    {% sections 'overlay-group' %}
     <script src="{{ 'overlay-dialog.js' | asset_url }}" defer></script>
   </body>
 </html>
