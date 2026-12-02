@@ -92,7 +92,7 @@ Lỗ hổng: không.
 |---|---|---|---|---|---|---|
 | AC-T03a-N1 | N | Click/Enter/Space icon → mở, URL không đổi; Esc/X/backdrop đóng; 3 vòng × 3 engine | Playwright | functional-qa | log | AC-1 |
 | AC-T03a-N2 | N | Editor: sửa section → mở vẫn chạy, không nhân đôi hành vi | kịch bản (functional-qa soạn) | người dùng (CHỜ NGƯỜI) | xác nhận | AC-7 |
-| AC-T03a-P1 | P | JS ≤ 3,5 KB min (tạm, cả file sau 03b/04); 0 request mạng tới lúc thao tác; long task do script = 0 ở CPU ×4 | esbuild + network log + longtask | perf-auditor | JSON | AC-5 |
+| AC-T03a-P1 | P | JS ≤ 3,5 KB min (tạm, cả file sau 03b/04); 0 request mạng tới lúc thao tác; lúc tải 0 long task do script; lúc mở drawer task chứa handler ≤ 150 ms (CPU ×4, tiền lệ PRD-01 AC-T06-P2); logic JS không tính showModal ≤ 5 ms | esbuild + network log + longtask | perf-auditor | JSON | AC-5 |
 | AC-T03a-A1 | A | Focus vào dialog khi mở, Esc trả focus về icon; icon đọc "button, has popup dialog" (2.1.1, 2.4.3, 4.1.2) | bàn phím + AX | a11y-auditor | log | AC-1, 6 |
 | AC-T03a-R1 | R | `disconnectedCallback` gỡ 100% listener (đếm CDP trước/sau gỡ element); 0 `{% javascript %}`, 0 jQuery; diff layout đúng 1 dòng | CDP + diff | code-reviewer | log | DoD 03 |
 **Task xong khi:** như T01. **Lượt:** functional-qa, perf-auditor, a11y-auditor, code-reviewer. **Đầu ra:** `open()`, `cart:refresh`.
@@ -150,6 +150,7 @@ Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01
 
 ### Task.06 — Perf (cấp block)
 perf-auditor · 0,25–0,5.
+LƯU Ý: thử `contain`/`content-visibility` cho thân drawer giảm chi phí layout khi mở; đo long task mở với giỏ 20 dòng (script tools/qa/cart-drawer-t03a-perf.cjs).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T06-P1 | P | A/B `dev` vs t05, giỏ rỗng/3 dòng, mobile ≥ 10 lần: chênh trung vị ≤ 2 điểm, CLS ≤ 0,1; JS theme ≤ 16 KB; DOM, `theme profile` ghi số | `lighthouse-ab.mjs`, `liquid-profile-file.cjs` | perf-auditor | JSON | AC-5 |
@@ -177,3 +178,4 @@ a11y-auditor · 0,5.
 - 2026-12-02: AC-T01-P1 trần DOM 35 + 18 × dòng (người dùng "ok"; lead sửa tại chỗ chỉ con số).
 - 2026-12-03: Task.02: (1) AC-T02-P1 tách ngân sách: đường drawer ≤ 3,2 KB min, main-cart ≤ 1 KB min; (2) thêm markup (chỉ class preset chữ) 4 file vào "File được phép sửa", agent liquid-builder rồi css-builder; (3) thêm AC-T02-R2. Lý do: Biên bản 2026-12-03 (người dùng "ok"), FR-CD-3.
 - 2026-12-03: Biên bản "T02 vòng 3": (1) AC-T02-P1 trần đường drawer 3,2 → 3,35 KB min (main-cart giữ ≤ 1 KB); (2) AC-T02-A2 ghi 320×256 (vùng cuộn overlay-dialog 32 px) ngoài phạm vi: P2 + FR-CD-4; (3) Task.04 thêm LƯU Ý 4 (xóa chú thích cũ FR-CD-3 ở cart-drawer.liquid ~:91, cân nhắc class một-class cho `.cart-drawer__empty .button`).
+- 2026-12-03: Biên bản "người dùng ok, T03a": (1) AC-T03a-P1 đổi "long task script = 0 ở CPU ×4" thành: lúc tải 0 long task script, task handler lúc mở ≤ 150 ms, logic JS ngoài showModal ≤ 5 ms; (2) Task.06 thêm LƯU Ý thử `contain`/`content-visibility`, đo long task mở giỏ 20 dòng.
