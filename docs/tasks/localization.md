@@ -20,7 +20,7 @@ Nguồn: `docs/specs/localization.md`, `docs/plans/localization.md` (ĐÃ CHỐT
 | AC block | AC task | Nhóm |
 |---|---|---|
 | 1 ≥ 2 market, đổi nước → tiền tệ mới | T01-N1, T01-N2 | N |
-| 2 toggle 2 nơi; tắt/1 market → 0 node | T01-N4, T02-N1, T04-N1 | N |
+| 2 toggle 2 nơi; tắt/1 market → 0 node | T01-N4, T02-N1, T04-N1, T04-N4 | N |
 | 3 không JS vẫn đổi nước | T01-N3 | N |
 | 4 a11y | T01-A1, T01-A2, T02-A1, T02-A2, T04-A1, T05-A1, T07-A1, T07-A2 | A |
 | 5 perf | T01-P1, T02-P1, T04-P1, T04-R1, T06-P1 | P |
@@ -82,11 +82,12 @@ Lỗ hổng: không. AC-1 cần market thứ 2 (người dùng thêm trước T0
 **Task xong khi:** như T01. **Lượt:** code-reviewer, design-fidelity-qa, a11y-auditor. **Đầu ra:** byte CSS, chiều cao nút, FR (nếu có).
 
 ### Task.04 — Trạng thái
-- **Mục tiêu:** hover, focus, mục đang chọn, header trong suốt, forced-colors, cờ tắt/tên bật. **Agent:** css-builder · 0,5 · **Đầu vào:** T02.
+- **Mục tiêu:** hover, focus, mục đang chọn, header trong suốt, forced-colors, cờ tắt/tên bật. **Agent:** css-builder + liquid-builder (phần c) · 0,5 · **Đầu vào:** T02.
 - **Làm:** hover trong `@media (hover: hover)` (gạch chân, không opacity); `[aria-current]` đánh dấu không chỉ bằng màu (icon check có sẵn hoặc đậm + gạch); forced-colors cho vạch/cờ/viền dòng; giữ/tinh chỉnh gạch chân `aria-current` từ T02.
   - Chân drawer dính đáy panel (như ảnh sidebar): `{% stylesheet %}` của `snippets/menu-drawer.liquid` (chỉ thẻ này), Sidebar và Below.
-- **KHÔNG làm:** markup, JS, xoay chevron (dialog che nút khi mở), sửa overlay-dialog; sửa phần ngoài `{% stylesheet %}` của menu-drawer.
-- **File được phép sửa:** `snippets/localization-form.liquid` (`{% stylesheet %}`), `snippets/menu-drawer.liquid` (chỉ `{% stylesheet %}`, Biên bản "ok" T02).
+  - Vòng sửa (c): header không có drawer (3 menu rỗng) thì toggle header nhận `always_visible: true` → class `localization-form__trigger--always` hiện cả mobile (liquid-builder: markup + `{% doc %}` snippet, lời gọi render ở `site-header.liquid`; css-builder: một luật hiển thị trong stylesheet snippet). Có drawer thì nút header vẫn ẩn < 48em.
+- **KHÔNG làm:** markup (trừ ngoại lệ mục (c): markup toggle + doc snippet, lời gọi render ở site-header), JS, xoay chevron (dialog che nút khi mở), sửa overlay-dialog; sửa phần ngoài `{% stylesheet %}` của menu-drawer.
+- **File được phép sửa:** `snippets/localization-form.liquid` (`{% stylesheet %}`), `snippets/menu-drawer.liquid` (chỉ `{% stylesheet %}`, Biên bản "ok" T02), `sections/site-header.liquid` (chỉ khối liquid đầu file + lời gọi render toggle header, mục (c)), markup/doc toggle của `snippets/localization-form.liquid` (mục (c)).
 - **LƯU Ý riêng:**
   1. Hover dùng `border`/`text-decoration` đã giữ chỗ (mẫu site-header:149) để không xê dịch.
   2. Reduced-motion đã có ở base.css:471, không viết lại; transition của dialog thuộc overlay-dialog.
@@ -96,9 +97,10 @@ Lỗ hổng: không. AC-1 cần market thứ 2 (người dùng thêm trước T0
 | AC-T04-N1 | N | Ép từng trạng thái (hover, focus, `aria-current`, cờ tắt, tên bật, header trong suốt/đặc, Sidebar/Below) × 1440/375: ảnh đủ, 0 lệch P0/P1 | ảnh | design-fidelity-qa | ảnh | AC-2 |
 | AC-T04-N2 | N | Editor thật: đổi 4 toggle → header và drawer render lại đúng, mở/đóng dialog vẫn chạy | kịch bản (functional-qa soạn) | người dùng (CHỜ NGƯỜI) | xác nhận | AC-6 |
 | AC-T04-N3 | N | Cho trước menu dài hơn panel, Khi mở drawer kiểu Sidebar (và Below), Thì chân bộ chọn dính đáy panel, không che mục nav cuối (cuộn tới được, khoảng hở ≥ 0 px giữa mục cuối và chân), 0 cuộn ngang; 320 và 375 | rect + ảnh, menu 20+ mục | design-fidelity-qa | ảnh, bảng | AC-2 |
+| AC-T04-N4 | N | Cho trước header 3 menu rỗng (không drawer), ở 375 và 320, Thì nút bộ chọn hiện ở header, vùng chạm ≥ 44×44, mở được dialog bằng Tab+Enter; khi có drawer nút header vẫn ẩn < 48em (không đổi) | rect + ảnh, 2 cấu hình header | functional-qa (hoặc design-fidelity-qa đo rect) | rect, ảnh | AC-2 |
 | AC-T04-P1 | P | CLS = 0: tải (chặn font) + mở/đóng bộ chọn ×3 ở header và trong drawer, 1440/375 | mẫu `site-header-cls.cjs` | perf-auditor | JSON | AC-5 |
 | AC-T04-A1 | A | Forced-colors: mục đang chọn, ring focus, vạch thấy TRÊN ẢNH; đang chọn không chỉ dựa màu (1.4.1, 2.4.7) | ảnh | a11y-auditor | ảnh | AC-4 |
-| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS snippet ≤ ~2,6 KB min (Biên bản "ok" T02, đề xuất chốt sau đo); `menu-drawer.liquid` chỉ đổi trong `{% stylesheet %}`; diff ⊆ danh sách | bảng, minify | code-reviewer | bảng | AC-5, DoD 04 |
+| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS snippet ≤ 2,8 KB min (Biên bản "ok" 2026-12-02, đo 2.747 B); `menu-drawer.liquid` chỉ đổi trong `{% stylesheet %}`; diff ⊆ danh sách | bảng, minify | code-reviewer | bảng | AC-5, DoD 04 |
 **Task xong khi:** như T01 (N2 cần người dùng). **Lượt:** design-fidelity-qa, perf-auditor, a11y-auditor, code-reviewer; functional-qa soạn kịch bản N2.
 
 ### Task.05 — i18n
@@ -140,3 +142,5 @@ a11y-auditor · 0,25–0,5.
 - 2026-12-01: lập bản đầu (task-planner).
 - 2026-12-01: theo Biên bản T01/T02: T01-N4 id form, T01-P1 DOM 12+6n; T02-P1 trần 2,1 KB; T04 thêm chân drawer dính đáy (Làm, file `menu-drawer.liquid` chỉ stylesheet, AC-T04-N3, R1 ~2,6 KB), ghi nhận gạch chân `aria-current` từ T02 (task-planner).
 - 2026-12-01: theo Biên bản "ok" sau G2a: T01 sang 1 snippet `part: toggle|dialog`, 1 form + 1 dialog/trang; gộp R1+R2 (bỏ so computed 2 nơi, thêm kiểm tổ tiên); A2 modal chồng modal; DOM cả trang; đóng câu 1–4; ĐÃ DUYỆT (task-planner).
+- 2026-12-02: theo Biên bản T04 vòng sửa (c): T04 thêm Agent liquid-builder, Làm (c) `always_visible`, ngoại lệ KHÔNG làm, file `site-header.liquid` + markup/doc toggle, AC-T04-N4, R1 trần ~2,6 KB có thể vượt nhẹ (task-planner).
+- 2026-12-02: R1 trần CSS snippet chốt 2,8 KB (người dùng "ok"; lead sửa tại chỗ, chỉ con số).

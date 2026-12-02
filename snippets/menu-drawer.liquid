@@ -185,6 +185,25 @@
     display: block; /* custom element is inline by default */
   }
 
+  /* only with the localization footer: flex column filling the scrolling body, so the footer sits at the panel bottom when the menu is
+     short and follows the last item in the scroll flow when it is long (sticky would cover a nav item). Without it, block as before. */
+  .menu-drawer__content:has(> .localization-form__trigger--drawer) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  /* spacer: grows to push the footer down, never below 32px; order keeps the footer after the drill-down panels menu-drawer.js appends */
+  .menu-drawer__content:has(> .localization-form__trigger--drawer)::after {
+    content: '';
+    order: 1;
+    flex: 1 0 var(--stf-size-32);
+  }
+
+  .menu-drawer__content > .localization-form__trigger--drawer {
+    order: 2;
+  }
+
   .menu-drawer__secondary,
   .menu-drawer__account {
     margin-block-start: var(--stf-size-32);

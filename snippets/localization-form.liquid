@@ -8,6 +8,7 @@
   @param {string} part - Required. 'toggle' or 'dialog'.
   @param {string} section_id - Required. Section id; the dialog id is "Localization-<section_id>".
   @param {string} [location] - 'header' (default) or 'drawer'. Toggle only; header also prints the vertical divider.
+  @param {boolean} [always_visible] - Toggle only, location 'header' only: keep the toggle visible on mobile (header without a drawer). Adds class localization-form__trigger--always.
   @param {boolean} [show_country_selector] - Show the country/region selector
   @param {boolean} [show_country_name] - Show the country name in the toggle
   @param {boolean} [show_country_flag] - Show the country flag
@@ -52,7 +53,7 @@
         assign toggle_name = 'localization_form.toggle_label_language' | t: language: current_language.endonym_name
       endif
     -%}
-    <div class="localization-form__trigger localization-form__trigger--{{ toggle_location }}">
+    <div class="localization-form__trigger localization-form__trigger--{{ toggle_location }}{% if always_visible and toggle_location == 'header' %} localization-form__trigger--always{% endif %}">
       <button
         type="button"
         class="localization-form__toggle body-sm"
@@ -216,6 +217,16 @@
     display: none;
   }
 
+  .localization-form__trigger--header,
+  .localization-form__trigger--always {
+    align-items: center;
+  }
+
+  /* header without a drawer: visible at every width (same specificity, placed after the rule above) */
+  .localization-form__trigger--always {
+    display: flex;
+  }
+
   .localization-form__trigger--header .localization-form__toggle {
     padding-inline: var(--stf-size-8); /* hit area wider than the 20px flag + text */
   }
@@ -231,21 +242,22 @@
     width: var(--stf-border-thin);
     height: var(--stf-icon-size, var(--stf-size-20));
     margin-inline: var(--stf-size-12) var(--stf-size-8);
-    background-color: color-mix(in srgb, currentcolor 30%, transparent);
+    background-color: color-mix(in srgb, currentcolor 30%, transparent); /* no opacity token: 30% of the text colour, matches the design rule */
   }
 
   @media (min-width: 48em) {
     .localization-form__trigger--header {
       display: flex;
-      align-items: center;
     }
   }
 
   /* drawer footer: full-bleed rule (negative margin cancels the body padding) */
   .localization-form__trigger--drawer {
-    margin-block-start: var(--stf-size-32);
+    /* position (panel bottom) and the 32px gap above the rule are set by menu-drawer (flex column + spacer) */
     margin-inline: calc(-1 * var(--stf-layout-padding));
+    margin-block-end: calc(-1 * var(--stf-space-16)); /* cancels the drawer body bottom padding (overlay-dialog --stf-od-pad, first value) */
     padding-inline: var(--stf-layout-padding);
+    padding-block-end: var(--stf-size-8); /* keeps the 44px toggle off the panel edge */
     border-block-start: var(--stf-border-thin) solid var(--stf-scheme-border);
   }
 
@@ -283,9 +295,30 @@
     color: var(--stf-scheme-text-secondary);
   }
 
-  /* current item: underline, not colour only (WCAG 1.4.1) */
+  /* current item: thick (2px) underline, hover keeps the thin default one, so the two differ by shape, not colour (WCAG 1.4.1; also in forced-colors) */
   .localization-form__option[aria-current='true'] .localization-form__option-name {
     text-decoration: underline;
+    text-decoration-thickness: var(--stf-border-bold);
     text-underline-offset: var(--stf-size-4);
+  }
+
+  /* hover: underline only (no opacity, no size change); fixed offset like site-header */
+  @media (hover: hover) {
+    .localization-form__toggle:hover :is(.localization-form__currency, .localization-form__country-name, .localization-form__language-name),
+    .localization-form__option:hover .localization-form__option-name {
+      text-decoration: underline;
+      text-underline-offset: var(--stf-size-4);
+    }
+  }
+
+  /* forced colors: a background is dropped, so the divider takes a system colour; the toggle gets a frame */
+  @media (forced-colors: active) {
+    .localization-form__divider {
+      background-color: CanvasText;
+    }
+
+    .localization-form__toggle {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
   }
 {%- endstylesheet -%}

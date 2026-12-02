@@ -19,6 +19,10 @@
   if drawer_menu.links.size > 0 or secondary_menu.links.size > 0 or account_menu.links.size > 0
     assign has_drawer = true
   endif
+  assign localization_always_visible = false
+  unless has_drawer
+    assign localization_always_visible = true
+  endunless
   assign drawer_id = 'MenuDrawer-' | append: section.id
 -%}
 
@@ -77,6 +81,7 @@
       {%- render 'localization-form',
         part: 'toggle',
         location: 'header',
+        always_visible: localization_always_visible,
         section_id: section.id,
         show_country_selector: section.settings.show_country_selector,
         show_country_name: section.settings.show_country_name,
