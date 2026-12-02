@@ -162,3 +162,17 @@ html {
 - **Giá trị:** rộng ảnh dòng 88 px, rộng stepper 105 px, cao thanh tiêu đề 72 px, cao nút 45 px (token 44/48), khoảng biến thể → stepper 14 px, nền nút đóng #EDEDED.
 - **Trong lúc chờ:** builder dùng token gần nhất, ghi chú tại chỗ.
 - **Block dùng:** cart-drawer, cart-line-item, quantity-input.
+- **Task.02 đã dùng:** 88 = `calc(var(--stf-size-80) + var(--stf-size-8))` (khớp đúng); 105 = 32 + 40 + 32 + 2 viền = 106 (token size-32/40); thanh note 50 → `--stf-size-48`; 72 thanh tiêu đề: overlay-dialog giữ nguyên (không đụng); 45 nút: dùng `--stf-bh` của button; 14 → 12 (`space-4` gap + `space-8` margin); #EDEDED: không đụng (nút đóng thuộc overlay-dialog).
+- **Task.02 vòng 1 (2026-12-03):** rộng nút giỏ rỗng 210 px = `calc(var(--stf-size-200) + var(--stf-size-10))` (chưa có token 210).
+
+## FR-CD-3 — Móc kiểu chữ (preset) cho markup giỏ hàng
+- **Trạng thái:** ĐÓNG. Đóng 2026-12-03: markup có class preset; font-size/line-height đã xóa khỏi 4 stylesheet.
+- **Vấn đề:** markup T01 không có class preset (`body-sm`, `heading-5xl`…) nên T02 tạm đặt `font-size`/`line-height` bằng token (`--stf-fs-sm|md|5xl`, `--stf-lh-sm|5xl`) trên các class `cart-line-item__name|variant|price`, `cart-drawer__total|taxes|note-summary|empty-message`, `quantity-input__field`, `main-cart__*`.
+- **Đề xuất:** thêm class preset vào markup rồi xóa các khai báo font-size/line-height tương ứng khỏi stylesheet (in hoa vẫn bằng `text-transform` ở CSS, chưa có token; spec Q10).
+- **Block dùng:** cart-drawer, cart-line-item, quantity-input, main-cart.
+
+## FR-CD-4 — Overlay dialog: vùng cuộn quá thấp khi màn hình thấp
+- **Trạng thái:** ĐỀ XUẤT, chờ chủ dự án (Biên bản cart-drawer 2026-12-03, người dùng "ok").
+- **Vấn đề:** ở 320×256 (≈ 1280@400%) thanh tiêu đề + chân dính chiếm gần hết, `.overlay-dialog__body` chỉ cao 32 px; control 30–32 px + focus ring 8 px không lọt nên ring bị cắt khi Tab (2.4.7, P2) và nội dung khó đọc (1.4.10 khả dụng).
+- **Đề xuất:** trong `snippets/overlay-dialog.liquid`, khi chiều cao nhỏ (`@media (max-height: …)` theo token) bỏ chân dính để body + footer cuộn chung. File dùng chung (impact-map) → cần task riêng.
+- **Block dùng:** cart-drawer và mọi overlay-dialog có chân.

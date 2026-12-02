@@ -60,10 +60,10 @@ Lỗ hổng: không.
 **Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng (CLAUDE.md mục 9) đạt, cổng của lead qua. **Lượt:** code-reviewer, functional-qa, a11y-auditor. **Đầu ra:** id vùng thay, `data-key`, cách gửi không JS, DOM, fixture + seed.
 
 ### Task.02 — Style
-- **Mục tiêu:** panel, dòng, stepper, chân dính, giỏ rỗng, main-cart theo spec §2–3. **Agent:** css-builder · 0,75–1 · **Đầu vào:** class T01.
+- **Mục tiêu:** panel, dòng, stepper, chân dính, giỏ rỗng, main-cart theo spec §2–3. **Agent:** liquid-builder (class preset) rồi css-builder · 0,75–1 · **Đầu vào:** class T01.
 - **Làm:** tầng 4 section/main-cart, tầng 3 hai snippet; danh sách cuộn, chân dính; lưới ảnh 88 | chữ | giá; hẹp: giá dưới tên (spec Q1); chưa ánh xạ → token gần nhất + chú thích FR-CD-2.
 - **KHÔNG làm:** hover/busy/lỗi (04), `{% style %}`, luật cho overlay-dialog (nút đóng giữ nguyên, Biên bản).
-- **File được phép sửa:** `{% stylesheet %}` của `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid`; `docs/foundation-requests.md`.
+- **File được phép sửa:** `{% stylesheet %}` của `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid`; `docs/foundation-requests.md`. Thêm markup (chỉ thêm class preset chữ vào phần tử có sẵn, liquid-builder) của 4 file `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid`.
 - **LƯU Ý riêng:**
   1. Ảnh tỉ lệ khác nhau: giữ chỗ bằng width/height (`height: auto`), không cắt.
   2. Chữ phụ `--stf-scheme-text-secondary` (#646464, 5,92:1), KHÔNG #777777 (4,48; Biên bản).
@@ -71,10 +71,11 @@ Lỗ hổng: không.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | 1440 so `Cart drawer-01/02.png` (lề 32, ảnh 88, gap 24, dòng cách 16, rỗng căn giữa; ±2 px); 20 dòng: cuộn, chân đứng yên; 375/320 tên dài không tràn; 0 lệch P0/P1 | rect + ảnh | design-fidelity-qa | ảnh, bảng | AC-3 |
-| AC-T02-P1 | P | CSS 4 file tổng ≤ 3,2 KB min (trần ước tính, chốt sau lần đo đầu); 0 transition thuộc tính layout | `minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
+| AC-T02-P1 | P | CSS đường drawer (cart-drawer + cart-line-item + quantity-input, nạp mọi trang) ≤ 3,35 KB min; main-cart (chỉ /cart) ≤ 1 KB min; 0 transition thuộc tính layout | `minify-stylesheet.cjs` | code-reviewer | byte | AC-5 |
 | AC-T02-A1 | A | Chữ chính/phụ/nút ≥ 4,5:1, glyph −/+/xóa ≥ 3:1 trên scheme drawer mặc định + scheme 2; ghi số (1.4.3, 1.4.11) | công thức WCAG | a11y-auditor | bảng | AC-6 |
-| AC-T02-A2 | A | −/+/xóa/tên ≥ 24×24 (ghi so 44) (2.5.8); 320 và 1280@400%: 0 cuộn ngang trong panel (1.4.10); focus ring không bị `overflow` cắt (2.4.7) | rect, ảnh | a11y-auditor | ảnh | AC-6 |
+| AC-T02-A2 | A | −/+/xóa/tên ≥ 24×24 (ghi so 44) (2.5.8); 320 và 1280@400%: 0 cuộn ngang trong panel (1.4.10); focus ring không bị `overflow` cắt (2.4.7); 320×256 (vùng cuộn overlay-dialog 32 px) ngoài phạm vi: P2 + FR-CD-4 | rect, ảnh | a11y-auditor | ảnh | AC-6 |
 | AC-T02-R1 | R | 0 hard-code (CLAUDE §6); Lặp tầng thấp: 0 với base.css mục 7 Reset (295–496), mục 8 Kiểu chữ (517+), stylesheet overlay-dialog (58–205), icon, button, trừ khai báo có chú thích | bảng đối chiếu | code-reviewer | bảng | DoD 02 |
+| AC-T02-R2 | R | 0 font-size/line-height tự đặt trong 4 stylesheet (chữ qua class preset, CLAUDE §3); markup diff so @81a4859 chỉ thêm class | grep + git diff | code-reviewer | grep, diff | DoD 02 |
 **Task xong khi:** như T01. **Lượt:** code-reviewer, design-fidelity-qa, a11y-auditor. **Đầu ra:** byte CSS từng file, FR mới (nếu có).
 
 ### Task.03a — Hành vi: mở/đóng, trigger, count
@@ -125,6 +126,7 @@ Lỗ hổng: không.
   1. Chữ lỗi xuất hiện đẩy dòng dưới: giữ chỗ hoặc chỉ shift có `hadRecentInput`; đo tách.
   2. `disabled` làm rơi focus khỏi nút đang bấm → ưu tiên `aria-disabled` + chặn click; chọn có chủ đích.
   3. Reduced-motion có ở base.css:471; không viết lại.
+  4. css-builder xóa vế 'FR-CD-3: no preset class hooks…' trong chú thích đầu stylesheet `sections/cart-drawer.liquid` (~:91, chú thích cũ, P2 code-reviewer T02); cân nhắc thay `.cart-drawer__empty .button` bằng class một-class truyền qua `render 'button', class:` (P2).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T04-N1 | N | Ép busy, 422 (tồn kho thấp), lỗi mạng (`page.route` abort), hover, focus × 1440/375: lỗi tại dòng, số lượng = server; 0 lệch P0/P1 | ảnh | design-fidelity-qa | ảnh | AC-2 |
@@ -173,3 +175,5 @@ a11y-auditor · 0,5.
 - 2026-12-02: lập bản đầu (task-planner).
 - 2026-12-02: AC-T01-N3 nói rõ đường không JS = ô `updates[]` + Update ở `/cart`, −/+ chỉ khi JS (lead, theo Biên bản dòng T01).
 - 2026-12-02: AC-T01-P1 trần DOM 35 + 18 × dòng (người dùng "ok"; lead sửa tại chỗ chỉ con số).
+- 2026-12-03: Task.02: (1) AC-T02-P1 tách ngân sách: đường drawer ≤ 3,2 KB min, main-cart ≤ 1 KB min; (2) thêm markup (chỉ class preset chữ) 4 file vào "File được phép sửa", agent liquid-builder rồi css-builder; (3) thêm AC-T02-R2. Lý do: Biên bản 2026-12-03 (người dùng "ok"), FR-CD-3.
+- 2026-12-03: Biên bản "T02 vòng 3": (1) AC-T02-P1 trần đường drawer 3,2 → 3,35 KB min (main-cart giữ ≤ 1 KB); (2) AC-T02-A2 ghi 320×256 (vùng cuộn overlay-dialog 32 px) ngoài phạm vi: P2 + FR-CD-4; (3) Task.04 thêm LƯU Ý 4 (xóa chú thích cũ FR-CD-3 ở cart-drawer.liquid ~:91, cân nhắc class một-class cho `.cart-drawer__empty .button`).

@@ -33,7 +33,7 @@
         </form>
       {%- else -%}
         <div class="cart-drawer__empty">
-          <p class="cart-drawer__empty-message">{{ empty_message | escape }}</p>
+          <p class="cart-drawer__empty-message heading-5xl">{{ empty_message | escape }}</p>
           {%- render 'button', tag: 'a', href: empty_link, label: empty_label -%}
         </div>
       {%- endif -%}
@@ -45,12 +45,12 @@
       <div class="cart-drawer__footer" id="CartDrawer-Footer">
         {%- if settings.cart_note -%}
           <details class="cart-drawer__note">
-            <summary class="cart-drawer__note-summary">{{ 'cart_drawer.note_toggle' | t }}</summary>
+            <summary class="cart-drawer__note-summary body-sm">{{ 'cart_drawer.note_toggle' | t }}</summary>
             <label class="visually-hidden" for="CartDrawer-Note">{{ 'cart_drawer.note_label' | t }}</label>
             <textarea id="CartDrawer-Note" class="cart-drawer__note-field" name="note" form="CartDrawer-Form" rows="3">{{ cart.note | escape }}</textarea>
           </details>
         {%- endif -%}
-        <p class="cart-drawer__total">
+        <p class="cart-drawer__total body-md">
           <span class="cart-drawer__total-label">{{ 'cart_drawer.total' | t }}</span>
           <span class="cart-drawer__total-price" data-cart-total>{{ cart.total_price | money_with_currency }}</span>
         </p>
@@ -63,7 +63,7 @@
           label: checkout_label,
           class: 'cart-drawer__checkout'
         -%}
-        <p class="cart-drawer__taxes">{{ 'cart_drawer.taxes_shipping' | t }}</p>
+        <p class="cart-drawer__taxes body-sm">{{ 'cart_drawer.taxes_shipping' | t }}</p>
       </div>
     {%- endif -%}
   {%- endcapture -%}
@@ -86,6 +86,85 @@
     {%- # theme-check-enable ValidScopedCSSClass -%}
   </template>
 </cart-drawer>
+
+{%- stylesheet -%}
+  /* Body/footer padding, scroll, sticky footer and close button come from overlay-dialog; only content here. FR-CD-3: no preset class hooks in markup, so font tokens are set per class. */
+  .cart-drawer__content {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  .cart-drawer__items {
+    display: grid;
+    gap: var(--stf-space-16);
+    margin-block-start: var(--stf-space-16); /* ul[role=list] in base.css resets padding, so use margin */
+  }
+
+  .cart-drawer__empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--stf-space-32);
+    margin-block: auto;
+    text-align: center;
+  }
+
+  .cart-drawer__empty-message {
+    text-wrap: balance; /* a p does not get the balance that base.css gives h1-h6 */
+  }
+
+  /* FR-CD-2: design button width 210 = 200 + 10 (no token); button snippet is not edited */
+  .cart-drawer__empty .button {
+    min-inline-size: calc(var(--stf-size-200) + var(--stf-size-10));
+  }
+
+  .cart-drawer__footer {
+    display: grid;
+    gap: var(--stf-space-16);
+    padding-block-end: var(--stf-space-16); /* on top of the shared overlay-dialog footer padding: design bottom gap ~31 */
+  }
+
+  .cart-drawer__note {
+    border-block: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .cart-drawer__note-summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--stf-size-48); /* FR-CD-2: design 50 */
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+    list-style: none;
+  }
+
+  .cart-drawer__note-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .cart-drawer__note-field {
+    width: 100%;
+    margin-block-end: var(--stf-space-16);
+    padding: var(--stf-space-8);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
+  .cart-drawer__total {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--stf-space-16);
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  .cart-drawer__checkout {
+    width: 100%;
+  }
+
+  .cart-drawer__taxes {
+    color: var(--stf-scheme-text-secondary);
+    text-align: center;
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+{%- endstylesheet -%}
 
 {% schema %}
 {

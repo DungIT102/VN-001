@@ -31,11 +31,11 @@
         </div>
       {%- endif -%}
       <div class="main-cart__footer">
-        <p class="main-cart__total">
+        <p class="main-cart__total body-md">
           <span class="main-cart__total-label">{{ 'cart_drawer.total' | t }}</span>
           <span class="main-cart__total-price">{{ cart.total_price | money_with_currency }}</span>
         </p>
-        <p class="main-cart__taxes">{{ 'cart_drawer.taxes_shipping' | t }}</p>
+        <p class="main-cart__taxes body-sm">{{ 'cart_drawer.taxes_shipping' | t }}</p>
         <div class="main-cart__buttons">
           {%- render 'button', tag: 'button', type: 'submit', label: update_label, style: 'outline', class: 'main-cart__update' -%}
           {%- render 'button', tag: 'button', type: 'submit', name: 'checkout', label: checkout_label, class: 'main-cart__checkout' -%}
@@ -44,11 +44,65 @@
     </form>
   {%- else -%}
     <div class="main-cart__empty">
-      <p class="main-cart__empty-message">{{ empty_message | escape }}</p>
+      <p class="main-cart__empty-message heading-5xl">{{ empty_message | escape }}</p>
       {%- render 'button', tag: 'a', href: empty_link, label: empty_label -%}
     </div>
   {%- endif -%}
 </div>
+
+{%- stylesheet -%}
+  .main-cart {
+    width: min(100% - 2 * var(--stf-layout-padding), var(--stf-size-1200));
+    margin: var(--stf-space-32) auto;
+  }
+
+  .main-cart__title {
+    margin-block-end: var(--stf-space-32);
+  }
+
+  .main-cart__form,
+  .main-cart__items,
+  .main-cart__note,
+  .main-cart__footer {
+    display: grid;
+    gap: var(--stf-space-16);
+  }
+
+  .main-cart__note-field {
+    padding: var(--stf-space-8);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
+  .main-cart__footer {
+    width: min(100%, var(--stf-size-480));
+    margin-inline-start: auto;
+  }
+
+  .main-cart__total {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--stf-space-16);
+    text-transform: uppercase;
+  }
+
+  .main-cart__taxes {
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase;
+  }
+
+  .main-cart__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-16);
+  }
+
+  .main-cart__empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--stf-space-32);
+    text-align: center;
+  }
+{%- endstylesheet -%}
 
 {% schema %}
 {

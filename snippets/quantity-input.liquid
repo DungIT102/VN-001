@@ -34,7 +34,7 @@
   <label class="visually-hidden" for="{{ q_id | escape }}">{{ 'cart.line.quantity' | t: product: product_title }}</label>
   <input
     id="{{ q_id | escape }}"
-    class="quantity-input__field"
+    class="quantity-input__field body-sm"
     type="number"
     name="updates[]"
     value="{{ quantity }}"
@@ -55,3 +55,39 @@
     </button>
   {%- endif -%}
 </div>
+
+{%- stylesheet -%}
+  /* FR-CD-2: design 105 x 32; 32 + 40 + 32 + 2 border = 106 */
+  .quantity-input {
+    display: inline-flex;
+    height: var(--stf-size-32);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
+  .quantity-input__button {
+    --stf-icon-size: var(--stf-size-16);
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-32);
+  }
+
+  .quantity-input__field {
+    width: var(--stf-size-40);
+    padding: 0;
+    border: 0;
+    background: transparent; /* base.css gives input an opaque bg */
+    text-align: center;
+    appearance: textfield;
+  }
+
+  /* 2.4.7: keep the focus ring uncropped when the overlay-dialog body scrolls the target into view. */
+  .quantity-input__button,
+  .quantity-input__field {
+    scroll-margin-block: var(--stf-space-8);
+  }
+
+  .quantity-input__field::-webkit-inner-spin-button,
+  .quantity-input__field::-webkit-outer-spin-button {
+    appearance: none;
+  }
+{%- endstylesheet -%}
