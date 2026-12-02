@@ -65,6 +65,17 @@ Dùng ở `sections/countdown-timer.liquid` (nơi dùng từng khóa chưa Grep 
 | `countdown_timer.units.days` / `hours` / `minutes` / `seconds` | `days` / `hrs` / `min` / `sec` |
 Locale khác: chỉ có `en.default*`, chưa có việc "cần dịch".
 
+## 1f. Khối `localization_form` (PRD-06)
+Dùng ở `snippets/localization-form.liquid` ([localization-form-liquid.md](localization-form-liquid.md)).
+| Khóa | Giá trị | Nội suy |
+|---|---|---|
+| `localization_form.toggle_label` | `Country/region and currency: {{ country }}, {{ code }} {{ symbol }}` | `country`, `code`, `symbol`: tên truy cập nút mở |
+| `localization_form.currency` | `{{ code }} {{ symbol }}` | `code`, `symbol`: chữ tiền tệ trong nút và mỗi dòng danh sách |
+| `localization_form.toggle_label_language` | `Language: {{ language }}` | `language`: nút khi chỉ có ngôn ngữ |
+| `localization_form.title_both` / `title_country` / `title_language` | `Country/region and language` / `Country/region` / `Language` | Tiêu đề dialog |
+| `localization_form.country_heading` / `language_heading` | `Country/region` / `Language` | `h3` trong dialog |
+**Bẫy.** Giá trị nội suy đã được `t` escape: không thêm `| escape` sau (escape kép). `code`/`symbol` là mã (VND) và ký hiệu (₫) của market hiện tại. Locale ngôn ngữ khác: chỉ có `en.default*`, chưa có việc "cần dịch".
+
 ## 2. Tự kiểm tra
 0. `theme check --path .` không báo `TranslationKeyExists` cho `countdown_timer.*`.
 1. Nút đóng trong fixture có `aria-label="Close"`.
