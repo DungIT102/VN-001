@@ -46,9 +46,9 @@
       if toggle_location == 'drawer'
         assign flag_loading = 'lazy'
       endif
-      assign currency_text = current_currency.iso_code | append: ' ' | append: current_currency.symbol
+      assign currency_text = 'localization_form.currency' | t: code: current_currency.iso_code, symbol: current_currency.symbol
       if has_countries
-        assign toggle_name = 'localization_form.toggle_label' | t: country: current_country.name, currency: currency_text
+        assign toggle_name = 'localization_form.toggle_label' | t: country: current_country.name, code: current_currency.iso_code, symbol: current_currency.symbol
       else
         assign toggle_name = 'localization_form.toggle_label_language' | t: language: current_language.endonym_name
       endif
@@ -81,7 +81,7 @@
             {%- if show_country_name -%}
               <span class="localization-form__country-name">{{ current_country.name | escape }}</span>
             {%- endif -%}
-            <span class="localization-form__currency">{{ currency_text | escape }}</span>
+            <span class="localization-form__currency">{{ currency_text }}</span>
           {%- else -%}
             <span class="localization-form__language-name" lang="{{ current_language.iso_code }}">{{ current_language.endonym_name | escape }}</span>
           {%- endif -%}
@@ -135,7 +135,7 @@
                     }}
                   {%- endif -%}
                   <span class="localization-form__option-name">{{ country.name | escape }}</span>
-                  <span class="localization-form__option-currency">{{ country.currency.iso_code | escape }} {{ country.currency.symbol | escape }}</span>
+                  <span class="localization-form__option-currency">{{ 'localization_form.currency' | t: code: country.currency.iso_code, symbol: country.currency.symbol }}</span>
                 </button>
               </li>
             {%- endfor -%}

@@ -56,7 +56,8 @@
     }
   },
   "localization_form": {
-    "toggle_label": "Country/region and currency: {{ country }}, {{ currency }}",
+    "toggle_label": "Country/region and currency: {{ country }}, {{ code }} {{ symbol }}",
+    "currency": "{{ code }} {{ symbol }}",
     "toggle_label_language": "Language: {{ language }}",
     "title_both": "Country/region and language",
     "title_country": "Country/region",
