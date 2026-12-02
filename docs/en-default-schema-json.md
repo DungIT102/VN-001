@@ -49,6 +49,9 @@ Dùng ở schema của `sections/site-header.liquid` ([site-header-liquid.md](si
 | `site_header.settings.transparent_text.label` | `Text` | `transparent_text` |
 | `site_header.settings.transparent_logo.label` / `.info` | `Logo image` / `Shown on a transparent header instead of the main logo. Uses the same dimensions as the main logo. Shown only when a main logo image is set.` | `transparent_logo` |
 | `site_header.settings.transparent_overlay.label` / `.info` | `Overlay opacity` / `Use at least 80% over light images so text and icons stay readable.` | `transparent_overlay` |
+| `site_header.headers.country_selector` / `.country_selector_info` (PRD-06) | `Country/region selector` / `To add a country/region, go to your [markets settings](/admin/settings/markets).` | Tiêu đề nhóm + `info` của `header` (link quản trị) |
+| `site_header.headers.language_selector` / `.language_selector_info` (PRD-06) | `Language selector` / `To add a language, go to your [language settings](/admin/settings/languages).` | Như trên |
+| `site_header.settings.show_country_selector.label` / `show_country_name.label` / `show_country_flag.label` / `show_language_selector.label` (PRD-06) | `Show country/region selector` / `Show country name` / `Show country flag` / `Show language selector` | 4 setting cùng id; nhãn nguyên văn ảnh panel (Biên bản PRD-06) |
 | `site_header.options.logo_left` / `.drawer` | `Logo left` / `Drawer` | Nhãn option của hai select |
 | `site_header.options.below` / `.sidebar` (PRD-05b) | `Below` / `Sidebar` | Nhãn option của `drawer_style` |
 **Bẫy.** (1) `info` của `transparent_overlay` nhúng con số **80%** (đo T04-A1 trên nền `#B29888`, 4,77:1); đổi `scrim` hoặc cách vẽ gradient thì phải đo lại và sửa chuỗi này, hệ thống không báo lệch. (2) Nhãn `logo_width` ("Image width") không ghi đơn vị: đơn vị `px` đến từ `unit` trong schema (chưa qua `t:`, giống `interval` của announcement-bar).

@@ -73,6 +73,17 @@ Ghi chú về code-reviewer: trong `docs/reports/progress-history-2026-11-30.md`
 | `assets/countdown-timer.js` (mới) | `sections/countdown-timer.liquid` (nạp script cho section) | R0 khi section `disabled`; R1 khi bật (+1 request mọi trang) | Plan: 1.735 B min / 872 B gzip (báo cáo T06). Tab ẩn, editor tải lại section, nhiều instance | PRD-05c · 2026-12-01 |
 | `locales/en.default.json` + `en.default.schema.json` (khóa `countdown_timer.*`, `settings.countdown_color_scheme`) | `sections/countdown-timer.liquid`, `config/settings_schema.json` | R2 | Đổi khóa: chỉ hiện chuỗi thiếu dịch, không báo lỗi. Xem [en-default-json.md](en-default-json.md), [en-default-schema-json.md](en-default-schema-json.md) | PRD-05c · 2026-12-01 |
 
+### PRD-06 localization (2026-12-02, Grep lại ngày này)
+| File | Nơi gọi | Mức | Trang/trạng thái cần kiểm lại | PRD · ngày |
+|---|---|---|---|---|
+| `snippets/localization-form.liquid` (mới) | `sections/site-header.liquid` (`part: 'toggle'` header + `part: 'dialog'`), `snippets/menu-drawer.liquid` (`part: 'toggle'`, `location: 'drawer'`). Tham số `always_visible` (class `localization-form__trigger--always`) chỉ site-header truyền | R2 | Header 1440/375; store ≥ 2 market; 4 toggle; ba menu rỗng (toggle header hiện mobile); 1 market + 1 ngôn ngữ → 0 node. Xem [localization-form-liquid.md](localization-form-liquid.md) | PRD-06 · 2026-12-02 |
+| `snippets/menu-drawer.liquid` (`.menu-drawer__content` flex column + `::after` + `order`) | `sections/site-header.liquid` | R2 | Chỉ đổi khi có `.localization-form__trigger--drawer` (`:has`); không có thì giữ `display: block`. Kiểm Sidebar/Below × 1440/375, menu ngắn và dài, drill-down. Xem [menu-drawer-liquid.md](menu-drawer-liquid.md) mục 4.8 | PRD-06 · 2026-12-02 |
+| `snippets/overlay-dialog.liquid` (phụ thuộc ngầm mới) | `localization-form` dùng giá trị ĐẦU của `--stf-od-pad` (padding đáy body) làm margin âm chân drawer (`calc(-1 * var(--stf-space-16))`) | R2 | Đổi padding đáy body thì chân drawer lệch, không báo lỗi. Dialog danh sách là nơi gọi mới (`variant: 'drawer-end'`, class `localization-dialog`) | PRD-06 · 2026-12-02 |
+| `sections/site-header.liquid` (+4 setting, +2 `header`) | `sections/header-group.json` | R4 (đã có) | Xem mục PRD-04; thêm cụm bộ chọn ở `.site-header__icons` | PRD-06 · 2026-12-02 |
+| `locales/en.default.json` (`localization_form.*`), `en.default.schema.json` (`site_header.headers.country_selector*`, `language_selector*`, `settings.show_*`) | `snippets/localization-form.liquid`, `sections/site-header.liquid` | R2 | Đổi khóa: chỉ hiện chuỗi thiếu dịch. Xem [en-default-json.md](en-default-json.md), [en-default-schema-json.md](en-default-schema-json.md) | PRD-06 · 2026-12-02 |
+
+Ghi chú: mức R PRD-06 do doc-writer tự gán theo yêu cầu lead (từ code-reviewer); Grep `render 'localization-form'` khớp 3 nơi gọi (2 ở site-header, 1 ở menu-drawer).
+
 Ghi chú: mức R của `snippets/icon.liquid` do doc-writer tự gán theo số nơi gọi; chưa có báo cáo code-reviewer "Cần cập nhật impact-map" để đối chiếu.
 
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).

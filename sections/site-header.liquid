@@ -19,6 +19,10 @@
   if drawer_menu.links.size > 0 or secondary_menu.links.size > 0 or account_menu.links.size > 0
     assign has_drawer = true
   endif
+  assign localization_always_visible = false
+  unless has_drawer
+    assign localization_always_visible = true
+  endunless
   assign drawer_id = 'MenuDrawer-' | append: section.id
 -%}
 
@@ -74,7 +78,16 @@
     </a>
 
     <div class="site-header__icons">
-      {%- comment -%} PRD-06 puts the country/language selector here, before the icons. {%- endcomment -%}
+      {%- render 'localization-form',
+        part: 'toggle',
+        location: 'header',
+        always_visible: localization_always_visible,
+        section_id: section.id,
+        show_country_selector: section.settings.show_country_selector,
+        show_country_name: section.settings.show_country_name,
+        show_country_flag: section.settings.show_country_flag,
+        show_language_selector: section.settings.show_language_selector
+      -%}
       <a class="site-header__icon" href="{{ routes.account_url }}" aria-label="{{ 'site_header.account' | t }}">
         {%- render 'icon', name: 'account' -%}
       </a>
@@ -103,9 +116,22 @@
     drawer_style: section.settings.drawer_style,
     logo: logo,
     logo_width: logo_width,
-    shop_name: shop_name
+    shop_name: shop_name,
+    show_country_selector: section.settings.show_country_selector,
+    show_country_name: section.settings.show_country_name,
+    show_country_flag: section.settings.show_country_flag,
+    show_language_selector: section.settings.show_language_selector
   -%}
 {%- endif -%}
+
+{%- render 'localization-form',
+  part: 'dialog',
+  section_id: section.id,
+  show_country_selector: section.settings.show_country_selector,
+  show_country_name: section.settings.show_country_name,
+  show_country_flag: section.settings.show_country_flag,
+  show_language_selector: section.settings.show_language_selector
+-%}
 
 {%- if section.settings.sticky -%}
   <script src="{{ 'site-header.js' | asset_url }}" defer></script>
@@ -439,6 +465,40 @@
       "step": 2,
       "unit": "px",
       "default": 16
+    },
+    {
+      "type": "header",
+      "content": "t:site_header.headers.country_selector",
+      "info": "t:site_header.headers.country_selector_info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_country_selector",
+      "label": "t:site_header.settings.show_country_selector.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_country_name",
+      "label": "t:site_header.settings.show_country_name.label",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "show_country_flag",
+      "label": "t:site_header.settings.show_country_flag.label",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:site_header.headers.language_selector",
+      "info": "t:site_header.headers.language_selector_info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_language_selector",
+      "label": "t:site_header.settings.show_language_selector.label",
+      "default": true
     },
     {
       "type": "header",

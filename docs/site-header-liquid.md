@@ -81,6 +81,11 @@ Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
 | `transparent_text` | Màu chữ/icon khi trong suốt | color, **`#ffffff`** | `--stf-sh-transparent-text` | Ngay (khi trong suốt) |
 | `transparent_logo` | Logo riêng khi trong suốt | image_picker, rỗng | Ảnh thứ hai (`lazy`, `alt=""`), chỉ hiện khi trong suốt; chỉ render khi đã có `logo` | Ngay (khi trong suốt) |
 | `transparent_overlay` | Độ đậm lớp phủ | range 0–100, bước 10, %, **0** | `--stf-sh-overlay` (số 0–100) | Ngay (khi trong suốt) |
+| `show_country_selector` (PRD-06) | Hiện bộ chọn nước/tiền tệ | checkbox, **true** (theo Biên bản) | Tham số cùng tên của `localization-form` (toggle header, toggle chân drawer, dialog). Chỉ có tác dụng khi store có > 1 nước | Ngay |
+| `show_country_name` (PRD-06) | Hiện tên nước trong nút | checkbox, **false** | Như trên; tên cắt `…` ở 120px | Ngay |
+| `show_country_flag` (PRD-06) | Hiện cờ | checkbox, **true** | Như trên (nút và danh sách) | Ngay |
+| `show_language_selector` (PRD-06) | Hiện bộ chọn ngôn ngữ | checkbox, **true** | Như trên; chỉ có tác dụng khi > 1 ngôn ngữ | Ngay |
+**PRD-06: bộ chọn quốc gia/ngôn ngữ.** Nhóm 4 setting nằm sau Transparent header, dưới hai `header` "Country/region selector" và "Language selector" (kèm `info` link tới markets/languages). Section render `localization-form`: `part: 'toggle'` đầu `.site-header__icons` (với `always_visible: localization_always_visible`, true khi `has_drawer` false để mobile vẫn mở được), truyền 4 cờ vào `menu-drawer` (toggle chân drawer), và `part: 'dialog'` MỘT lần sau drawer, ngoài `<site-header>`. Xem [localization-form-liquid.md](localization-form-liquid.md). Mặc định (đã đối chiếu `default` trong schema, site-header.liquid:478–501): selector true, name false, flag true, language true.
 **Nhóm Navigation (PRD-05 5 setting + PRD-05b 1 = 6 setting).** `menu`, `drawer_menu`, `secondary_menu`, `customer_account_menu`, `show_nested_arrow`, `drawer_style` (đặt sau `show_nested_arrow`), đặt sau `desktop_layout`, dưới `header` "Navigation" (`t:site_header.headers.navigation`). **`drawer_style` đổi nghĩa so với dự kiến PRD-05:** PRD-05 HOÃN "Drop-down menus style" vì nghĩ nó chỉ có tác dụng ở layout inline; Biên bản PRD-05b (2026-12-01, mục 0 mặc định 1) dùng chính setting đó cho KIỂU DRAWER (`drawer_style`) và viết lại `info`; layout inline desktop sau này dùng lại. "Open dropdown items on" vẫn HOÃN. **Default `sidebar` đổi giao diện drawer của PRD-05 trên mọi cửa hàng** (người dùng chọn default). `info` hiện tại: "Below opens the drawer under the header, with a close (X) and Menu title. Sidebar opens a full-height panel that includes the logo." (so với code Below: dialog từ top 0, thanh trên đè header: xem [menu-drawer-liquid.md](menu-drawer-liquid.md) mục 1.5). Nhóm Logo, Icons, Transparent header (nhãn nhóm "Logo", "Icons", "Transparent header" và đoạn hướng dẫn) là `header`/`paragraph` trong schema. Mọi `range` có ≥ 3 bước (CLAUDE.md mục 13). Preset: một preset tên `t:site_header.name`. Chuỗi `t:` nằm ở [en-default-schema-json.md](en-default-schema-json.md).
 **Bẫy.** `mobile_layout` và `desktop_layout` mỗi cái chỉ có một lựa chọn: merchant thấy ô chọn nhưng không đổi được gì. Có ghi trong `info` ("More layouts will be available in a later update."). Đây là quyết định theo kế hoạch ("một option, PRD sau mở rộng"): giữ sẵn id setting để khi PRD sau thêm lựa chọn, merchant không mất giá trị đã lưu. Không phải lỗi.
 
@@ -113,7 +118,7 @@ Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
 | Link cart **không** `aria-label` | Tên truy cập = chữ ẩn "Cart" + số trong bong bóng, để số đọc được (Biên bản 2026-11-30). Giỏ 2 món đọc "Cart 2 items" (đã đo, không đọc lặp số nhờ `aria-hidden` ở số hiển thị) |
 | `loading="eager"` cho logo | Logo trên màn hình đầu; không `fetchpriority`, không preload (hạn chế resource hint ≤ 2) |
 **Hợp đồng PRD-07 (code-reviewer T01 #4).** `[data-cart-count]` bọc số hiển thị (`aria-hidden`) và chữ ẩn "N items". JS cập nhật giỏ (PRD-07) phải đổi CẢ HAI, hoặc render lại section.
-**Chỗ chừa.** Comment trong markup: PRD-06 đặt bộ chọn quốc gia/ngôn ngữ trước các icon.
+**Chỗ chừa (đã dùng, PRD-06).** Bộ chọn quốc gia/ngôn ngữ nay là `render 'localization-form'` (toggle) đầu `.site-header__icons`, trước link Account; thêm `<dialog.localization-dialog>` sau drawer, ngoài `<site-header>`. Cả hai in 0 node khi tắt hoặc store chỉ có 1 nước và 1 ngôn ngữ.
 
 ## 4. CSS
 ### 4.1 Nhà của từng quy tắc
@@ -192,6 +197,7 @@ Mobile 89 < mục tiêu dự án 90 là điểm cả trang, sẽ đo lại ở m
 - `config/settings_schema.json` + `settings_data.json`: `header_color_scheme`.
 - `snippets/menu-drawer.liquid` (gọi; truyền thêm `drawer_style`, `logo`, `logo_width`, `shop_name` từ PRD-05b), `snippets/overlay-dialog.liquid` (qua menu-drawer), `assets/menu-drawer.js` (qua menu-drawer). Chữ logo-text của header nay in qua `| escape` (`site-header__logo-text`).
 - Locale: khóa `site_header.*` (kể cả `site_header.drawer.*`, `site_header.headers.navigation`, nhãn Navigation) và `accessibility.skip_to_content`.
+- PRD-06: `snippets/localization-form.liquid` (2 lời gọi ở đây; `menu-drawer` gọi thêm một); khóa `site_header.settings.show_*` và `site_header.headers.country_selector*`, `language_selector*`.
 - `snippets/icon.liquid` + `assets/account.svg`, `search.svg`, `cart.svg`, `hamberger.svg`.
 - Phụ thuộc: chiều cao thanh thông báo (ngưỡng ẩn tính cả các section phía trên trong group); khóa cuộn `html` của overlay-dialog; `scroll-padding-top` trên `:root`.
 Chi tiết ở [impact-map.md](impact-map.md).

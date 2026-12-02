@@ -13,7 +13,7 @@ Snippet này vẽ ngăn kéo điều hướng (drawer) mở từ bên trái khi 
 | Mã PRD | PRD-05; PRD-05b (hai kiểu drawer, drill-down) |
 | JS | Snippet không có JS inline, nhưng in `<script src="{{ 'menu-drawer.js' \| asset_url }}" defer>` (chỉ khi drawer render). Mở dialog bằng Invoker Commands; fallback là `assets/overlay-dialog.js` (PRD-01) |
 | Ngân sách | CSS ≤ 6,8 KB min (trần PRD-05b sau T04; cũ 1,4 KB của PRD-05) · JS ≤ 3 KB min · DOM drawer sau JS ≤ 15 + 4 × mục + 10 × panel · CLS 0 |
-| Đo thật | CSS **5.732 B min** (raw 10.136 B, gzip 1.371 B; đo lại bằng `node tools/qa/minify-stylesheet.cjs snippets/menu-drawer.liquid`, 2026-12-01) · JS 2.945 B min / 1.164 B gzip (báo cáo) · DOM 60 với 8 mục, 2 panel (trần 67; báo cáo T06) |
+| Đo thật | CSS **6.030 B min** sau PRD-06 (raw 11.235 B, gzip 1.443 B; đo 2026-12-02 @d3fdc4a; trước PRD-06: 5.732 B; đo lại bằng `node tools/qa/minify-stylesheet.cjs snippets/menu-drawer.liquid`, 2026-12-01) · JS 2.945 B min / 1.164 B gzip (báo cáo) · DOM 60 với 8 mục, 2 panel (trần 67; báo cáo T06) |
 
 ## 0.1 Trước khi sửa tay
 - Nguồn sự thật: code file này, rồi Biên bản chốt §0 của `docs/plans/menu-drawer.md` và `docs/plans/menu-drawer-styles.md` (nhiều dòng ngày 2026-11-30 và 2026-12-01).
@@ -210,6 +210,15 @@ Nhóm luật PRD-05b theo kế hoạch §6: bố cục hai kiểu, panel, Back, 
 | Offset gạch chân của Back | `text-underline-offset: var(--stf-size-4)` ở `.menu-drawer__back-text` | Như mục 4.5, không dùng `em` |
 **Lưu ý:** selector `[data-direction='back']` khớp mọi phần tử có thuộc tính này, không giới hạn theo `menu-drawer`; hiện chỉ JS đặt nó trên `<menu-drawer>`.
 
+### 4.8 PRD-06: chân bộ chọn quốc gia/ngôn ngữ (thêm 2026-12-02)
+Cuối `<menu-drawer>` snippet render `localization-form` (`part: 'toggle'`, `location: 'drawer'`), sau nav account; thêm 4 tham số `show_country_selector`, `show_country_name`, `show_country_flag`, `show_language_selector` (cùng giá trị với header). Xem [localization-form-liquid.md](localization-form-liquid.md).
+| Luật | Việc | Lý do |
+|---|---|---|
+| `.menu-drawer__content:has(> .localization-form__trigger--drawer)` | `display: flex; flex-direction: column; min-height: 100%` | Chỉ khi có toggle: chân nằm đáy panel khi menu ngắn, và theo sau mục cuối khi menu dài (`sticky` sẽ che mục menu). Không có toggle thì vẫn `display: block` như trước |
+| `…:has(…)::after` | `content: ''; order: 1; flex: 1 0 var(--stf-size-32)` | Khoảng đệm co giãn, không bao giờ dưới 32px |
+| `.menu-drawer__content > .localization-form__trigger--drawer` | `order: 2` | Giữ chân sau các panel drill-down mà `menu-drawer.js` thêm vào cuối |
+**Bẫy:** luật nhận diện theo class của snippet khác (`.localization-form__trigger--drawer`); đổi tên class ở `localization-form.liquid` mà không đổi ở đây thì chân drawer không còn dính đáy, không báo lỗi. Trần CSS PRD-05b (6,8 KB) chưa đo lại sau PRD-06: **chưa đo** (báo cáo chỉ ghi trần của snippet localization).
+
 ## 5. JavaScript
 Snippet không có JS inline; nó in `<script src="{{ 'menu-drawer.js' | asset_url }}" defer>` ngay sau `</menu-drawer>`, nên file chỉ được nạp khi drawer render (không render khi cả ba menu rỗng, mục 1.3). Hành vi drill-down: [menu-drawer-js.md](menu-drawer-js.md). Phụ thuộc:
 | Việc | Ai làm |
@@ -275,6 +284,7 @@ Lệch thiết kế đã biết (chờ designer): thanh trên 69 so với 61 (PR
 
 ## 9. Phạm vi ảnh hưởng
 - Gọi bởi `sections/site-header.liquid` (header group → mọi trang, R4). Xem [impact-map.md](impact-map.md).
+- PRD-06: gọi thêm `snippets/localization-form.liquid` (toggle chân drawer), mục 4.8; kiểm lại drawer Sidebar/Below × 1440/375 cả khi có và không có bộ chọn.
 - Phụ thuộc `snippets/overlay-dialog.liquid` (lớp `.overlay-dialog__panel`, `__header`, `__title`, `__close`, `__body`, tham số `variant`, `class`, `title_hidden`, `content`, `title`, `id`), `snippets/icon.liquid` (`arrow-right`, `arrow-left`, `chevron-left`; `close` do overlay-dialog), `assets/overlay-dialog.js` (sự kiện `overlay:close`), `assets/menu-drawer.js`, `assets/base.css` (`.visually-hidden`, reduced-motion), `site-header.js` (`--stf-sh-height`, `data-sticky`/`data-hidden` ở Below).
 - Icon đổi so với PRD-05: `chevron-down` không còn dùng ở đây (Grep `render 'icon'` trong snippet: `back_icon` + `item_icon` = `arrow-left`/`arrow-right`/`chevron-left`).
 - Khóa dịch: `site_header.menu`, `site_header.drawer.main_nav|secondary_nav|account_nav|back` ([en-default-json.md](en-default-json.md)); setting Navigation (kể cả `drawer_style`) nằm ở schema `site-header` ([site-header-liquid.md](site-header-liquid.md) mục 2.1).
@@ -291,7 +301,7 @@ Lệch thiết kế đã biết (chờ designer): thanh trên 69 so với 61 (PR
 5. Trang catalog: mục "Catalog" có `aria-current="page"` và gạch chân; thử `forced-colors: active`: gạch chân vẫn thấy.
 6. Rê chuột lên link: có gạch chân, màu chữ không đổi (18,88:1).
 7. Chỉ 1 setting menu rỗng thử lần lượt: 3 menu rỗng → 0 `dialog.menu-drawer` và 0 `[data-site-header-menu]` trong DOM.
-8. `node tools/qa/minify-stylesheet.cjs snippets/menu-drawer.liquid` → `minBytes` ≈ 5.732 (trần 6,8 KB; đổi nhiều thì báo lead trước khi vượt trần).
+8. `node tools/qa/minify-stylesheet.cjs snippets/menu-drawer.liquid` → `minBytes` ≈ 6.030 sau PRD-06 (trần 6,8 KB; đổi nhiều thì báo lead trước khi vượt trần).
 9. Đếm `dialog.menu-drawer *` sau JS ≤ 15 + 4 × số mục + 10 × số panel (8 mục, 2 panel → ≤ 67; đo 59–60). Trước JS (accordion): ≤ 15 + 3 × số mục.
 10. 320 px, chữ 1,5×: 0 cuộn ngang; tab tới mọi mục, vòng focus không bị cắt.
 11. `?preview_theme_id=…` log theme dev không có "Failed" cho `sections/header-group.json` sau khi đổi nhánh.
