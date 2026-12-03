@@ -5,7 +5,11 @@
     "cart-drawer": {
       "type": "cart-drawer",
       "settings": {}
+    },
+    "search-drawer": {
+      "type": "search-drawer",
+      "settings": {}
     }
   },
-  "order": ["cart-drawer"]
+  "order": ["cart-drawer", "search-drawer"]
 }

@@ -101,7 +101,7 @@ Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
       <img.site-header__logo-image>  (+ img--transparent nếu có)  |  <span.site-header__logo-text>
     <div.site-header__icons>
       <a.site-header__icon aria-label=Account> icon
-      <a.site-header__icon aria-label=Search>  icon
+      <a.site-header__icon[data-search-drawer-trigger] aria-label=Search>  icon
       <a.site-header__icon.site-header__cart>  icon + .visually-hidden "Cart"
         <span.site-header__cart-count.body-2xs [data-cart-count] [hidden]>
           <span aria-hidden>N</span> <span.visually-hidden>"N items"</span>
@@ -200,6 +200,7 @@ Mobile 89 < mục tiêu dự án 90 là điểm cả trang, sẽ đo lại ở m
 - Locale: khóa `site_header.*` (kể cả `site_header.drawer.*`, `site_header.headers.navigation`, nhãn Navigation) và `accessibility.skip_to_content`.
 - PRD-06: `snippets/localization-form.liquid` (2 lời gọi ở đây; `menu-drawer` gọi thêm một); khóa `site_header.settings.show_*` và `site_header.headers.country_selector*`, `language_selector*`.
 - `snippets/icon.liquid` + `assets/account.svg`, `search.svg`, `cart.svg`, `hamberger.svg`.
+- PRD-09: link search có thêm thuộc tính `data-search-drawer-trigger` (R1, diff 1 dòng). `assets/search-drawer.js` bắt click/Space trên selector này và nâng cấp thành `role="button"` + `aria-haspopup="dialog"`; không JS vẫn là link tới `routes.search_url`. Đổi/xóa thuộc tính: icon quay về điều hướng `/search`, không báo lỗi. Xem [search-drawer-js.md](search-drawer-js.md).
 - Phụ thuộc: chiều cao thanh thông báo (ngưỡng ẩn tính cả các section phía trên trong group); khóa cuộn `html` của overlay-dialog; `scroll-padding-top` trên `:root`.
 Chi tiết ở [impact-map.md](impact-map.md).
 

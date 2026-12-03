@@ -74,6 +74,20 @@ Nằm trong khối `settings` (cấp gốc, không phải `site_header.settings`
 | `main_cart.name` | `Cart page` | `name` schema của `sections/main-cart.liquid` |
 Hai section này không có setting nên không có khóa nhãn khác.
 
+## 1e. Khối `search_drawer`, `predictive_search`, `main_search` (PRD-09)
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `search_drawer.name` | `Search drawer` | `name` schema của `sections/search-drawer.liquid` |
+| `search_drawer.settings.color_scheme.label` | `Color scheme` | setting `color_scheme` |
+| `search_drawer.settings.empty_header.content` / `.info` | `Empty search` / `Shown when the customer has not entered a search term yet.` | `header` ngăn nhóm |
+| `search_drawer.settings.popular_searches_title.label` / `.default` | `Popular searches title` / `Popular searches` | `default` đi qua `t:` |
+| `search_drawer.settings.popular_searches_menu.label` / `.info` | `Popular searches menu` / `Only top-level menu items are shown.` | `info` nhúng "top-level": phải khớp hành vi (`menu.links`) |
+| `search_drawer.settings.featured_products_title.label` / `.default` | `Featured products title` / `Featured products` | |
+| `search_drawer.settings.featured_products.label` | `Featured products` | `product_list`, `limit: 4` |
+| `predictive_search.name` | `Predictive search` | `name` của `sections/predictive-search.liquid` (không setting) |
+| `main_search.name` | `Search page` | `name` của `sections/main-search.liquid` (không setting) |
+**Bẫy.** Khóa `predictive_search` ở file này (schema) cùng tên khối với `predictive_search` ở `en.default.json` nhưng là hai file khác; không lẫn. `info` "Only top-level menu items" đổi cùng lúc với vòng lặp `popular_menu.links` (không báo lệch).
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.
@@ -85,6 +99,7 @@ Hai section này không có setting nên không có khóa nhãn khác.
 3. Thêm block mới: heading hiện "Hassle-free returns", text hiện "30-day postage paid returns".
 4b. Editor: mở section "Header": ba nhóm "Logo", "Icons", "Transparent header" hiện đủ nhãn, không có khóa thô; `info` của "Overlay opacity" nói 80%.
 4. Đổi giá trị `announcement_bar.shop_now` (nếu cần) và `info` của `link_label` cùng lượt.
+6. (PRD-09) Editor: nhóm "Overlay" có "Search drawer" với 4 setting (menu, 2 tiêu đề, sản phẩm nổi bật), template Search có "Search page"; không khóa thô.
 5. (PRD-07) Editor: nhóm "Overlay" có "Cart drawer"; template Cart có "Cart page"; không khóa thô.
 
 Cập nhật tài liệu này khi: thêm khóa hoặc ngôn ngữ, đổi giá trị `shop_now`, hoặc đã tài liệu hóa các khối còn lại.

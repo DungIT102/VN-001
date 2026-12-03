@@ -88,6 +88,39 @@
       "remove": "Remove {{ product }}"
     }
   },
+  "search": {
+    "title": "Search",
+    "input_label": "Search",
+    "placeholder": "Search for...",
+    "submit": "Search",
+    "no_results": "No results for “{{ terms }}”",
+    "drawer_form_label": "Quick search",
+    "page_form_label": "Search store"
+  },
+  "search_drawer": {
+    "loading": "Searching…",
+    "error": "Something went wrong. Please try again."
+  },
+  "predictive_search": {
+    "tabs_label": "Search result types",
+    "products": "Products",
+    "collections": "Collections",
+    "pages": "Pages",
+    "results_count": {
+      "one": "{{ count }} result",
+      "other": "{{ count }} results"
+    }
+  },
+  "main_search": {
+    "results_count": {
+      "one": "{{ count }} result for “{{ terms }}”",
+      "other": "{{ count }} results for “{{ terms }}”"
+    },
+    "pagination_label": "Search results pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page_status": "Page {{ current }} of {{ total }}"
+  },
   "localization_form": {
     "toggle_label": "Country/region and currency: {{ country }}, {{ code }} {{ symbol }}",
     "currency": "{{ code }} {{ symbol }}",

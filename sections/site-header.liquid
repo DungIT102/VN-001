@@ -91,7 +91,7 @@
       <a class="site-header__icon" href="{{ routes.account_url }}" aria-label="{{ 'site_header.account' | t }}">
         {%- render 'icon', name: 'account' -%}
       </a>
-      <a class="site-header__icon" href="{{ routes.search_url }}" aria-label="{{ 'site_header.search' | t }}">
+      <a class="site-header__icon" href="{{ routes.search_url }}" data-search-drawer-trigger aria-label="{{ 'site_header.search' | t }}">
         {%- render 'icon', name: 'search' -%}
       </a>
       <a class="site-header__icon site-header__cart" href="{{ routes.cart_url }}" data-cart-drawer-trigger>

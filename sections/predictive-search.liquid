@@ -1,0 +1,90 @@
+{%- # theme-check-disable ValidScopedCSSClass -%}
+{%- comment -%} Rendered only through /search/suggest?section_id=predictive-search; the search-drawer module inserts it into #SearchDrawer-Results. {%- endcomment -%}
+{%- liquid
+  assign result_products = predictive_search.resources.products
+  assign result_collections = predictive_search.resources.collections
+  assign result_pages = predictive_search.resources.pages
+
+  assign count_products = result_products.size
+  if count_products > 8
+    assign count_products = 8
+  endif
+  assign count_collections = result_collections.size
+  if count_collections > 5
+    assign count_collections = 5
+  endif
+  assign count_pages = result_pages.size
+  if count_pages > 5
+    assign count_pages = 5
+  endif
+  assign total_count = count_products | plus: count_collections | plus: count_pages
+
+  assign selected_type = ''
+  if count_products > 0
+    assign selected_type = 'products'
+  elsif count_collections > 0
+    assign selected_type = 'collections'
+  elsif count_pages > 0
+    assign selected_type = 'pages'
+  endif
+-%}
+
+<div class="predictive-search" data-results-count="{{ total_count }}">
+  {%- if total_count > 0 -%}
+    <p hidden data-live-text>{{ 'predictive_search.results_count' | t: count: total_count }}</p>
+    <div class="predictive-search__tabs" role="tablist" aria-label="{{ 'predictive_search.tabs_label' | t | escape }}">
+      {%- if count_products > 0 -%}
+        <button type="button" class="predictive-search__tab body-xs" role="tab" id="PredictiveSearch-Tab-products" aria-controls="PredictiveSearch-Panel-products" aria-selected="{% if selected_type == 'products' %}true{% else %}false{% endif %}"{% unless selected_type == 'products' %} tabindex="-1"{% endunless %}>{{ 'predictive_search.products' | t }}</button>
+      {%- endif -%}
+      {%- if count_collections > 0 -%}
+        <button type="button" class="predictive-search__tab body-xs" role="tab" id="PredictiveSearch-Tab-collections" aria-controls="PredictiveSearch-Panel-collections" aria-selected="{% if selected_type == 'collections' %}true{% else %}false{% endif %}"{% unless selected_type == 'collections' %} tabindex="-1"{% endunless %}>{{ 'predictive_search.collections' | t }}</button>
+      {%- endif -%}
+      {%- if count_pages > 0 -%}
+        <button type="button" class="predictive-search__tab body-xs" role="tab" id="PredictiveSearch-Tab-pages" aria-controls="PredictiveSearch-Panel-pages" aria-selected="{% if selected_type == 'pages' %}true{% else %}false{% endif %}"{% unless selected_type == 'pages' %} tabindex="-1"{% endunless %}>{{ 'predictive_search.pages' | t }}</button>
+      {%- endif -%}
+    </div>
+
+    {%- if count_products > 0 -%}
+      <div class="predictive-search__panel" role="tabpanel" id="PredictiveSearch-Panel-products" aria-labelledby="PredictiveSearch-Tab-products"{% unless selected_type == 'products' %} hidden{% endunless %}>
+        <ul class="predictive-search__grid" role="list">
+          {%- for product in result_products limit: 8 -%}
+            {%- render 'search-result-card', product: product -%}
+          {%- endfor -%}
+        </ul>
+      </div>
+    {%- endif -%}
+
+    {%- if count_collections > 0 -%}
+      <div class="predictive-search__panel" role="tabpanel" id="PredictiveSearch-Panel-collections" aria-labelledby="PredictiveSearch-Tab-collections"{% unless selected_type == 'collections' %} hidden{% endunless %}>
+        <ul class="predictive-search__links" role="list">
+          {%- for collection in result_collections limit: 5 -%}
+            <li><a class="predictive-search__link body-md" href="{{ collection.url }}">{{ collection.title | escape }}</a></li>
+          {%- endfor -%}
+        </ul>
+      </div>
+    {%- endif -%}
+
+    {%- if count_pages > 0 -%}
+      <div class="predictive-search__panel" role="tabpanel" id="PredictiveSearch-Panel-pages" aria-labelledby="PredictiveSearch-Tab-pages"{% unless selected_type == 'pages' %} hidden{% endunless %}>
+        <ul class="predictive-search__links" role="list">
+          {%- for page in result_pages limit: 5 -%}
+            <li><a class="predictive-search__link body-md" href="{{ page.url }}">{{ page.title | escape }}</a></li>
+          {%- endfor -%}
+        </ul>
+      </div>
+    {%- endif -%}
+  {%- elsif predictive_search.performed -%}
+    <p hidden data-live-text>{{ 'search.no_results' | t: terms: predictive_search.terms }}</p>
+    <p class="predictive-search__message body-md">{{ 'search.no_results' | t: terms: predictive_search.terms }}</p>
+  {%- endif -%}
+</div>
+
+{%- # theme-check-enable ValidScopedCSSClass -%}
+{%- comment -%} The disable/enable pair wraps the markup: its classes are styled in sections/search-drawer.liquid (the linter cannot see cross-file CSS). CSS for this fragment lives in sections/search-drawer.liquid: the fragment from /search/suggest carries no stylesheet of its own. {%- endcomment -%}
+
+{% schema %}
+{
+  "name": "t:predictive_search.name",
+  "settings": []
+}
+{% endschema %}

@@ -15,6 +15,29 @@
   "main_cart": {
     "name": "Cart page"
   },
+  "search_drawer": {
+    "name": "Search drawer",
+    "settings": {
+      "color_scheme": { "label": "Color scheme" },
+      "empty_header": {
+        "content": "Empty search",
+        "info": "Shown when the customer has not entered a search term yet."
+      },
+      "popular_searches_title": { "label": "Popular searches title", "default": "Popular searches" },
+      "popular_searches_menu": {
+        "label": "Popular searches menu",
+        "info": "Only top-level menu items are shown."
+      },
+      "featured_products_title": { "label": "Featured products title", "default": "Featured products" },
+      "featured_products": { "label": "Featured products" }
+    }
+  },
+  "predictive_search": {
+    "name": "Predictive search"
+  },
+  "main_search": {
+    "name": "Search page"
+  },
   "announcement_bar": {
     "name": "Announcement bar",
     "group_name": "Header",

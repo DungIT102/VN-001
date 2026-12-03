@@ -1,0 +1,259 @@
+{%- liquid
+  assign drawer_scheme = section.settings.color_scheme.id
+  assign popular_menu = section.settings.popular_searches_menu
+  assign featured_list = section.settings.featured_products
+  assign popular_title = section.settings.popular_searches_title
+  assign featured_title = section.settings.featured_products_title
+  assign search_title = 'search.title' | t
+  assign input_label = 'search.input_label' | t
+-%}
+
+<search-drawer id="SearchDrawer" class="search-drawer" data-section-id="{{ section.id }}" data-error-text="{{ 'search_drawer.error' | t | escape }}" data-results-src="{{ 'search-drawer-results.js' | asset_url }}">
+  {%- capture drawer_header -%}
+    <form class="search-drawer__form" id="SearchDrawer-Form" action="{{ routes.search_url }}" method="get" role="search" aria-label="{{ 'search.drawer_form_label' | t | escape }}">
+      <span class="search-drawer__icon">{%- render 'icon', name: 'search' -%}</span>
+      <label class="visually-hidden" for="SearchDrawer-Input">{{ input_label }}</label>
+      <input
+        class="search-drawer__input body-md"
+        type="search"
+        id="SearchDrawer-Input"
+        name="q"
+        value=""
+        placeholder="{{ 'search.placeholder' | t }}"
+        autocomplete="off"
+        aria-controls="SearchDrawer-Results"
+      >
+      <input type="hidden" name="options[prefix]" value="last">
+    </form>
+  {%- endcapture -%}
+
+  {%- capture drawer_body -%}
+    <p class="visually-hidden" id="SearchDrawer-Status" aria-live="polite"></p>
+    <div class="search-drawer__empty" id="SearchDrawer-Empty">
+      {%- if popular_menu != blank and popular_menu.links.size > 0 -%}
+        <div class="search-drawer__group">
+          {%- if popular_title != blank -%}
+            <h3 class="search-drawer__heading body-xs">{{ popular_title }}</h3>
+          {%- endif -%}
+          <ul class="search-drawer__links" role="list">
+            {%- for link in popular_menu.links -%}
+              <li><a class="search-drawer__link body-md" href="{{ link.url }}">{{ link.title | escape }}</a></li>
+            {%- endfor -%}
+          </ul>
+        </div>
+      {%- endif -%}
+      {%- if featured_list.size > 0 -%}
+        <div class="search-drawer__group">
+          {%- if featured_title != blank -%}
+            <h3 class="search-drawer__heading body-xs">{{ featured_title }}</h3>
+          {%- endif -%}
+          <ul class="search-drawer__grid" role="list">
+            {%- for product in featured_list limit: 4 -%}
+              {%- render 'search-result-card', product: product -%}
+            {%- endfor -%}
+          </ul>
+        </div>
+      {%- endif -%}
+    </div>
+    <div class="search-drawer__stack">
+      <p class="search-drawer__loading body-md" id="SearchDrawer-Loading" hidden>{{ 'search_drawer.loading' | t }}</p>
+      <p class="search-drawer__message body-md" id="SearchDrawer-Message" hidden></p>
+      <div class="search-drawer__results" id="SearchDrawer-Results"></div>
+    </div>
+  {%- endcapture -%}
+
+  {%- render 'overlay-dialog',
+    id: 'SearchDrawer-Dialog',
+    title: search_title,
+    title_hidden: true,
+    variant: 'drawer-end',
+    scheme: drawer_scheme,
+    header: drawer_header,
+    content: drawer_body
+  -%}
+</search-drawer>
+
+{%- stylesheet -%}
+  /* Header padding, close button, body scroll and padding (32 side margin on desktop) come from overlay-dialog. */
+  .search-drawer__form {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--stf-space-8);
+    min-width: 0;
+  }
+
+  .search-drawer__icon {
+    --stf-icon-size: var(--stf-size-16); /* design icon ~17, icon snippet default 20 */
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .search-drawer__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--stf-size-36);
+    border: 0;
+    background-color: transparent; /* overrides base.css input background: design field has no fill */
+    text-transform: uppercase; /* design requires uppercase (spec Q7); overrides preset tt-body */
+    appearance: none; /* UA paints searchfield style with its own radius; the design has none */
+  }
+
+  /* UA draws its own clear button; the design has none (clear button comes with Task.04 if needed) */
+  .search-drawer__input::-webkit-search-cancel-button,
+  .search-drawer__input::-webkit-search-decoration {
+    appearance: none;
+  }
+
+  .search-drawer__empty {
+    display: grid;
+    gap: var(--stf-space-32);
+  }
+
+  .search-drawer__heading {
+    margin-block-end: var(--stf-space-16);
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  .search-drawer__link,
+  .predictive-search__link {
+    display: block;
+    padding-block: var(--stf-space-12); /* touch target >= 44 */
+    color: var(--stf-scheme-text); /* overrides base.css a accent color */
+    text-decoration: none;
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  .search-drawer__grid,
+  .predictive-search__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--stf-size-40) var(--stf-size-12);
+    align-items: start; /* cards keep their own height */
+  }
+
+  /* Status line (loading / error) shares one grid cell with the results and paints over their top row (same spot as the
+     "no results" line), so toggling [hidden] or a multi-line message never moves anything (CLS 0, independent of overlay-dialog padding). */
+  .search-drawer__stack {
+    display: grid;
+  }
+
+  .search-drawer__stack > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .search-drawer__loading,
+  .search-drawer__message {
+    z-index: 1; /* grid items honour z-index without position */
+    align-self: start;
+    min-height: var(--stf-size-44); /* covers the whole stale tab row */
+    background: var(--stf-scheme-bg); /* hides the stale tab row underneath while loading */
+  }
+
+  /* Predictive-search CSS lives here: the fragment from /search/suggest has no stylesheet of its own (checked 2026-12-03) and this section is on every page. */
+  .predictive-search__tabs {
+    display: flex;
+    flex-wrap: wrap; /* no horizontal scroll at 320 */
+    column-gap: var(--stf-space-24);
+    margin-block-end: var(--stf-space-16); /* design gap tab underline to grid ~28px; tab min-height keeps the 44 target */
+  }
+
+  .predictive-search__tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--stf-size-44);
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  /* underline via text-decoration: no layout shift, visible in forced-colors */
+  .predictive-search__tab[aria-selected='true'] {
+    color: var(--stf-scheme-text);
+    text-decoration: underline;
+    text-decoration-thickness: var(--stf-border-thin);
+    text-underline-offset: var(--stf-size-4);
+  }
+
+  /* search-result-card CSS lives here (not in the snippet): the bundle is subset by render tree and the card may be absent on a page or in the /search/suggest fragment. */
+  .search-result-card__link {
+    display: block;
+    color: var(--stf-scheme-text); /* overrides base.css a accent color */
+    text-decoration: none;
+  }
+
+  .search-result-card__media {
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+  }
+
+  .search-result-card__image {
+    width: 100%;
+    height: 100%; /* overrides base.css img height:auto: fills the 4:5 box */
+    object-fit: cover;
+  }
+
+  /* FR-SD-1: design card body #ECEBE9 has no token; nearest is scheme-bg-secondary */
+  .search-result-card__body {
+    display: grid;
+    gap: var(--stf-space-8);
+    padding: var(--stf-space-16);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .search-result-card__title,
+  .search-result-card__price {
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  .search-result-card__price {
+    color: var(--stf-scheme-text-secondary);
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:search_drawer.name",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:search_drawer.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:search_drawer.settings.empty_header.content",
+      "info": "t:search_drawer.settings.empty_header.info"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "popular_searches_title",
+      "label": "t:search_drawer.settings.popular_searches_title.label",
+      "default": "t:search_drawer.settings.popular_searches_title.default"
+    },
+    {
+      "type": "link_list",
+      "id": "popular_searches_menu",
+      "label": "t:search_drawer.settings.popular_searches_menu.label",
+      "info": "t:search_drawer.settings.popular_searches_menu.info"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "featured_products_title",
+      "label": "t:search_drawer.settings.featured_products_title.label",
+      "default": "t:search_drawer.settings.featured_products_title.default"
+    },
+    {
+      "type": "product_list",
+      "id": "featured_products",
+      "label": "t:search_drawer.settings.featured_products.label",
+      "limit": 4
+    }
+  ],
+  "enabled_on": {
+    "groups": ["custom.overlay"]
+  }
+}
+{% endschema %}

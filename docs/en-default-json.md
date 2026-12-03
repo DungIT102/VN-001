@@ -93,7 +93,29 @@ Dùng ở `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/
 | `cart.line.quantity` / `decrease` / `increase` / `remove` | `Quantity of {{ product }}` / `Decrease quantity of …` / `Increase quantity of …` / `Remove {{ product }}` | `product: item.product.title`; tên truy cập ô, nút −/+, nút xóa |
 **Bẫy.** `live_*` là khóa số nhiều: bỏ `count:` thì không chọn được dạng. Giá trị nội suy đã được `t` escape (không thêm `| escape` sau `t`); riêng `| escape` ở thuộc tính `data-*` là để chặn `"` trong bản dịch, ngay cả khi `t` đã escape giá trị nội suy (commit faf5139). Locale ngôn ngữ khác: chỉ có `en.default*` (Grep ngày ghi), chưa có việc "cần dịch".
 
+## 1h. Khối `search`, `search_drawer`, `predictive_search`, `main_search` (PRD-09)
+Nguồn: `git diff dev..HEAD -- locales/`. T05 gom khóa lặp giữa search-drawer và main-search vào `search.*` dùng chung; các khóa trùng cũ đã xóa (Grep 0 nơi dùng, báo cáo T05). Tên các khóa cũ không còn trong diff so với `dev`, nên **chưa xác minh** tên cụ thể.
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `search.title` | `Search` | tiêu đề ẩn của dialog (`search-drawer`), `h1` của `main-search` |
+| `search.input_label` | `Search` | nhãn ẩn của ô nhập (drawer và `/search`) |
+| `search.placeholder` | `Search for...` | placeholder cả hai ô |
+| `search.submit` | `Search` | nút gửi `/search` |
+| `search.no_results` | `No results for “{{ terms }}”` | `predictive-search` (dòng + `data-live-text`) và `main-search`; `terms:` |
+| `search.drawer_form_label` | `Quick search` | `aria-label` form trong drawer |
+| `search.page_form_label` | `Search store` | `aria-label` form `/search` (khác tên để 2 landmark phân biệt) |
+| `search_drawer.loading` | `Searching…` | `#SearchDrawer-Loading` |
+| `search_drawer.error` | `Something went wrong. Please try again.` | `data-error-text` (có `| escape`) |
+| `predictive_search.tabs_label` | `Search result types` | `aria-label` tablist |
+| `predictive_search.products` / `collections` / `pages` | `Products` / `Collections` / `Pages` | nhãn tab |
+| `predictive_search.results_count.one/other` | `{{ count }} result/results` | `data-live-text`; `count:` |
+| `main_search.results_count.one/other` | `{{ count }} result/results for “{{ terms }}”` | `main-search`; `count:`, `terms:` |
+| `main_search.pagination_label` / `previous` / `next` | `Search results pages` / `Previous` / `Next` | phân trang |
+| `main_search.page_status` | `Page {{ current }} of {{ total }}` | `current:`, `total:` |
+**Bẫy.** (1) `search.*` dùng chung ba section: đổi/xóa khóa gãy cả drawer, fragment và `/search`, `t` chỉ hiện chuỗi thiếu dịch. (2) `*.results_count` là số nhiều: bỏ `count:` thì không chọn được dạng. (3) `n=1` chỉ kiểm đọc khóa (store dev không có truy vấn ra đúng 1 kết quả). (4) Giá trị nội suy do `t` tự escape; thuộc tính `data-*`/`aria-label` vẫn có `| escape` (P2 T05, đã sửa). Chỉ có `en.default*` (không có việc "cần dịch").
+
 ## 2. Tự kiểm tra
+0e. (PRD-09) `theme check --path .` không báo `TranslationKeyExists` cho `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`; truy vấn "a" đọc "7 results" (dev store, T05); "zzzzqx" → `No results for “zzzzqx”`.
 0c. (PRD-07) `theme check --path .` không báo `TranslationKeyExists` cho `cart_drawer.*`, `cart.page.*`, `cart.line.*`; tiêu đề drawer giỏ 2 món "Cart (2)"; giỏ rỗng "Cart".
 0. `theme check --path .` không báo `TranslationKeyExists` cho `countdown_timer.*`.
 1. Nút đóng trong fixture có `aria-label="Close"`.
@@ -102,4 +124,4 @@ Dùng ở `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/
 4b. Header (PRD-04): nút "Menu", link "Account"/"Search" có `aria-label`; giỏ 2 món đọc "Cart 2 items"; `theme check` không báo `TranslationKeyExists` cho `site_header.*` và `accessibility.skip_to_content`.
 4. Thanh thông báo ≥ 2 thông báo: chevron có `aria-label="View all announcements"`; dialog có tên "Announcements"; link modal không nhãn hiện "Shop now".
 
-Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.skip_to_content`, `carousel.*`, `site_header.*`, `cart_drawer.*` hoặc `cart.*`.
+Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.skip_to_content`, `carousel.*`, `site_header.*`, `cart_drawer.*` hoặc `cart.*`, `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`.

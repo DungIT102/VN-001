@@ -190,3 +190,16 @@ html {
 - **Đề xuất:** (a) đổi `status_error` scheme 3/4 sang màu đạt ≥ 4,5 với nền scheme; hoặc (b) thêm token chữ lỗi riêng `--stf-status-danger-text` theo scheme (đạt ≥ 4,5).
 - **Trong lúc chờ:** cart-drawer dùng `--stf-scheme-text` cho `.cart-line-item__error` (kèm chú thích `/* FR-CD-6: back to status-danger when it passes on all schemes */`); lỗi vẫn nhận biết qua `role=alert` + chữ.
 - **Block dùng:** cart-drawer (cart-line-item), các thông báo lỗi khác sau này.
+
+## FR-SD-1 — Nền khối chữ thẻ kết quả tìm kiếm (#ECEBE9) và nền nút đóng (#EDEDED)
+- **Trạng thái:** ĐỀ XUẤT (PRD-09 Task.02, 2026-12-03).
+- **Tầng đích:** `snippets/css-variables.liquid` (token scheme) hoặc chấp nhận `--stf-scheme-bg-secondary` (#F9F9F9).
+- **Vấn đề:** nền thẻ thiết kế #ECEBE9 không có token (scheme-1 bg-secondary = #F9F9F9); nút đóng #EDEDED cũng lệch (đã ghi ở FR-CD-1/overlay-dialog, 36 px thay vì 28 px).
+- **Đề xuất:** thêm token nền "card" theo scheme (ví dụ `--stf-scheme-bg-card`), hoặc duyệt dùng `bg-secondary`. Nếu thêm: `.search-result-card__body { background-color: var(--stf-scheme-bg-card, var(--stf-scheme-bg-secondary)); }`.
+- **Trong lúc chờ:** `.search-result-card__body` dùng `--stf-scheme-bg-secondary` (chú thích FR-SD-1 tại chỗ). Giá/placeholder/tab chưa chọn dùng `--stf-scheme-text-secondary` (Biên bản).
+- **Block dùng:** search-drawer, main-search (search-result-card).
+
+## FR-SD-2 — Không có token cho chiều rộng cột/ô nhập nhỏ
+- **Trạng thái:** GHI NHẬN (không chặn).
+- **Vấn đề:** lưới `/search` dùng `--stf-size-148` làm cột tối thiểu và ô nhập `--stf-size-200` làm flex-basis (chọn bậc gần nhất có sẵn; chưa có thiết kế `/search`).
+- **Block dùng:** main-search.
