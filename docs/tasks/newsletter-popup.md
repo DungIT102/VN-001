@@ -58,7 +58,7 @@ Lỗ hổng: không.
 - **Mục tiêu:** bố cục nội dung theo spec §2–3. **Agent:** liquid-builder (class preset) → css-builder · 0,5–0,75 · **Đầu vào:** class T01.
 - **Làm:** tầng 4: ảnh 3:2 (`aspect-ratio`, `object-fit`) ẩn < 48em; ô + nút đầy rộng cùng `--stf-bh-*` (CH 4); in hoa bằng `text-transform`; khoảng cách theo token.
 - **KHÔNG làm:** khung/vị trí/backdrop/nút đóng của overlay-dialog, `{% style %}`, dòng lỗi/thành công (04).
-- **File được phép sửa:** `sections/newsletter-popup.liquid` (`{% stylesheet %}` + class preset), `docs/foundation-requests.md`.
+- **File được phép sửa:** `sections/newsletter-popup.liquid` (`{% stylesheet %}` + class preset), `docs/foundation-requests.md`, `snippets/overlay-dialog.liquid` (CHỈ luật variant `--popup` trong `{% stylesheet %}`; Biên bản T02).
 - **LƯU Ý riêng:**
   1. Lệch đã biết, không vá trong section: nút đóng 36 vs 28, padding `--stf-od-pad` vs 48, gutter 28/24 (spec §2, kế hoạch §6) → P2.
   2. Viền ô: đo `--stf-input-border` thật (settings_data scheme-1 `#8d8d8d`, tính sơ bộ ≈ 3,3:1; spec ghi #E8E8E8 theo token-map); scheme nâu (`#ffffff66` trên nền nâu) dễ trượt → FR (Biên bản 3).
@@ -167,3 +167,6 @@ a11y-auditor · 0,5.
 - Từ review T01 (P2) → T05: `button_label` trống → button.liquid không render nút; dùng `| default:` khóa `newsletter_popup.button_fallback` (thêm khóa locale).
 - Từ T01 a11y (P2): T05 thống nhất nhãn "Email" và placeholder "E-mail"; T02 kiểm thêm trường hợp có ảnh (`alt=""` khi merchant không nhập alt).
 - CỔNG T01 (lead 2026-12-03): N1 ĐẠT (/search, /cart; hide_for_customers đọc code, nợ), N2 ĐẠT, P1 ĐẠT, A1 ĐẠT Chromium (Firefox nợ), R1 ĐẠT, R2 ĐẠT; code-reviewer 0 P0/P1.
+- 2026-12-03 (lead, Biên bản T02): T02 thêm file `snippets/overlay-dialog.liquid` (chỉ variant popup: đệm 48 từ 48em); AC-T02-N1 coi font tiêu đề/letter-spacing/bo nút theo Theme settings là lệch chủ đích (không tính P1); AC-T02-R1 thêm stylesheet overlay-dialog vào phạm vi rà; R2 mới: HTML/CSS cart-drawer, search-drawer, menu, localization không đổi (variant khác không bị chạm).
+- T02 vòng 2 (lead xác minh độc lập bằng tools/qa/newsletter-popup-gap-fix2.cjs, 2026-12-03): popup 1440 đệm trên 48 (444→492), tiêu đề→mô tả 24 (580→604), mô tả→ô 24, đệm dưới 48 (820→868), cao 424; cart/search drawer 16px 32px không đổi → lệch A ĐÃ SỬA, AC-T02-N1 ĐẠT (lệch chủ đích #5–8 theo Biên bản).
+- CỔNG T02 (lead 2026-12-03): N1 ĐẠT (lệch chủ đích theo Theme settings), P1 ĐẠT (section 923 B, overlay-dialog 2.907 B), A1 ĐẠT scheme 1–4 (settings_data chỉ có 4 scheme; scheme-3 viền 2,35 nhưng nền ô 3,07 → FR-NP-1 P2), A2 ĐẠT (44/44/36, focus rõ, 320 không cuộn ngang, axe WCAG 0), R1 ĐẠT, R2 ĐẠT (drawer không đổi). Vòng sửa: 2. validate_theme 2/2 (lead).

@@ -203,3 +203,11 @@ html {
 - **Trạng thái:** GHI NHẬN (không chặn).
 - **Vấn đề:** lưới `/search` dùng `--stf-size-148` làm cột tối thiểu và ô nhập `--stf-size-200` làm flex-basis (chọn bậc gần nhất có sẵn; chưa có thiết kế `/search`).
 - **Block dùng:** main-search.
+
+## FR-NP-1 — Viền ô nhập (`--stf-input-border`) dưới 3:1 trên scheme nâu (scheme-3)
+- **Trạng thái:** ĐỀ XUẤT, ưu tiên P2 (PRD-10 Task.02, 2026-12-03). Đo thật (a11y-auditor, `tools/qa/newsletter-popup-t02-a11y.cjs`): scheme-3 viền/nền popup 2,35:1 (trượt nếu xét riêng viền), nhưng nền ô #111/nền popup 3,07:1 và viền/nền ô 3,82:1 → ranh giới ô vẫn nhận ra nhờ nền ô; scheme-1 3,32, scheme-2 3,82, scheme-4 3,62 đạt. Chữ phụ scheme-3 4,63 (sát ngưỡng).
+- **Tầng đích:** `config/settings_data.json` (màu `input_border`) hoặc `snippets/css-variables.liquid`.
+- **Vấn đề (WCAG 1.4.11, UI ≥ 3:1):** scheme-1 `#8d8d8d` trên `#ffffff` ≈ 3,3:1 (đạt; computed rgb(141,141,141)). scheme-2 (`rgba(255,255,255,.4)` trên `#111111`) ≈ 3,8:1 và scheme-4 (trên `#352323`) ≈ 4:1, đạt sơ bộ. scheme-3 trên `#785c43` ≈ 2,3:1, TRƯỢT sơ bộ.
+- **Đề xuất:** nâng alpha `input_border` của scheme-3 (khoảng `rgba(255,255,255,.6)`) hoặc dùng màu đặc đủ 3:1.
+- **Trong lúc chờ:** `.newsletter-popup__input` dùng `--stf-input-border` nguyên trạng.
+- **Block dùng:** newsletter-popup (cũng ô nhập của search-drawer, quantity-input).

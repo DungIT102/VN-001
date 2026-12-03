@@ -86,6 +86,65 @@
   </newsletter-popup>
 {%- endif -%}
 
+{% stylesheet %}
+  .newsletter-popup {
+    /* uppercase via preset variables: read by h2, .body-* and .button without a specificity race */
+    --stf-tt-heading: uppercase;
+    --stf-tt-body: uppercase;
+    --stf-tt-button: uppercase;
+  }
+
+  .newsletter-popup__media {
+    display: none;
+    margin-block-end: var(--stf-space-24);
+  }
+
+  @media (min-width: 48em) {
+    .newsletter-popup__media {
+      display: block;
+    }
+  }
+
+  .newsletter-popup__image {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+
+  .newsletter-popup__text {
+    margin-block-end: var(--stf-space-24);
+  }
+
+  .newsletter-popup__form {
+    display: grid;
+    gap: var(--stf-space-12);
+  }
+
+  .newsletter-popup__input {
+    width: 100%;
+    min-width: 0;
+    height: var(--stf-bh-md);
+    padding: 0 var(--stf-space-16);
+    border: var(--stf-border-thin) solid var(--stf-input-border); /* FR-NP-1 */
+    border-radius: calc(var(--stf-input-radius-factor, 1) * var(--stf-button-r));
+    text-transform: none; /* typed text stays as entered; .body-sm uppercase applies only to the placeholder */
+  }
+
+  .newsletter-popup__input::placeholder {
+    text-transform: uppercase;
+  }
+
+  .newsletter-popup__submit {
+    --stf-bh: var(--stf-bh-md); /* same height as the input; button.liquid reads var(--stf-bh) */
+    width: 100%;
+  }
+
+  .newsletter-popup__secondary {
+    margin-block-start: var(--stf-space-24);
+    color: var(--stf-scheme-text-secondary);
+  }
+{% endstylesheet %}
+
 {% schema %}
 {
   "name": "t:newsletter_popup.name",

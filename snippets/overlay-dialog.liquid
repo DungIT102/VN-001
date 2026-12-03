@@ -137,6 +137,15 @@
     .overlay-dialog--popup {
       width: min(var(--stf-size-480),100% - var(--stf-od-inset));
       margin: auto auto var(--stf-layout-gutter) var(--stf-layout-gutter);
+      --stf-od-pad: var(--stf-space-48);
+    }
+
+    .overlay-dialog--popup .overlay-dialog__header {
+      padding-block-end: 0; /* header and body both pad 48: avoid a doubled 96 gap between them */
+    }
+
+    .overlay-dialog--popup .overlay-dialog__body {
+      padding-block-start: var(--stf-space-24); /* title to description gap 24 (design ~30), not 48 */
     }
   }
 
