@@ -4,13 +4,13 @@
   assign featured_list = section.settings.featured_products
   assign popular_title = section.settings.popular_searches_title
   assign featured_title = section.settings.featured_products_title
-  assign search_title = 'search_drawer.title' | t
-  assign input_label = 'search_drawer.input_label' | t
+  assign search_title = 'search.title' | t
+  assign input_label = 'search.input_label' | t
 -%}
 
 <search-drawer id="SearchDrawer" class="search-drawer" data-section-id="{{ section.id }}" data-error-text="{{ 'search_drawer.error' | t | escape }}" data-results-src="{{ 'search-drawer-results.js' | asset_url }}">
   {%- capture drawer_header -%}
-    <form class="search-drawer__form" id="SearchDrawer-Form" action="{{ routes.search_url }}" method="get" role="search">
+    <form class="search-drawer__form" id="SearchDrawer-Form" action="{{ routes.search_url }}" method="get" role="search" aria-label="{{ 'search.drawer_form_label' | t | escape }}">
       <span class="search-drawer__icon">{%- render 'icon', name: 'search' -%}</span>
       <label class="visually-hidden" for="SearchDrawer-Input">{{ input_label }}</label>
       <input
@@ -19,7 +19,7 @@
         id="SearchDrawer-Input"
         name="q"
         value=""
-        placeholder="{{ 'search_drawer.placeholder' | t }}"
+        placeholder="{{ 'search.placeholder' | t }}"
         autocomplete="off"
         aria-controls="SearchDrawer-Results"
       >
@@ -205,10 +205,6 @@
   .search-result-card__title,
   .search-result-card__price {
     text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
-  }
-
-  .search-result-card__title {
-    overflow-wrap: anywhere;
   }
 
   .search-result-card__price {

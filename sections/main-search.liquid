@@ -3,21 +3,21 @@
 -%}
 
 <div class="main-search" id="MainSearch-{{ section.id }}">
-  <h1 class="main-search__title heading-3xl">{{ 'main_search.title' | t }}</h1>
+  <h1 class="main-search__title heading-3xl">{{ 'search.title' | t }}</h1>
 
-  <form class="main-search__form" action="{{ routes.search_url }}" method="get" role="search">
-    <label class="visually-hidden" for="MainSearch-Input-{{ section.id }}">{{ 'main_search.input_label' | t }}</label>
+  <form class="main-search__form" action="{{ routes.search_url }}" method="get" role="search" aria-label="{{ 'search.page_form_label' | t | escape }}">
+    <label class="visually-hidden" for="MainSearch-Input-{{ section.id }}">{{ 'search.input_label' | t }}</label>
     <input
       class="main-search__input body-md"
       type="search"
       id="MainSearch-Input-{{ section.id }}"
       name="q"
       value="{{ terms | escape }}"
-      placeholder="{{ 'main_search.placeholder' | t }}"
+      placeholder="{{ 'search.placeholder' | t }}"
       autocomplete="off"
     >
     <input type="hidden" name="options[prefix]" value="last">
-    {%- assign submit_label = 'main_search.submit' | t -%}
+    {%- assign submit_label = 'search.submit' | t -%}
     {%- render 'button', tag: 'button', type: 'submit', label: submit_label -%}
   </form>
 
@@ -27,7 +27,7 @@
         {%- if search.results_count > 0 -%}
           {{ 'main_search.results_count' | t: count: search.results_count, terms: terms }}
         {%- else -%}
-          {{ 'main_search.no_results' | t: terms: terms }}
+          {{ 'search.no_results' | t: terms: terms }}
         {%- endif -%}
       </p>
 
@@ -43,7 +43,7 @@
         </ul>
 
         {%- if paginate.pages > 1 -%}
-          <nav class="main-search__pagination" aria-label="{{ 'main_search.pagination_label' | t }}">
+          <nav class="main-search__pagination" aria-label="{{ 'main_search.pagination_label' | t | escape }}">
             {%- if paginate.previous -%}
               <a class="main-search__page-link body-md" href="{{ paginate.previous.url }}">{{ 'main_search.previous' | t }}</a>
             {%- endif -%}
@@ -61,8 +61,10 @@
 {%- stylesheet -%}
   .main-search {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* implicit auto track grows to min-content of long words */
     gap: var(--stf-space-24);
     padding: var(--stf-space-40) var(--stf-layout-padding);
+    overflow-wrap: anywhere; /* inherited by title, count, links, card title and price */
   }
 
   .main-search__form {
