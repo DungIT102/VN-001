@@ -71,7 +71,7 @@ Lỗ hổng: không.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | 1440 so `Search-01/02.png` (lề 32, cột 255, khe 12/40, ảnh 4:5, gạch tab 1 px; ±2 px); 375/320 2 cột, tab không tràn; 0 lệch P0/P1 | rect + ảnh | design-fidelity-qa | ảnh, bảng | AC-3 |
-| AC-T02-P1 | P | CSS tổng 4 file ≤ 2,8 KB min (trần ước tính, chốt sau lần đo đầu), ghi từng file; 0 transition thuộc tính layout | `css-size.cjs` | code-reviewer | byte | AC-5 |
+| AC-T02-P1 | P | CSS tổng 4 file ≤ 2,9 KB min (chốt 2026-12-03 sau lần đo đầu 2.872 B), ghi từng file; 0 transition thuộc tính layout | `css-size.cjs` | code-reviewer | byte | AC-5 |
 | AC-T02-A1 | A | Chữ chính/phụ (placeholder, tab, giá trên nền thẻ) ≥ 4,5:1; gạch tab, focus ≥ 3:1; scheme 1–7, ghi số (1.4.3, 1.4.11) | công thức WCAG | a11y-auditor | bảng | AC-6 |
 | AC-T02-A2 | A | Ô nhập không viền có focus-visible thấy được (2.4.7); tab, nút ≥ 24×24 (2.5.8); 320 và 1280@400% 0 cuộn ngang (1.4.10) | rect, ảnh | a11y-auditor | ảnh | AC-6 |
 | AC-T02-R1 | R | Lặp tầng thấp: 0 khai báo trùng base.css mục 7 Reset (295–516), mục 8 Kiểu chữ (517+), stylesheet overlay-dialog, trừ khai báo có chú thích; 0 hard-code; 0 font-size/line-height (class preset); markup diff chỉ thêm class | bảng + grep + diff | code-reviewer | bảng | DoD 02 |
@@ -174,6 +174,7 @@ a11y-auditor · 0,5.
 5. Trần DOM drawer (đóng, Empty đủ setting)? (lead; mặc định: T01 đo, lead chốt)
 
 ## Lịch sử thay đổi
+- 2026-12-03 (Biên bản người dùng "ok"): AC-T02-P1 trần 2,8 → 2,9 KB.
 - 2026-12-03 (lead, cổng T01): chuyển sang T02 (css-builder): axe `target-size` ở `.predictive-search__tab` (≥ 24×24, khuyến nghị 44). Chuyển sang T05 (liquid-builder): P2 /search có 2 landmark `search` không tên → `aria-label` phân biệt form drawer; P2 khóa locale lặp search_drawer/main_search.
 - 2026-12-03 (lead, sau T01): T03a được gỡ cặp MissingAsset trong search-drawer.liquid; giá thẻ `money` (không "from") giữ đến PRD-08; U1 stylesheet kiểm lại ở T02; `tools/qa/preset-dupes.cjs` không tồn tại → AC preset kiểm bằng đọc schema.
 - 2026-12-03: lập bản đầu (task-planner).

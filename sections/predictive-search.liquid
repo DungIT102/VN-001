@@ -1,3 +1,4 @@
+{%- # theme-check-disable ValidScopedCSSClass -%}
 {%- comment -%} Rendered only through /search/suggest?section_id=predictive-search; the search-drawer module inserts it into #SearchDrawer-Results. {%- endcomment -%}
 {%- liquid
   assign result_products = predictive_search.resources.products
@@ -76,6 +77,9 @@
     <p class="predictive-search__message body-md">{{ 'predictive_search.no_results' | t: terms: predictive_search.terms }}</p>
   {%- endif -%}
 </div>
+
+{%- # theme-check-enable ValidScopedCSSClass -%}
+{%- comment -%} The disable/enable pair wraps the markup: its classes are styled in sections/search-drawer.liquid (the linter cannot see cross-file CSS). CSS for this fragment lives in sections/search-drawer.liquid: the fragment from /search/suggest carries no stylesheet of its own. {%- endcomment -%}
 
 {% schema %}
 {

@@ -58,6 +58,58 @@
   {%- endif -%}
 </div>
 
+{%- stylesheet -%}
+  .main-search {
+    display: grid;
+    gap: var(--stf-space-24);
+    padding: var(--stf-space-40) var(--stf-layout-padding);
+  }
+
+  .main-search__form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-12);
+  }
+
+  .main-search__input {
+    flex: 1 1 var(--stf-size-200);
+    min-width: 0;
+    min-height: var(--stf-bh-md);
+    padding-inline: var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
+  .main-search__results {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--stf-size-148)), 1fr));
+    gap: var(--stf-size-40) var(--stf-size-12);
+    align-items: start; /* cards keep their own height */
+  }
+
+  /* Links keep the UA underline on purpose: /search has no design yet and in-content links should not rely on color alone. */
+  .main-search__link {
+    display: block;
+    padding-block: var(--stf-space-12); /* touch target >= 44 */
+    color: var(--stf-scheme-text); /* overrides base.css a accent color */
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  .main-search__pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--stf-space-24);
+  }
+
+  .main-search__page-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--stf-size-44);
+    color: var(--stf-scheme-text); /* overrides base.css a accent color */
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:main_search.name",

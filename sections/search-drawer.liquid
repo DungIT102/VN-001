@@ -73,6 +73,130 @@
 </search-drawer>
 {%- # theme-check-enable MissingAsset -%}
 
+{%- stylesheet -%}
+  /* Header padding, close button, body scroll and padding (32 side margin on desktop) come from overlay-dialog. */
+  .search-drawer__form {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--stf-space-8);
+    min-width: 0;
+  }
+
+  .search-drawer__icon {
+    --stf-icon-size: var(--stf-size-16); /* design icon ~17, icon snippet default 20 */
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .search-drawer__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--stf-size-36);
+    border: 0;
+    background-color: transparent; /* overrides base.css input background: design field has no fill */
+    text-transform: uppercase; /* design requires uppercase (spec Q7); overrides preset tt-body */
+    appearance: none; /* UA paints searchfield style with its own radius; the design has none */
+  }
+
+  /* UA draws its own clear button; the design has none (clear button comes with Task.04 if needed) */
+  .search-drawer__input::-webkit-search-cancel-button,
+  .search-drawer__input::-webkit-search-decoration {
+    appearance: none;
+  }
+
+  .search-drawer__empty {
+    display: grid;
+    gap: var(--stf-space-32);
+  }
+
+  .search-drawer__heading {
+    margin-block-end: var(--stf-space-16);
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  .search-drawer__link,
+  .predictive-search__link {
+    display: block;
+    padding-block: var(--stf-space-12); /* touch target >= 44 */
+    color: var(--stf-scheme-text); /* overrides base.css a accent color */
+    text-decoration: none;
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  .search-drawer__grid,
+  .predictive-search__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--stf-size-40) var(--stf-size-12);
+    align-items: start; /* cards keep their own height */
+  }
+
+  /* Predictive-search CSS lives here: the fragment from /search/suggest has no stylesheet of its own (checked 2026-12-03) and this section is on every page. */
+  .predictive-search__tabs {
+    display: flex;
+    flex-wrap: wrap; /* no horizontal scroll at 320 */
+    column-gap: var(--stf-space-24);
+    margin-block-end: var(--stf-space-16); /* design gap tab underline to grid ~28px; tab min-height keeps the 44 target */
+  }
+
+  .predictive-search__tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--stf-size-44);
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  /* underline via text-decoration: no layout shift, visible in forced-colors */
+  .predictive-search__tab[aria-selected='true'] {
+    color: var(--stf-scheme-text);
+    text-decoration: underline;
+    text-decoration-thickness: var(--stf-border-thin);
+    text-underline-offset: var(--stf-size-4);
+  }
+
+  /* search-result-card CSS lives here (not in the snippet): the bundle is subset by render tree and the card may be absent on a page or in the /search/suggest fragment. */
+  .search-result-card__link {
+    display: block;
+    color: var(--stf-scheme-text); /* overrides base.css a accent color */
+    text-decoration: none;
+  }
+
+  .search-result-card__media {
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+  }
+
+  .search-result-card__image {
+    width: 100%;
+    height: 100%; /* overrides base.css img height:auto: fills the 4:5 box */
+    object-fit: cover;
+  }
+
+  /* FR-SD-1: design card body #ECEBE9 has no token; nearest is scheme-bg-secondary */
+  .search-result-card__body {
+    display: grid;
+    gap: var(--stf-space-8);
+    padding: var(--stf-space-16);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .search-result-card__title,
+  .search-result-card__price {
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  .search-result-card__title {
+    overflow-wrap: anywhere;
+  }
+
+  .search-result-card__price {
+    color: var(--stf-scheme-text-secondary);
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:search_drawer.name",
