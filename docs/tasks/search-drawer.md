@@ -132,7 +132,7 @@ Lỗ hổng: không.
 | AC-T04-N2 | N | Lỗi (abort, 500, 429): dòng lỗi, ô giữ q, 0 request thử lại 3 s; xóa hết → Empty, request chờ bị hủy; q `<img onerror>` 0 thực thi | `page.route` | functional-qa | log | AC-4 |
 | AC-T04-P1 | P | CLS = 0 (ghi riêng shift có `hadRecentInput`): mở/đóng ×3, Empty→tải→kết quả, →không kết quả, lỗi, đổi tab ×3; chặn font; 1440/375 | mẫu `cart-drawer-t04-cls.cjs` | perf-auditor | JSON | AC-5 |
 | AC-T04-A1 | A | Live đọc "N results" 1 lần/truy vấn kể cả số trùng; lỗi/không kết quả đọc 1 lần (4.1.3); không chỉ bằng màu (1.4.1); forced-colors thấy gạch tab, focus | log live + ảnh forced | a11y-auditor | log, ảnh | AC-3, 6 |
-| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS ≤ 2,8 KB min (trần ước tính), JS ≤ 0,8 / 3 KB min | bảng, `css-size`/`js-size` | code-reviewer | bảng, byte | AC-5, DoD 04 |
+| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS tổng ≤ 3,1 KB min (Biên bản T04), JS ≤ 1,3 / 3 KB min (Biên bản T02, T03a) | bảng, `css-size`/`js-size` | code-reviewer | bảng, byte | AC-5, DoD 04 |
 **Task xong khi:** như T01. **Lượt:** design-fidelity-qa, functional-qa, perf-auditor, a11y-auditor, code-reviewer.
 
 ### Task.05 — i18n
@@ -174,6 +174,9 @@ a11y-auditor · 0,5.
 5. Trần DOM drawer (đóng, Empty đủ setting)? (lead; mặc định: T01 đo, lead chốt)
 
 ## Lịch sử thay đổi
+- 2026-12-03 (lead, Biên bản T04 stack): Task.04 File được phép sửa thêm markup wrapper `.search-drawer__stack` + `#SearchDrawer-Loading` trong `sections/search-drawer.liquid`.
+- 2026-12-03 (Biên bản người dùng "ok"): AC-T04-R1 trần CSS 3,1 KB min.
+- 2026-12-03 (lead, đồng bộ Biên bản): AC-T04-R1 trần CSS/JS theo các dòng Biên bản T02, T03a.
 - 2026-12-03 (Biên bản người dùng "chốt"): AC-T03a-P1 trần 0,8 → 1,3 KB min; nợ gộp trình mở drawer ở mốc template.
 - 2026-12-03 (Biên bản người dùng "ok"): AC-T02-P1 trần 2,8 → 2,9 KB.
 - 2026-12-03 (lead, cổng T01): chuyển sang T02 (css-builder): axe `target-size` ở `.predictive-search__tab` (≥ 24×24, khuyến nghị 44). Chuyển sang T05 (liquid-builder): P2 /search có 2 landmark `search` không tên → `aria-label` phân biệt form drawer; P2 khóa locale lặp search_drawer/main_search.

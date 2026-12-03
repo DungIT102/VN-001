@@ -91,7 +91,9 @@
   "search_drawer": {
     "title": "Search",
     "input_label": "Search",
-    "placeholder": "Search for..."
+    "placeholder": "Search for...",
+    "loading": "Searching…",
+    "error": "Something went wrong. Please try again."
   },
   "predictive_search": {
     "tabs_label": "Search result types",

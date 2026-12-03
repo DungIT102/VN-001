@@ -31,7 +31,7 @@
 
 <div class="predictive-search" data-results-count="{{ total_count }}">
   {%- if total_count > 0 -%}
-    <p class="visually-hidden" data-results-live>{{ 'predictive_search.results_count' | t: count: total_count }}</p>
+    <p hidden data-live-text>{{ 'predictive_search.results_count' | t: count: total_count }}</p>
     <div class="predictive-search__tabs" role="tablist" aria-label="{{ 'predictive_search.tabs_label' | t }}">
       {%- if count_products > 0 -%}
         <button type="button" class="predictive-search__tab body-xs" role="tab" id="PredictiveSearch-Tab-products" aria-controls="PredictiveSearch-Panel-products" aria-selected="{% if selected_type == 'products' %}true{% else %}false{% endif %}"{% unless selected_type == 'products' %} tabindex="-1"{% endunless %}>{{ 'predictive_search.products' | t }}</button>
@@ -74,6 +74,7 @@
       </div>
     {%- endif -%}
   {%- elsif predictive_search.performed -%}
+    <p hidden data-live-text>{{ 'predictive_search.no_results' | t: terms: predictive_search.terms }}</p>
     <p class="predictive-search__message body-md">{{ 'predictive_search.no_results' | t: terms: predictive_search.terms }}</p>
   {%- endif -%}
 </div>

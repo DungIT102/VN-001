@@ -8,7 +8,7 @@
   assign input_label = 'search_drawer.input_label' | t
 -%}
 
-<search-drawer id="SearchDrawer" class="search-drawer" data-section-id="{{ section.id }}" data-results-src="{{ 'search-drawer-results.js' | asset_url }}">
+<search-drawer id="SearchDrawer" class="search-drawer" data-section-id="{{ section.id }}" data-error-text="{{ 'search_drawer.error' | t | escape }}" data-results-src="{{ 'search-drawer-results.js' | asset_url }}">
   {%- capture drawer_header -%}
     <form class="search-drawer__form" id="SearchDrawer-Form" action="{{ routes.search_url }}" method="get" role="search">
       <span class="search-drawer__icon">{%- render 'icon', name: 'search' -%}</span>
@@ -55,8 +55,11 @@
         </div>
       {%- endif -%}
     </div>
-    <p class="search-drawer__message body-md" id="SearchDrawer-Message" hidden></p>
-    <div class="search-drawer__results" id="SearchDrawer-Results"></div>
+    <div class="search-drawer__stack">
+      <p class="search-drawer__loading body-md" id="SearchDrawer-Loading" hidden>{{ 'search_drawer.loading' | t }}</p>
+      <p class="search-drawer__message body-md" id="SearchDrawer-Message" hidden></p>
+      <div class="search-drawer__results" id="SearchDrawer-Results"></div>
+    </div>
   {%- endcapture -%}
 
   {%- render 'overlay-dialog',
@@ -127,6 +130,25 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--stf-size-40) var(--stf-size-12);
     align-items: start; /* cards keep their own height */
+  }
+
+  /* Status line (loading / error) shares one grid cell with the results and paints over their top row (same spot as the
+     "no results" line), so toggling [hidden] or a multi-line message never moves anything (CLS 0, independent of overlay-dialog padding). */
+  .search-drawer__stack {
+    display: grid;
+  }
+
+  .search-drawer__stack > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .search-drawer__loading,
+  .search-drawer__message {
+    z-index: 1; /* grid items honour z-index without position */
+    align-self: start;
+    min-height: var(--stf-size-44); /* covers the whole stale tab row */
+    background: var(--stf-scheme-bg); /* hides the stale tab row underneath while loading */
   }
 
   /* Predictive-search CSS lives here: the fragment from /search/suggest has no stylesheet of its own (checked 2026-12-03) and this section is on every page. */

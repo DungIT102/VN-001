@@ -1,5 +1,6 @@
 /* search-drawer-results: predictive search for <search-drawer> (imported once on first open).
-   Hook for Task.04: el.dataset.state = 'empty' | 'busy' | 'results' | 'error' (no strings here). */
+   el.dataset.state = empty | busy | results | error drives `hidden` on Empty/Loading/Message, aria-busy on Results
+   and the polite live region. Strings come from the DOM (data-error-text, [data-live-text]), none live here. */
 export function attach(el, signal) {
   const input = el.querySelector('#SearchDrawer-Input');
   const results = el.querySelector('#SearchDrawer-Results');
@@ -7,7 +8,27 @@ export function attach(el, signal) {
   let timer = 0;
   let ctrl = null;
   let latest = 0;
-  const state = (s) => { el.dataset.state = s; };
+  const part = (id) => el.querySelector('#SearchDrawer-' + id);
+  const status = part('Status');
+  const empty = part('Empty');
+  const loading = part('Loading');
+  const message = part('Message');
+  let liveTimer = 0;
+  // clear, then write on a later task: the same string twice in a row is still announced
+  const say = (text) => {
+    clearTimeout(liveTimer);
+    if (!status) return;
+    status.textContent = '';
+    if (text) liveTimer = setTimeout(() => { if (!signal.aborted) status.textContent = text; }, 50);
+  };
+  const state = (s) => {
+    el.dataset.state = s;
+    clearTimeout(liveTimer); // a pending say() must not write stale text after a state change
+    if (empty) empty.hidden = s !== 'empty';
+    if (loading) loading.hidden = s !== 'busy';
+    if (message && s !== 'error') message.hidden = true;
+    if (s === 'busy') results.setAttribute('aria-busy', 'true'); else results.removeAttribute('aria-busy');
+  };
   const cancel = () => {
     clearTimeout(timer);
     if (ctrl) ctrl.abort();
@@ -35,9 +56,15 @@ export function attach(el, signal) {
       const src = doc.getElementById('shopify-section-predictive-search') || doc.body;
       results.replaceChildren(...src.childNodes);
       state('results');
+      const live = results.querySelector('[data-live-text]');
+      say(live ? live.textContent : '');
     } catch (e) {
       if (e.name === 'AbortError' || signal.aborted || c.signal.aborted || id !== latest) return;
       state('error');
+      results.replaceChildren(); // error line stands alone, like "No results"; busy keeps old results
+      const text = el.dataset.errorText || '';
+      if (message) { message.textContent = text; message.hidden = false; }
+      say(text);
     }
   };
 
@@ -47,9 +74,11 @@ export function attach(el, signal) {
     if (!q) {
       latest++;
       results.replaceChildren();
+      say('');
       state('empty');
       return;
     }
+    if (message) message.hidden = true; // drop a stale error line while debouncing
     timer = setTimeout(() => run(q), 300);
   };
   input.addEventListener('input', onInput, { signal });
@@ -88,5 +117,5 @@ export function attach(el, signal) {
     select(next, true);
   }, { signal });
 
-  signal.addEventListener('abort', cancel, { once: true });
+  signal.addEventListener('abort', () => { cancel(); clearTimeout(liveTimer); }, { once: true });
 }
