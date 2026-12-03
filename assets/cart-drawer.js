@@ -1,6 +1,7 @@
-/* cart-drawer: opens the overlay-dialog from the header cart link. Closing, Esc, backdrop: overlay-dialog.js.
-   One instance per page (overlay-group).
-   Document listeners are bound per instance and removed with one AbortController on disconnect. */
+/* cart-drawer: opens the overlay-dialog from the header cart link and restores focus on close (Esc, backdrop: overlay-dialog.js).
+   The cart-update logic lives in cart-drawer-update.js (ES module), imported once on first open or first cart:refresh
+   from data-update-src; attach(el, signal) returns { refresh }. A failed import is swallowed (no retry): the drawer still opens/closes.
+   One instance per page (overlay-group). Listeners are removed with one AbortController on disconnect. */
 if (!customElements.get('cart-drawer')) {
   const triggerSelector = '[data-cart-drawer-trigger]';
 
@@ -11,6 +12,7 @@ if (!customElements.get('cart-drawer')) {
       this.dialog = this.querySelector('dialog');
       if (!this.dialog) return;
       this.trigger = null;
+      this.api = null;
 
       this.upgrade();
       document.addEventListener('click', (event) => {
@@ -28,7 +30,7 @@ if (!customElements.get('cart-drawer')) {
       }, { signal });
       // header may be re-rendered by the theme editor: upgrade the new link
       document.addEventListener('shopify:section:load', () => this.upgrade(), { signal });
-      document.addEventListener('cart:refresh', () => this.refresh(), { signal });
+      document.addEventListener('cart:refresh', () => this.load().then((api) => api && api.refresh()), { signal });
       this.dialog.addEventListener('close', () => {
         const trigger = this.trigger;
         this.trigger = null;
@@ -40,12 +42,30 @@ if (!customElements.get('cart-drawer')) {
           trigger.focus();
         });
       }, { signal });
+      // Enter in a field must never reach the Checkout button, even before the module has loaded
+      this.addEventListener('submit', (event) => {
+        if (!event.submitter || event.submitter.name !== 'checkout') event.preventDefault();
+      }, { signal });
     }
 
     disconnectedCallback() {
       if (this.abort) this.abort.abort();
       this.abort = null;
+      this.pending = null; // a new element attaches again (module is cached by the browser)
+      this.api = null;
       this.trigger = null;
+    }
+
+    // one import per element; failure resolves to undefined and is not retried
+    load() {
+      if (!this.pending) {
+        const src = this.dataset.updateSrc;
+        const signal = this.abort && this.abort.signal;
+        this.pending = src && signal
+          ? import(src).then((mod) => (signal.aborted ? null : mod.attach(this, signal))).catch(() => null)
+          : Promise.resolve(null);
+      }
+      return this.pending;
     }
 
     upgrade() {
@@ -59,13 +79,11 @@ if (!customElements.get('cart-drawer')) {
       if (!this.dialog || this.dialog.open) return;
       this.trigger = trigger || null;
       this.dialog.showModal();
+      this.load();
     }
 
     close() {
       if (this.dialog && this.dialog.open) this.dialog.close();
     }
-
-    // hook for Task.03b (re-render from the Cart API)
-    refresh() {}
   });
 }

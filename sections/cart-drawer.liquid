@@ -19,7 +19,7 @@
   endif
 -%}
 
-<cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}">
+<cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}">
   {%- capture drawer_body -%}
     <p class="visually-hidden" id="CartDrawer-Live" aria-live="polite"></p>
     <div class="cart-drawer__content" id="CartDrawer-Content">

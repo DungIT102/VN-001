@@ -11,8 +11,8 @@ Nguồn: `docs/specs/cart-drawer.md`, `docs/plans/cart-drawer.md` (ĐÃ CHỐT 2
 | 01 Khung | có | liquid-builder | section, group, 2 snippet, main-cart, cart.json, layout, header, 2 locale, fixture | 0,75–1 | `dev` đã có PRD-06 | `feat/PRD-07-cart-drawer-t01-frame` |
 | 02 Style | có | css-builder | 4 `{% stylesheet %}` | 0,75–1 | 01 | `…-t02-content-style` |
 | 03a Mở/đóng | có | js-builder | `cart-drawer.js`, layout (1 dòng script) | 0,5–0,75 | 02 | `…-t03a-behavior` |
-| 03b Cập nhật | có | js-builder | `cart-drawer.js` | 0,75–1 | 03a | `…-t03b-behavior` |
-| 04 Trạng thái | có | js-builder + css-builder | JS, stylesheet section + `cart-line-item` | 0,5–0,75 | 03b | `…-t04-states` |
+| 03b Cập nhật | có | js-builder | `cart-drawer.js`, `cart-drawer-update.js` (mới) | 0,75–1 | 03a | `…-t03b-behavior` |
+| 04 Trạng thái | có | js-builder + css-builder | JS (`cart-drawer-update.js`), stylesheet section + `cart-line-item` | 0,5–0,75 | 03b | `…-t04-states` |
 | 05 i18n | có | liquid-builder | 2 locale, thẻ `t` | 0,25 | 04 | `…-t05-i18n` |
 | 06 Perf | cấp block (b, c, d) | perf-auditor | — | 0,25–0,5 | 05 | `perf/PRD-07-cart-drawer-t06` nếu đổi file |
 | 07 A11y | cấp block | a11y-auditor | — | 0,5 | 05 | `a11y/PRD-07-cart-drawer-t07` nếu đổi file |
@@ -101,8 +101,9 @@ Lỗ hổng: không.
 - **Mục tiêu:** −/+/xóa/ghi chú qua Cart API + bundled sections, count, focus, live. **Agent:** js-builder · 0,75–1 · **Đầu vào:** 03a.
 - **Làm:** `/cart/change.js` (ghi chú `/cart/update.js`) kèm `sections` ≤ 5; thay body/footer/tiêu đề; chép template count vào `[data-cart-count]`; hủy request cũ; `cart:refresh` render lại.
 - **KHÔNG làm:** CSS, hiệu ứng busy (04), re-render header.
-- **File được phép sửa:** `assets/cart-drawer.js`.
+- **File được phép sửa:** `assets/cart-drawer.js`, `assets/cart-drawer-update.js` (mới), `sections/cart-drawer.liquid` (chỉ 1 thuộc tính `data-update-src`, nếu chưa có).
 - **LƯU Ý riêng:**
+  0. `import()` động bằng URL asset lấy từ thuộc tính data trên `<cart-drawer>` (ví dụ `data-update-src="{{ 'cart-drawer-update.js' | asset_url }}"`). Thuộc tính này là markup: nếu chưa có thì liquid-builder thêm 1 thuộc tính vào `sections/cart-drawer.liquid` trong task này. Nạp khi `overlay:open`/mở lần đầu hoặc `cart:refresh`; tải hỏng → drawer vẫn mở, form không JS (/cart) vẫn dùng được; không preload (Biên bản 2026-12-03, T03b).
   1. Định danh dòng bằng `id: data-key` (MCP (b)); `line` lệch sau khi xóa/bấm dồn.
   1b. (code-reviewer T01, P2) Enter trong ô số của drawer gửi form bằng nút Checkout (submit đầu tiên, `form="CartDrawer-Form"`) → chặn `submit` không đến từ nút checkout. id chứa `:` (key) → dùng `getElementById`/`CSS.escape`.
   2. KHÔNG thay cả `<dialog>` (đóng, mất focus): chỉ thay vùng trong; footer có thể xuất hiện/biến mất (T01 lưu ý 1).
@@ -112,7 +113,7 @@ Lỗ hổng: không.
 |---|---|---|---|---|---|---|
 | AC-T03b-N1 | N | +, −, xóa, ghi chú: đúng endpoint kèm `sections`; vùng giỏ, tiêu đề, count header khớp `/cart.js`; xóa dòng cuối → rỗng, dialog vẫn mở; 3 engine | Playwright + network | functional-qa | log | AC-2, 3 |
 | AC-T03b-N2 | N | + 5 lần nhanh → trạng thái cuối khớp server, 0 lỗi console; `cart:refresh` sau `/cart/add.js` → cập nhật | Playwright | functional-qa | log | AC-2 |
-| AC-T03b-P1 | P | Mỗi thao tác đúng 1 request; JS ≤ 3,5 KB min; long task cập nhật 3 dòng ≤ 50 ms ở CPU ×4 | network + longtask | perf-auditor | JSON | AC-5 |
+| AC-T03b-P1 | P | cart-drawer.js ≤ 2 KB min (nạp mọi trang); cart-drawer-update.js ≤ 5 KB min; 0 request cart-drawer-update.js trước khi mở drawer; mỗi thao tác đúng 1 request; long task cập nhật 3 dòng ≤ 50 ms ở CPU ×4 | network + longtask | perf-auditor | JSON | AC-5 |
 | AC-T03b-A1 | A | Focus sau thao tác ở lại nút tương ứng (xóa → tiêu đề danh sách); `#CartDrawer-Live` đọc kết quả 1 lần/thao tác (2.4.3, 4.1.3) | AX + log live | a11y-auditor | log | AC-2, 6 |
 | AC-T03b-R1 | R | Chỉ chèn HTML server render; URL theo `window.Shopify.routes.root`; diff ⊆ danh sách | đọc code | code-reviewer | file:dòng | DoD 03 |
 **Task xong khi:** như T01. **Lượt:** functional-qa, perf-auditor, a11y-auditor, code-reviewer. **Đầu ra:** hook busy/lỗi cho 04 (`aria-busy` trên phần tử nào, id lỗi dòng).
@@ -121,8 +122,11 @@ Lỗ hổng: không.
 - **Mục tiêu:** đang tải, lỗi dòng, hover/focus, forced-colors. **Agent:** js-builder (bật/tắt) + css-builder (style) · 0,5–0,75 · **Đầu vào:** hook 03b.
 - **Làm:** `aria-busy` lúc fetch, mờ + giữ kích thước, khóa nút; lỗi vào `#CartLine-Error-{key}`; hover trong `@media (hover: hover)`; forced-colors viền stepper/nút.
 - **KHÔNG làm:** markup mới, spinner, animate dòng (spec Q11 mặc định).
-- **File được phép sửa:** `assets/cart-drawer.js`, `{% stylesheet %}` của `sections/cart-drawer.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid`.
+- **File được phép sửa:** `assets/cart-drawer-update.js` (và `assets/cart-drawer.js` nếu cần), `{% stylesheet %}` của `sections/cart-drawer.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid`.
 - **LƯU Ý riêng:**
+  0. Chuỗi lỗi mạng chung: liquid-builder thêm khóa locale + in qua data-attribute/template.
+  0b. (ĐÃ LÀM ở T03b vòng 3: `sent.delete(key)` nhánh 422.)
+  0c. (a11y-auditor T03b, P2) `#CartDrawer-Live` đang lặp tiêu đề "Cart (n)" (cart-drawer-update.js:95-96): cùng chuỗi lặp lại (422 ở mức tối đa) trình đọc màn hình có thể không đọc lại. Thêm chuỗi live riêng qua locale (ví dụ "Cart updated: N items", "Item removed") in bằng data-attribute/template — liquid-builder thêm khóa, js-builder dùng; xóa rỗng trước khi ghi. Đối chiếu thêm: Tab khi giỏ rỗng có điểm dừng BODY (headless, nghi chrome trình duyệt) với focus trap T03a.
   1. Chữ lỗi xuất hiện đẩy dòng dưới: giữ chỗ hoặc chỉ shift có `hadRecentInput`; đo tách.
   2. `disabled` làm rơi focus khỏi nút đang bấm → ưu tiên `aria-disabled` + chặn click; chọn có chủ đích.
   3. Reduced-motion có ở base.css:471; không viết lại.
@@ -132,7 +136,7 @@ Lỗ hổng: không.
 | AC-T04-N1 | N | Ép busy, 422 (tồn kho thấp), lỗi mạng (`page.route` abort), hover, focus × 1440/375: lỗi tại dòng, số lượng = server; 0 lệch P0/P1 | ảnh | design-fidelity-qa | ảnh | AC-2 |
 | AC-T04-P1 | P | CLS = 0 (không tính `hadRecentInput`): mở/đóng ×3, +/−/xóa ×3, lỗi, rỗng↔có hàng; chặn font; 1440/375 | mẫu `menu-drawer-cls.cjs` | perf-auditor | JSON | AC-5 |
 | AC-T04-A1 | A | Busy và lỗi không chỉ bằng màu; lỗi đọc qua `role=alert`; forced-colors thấy viền stepper, ring focus (1.4.1, 4.1.3, 2.4.7) | AX + ảnh forced | a11y-auditor | ảnh, log | AC-2, 6 |
-| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS tổng ≤ 3,2 KB min (trần ước tính); JS cả file ≤ 3,5 KB min | bảng, minify | code-reviewer | bảng, byte | AC-5, DoD 04 |
+| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS đường drawer ≤ 3,35 KB min, main-cart ≤ 1 KB min; JS cart-drawer.js ≤ 2 KB min, cart-drawer-update.js ≤ 5 KB min | bảng, minify | code-reviewer | bảng, byte | AC-5, DoD 04 |
 **Task xong khi:** như T01. **Lượt:** design-fidelity-qa, perf-auditor, a11y-auditor, code-reviewer.
 
 ### Task.05 — i18n
@@ -178,4 +182,5 @@ a11y-auditor · 0,5.
 - 2026-12-02: AC-T01-P1 trần DOM 35 + 18 × dòng (người dùng "ok"; lead sửa tại chỗ chỉ con số).
 - 2026-12-03: Task.02: (1) AC-T02-P1 tách ngân sách: đường drawer ≤ 3,2 KB min, main-cart ≤ 1 KB min; (2) thêm markup (chỉ class preset chữ) 4 file vào "File được phép sửa", agent liquid-builder rồi css-builder; (3) thêm AC-T02-R2. Lý do: Biên bản 2026-12-03 (người dùng "ok"), FR-CD-3.
 - 2026-12-03: Biên bản "T02 vòng 3": (1) AC-T02-P1 trần đường drawer 3,2 → 3,35 KB min (main-cart giữ ≤ 1 KB); (2) AC-T02-A2 ghi 320×256 (vùng cuộn overlay-dialog 32 px) ngoài phạm vi: P2 + FR-CD-4; (3) Task.04 thêm LƯU Ý 4 (xóa chú thích cũ FR-CD-3 ở cart-drawer.liquid ~:91, cân nhắc class một-class cho `.cart-drawer__empty .button`).
+- 2026-12-03: Biên bản "người dùng ok, T03b" (nạp lười): (1) mục 0 và Task.03b thêm `assets/cart-drawer-update.js` (mới), 03b được thêm 1 thuộc tính `data-update-src` vào cart-drawer.liquid, LƯU Ý import() động; (2) AC-T03b-P1: cart-drawer.js ≤ 2 KB min, cart-drawer-update.js ≤ 5 KB min, 0 request update trước khi mở; (3) Task.04 JS chuyển sang `cart-drawer-update.js`, thêm LƯU Ý chuỗi lỗi mạng chung. (4) lead: AC-T04-R1 đổi ngân sách CSS/JS theo Biên bản T02 vòng 3 và T03b; AC-T03a-P1 (đã snapshot) giữ nguyên văn lịch sử.
 - 2026-12-03: Biên bản "người dùng ok, T03a": (1) AC-T03a-P1 đổi "long task script = 0 ở CPU ×4" thành: lúc tải 0 long task script, task handler lúc mở ≤ 150 ms, logic JS ngoài showModal ≤ 5 ms; (2) Task.06 thêm LƯU Ý thử `contain`/`content-visibility`, đo long task mở giỏ 20 dòng.
