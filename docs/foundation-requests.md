@@ -176,3 +176,17 @@ html {
 - **Vấn đề:** ở 320×256 (≈ 1280@400%) thanh tiêu đề + chân dính chiếm gần hết, `.overlay-dialog__body` chỉ cao 32 px; control 30–32 px + focus ring 8 px không lọt nên ring bị cắt khi Tab (2.4.7, P2) và nội dung khó đọc (1.4.10 khả dụng).
 - **Đề xuất:** trong `snippets/overlay-dialog.liquid`, khi chiều cao nhỏ (`@media (max-height: …)` theo token) bỏ chân dính để body + footer cuộn chung. File dùng chung (impact-map) → cần task riêng.
 - **Block dùng:** cart-drawer và mọi overlay-dialog có chân.
+
+## FR-CD-5 — Token độ mờ cho trạng thái đang tải
+- **Trạng thái:** ĐỀ XUẤT.
+- **Vấn đề:** `token-map.csv` không có token opacity cho trạng thái busy/loading; `sections/cart-drawer.liquid` đang dùng `opacity: 0.7` cho `.cart-drawer__content[aria-busy='true']`.
+- **Đề xuất:** thêm `--stf-opacity-busy: 0.7` vào base.css (tầng 1) rồi block đổi sang `var(--stf-opacity-busy)`.
+- **Block dùng:** cart-drawer (và các vùng tải khác sau này).
+
+## FR-CD-6 — Màu chữ lỗi đạt tương phản ở mọi color scheme
+- **Trạng thái:** ĐỀ XUẤT (2026-12-03, a11y-auditor PRD-07 T04).
+- **Tầng đích:** `config/settings_data.json` (màu `status_error` từng scheme) và/hoặc `snippets/css-variables.liquid` (token mới).
+- **Vấn đề:** `--stf-status-danger` (= `status_error`) trên nền scheme: scheme-1 #ce2c31/#fff 5,21 đạt; scheme-2 #e5484d/#111 4,82 đạt; **scheme-3 #e5484d/#785c43 1,57 trượt**; **scheme-4 #e5484d/rgb(53,35,35) 3,79 trượt** (WCAG 1.4.3, chữ 16px cần ≥ 4,5).
+- **Đề xuất:** (a) đổi `status_error` scheme 3/4 sang màu đạt ≥ 4,5 với nền scheme; hoặc (b) thêm token chữ lỗi riêng `--stf-status-danger-text` theo scheme (đạt ≥ 4,5).
+- **Trong lúc chờ:** cart-drawer dùng `--stf-scheme-text` cho `.cart-line-item__error` (kèm chú thích `/* FR-CD-6: back to status-danger when it passes on all schemes */`); lỗi vẫn nhận biết qua `role=alert` + chữ.
+- **Block dùng:** cart-drawer (cart-line-item), các thông báo lỗi khác sau này.

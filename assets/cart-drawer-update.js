@@ -24,6 +24,18 @@ export function attach(el, signal) {
   const sent = new Map(); // key -> quantity of the last request in flight / just done; cleared when new HTML is applied
   let committed = new WeakMap(); // field -> last quantity committed from it (Enter then a late change on the same field)
   const ctrl = { signal };
+  let messages = { updated: '', removed: '' }; // live strings read from the NEW #CartDrawer-Content of the last response
+  let liveTimer = 0;
+
+  // Clear, then write on a later tick so an identical repeated string is still announced.
+  const say = (text) => {
+    const live = el.querySelector('#CartDrawer-Live');
+    if (!live || !text) return;
+    clearTimeout(liveTimer);
+    live.textContent = '';
+    liveTimer = setTimeout(() => { if (!signal.aborted) live.textContent = text; }, 50);
+  };
+  signal.addEventListener('abort', () => clearTimeout(liveTimer), { once: true });
 
   const setBusy = (on) => {
     const content = el.querySelector('#CartDrawer-Content');
@@ -92,8 +104,7 @@ export function attach(el, signal) {
     }
 
     if (body) body.scrollTop = scrollTop;
-    const live = el.querySelector('#CartDrawer-Live');
-    if (live && nextTitle) live.textContent = nextTitle.textContent;
+    messages = { updated: next.dataset.liveUpdated || '', removed: next.dataset.liveRemoved || '' };
 
     const target = focusTarget;
     focusTarget = null;
@@ -112,6 +123,8 @@ export function attach(el, signal) {
   const drain = async () => {
     setBusy(true);
     const id = el.dataset.sectionId;
+    let liveKind = null; // 'updated' | 'removed' for the LAST successful user action of this chain; null = stay silent
+    let lastKey = null;
     try {
       for (;;) {
         let html = null;
@@ -127,6 +140,7 @@ export function attach(el, signal) {
           }
           const [key, w] = want.entries().next().value;
           want.delete(key);
+          lastKey = key;
           focusTarget = { key, kind: w.kind, force: w.force };
           sent.set(key, w.quantity);
           const res = await post('cart/change.js', { id: key, quantity: w.quantity, sections: [id], sections_url: location.pathname }, signal);
@@ -140,6 +154,7 @@ export function attach(el, signal) {
             throw new Error(res.status);
           } else {
             errors.delete(key);
+            liveKind = w.quantity === 0 ? 'removed' : 'updated';
             html = data.sections && data.sections[id];
             stale = !html;
           }
@@ -154,6 +169,7 @@ export function attach(el, signal) {
         }
         if (!want.size && wantNote === null && !reload) break;
       }
+      if (liveKind) say(messages[liveKind]); // exactly once per chain
     } catch (error) {
       if (!signal.aborted) {
         want.clear();
@@ -162,6 +178,12 @@ export function attach(el, signal) {
         reload = false;
         focusTarget = null;
         try { await load(ctrl); } catch (e) { fail(); } // resync the DOM with the server
+        if (!signal.aborted) {
+          // network error: on the failing line if it survived the resync, else in the live region
+          const text = el.dataset.errorNetwork || '';
+          const lineError = lastKey && document.getElementById('CartLine-Error-' + lastKey);
+          if (lineError && el.contains(lineError)) lineError.textContent = text; else say(text);
+        }
       }
     } finally {
       busy = false;

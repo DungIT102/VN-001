@@ -65,7 +65,16 @@
     "note_label": "Order note",
     "total": "Total",
     "checkout": "Checkout",
-    "taxes_shipping": "Taxes and shipping calculated at checkout"
+    "taxes_shipping": "Taxes and shipping calculated at checkout",
+    "error_network": "Something went wrong. Please try again.",
+    "live_updated": {
+      "one": "Cart updated: {{ count }} item",
+      "other": "Cart updated: {{ count }} items"
+    },
+    "live_removed": {
+      "one": "Item removed. Cart: {{ count }} item",
+      "other": "Item removed. Cart: {{ count }} items"
+    }
   },
   "cart": {
     "page": {

@@ -119,10 +119,10 @@ Lỗ hổng: không.
 **Task xong khi:** như T01. **Lượt:** functional-qa, perf-auditor, a11y-auditor, code-reviewer. **Đầu ra:** hook busy/lỗi cho 04 (`aria-busy` trên phần tử nào, id lỗi dòng).
 
 ### Task.04 — Trạng thái
-- **Mục tiêu:** đang tải, lỗi dòng, hover/focus, forced-colors. **Agent:** js-builder (bật/tắt) + css-builder (style) · 0,5–0,75 · **Đầu vào:** hook 03b.
+- **Mục tiêu:** đang tải, lỗi dòng, hover/focus, forced-colors. **Agent:** liquid-builder (khóa locale + data-attr chuỗi) → js-builder (bật/tắt) → css-builder (style) · 0,5–0,75 · **Đầu vào:** hook 03b.
 - **Làm:** `aria-busy` lúc fetch, mờ + giữ kích thước, khóa nút; lỗi vào `#CartLine-Error-{key}`; hover trong `@media (hover: hover)`; forced-colors viền stepper/nút.
-- **KHÔNG làm:** markup mới, spinner, animate dòng (spec Q11 mặc định).
-- **File được phép sửa:** `assets/cart-drawer-update.js` (và `assets/cart-drawer.js` nếu cần), `{% stylesheet %}` của `sections/cart-drawer.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid`.
+- **KHÔNG làm:** markup mới ngoài các thuộc tính `data-*` chứa chuỗi trên `<cart-drawer>`, spinner, animate dòng (spec Q11 mặc định).
+- **File được phép sửa:** `assets/cart-drawer-update.js` (và `assets/cart-drawer.js` nếu cần), `{% stylesheet %}` của `sections/cart-drawer.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid`, `locales/en.default.json` (3 khóa: lỗi mạng chung, live cập nhật có số món pluralize, live đã xóa), `sections/cart-drawer.liquid` phần markup (chỉ thuộc tính `data-*` trên `<cart-drawer>`).
 - **LƯU Ý riêng:**
   0. Chuỗi lỗi mạng chung: liquid-builder thêm khóa locale + in qua data-attribute/template.
   0b. (ĐÃ LÀM ở T03b vòng 3: `sent.delete(key)` nhánh 422.)
@@ -136,7 +136,8 @@ Lỗ hổng: không.
 | AC-T04-N1 | N | Ép busy, 422 (tồn kho thấp), lỗi mạng (`page.route` abort), hover, focus × 1440/375: lỗi tại dòng, số lượng = server; 0 lệch P0/P1 | ảnh | design-fidelity-qa | ảnh | AC-2 |
 | AC-T04-P1 | P | CLS = 0 (không tính `hadRecentInput`): mở/đóng ×3, +/−/xóa ×3, lỗi, rỗng↔có hàng; chặn font; 1440/375 | mẫu `menu-drawer-cls.cjs` | perf-auditor | JSON | AC-5 |
 | AC-T04-A1 | A | Busy và lỗi không chỉ bằng màu; lỗi đọc qua `role=alert`; forced-colors thấy viền stepper, ring focus (1.4.1, 4.1.3, 2.4.7) | AX + ảnh forced | a11y-auditor | ảnh, log | AC-2, 6 |
-| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS đường drawer ≤ 3,35 KB min, main-cart ≤ 1 KB min; JS cart-drawer.js ≤ 2 KB min, cart-drawer-update.js ≤ 5 KB min | bảng, minify | code-reviewer | bảng, byte | AC-5, DoD 04 |
+| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS đường drawer ≤ 3,9 KB min (trần ước tính, chốt sau lần đo đầu), main-cart ≤ 1 KB min; JS cart-drawer.js ≤ 2 KB min, cart-drawer-update.js ≤ 5,5 KB min | bảng, minify | code-reviewer | bảng, byte | AC-5, DoD 04 |
+| AC-T04-A2 | A | Lỗi mạng hiển thị chuỗi locale (0 hard-code); `#CartDrawer-Live` đọc chuỗi riêng (không lặp tiêu đề) đúng 1 lần/thao tác, kể cả khi 422 lặp cùng mức (4.1.3) | `page.route` abort + 422 lặp ×2; ghi log nội dung live | a11y-auditor | log live | AC-2, 6 |
 **Task xong khi:** như T01. **Lượt:** design-fidelity-qa, perf-auditor, a11y-auditor, code-reviewer.
 
 ### Task.05 — i18n
@@ -145,6 +146,8 @@ Lỗ hổng: không.
 - **KHÔNG làm:** class, markup ngoài `t`, CSS, JS (chuỗi JS lấy từ `data-*` do Liquid in).
 - **File được phép sửa:** `locales/en.default.json`, `locales/en.default.schema.json`, `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, 2 snippet (chỉ thẻ `t`).
 - **LƯU Ý riêng:** chỉ có locale `en`; `t` tự escape nội suy, không `| escape` (CLAUDE §13); lỗi 422 dùng `description` của Shopify.
+  1. (code-reviewer T04, P2) thêm class preset `body-sm` cho `<p class="cart-line-item__error">` (snippets/cart-line-item.liquid:68) — markup, không đặt font-size trong CSS; thêm `snippets/cart-line-item.liquid` vào file được phép sửa của T05.
+  2. (code-reviewer T04, P2) 3 chuỗi `cart_drawer.error_network/live_updated/live_removed` in vào thuộc tính HTML (sections/cart-drawer.liquid:22, 25): bản dịch không chứa `"`; khóa không nội suy chuỗi nên có thể thêm `| escape` an toàn — liquid-builder chọn, ghi lý do.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T05-N1 | N | 0 chuỗi cứng (Liquid, `aria-label`, JS, schema); 0 MissingTranslation; tiêu đề đúng số ít/nhiều với n = 0, 1, 2 | grep + theme check | code-reviewer | log | AC-6 |
@@ -177,6 +180,8 @@ a11y-auditor · 0,5.
 3. Không JS kiểm cả Firefox? (lead; mặc định: không)
 
 ## Lịch sử thay đổi
+- 2026-12-03 (lead): T04 thực tế đặt `data-live-updated/removed` trên `#CartDrawer-Content` (phần tử server render lại; đọc từ HTML mới), `data-error-network` trên `<cart-drawer>`; thêm LƯU Ý 1, 2 cho T05 từ code-reviewer T04.
+- 2026-12-03: Biên bản "người dùng ok, T04": Task.04 thêm liquid-builder đứng trước (khóa locale + `data-*` chuỗi trên `<cart-drawer>`), file `locales/en.default.json` và markup `data-*` của `sections/cart-drawer.liquid`; AC-T04-R1 trần CSS đường drawer 3,35 → 3,9 KB min, cart-drawer-update.js 5 → 5,5 KB min; thêm AC-T04-A2 (chuỗi lỗi mạng + live riêng).
 - 2026-12-02: lập bản đầu (task-planner).
 - 2026-12-02: AC-T01-N3 nói rõ đường không JS = ô `updates[]` + Update ở `/cart`, −/+ chỉ khi JS (lead, theo Biên bản dòng T01).
 - 2026-12-02: AC-T01-P1 trần DOM 35 + 18 × dòng (người dùng "ok"; lead sửa tại chỗ chỉ con số).

@@ -19,10 +19,10 @@
   endif
 -%}
 
-<cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}">
+<cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t }}">
   {%- capture drawer_body -%}
     <p class="visually-hidden" id="CartDrawer-Live" aria-live="polite"></p>
-    <div class="cart-drawer__content" id="CartDrawer-Content">
+    <div class="cart-drawer__content" id="CartDrawer-Content" data-live-updated="{{ 'cart_drawer.live_updated' | t: count: cart.item_count }}" data-live-removed="{{ 'cart_drawer.live_removed' | t: count: cart.item_count }}">
       {%- if cart.item_count > 0 -%}
         <form id="CartDrawer-Form" action="{{ routes.cart_url }}" method="post" novalidate>
           <ul class="cart-drawer__items" id="CartDrawer-Items" role="list" aria-label="{{ 'cart_drawer.items_label' | t }}" tabindex="-1">
@@ -88,11 +88,22 @@
 </cart-drawer>
 
 {%- stylesheet -%}
-  /* Body/footer padding, scroll, sticky footer and close button come from overlay-dialog; only content here. FR-CD-3: no preset class hooks in markup, so font tokens are set per class. */
+  /* Body/footer padding, scroll, sticky footer and close button come from overlay-dialog; only content here. */
   .cart-drawer__content {
     display: flex;
     flex-direction: column;
     min-height: 100%;
+  }
+
+  /* Cart update in flight (set by cart-drawer-update.js): keep size and pointer events so rapid clicks still work. */
+  .cart-drawer__content[aria-busy='true'] {
+    cursor: progress;
+  }
+
+  /* Dim product images only (decorative, no text contrast impact); text stays full opacity for axe. */
+  .cart-drawer__content[aria-busy='true'] .cart-line-item__media {
+    opacity: 0.6;
+    transition: opacity var(--stf-duration-base) var(--stf-ease-out);
   }
 
   .cart-drawer__items {

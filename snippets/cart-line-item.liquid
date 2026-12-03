@@ -145,8 +145,25 @@
     scroll-margin-block: var(--stf-space-8);
   }
 
+  /* Empty <p role="alert"> has no box height (no row-gap, no margin); the gap below is added only once JS writes a message. */
   .cart-line-item__error {
     grid-column: 1 / -1;
+    /* FR-CD-6: color omitted (inherits scheme text, same as the name); set --stf-status-danger when it passes contrast on all schemes */
+    overflow-wrap: anywhere;
+  }
+
+  .cart-line-item__error:not(:empty) {
+    margin-block-start: var(--stf-space-8);
+  }
+
+  @media (hover: hover) {
+    .cart-line-item__name:hover {
+      text-decoration: underline;
+    }
+
+    .cart-line-item__remove:hover {
+      background: var(--stf-scheme-bg-secondary);
+    }
   }
 
   @media (min-width: 48em) {
