@@ -9,6 +9,7 @@
   @param {boolean} [title_hidden] - Hide the title visually (still read by screen readers)
   @param {string} [content] - Body HTML (use capture)
   @param {string} [footer] - Footer HTML (use capture); the footer is rendered only when not blank
+  @param {string} [header] - Extra header HTML (use capture), printed as is between the title and the close button; blank leaves the markup unchanged
   @param {string} [scheme] - Color scheme id, e.g. 'scheme-2'; defaults to the drawer or modal scheme of theme settings
   @param {string} [class] - Extra CSS classes on the dialog
 
@@ -37,7 +38,7 @@
 >
   <div class="overlay-dialog__panel">
     <div class="overlay-dialog__header">
-      <h2 id="{{ id | escape }}-title" class="overlay-dialog__title{% if title_hidden %} visually-hidden{% endif %}">{{ title }}</h2>
+      <h2 id="{{ id | escape }}-title" class="overlay-dialog__title{% if title_hidden %} visually-hidden{% endif %}">{{ title }}</h2>{% if header != blank %}{{ header }}{% endif %}
       <button
         type="button"
         class="overlay-dialog__close"

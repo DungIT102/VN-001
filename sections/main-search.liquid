@@ -1,0 +1,66 @@
+{%- liquid
+  assign terms = search.terms
+-%}
+
+<div class="main-search" id="MainSearch-{{ section.id }}">
+  <h1 class="main-search__title heading-3xl">{{ 'main_search.title' | t }}</h1>
+
+  <form class="main-search__form" action="{{ routes.search_url }}" method="get" role="search">
+    <label class="visually-hidden" for="MainSearch-Input-{{ section.id }}">{{ 'main_search.input_label' | t }}</label>
+    <input
+      class="main-search__input body-md"
+      type="search"
+      id="MainSearch-Input-{{ section.id }}"
+      name="q"
+      value="{{ terms | escape }}"
+      placeholder="{{ 'main_search.placeholder' | t }}"
+      autocomplete="off"
+    >
+    <input type="hidden" name="options[prefix]" value="last">
+    {%- assign submit_label = 'main_search.submit' | t -%}
+    {%- render 'button', tag: 'button', type: 'submit', label: submit_label -%}
+  </form>
+
+  {%- if search.performed -%}
+    {%- paginate search.results by 12 -%}
+      <p class="main-search__count body-md" role="status">
+        {%- if search.results_count > 0 -%}
+          {{ 'main_search.results_count' | t: count: search.results_count, terms: terms }}
+        {%- else -%}
+          {{ 'main_search.no_results' | t: terms: terms }}
+        {%- endif -%}
+      </p>
+
+      {%- if search.results_count > 0 -%}
+        <ul class="main-search__results" role="list">
+          {%- for item in search.results -%}
+            {%- if item.object_type == 'product' -%}
+              {%- render 'search-result-card', product: item -%}
+            {%- else -%}
+              <li class="main-search__link-item"><a class="main-search__link body-md" href="{{ item.url }}">{{ item.title | escape }}</a></li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+
+        {%- if paginate.pages > 1 -%}
+          <nav class="main-search__pagination" aria-label="{{ 'main_search.pagination_label' | t }}">
+            {%- if paginate.previous -%}
+              <a class="main-search__page-link body-md" href="{{ paginate.previous.url }}">{{ 'main_search.previous' | t }}</a>
+            {%- endif -%}
+            <span class="main-search__page-status body-md">{{ 'main_search.page_status' | t: current: paginate.current_page, total: paginate.pages }}</span>
+            {%- if paginate.next -%}
+              <a class="main-search__page-link body-md" href="{{ paginate.next.url }}">{{ 'main_search.next' | t }}</a>
+            {%- endif -%}
+          </nav>
+        {%- endif -%}
+      {%- endif -%}
+    {%- endpaginate -%}
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:main_search.name",
+  "settings": []
+}
+{% endschema %}

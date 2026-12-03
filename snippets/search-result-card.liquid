@@ -1,0 +1,41 @@
+{%- doc -%}
+  Renders one compact product card (image 4:5, title, price) as a list item. Place it inside a <ul role="list">.
+
+  @param {product} product - Required. The product to show.
+  @param {string} [loading] - 'lazy' (default) or 'eager'
+
+  @example
+  <ul role="list">
+    {%- render 'search-result-card', product: product -%}
+  </ul>
+{%- enddoc -%}
+
+{%- liquid
+  assign card_loading = loading | default: 'lazy'
+  assign card_image = product.featured_image
+-%}
+
+<li class="search-result-card">
+  <a class="search-result-card__link" href="{{ product.url }}">
+    <span class="search-result-card__media">
+      {%- if card_image != blank -%}
+        {{
+          card_image
+          | image_url: width: 510
+          | image_tag:
+            alt: '',
+            class: 'search-result-card__image',
+            width: 255,
+            height: 318,
+            widths: '165, 255, 330, 510',
+            sizes: '(min-width: 600px) 255px, 50vw',
+            loading: card_loading
+        }}
+      {%- endif -%}
+    </span>
+    <span class="search-result-card__body">
+      <span class="search-result-card__title body-xs">{{ product.title | escape }}</span>
+      <span class="search-result-card__price body-xs">{{ product.price | money }}</span>
+    </span>
+  </a>
+</li>

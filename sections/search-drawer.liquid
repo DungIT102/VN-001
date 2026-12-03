@@ -1,0 +1,120 @@
+{%- liquid
+  assign drawer_scheme = section.settings.color_scheme.id
+  assign popular_menu = section.settings.popular_searches_menu
+  assign featured_list = section.settings.featured_products
+  assign popular_title = section.settings.popular_searches_title
+  assign featured_title = section.settings.featured_products_title
+  assign search_title = 'search_drawer.title' | t
+  assign input_label = 'search_drawer.input_label' | t
+-%}
+
+{%- # theme-check-disable MissingAsset -%}
+{%- comment -%} assets/search-drawer-results.js is created in Task.03a; remove the two MissingAsset theme-check comments then. {%- endcomment -%}
+<search-drawer id="SearchDrawer" class="search-drawer" data-section-id="{{ section.id }}" data-results-src="{{ 'search-drawer-results.js' | asset_url }}">
+  {%- capture drawer_header -%}
+    <form class="search-drawer__form" id="SearchDrawer-Form" action="{{ routes.search_url }}" method="get" role="search">
+      <span class="search-drawer__icon">{%- render 'icon', name: 'search' -%}</span>
+      <label class="visually-hidden" for="SearchDrawer-Input">{{ input_label }}</label>
+      <input
+        class="search-drawer__input body-md"
+        type="search"
+        id="SearchDrawer-Input"
+        name="q"
+        value=""
+        placeholder="{{ 'search_drawer.placeholder' | t }}"
+        autocomplete="off"
+        aria-controls="SearchDrawer-Results"
+      >
+      <input type="hidden" name="options[prefix]" value="last">
+    </form>
+  {%- endcapture -%}
+
+  {%- capture drawer_body -%}
+    <p class="visually-hidden" id="SearchDrawer-Status" aria-live="polite"></p>
+    <div class="search-drawer__empty" id="SearchDrawer-Empty">
+      {%- if popular_menu != blank and popular_menu.links.size > 0 -%}
+        <div class="search-drawer__group">
+          {%- if popular_title != blank -%}
+            <h3 class="search-drawer__heading body-xs">{{ popular_title }}</h3>
+          {%- endif -%}
+          <ul class="search-drawer__links" role="list">
+            {%- for link in popular_menu.links -%}
+              <li><a class="search-drawer__link body-md" href="{{ link.url }}">{{ link.title | escape }}</a></li>
+            {%- endfor -%}
+          </ul>
+        </div>
+      {%- endif -%}
+      {%- if featured_list.size > 0 -%}
+        <div class="search-drawer__group">
+          {%- if featured_title != blank -%}
+            <h3 class="search-drawer__heading body-xs">{{ featured_title }}</h3>
+          {%- endif -%}
+          <ul class="search-drawer__grid" role="list">
+            {%- for product in featured_list limit: 4 -%}
+              {%- render 'search-result-card', product: product -%}
+            {%- endfor -%}
+          </ul>
+        </div>
+      {%- endif -%}
+    </div>
+    <p class="search-drawer__message body-md" id="SearchDrawer-Message" hidden></p>
+    <div class="search-drawer__results" id="SearchDrawer-Results"></div>
+  {%- endcapture -%}
+
+  {%- render 'overlay-dialog',
+    id: 'SearchDrawer-Dialog',
+    title: search_title,
+    title_hidden: true,
+    variant: 'drawer-end',
+    scheme: drawer_scheme,
+    header: drawer_header,
+    content: drawer_body
+  -%}
+</search-drawer>
+{%- # theme-check-enable MissingAsset -%}
+
+{% schema %}
+{
+  "name": "t:search_drawer.name",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:search_drawer.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:search_drawer.settings.empty_header.content",
+      "info": "t:search_drawer.settings.empty_header.info"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "popular_searches_title",
+      "label": "t:search_drawer.settings.popular_searches_title.label",
+      "default": "t:search_drawer.settings.popular_searches_title.default"
+    },
+    {
+      "type": "link_list",
+      "id": "popular_searches_menu",
+      "label": "t:search_drawer.settings.popular_searches_menu.label",
+      "info": "t:search_drawer.settings.popular_searches_menu.info"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "featured_products_title",
+      "label": "t:search_drawer.settings.featured_products_title.label",
+      "default": "t:search_drawer.settings.featured_products_title.default"
+    },
+    {
+      "type": "product_list",
+      "id": "featured_products",
+      "label": "t:search_drawer.settings.featured_products.label",
+      "limit": 4
+    }
+  ],
+  "enabled_on": {
+    "groups": ["custom.overlay"]
+  }
+}
+{% endschema %}
