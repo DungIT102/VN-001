@@ -1,0 +1,172 @@
+{%- liquid
+  assign popup_visible = true
+  unless request.design_mode
+    if section.settings.home_only and template.name != 'index'
+      assign popup_visible = false
+    endif
+    if section.settings.hide_for_customers and customer
+      assign popup_visible = false
+    endif
+  endunless
+-%}
+
+{%- if popup_visible -%}
+  {%- liquid
+    assign popup_scheme = section.settings.color_scheme.id
+    assign popup_image = section.settings.image
+    assign popup_title = section.settings.heading | strip_html | escape_once | strip
+    if popup_title == blank
+      assign popup_title = 'newsletter_popup.title_fallback' | t
+    endif
+  -%}
+
+  {%- capture popup_form -%}
+    {%- form 'customer', id: 'NewsletterPopup-Form', class: 'newsletter-popup__form' -%}
+      <input type="hidden" name="contact[tags]" value="newsletter">
+      <label class="visually-hidden" for="NewsletterPopup-Email">{{ 'newsletter_popup.email_label' | t }}</label>
+      <input
+        class="newsletter-popup__input body-sm"
+        type="email"
+        id="NewsletterPopup-Email"
+        name="contact[email]"
+        value=""
+        placeholder="{{ 'newsletter_popup.email_placeholder' | t | escape }}"
+        autocomplete="email"
+        required
+      >
+      {%- render 'button',
+        tag: 'button',
+        type: 'submit',
+        label: section.settings.button_label,
+        class: 'newsletter-popup__submit'
+      -%}
+    {%- endform -%}
+  {%- endcapture -%}
+
+  {%- capture popup_body -%}
+    {%- if popup_image != blank -%}
+      <div class="newsletter-popup__media">
+        {{
+          popup_image
+          | image_url: width: 960
+          | image_tag:
+            class: 'newsletter-popup__image',
+            width: 480,
+            height: 320,
+            widths: '480, 720, 960',
+            sizes: '(min-width: 48em) 480px, 100vw',
+            loading: 'lazy',
+            alt: popup_image.alt
+        }}
+      </div>
+    {%- endif -%}
+    {%- if section.settings.text != blank -%}
+      <div class="newsletter-popup__text body-sm">{{ section.settings.text }}</div>
+    {%- endif -%}
+    {{ popup_form }}
+    {%- if section.settings.secondary_text != blank -%}
+      <div class="newsletter-popup__secondary body-xs">{{ section.settings.secondary_text }}</div>
+    {%- endif -%}
+  {%- endcapture -%}
+
+  <newsletter-popup
+    class="newsletter-popup"
+    data-section-id="{{ section.id }}"
+    data-delay="{{ section.settings.delay }}"
+    data-show-once="{{ section.settings.show_once }}"
+    data-design-mode="{{ request.design_mode }}"
+  >
+    {%- render 'overlay-dialog',
+      id: 'NewsletterPopup',
+      title: popup_title,
+      variant: 'popup',
+      scheme: popup_scheme,
+      content: popup_body
+    -%}
+  </newsletter-popup>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:newsletter_popup.name",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:newsletter_popup.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:newsletter_popup.settings.behavior_header.content"
+    },
+    {
+      "type": "range",
+      "id": "delay",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "s",
+      "label": "t:newsletter_popup.settings.delay.label",
+      "info": "t:newsletter_popup.settings.delay.info",
+      "default": 5
+    },
+    {
+      "type": "checkbox",
+      "id": "home_only",
+      "label": "t:newsletter_popup.settings.home_only.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_for_customers",
+      "label": "t:newsletter_popup.settings.hide_for_customers.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_once",
+      "label": "t:newsletter_popup.settings.show_once.label",
+      "info": "t:newsletter_popup.settings.show_once.info",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:newsletter_popup.settings.content_header.content"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:newsletter_popup.settings.image.label",
+      "info": "t:newsletter_popup.settings.image.info"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:newsletter_popup.settings.heading.label",
+      "default": "t:newsletter_popup.settings.heading.default"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:newsletter_popup.settings.text.label",
+      "default": "t:newsletter_popup.settings.text.default"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:newsletter_popup.settings.button_label.label",
+      "default": "t:newsletter_popup.settings.button_label.default"
+    },
+    {
+      "type": "richtext",
+      "id": "secondary_text",
+      "label": "t:newsletter_popup.settings.secondary_text.label",
+      "default": "t:newsletter_popup.settings.secondary_text.default"
+    }
+  ],
+  "enabled_on": {
+    "groups": ["custom.overlay"]
+  }
+}
+{% endschema %}

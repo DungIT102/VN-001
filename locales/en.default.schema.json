@@ -32,6 +32,38 @@
       "featured_products": { "label": "Featured products" }
     }
   },
+  "newsletter_popup": {
+    "name": "Newsletter popup",
+    "settings": {
+      "color_scheme": { "label": "Color scheme" },
+      "behavior_header": { "content": "Behavior" },
+      "delay": {
+        "label": "Delay until the popup appears",
+        "info": "Counted from when the page finishes loading."
+      },
+      "home_only": { "label": "Show only on home page" },
+      "hide_for_customers": { "label": "Hide for account holders" },
+      "show_once": {
+        "label": "Show once to visitors",
+        "info": "Stays hidden for 30 days after the visitor closes it."
+      },
+      "content_header": { "content": "Content" },
+      "image": {
+        "label": "Image",
+        "info": "1000 x 1000px .jpg recommended. Hidden on small screens."
+      },
+      "heading": { "label": "Heading", "default": "Signup for our newsletter" },
+      "text": {
+        "label": "Text",
+        "default": "<p>Describe what your customers will receive when subscribing to your newsletter.</p>"
+      },
+      "button_label": { "label": "Button text", "default": "Subscribe" },
+      "secondary_text": {
+        "label": "Secondary text",
+        "default": "<p>By entering your address, you confirm that you have read our privacy policy.</p>"
+      }
+    }
+  },
   "predictive_search": {
     "name": "Predictive search"
   },

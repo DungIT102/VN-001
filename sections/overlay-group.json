@@ -9,7 +9,11 @@
     "search-drawer": {
       "type": "search-drawer",
       "settings": {}
+    },
+    "newsletter-popup": {
+      "type": "newsletter-popup",
+      "settings": {}
     }
   },
-  "order": ["cart-drawer", "search-drawer"]
+  "order": ["cart-drawer", "search-drawer", "newsletter-popup"]
 }

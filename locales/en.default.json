@@ -101,6 +101,11 @@
     "loading": "Searching…",
     "error": "Something went wrong. Please try again."
   },
+  "newsletter_popup": {
+    "title_fallback": "Newsletter signup",
+    "email_label": "Email",
+    "email_placeholder": "E-mail"
+  },
   "predictive_search": {
     "tabs_label": "Search result types",
     "products": "Products",
