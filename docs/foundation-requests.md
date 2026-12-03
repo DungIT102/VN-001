@@ -27,6 +27,7 @@ Chủ dự án tự sửa các file nền tảng. Mỗi mục: tầng đích, CS
 - **ĐÃ ÁP (FR-TOKENS t01):** `snippets/css-variables.liquid` sau dòng opacity. Chưa ánh xạ: cần chủ dự án thêm `--stf-overlay-backdrop-color` vào token-map.
 
 ## FR-OD-3 — Giữ chỗ thanh cuộn khi khóa cuộn (`scrollbar-gutter`)
+- **ĐÃ GIẢI QUYẾT qua FR-NP-2** (2026-12-03): `html { scrollbar-gutter: stable }` trong base.css.
 - **Trạng thái (2026-11-29, người dùng chọn phương án b):** snippet `overlay-dialog` ĐÃ tự áp `scrollbar-gutter: stable` trong luật khóa cuộn `html:has(dialog[data-overlay-dialog]:modal)`, nên CHỈ có hiệu lực khi có modal mở. Trang không còn dịch 15 px khi mở/đóng (đo: bề rộng nội dung 1425 không đổi). Đánh đổi đã chấp nhận: drawer-end cách mép phải 15 px (x = 825, w = 600). FR này nay CHỈ CÒN LÀ TÙY CHỌN cho chủ dự án, không chặn block nào.
 - **Tùy chọn toàn cục (không bắt buộc):** `html { scrollbar-gutter: stable; }` ở `assets/base.css` mục 7. Ưu: gutter luôn có sẵn, trang không đổi bề rộng giữa các trang dài/ngắn. Nhược: trang ngắn không cuộn vẫn mất 15 px bên phải trên thanh cuộn cổ điển (dải trống lệch với nền full-bleed); không ảnh hưởng overlay-scrollbar (macOS, di động). Nếu thêm, có thể bỏ khai báo trong snippet.
 - **Tầng đích (nếu làm):** 1, `assets/base.css` mục 7 Reset.
@@ -131,6 +132,7 @@ html {
 - **Block dùng:** site-header (và menu PRD-05).
 
 ## FR-SH-4 — `scrollbar-gutter: stable` toàn cục (liên quan FR-OD-3)
+- **ĐÃ GIẢI QUYẾT qua FR-NP-2** (2026-12-03): `html { scrollbar-gutter: stable }` trong base.css.
 - **Trạng thái:** ĐỀ XUẤT, chờ chủ dự án. Cùng nội dung tùy chọn của FR-OD-3 (CSS để dán và đánh đổi xem mục đó), nay có thêm bằng chứng.
 - **Tầng đích:** 1, `assets/base.css` mục 7 Reset: `html { scrollbar-gutter: stable; }`.
 - **Lý do:** drawer menu (PRD-05) khóa cuộn bằng luật của `overlay-dialog` (đã có `scrollbar-gutter: stable` khi có modal mở) nhưng đo vẫn còn shift có input ≤ 0,0044 khi mở/đóng. **Nguyên nhân chưa xác minh**; nghi cùng gốc với shift 0,98 đã thấy ở PRD-03. Gutter có sẵn từ đầu có thể loại bỏ dịch ngang khi khóa cuộn, nhưng chưa thử.
@@ -211,3 +213,17 @@ html {
 - **Đề xuất:** nâng alpha `input_border` của scheme-3 (khoảng `rgba(255,255,255,.6)`) hoặc dùng màu đặc đủ 3:1.
 - **Trong lúc chờ:** `.newsletter-popup__input` dùng `--stf-input-border` nguyên trạng.
 - **Block dùng:** newsletter-popup (cũng ô nhập của search-drawer, quantity-input).
+
+## FR-NP-2 — Luôn chừa chỗ thanh cuộn: `html { scrollbar-gutter: stable }`
+- **Trạng thái:** ĐÃ ÁP (agent, người dùng cho phép 2026-12-03). PRD-10 Task.04, người dùng chọn "B".
+- **Tầng đích:** `assets/base.css`, luật `html` (dòng ~313).
+- **Vấn đề:** `snippets/overlay-dialog.liquid` khóa cuộn bằng `html:has(dialog[data-overlay-dialog]:modal){overflow:hidden; scrollbar-gutter:stable}` → trên trang KHÔNG cuộn (thanh cuộn cổ điển, Windows/Chromium headless) header dịch 15 px khi dialog mở. Drawer mở do khách bấm (hadRecentInput, không tính CLS); newsletter-popup TỰ MỞ → tính CLS: 0,007 (1440) / 0,011 (375) (perf-auditor, `tools/qa/newsletter-popup-t04-cls.cjs`).
+- **Đề xuất (dán):**
+```css
+html {
+  scrollbar-gutter: stable;
+}
+```
+(gộp vào luật `html` sẵn có). Sau khi áp: bỏ `scrollbar-gutter: stable` thừa ở `snippets/overlay-dialog.liquid` (luật khóa cuộn) — css-builder, file tầng 3.
+- **Đánh đổi đã chấp nhận:** trang ngắn trên hệ có thanh cuộn cổ điển có dải trống 15 px bên phải.
+- **Block dùng:** newsletter-popup (AC-T04-P1), mọi overlay-dialog (cart, search, menu, localization).

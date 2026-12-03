@@ -95,22 +95,23 @@ Lỗ hổng: không.
 
 ### Task.04 — Trạng thái
 - **Mục tiêu:** thành công/lỗi sau gửi form (kế hoạch §1 AC-3, Biên bản 3). **Agent:** liquid-builder → js-builder → css-builder · 0,5–0,75 · **Đầu vào:** T03.
-- **Làm:** Liquid: `data-posted`, thay form bằng dòng cảm ơn, lỗi `#NewsletterPopup-Error` + `aria-invalid` + `aria-describedby`, không JS `open`; JS: posted → mở ngay, thành công ghi `-subscribed`, lỗi focus ô; CSS dòng trạng thái.
+- **Làm:** Liquid: `data-posted`, thay form bằng dòng cảm ơn, lỗi `#NewsletterPopup-Error` + `aria-invalid` + `aria-describedby`, không JS `open`; JS: posted → mở ngay, thành công ghi `-subscribed`, lỗi focus ô qua `autofocus`; thông báo qua `aria-describedby` (Biên bản "b. ok", không live region); CSS dòng trạng thái.
 - **KHÔNG làm:** fetch, spinner, tự đóng.
 - **File được phép sửa:** `sections/newsletter-popup.liquid`, `assets/newsletter-popup.js`, `locales/en.default.json`, `docs/foundation-requests.md`.
 - **LƯU Ý riêng:**
-  1. Đầu T04 gửi thật một lần: ghi URL chuyển hướng (về đúng trang? `customer_posted=true`?) và cách trả lỗi; không về trang gốc → báo lead. Challenge hCaptcha/429 → CHƯA KIỂM, không thử lại (§13).
-  2. Dialog render sẵn `open` (không JS) → `showModal()` ném `InvalidStateError`: JS `close()` trước.
-  3. Chữ có sẵn lúc tải trong `role=status` KHÔNG được đọc: JS ghi chữ sau khi mở (xóa rỗng rồi ghi, bài học PRD-07 T04); giữ chỗ để không xê dịch.
+  1. Shopify hCaptcha chặn submit form customer trong trình duyệt tự động (Enter → api.hcaptcha.com/checksiteconfig, không có POST /contact); người dùng đồng ý: agent KHÔNG gửi form thật. Thành công kiểm bằng tải `/?customer_posted=true` (tham số Shopify dùng cho `form.posted_successfully?`; liquid-builder xác minh khác thì ghi lại). Lỗi kiểm bằng đọc code + tiêm DOM theo đúng markup lỗi (`form.errors` không giả lập được nếu không POST). Người dùng tự gửi thật 1 lần (ẩn danh, `qa+…@example.com`) cho cả thành công và lỗi (AC-T04-N4). Trần JS 1,3 KB do người dùng chốt (T03 hiện 1.290 B): T04 thêm posted/subscribed mà vượt thì báo lead hỏi người dùng, không tự nới.
+  2. Dialog render sẵn `open` (không JS) → `showModal()` ném `InvalidStateError`: JS `removeAttribute('open')` trước (không phát `close`, không ghi dismissed thừa).
+  3. (Thay theo Biên bản "b. ok") Không live region: success → dialog `aria-describedby="NewsletterPopup-Success"`; lỗi → ô `aria-describedby="NewsletterPopup-Error"` + `autofocus`.
   4. Lỗi: `autofocus` trên ô (showModal tôn trọng) hơn `focus()` tay. Màu lỗi: FR-CD-6 → tạm `--stf-scheme-text`, không chỉ dựa màu.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T04-N1 | N | Gửi email hợp lệ (`qa+<ts>@example.com`, CH 1): popup mở ≤ 1 s sau load, form thay bằng cảm ơn, `-subscribed` ghi; nạp lại không tham số → không mở 40 s; ≤ 2 lần gửi/lượt | Playwright | functional-qa | log, URL | AC-3 |
-| AC-T04-N2 | N | Lỗi (gỡ tạm `type`/`required`, gửi "abc"): dòng lỗi dưới ô, `aria-invalid=true`, `aria-describedby` đúng, focus ở ô; JS tắt: thành công/lỗi hiện, dialog `open` | Playwright | functional-qa | log, ảnh | AC-3 |
+| AC-T04-N1 | N | Tải `/?customer_posted=true` (kho trống và kho có `-dismissed` còn hạn): popup mở ≤ 1 s sau load (bỏ delay, bỏ qua dismissed), form thay bằng cảm ơn, `-subscribed` ghi; nạp lại không tham số → không mở 40 s; 0 POST thật | Playwright (theo dõi request: 0 POST /contact) | functional-qa | log, URL | AC-3 |
+| AC-T04-N2 | N | Lỗi kiểm bằng tiêm DOM theo markup Liquid (dòng lỗi dưới ô, `aria-invalid=true`, `aria-describedby` đúng, focus ô) + đọc code nhánh `form.errors`; JS tắt với `?customer_posted=true`: cảm ơn hiện, dialog `open` | Playwright + đọc code | functional-qa | log, ảnh, file:dòng | AC-3 |
+| AC-T04-N4 | N | Người dùng gửi thật 1 email hợp lệ và 1 email sai trên Chrome ẩn danh: URL chuyển hướng đúng, popup mở với cảm ơn / lỗi, khách có tag newsletter trong admin | thủ công (hCaptcha chặn tự động) | người dùng | xác nhận của người dùng | AC-3 |
 | AC-T04-N3 | N | Cảm ơn/lỗi × 1440/375 khớp mặc định Biên bản 3; 0 lệch P0/P1 | ảnh | design-fidelity-qa | ảnh | AC-3 |
 | AC-T04-P1 | P | CLS = 0 (ghi riêng `hadRecentInput`): tải chặn font → tự mở → đóng; mở thành công; mở lỗi; 1440/375 | mẫu `cart-drawer-t04-cls.cjs` | perf-auditor | JSON | AC-5 |
-| AC-T04-A1 | A | Cảm ơn/lỗi đọc 1 lần qua live (4.1.3); lỗi không chỉ bằng màu (1.4.1), chữ lỗi ≥ 4,5:1 mọi scheme; forced-colors thấy viền ô lỗi | log live + ảnh | a11y-auditor | log, ảnh | AC-3, 6 |
-| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS ≤ 1,2 KB, JS ≤ 1 KB min; chữ vào DOM bằng `textContent` | bảng, `css-size`/`js-size` | code-reviewer | bảng, byte | AC-5, DoD 04 |
+| AC-T04-A1 | A | Thành công: dialog mở có AX description = câu cảm ơn; lỗi: ô được focus có AX description = câu lỗi (4.1.3 qua aria-describedby); lỗi không chỉ bằng màu (1.4.1), chữ lỗi ≥ 4,5:1 mọi scheme; forced-colors thấy viền ô lỗi | log live + ảnh | a11y-auditor | log, ảnh | AC-3, 6 |
+| AC-T04-R1 | R | Lặp tầng thấp: 0 (như T02-R1); 0 `!important`; CSS ≤ 1,2 KB, JS ≤ 1,4 KB min (người dùng chốt T04 "b. ok"); chữ vào DOM bằng `textContent` | bảng, `css-size`/`js-size` | code-reviewer | bảng, byte | AC-5, DoD 04 |
 **Task xong khi:** như T01. **Lượt:** functional-qa, design-fidelity-qa, perf-auditor, a11y-auditor, code-reviewer. **Đầu ra:** khóa chuỗi trạng thái.
 
 ### Task.05 — i18n + tên group
@@ -159,6 +160,7 @@ a11y-auditor · 0,5.
 - 2026-12-03: lập bản đầu (task-planner).
 - 2026-12-03 (lead yêu cầu): sửa AC-T01-N1: wrapper `shopify-section` rỗng do Shopify tự sinh nên "0 chuỗi `ewsletter`" không đạt được; dev chưa có template collection/product (404) → trang kiểm không phải trang chủ là `/search?q=a`, `/cart`.
 - 2026-12-03 (lead, đồng bộ): AC-T03-P1, AC-T06-P2 đổi trang kiểm `/collections/all` → `/search?q=a` (theme dev chưa có template collection, 404).
+- 2026-12-03 (lead, người dùng "Đồng ý"): Task.04 đổi cách kiểm do hCaptcha chặn submit tự động: LƯU Ý 1 thay; AC-T04-N1/N2 kiểm qua `/?customer_posted=true` + tiêm DOM, 0 POST thật; thêm AC-T04-N4 (CHỜ NGƯỜI); AC-T04-R1 JS ≤ 1,3 KB.
 
 
 ## Lead trả lời Câu hỏi mở (2026-12-03, G2a)
@@ -174,3 +176,10 @@ a11y-auditor · 0,5.
 - Từ re-review T03 (P2) → T04 js-builder: `document.activeElement?.matches(...)` (js:35).
 - CỔNG T03 (lead 2026-12-03): N1/N2/N3 ĐẠT Chromium+Firefox (lead chạy lại Firefox sau vòng sửa: mọi mục OK), WebKit nợ (proxy mất phiên); N4 CHỜ NGƯỜI (editor thật); P1 ĐẠT (1.290 B ≤ 1,3 KB, /search,/cart 0 request, ảnh 0 trước mở, JS trang chủ 10,2 KB); A1 ĐẠT Chromium+Firefox (focus vào Close, Esc/X/nền trả link, Tab vòng, axe 0), WebKit nợ; R1 ĐẠT. Vòng sửa 1.
 - Ghi chú T04 (quan trọng): Shopify hCaptcha chặn submit form customer (Enter → api.hcaptcha.com/checksiteconfig, không POST /contact ngay) → T04 kiểm luồng gửi thật cần trình duyệt thật/người dùng; ghi CHƯA KIỂM nếu bị challenge. P2 reduced-motion: `::backdrop` overlay-dialog còn transition opacity .3s → nợ mốc template (file dùng chung).
+- 2026-12-03 (lead, Biên bản T04 "b. ok"): bỏ live region JS; AC-T04-A1 đổi "đọc 1 lần qua live (4.1.3)" → "thành công: dialog mở có mô tả accessible = câu cảm ơn (AX description); lỗi: ô focus có mô tả = câu lỗi (4.1.3 qua aria-describedby)"; AC-T04-R1 JS ≤ 1,4 KB.
+- 2026-12-03 (lead, theo review T04 P2-3): đồng bộ Task.04 "Làm", LƯU Ý 2–3, trần JS với Biên bản "b. ok".
+- T04 R1 vòng sửa (lead xác minh diff 2026-12-03): luật màu lỗi đã xóa (CSS 1.003 B), JS `posted == 'success'` (1.382 B ≤ 1,4 KB); validate_theme 3/3 (lead); t04.cjs chromium mọi mục OK → AC-T04-R1 ĐẠT. P2 → T05: chú thích CSS dòng 188 tiếng Việt → đổi tiếng Anh (`/* FR-CD-6: add error colour once a token exists */`).
+- AC-T04-N3 ĐẠT (design-fidelity-qa): khe 24/24, lỗi 12/12, ô/nút 44, không tràn. P2: chữ lỗi chưa có màu riêng (FR-CD-6, câu designer). Ghi nhận mốc template: banner Cookie consent của Shopify chồng lên popup (2 lớp phủ cùng lúc) — kiểm ở mốc template.
+- AC-T04-A1 ĐẠT Chromium (AX desc cảm ơn/lỗi, invalid, focus) + Firefox (DOM), WebKit nợ; tương phản 18,88/18,88/6,16/14,83; forced-colors viền thấy; axe 0. AC-T04-P1 chờ FR-NP-2 (người dùng chọn B).
+- FR-NP-2 áp (người dùng "ok", quyền CHỈ FR-NP-2): code-reviewer 0 P0/P1, R4. C2 doc-writer: overlay-dialog-liquid.md §4.2, menu-drawer-liquid.md:282, FR-OD-3/FR-SH-4 → "đã giải quyết qua FR-NP-2", impact-map base.css R4 + dòng 43 header sticky. Smoke mốc template: trang ngắn/404 1440 dải 15 px.
+- AC-T04-P1 ĐẠT sau FR-NP-2: CLS 0 ở 18/18 lượt (3 kịch bản × 1440/375 × 3); hồi quy cart/search drawer mở/đóng CLS 0, logo không dịch. → Task.04 qua cổng GT (nợ WebKit, T04-N4/NVDA CHỜ NGƯỜI).

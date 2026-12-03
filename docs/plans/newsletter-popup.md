@@ -9,6 +9,8 @@ Spec: `docs/specs/newsletter-popup.md` · Đường: đầy đủ (có JS)
 - Gộp vào T05: sửa tên overlay-group `t:cart_drawer.group_name` → tên chung (bản đồ N15).
 - 2026-12-03 (người dùng "Ok. Tất cả ưu tiên chỉnh theo theme settings nếu như ở theme settings đã có cài đặt", T02 fidelity): (1) sửa variant `popup` trong `snippets/overlay-dialog.liquid` (chỉ newsletter-popup dùng) đệm 48 bốn phía từ 48em theo thiết kế; nút đóng giữ kiểu chung 36 viền tròn. (2) Font tiêu đề, letter-spacing, bo góc nút: theo Theme settings (lệch chủ đích, block không ép). NGUYÊN TẮC: giá trị nào Theme settings đã có cài đặt thì theo theme settings, không ép theo ảnh thiết kế.
 - 2026-12-03 (người dùng "ok", T03): trần `newsletter-popup.js` 1,3 KB min (đo 1.298 B / 651 gzip); giữ đủ hành vi hoãn mở (đang gõ, modal khác mở); chỉ nạp ở trang có popup.
+- 2026-12-03 (người dùng "b. ok", T04): thông báo thành công/lỗi bằng HTML thay vì JS ghi live region: dialog `aria-describedby` → dòng cảm ơn khi success; ô lỗi `autofocus` + `aria-describedby` → dòng lỗi; bỏ `#NewsletterPopup-Status`; trần `newsletter-popup.js` 1,4 KB min (vượt → hỏi lại).
+- 2026-12-03 (người dùng "B nhé", T04 CLS): popup tự mở → dịch header 15 px do khóa cuộn overlay-dialog bị tính CLS (0,007/0,011) → sửa tận gốc FR-NP-2 `html { scrollbar-gutter: stable }` trong base.css (chủ dự án), chấp nhận dải trống 15 px ở trang ngắn.
 - Còn mở (designer, spec §12, 13 câu): giữ mặc định an toàn của spec cho tới khi có trả lời.
 
 ## 1. AC của block

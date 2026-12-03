@@ -10,7 +10,7 @@
   customElements.get('newsletter-popup') || customElements.define('newsletter-popup', class extends HTMLElement {
     connectedCallback() {
       const d = (this.d = this.querySelector('dialog'));
-      const { designMode, showOnce, sectionId, delay } = this.dataset;
+      const { designMode, showOnce, sectionId, delay, posted } = this.dataset;
       const signal = (this.ac = new AbortController()).signal;
       if (designMode == 'true') {
         ['select', 'deselect'].forEach((t) => document.addEventListener('shopify:section:' + t, (e) => {
@@ -18,8 +18,14 @@
         }, { signal }));
         return;
       }
+      if (posted) {
+        posted == 'success' && nlStore('subscribed', 1);
+        d.removeAttribute('open');
+        d.showModal();
+      }
       d.addEventListener('close', () => showOnce == 'true' && nlStore('dismissed', Date.now() + 2592e6), { signal });
       const go = () => (this.t = setTimeout(() => this.tryOpen(), delay * 1000));
+      if (posted) return;
       document.readyState == 'complete' ? go() : addEventListener('load', go, { signal, once: true });
     }
 
@@ -32,7 +38,7 @@
       const wait = (type, capture) => document.addEventListener(type, () => setTimeout(() => this.tryOpen()), { signal: this.ac.signal, once: true, capture });
       if (this.dataset.showOnce == 'true' && (nlStore('subscribed') || nlStore('dismissed') > Date.now())) return;
       if (document.querySelector('dialog:modal')) wait('close', true);
-      else if (document.activeElement.matches('input,textarea,select')) wait('focusout');
+      else if (document.activeElement?.matches('input,textarea,select')) wait('focusout');
       else this.openNow();
     }
 
