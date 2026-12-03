@@ -100,4 +100,22 @@ Ghi chú: mức R PRD-06 do doc-writer tự gán theo yêu cầu lead (từ code
 
 Ghi chú: mức R của `snippets/icon.liquid` do doc-writer tự gán theo số nơi gọi; chưa có báo cáo code-reviewer "Cần cập nhật impact-map" để đối chiếu.
 
+### PRD-09 search-drawer (2026-12-03, Grep lại ngày này)
+| File | Nơi gọi (Grep) | Mức | Trang/trạng thái cần kiểm lại | PRD · ngày |
+|---|---|---|---|---|
+| `snippets/overlay-dialog.liquid` (tham số `header` mới) | Chỉ `sections/search-drawer.liquid` truyền `header`; 5 nơi gọi render: announcement-bar, cart-drawer, search-drawer, menu-drawer, localization-form | R2 | Không truyền `header` thì HTML không đổi: kiểm lại cart, menu, localization, announcement. Xem [overlay-dialog-liquid.md](overlay-dialog-liquid.md) | PRD-09 · 2026-12-03 |
+| `sections/overlay-group.json` (+`search-drawer`, order `[cart-drawer, search-drawer]`) | `layout/theme.liquid` | R4 (báo cáo ghi R2; Grep: group render mọi trang, giữ R4 như dòng PRD-07) | Mọi trang: đúng 1 `#SearchDrawer` + 1 `#CartDrawer`, 0 id trùng. Xem [overlay-group-json.md](overlay-group-json.md) | PRD-09 · 2026-12-03 |
+| `sections/site-header.liquid` (`data-search-drawer-trigger`) | `assets/search-drawer.js` (bắt click/Space) | R1 (thay đổi 1 dòng; file vẫn R4) | Icon search: JS bật mở drawer, tắt → `/search`; AX `button` + `aria-haspopup`. Xem [site-header-liquid.md](site-header-liquid.md) | PRD-09 · 2026-12-03 |
+| `layout/theme.liquid` (`<script src search-drawer.js defer>`) | Mọi template | R4 | +1 request; 0 request `search-drawer-results.js` trước khi mở. Xem [theme-liquid.md](theme-liquid.md) | PRD-09 · 2026-12-03 |
+| `assets/search-drawer.js` | `layout/theme.liquid` | R4 | Selector `[data-search-drawer-trigger]`, `data-results-src`; 1.294 B min ≤ 1.300. Xem [search-drawer-js.md](search-drawer-js.md) | PRD-09 · 2026-12-03 |
+| `assets/search-drawer-results.js` | Không nạp từ layout: `search-drawer.js` `import()` lười | R1 (chỉ khi mở drawer) | Phụ thuộc id `SearchDrawer-*`, `data-error-text`, `data-live-text`, tab ARIA. 2.479 B min ≤ 3.000. Xem [search-drawer-results-js.md](search-drawer-results-js.md) | PRD-09 · 2026-12-03 |
+| `predictive-search` `[data-live-text]` ↔ `search-drawer-results.js` | `sections/predictive-search.liquid` (phát), JS (đọc `textContent`) | R1 | Đổi tên thuộc tính: mất thông báo `aria-live`, không có lỗi. Xem [predictive-search-liquid.md](predictive-search-liquid.md) | PRD-09 · 2026-12-03 |
+| `search-drawer` wrapper `.search-drawer__stack`, ids `SearchDrawer-*`, `data-error-text` ↔ JS + CSS | `sections/search-drawer.liquid`, `assets/search-drawer-results.js` | R1 | Đổi id/wrapper: gãy trạng thái, CLS. Top của Results = 85 px mọi trạng thái 1440/375/320. Xem [search-drawer-liquid.md](search-drawer-liquid.md) | PRD-09 · 2026-12-03 |
+| `snippets/search-result-card.liquid` (mới; CSS ở stylesheet search-drawer) | `sections/search-drawer.liquid`, `sections/predictive-search.liquid`, `sections/main-search.liquid` | R1 (một PRD, 3 nơi gọi); **PRD-08 product-card sẽ thay** | Drawer Featured (≤ 4), tab Products (≤ 8), `/search`. Gỡ search-drawer khỏi group → thẻ ở `/search` mất style. Xem [search-result-card-liquid.md](search-result-card-liquid.md) | PRD-09 · 2026-12-03 |
+| `sections/main-search.liquid` + `templates/search.json` | Template `search` (Shopify) | R1 | `/search` có/không `q`, từ dài ở 320, phân trang (CHƯA KIỂM). Xem [main-search-liquid.md](main-search-liquid.md), [search-json.md](search-json.md) | PRD-09 · 2026-12-03 |
+| `locales/en.default.json` + `en.default.schema.json` (`search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`) | `search.*` dùng chung bởi `search-drawer`, `predictive-search`, `main-search` | R1 (khóa `search.*` chạm 3 section) | Đổi khóa: chỉ hiện chuỗi thiếu dịch. Xem [en-default-json.md](en-default-json.md), [en-default-schema-json.md](en-default-schema-json.md) | PRD-09 · 2026-12-03 |
+| `snippets/icon.liquid` (nơi gọi `search`) | `sections/site-header.liquid`, `sections/search-drawer.liquid` (Grep `name: 'search'`) | R3 (không sửa file) | Đổi `assets/search.svg`: header và ô nhập đổi theo; tên sai rơi về `arrow-right.svg` | PRD-09 · 2026-12-03 |
+
+Ghi chú PRD-09: Grep code thật ngày 2026-12-03, đối chiếu mục "Cần cập nhật impact-map" của `docs/reports/search-drawer.md`. Lệch: báo cáo ghi overlay-group R2, Grep cho thấy group render ở layout mọi trang nên giữ R4; không có lệch khác.
+
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).

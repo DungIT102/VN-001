@@ -57,7 +57,18 @@ Hai dòng thêm (cuối `<body>`):
 - **Cách khác:** xem [cart-drawer-js.md](cart-drawer-js.md) mục 1.
 - **Thứ tự hai script:** lý do đặt `cart-drawer.js` sau `overlay-dialog.js` chưa được ghi nhận; hai script `defer` chạy theo thứ tự trong tài liệu.
 
+## 1e. Script search-drawer (PRD-09)
+Một dòng thêm, đứng ngay sau `cart-drawer.js`:
+```liquid
+<script src="{{ 'search-drawer.js' | asset_url }}" defer></script>
+```
+- **Vấn đề.** Icon search ở header phải mở drawer bằng JS; section `search-drawer` nằm trong `overlay-group` đã render ở trên.
+- **Giải pháp** (Biên bản PRD-09 T03a): file nhỏ mọi trang (1.294 B min / 637 B gzip), module kết quả nạp lười ([search-drawer-js.md](search-drawer-js.md)). Thẻ thêm cùng lúc file JS có thật (T03a).
+- **Nhược:** +1 request mọi trang (R4); JS layout mọi trang 4.621 B min / 2.118 B gzip (overlay-dialog + cart-drawer + search-drawer, T03b-P1). Lighthouse mobile A/B 91 → 93, TBT 317 vs 314 ms (T06). Nợ mốc template: gộp trình mở drawer của cart và search (~1 KB).
+- Lý do thứ tự đặt sau `cart-drawer.js`: chưa được ghi nhận.
+
 ## 2. Tự kiểm tra
+0d. (PRD-09) Mọi trang: đúng 1 `script[src*="search-drawer.js"]` có `defer`; Network không có `search-drawer-results.js` trước khi mở drawer.
 0b. (PRD-07) Mọi trang: đúng 1 `script[src*="cart-drawer.js"]` có `defer`; Network không có `cart-drawer-update.js` trước khi mở drawer; đúng 1 `#CartDrawer`.
 1. Mở trang bất kỳ: có đúng 1 thẻ `script[src*="overlay-dialog.js"]` với `defer`.
 2. Tab Network: 1 request tới `overlay-dialog.js`, không nằm trong danh sách chặn render.
@@ -65,4 +76,4 @@ Hai dòng thêm (cuối `<body>`):
 4. Mọi template: đúng 1 `.announcement-bar` nằm trước `<main>` (với header group mặc định).
 5. Tab lần đầu (đóng banner cookie trước): focus ở `.skip-link`, Enter đưa focus vào `#MainContent`; trang có đúng 1 phần tử `id="MainContent"`.
 
-Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}` hoặc thẻ `cart-drawer.js`, hoặc FR-SH-2 được áp (skip link chuyển sang base.css).
+Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}` hoặc thẻ `cart-drawer.js`/`search-drawer.js`, hoặc FR-SH-2 được áp (skip link chuyển sang base.css).
