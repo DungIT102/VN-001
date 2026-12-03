@@ -180,6 +180,7 @@ a11y-auditor · 0,5.
 3. Không JS kiểm cả Firefox? (lead; mặc định: không)
 
 ## Lịch sử thay đổi
+- 2026-12-03 (lead, đường siêu nhanh 12.6 sau merge dev): Biên bản thêm 3 quyết định "ok" của C2 (data-cart-total, alt ảnh dòng, không retry import) + ghi chú sự cố Esc do extension. Chỉ tài liệu; lead tự xác minh bằng `git diff`.
 - 2026-12-03 (lead): T04 thực tế đặt `data-live-updated/removed` trên `#CartDrawer-Content` (phần tử server render lại; đọc từ HTML mới), `data-error-network` trên `<cart-drawer>`; thêm LƯU Ý 1, 2 cho T05 từ code-reviewer T04.
 - 2026-12-03: Biên bản "người dùng ok, T04": Task.04 thêm liquid-builder đứng trước (khóa locale + `data-*` chuỗi trên `<cart-drawer>`), file `locales/en.default.json` và markup `data-*` của `sections/cart-drawer.liquid`; AC-T04-R1 trần CSS đường drawer 3,35 → 3,9 KB min, cart-drawer-update.js 5 → 5,5 KB min; thêm AC-T04-A2 (chuỗi lỗi mạng + live riêng).
 - 2026-12-02: lập bản đầu (task-planner).
