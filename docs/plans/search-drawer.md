@@ -7,6 +7,7 @@ Spec: `docs/specs/search-drawer.md` (nguồn ảnh PNG `Sources/Search-0*.png`, 
 - Loại: JSON `/search/suggest.json` + dựng HTML bằng JS (lặp markup, sai tiền tệ market, như PRD-07); chỉ link /search không drawer (lệch thiết kế; giữ làm đường không JS).
 - 3 câu "ok" theo mặc định: (1) chấm màu (swatch) trên thẻ HOÃN sang PRD-08 product-card; PRD-09 dùng snippet thẻ gọn `search-result-card` (ảnh 4:5, tên, giá), PRD-08 sẽ thay; (2) "Empty search" làm theo setting: chưa nhập thì hiện Popular searches (menu, mục cấp 1) + Featured products (cùng thẻ); trống setting thì vùng trắng như ảnh 01; (3) trang /search bản tối thiểu trong PRD-09 (form, danh sách kết quả cùng thẻ, phân trang), thiết kế đầy đủ chờ designer, làm cùng đợt trang collection.
 - Designer (mặc định đến khi có trả lời): mobile = drawer toàn chiều rộng (overlay-dialog đã `min(600px,100%)`); đang tải / không có kết quả / lỗi = một dòng chữ; placeholder #8D8D8D (3,32) và giá #6F6F6E/#ECEBE9 (4,22) → `--stf-scheme-text-secondary`; nền thẻ #ECEBE9 → token nền phụ của scheme gần nhất (FR nếu không có); tab COLLECTIONS/PAGES = danh sách link chữ; nút đóng giữ kích thước của overlay-dialog (36) đến khi designer trả lời 28/36.
+- 2026-12-03 (người dùng "chốt", T03a): trần `search-drawer.js` 0,8 → 1,3 KB min (đo 1.294 B / 637 gzip; giữ trả focus về icon theo 2.4.3; toàn theme 9 file 9,2 KB gzip ≤ 16 KB). NỢ mốc template: gộp trình mở drawer chung cho cart + search (sửa cart-drawer.js, tiết kiệm ~1 KB).
 - 2026-12-03 (lead, T02 code-reviewer P1): CSS thẻ `search-result-card` chuyển từ snippet (tầng 3) sang stylesheet search-drawer (tầng 4) — Shopify subset `styles.css` theo render tree; drawer chỉ render thẻ khi có featured products, fragment suggest không mang stylesheet → thẻ chèn vào có thể thiếu CSS. search-drawer có mặt mọi trang (overlay-group, kể cả /search). Byte không đổi. PRD-08 sẽ xem lại khi thay thẻ.
 - 2026-12-03 (người dùng "ok", T02): trần CSS tổng 4 file nâng 2,8 → 2,9 KB min (đo lần đầu 2.872 B: search-drawer 1.406 gồm CSS tab/lưới vì fragment suggest không mang stylesheet, main-search 899, card 567).
 - 2026-12-03 (lead, G2a): limit 8 mỗi loại + Liquid cắt 5 cho collections/pages; /search 12 kết quả/trang; trần DOM drawer chốt sau lần đo ở T01; CSS của predictive-search/snippet đến qua `<style data-section-stylesheet>` trong section response (T01 xác minh; không có → dời CSS vào stylesheet search-drawer).
@@ -67,7 +68,7 @@ Không `{% style %}` ngoài scheme (class `color-<scheme>` theo overlay-dialog).
 Thẻ: `image_tag` widths 165/255/330/510, sizes `(min-width: 600px) 255px, 50vw`, lazy, width/height theo 4:5 (crop center). Icon có sẵn: search, close.
 
 ## 9. Ngân sách
-JS mọi trang mới ≤ 0,8 KB min; module ≤ 3 KB min; CSS tổng ≤ ~2,8 KB min (ước tính, chốt sau lần đo đầu); DOM kết quả ≤ 8 thẻ + 5 + 5 link; 1 request suggest mỗi truy vấn dừng gõ.
+JS mọi trang mới ≤ 1,3 KB min (Biên bản T03a); module ≤ 3 KB min; CSS tổng ≤ ~2,8 KB min (ước tính, chốt sau lần đo đầu); DOM kết quả ≤ 8 thẻ + 5 + 5 link; 1 request suggest mỗi truy vấn dừng gõ.
 
 ## 10. Phạm vi ảnh hưởng
 overlay-dialog (tham số mới; kiểm lại cart-drawer, menu-drawer, localization không đổi HTML khi không truyền), site-header (1 thuộc tính), layout (1 script mọi trang), overlay-group.

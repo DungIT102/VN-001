@@ -8,8 +8,6 @@
   assign input_label = 'search_drawer.input_label' | t
 -%}
 
-{%- # theme-check-disable MissingAsset -%}
-{%- comment -%} assets/search-drawer-results.js is created in Task.03a; remove the two MissingAsset theme-check comments then. {%- endcomment -%}
 <search-drawer id="SearchDrawer" class="search-drawer" data-section-id="{{ section.id }}" data-results-src="{{ 'search-drawer-results.js' | asset_url }}">
   {%- capture drawer_header -%}
     <form class="search-drawer__form" id="SearchDrawer-Form" action="{{ routes.search_url }}" method="get" role="search">
@@ -71,7 +69,6 @@
     content: drawer_body
   -%}
 </search-drawer>
-{%- # theme-check-enable MissingAsset -%}
 
 {%- stylesheet -%}
   /* Header padding, close button, body scroll and padding (32 side margin on desktop) come from overlay-dialog. */

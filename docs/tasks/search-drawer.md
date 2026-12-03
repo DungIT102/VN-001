@@ -91,7 +91,7 @@ Lỗ hổng: không.
 |---|---|---|---|---|---|---|
 | AC-T03a-N1 | N | Click/Enter/Space icon → mở, URL không đổi, focus ở `#SearchDrawer-Input`; Esc/X/backdrop đóng; 3 vòng × 3 engine | Playwright | functional-qa | log | AC-1 |
 | AC-T03a-N2 | N | Editor: sửa section → mở vẫn chạy, không nhân đôi | kịch bản | người dùng (CHỜ NGƯỜI) | xác nhận | AC-7 |
-| AC-T03a-P1 | P | search-drawer.js ≤ 0,8 KB min; 0 request module/suggest trước khi mở; mở lần 1 đúng 1 request module, lần 2: 0; JS mọi trang toàn theme ≤ 16 KB (ghi số) | `js-size.cjs` + network | perf-auditor | JSON | AC-5 |
+| AC-T03a-P1 | P | search-drawer.js ≤ 1,3 KB min (Biên bản T03a); 0 request module/suggest trước khi mở; mở lần 1 đúng 1 request module, lần 2: 0; JS mọi trang toàn theme ≤ 16 KB (ghi số) | `js-size.cjs` + network | perf-auditor | JSON | AC-5 |
 | AC-T03a-A1 | A | Icon đọc "button, has popup dialog"; Esc trả focus về icon (2.1.1, 2.4.3, 4.1.2) | bàn phím + AX | a11y-auditor | log | AC-1, 6 |
 | AC-T03a-R1 | R | Gỡ element → 0 listener còn (CDP trước/sau); gắn lại → 1 bộ, mở 1 lần; 0 `{% javascript %}`; layout diff 1 dòng | CDP + diff | code-reviewer | log | DoD 03, AC-7 |
 **Task xong khi:** như T01. **Lượt:** functional-qa, perf-auditor, a11y-auditor, code-reviewer. **Đầu ra:** `attach(el, signal)`, sự kiện mở.
@@ -174,6 +174,7 @@ a11y-auditor · 0,5.
 5. Trần DOM drawer (đóng, Empty đủ setting)? (lead; mặc định: T01 đo, lead chốt)
 
 ## Lịch sử thay đổi
+- 2026-12-03 (Biên bản người dùng "chốt"): AC-T03a-P1 trần 0,8 → 1,3 KB min; nợ gộp trình mở drawer ở mốc template.
 - 2026-12-03 (Biên bản người dùng "ok"): AC-T02-P1 trần 2,8 → 2,9 KB.
 - 2026-12-03 (lead, cổng T01): chuyển sang T02 (css-builder): axe `target-size` ở `.predictive-search__tab` (≥ 24×24, khuyến nghị 44). Chuyển sang T05 (liquid-builder): P2 /search có 2 landmark `search` không tên → `aria-label` phân biệt form drawer; P2 khóa locale lặp search_drawer/main_search.
 - 2026-12-03 (lead, sau T01): T03a được gỡ cặp MissingAsset trong search-drawer.liquid; giá thẻ `money` (không "from") giữ đến PRD-08; U1 stylesheet kiểm lại ở T02; `tools/qa/preset-dupes.cjs` không tồn tại → AC preset kiểm bằng đọc schema.
