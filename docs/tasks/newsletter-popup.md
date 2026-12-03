@@ -183,3 +183,4 @@ a11y-auditor · 0,5.
 - AC-T04-A1 ĐẠT Chromium (AX desc cảm ơn/lỗi, invalid, focus) + Firefox (DOM), WebKit nợ; tương phản 18,88/18,88/6,16/14,83; forced-colors viền thấy; axe 0. AC-T04-P1 chờ FR-NP-2 (người dùng chọn B).
 - FR-NP-2 áp (người dùng "ok", quyền CHỈ FR-NP-2): code-reviewer 0 P0/P1, R4. C2 doc-writer: overlay-dialog-liquid.md §4.2, menu-drawer-liquid.md:282, FR-OD-3/FR-SH-4 → "đã giải quyết qua FR-NP-2", impact-map base.css R4 + dòng 43 header sticky. Smoke mốc template: trang ngắn/404 1440 dải 15 px.
 - AC-T04-P1 ĐẠT sau FR-NP-2: CLS 0 ở 18/18 lượt (3 kịch bản × 1440/375 × 3); hồi quy cart/search drawer mở/đóng CLS 0, logo không dịch. → Task.04 qua cổng GT (nợ WebKit, T04-N4/NVDA CHỜ NGƯỜI).
+- T05 qua cổng: AC-T05-N1/R1 ĐẠT (code-reviewer, validate_theme 4/4), AC-T05-A1 ĐẠT Chromium+Firefox 320 1,5× 3 trạng thái (WebKit nợ). P2 → câu designer: tiêu đề mặc định "Signup" vs "Sign up" (giữ theo ảnh).

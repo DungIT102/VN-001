@@ -18,6 +18,10 @@
     if popup_title == blank
       assign popup_title = 'newsletter_popup.title_fallback' | t
     endif
+    assign popup_button_label = section.settings.button_label | strip
+    if popup_button_label == blank
+      assign popup_button_label = 'newsletter_popup.button_fallback' | t
+    endif
   -%}
 
   {%- assign popup_posted = '' -%}
@@ -59,7 +63,7 @@
       {%- render 'button',
         tag: 'button',
         type: 'submit',
-        label: section.settings.button_label,
+        label: popup_button_label,
         class: 'newsletter-popup__submit'
       -%}
     {%- endform -%}
@@ -185,7 +189,7 @@
     border-width: var(--stf-border-bold);
   }
 
-  /* FR-CD-6: thêm màu lỗi khi có token */
+  /* FR-CD-6: add error colour once a token exists */
 
   .newsletter-popup__secondary {
     margin-block-start: var(--stf-space-24);

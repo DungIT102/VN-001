@@ -104,7 +104,8 @@
   "newsletter_popup": {
     "title_fallback": "Newsletter signup",
     "email_label": "Email",
-    "email_placeholder": "E-mail",
+    "email_placeholder": "Email",
+    "button_fallback": "Subscribe",
     "success": "Thanks for subscribing!",
     "error_email": "Enter a valid email address.",
     "error_generic": "We could not sign you up. Please try again."

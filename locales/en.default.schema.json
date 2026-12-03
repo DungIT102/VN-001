@@ -9,8 +9,10 @@
  */
 {
   "cart_drawer": {
-    "name": "Cart drawer",
-    "group_name": "Overlay"
+    "name": "Cart drawer"
+  },
+  "overlay_group": {
+    "name": "Overlay"
   },
   "main_cart": {
     "name": "Cart page"
