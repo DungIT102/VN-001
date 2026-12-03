@@ -118,6 +118,7 @@ Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
 | Link cart **không** `aria-label` | Tên truy cập = chữ ẩn "Cart" + số trong bong bóng, để số đọc được (Biên bản 2026-11-30). Giỏ 2 món đọc "Cart 2 items" (đã đo, không đọc lặp số nhờ `aria-hidden` ở số hiển thị) |
 | `loading="eager"` cho logo | Logo trên màn hình đầu; không `fetchpriority`, không preload (hạn chế resource hint ≤ 2) |
 **Hợp đồng PRD-07 (code-reviewer T01 #4).** `[data-cart-count]` bọc số hiển thị (`aria-hidden`) và chữ ẩn "N items". JS cập nhật giỏ (PRD-07) phải đổi CẢ HAI, hoặc render lại section.
+**PRD-07 đã áp (2026-12-03).** (1) Link giỏ có thêm `data-cart-drawer-trigger`; `assets/cart-drawer.js` bắt click/Space trên thuộc tính này, mở drawer và nâng cấp link thành `role="button"` + `aria-haspopup="dialog"` (không JS: vẫn là link tới `routes.cart_url`). Chuột giữa/Ctrl+click vẫn mở `/cart`. (2) `[data-cart-count]` được `cart-drawer-update.js` **thay nguyên node** bằng bản sao từ `<template id="CartDrawer-CountTemplate">` (chứa số `aria-hidden` + chữ ẩn đã pluralize bằng `site_header.cart_items`), không sửa chữ tại chỗ: giữ tham chiếu node cũ sẽ trỏ vào node đã gỡ. Template dùng class `site-header__cart-count body-2xs`: đổi markup bong bóng ở đây thì đổi cả template trong `sections/cart-drawer.liquid`. Xem [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 2.
 **Chỗ chừa (đã dùng, PRD-06).** Bộ chọn quốc gia/ngôn ngữ nay là `render 'localization-form'` (toggle) đầu `.site-header__icons`, trước link Account; thêm `<dialog.localization-dialog>` sau drawer, ngoài `<site-header>`. Cả hai in 0 node khi tắt hoặc store chỉ có 1 nước và 1 ngôn ngữ.
 
 ## 4. CSS
@@ -218,7 +219,7 @@ Chi tiết ở [impact-map.md](impact-map.md).
 13. Header dùng `settings.header_color_scheme`: đổi trong Theme settings → Colors thì class `color-<id>` của `<site-header>` đổi theo (mặc định `scheme-1` → class `color-scheme-1`).
 14. `node tools/qa/minify-stylesheet.cjs sections/site-header.liquid` → ≈ 2.878 B (≤ 3.200).
 
-Cập nhật tài liệu này khi: đổi setting hoặc default, thêm block, thêm bộ chọn ngôn ngữ (PRD-06), FIX-HOVER xong, FR-SH-3 / FR-SH-5 được áp, PRD-07 đổi `data-cart-count`, hoặc `base.css` đổi `--stf-z-header`/`--stf-z-skip`.
+Cập nhật tài liệu này khi: đổi setting hoặc default, thêm block, thêm bộ chọn ngôn ngữ (PRD-06), FIX-HOVER xong, FR-SH-3 / FR-SH-5 được áp, PRD-07 đổi `data-cart-drawer-trigger`/`data-cart-count`, hoặc `base.css` đổi `--stf-z-header`/`--stf-z-skip`.
 
 ## Câu hỏi mở
 Đã được người dùng trả lời (Biên bản 2026-11-30 C2): hằng 56px của `scroll-padding-top`, bỏ sentinel, `mobile_layout`/`desktop_layout` một option, FR-SH-3 (không lệch). FR-SH-1/2 đã áp (mục 0.1). Còn mở: `.site-header__menu` chữ "Menu" in hoa chưa theo setting (FR-SH-3); icon Menu lệch tỉ lệ so ảnh (FR-SH-5, cần designer xác nhận Q-A2: bản vẽ icon nào); hàng 3.5rem so ảnh (Q-A1); mobile có icon + chữ như desktop hay chỉ icon (Q-A5); hover header (FIX-HOVER đã làm ở `60f76d3`, mục 4.3; chờ designer xác nhận kiểu gạch dưới); trạng thái nút Menu vắng ở desktop chưa kiểm bằng ảnh. Còn mở khác: 13 câu thiết kế của spec §12 (mặc định tạm đang dùng), giá trị `max-height` logo 44px (cần designer xác nhận), số đo bù ở mốc template (mục 7).

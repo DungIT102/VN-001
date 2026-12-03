@@ -1,7 +1,7 @@
 # theme.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `layout/theme.liquid`
-Liên quan: [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [header-group-json.md](header-group-json.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [impact-map.md](impact-map.md)
+Liên quan: [cart-drawer-js.md](cart-drawer-js.md) · [overlay-group-json.md](overlay-group-json.md) · [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [header-group-json.md](header-group-json.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [impact-map.md](impact-map.md)
 
 Layout gốc của mọi trang. Viết tay. Tài liệu này mới chỉ ghi phần PRD-01 (script overlay-dialog) PRD-03 (header group) và PRD-04 (skip link, `#MainContent`) thêm vào; phần còn lại của layout chưa được tài liệu hóa.
 
@@ -43,11 +43,26 @@ Hai thay đổi trong `<body>`:
 - **Cách khác:** lý do chọn link đầu body thay cách khác chưa được ghi nhận (kế hoạch ghi thẳng "skip link trước `{% sections 'header-group' %}`").
 Liên quan: [site-header-liquid.md](site-header-liquid.md).
 
+## 1d. Overlay group và script cart-drawer (PRD-07)
+Hai dòng thêm (cuối `<body>`):
+```liquid
+{% sections 'overlay-group' %}
+<script src="{{ 'overlay-dialog.js' | asset_url }}" defer></script>
+<script src="{{ 'cart-drawer.js' | asset_url }}" defer></script>
+```
+`{% sections 'overlay-group' %}` nằm sau `</main>` và TRƯỚC hai thẻ script; `cart-drawer.js` đứng sau `overlay-dialog.js`.
+- **Vấn đề.** Drawer giỏ cần có ở mọi trang và cần JS mở/đóng.
+- **Giải pháp** (Biên bản PRD-07 §0 và G2a 2026-12-02): group riêng `overlay-group` ([overlay-group-json.md](overlay-group-json.md)); thẻ `cart-drawer.js` thêm cùng lúc file JS có thật (T03a), không ở T01 (theo quy ước ở mục 1). `defer`, không chặn render.
+- **Ưu:** một thẻ nhỏ (1.933 B min), module cập nhật nạp lười ([cart-drawer-js.md](cart-drawer-js.md)). **Nhược:** +1 request JS mọi trang (R4); toàn theme 7,7 KB min (báo cáo T06, trần 16 KB).
+- **Cách khác:** xem [cart-drawer-js.md](cart-drawer-js.md) mục 1.
+- **Thứ tự hai script:** lý do đặt `cart-drawer.js` sau `overlay-dialog.js` chưa được ghi nhận; hai script `defer` chạy theo thứ tự trong tài liệu.
+
 ## 2. Tự kiểm tra
+0b. (PRD-07) Mọi trang: đúng 1 `script[src*="cart-drawer.js"]` có `defer`; Network không có `cart-drawer-update.js` trước khi mở drawer; đúng 1 `#CartDrawer`.
 1. Mở trang bất kỳ: có đúng 1 thẻ `script[src*="overlay-dialog.js"]` với `defer`.
 2. Tab Network: 1 request tới `overlay-dialog.js`, không nằm trong danh sách chặn render.
 3. `theme check --path .` → 0 error.
 4. Mọi template: đúng 1 `.announcement-bar` nằm trước `<main>` (với header group mặc định).
 5. Tab lần đầu (đóng banner cookie trước): focus ở `.skip-link`, Enter đưa focus vào `#MainContent`; trang có đúng 1 phần tử `id="MainContent"`.
 
-Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, hoặc FR-SH-2 được áp (skip link chuyển sang base.css).
+Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}` hoặc thẻ `cart-drawer.js`, hoặc FR-SH-2 được áp (skip link chuyển sang base.css).

@@ -178,7 +178,7 @@ html {
 - **Block dùng:** cart-drawer và mọi overlay-dialog có chân.
 
 ## FR-CD-5 — Token độ mờ cho trạng thái đang tải
-- **Trạng thái:** ĐỀ XUẤT.
+- **Trạng thái:** ĐÓNG (2026-12-03, Biên bản T04 A1 `docs/plans/cart-drawer.md`): busy không còn mờ chữ; chỉ mờ ảnh sản phẩm (`.cart-line-item__media` `opacity: 0.6`, trang trí, không ảnh hưởng tương phản) nên không cần token. Mở lại nếu vùng tải khác cần mờ nội dung có chữ.
 - **Vấn đề:** `token-map.csv` không có token opacity cho trạng thái busy/loading; `sections/cart-drawer.liquid` đang dùng `opacity: 0.7` cho `.cart-drawer__content[aria-busy='true']`.
 - **Đề xuất:** thêm `--stf-opacity-busy: 0.7` vào base.css (tầng 1) rồi block đổi sang `var(--stf-opacity-busy)`.
 - **Block dùng:** cart-drawer (và các vùng tải khác sau này).
