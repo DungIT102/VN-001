@@ -8,6 +8,7 @@ Spec: `docs/specs/newsletter-popup.md` · Đường: đầy đủ (có JS)
 - Mặc định đã chốt (3 câu, "ok"): (1) đóng → không hiện lại 30 ngày; đăng ký thành công → không hiện nữa; delay tính từ `load`, 0–30 s, mặc định 5. (2) Ảnh (nếu chọn) phía trên nội dung, 3:2, lazy, không phải LCP; ẩn trên mobile (< 48em). (3) Thành công: thay form bằng dòng cảm ơn; lỗi: dòng dưới ô email nối `aria-describedby`; viền ô email dùng token đạt ≥ 3:1, không có thì FR.
 - Gộp vào T05: sửa tên overlay-group `t:cart_drawer.group_name` → tên chung (bản đồ N15).
 - 2026-12-03 (người dùng "Ok. Tất cả ưu tiên chỉnh theo theme settings nếu như ở theme settings đã có cài đặt", T02 fidelity): (1) sửa variant `popup` trong `snippets/overlay-dialog.liquid` (chỉ newsletter-popup dùng) đệm 48 bốn phía từ 48em theo thiết kế; nút đóng giữ kiểu chung 36 viền tròn. (2) Font tiêu đề, letter-spacing, bo góc nút: theo Theme settings (lệch chủ đích, block không ép). NGUYÊN TẮC: giá trị nào Theme settings đã có cài đặt thì theo theme settings, không ép theo ảnh thiết kế.
+- 2026-12-03 (người dùng "ok", T03): trần `newsletter-popup.js` 1,3 KB min (đo 1.298 B / 651 gzip); giữ đủ hành vi hoãn mở (đang gõ, modal khác mở); chỉ nạp ở trang có popup.
 - Còn mở (designer, spec §12, 13 câu): giữ mặc định an toàn của spec cho tới khi có trả lời.
 
 ## 1. AC của block
