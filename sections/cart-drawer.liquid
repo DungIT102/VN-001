@@ -1,0 +1,188 @@
+{%- liquid
+  if cart.item_count > 0
+    assign drawer_title = 'cart_drawer.title' | t: count: cart.item_count
+  else
+    assign drawer_title = 'cart_drawer.title_empty' | t
+  endif
+
+  assign empty_message = settings.cart_empty_message
+  if empty_message == blank
+    assign empty_message = 'cart_drawer.empty_message' | t
+  endif
+  assign empty_label = settings.cart_empty_button_label
+  if empty_label == blank
+    assign empty_label = 'cart_drawer.empty_button' | t
+  endif
+  assign empty_link = settings.cart_empty_button_link
+  if empty_link == blank
+    assign empty_link = routes.all_products_collection_url
+  endif
+-%}
+
+<cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t | escape }}">
+  {%- capture drawer_body -%}
+    <p class="visually-hidden" id="CartDrawer-Live" aria-live="polite"></p>
+    <div class="cart-drawer__content" id="CartDrawer-Content" data-live-updated="{{ 'cart_drawer.live_updated' | t: count: cart.item_count | escape }}" data-live-removed="{{ 'cart_drawer.live_removed' | t: count: cart.item_count | escape }}">
+      {%- if cart.item_count > 0 -%}
+        <form id="CartDrawer-Form" action="{{ routes.cart_url }}" method="post" novalidate>
+          <ul class="cart-drawer__items" id="CartDrawer-Items" role="list" aria-label="{{ 'cart_drawer.items_label' | t }}" tabindex="-1">
+            {%- for item in cart.items -%}
+              {%- render 'cart-line-item', item: item, index: forloop.index, stepper: true -%}
+            {%- endfor -%}
+          </ul>
+        </form>
+      {%- else -%}
+        <div class="cart-drawer__empty">
+          <p class="cart-drawer__empty-message heading-5xl">{{ empty_message | escape }}</p>
+          {%- render 'button', tag: 'a', href: empty_link, label: empty_label -%}
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endcapture -%}
+
+  {%- capture drawer_footer -%}
+    {%- if cart.item_count > 0 -%}
+      <div class="cart-drawer__footer" id="CartDrawer-Footer">
+        {%- if settings.cart_note -%}
+          <details class="cart-drawer__note">
+            <summary class="cart-drawer__note-summary body-sm">{{ 'cart_drawer.note_toggle' | t }}</summary>
+            <label class="visually-hidden" for="CartDrawer-Note">{{ 'cart_drawer.note_label' | t }}</label>
+            <textarea id="CartDrawer-Note" class="cart-drawer__note-field" name="note" form="CartDrawer-Form" rows="3">{{ cart.note | escape }}</textarea>
+          </details>
+        {%- endif -%}
+        <p class="cart-drawer__total body-md">
+          <span class="cart-drawer__total-label">{{ 'cart_drawer.total' | t }}</span>
+          <span class="cart-drawer__total-price" data-cart-total>{{ cart.total_price | money_with_currency }}</span>
+        </p>
+        {%- assign checkout_label = 'cart_drawer.checkout' | t -%}
+        {%- render 'button',
+          tag: 'button',
+          type: 'submit',
+          name: 'checkout',
+          form_id: 'CartDrawer-Form',
+          label: checkout_label,
+          class: 'cart-drawer__checkout'
+        -%}
+        <p class="cart-drawer__taxes body-sm">{{ 'cart_drawer.taxes_shipping' | t }}</p>
+      </div>
+    {%- endif -%}
+  {%- endcapture -%}
+
+  {%- render 'overlay-dialog',
+    id: 'CartDrawer-Dialog',
+    title: drawer_title,
+    variant: 'drawer-end',
+    content: drawer_body,
+    footer: drawer_footer
+  -%}
+
+  {%- comment -%} Copy of the site-header count bubble (JS clones it into [data-cart-count]); its class belongs to site-header. {%- endcomment -%}
+  <template id="CartDrawer-CountTemplate">
+    {%- # theme-check-disable ValidScopedCSSClass -%}
+    <span class="site-header__cart-count body-2xs" data-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>
+      <span aria-hidden="true">{{ cart.item_count }}</span>
+      <span class="visually-hidden">{{ 'site_header.cart_items' | t: count: cart.item_count }}</span>
+    </span>
+    {%- # theme-check-enable ValidScopedCSSClass -%}
+  </template>
+</cart-drawer>
+
+{%- stylesheet -%}
+  /* Body/footer padding, scroll, sticky footer and close button come from overlay-dialog; only content here. */
+  .cart-drawer__content {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  /* Cart update in flight (set by cart-drawer-update.js): keep size and pointer events so rapid clicks still work. */
+  .cart-drawer__content[aria-busy='true'] {
+    cursor: progress;
+  }
+
+  /* Dim product images only (decorative, no text contrast impact); text stays full opacity for axe. */
+  .cart-drawer__content[aria-busy='true'] .cart-line-item__media {
+    opacity: 0.6;
+    transition: opacity var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .cart-drawer__items {
+    display: grid;
+    gap: var(--stf-space-16);
+    margin-block-start: var(--stf-space-16); /* ul[role=list] in base.css resets padding, so use margin */
+  }
+
+  .cart-drawer__empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--stf-space-32);
+    margin-block: auto;
+    text-align: center;
+  }
+
+  .cart-drawer__empty-message {
+    text-wrap: balance; /* a p does not get the balance that base.css gives h1-h6 */
+  }
+
+  /* FR-CD-2: design button width 210 = 200 + 10 (no token); button snippet is not edited */
+  .cart-drawer__empty .button {
+    min-inline-size: calc(var(--stf-size-200) + var(--stf-size-10));
+  }
+
+  .cart-drawer__footer {
+    display: grid;
+    gap: var(--stf-space-16);
+    padding-block-end: var(--stf-space-16); /* on top of the shared overlay-dialog footer padding: design bottom gap ~31 */
+  }
+
+  .cart-drawer__note {
+    border-block: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .cart-drawer__note-summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--stf-size-48); /* FR-CD-2: design 50 */
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+    list-style: none;
+  }
+
+  .cart-drawer__note-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .cart-drawer__note-field {
+    width: 100%;
+    margin-block-end: var(--stf-space-16);
+    padding: var(--stf-space-8);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
+  .cart-drawer__total {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--stf-space-16);
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  .cart-drawer__checkout {
+    width: 100%;
+  }
+
+  .cart-drawer__taxes {
+    color: var(--stf-scheme-text-secondary);
+    text-align: center;
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:cart_drawer.name",
+  "settings": [],
+  "enabled_on": {
+    "groups": ["custom.overlay"]
+  }
+}
+{% endschema %}

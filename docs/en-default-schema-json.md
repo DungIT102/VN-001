@@ -66,6 +66,14 @@ Nằm trong khối `settings` (cấp gốc, không phải `site_header.settings`
 **Khối `countdown_timer` (PRD-05c, 2026-12-01):** tên "Countdown timer"; `settings` gồm `heading` (default "End of season soon"), `layout` (center/split), `timer_header`, `expiration_date` (info: "Use the format YYYY-MM-DD HH:MM (hours and minutes are optional)"), `expiry_behavior` (leave_zero/hide_timer/hide_section), `show_inline_timer`, `button_header`, `button_label` (default "Last chance"), `button_link`, `button_style` (outline/solid/link), `connect_with_heading`. **Bẫy:** `info` của `timer_header` nhúng chữ "Countdown timezone"; đổi khóa `settings.timezone`/`names.countdown_timezone` thì sửa cùng lúc, hệ thống không báo lệch.
 **Bẫy.** Khóa `settings.color_scheme` (`Color scheme`) vẫn còn, các setting khác dùng chung; chỉ gỡ khóa riêng của section. Section còn tham chiếu khóa đã gỡ thì editor hiện khóa thô (loại lỗi `theme check` tương ứng: chưa xác minh).
 
+## 1d. Khối `cart_drawer`, `main_cart` (PRD-07)
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `cart_drawer.name` | `Cart drawer` | `name` schema của `sections/cart-drawer.liquid` |
+| `cart_drawer.group_name` | `Overlay` | `name` của `sections/overlay-group.json` ([overlay-group-json.md](overlay-group-json.md)) |
+| `main_cart.name` | `Cart page` | `name` schema của `sections/main-cart.liquid` |
+Hai section này không có setting nên không có khóa nhãn khác.
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.
@@ -77,5 +85,6 @@ Nằm trong khối `settings` (cấp gốc, không phải `site_header.settings`
 3. Thêm block mới: heading hiện "Hassle-free returns", text hiện "30-day postage paid returns".
 4b. Editor: mở section "Header": ba nhóm "Logo", "Icons", "Transparent header" hiện đủ nhãn, không có khóa thô; `info` của "Overlay opacity" nói 80%.
 4. Đổi giá trị `announcement_bar.shop_now` (nếu cần) và `info` của `link_label` cùng lượt.
+5. (PRD-07) Editor: nhóm "Overlay" có "Cart drawer"; template Cart có "Cart page"; không khóa thô.
 
 Cập nhật tài liệu này khi: thêm khóa hoặc ngôn ngữ, đổi giá trị `shop_now`, hoặc đã tài liệu hóa các khối còn lại.

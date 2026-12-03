@@ -149,3 +149,44 @@ html {
 - **Vấn đề:** selector chỉ phủ `*`, `::before`, `::after`; `.overlay-dialog::backdrop` (snippets/overlay-dialog.liquid:82–87, fade opacity) vẫn transition 0,3 s khi người dùng chọn giảm chuyển động.
 - **Đoạn để dán:** thêm một dòng vào danh sách selector: `*:not([data-motion='essential'])::backdrop`.
 - **Block dùng:** mọi overlay-dialog (menu-drawer, announcement-bar modal, cart/search drawer sau này).
+
+## FR-CD-1 — Setting toàn cục cho cart drawer chưa có trong theme
+- **Trạng thái:** ĐỀ XUẤT, chờ chủ dự án (Biên bản PRD-07 2026-12-02, người dùng "ok": không lặp `cart_*` trong section).
+- **Tầng đích:** `config/settings_schema.json` (nhóm Cart) + `docs/design-system/theme-settings.csv`.
+- **Đề xuất (từ `Sources/Cart drawer-03_setting.png`):** `cart_show_checkout_button` (checkbox, mặc định true), `cart_show_taxes_text` (checkbox, true), `cart_show_view_cart` (checkbox, false), `cart_terms_checkbox` (checkbox, false). Ảnh cũng có "Allow discount application" TẮT trong khi `cart_discounts` mặc định true — chủ dự án chọn mặc định.
+- **Trong lúc chờ:** PRD-07 luôn hiện nút Checkout và dòng thuế/ship; View cart, điều khoản, mã giảm giá HOÃN.
+- **Block dùng:** cart-drawer, main-cart.
+
+## FR-CD-2 — Giá trị chưa ánh xạ của cart drawer
+- **Trạng thái:** ĐỀ XUẤT, chờ chủ dự án / designer (spec docs/specs/cart-drawer.md §12).
+- **Giá trị:** rộng ảnh dòng 88 px, rộng stepper 105 px, cao thanh tiêu đề 72 px, cao nút 45 px (token 44/48), khoảng biến thể → stepper 14 px, nền nút đóng #EDEDED.
+- **Trong lúc chờ:** builder dùng token gần nhất, ghi chú tại chỗ.
+- **Block dùng:** cart-drawer, cart-line-item, quantity-input.
+- **Task.02 đã dùng:** 88 = `calc(var(--stf-size-80) + var(--stf-size-8))` (khớp đúng); 105 = 32 + 40 + 32 + 2 viền = 106 (token size-32/40); thanh note 50 → `--stf-size-48`; 72 thanh tiêu đề: overlay-dialog giữ nguyên (không đụng); 45 nút: dùng `--stf-bh` của button; 14 → 12 (`space-4` gap + `space-8` margin); #EDEDED: không đụng (nút đóng thuộc overlay-dialog).
+- **Task.02 vòng 1 (2026-12-03):** rộng nút giỏ rỗng 210 px = `calc(var(--stf-size-200) + var(--stf-size-10))` (chưa có token 210).
+
+## FR-CD-3 — Móc kiểu chữ (preset) cho markup giỏ hàng
+- **Trạng thái:** ĐÓNG. Đóng 2026-12-03: markup có class preset; font-size/line-height đã xóa khỏi 4 stylesheet.
+- **Vấn đề:** markup T01 không có class preset (`body-sm`, `heading-5xl`…) nên T02 tạm đặt `font-size`/`line-height` bằng token (`--stf-fs-sm|md|5xl`, `--stf-lh-sm|5xl`) trên các class `cart-line-item__name|variant|price`, `cart-drawer__total|taxes|note-summary|empty-message`, `quantity-input__field`, `main-cart__*`.
+- **Đề xuất:** thêm class preset vào markup rồi xóa các khai báo font-size/line-height tương ứng khỏi stylesheet (in hoa vẫn bằng `text-transform` ở CSS, chưa có token; spec Q10).
+- **Block dùng:** cart-drawer, cart-line-item, quantity-input, main-cart.
+
+## FR-CD-4 — Overlay dialog: vùng cuộn quá thấp khi màn hình thấp
+- **Trạng thái:** ĐỀ XUẤT, chờ chủ dự án (Biên bản cart-drawer 2026-12-03, người dùng "ok").
+- **Vấn đề:** ở 320×256 (≈ 1280@400%) thanh tiêu đề + chân dính chiếm gần hết, `.overlay-dialog__body` chỉ cao 32 px; control 30–32 px + focus ring 8 px không lọt nên ring bị cắt khi Tab (2.4.7, P2) và nội dung khó đọc (1.4.10 khả dụng).
+- **Đề xuất:** trong `snippets/overlay-dialog.liquid`, khi chiều cao nhỏ (`@media (max-height: …)` theo token) bỏ chân dính để body + footer cuộn chung. File dùng chung (impact-map) → cần task riêng.
+- **Block dùng:** cart-drawer và mọi overlay-dialog có chân.
+
+## FR-CD-5 — Token độ mờ cho trạng thái đang tải
+- **Trạng thái:** ĐÓNG (2026-12-03, Biên bản T04 A1 `docs/plans/cart-drawer.md`): busy không còn mờ chữ; chỉ mờ ảnh sản phẩm (`.cart-line-item__media` `opacity: 0.6`, trang trí, không ảnh hưởng tương phản) nên không cần token. Mở lại nếu vùng tải khác cần mờ nội dung có chữ.
+- **Vấn đề:** `token-map.csv` không có token opacity cho trạng thái busy/loading; `sections/cart-drawer.liquid` đang dùng `opacity: 0.7` cho `.cart-drawer__content[aria-busy='true']`.
+- **Đề xuất:** thêm `--stf-opacity-busy: 0.7` vào base.css (tầng 1) rồi block đổi sang `var(--stf-opacity-busy)`.
+- **Block dùng:** cart-drawer (và các vùng tải khác sau này).
+
+## FR-CD-6 — Màu chữ lỗi đạt tương phản ở mọi color scheme
+- **Trạng thái:** ĐỀ XUẤT (2026-12-03, a11y-auditor PRD-07 T04).
+- **Tầng đích:** `config/settings_data.json` (màu `status_error` từng scheme) và/hoặc `snippets/css-variables.liquid` (token mới).
+- **Vấn đề:** `--stf-status-danger` (= `status_error`) trên nền scheme: scheme-1 #ce2c31/#fff 5,21 đạt; scheme-2 #e5484d/#111 4,82 đạt; **scheme-3 #e5484d/#785c43 1,57 trượt**; **scheme-4 #e5484d/rgb(53,35,35) 3,79 trượt** (WCAG 1.4.3, chữ 16px cần ≥ 4,5).
+- **Đề xuất:** (a) đổi `status_error` scheme 3/4 sang màu đạt ≥ 4,5 với nền scheme; hoặc (b) thêm token chữ lỗi riêng `--stf-status-danger-text` theo scheme (đạt ≥ 4,5).
+- **Trong lúc chờ:** cart-drawer dùng `--stf-scheme-text` cho `.cart-line-item__error` (kèm chú thích `/* FR-CD-6: back to status-danger when it passes on all schemes */`); lỗi vẫn nhận biết qua `role=alert` + chữ.
+- **Block dùng:** cart-drawer (cart-line-item), các thông báo lỗi khác sau này.

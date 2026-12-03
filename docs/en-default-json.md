@@ -3,7 +3,7 @@
 File: `locales/en.default.json`
 Liên quan: [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [carousel-liquid.md](carousel-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md)
 
-Chuỗi giao diện khách, ngôn ngữ mặc định. Viết tay. Tài liệu này mới ghi phần PRD-01, PRD-02, PRD-03 và PRD-04 thêm; các khóa khác chưa được tài liệu hóa.
+Chuỗi giao diện khách, ngôn ngữ mặc định. Viết tay. Tài liệu này mới ghi phần PRD-01 đến PRD-04, PRD-05c, PRD-06 và PRD-07 (mục 1g) thêm; các khóa khác chưa được tài liệu hóa.
 
 ## 0. Trước khi sửa tay
 Nguồn sự thật: file. Các locale ngôn ngữ khác (nếu có) cần khóa cùng cấu trúc: chưa xác minh có file nào; Grep `locales/` trước khi kết luận.
@@ -76,7 +76,25 @@ Dùng ở `snippets/localization-form.liquid` ([localization-form-liquid.md](loc
 | `localization_form.country_heading` / `language_heading` | `Country/region` / `Language` | `h3` trong dialog |
 **Bẫy.** Giá trị nội suy đã được `t` escape: không thêm `| escape` sau (escape kép). `code`/`symbol` là mã (VND) và ký hiệu (₫) của market hiện tại. Locale ngôn ngữ khác: chỉ có `en.default*`, chưa có việc "cần dịch".
 
+## 1g. Khối `cart_drawer` và `cart` (PRD-07)
+Dùng ở `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid`.
+| Khóa | Giá trị | Nội suy / dùng ở |
+|---|---|---|
+| `cart_drawer.title` | `Cart ({{ count }})` | `count: cart.item_count`; tiêu đề dialog |
+| `cart_drawer.title_empty` | `Cart` | Giỏ rỗng |
+| `cart_drawer.empty_message` / `empty_button` | `Your cart is empty` / `Continue shopping` | Dự phòng khi `settings.cart_empty_*` trống (drawer và `/cart`) |
+| `cart_drawer.items_label` | `Cart items` | `aria-label` của `<ul>` |
+| `cart_drawer.note_toggle` / `note_label` | `Order note` / `Order note` | Summary và nhãn ẩn của textarea |
+| `cart_drawer.total` / `checkout` / `taxes_shipping` | `Total` / `Checkout` / `Taxes and shipping calculated at checkout` | Chân drawer và `/cart` |
+| `cart_drawer.error_network` | `Something went wrong. Please try again.` | In vào `data-error-network` (có `\| escape`); JS ghi vào dòng lỗi |
+| `cart_drawer.live_updated.one/other` | `Cart updated: {{ count }} item/items` | `data-live-updated` trên `#CartDrawer-Content` |
+| `cart_drawer.live_removed.one/other` | `Item removed. Cart: {{ count }} item/items` | `data-live-removed` |
+| `cart.page.title` / `cart.page.update` | `Cart` / `Update cart` | `/cart`: `h1` và nút cập nhật |
+| `cart.line.quantity` / `decrease` / `increase` / `remove` | `Quantity of {{ product }}` / `Decrease quantity of …` / `Increase quantity of …` / `Remove {{ product }}` | `product: item.product.title`; tên truy cập ô, nút −/+, nút xóa |
+**Bẫy.** `live_*` là khóa số nhiều: bỏ `count:` thì không chọn được dạng. Giá trị nội suy đã được `t` escape (không thêm `| escape` sau `t`); riêng `| escape` ở thuộc tính `data-*` là để chặn `"` trong bản dịch, ngay cả khi `t` đã escape giá trị nội suy (commit faf5139). Locale ngôn ngữ khác: chỉ có `en.default*` (Grep ngày ghi), chưa có việc "cần dịch".
+
 ## 2. Tự kiểm tra
+0c. (PRD-07) `theme check --path .` không báo `TranslationKeyExists` cho `cart_drawer.*`, `cart.page.*`, `cart.line.*`; tiêu đề drawer giỏ 2 món "Cart (2)"; giỏ rỗng "Cart".
 0. `theme check --path .` không báo `TranslationKeyExists` cho `countdown_timer.*`.
 1. Nút đóng trong fixture có `aria-label="Close"`.
 2. `theme check --path .` không báo `TranslationKeyExists` cho `accessibility.close` và 6 khóa `carousel.*`.
@@ -84,4 +102,4 @@ Dùng ở `snippets/localization-form.liquid` ([localization-form-liquid.md](loc
 4b. Header (PRD-04): nút "Menu", link "Account"/"Search" có `aria-label`; giỏ 2 món đọc "Cart 2 items"; `theme check` không báo `TranslationKeyExists` cho `site_header.*` và `accessibility.skip_to_content`.
 4. Thanh thông báo ≥ 2 thông báo: chevron có `aria-label="View all announcements"`; dialog có tên "Announcements"; link modal không nhãn hiện "Shop now".
 
-Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.skip_to_content`, `carousel.*` hoặc `site_header.*`.
+Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.skip_to_content`, `carousel.*`, `site_header.*`, `cart_drawer.*` hoặc `cart.*`.

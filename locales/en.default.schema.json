@@ -8,6 +8,13 @@
  * ------------------------------------------------------------
  */
 {
+  "cart_drawer": {
+    "name": "Cart drawer",
+    "group_name": "Overlay"
+  },
+  "main_cart": {
+    "name": "Cart page"
+  },
   "announcement_bar": {
     "name": "Announcement bar",
     "group_name": "Header",

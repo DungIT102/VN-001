@@ -1,0 +1,189 @@
+{%- doc -%}
+  Renders one cart line as a list item: variant image, product link, options, line price, quantity control, remove link and an empty alert paragraph for line errors.
+  Render it inside a <ul role="list"> that sits inside the cart <form>.
+
+  @param {object} item - Required. A line_item from cart.items.
+  @param {number} index - Required. 1-based position of the line (forloop.index).
+  @param {string} [id_prefix] - Id prefix for the error paragraph and the quantity field; defaults to 'CartLine'. Use another prefix when two carts are on one page.
+  @param {boolean} [stepper] - Print minus/plus buttons in the quantity control. Default false.
+
+  @example
+  {% for item in cart.items %}
+    {% render 'cart-line-item', item: item, index: forloop.index, stepper: true %}
+  {% endfor %}
+{%- enddoc -%}
+
+{%- liquid
+  assign line_prefix = id_prefix | default: 'CartLine'
+  assign error_id = line_prefix | append: '-Error-' | append: item.key
+  assign image_width = 88
+-%}
+
+<li class="cart-line-item" data-line="{{ index }}" data-key="{{ item.key | escape }}">
+  <div class="cart-line-item__media">
+    {%- if item.image -%}
+      {%- liquid
+        assign image_height = image_width | divided_by: item.image.aspect_ratio | round
+      -%}
+      {{-
+        item.image
+        | image_url: width: 176
+        | image_tag:
+          widths: '88, 176',
+          sizes: '88px',
+          width: image_width,
+          height: image_height,
+          loading: 'lazy',
+          alt: '',
+          class: 'cart-line-item__image'
+      -}}
+    {%- else -%}
+      <div class="cart-line-item__placeholder" aria-hidden="true"></div>
+    {%- endif -%}
+  </div>
+  <div class="cart-line-item__info">
+    <a class="cart-line-item__name body-sm" href="{{ item.url }}">{{ item.product.title | escape }}</a>
+    {%- unless item.product.has_only_default_variant -%}
+      <p class="cart-line-item__variant body-sm">{{ item.variant.options | join: ' / ' | escape }}</p>
+    {%- endunless -%}
+    <div class="cart-line-item__actions">
+      {%- render 'quantity-input',
+        quantity: item.quantity,
+        product_title: item.product.title,
+        key: item.key,
+        id_prefix: line_prefix,
+        stepper: stepper,
+        error_id: error_id
+      -%}
+      <a
+        class="cart-line-item__remove"
+        href="{{ item.url_to_remove }}"
+        aria-label="{{ 'cart.line.remove' | t: product: item.product.title }}"
+      >
+        {%- render 'icon', name: 'delete' -%}
+      </a>
+    </div>
+  </div>
+  <div class="cart-line-item__price body-sm">{{ item.final_line_price | money_with_currency }}</div>
+  <p class="cart-line-item__error body-sm" id="{{ error_id | escape }}" role="alert"></p>
+</li>
+
+{%- stylesheet -%}
+  /* Narrow: price under the name. FR-CD-2: media 88 = 80 + 8 (no token). Empty error row has 0 height because there is no row-gap. */
+  .cart-line-item {
+    --stf-cli-media: calc(var(--stf-size-80) + var(--stf-size-8));
+    display: grid;
+    grid-template-columns: var(--stf-cli-media) minmax(0, 1fr);
+    column-gap: var(--stf-space-16);
+    align-items: start;
+  }
+
+  .cart-line-item__media {
+    grid-row: span 2;
+  }
+
+  .cart-line-item__placeholder {
+    aspect-ratio: 3 / 4;
+    background: var(--stf-scheme-bg-secondary);
+  }
+
+  .cart-line-item__info {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
+  }
+
+  /* Long names/variants must wrap in the narrow drawer; main-cart does not inherit anywhere from a wrapper. */
+  .cart-line-item__name,
+  .cart-line-item__variant,
+  .cart-line-item__price {
+    overflow-wrap: anywhere;
+  }
+
+  .cart-line-item__name {
+    position: relative; /* anchors the touch-target ::after */
+    color: inherit; /* base.css a color is accent */
+    text-decoration: none;
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  /* AC-T02-A2: the name box is one text line (18), so the 24px target is extended by an out-of-flow pseudo-element (no layout impact). It overlaps the variant line (not interactive): accepted. */
+  .cart-line-item__name::after {
+    content: "";
+    position: absolute;
+    inset-block: calc(var(--stf-space-4) * -1);
+    inset-inline: 0;
+  }
+
+  .cart-line-item__variant {
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+  }
+
+  .cart-line-item__price {
+    margin-block-start: var(--stf-space-8);
+  }
+
+  .cart-line-item__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+    margin-block-start: var(--stf-space-12);
+  }
+
+  .cart-line-item__remove {
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-32);
+    height: var(--stf-size-32);
+    color: inherit; /* base.css a color is accent */
+  }
+
+  /* 2.4.7: keep the focus ring (2px + 2px offset) uncropped when the overlay-dialog body scrolls the target into view. */
+  .cart-line-item__name,
+  .cart-line-item__remove {
+    scroll-margin-block: var(--stf-space-8);
+  }
+
+  /* Empty <p role="alert"> has no box height (no row-gap, no margin); the gap below is added only once JS writes a message. */
+  .cart-line-item__error {
+    grid-column: 1 / -1;
+    /* FR-CD-6: color omitted (inherits scheme text, same as the name); set --stf-status-danger when it passes contrast on all schemes */
+    overflow-wrap: anywhere;
+  }
+
+  .cart-line-item__error:not(:empty) {
+    margin-block-start: var(--stf-space-8);
+  }
+
+  @media (hover: hover) {
+    .cart-line-item__name:hover {
+      text-decoration: underline;
+    }
+
+    .cart-line-item__remove:hover {
+      background: var(--stf-scheme-bg-secondary);
+    }
+  }
+
+  @media (min-width: 48em) {
+    .cart-line-item {
+      grid-template-columns: var(--stf-cli-media) minmax(0, 1fr) auto;
+      column-gap: var(--stf-space-24);
+    }
+
+    .cart-line-item__media {
+      grid-row: auto;
+    }
+
+    .cart-line-item__info,
+    .cart-line-item__price {
+      align-self: center; /* text block is vertically centered on the image; a long name grows the row */
+    }
+
+    .cart-line-item__price {
+      margin-block-start: 0;
+      text-align: end;
+    }
+  }
+{%- endstylesheet -%}
