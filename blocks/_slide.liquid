@@ -140,7 +140,7 @@
       if poster_image == blank and slide_video != blank
         assign poster_image = slide_video.preview_image
       endif
-      assign slide_alt = poster_image.alt
+      assign slide_alt = poster_image.alt | default: ''
       if slide_image == blank
         assign slide_alt = ''
       endif
