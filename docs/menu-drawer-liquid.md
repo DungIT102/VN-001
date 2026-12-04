@@ -279,7 +279,7 @@ Snippet không có JS inline; nó in `<script src="{{ 'menu-drawer.js' | asset_u
 | Below, trang ở đầu có thanh thông báo | Thanh trên + backdrop lệch header ~38 px: chấp nhận (mục 1.5) |
 | Below, header không sticky đã cuộn hoặc đang ẩn | Backdrop phủ toàn khung; thanh trên vẫn cao `--stf-sh-height` (hoặc 56px dự phòng) |
 | Mở lại sau khi đóng ở cấp con | Về cấp 1 (`overlay:close` → reset) |
-| Khóa cuộn trang khi drawer mở | `overlay-dialog` đặt `html:has(dialog[data-overlay-dialog]:modal) { overflow: hidden; scrollbar-gutter: stable }`. Shift có input ≤ 0,0044 vẫn được ghi nhận, **nguyên nhân chưa xác minh** (nghi thanh cuộn; có thể cùng gốc với shift 0,98 ở PRD-03): xem FR-SH-4 trong [foundation-requests.md](foundation-requests.md) |
+| Khóa cuộn trang khi drawer mở | `overlay-dialog` đặt `html:has(dialog[data-overlay-dialog]:modal) { overflow: hidden }`; **từ PRD-10 (FR-NP-2, 2026-12-03) `scrollbar-gutter: stable` nằm ở `html` trong base.css**, không còn trong luật này ([overlay-dialog-liquid.md](overlay-dialog-liquid.md) 4.2b). Số đo shift dưới đây là TRƯỚC FR-NP-2, **chưa đo lại**. Shift có input ≤ 0,0044 vẫn được ghi nhận, **nguyên nhân chưa xác minh** (nghi thanh cuộn; có thể cùng gốc với shift 0,98 ở PRD-03): xem FR-SH-4 trong [foundation-requests.md](foundation-requests.md) |
 Lệch thiết kế đã biết (chờ designer): thanh trên 69 so với 61 (PRD-05, lịch sử); hover/focus, chuyển cảnh panel, mobile, cấp 3, màu đúng "NEWS", 12 giá trị chưa ánh xạ (Biên bản PRD-05b). Panel nay 480 (đã đổi từ 600).
 
 ## 9. Phạm vi ảnh hưởng

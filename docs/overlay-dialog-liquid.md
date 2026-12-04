@@ -93,6 +93,8 @@ Bảng biến thể:
 **Vấn đề.** `<dialog>` đổi `display: none` ↔ `block` nên transition thường không chạy. **Giải pháp.** `@starting-style` cho trạng thái đầu khi mở, và `transition: … display …allow-discrete, overlay …allow-discrete` để lúc đóng vẫn chạy hết hiệu ứng. Chỉ `transform` và `opacity` (compositor). Thời lượng/easing: `--stf-od-motion: var(--stf-duration-base) var(--stf-ease-out)` (0.3s, `cubic-bezier(0.32, 0.72, 0, 1)`; token chung trong base.css mục 2, FR-OD-1 đã áp, không còn fallback). **Đã chấp nhận:** backdrop vẫn fade 0.3s khi `prefers-reduced-motion` (chỉ opacity). **Lưu ý:** snippet này không có khối `@media (prefers-reduced-motion)` riêng; báo cáo ghi AC "reduced-motion: không transition transform" đạt (T0204-A). Chưa xác minh cơ chế cụ thể (có thể từ base.css); cần hỏi css-builder.
 
 ### 4.2 Khóa cuộn + `scrollbar-gutter`
+> **ĐÃ LỖI THỜI từ PRD-10 (2026-12-03):** `scrollbar-gutter: stable` trong luật dưới đây đã gỡ khỏi snippet, nay ở `html` trong base.css. Phương án (c) bên dưới đã được áp (FR-NP-2). Xem 4.2b.
+
 ```css
 html:has(dialog[data-overlay-dialog]:modal) { overflow: hidden; scrollbar-gutter: stable; }
 ```
@@ -100,6 +102,20 @@ html:has(dialog[data-overlay-dialog]:modal) { overflow: hidden; scrollbar-gutter
 - **Giải pháp:** CSS thuần, không JS; `scrollbar-gutter: stable` giữ chỗ (Biên bản 2026-11-29, người dùng chọn "b").
 - **Ưu:** không cần JS khóa cuộn; CLS 0 khi mở. **Nhược (P2):** drawer-end cách mép phải ~15 px trên thanh cuộn cổ điển (x = 825, w = 600); trang ngắn thêm 15 px khi mở; drawer dịch 15 px khi đóng bằng click (hadRecentInput). **Bẫy:** luật ảnh hưởng MỌI trang có dialog mở, vì selector nằm ở `html`. Xem FR-OD-3.
 - **Cách khác:** (a) không gutter: trang dịch 15 px dưới lớp mờ; (c) `html{scrollbar-gutter:stable}` toàn cục: FR-OD-3 tùy chọn, chưa áp.
+
+### 4.2b Cập nhật PRD-10 (2026-12-03): gutter chuyển sang base.css, variant `popup` có đệm 48
+**Tên cũ → mới (đổi nơi ở, không đổi tên):** `scrollbar-gutter: stable` không còn trong luật `html:has(dialog[data-overlay-dialog]:modal)` của snippet; nay là `html { scrollbar-gutter: stable }` trong `assets/base.css` ([base-css.md](base-css.md) mục 2.5, FR-NP-2). Luật khóa cuộn hiện chỉ còn `html:has(dialog[data-overlay-dialog]:modal) { overflow: hidden; }`. Đoạn 4.2 ở trên là lịch sử (người dùng chọn "b" 2026-11-29); **code viết tay theo 4.2 vẫn chạy nhưng thừa**.
+- **Vấn đề.** Giữ gutter chỉ khi có modal mở khiến header dịch 15 px lúc dialog TỰ MỞ (newsletter-popup), bị tính CLS 0,007 (1440) / 0,011 (375).
+- **Giải pháp.** Gutter luôn có ở `html`, bỏ khai báo thừa ở snippet. Người dùng chọn "B" (2026-12-03).
+- **Nhược.** Trang ngắn không cuộn trên thanh cuộn cổ điển (Windows) có dải 15 px bên phải; drawer-end bám mép cách phải 15 px ở thanh cuộn cổ điển (đã ghi từ 4.2, chưa đo lại sau FR-NP-2).
+- **Variant `popup` từ 48em** (chỉ newsletter-popup dùng; Grep `variant: 'popup'` chỉ thấy `sections/newsletter-popup.liquid`):
+  | Luật | Giá trị | Lý do |
+  |---|---|---|
+  | `.overlay-dialog--popup { --stf-od-pad }` | `var(--stf-space-48)` | đệm 48 bốn phía theo thiết kế (Biên bản T02) |
+  | `.overlay-dialog--popup .overlay-dialog__header` | `padding-block-end: 0` | header và body cùng đệm 48 sẽ thành khe 96 |
+  | `.overlay-dialog--popup .overlay-dialog__body` | `padding-block-start: var(--stf-space-24)` | tiêu đề → mô tả 24 (thiết kế ~30) |
+  Đo (lead, T02 vòng 2): popup 1440 cao 424, đệm trên 48; cart/search drawer vẫn đệm 16/32, không đổi. Dưới 48em popup giữ đệm cũ.
+- **Bẫy.** `localization-form` đọc giá trị ĐẦU của `--stf-od-pad` làm margin âm ([impact-map.md](impact-map.md) dòng PRD-06): luật mới chỉ gán lại biến trong `.overlay-dialog--popup`, không chạm các variant khác.
 
 ### 4.3 Backdrop
 `background: var(--stf-overlay-backdrop-color)` (= `rgb(0 0 0 / var(--stf-overlay-backdrop-opacity))`, FR-OD-2) + `backdrop-filter: var(--stf-overlay-backdrop-filter,none)`. Màu đen cố định vì dùng `--stf-scheme-text` sẽ ra lớp phủ trắng ở scheme tối. **FR-OD-5 (đổi có chủ đích):** blur = 0 nay ra `none` thay vì `blur(0px)`, nên không còn lớp lọc/backdrop root khi merchant tắt blur; blur mặc định 12 vẫn là `blur(12px)`. Hai biến này do css-variables phát; `--stf-overlay-backdrop-blur` vẫn còn (script QA đọc).
@@ -145,7 +161,7 @@ Nguyên nhân long task: Layout lần đầu của cây dialog + cache chữ, kh
 | `title` trống | Dialog mất tên truy cập: **lỗi người gọi** |
 
 ## 9. Phạm vi ảnh hưởng
-Chi tiết ở [impact-map.md](impact-map.md). Nơi gọi (Grep `render 'overlay-dialog'` 2026-12-01): `sections/announcement-bar.liquid`, `snippets/menu-drawer.liquid` (hai kiểu; ghi đè `.overlay-dialog__header|__close|__title|__body` trong `.menu-drawer`, xem [menu-drawer-liquid.md](menu-drawer-liquid.md)), `sections/qa-overlay-dialog.liquid` (fixture, gitignored). Mức R2. Luật ring body của PRD-05b áp cho mọi nơi gọi: kiểm modal announcement-bar. Luật `html:has(dialog[data-overlay-dialog]:modal)` ảnh hưởng mọi trang có dialog mở. PRD-09: thêm nơi gọi `sections/search-drawer.liquid` với tham số `header` (R2): kiểm lại cart-drawer, menu-drawer, localization không đổi HTML khi không truyền. Ghi nhận T06: trên trang KHÔNG cuộn có thanh cuộn cổ điển (Windows), mở dialog làm header dịch 15 px (cart cùng hiện tượng, CLS 0 vì `hadRecentInput`); người dùng chỉ ghi nhận, không FR. P2: `overlay-dialog__body` có `tabindex=0` thành điểm dừng Tab không tên (nợ mốc template). Tên khóa `accessibility.close` dùng chung locale.
+Chi tiết ở [impact-map.md](impact-map.md). Nơi gọi (Grep `render 'overlay-dialog'` 2026-12-01): `sections/announcement-bar.liquid`, `snippets/menu-drawer.liquid` (hai kiểu; ghi đè `.overlay-dialog__header|__close|__title|__body` trong `.menu-drawer`, xem [menu-drawer-liquid.md](menu-drawer-liquid.md)), `sections/qa-overlay-dialog.liquid` (fixture, gitignored). Mức R2. Luật ring body của PRD-05b áp cho mọi nơi gọi: kiểm modal announcement-bar. Luật `html:has(dialog[data-overlay-dialog]:modal)` ảnh hưởng mọi trang có dialog mở. PRD-10: thêm nơi gọi `sections/newsletter-popup.liquid` (`variant: 'popup'`, Grep 2026-12-04; nơi duy nhất dùng variant này): kiểm lại cart, search, menu, localization không đổi (T02-R2 đã kiểm). PRD-09: thêm nơi gọi `sections/search-drawer.liquid` với tham số `header` (R2): kiểm lại cart-drawer, menu-drawer, localization không đổi HTML khi không truyền. Ghi nhận T06: trên trang KHÔNG cuộn có thanh cuộn cổ điển (Windows), mở dialog làm header dịch 15 px (cart cùng hiện tượng, CLS 0 vì `hadRecentInput`); người dùng chỉ ghi nhận, không FR. P2: `overlay-dialog__body` có `tabindex=0` thành điểm dừng Tab không tên (nợ mốc template). Tên khóa `accessibility.close` dùng chung locale.
 
 ## 10. Tự kiểm tra khi sửa
 1. `shopify theme check --path .` → 0 error.

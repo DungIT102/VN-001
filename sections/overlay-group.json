@@ -1,6 +1,6 @@
 {
   "type": "custom.overlay",
-  "name": "t:cart_drawer.group_name",
+  "name": "t:overlay_group.name",
   "sections": {
     "cart-drawer": {
       "type": "cart-drawer",
@@ -9,7 +9,11 @@
     "search-drawer": {
       "type": "search-drawer",
       "settings": {}
+    },
+    "newsletter-popup": {
+      "type": "newsletter-popup",
+      "settings": {}
     }
   },
-  "order": ["cart-drawer", "search-drawer"]
+  "order": ["cart-drawer", "search-drawer", "newsletter-popup"]
 }

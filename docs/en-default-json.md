@@ -114,7 +114,20 @@ Nguồn: `git diff dev..HEAD -- locales/`. T05 gom khóa lặp giữa search-dra
 | `main_search.page_status` | `Page {{ current }} of {{ total }}` | `current:`, `total:` |
 **Bẫy.** (1) `search.*` dùng chung ba section: đổi/xóa khóa gãy cả drawer, fragment và `/search`, `t` chỉ hiện chuỗi thiếu dịch. (2) `*.results_count` là số nhiều: bỏ `count:` thì không chọn được dạng. (3) `n=1` chỉ kiểm đọc khóa (store dev không có truy vấn ra đúng 1 kết quả). (4) Giá trị nội suy do `t` tự escape; thuộc tính `data-*`/`aria-label` vẫn có `| escape` (P2 T05, đã sửa). Chỉ có `en.default*` (không có việc "cần dịch").
 
+## 1i. Khối `newsletter_popup` (PRD-10, 7 khóa)
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `newsletter_popup.title_fallback` | `Newsletter signup` | tên dialog khi `heading` trống |
+| `newsletter_popup.email_label` | `Email` | nhãn ẩn ô email |
+| `newsletter_popup.email_placeholder` | `Email` | placeholder (có `escape`) |
+| `newsletter_popup.button_fallback` | `Subscribe` | chữ nút khi `button_label` trống |
+| `newsletter_popup.success` | `Thanks for subscribing!` | `#NewsletterPopup-Success` |
+| `newsletter_popup.error_email` | `Enter a valid email address.` | lỗi khi `form.errors.messages['email']` có |
+| `newsletter_popup.error_generic` | `We could not sign you up. Please try again.` | lỗi khác |
+Chỉ có `en.default*` (không có việc "cần dịch"). Chi tiết [newsletter-popup-liquid.md](newsletter-popup-liquid.md).
+
 ## 2. Tự kiểm tra
+0f. (PRD-10) `theme check --path .` không báo `TranslationKeyExists` cho `newsletter_popup.*`.
 0e. (PRD-09) `theme check --path .` không báo `TranslationKeyExists` cho `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`; truy vấn "a" đọc "7 results" (dev store, T05); "zzzzqx" → `No results for “zzzzqx”`.
 0c. (PRD-07) `theme check --path .` không báo `TranslationKeyExists` cho `cart_drawer.*`, `cart.page.*`, `cart.line.*`; tiêu đề drawer giỏ 2 món "Cart (2)"; giỏ rỗng "Cart".
 0. `theme check --path .` không báo `TranslationKeyExists` cho `countdown_timer.*`.

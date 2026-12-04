@@ -1,0 +1,283 @@
+{%- liquid
+  assign popup_visible = true
+  unless request.design_mode
+    if section.settings.home_only and template.name != 'index'
+      assign popup_visible = false
+    endif
+    if section.settings.hide_for_customers and customer
+      assign popup_visible = false
+    endif
+  endunless
+-%}
+
+{%- if popup_visible -%}
+  {%- liquid
+    assign popup_scheme = section.settings.color_scheme.id
+    assign popup_image = section.settings.image
+    assign popup_title = section.settings.heading | strip_html | escape_once | strip
+    if popup_title == blank
+      assign popup_title = 'newsletter_popup.title_fallback' | t
+    endif
+    assign popup_button_label = section.settings.button_label | strip
+    if popup_button_label == blank
+      assign popup_button_label = 'newsletter_popup.button_fallback' | t
+    endif
+  -%}
+
+  {%- assign popup_posted = '' -%}
+  {%- capture popup_form -%}
+    {%- form 'customer', id: 'NewsletterPopup-Form', class: 'newsletter-popup__form' -%}
+      {%- liquid
+        assign popup_error = ''
+        if form.posted_successfully?
+          assign popup_posted = 'success'
+        elsif form.errors
+          assign popup_posted = 'error'
+          if form.errors.messages['email'] != blank
+            assign popup_error = 'newsletter_popup.error_email' | t
+          else
+            assign popup_error = 'newsletter_popup.error_generic' | t
+          endif
+        endif
+      -%}
+      <input type="hidden" name="contact[tags]" value="newsletter">
+      <label class="visually-hidden" for="NewsletterPopup-Email">{{ 'newsletter_popup.email_label' | t }}</label>
+      <input
+        class="newsletter-popup__input body-sm"
+        type="email"
+        id="NewsletterPopup-Email"
+        name="contact[email]"
+        value="{% if popup_posted == 'error' %}{{ form.email | escape }}{% endif %}"
+        placeholder="{{ 'newsletter_popup.email_placeholder' | t | escape }}"
+        autocomplete="email"
+        required
+        {%- if popup_posted == 'error' %}
+        aria-invalid="true"
+        aria-describedby="NewsletterPopup-Error"
+        autofocus
+        {%- endif %}
+      >
+      {%- if popup_posted == 'error' -%}
+        <p id="NewsletterPopup-Error" class="newsletter-popup__error body-xs">{{ popup_error }}</p>
+      {%- endif -%}
+      {%- render 'button',
+        tag: 'button',
+        type: 'submit',
+        label: popup_button_label,
+        class: 'newsletter-popup__submit'
+      -%}
+    {%- endform -%}
+  {%- endcapture -%}
+  {%- if popup_posted == 'success' -%}
+    {%- capture popup_form -%}
+      <p id="NewsletterPopup-Success" class="newsletter-popup__success body-sm">{{ 'newsletter_popup.success' | t }}</p>
+    {%- endcapture -%}
+  {%- endif -%}
+
+  {%- capture popup_body -%}
+    {%- if popup_image != blank -%}
+      <div class="newsletter-popup__media">
+        {{
+          popup_image
+          | image_url: width: 960
+          | image_tag:
+            class: 'newsletter-popup__image',
+            width: 480,
+            height: 320,
+            widths: '480, 720, 960',
+            sizes: '(min-width: 48em) 480px, 100vw',
+            loading: 'lazy',
+            alt: popup_image.alt
+        }}
+      </div>
+    {%- endif -%}
+    {%- if section.settings.text != blank -%}
+      <div class="newsletter-popup__text body-sm">{{ section.settings.text }}</div>
+    {%- endif -%}
+    {{ popup_form }}
+    {%- if section.settings.secondary_text != blank -%}
+      <div class="newsletter-popup__secondary body-xs">{{ section.settings.secondary_text }}</div>
+    {%- endif -%}
+  {%- endcapture -%}
+
+  <newsletter-popup
+    class="newsletter-popup"
+    data-section-id="{{ section.id }}"
+    data-delay="{{ section.settings.delay }}"
+    data-show-once="{{ section.settings.show_once }}"
+    data-design-mode="{{ request.design_mode }}"
+    {%- if popup_posted != blank %}
+    data-posted="{{ popup_posted }}"
+    {%- endif %}
+  >
+    {%- capture popup_dialog -%}
+      {%- render 'overlay-dialog',
+        id: 'NewsletterPopup',
+        title: popup_title,
+        variant: 'popup',
+        scheme: popup_scheme,
+        content: popup_body
+      -%}
+    {%- endcapture -%}
+    {%- if popup_posted == 'success' -%}
+      {{ popup_dialog | replace_first: '<dialog', '<dialog open aria-describedby="NewsletterPopup-Success"' }}
+    {%- elsif popup_posted != blank -%}
+      {{ popup_dialog | replace_first: '<dialog', '<dialog open' }}
+    {%- else -%}
+      {{ popup_dialog }}
+    {%- endif -%}
+  </newsletter-popup>
+  <script src="{{ 'newsletter-popup.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{% stylesheet %}
+  .newsletter-popup {
+    /* uppercase via preset variables: read by h2, .body-* and .button without a specificity race */
+    --stf-tt-heading: uppercase;
+    --stf-tt-body: uppercase;
+    --stf-tt-button: uppercase;
+  }
+
+  .newsletter-popup__media {
+    display: none;
+    margin-block-end: var(--stf-space-24);
+  }
+
+  @media (min-width: 48em) {
+    .newsletter-popup__media {
+      display: block;
+    }
+  }
+
+  .newsletter-popup__image {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+
+  .newsletter-popup__text {
+    margin-block-end: var(--stf-space-24);
+  }
+
+  .newsletter-popup__form {
+    display: grid;
+    gap: var(--stf-space-12);
+  }
+
+  .newsletter-popup__input {
+    width: 100%;
+    min-width: 0;
+    height: var(--stf-bh-md);
+    padding: 0 var(--stf-space-16);
+    border: var(--stf-border-thin) solid var(--stf-input-border); /* FR-NP-1 */
+    border-radius: calc(var(--stf-input-radius-factor, 1) * var(--stf-button-r));
+    text-transform: none; /* typed text stays as entered; .body-sm uppercase applies only to the placeholder */
+  }
+
+  .newsletter-popup__input::placeholder {
+    text-transform: uppercase;
+  }
+
+  .newsletter-popup__submit {
+    --stf-bh: var(--stf-bh-md); /* same height as the input; button.liquid reads var(--stf-bh) */
+    width: 100%;
+  }
+
+  /* Error cue beyond colour (1.4.1): thicker border + message text. Fixed height, so no layout shift.
+     Border stays visible in forced-colors (system colours). */
+  .newsletter-popup__input[aria-invalid='true'] {
+    border-width: var(--stf-border-bold);
+  }
+
+  /* FR-CD-6: add error colour once a token exists */
+
+  .newsletter-popup__secondary {
+    margin-block-start: var(--stf-space-24);
+    color: var(--stf-scheme-text-secondary);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:newsletter_popup.name",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:newsletter_popup.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:newsletter_popup.settings.behavior_header.content"
+    },
+    {
+      "type": "range",
+      "id": "delay",
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "s",
+      "label": "t:newsletter_popup.settings.delay.label",
+      "info": "t:newsletter_popup.settings.delay.info",
+      "default": 5
+    },
+    {
+      "type": "checkbox",
+      "id": "home_only",
+      "label": "t:newsletter_popup.settings.home_only.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_for_customers",
+      "label": "t:newsletter_popup.settings.hide_for_customers.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_once",
+      "label": "t:newsletter_popup.settings.show_once.label",
+      "info": "t:newsletter_popup.settings.show_once.info",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:newsletter_popup.settings.content_header.content"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:newsletter_popup.settings.image.label",
+      "info": "t:newsletter_popup.settings.image.info"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:newsletter_popup.settings.heading.label",
+      "default": "t:newsletter_popup.settings.heading.default"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:newsletter_popup.settings.text.label",
+      "default": "t:newsletter_popup.settings.text.default"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:newsletter_popup.settings.button_label.label",
+      "default": "t:newsletter_popup.settings.button_label.default"
+    },
+    {
+      "type": "richtext",
+      "id": "secondary_text",
+      "label": "t:newsletter_popup.settings.secondary_text.label",
+      "default": "t:newsletter_popup.settings.secondary_text.default"
+    }
+  ],
+  "enabled_on": {
+    "groups": ["custom.overlay"]
+  }
+}
+{% endschema %}

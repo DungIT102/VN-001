@@ -63,6 +63,14 @@ Vị trí: `.skip-link` ngay sau `.visually-hidden`; wrapper header ngay sau `.s
 **Bẫy.** Luật sticky `.shopify-section:has(> site-header[data-sticky])` trong section (đặc hiệu cao hơn) vẫn thắng `position: relative`; kiểm computed `position` = `sticky` khi bật sticky. Skip link `position: fixed` + `transform` nên không chiếm chỗ và không gây CLS. **`.skip-link` chỉ hiện khi `:focus-visible`**: chuột/cảm ứng không thấy, đúng chủ ý.
 **Cách khác đã cân nhắc.** Giữ ở section kèm `MOVE→` (hiện trạng cũ): loại vì skip link mất style khi gỡ header và vì chủ dự án muốn thang z-index dùng chung.
 
+### 2.5 `html { scrollbar-gutter: stable }` (FR-NP-2, PRD-10, người dùng chọn "B" 2026-12-03)
+Luật nằm trong khối `html` cùng `text-size-adjust` (mục reset).
+- **Vấn đề.** `snippets/overlay-dialog.liquid` khóa cuộn bằng `overflow: hidden`, thanh cuộn biến mất và trang dịch ngang 15 px (Chromium Windows). Drawer do khách bấm không tính CLS (`hadRecentInput`), nhưng newsletter-popup TỰ MỞ nên tính: CLS 0,007 (1440) / 0,011 (375).
+- **Giải pháp.** `scrollbar-gutter: stable` ở `html`: chỗ thanh cuộn luôn được giữ. Sau khi áp, đo CLS 0 ở 18/18 lượt; cart/search drawer mở/đóng CLS 0, logo không dịch (T04-P1). Luật thừa trong snippet đã gỡ ([overlay-dialog-liquid.md](overlay-dialog-liquid.md) 4.2b).
+- **Ưu.** Sửa tận gốc cho mọi dialog; không cần JS. **Nhược / bẫy (R4: mọi trang).** Trên thanh cuộn cổ điển, trang ngắn không cuộn (ví dụ 404) ở 1440 có **dải trống 15 px bên phải**, lệch với nền full-bleed; người dùng đã chấp nhận. Không ảnh hưởng thanh cuộn overlay (macOS, di động). Header sticky: chưa xác minh riêng sau thay đổi này (xem [impact-map.md](impact-map.md)).
+- **Cách khác.** (a) Chỉ gutter khi modal mở (hiện trạng cũ): loại vì popup tự mở gây CLS.- **Chủ dự án:** base.css là file nền tảng của bạn; luật này do agent áp theo cho phép 2026-12-03. Giữ bản `dev` làm bản đối chiếu nếu bạn muốn gỡ.
+- Số byte base.css sau FR-NP-2: **chưa đo lại** (thêm một khai báo ~28 B raw).
+
 ## 3. Chưa ánh xạ token-map.csv
 Cần chủ dự án thêm 4 tên `--stf-z-header`, `--stf-z-dropdown`, `--stf-z-overlay`, `--stf-z-skip` (FR-SH-1; Grep 2026-11-30 không thấy trong token-map) và: `--stf-size-600`, `--stf-opacity-50`, `--stf-duration-base`, `--stf-ease-out`, `--stf-color-on-media`, `--stf-color-scrim`, `--stf-color-divider` (FR-AB-2, cũng chưa có trong token-map), `--stf-overlay-backdrop-filter` (token thứ 7, css-variables). `--stf-overlay-backdrop-color` cũng không có trong token-map (Grep 2026-11-29), nên danh sách thực tế là 8 tên (kế hoạch ghi 7), cộng 4 tên `--stf-z-*` = 12 tên chưa ánh xạ.
 
@@ -84,5 +92,6 @@ Sau FR-SH (đo lại 2026-12-01, `esbuild` minify trên bản hiện tại): **1
 3. Mở `?view=qa-overlay-dialog`, drawer ở 1440px: rộng 600 px; transition 0.3s.
 4. Mở `?view=qa-carousel` hero: nút trắng `rgb(255,255,255)`, nền `rgba(0,0,0,0.7)`, chấm thường opacity 0.5.
 5. `shopify theme check --path .`: 0 error.
+6. (FR-NP-2) Computed `html` `scrollbar-gutter` = `stable` ở mọi trang. Trang ngắn/404 ở 1440 (Chromium Windows, thanh cuộn cổ điển): dải 15 px bên phải, dự kiến. `/` mở popup: CLS = 0.
 
-Cập nhật tài liệu này khi: đổi tên/giá trị 11 token trên, đổi `.skip-link` hoặc wrapper header, dùng `--stf-z-dropdown`/`--stf-z-overlay` lần đầu, token-map.csv được thêm các tên, hoặc có tài liệu phủ toàn file.
+Cập nhật tài liệu này khi: đổi `scrollbar-gutter` ở `html` (FR-NP-2), đổi tên/giá trị 11 token trên, đổi `.skip-link` hoặc wrapper header, dùng `--stf-z-dropdown`/`--stf-z-overlay` lần đầu, token-map.csv được thêm các tên, hoặc có tài liệu phủ toàn file.

@@ -137,6 +137,15 @@
     .overlay-dialog--popup {
       width: min(var(--stf-size-480),100% - var(--stf-od-inset));
       margin: auto auto var(--stf-layout-gutter) var(--stf-layout-gutter);
+      --stf-od-pad: var(--stf-space-48);
+    }
+
+    .overlay-dialog--popup .overlay-dialog__header {
+      padding-block-end: 0; /* header and body both pad 48: avoid a doubled 96 gap between them */
+    }
+
+    .overlay-dialog--popup .overlay-dialog__body {
+      padding-block-start: var(--stf-space-24); /* title to description gap 24 (design ~30), not 48 */
     }
   }
 
@@ -188,10 +197,9 @@
     border-top: var(--stf-border-thin) solid var(--stf-scheme-border);
   }
 
-  /* scroll lock without JS; stable gutter keeps the page from shifting by the scrollbar width (FR-OD-3) */
+  /* scroll lock without JS; the stable gutter lives on html in base.css (FR-NP-2), so the page does not shift by the scrollbar width */
   html:has(dialog[data-overlay-dialog]:modal) {
     overflow: hidden;
-    scrollbar-gutter: stable;
   }
 
   @media (forced-colors: active) {
