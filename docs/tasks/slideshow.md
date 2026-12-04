@@ -1,0 +1,168 @@
+# slideshow — kế hoạch task (PRD-11)
+Nguồn: `docs/specs/slideshow.md`, `docs/plans/slideshow.md` (chốt A + A1, 2026-12-04). task-planner. Trạng thái: ĐÃ DUYỆT G2a (lead 2026-12-04; Q2 cạnh ngắn ≤ 720/≤ 1080 và Q3 poster `video.preview_image` đã ghi kế hoạch §8; Q1 video fixture hỏi người dùng).
+
+## 0. Tóm tắt
+**Đường:** đầy đủ. (1) JS mới `slide-video.js` (Biên bản A1): vi phạm; (2) không sửa file dùng chung: đạt; (3) 7 + 11 setting, > 3 trạng thái (1 slide, không ảnh, trong suốt, video): vi phạm; (4) ảnh slide 1 là LCP: vi phạm; (5) không product: đạt.
+**Rủi ro perf:** (a) CÓ: ảnh slide 1 (poster khi có video) đầu `/` · (b) CÓ: `carousel-slider.js` khi ≥ 2 slide + `slide-video.js` defer chỉ khi có video; video `preload="none"`, không tải trước khi slide hiện · (c) CÓ: chiều cao khung, header trong suốt, chuyển slide, video phủ poster · (d) không: file mới + `index.json` → perf-auditor cấp block: **có**.
+Ước tính 4,25–5,75 ngày, ban đầu, chưa hiệu chỉnh.
+
+| Task | Áp dụng | Agent chính | File (chủ) | Ước tính | Phụ thuộc | Nhánh dự kiến |
+|---|---|---|---|---|---|---|
+| 01 Khung | có | liquid-builder | section, `_slide`, 2 locale, fixture | 0,75–1 | `dev` @1fd522c | `feat/PRD-11-slideshow-t01-frame` |
+| 02 Nội dung + style | có | liquid-builder → css-builder | section, `_slide`, `index.json` | 0,75–1 | 01 | `…-t02-content-style` |
+| 03 Hành vi | có: video (§7); carousel kiểm ở T04 | js-builder (+ liquid-builder thẻ script) | `slide-video.js`, `_slide` | 0,75–1 | 02 | `…-t03-behavior` |
+| 04 Trạng thái | có | liquid-builder → css-builder | section, `_slide` | 0,5–0,75 | 03 | `…-t04-states` |
+| 05 i18n | có | liquid-builder | 2 locale, `t` trong 2 file | 0,25 | 04 | `…-t05-i18n` |
+| 06 Perf | cấp block (a, b, c) | perf-auditor | — | 0,5 | 05 | `perf/…-t06` nếu đổi file |
+| 07 A11y | cấp block | a11y-auditor | — | 0,5 | 05 | `a11y/…-t07` nếu đổi file |
+
+## 1. AC của block → AC task
+| AC block | AC task | Nhóm |
+|---|---|---|
+| 1 slide, điều khiển | T01-N1, T04-N1, T04-N2 | N |
+| 2 chữ/nút | T01-N2, T02-N1, T02-N2 | N |
+| 3 ảnh | T01-P1, T02-P1, T04-N2, T06-P2 | N, P |
+| 4 trong suốt | T04-N3 | N |
+| 4b video | T02-N3, T03-N1, T03-N2, T03-N3, T03-P1, T03-A1 | N, P, A |
+| 5 perf | T01-P1, T02-P1, T02-R1, T03-P1, T03-P2, T04-P1, T06-P1, T06-P2 | P |
+| 6 a11y | T01-A1, T02-A1, T03-A1, T04-A1, T05-A1, T07-A1, T07-A2, T07-A3 | A |
+| 7 editor | T03-N3, T04-N1, T04-N4 (CHỜ NGƯỜI) | N |
+Lỗ hổng: không (AC-6 "Tab" theo Biên bản G2a).
+
+## 2. Thứ tự và phụ thuộc
+01 → 02 → 03 → 04 → 05 → 06 ∥ 07. t01 từ `dev` @1fd522c (PRD-02/04/10 đã merge). KHÔNG sửa file "KHÔNG sửa" của kế hoạch §2, `base.css`, `site-header.*`, `config/*` (cần → báo lead). Trước T06: lead đẩy `dev` @1fd522c lên theme A 192388989224.
+**QA:** popup PRD-10 → `addInitScript` đặt `stf-newsletter-dismissed` (`tools/qa/README.md`); dùng lại `carousel-autoplay`, `carousel-focus-link`, `cls-carousel`, `contrast-carousel-hero`, `css-size`, `js-size`, `lighthouse-ab`, `liquid-profile-file`.
+**Fixture** `templates/index.qa-slideshow.json` (gitignored): 1/3/5 slide (T04 thêm 6), ảnh sáng + tối từ Files (thiếu → tương phản CHƯA KIỂM), ≥ 1 slide video (CH 1), end/start/bottom, 2 chế độ cao. Nhiều h1: "một h1" chỉ đo `/`.
+**Tra MCP (2026-12-04):** `section.blocks` trong theme block: chưa tra được, thử ở T01. Setting `video` không có `default`; `video.sources` gồm mp4 + m3u8, mỗi nguồn có `format`, `height`, `width`, `url` (`video_source`); `video_tag` mặc định `preload="metadata"` → viết `<video>` tay theo §5.
+
+## 3. Chi tiết từng task
+
+### Task.01 — Khung
+- **Mục tiêu:** schema, cây block, markup §3–5; `_slide` biết thứ tự. **Agent:** liquid-builder · 0,75–1 · **Đầu vào:** kế hoạch §3–5, §8.
+- **Làm:** section: schema §4, preset 2 slide, capture `content_for 'blocks'` → `render 'carousel'` §5; `_slide`: gốc §5, schema §4 (cả `video`, `mobile_video`) + preset; `<slide-video><video …>` §5 chưa có `<source>` khi có video; thứ tự qua `section.blocks`; khóa `t` tối thiểu; fixture.
+- **KHÔNG làm:** CSS, `<picture>`, `<source>` video (02); thẻ script, JS (03); placeholder, dấu trong suốt, slide ≥ 6 (04).
+- **File được phép sửa:** `sections/slideshow.liquid`, `blocks/_slide.liquid`, `locales/en.default.json`, `locales/en.default.schema.json`, `templates/index.qa-slideshow.json` (gitignored), `docs/specs/slideshow.md`, `docs/plans/slideshow.md`, `docs/tasks/slideshow.md`, `docs/foundation-requests.md` (lead xác nhận).
+- **LƯU Ý riêng:**
+  1. Không đọc được `section.blocks` trong `_slide` → DỪNG, báo lead (§5, §12); không `forloop`/đếm CSS.
+  2. `count` = min(n, 5) = số `.carousel__slide` (Biên bản G2a); `adapt`: slide 1 phát `--stf-slideshow-ratio` neo `#shopify-section-{{ section.id }}` (section không đọc settings con).
+  3. `{% style %}` của `_slide` TRONG gốc (§13); không `:nth-child`.
+  4. `interval` 3–10 step 1 (≥ 3 bước, §13); không `max_blocks`; `video`/`mobile_video` KHÔNG có `default` (MCP).
+  5. Chữ mẫu ở `default`; preset chỉ khai `heading_tag: h1` slide 1 + `subheading: ""` (Biên bản G2a); preset `_slide` 0 settings.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T01-N1 | N | 3 slide: nhãn "1 of 3"…"3 of 3" theo thứ tự JSON; đảo JSON → nhãn theo; 2 instance id track khác | curl | functional-qa | HTML | AC-1 |
+| AC-T01-N2 | N | Preset: 2 slide × (header-text + header-button); slide 1 `<h1>`, slide 2 `<h2>` | curl | functional-qa | HTML | AC-2 |
+| AC-T01-P1 | P | 0 `<script>` mới; `image_tag` đủ width/height/widths/sizes, `loading` tường minh; ưu tiên chỉ khi `image_priority` + slide 1; `<video>` `preload="none"`, 0 `autoplay`/`src` | grep | code-reviewer | file:dòng | AC-3, 4b, 5 |
+| AC-T01-A1 | A | Region có tên; slide group + roledescription; 0 id trùng 2 instance (1.3.1, 4.1.2); axe 0 1440/375 | axe + AX | a11y-auditor | log | AC-6 |
+| AC-T01-R1 | R | File ⊆ danh sách; theme check 0; `validate_theme` sạch; upload 200; id §4; `t:` đủ khóa; `shopify_attributes` | lệnh | code-reviewer | log | DoD 01 |
+| AC-T01-R2 | R | Preset trùng default: 0 (section/`_slide`/block con so default của file hoặc `header-*`; hợp lệ: `heading_tag: h1`, `subheading: ""`) | bảng so khóa | code-reviewer | bảng | DoD 01 |
+**Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng (CLAUDE §9) đạt, cổng lead qua. **Lượt:** functional-qa, a11y-auditor, code-reviewer. **Đầu ra:** class BEM, cách lấy index, khóa locale.
+
+### Task.02 — Nội dung + style
+- **Mục tiêu:** ảnh/video, lớp phủ, vị trí, chiều cao; slideshow đầu `/`. **Agent:** liquid-builder → css-builder · 0,75–1 · **Đầu vào:** T01.
+- **Làm:** `<picture>` §8; `<source>` video từ `video.sources` (§8, chỉ mp4); `{% style %}` §6; tầng 4: ảnh/video cover, lớp phủ, lưới 9 vị trí, `content_width`, `fit_screen`/`adapt`; `index.json`: `slideshow` đầu `order`, 2–3 slide.
+- **KHÔNG làm:** JS, thẻ script (03); trạng thái (04); style điều khiển/chữ/nút (carousel, preset, header-*).
+- **File được phép sửa:** `sections/slideshow.liquid`, `blocks/_slide.liquid`, `templates/index.json`, `docs/foundation-requests.md`.
+- **LƯU Ý riêng:**
+  1. Track dọc (end/start ≥ 48em) cần `--stf-carousel-height` (doc `carousel.liquid`): thiếu → slide chồng.
+  2. Chữ/nút theo `color_scheme` slide, 0 font-size riêng (§3); thiếu token (spec §4) → FR + `/* MOVE→base.css */`.
+  3. Lệch chủ đích (không P0/P1): font theo Theme settings (§12), điều khiển PRD-02, lớp phủ 40.
+  4. `index.json`: giữ comment đầu, `transparent_header` false (G2a), không slide video.
+  5. Video dọc: chọn theo `height` gãy (CH 2); không có mp4 → không render `<slide-video>`.
+  6. (Từ re-review T01 P2, lead 2026-12-04) `--stf-slideshow-ratio` do `{% style %}` của `_slide` slide 1 phát, neo `#shopify-section-{{ section.id }}`: css-builder đọc biến này trong `{% stylesheet %}` của section (chế độ `adapt`), có giá trị dự phòng khi slide 1 không có ảnh. Chọn nguồn video theo CẠNH NGẮN (kế hoạch §8), không theo `height`.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T02-N1 | N | 1440 so `slideshow_02.png`: chữ giữa ±8 px, nút cao 48 ±2, ảnh phủ kín; `fit_screen` = viewport ±1; `adapt` = tỉ lệ ảnh slide 1 ±1%; 375 ảnh mobile/3:4; 0 P0/P1 ngoài LƯU Ý 3 | rect + ảnh 1440/768/375 | design-fidelity-qa | ảnh, bảng | AC-2 |
+| AC-T02-N2 | N | 9 vị trí × desktop/mobile đúng góc/cạnh; `content_width` giới hạn; tiêu đề 3× dài 0 tràn | đổi setting | design-fidelity-qa | ảnh | AC-2 |
+| AC-T02-P1 | P | `/` slide 1 eager + `fetchpriority=high`, còn lại lazy; `<source>` có srcset/sizes; 0 preload; CSS ≤ 1,8 KB min (trần ước tính, chốt sau đo đầu) | curl + `css-size.cjs` | code-reviewer | HTML, byte | AC-3, 5 |
+| AC-T02-A1 | A | Focus-visible CTA trên ảnh thấy (2.4.7); 320 và 1280@400% 0 cuộn ngang (1.4.10) | ảnh | a11y-auditor | ảnh | AC-6 |
+| AC-T02-N3 | N | Slide video: `<source media>` mobile = mp4 ≤ 720p (`mobile_video` nếu có), mặc định = mp4 ≤ 1080p, 0 m3u8; poster ảnh dưới video | curl + bảng `video.sources` | code-reviewer | HTML, bảng | AC-4b |
+| AC-T02-R1 | R | 0 khai báo lặp base.css mục 7 Reset (:295), 8 Kiểu chữ (:518), stylesheet carousel, trừ có chú thích; `{% style %}` chỉ custom property, 0 `:root`, 0 hard-code, 0 `!important`; `index.json` chỉ thêm `slideshow` đầu `order`, khóa khác default | bảng + grep + diff | code-reviewer | bảng dòng, diff | DoD 02 |
+**Task xong khi:** như T01. **Lượt:** design-fidelity-qa, a11y-auditor, code-reviewer. **Đầu ra:** byte CSS, biến `--stf-slide*`, FR.
+
+### Task.03 — Hành vi (video)
+- **Mục tiêu:** phát/dừng video theo slide hiện (§7). **Agent:** js-builder + liquid-builder (thẻ script) · 0,75–1 · **Đầu vào:** T02 `<source>`, fixture video (CH 1).
+- **Làm:** custom element theo §7; `_slide`: `<script src defer>` (`asset_url`) chỉ khi có video.
+- **KHÔNG làm:** sửa `carousel-slider.js`; chọn nguồn bằng JS; CSS (02/04).
+- **File được phép sửa:** `assets/slide-video.js`, `blocks/_slide.liquid` (chỉ thẻ script).
+- **LƯU Ý riêng:**
+  1. IO `root` = track không thấy track rời viewport → thêm IO `root: null` cho "ra khỏi màn hình".
+  2. `carousel-slider.js:119` đặt `data-paused` chỉ khi người dùng dừng/still mode, KHÔNG khi tab ẩn → tự nghe `visibilitychange`.
+  3. 1 slide: `carousel-slider.js:17` thoát sớm → video vẫn phát khi thấy.
+  4. Nhiều slide video = nhiều thẻ script → guard `customElements.get`; không `{% javascript %}`.
+  5. `play()` reject (iOS tiết kiệm pin) → bắt, giữ poster.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T03-N1 | N | 3 slide (slide 2 video): slide 2 hiện → `paused=false`; sang slide 3 / pause carousel (2.2.2) / cuộn khỏi màn hình / tab ẩn → `paused=true`, hết điều kiện → phát lại; 2 instance độc lập | Playwright Chromium + Firefox (WebKit nợ nếu proxy mất phiên) | functional-qa | JSON | AC-4b |
+| AC-T03-N2 | N | `currentSrc`: 375 → mp4 ≤ 720p, 1440 → 1080p (≤ 1080 nếu thiếu); JS tắt → poster hiện, 0 lỗi, 0 request mp4 | Playwright, `javaScriptEnabled:false` | functional-qa | JSON, ảnh | AC-4b |
+| AC-T03-N3 | N | `outerHTML` section ×3: listener window/document trước = sau (CDP `getEventListeners`), 0 lỗi; 1 slide video vẫn phát | Playwright + CDP | functional-qa | JSON | AC-4b, 7 |
+| AC-T03-P1 | P | 0 request mp4 trước khi slide video hiện; slide 1 video: mp4 bắt đầu sau `responseEnd` ảnh LCP, LCP = poster; 0 long task > 50 ms do `slide-video.js` | network + PerformanceObserver | perf-auditor | JSON | AC-4b, 5 |
+| AC-T03-P2 | P | `slide-video.js` ≤ 1 KB min (trần ước tính, tăng được theo Biên bản), `defer`; trang không video: 0 request `slide-video.js` | `js-size.cjs` + curl | code-reviewer | byte, HTML | AC-5 |
+| AC-T03-A1 | A | Video `aria-hidden` + `tabindex="-1"`: Tab order bằng slide không video (2.1.2); reduced-motion → 0 `play()`, 0 request mp4 | AX + Tab + emulate | a11y-auditor | log | AC-4b, 6 |
+| AC-T03-R1 | R | Diff ⊆ 2 file, `_slide` chỉ thêm thẻ script; `disconnectedCallback` abort + disconnect mọi observer; 0 đọc layout (grep `getBoundingClientRect\|offset`); theme check 0 | diff + grep + lệnh | code-reviewer | file:dòng, log | DoD 03 |
+**Task xong khi:** như T01 (7 AC: JS mới). **Lượt:** functional-qa, perf-auditor, a11y-auditor, code-reviewer. **Đầu ra:** element `slide-video`, byte JS.
+
+### Task.04 — Trạng thái + tích hợp carousel
+- **Mục tiêu:** 1 slide, không ảnh, trong suốt, slide ≥ 6; kiểm carousel trong slideshow. **Agent:** liquid-builder → css-builder · 0,5–0,75 · **Đầu vào:** T03.
+- **Làm:** `placeholder_svg_tag` khi thiếu ảnh (giữ khung; có video không ảnh: CH 3); `data-transparent-header-ready` khi `transparent_header`; `_slide` thứ ≥ 6 không render (Biên bản G2a); fixture thêm 6 slide, 1 slide không ảnh.
+- **KHÔNG làm:** sửa `carousel-slider.js`/`slide-video.js`/`site-header.*`.
+- **File được phép sửa:** `sections/slideshow.liquid`, `blocks/_slide.liquid`.
+- **LƯU Ý riêng:**
+  1. Dấu trong suốt chỉ tác dụng khi section đầu `main` (luật `:has`, `impact-map`); không dùng `section.index`.
+  2. Kiểm bật/tắt trên `/`: sửa TẠM `index.json`, trả trong `finally`, không stage.
+  3. Placeholder cùng khung, nền = `background`/scheme → CLS 0.
+  4. (Từ review T01 P2 #4, lead 2026-12-04) Kiểm thật: tắt một slide trong editor (hoặc `"disabled": true` trong fixture JSON) → số chấm, `count` và nhãn "i of N" khớp số slide render. `section.blocks` có chứa block disabled thì sửa `_slide` (bỏ qua block disabled khi đếm). Slide ≥ 6 và dấu trong suốt ĐÃ làm sớm ở T01 (Biên bản): T04 chỉ kiểm.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T04-N1 | N | 3 slide: autoplay đổi sau `interval` ±0,5 s, lặp 3→1; pause/hover/focus dừng; prev/next/chấm/phím; end/start dọc ≥ 48em, còn lại ngang; reduced-motion + designMode không tự chạy; `shopify:block:select` slide 3 → hiện slide 3; `outerHTML` ×3 → 0 lỗi | `carousel-autoplay.cjs` + phát sự kiện | functional-qa | JSON | AC-1, 7 |
+| AC-T04-N2 | N | 1 slide: 0 điều khiển, 0 request `carousel-slider.js`; 6 slide: 5 `.carousel__slide`, 5 chấm | curl + network | functional-qa | log | AC-1, 3 |
+| AC-T04-N3 | N | `/` bật: header.top = slideshow.top ±1; tắt: slideshow dưới header đặc; không ảnh: placeholder, khung giữ cỡ | rect + ảnh 1440/375 | functional-qa | ảnh | AC-4 |
+| AC-T04-N4 | N | Editor thật: chọn slide → tới slide đó; thêm/xóa/sắp slide; sửa setting nạp lại 0 lỗi | kịch bản | người dùng (CHỜ NGƯỜI) | xác nhận | AC-2, 7 |
+| AC-T04-P1 | P | CLS = 0 (ghi riêng `hadRecentInput`): tải chặn font, module trễ, chuyển 3 slide (có slide video phát), pause; 2 chế độ cao × 1440/375; trong suốt bật | `cls-carousel.cjs` | perf-auditor | JSON | AC-5 |
+| AC-T04-A1 | A | Pause/play nhãn đổi (4.1.2); status "i of N" chỉ khi dừng (4.1.3); placeholder `aria-hidden`/alt rỗng (1.1.1) | CDP AX | a11y-auditor | log | AC-6 |
+| AC-T04-R1 | R | 0 lặp tầng thấp (như T02-R1); CSS ≤ 1,8 KB min (ước tính); diff ⊆ 2 file | bảng + `css-size` + diff | code-reviewer | bảng, byte | DoD 04 |
+**Task xong khi:** như T01. **Lượt:** functional-qa, perf-auditor, a11y-auditor, code-reviewer. **Đầu ra:** fixture 6 slide.
+
+### Task.05 — i18n
+- **Mục tiêu:** hoàn thiện khóa, 0 chuỗi cứng. **Agent:** liquid-builder · 0,25 · **Đầu vào:** khóa T01–T04.
+- **Làm:** khóa `slideshow.*` (nhãn region), dùng lại `carousel.*`; nhãn/`info`/option schema đủ (`image` 2800×1000, `mobile_image` 1200×1600, `video` tắt tiếng/lặp, 9 vị trí).
+- **KHÔNG làm:** markup ngoài `t`, CSS.
+- **File được phép sửa:** `locales/en.default.json`, `locales/en.default.schema.json`, `sections/slideshow.liquid`, `blocks/_slide.liquid` (chỉ `t`).
+- **LƯU Ý riêng:** chỉ có locale `en`; `t` tự escape, không `| escape` (§13); nhãn region không lấy từ richtext.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T05-N1 | N | 0 chuỗi cứng (Liquid, `aria-label`, schema); 0 MissingTranslation; 0 khóa thừa | grep + theme check | code-reviewer | log | AC-6 |
+| AC-T05-A1 | A | Nhãn region 1,5× dài: tên accessible đủ, 320 0 cuộn ngang (1.4.10, 4.1.2) | thay DOM + AX | a11y-auditor | ảnh | AC-6 |
+| AC-T05-R1 | R | File ⊆ danh sách; theme check 0; diff Liquid chỉ dòng `t` | lệnh + diff | code-reviewer | log | DoD 05 |
+Nhóm P: không áp dụng vì chỉ đổi chuỗi. **Task xong khi:** như T01. **Lượt:** code-reviewer, a11y-auditor.
+
+### Task.06 — Perf (cấp block)
+perf-auditor · 0,5. A = theme 192388989224 (lead đẩy `dev` @1fd522c trước T06), B = theme dev nhánh t05.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T06-P1 | P | `/` mobile ≥ 10 lần xen kẽ: perf trung vị B ≥ A − 2, LCP B ≤ 2,5 s, CLS ≤ 0,1, phần tử LCP = ảnh slide 1 | `lighthouse-ab.mjs` | perf-auditor | summary.json | AC-5 |
+| AC-T06-P2 | P | Liquid ms ghi số; DOM section ≤ 30 + 20/slide; byte CSS trong `styles.css`; request ảnh lúc tải = 1 | `liquid-profile-file.cjs` + đếm | perf-auditor | JSON | AC-3, 5 |
+
+### Task.07 — A11y (cấp block)
+a11y-auditor · 0,5.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T07-A1 | A | axe 0 (1 và 3 slide × 1440/375); `/` đúng 1 `h1`; focus vào link slide khác → slide đó hiện vào khung, focus luôn thấy (2.4.11, `carousel-focus-link.cjs`); forced-colors thấy điều khiển; reduced-motion không tự chạy | Playwright + axe | a11y-auditor | log, ảnh | AC-6 |
+| AC-T07-A2 | A | Ảnh sáng/tối (Files; thiếu → CHƯA KIỂM), lớp phủ 40: tiêu đề p10 ≥ 3:1, mô tả p10 ≥ 4,5:1 (1.4.3); ghi số 0/80 | `contrast-carousel-hero.cjs` mẫu | a11y-auditor | bảng | AC-6 |
+| AC-T07-A3 | A | NVDA + VoiceOver: region, "slide i of N", pause | kịch bản | người dùng (CHỜ NGƯỜI) | xác nhận | AC-6 |
+
+## 4. Rủi ro và điểm cần người quyết (kèm mặc định)
+- `section.blocks` không đọc được trong `_slide` → nhãn, ưu tiên ảnh, slide ≥ 6 gãy. Mặc định: T01 dừng, lead bàn.
+- Sắp lại slide → h1 ở slide 2. Mặc định: chấp nhận, T07 chỉ đo `/`.
+- Ảnh sáng dưới header trong suốt trượt tương phản (spec Q14). Mặc định: ghi số, P2 cho designer.
+- Slide 1 video: mp4 tranh băng thông LCP. Mặc định: T03-P1 đo; trượt → lead bàn.
+- Video chưa có khung hình che poster (đen)? Mặc định: T03-N2 chụp; che → báo lead.
+
+## 5. Câu hỏi mở
+1. Files store có video mp4 ngắn cho fixture? (người dùng; mặc định: tải 1 video ngang ≤ 15 s (+1 dọc cho `mobile_video`); chưa có → T02-N3, T03-* CHƯA KIỂM).
+2. Chọn theo `height` (§8) gãy với video dọc 1080×1920 (lead; mặc định: so cạnh ngắn ≤ 720 / ≤ 1080).
+3. Có video, không `image`: poster? (lead; mặc định: `video.preview_image` qua `image_tag`, cùng quy tắc ưu tiên/lazy).
+
+## Lịch sử thay đổi
+- 2026-12-04: lập bản đầu (task-planner).
+- 2026-12-04: theo Biên bản G2a + A1 (video): đóng CH cũ; thêm Task.03 (7 AC), T02-N3; T01 setting video; T07-A1 → 2.4.11; T02-R2 gộp T02-R1; mục 0, ước tính; CH mới 1–3.

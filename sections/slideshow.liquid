@@ -1,0 +1,144 @@
+{%- liquid
+  assign slide_count = section.blocks.size | at_most: 5
+  assign size_mode = section.settings.image_size
+  unless size_mode == 'adapt'
+    assign size_mode = 'fit_screen'
+  endunless
+  assign controls_pos = section.settings.controls_position
+  unless controls_pos == 'start' or controls_pos == 'bottom'
+    assign controls_pos = 'end'
+  endunless
+  assign carousel_id = 'Slideshow-' | append: section.id
+  assign carousel_label = section.settings.accessibility_info
+  if carousel_label == blank
+    assign carousel_label = 'slideshow.label' | t
+  endif
+-%}
+
+<div
+  class="slideshow slideshow--{{ size_mode }}"
+  {%- if section.settings.transparent_header %}
+    data-transparent-header-ready
+  {%- endif %}
+>
+  {%- capture slideshow_slides -%}
+    {%- content_for 'blocks' -%}
+  {%- endcapture -%}
+  {%- render 'carousel',
+    id: carousel_id,
+    label: carousel_label,
+    slides: slideshow_slides,
+    count: slide_count,
+    variant: 'hero',
+    controls_position: controls_pos,
+    autoplay: section.settings.autoplay,
+    interval: section.settings.interval
+  -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:slideshow.name",
+  "blocks": [{ "type": "_slide" }],
+  "settings": [
+    { "type": "paragraph", "content": "t:slideshow.settings.limit_note.content" },
+    {
+      "type": "text",
+      "id": "accessibility_info",
+      "label": "t:slideshow.settings.accessibility_info.label",
+      "info": "t:slideshow.settings.accessibility_info.info"
+    },
+    {
+      "type": "select",
+      "id": "image_size",
+      "label": "t:slideshow.settings.image_size.label",
+      "options": [
+        { "value": "fit_screen", "label": "t:slideshow.settings.image_size.options.fit_screen" },
+        { "value": "adapt", "label": "t:slideshow.settings.image_size.options.adapt" }
+      ],
+      "default": "fit_screen"
+    },
+    {
+      "type": "select",
+      "id": "controls_position",
+      "label": "t:slideshow.settings.controls_position.label",
+      "info": "t:slideshow.settings.controls_position.info",
+      "options": [
+        { "value": "end", "label": "t:slideshow.settings.controls_position.options.end" },
+        { "value": "start", "label": "t:slideshow.settings.controls_position.options.start" },
+        { "value": "bottom", "label": "t:slideshow.settings.controls_position.options.bottom" }
+      ],
+      "default": "end"
+    },
+    {
+      "type": "checkbox",
+      "id": "autoplay",
+      "label": "t:slideshow.settings.autoplay.label",
+      "info": "t:slideshow.settings.autoplay.info",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "interval",
+      "min": 3,
+      "max": 10,
+      "step": 1,
+      "unit": "s",
+      "label": "t:slideshow.settings.interval.label",
+      "default": 5
+    },
+    {
+      "type": "checkbox",
+      "id": "image_priority",
+      "label": "t:slideshow.settings.image_priority.label",
+      "info": "t:slideshow.settings.image_priority.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "transparent_header",
+      "label": "t:slideshow.settings.transparent_header.label",
+      "info": "t:slideshow.settings.transparent_header.info",
+      "default": false
+    },
+    {
+      "type": "color",
+      "id": "background",
+      "label": "t:slideshow.settings.background.label",
+      "info": "t:slideshow.settings.background.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:slideshow.name",
+      "blocks": {
+        "slide_1": {
+          "type": "_slide",
+          "blocks": {
+            "text_1": { "type": "header-text", "settings": { "heading_tag": "h1", "subheading": "" } },
+            "buttons_1": {
+              "type": "header-button",
+              "blocks": { "button_1": { "type": "button" } },
+              "block_order": ["button_1"]
+            }
+          },
+          "block_order": ["text_1", "buttons_1"]
+        },
+        "slide_2": {
+          "type": "_slide",
+          "blocks": {
+            "text_2": { "type": "header-text", "settings": { "subheading": "" } },
+            "buttons_2": {
+              "type": "header-button",
+              "blocks": { "button_2": { "type": "button" } },
+              "block_order": ["button_2"]
+            }
+          },
+          "block_order": ["text_2", "buttons_2"]
+        }
+      },
+      "block_order": ["slide_1", "slide_2"]
+    }
+  ]
+}
+{% endschema %}

@@ -228,3 +228,10 @@ html {
 (gộp vào luật `html` sẵn có). Sau khi áp: bỏ `scrollbar-gutter: stable` thừa ở `snippets/overlay-dialog.liquid` (luật khóa cuộn) — css-builder, file tầng 3.
 - **Đánh đổi đã chấp nhận:** trang ngắn trên hệ có thanh cuộn cổ điển có dải trống 15 px bên phải.
 - **Block dùng:** newsletter-popup (AC-T04-P1), mọi overlay-dialog (cart, search, menu, localization).
+
+## FR-NP-3: Chữ hoa riêng một block (newsletter-popup ghi đè `--stf-tt-*`)
+- **Trạng thái:** CHỜ CHỦ DỰ ÁN. Tạm chấp nhận bản hiện tại (người dùng "OK", 2026-12-04; bản đồ N17).
+- **Hiện trạng:** `sections/newsletter-popup.liquid`, khối `{% stylesheet %}`, `.newsletter-popup { --stf-tt-heading: uppercase; --stf-tt-body: uppercase; --stf-tt-button: uppercase; }`. Đây là luật tầng 4 ghi đè biến tầng 2a. Biến này sinh từ Theme settings `type_heading_uppercase` / `type_body_uppercase` / preset (`snippets/css-variables.liquid:213–253`), và `base.css:723,738` đọc nó.
+- **Mâu thuẫn cần quyết:** popup luôn in hoa vì thiết kế (spec, Q6 mặc định), bất kể merchant tắt chữ hoa trong Theme settings. Điều này đi ngược nguyên tắc ở Biên bản T02 PRD-10: "giá trị nào Theme settings đã có cài đặt thì theo theme settings".
+- **Phương án:** (a) giữ nguyên, ghi lệch chủ đích. (b) Bỏ ghi đè, để popup theo Theme settings (lệch ảnh thiết kế). (c) Thêm setting block `uppercase` (checkbox, mặc định bật) rồi phát biến qua `{% style %}` tầng 5. (d) Thêm token/setting toàn cục cho "chữ hoa của overlay/popup" ở `css-variables.liquid`.
+- **Block dùng:** newsletter-popup.
