@@ -70,7 +70,8 @@ Nằm trong khối `settings` (cấp gốc, không phải `site_header.settings`
 | Khóa | Giá trị | Dùng ở |
 |---|---|---|
 | `cart_drawer.name` | `Cart drawer` | `name` schema của `sections/cart-drawer.liquid` |
-| `cart_drawer.group_name` | `Overlay` | `name` của `sections/overlay-group.json` ([overlay-group-json.md](overlay-group-json.md)) |
+| `overlay_group.name` (cũ: `cart_drawer.group_name`, đã xóa ở PRD-10 T05) | `Overlay` | `name` của `sections/overlay-group.json` ([overlay-group-json.md](overlay-group-json.md)). **Bẫy:** tham chiếu theo tên cũ không báo lỗi, chỉ hiện khóa thô |
+| `newsletter_popup.name`, `newsletter_popup.settings.*` (PRD-10) | "Newsletter popup" và nhãn/`info`/mặc định của 10 setting + 2 `header` | `sections/newsletter-popup.liquid`; chi tiết [newsletter-popup-liquid.md](newsletter-popup-liquid.md) mục 2. `image.info` ghi "1000 x 1000px .jpg recommended" trong khi khung hiển thị 3:2 (N16, P2) |
 | `main_cart.name` | `Cart page` | `name` schema của `sections/main-cart.liquid` |
 Hai section này không có setting nên không có khóa nhãn khác.
 

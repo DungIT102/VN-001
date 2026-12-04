@@ -28,7 +28,8 @@ Chủ dự án tự sửa các file nền tảng. Mỗi mục: tầng đích, CS
 
 ## FR-OD-3 — Giữ chỗ thanh cuộn khi khóa cuộn (`scrollbar-gutter`)
 - **ĐÃ GIẢI QUYẾT qua FR-NP-2** (2026-12-03): `html { scrollbar-gutter: stable }` trong base.css.
-- **Trạng thái (2026-11-29, người dùng chọn phương án b):** snippet `overlay-dialog` ĐÃ tự áp `scrollbar-gutter: stable` trong luật khóa cuộn `html:has(dialog[data-overlay-dialog]:modal)`, nên CHỈ có hiệu lực khi có modal mở. Trang không còn dịch 15 px khi mở/đóng (đo: bề rộng nội dung 1425 không đổi). Đánh đổi đã chấp nhận: drawer-end cách mép phải 15 px (x = 825, w = 600). FR này nay CHỈ CÒN LÀ TÙY CHỌN cho chủ dự án, không chặn block nào.
+- **Đã giải quyết qua FR-NP-2 (2026-12-03):** luật `scrollbar-gutter` trong snippet `overlay-dialog` đã gỡ, nay ở `html` trong base.css. Đoạn dưới là LỊCH SỬ, không còn đúng với code.
+- **Trạng thái (2026-11-29, người dùng chọn phương án b; lịch sử):** snippet `overlay-dialog` ĐÃ tự áp `scrollbar-gutter: stable` trong luật khóa cuộn `html:has(dialog[data-overlay-dialog]:modal)`, nên CHỈ có hiệu lực khi có modal mở. Trang không còn dịch 15 px khi mở/đóng (đo: bề rộng nội dung 1425 không đổi). Đánh đổi đã chấp nhận: drawer-end cách mép phải 15 px (x = 825, w = 600). FR này nay CHỈ CÒN LÀ TÙY CHỌN cho chủ dự án, không chặn block nào.
 - **Tùy chọn toàn cục (không bắt buộc):** `html { scrollbar-gutter: stable; }` ở `assets/base.css` mục 7. Ưu: gutter luôn có sẵn, trang không đổi bề rộng giữa các trang dài/ngắn. Nhược: trang ngắn không cuộn vẫn mất 15 px bên phải trên thanh cuộn cổ điển (dải trống lệch với nền full-bleed); không ảnh hưởng overlay-scrollbar (macOS, di động). Nếu thêm, có thể bỏ khai báo trong snippet.
 - **Tầng đích (nếu làm):** 1, `assets/base.css` mục 7 Reset.
 - **CSS để dán:**
