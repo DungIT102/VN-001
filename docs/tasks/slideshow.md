@@ -10,7 +10,7 @@ Nguồn: `docs/specs/slideshow.md`, `docs/plans/slideshow.md` (chốt A + A1, 20
 |---|---|---|---|---|---|---|
 | 01 Khung | có | liquid-builder | section, `_slide`, 2 locale, fixture | 0,75–1 | `dev` @1fd522c | `feat/PRD-11-slideshow-t01-frame` |
 | 02 Nội dung + style | có | liquid-builder → css-builder | section, `_slide`, `index.json` | 0,75–1 | 01 | `…-t02-content-style` |
-| 03 Hành vi | có: video (§7); carousel kiểm ở T04 | js-builder (+ liquid-builder thẻ script) | `slide-video.js`, `_slide` | 0,75–1 | 02 | `…-t03-behavior` |
+| 03 Hành vi | có: video (§7); carousel kiểm ở T04 | js-builder (+ liquid-builder thẻ script/nút, css-builder style nút) | `slide-video.js`, `_slide` | 0,75–1 | 02 | `…-t03-behavior` |
 | 04 Trạng thái | có | liquid-builder → css-builder | section, `_slide` | 0,5–0,75 | 03 | `…-t04-states` |
 | 05 i18n | có | liquid-builder | 2 locale, `t` trong 2 file | 0,25 | 04 | `…-t05-i18n` |
 | 06 Perf | cấp block (a, b, c) | perf-auditor | — | 0,5 | 05 | `perf/…-t06` nếu đổi file |
@@ -23,9 +23,9 @@ Nguồn: `docs/specs/slideshow.md`, `docs/plans/slideshow.md` (chốt A + A1, 20
 | 2 chữ/nút | T01-N2, T02-N1, T02-N2 | N |
 | 3 ảnh | T01-P1, T02-P1, T04-N2, T06-P2 | N, P |
 | 4 trong suốt | T04-N3 | N |
-| 4b video | T02-N3, T03-N1, T03-N2, T03-N3, T03-P1, T03-A1 | N, P, A |
+| 4b video | T02-N3, T03-N1, T03-N2, T03-N3, T03-N4, T03-P1, T03-A1 | N, P, A |
 | 5 perf | T01-P1, T02-P1, T02-R1, T03-P1, T03-P2, T04-P1, T06-P1, T06-P2 | P |
-| 6 a11y | T01-A1, T02-A1, T03-A1, T04-A1, T05-A1, T07-A1, T07-A2, T07-A3 | A |
+| 6 a11y | T01-A1, T02-A1, T03-A1, T03-A2, T03-A3, T04-A1, T05-A1, T07-A1, T07-A2, T07-A3 | A |
 | 7 editor | T03-N3, T04-N1, T04-N4 (CHỜ NGƯỜI) | N |
 Lỗ hổng: không (AC-6 "Tab" theo Biên bản G2a).
 
@@ -81,26 +81,31 @@ Lỗ hổng: không (AC-6 "Tab" theo Biên bản G2a).
 **Task xong khi:** như T01. **Lượt:** design-fidelity-qa, a11y-auditor, code-reviewer. **Đầu ra:** byte CSS, biến `--stf-slide*`, FR.
 
 ### Task.03 — Hành vi (video)
-- **Mục tiêu:** phát/dừng video theo slide hiện (§7). **Agent:** js-builder + liquid-builder (thẻ script) · 0,75–1 · **Đầu vào:** T02 `<source>`, fixture video (CH 1).
-- **Làm:** custom element theo §7; `_slide`: `<script src defer>` (`asset_url`) chỉ khi có video.
-- **KHÔNG làm:** sửa `carousel-slider.js`; chọn nguồn bằng JS; CSS (02/04).
-- **File được phép sửa:** `assets/slide-video.js`, `blocks/_slide.liquid` (chỉ thẻ script).
+- **Mục tiêu:** phát/dừng video theo slide hiện (§7). **Agent:** js-builder + liquid-builder (thẻ script, nút) + css-builder (style nút) · 0,75–1 · **Đầu vào:** T02 `<source>`, fixture video (CH 1).
+- **Làm:** custom element theo §7; `_slide`: `<script src defer>` (`asset_url`) chỉ khi có video. (Biên bản 2026-12-04, T03 review) Nút `<button type="button" class="slide__video-toggle">` trong `_slide.liquid` (liquid-builder; trong/cạnh `<slide-video>`, chỉ khi có video; icon `snippets/icon.liquid` name `pause`/`play`, đã có `assets/pause.svg`/`play.svg`; `aria-label` qua `t`, khóa mới `slideshow.pause_video`/`slideshow.play_video` trong `locales/en.default.json`). js-builder: nút bật/tắt cờ "người dùng dừng" (giữ dừng đến khi bấm phát, độc lập điều kiện tự động; `data-paused` carousel vẫn dừng video); cập nhật `aria-label` (CHỌN `aria-label` đổi theo trạng thái, KHÔNG `aria-pressed`); thuộc tính trạng thái `data-paused` trên nút; không đổi focus. (Biên bản 2026-12-04, T03 nút video) css-builder style `.slide__video-toggle` ngay ở T03: góc slide, không đè điều khiển carousel ở end/start/bottom và mobile; vùng chạm ≥ 24×24 (khuyến nghị 44); focus 2 lớp như CTA; forced-colors; chỉ token.
+- **KHÔNG làm:** sửa `carousel-slider.js`; chọn nguồn bằng JS; CSS ngoài luật `.slide__video-toggle` (CSS còn lại ở 02/04).
+- **File được phép sửa:** `assets/slide-video.js`, `blocks/_slide.liquid` (thẻ script, nút video (markup) và `{% stylesheet %}` chỉ luật `.slide__video-toggle`), `locales/en.default.json` (chỉ 2 khóa `slideshow.pause_video`/`play_video`).
 - **LƯU Ý riêng:**
   1. IO `root` = track không thấy track rời viewport → thêm IO `root: null` cho "ra khỏi màn hình".
   2. `carousel-slider.js:119` đặt `data-paused` chỉ khi người dùng dừng/still mode, KHÔNG khi tab ẩn → tự nghe `visibilitychange`.
   3. 1 slide: `carousel-slider.js:17` thoát sớm → video vẫn phát khi thấy.
   4. Nhiều slide video = nhiều thẻ script → guard `customElements.get`; không `{% javascript %}`.
   5. `play()` reject (iOS tiết kiệm pin) → bắt, giữ poster.
+  6. (Biên bản T03 review) WCAG 2.2.2: carousel chỉ tạo Pause khi autoplay, count ≤ 1 không controls → video lặp không có cách dừng; nút riêng hiện MỌI cấu hình, nằm ngoài vùng `aria-hidden` của video. Không sửa carousel dùng chung.
+  7. (Chuyển từ T04) Nút video đặt góc không trùng điều khiển carousel ở 3 vị trí (end/start/bottom) × mobile; focus ≥ 3:1 trên ảnh trắng và đen (1.4.11). Thiếu CSS thì video đè nút, không click/focus được. Byte CSS nút: báo số, cộng vào trần CSS `_slide` (2.776/2.800 B), lead chốt.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T03-N1 | N | 3 slide (slide 2 video): slide 2 hiện → `paused=false`; sang slide 3 / pause carousel (2.2.2) / cuộn khỏi màn hình / tab ẩn → `paused=true`, hết điều kiện → phát lại; 2 instance độc lập | Playwright Chromium + Firefox (WebKit nợ nếu proxy mất phiên) | functional-qa | JSON | AC-4b |
 | AC-T03-N2 | N | `currentSrc`: 375 → mp4 ≤ 720p, 1440 → 1080p (≤ 1080 nếu thiếu); JS tắt → poster hiện, 0 lỗi, 0 request mp4 | Playwright, `javaScriptEnabled:false` | functional-qa | JSON, ảnh | AC-4b |
 | AC-T03-N3 | N | `outerHTML` section ×3: listener window/document trước = sau (CDP `getEventListeners`), 0 lỗi; 1 slide video vẫn phát | Playwright + CDP | functional-qa | JSON | AC-4b, 7 |
 | AC-T03-P1 | P | 0 request mp4 trước khi slide video hiện; slide 1 video: mp4 bắt đầu sau `responseEnd` ảnh LCP, LCP = poster; 0 long task > 50 ms do `slide-video.js` | network + PerformanceObserver | perf-auditor | JSON | AC-4b, 5 |
-| AC-T03-P2 | P | `slide-video.js` ≤ 1 KB min (trần ước tính, tăng được theo Biên bản), `defer`; trang không video: 0 request `slide-video.js` | `js-size.cjs` + curl | code-reviewer | byte, HTML | AC-5 |
+| AC-T03-P2 | P | `slide-video.js` ≤ 1.650 B min (Biên bản 2026-12-04: 1 → 1,3 → 1,6 KB → 1.650 B), `defer`; trang không video: 0 request `slide-video.js` | `js-size.cjs` + curl | code-reviewer | byte, HTML | AC-5 |
 | AC-T03-A1 | A | Video `aria-hidden` + `tabindex="-1"`: Tab order bằng slide không video (2.1.2); reduced-motion → 0 `play()`, 0 request mp4 | AX + Tab + emulate | a11y-auditor | log | AC-4b, 6 |
-| AC-T03-R1 | R | Diff ⊆ 2 file, `_slide` chỉ thêm thẻ script; `disconnectedCallback` abort + disconnect mọi observer; 0 đọc layout (grep `getBoundingClientRect\|offset`); theme check 0 | diff + grep + lệnh | code-reviewer | file:dòng, log | DoD 03 |
-**Task xong khi:** như T01 (7 AC: JS mới). **Lượt:** functional-qa, perf-auditor, a11y-auditor, code-reviewer. **Đầu ra:** element `slide-video`, byte JS.
+| AC-T03-A2 | A | Slide video có nút play/pause thấy và Tab tới được ở mọi cấu hình (autoplay tắt, 1 slide); bấm (chuột + Enter/Space) → `video.paused` đổi và giữ trạng thái người dùng chọn khi slide/viewport đổi; nhãn nút phản ánh cờ người dùng (giữ dừng → "Play video"; reduced-motion mặc định giữ dừng, bấm phát là hành động chủ động), `data-paused` trên nút khớp; tên accessible đổi đúng (2.2.2, 4.1.2, 2.1.1) | Playwright + Tab + CDP AX | a11y-auditor (Tab, tên) + functional-qa (`video.paused`, giữ trạng thái) | JSON, log | AC-4b, 6 |
+| AC-T03-N4 | N | `.slide__video-toggle`: 0 px chồng `.carousel__controls` ở end/start/bottom × 1440/375; rộng và cao ≥ 24 px; không bị video đè (click được) | rect + ảnh | design-fidelity-qa | JSON, ảnh | AC-4b, 6 |
+| AC-T03-A3 | A | Focus nút video 2 lớp, ≥ 3:1 trên ảnh trắng và đen; forced-colors thấy nút (1.4.11, 2.4.7) | `contrast-carousel-hero.cjs` mẫu + ảnh | a11y-auditor | bảng, ảnh | AC-6 |
+| AC-T03-R1 | R | Diff ⊆ 3 file, `_slide` chỉ thêm thẻ script + nút video + luật `.slide__video-toggle`, locale chỉ 2 khóa; `disconnectedCallback` abort + disconnect mọi observer; 0 đọc layout (grep `getBoundingClientRect\|offset`); theme check 0 | diff + grep + lệnh | code-reviewer | file:dòng, log | DoD 03 |
+**Task xong khi:** như T01 (10 AC: JS mới + nút video). **Lượt:** functional-qa, perf-auditor, a11y-auditor, design-fidelity-qa, code-reviewer. **Đầu ra:** element `slide-video`, byte JS.
 
 ### Task.04 — Trạng thái + tích hợp carousel
 - **Mục tiêu:** 1 slide, không ảnh, trong suốt, slide ≥ 6; kiểm carousel trong slideshow. **Agent:** liquid-builder → css-builder · 0,5–0,75 · **Đầu vào:** T03.
@@ -112,7 +117,7 @@ Lỗ hổng: không (AC-6 "Tab" theo Biên bản G2a).
   2. Kiểm bật/tắt trên `/`: sửa TẠM `index.json`, trả trong `finally`, không stage.
   3. Placeholder cùng khung, nền = `background`/scheme → CLS 0.
   4. (Từ review T01 P2 #4, lead 2026-12-04) Kiểm thật: tắt một slide trong editor (hoặc `"disabled": true` trong fixture JSON) → số chấm, `count` và nhãn "i of N" khớp số slide render. `section.blocks` có chứa block disabled thì sửa `_slide` (bỏ qua block disabled khi đếm). Slide ≥ 6 và dấu trong suốt ĐÃ làm sớm ở T01 (Biên bản): T04 chỉ kiểm.
-  5. (Từ T02, lead 2026-12-04, P2) css-builder: (a) fallback focus link ảnh khi không có `:has()` — `.slide__link:focus-visible{outline-offset:calc(var(--stf-border-bold)*-1)}` đặt TRƯỚC luật `:has` (`_slide.liquid:269`; nếu byte cho phép); (b) `.slide__content :is(a,button)` (:280) chưa phủ `summary, input, select` — ghi chú giới hạn; (c) D4 chuỗi cực đoan ở `content_width` xs tràn (fidelity vòng 1) — cân nhắc `overflow-wrap`/`max-height` hoặc ghi giới hạn. Trần CSS hiện 2.719/2.800 B.
+  5. (Từ T02, lead 2026-12-04, P2) css-builder: (a) fallback focus link ảnh khi không có `:has()` — `.slide__link:focus-visible{outline-offset:calc(var(--stf-border-bold)*-1)}` đặt TRƯỚC luật `:has` (`_slide.liquid:269`; nếu byte cho phép); (b) `.slide__content :is(a,button)` (:280) chưa phủ `summary, input, select` — ghi chú giới hạn; (c) D4 chuỗi cực đoan ở `content_width` xs tràn (fidelity vòng 1) — cân nhắc `overflow-wrap`/`max-height` hoặc ghi giới hạn.  6. (Người dùng "duyệt theo đề xuất" 2026-12-04) css-builder áp FR-SL-1 (`--stf-color-overlay`) và FR-SL-2 (`--stf-z-raised: 1`) vào `assets/base.css` theo đoạn dán sẵn trong `docs/foundation-requests.md` (FILE ĐƯỢC PHÉP SỬA thêm cho T04: `assets/base.css`, `docs/foundation-requests.md`), thay `rgb(0 0 0)` ở `_slide.liquid` và `z-index: 1` ở `slideshow.liquid` bằng token, gỡ chú thích `/* MOVE→base.css */`, đổi trạng thái FR thành ĐÃ ÁP. Báo byte base.css trước/sau (mục tiêu mềm 15 KB). Nút điều khiển carousel 36/24 px (< 44 khuyến nghị) = P2 mốc template, không sửa ở PRD-11.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T04-N1 | N | 3 slide: autoplay đổi sau `interval` ±0,5 s, lặp 3→1; pause/hover/focus dừng; prev/next/chấm/phím; end/start dọc ≥ 48em, còn lại ngang; reduced-motion + designMode không tự chạy; `shopify:block:select` slide 3 → hiện slide 3; `outerHTML` ×3 → 0 lỗi | `carousel-autoplay.cjs` + phát sự kiện | functional-qa | JSON | AC-1, 7 |
@@ -128,6 +133,8 @@ Lỗ hổng: không (AC-6 "Tab" theo Biên bản G2a).
 - **Mục tiêu:** hoàn thiện khóa, 0 chuỗi cứng. **Agent:** liquid-builder · 0,25 · **Đầu vào:** khóa T01–T04.
 - **Làm:** khóa `slideshow.*` (nhãn region), dùng lại `carousel.*`; nhãn/`info`/option schema đủ (`image` 2800×1000, `mobile_image` 1200×1600, `video` tắt tiếng/lặp, 9 vị trí).
 - **KHÔNG làm:** markup ngoài `t`, CSS.
+- **LƯU Ý thêm (T03 review):** khóa `slideshow.pause_video`/`play_video` đã có từ T03; T05 kiểm đủ, không thừa, `aria-label` nút không cứng.
+- **LƯU Ý thêm (Biên bản 2026-12-04, người dùng "ok"):** thêm `info` cho `overlay_opacity` của `_slide` ("Light images: increase to 60% so text stays readable") — khóa `t:` mới trong `en.default.schema.json`; mặc định 40% giữ nguyên. Thêm `info` cho setting `video` của `_slide` (Biên bản lead T03, P2 perf-auditor): "Also set an image: it is used as the cover and keeps the page fast" — poster `preview_image` tự sinh có thể gần trống khiến khung video thành LCP.
 - **File được phép sửa:** `locales/en.default.json`, `locales/en.default.schema.json`, `sections/slideshow.liquid`, `blocks/_slide.liquid` (chỉ `t`).
 - **LƯU Ý riêng:** chỉ có locale `en`; `t` tự escape, không `| escape` (§13); nhãn region không lấy từ richtext.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
@@ -166,4 +173,6 @@ a11y-auditor · 0,5.
 
 ## Lịch sử thay đổi
 - 2026-12-04: lập bản đầu (task-planner).
+- 2026-12-04: theo Biên bản "T03 review" (người dùng "ok" (a), WCAG 2.2.2) và "lead, T03": T03 thêm nút play/pause video (locale 2 khóa, AC-T03-A2, trần JS 1,6 KB); T04 style nút (AC-T04-N5, A2, trần CSS báo số); T05 kiểm khóa.
+- 2026-12-04: theo Biên bản "lead, T03 nút video": AC-T03-P2 trần JS 1,6 KB → 1.650 B; chuyển style `.slide__video-toggle` từ T04 sang T03 (LƯU Ý 7 → T03; AC-T04-N5/A2 → AC-T03-N4/A3; T03 thêm css-builder, `{% stylesheet %}` `_slide`; T03 10 AC); AC-T03-A2 ghi nhãn nút theo cờ người dùng + `data-paused`. Vì sao: nút không có CSS thì video đè, không click/focus được → không kiểm được A2 trong T03.
 - 2026-12-04: theo Biên bản G2a + A1 (video): đóng CH cũ; thêm Task.03 (7 AC), T02-N3; T01 setting video; T07-A1 → 2.4.11; T02-R2 gộp T02-R1; mục 0, ước tính; CH mới 1–3.

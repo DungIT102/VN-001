@@ -24,7 +24,9 @@
   },
   "slideshow": {
     "label": "Slideshow",
-    "slide_link": "Slide {{ index }} link"
+    "slide_link": "Slide {{ index }} link",
+    "pause_video": "Pause video",
+    "play_video": "Play video"
   },
   "announcement_bar": {
     "label": "Announcement",
