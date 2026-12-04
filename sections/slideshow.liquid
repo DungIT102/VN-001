@@ -51,7 +51,7 @@
 
   /* controls precede the track in DOM and are absolute (hero, every controls_position); the slides' positioned media/overlay/content would paint over them */
   .slideshow .carousel__controls {
-    z-index: 1; /* MOVE→base.css: FR-SL-2, var(--stf-z-raised) */
+    z-index: var(--stf-z-raised);
   }
 
   /* content_for 'blocks' wraps each slide in div.shopify-block; without this the wrapper, not .carousel__slide, is the flex item of the track */

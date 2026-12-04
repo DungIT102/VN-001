@@ -225,6 +225,9 @@
         </slide-video>
         <script src="{{ 'slide-video.js' | asset_url }}" defer></script>
       {%- endif -%}
+      {%- if poster_image == blank and has_video == false -%}
+        {{ 'hero-apparel-1' | placeholder_svg_tag: 'slide__placeholder' | replace: '<svg ', '<svg aria-hidden="true" focusable="false" ' }}
+      {%- endif -%}
       {%- if link_wraps -%}
         </a>
       {%- endif -%}
@@ -265,12 +268,13 @@
     position: relative;
   }
 
-  :is(.slide__link, .slide__picture, .slide__video) {
+  :is(.slide__link, .slide__picture, .slide__video, .slide__placeholder) {
     position: absolute;
     inset: 0;
   }
 
   .slide__image,
+  .slide__placeholder,
   .slide__video-element {
     width: 100%;
     height: 100%; /* overrides base.css img, video { height: auto } */
@@ -291,6 +295,7 @@
     pointer-events: none;
   }
 
+  /* limit: summary, input and select inside the content are not covered (no such block is allowed in a slide) */
   .slide__content :is(a, button) {
     pointer-events: auto;
   }
@@ -306,7 +311,7 @@
     position: absolute;
     /* < 48em: same size as the carousel buttons (36) and tight inset, so it clears the centred controls at 305px */
     inset: auto var(--stf-space-8) var(--stf-space-8) auto;
-    z-index: 1; /* MOVE→base.css: FR-SL-2, var(--stf-z-raised); lifts the button above the overlay and content */
+    z-index: var(--stf-z-raised); /* above the overlay and content */
     display: grid;
     place-items: center;
     width: var(--stf-size-36);
@@ -334,11 +339,10 @@
   }
 
   .slide__overlay {
-    /* MOVE→base.css: no solid black token (FR-SL-1); 40% = default of the overlay_opacity setting */
-    /* no opacity: it would make a stacking context that paints over the content */
+    /* 40% = default of the overlay_opacity setting; no opacity: it would make a stacking context that paints over the content */
     background-color: color-mix(
       in srgb,
-      var(--stf-slide-overlay-color, rgb(0 0 0)) var(--stf-slide-overlay-opacity, 40%),
+      var(--stf-slide-overlay-color, var(--stf-color-overlay)) var(--stf-slide-overlay-opacity, 40%),
       transparent
     );
   }
@@ -353,6 +357,7 @@
     width: min(100%, calc(var(--stf-slide-w, var(--stf-size-576)) + 2 * var(--stf-slide-px)));
     padding: var(--stf-space-64) var(--stf-slide-px); /* bottom band clears the horizontal controls */
     text-align: var(--stf-slide-x, center);
+    overflow-wrap: anywhere; /* container holds non-p/h* text; base.css sets break-word only on h*/p */
     --stf-parent-align: var(--stf-slide-x, center);
   }
 

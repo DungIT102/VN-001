@@ -237,14 +237,14 @@ html {
 - **Block dùng:** newsletter-popup.
 
 ## FR-SL-1: Token màu đen đặc cho lớp phủ trên ảnh (slideshow)
-- **Trạng thái:** ĐÃ DUYỆT (người dùng "duyệt theo đề xuất" 2026-12-04); agent áp vào `assets/base.css` ở Task.04 PRD-11 (như tiền lệ FR PRD-10 T04) rồi thay chỗ tạm bằng token. Đang dùng tạm `rgb(0 0 0)` trong `blocks/_slide.liquid` (`.slide__overlay`), kèm `/* MOVE→base.css */`.
+- **Trạng thái:** ĐÃ ÁP 2026-12-04 (Task.04 PRD-11): `--stf-color-overlay` đã thêm vào `assets/base.css`; `blocks/_slide.liquid` (`.slide__overlay`) dùng `var(--stf-color-overlay)`, đã gỡ `/* MOVE→base.css */`.
 - **Tầng đích:** `assets/base.css`, khối "Điều khiển phủ trên media" (cạnh `--stf-color-scrim`, dòng ~272).
 - **Vấn đề:** `--stf-color-scrim` đã mang alpha 0,7 nên nhân với `overlay_opacity` (mặc định 40%) ra 28%, sai spec (đen 40%). Không có token đen đặc nào.
 - **Đề xuất (dán):** `--stf-color-overlay: rgb(0 0 0);`. Sau khi áp: đổi fallback `rgb(0 0 0)` thành `var(--stf-color-overlay)`.
 - **Block dùng:** slideshow (`_slide`); các block có lớp phủ trên ảnh sau này.
 
 ## FR-SL-2: Token z-index cho lớp nổi cục bộ trong component (`--stf-z-raised`)
-- **Trạng thái:** ĐÃ DUYỆT (người dùng "duyệt theo đề xuất" 2026-12-04); agent áp vào `assets/base.css` ở Task.04 PRD-11 rồi thay chỗ tạm bằng `var(--stf-z-raised)`. Đang dùng tạm `z-index: 1` trong `{% stylesheet %}` của `sections/slideshow.liquid` (`.slideshow .carousel__controls`), kèm `/* MOVE→base.css */`.
+- **Trạng thái:** ĐÃ ÁP 2026-12-04 (Task.04 PRD-11): `--stf-z-raised: 1` đã thêm vào `assets/base.css`; `sections/slideshow.liquid` (`.carousel__controls`) và `blocks/_slide.liquid` (`.slide__video-toggle`) dùng `var(--stf-z-raised)`, đã gỡ `/* MOVE→base.css */`.
 - **Tầng đích:** `assets/base.css`, thang z-index (cạnh `--stf-z-header: 100 … --stf-z-skip: 400`, thêm mức nhỏ nhất).
 - **Vấn đề:** thang hiện có chỉ từ 100 trở lên (toàn trang). Component cần nâng một phần tử lên trên anh em định vị trong cùng khối (nút điều khiển carousel đứng trước track trong DOM nên bị media/overlay/content của slide đè: không thấy, không click, mất vòng focus) thì không có mức dùng.
 - **Đề xuất (dán):** `--stf-z-raised: 1;`. Sau khi áp: đổi `z-index: 1` thành `z-index: var(--stf-z-raised)`.

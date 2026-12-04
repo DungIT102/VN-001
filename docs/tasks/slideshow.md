@@ -111,7 +111,7 @@ Lỗ hổng: không (AC-6 "Tab" theo Biên bản G2a).
 - **Mục tiêu:** 1 slide, không ảnh, trong suốt, slide ≥ 6; kiểm carousel trong slideshow. **Agent:** liquid-builder → css-builder · 0,5–0,75 · **Đầu vào:** T03.
 - **Làm:** `placeholder_svg_tag` khi thiếu ảnh (giữ khung; có video không ảnh: CH 3); `data-transparent-header-ready` khi `transparent_header`; `_slide` thứ ≥ 6 không render (Biên bản G2a); fixture thêm 6 slide, 1 slide không ảnh.
 - **KHÔNG làm:** sửa `carousel-slider.js`/`slide-video.js`/`site-header.*`.
-- **File được phép sửa:** `sections/slideshow.liquid`, `blocks/_slide.liquid`.
+- **File được phép sửa:** `sections/slideshow.liquid`, `blocks/_slide.liquid`, `assets/base.css` (chỉ 2 token FR-SL-1/2), `docs/foundation-requests.md` (trạng thái FR-SL-1/2 → ĐÃ ÁP).
 - **LƯU Ý riêng:**
   1. Dấu trong suốt chỉ tác dụng khi section đầu `main` (luật `:has`, `impact-map`); không dùng `section.index`.
   2. Kiểm bật/tắt trên `/`: sửa TẠM `index.json`, trả trong `finally`, không stage.
@@ -126,7 +126,7 @@ Lỗ hổng: không (AC-6 "Tab" theo Biên bản G2a).
 | AC-T04-N4 | N | Editor thật: chọn slide → tới slide đó; thêm/xóa/sắp slide; sửa setting nạp lại 0 lỗi | kịch bản | người dùng (CHỜ NGƯỜI) | xác nhận | AC-2, 7 |
 | AC-T04-P1 | P | CLS = 0 (ghi riêng `hadRecentInput`): tải chặn font, module trễ, chuyển 3 slide (có slide video phát), pause; 2 chế độ cao × 1440/375; trong suốt bật | `cls-carousel.cjs` | perf-auditor | JSON | AC-5 |
 | AC-T04-A1 | A | Pause/play nhãn đổi (4.1.2); status "i of N" chỉ khi dừng (4.1.3); placeholder `aria-hidden`/alt rỗng (1.1.1) | CDP AX | a11y-auditor | log | AC-6 |
-| AC-T04-R1 | R | 0 lặp tầng thấp (như T02-R1); CSS ≤ 1,8 KB min (ước tính); diff ⊆ 2 file | bảng + `css-size` + diff | code-reviewer | bảng, byte | DoD 04 |
+| AC-T04-R1 | R | 0 lặp tầng thấp (như T02-R1); CSS section + `_slide` ≤ 3,7 KB min (đo hiện 3.681 B; vượt thì báo số, lead chốt); diff ⊆ file được phép của T04; base.css: chỉ thêm 2 token FR-SL-1/2, báo byte trước/sau | bảng + `css-size` + diff | code-reviewer | bảng, byte | DoD 04 |
 **Task xong khi:** như T01. **Lượt:** functional-qa, perf-auditor, a11y-auditor, code-reviewer. **Đầu ra:** fixture 6 slide.
 
 ### Task.05 — i18n
@@ -172,6 +172,7 @@ a11y-auditor · 0,5.
 3. Có video, không `image`: poster? (lead; mặc định: `video.preview_image` qua `image_tag`, cùng quy tắc ưu tiên/lazy).
 
 ## Lịch sử thay đổi
+- 2026-12-04: theo Biên bản §0 ("duyệt theo đề xuất" FR-SL-1/2; "lead, T03 xong" trần CSS 3,7 KB, người dùng "ok"): T04 thêm `assets/base.css` (2 token) và `docs/foundation-requests.md` vào file được phép; AC-T04-R1: trần CSS 1,8 → 3,7 KB min, diff ⊆ file được phép của T04, vế base.css.
 - 2026-12-04: lập bản đầu (task-planner).
 - 2026-12-04: theo Biên bản "T03 review" (người dùng "ok" (a), WCAG 2.2.2) và "lead, T03": T03 thêm nút play/pause video (locale 2 khóa, AC-T03-A2, trần JS 1,6 KB); T04 style nút (AC-T04-N5, A2, trần CSS báo số); T05 kiểm khóa.
 - 2026-12-04: theo Biên bản "lead, T03 nút video": AC-T03-P2 trần JS 1,6 KB → 1.650 B; chuyển style `.slide__video-toggle` từ T04 sang T03 (LƯU Ý 7 → T03; AC-T04-N5/A2 → AC-T03-N4/A3; T03 thêm css-builder, `{% stylesheet %}` `_slide`; T03 10 AC); AC-T03-A2 ghi nhãn nút theo cờ người dùng + `data-paused`. Vì sao: nút không có CSS thì video đè, không click/focus được → không kiểm được A2 trong T03.
