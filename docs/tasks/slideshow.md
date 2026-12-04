@@ -149,13 +149,13 @@ perf-auditor · 0,5. A = theme 192388989224 (lead đẩy `dev` @1fd522c trước
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T06-P1 | P | `/` mobile ≥ 10 lần xen kẽ: perf trung vị B ≥ A − 2, LCP B ≤ 2,5 s, CLS ≤ 0,1, phần tử LCP = ảnh slide 1 | `lighthouse-ab.mjs` | perf-auditor | summary.json | AC-5 |
-| AC-T06-P2 | P | Liquid ms ghi số; DOM section ≤ 30 + 20/slide; byte CSS trong `styles.css`; request ảnh lúc tải = 1 | `liquid-profile-file.cjs` + đếm | perf-auditor | JSON | AC-3, 5 |
+| AC-T06-P2 | P | Liquid ms ghi số; DOM section ≤ 30 + 20/slide, không tính node của `svg.slide__placeholder` (Biên bản T06); byte CSS trong `styles.css`; ảnh slide 1 là request ảnh `/cdn/shop/files/` đầu tiên, priority High (`fetchpriority=high`); ảnh slide 2+ `loading="lazy"`, priority Low; trên fixture ≥ 2 slide có ảnh (`qa-hero-4`) LCP trung vị mobile ≤ 2,5 s (Biên bản T06) | `liquid-profile-file.cjs` + đếm + `tools/qa/img-requests.cjs` | perf-auditor | JSON | AC-3, 5 |
 
 ### Task.07 — A11y (cấp block)
 a11y-auditor · 0,5.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T07-A1 | A | axe 0 (1 và 3 slide × 1440/375); `/` đúng 1 `h1`; focus vào link slide khác → slide đó hiện vào khung, focus luôn thấy (2.4.11, `carousel-focus-link.cjs`); forced-colors thấy điều khiển; reduced-motion không tự chạy | Playwright + axe | a11y-auditor | log, ảnh | AC-6 |
+| AC-T07-A1 | A | axe 0 (1 và 3 slide × 1440/375); `/` đúng 1 `h1`; focus vào link slide khác → slide đó hiện vào khung, focus luôn thấy (2.4.11, `carousel-focus-link.cjs`); forced-colors thấy điều khiển; reduced-motion không tự chạy; axe chạy cả trên fixture có ảnh không alt (`?view=qa-hero`) | Playwright + axe | a11y-auditor | log, ảnh | AC-6 |
 | AC-T07-A2 | A | Ảnh sáng/tối (Files; thiếu → CHƯA KIỂM), lớp phủ 40: tiêu đề p10 ≥ 3:1, mô tả p10 ≥ 4,5:1 (1.4.3); ghi số 0/80 | `contrast-carousel-hero.cjs` mẫu | a11y-auditor | bảng | AC-6 |
 | AC-T07-A3 | A | NVDA + VoiceOver: region, "slide i of N", pause | kịch bản | người dùng (CHỜ NGƯỜI) | xác nhận | AC-6 |
 
@@ -172,6 +172,8 @@ a11y-auditor · 0,5.
 3. Có video, không `image`: poster? (lead; mặc định: `video.preview_image` qua `image_tag`, cùng quy tắc ưu tiên/lazy).
 
 ## Lịch sử thay đổi
+- 2026-12-04: theo Biên bản T06 (người dùng "ok" A): vế request ảnh của AC-T06-P2 đổi từ '= 1' sang 'slide 1 đầu + High, slide sau lazy Low, LCP ≤ 2,5 s' — Chromium tải sớm ảnh lazy trong track ngang; đo A/B không làm chậm LCP.
+- 2026-12-04: theo Biên bản T06 (người dùng "Ok" A): AC-T06-P2 DOM không tính placeholder SVG; vế request ảnh đo trên fixture ≥ 2 slide có ảnh. Thêm phát hiện T06: `img.slide__image` thiếu alt khi ảnh không có alt → sửa ở nhánh fix/PRD-11-slideshow-image-alt (FIX-ALT-R1/A1/A2 ĐẠT); T07 fixture có ảnh để không sót lại.
 - 2026-12-04: theo Biên bản §0 ("duyệt theo đề xuất" FR-SL-1/2; "lead, T03 xong" trần CSS 3,7 KB, người dùng "ok"): T04 thêm `assets/base.css` (2 token) và `docs/foundation-requests.md` vào file được phép; AC-T04-R1: trần CSS 1,8 → 3,7 KB min, diff ⊆ file được phép của T04, vế base.css.
 - 2026-12-04: lập bản đầu (task-planner).
 - 2026-12-04: theo Biên bản "T03 review" (người dùng "ok" (a), WCAG 2.2.2) và "lead, T03": T03 thêm nút play/pause video (locale 2 khóa, AC-T03-A2, trần JS 1,6 KB); T04 style nút (AC-T04-N5, A2, trần CSS báo số); T05 kiểm khóa.

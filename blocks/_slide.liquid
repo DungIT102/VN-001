@@ -49,7 +49,7 @@
         endif
       endif
       assign has_overlay_opacity = false
-      if overlay_opacity != 40
+      if overlay_opacity != 60
         assign has_overlay_opacity = true
       endif
       assign has_ratio = false
@@ -339,10 +339,10 @@
   }
 
   .slide__overlay {
-    /* 40% = default of the overlay_opacity setting; no opacity: it would make a stacking context that paints over the content */
+    /* 60% = default of the overlay_opacity setting; no opacity: it would make a stacking context that paints over the content */
     background-color: color-mix(
       in srgb,
-      var(--stf-slide-overlay-color, var(--stf-color-overlay)) var(--stf-slide-overlay-opacity, 40%),
+      var(--stf-slide-overlay-color, var(--stf-color-overlay)) var(--stf-slide-overlay-opacity, 60%),
       transparent
     );
   }
@@ -566,7 +566,7 @@
       "unit": "%",
       "label": "t:slide.settings.overlay_opacity.label",
       "info": "t:slide.settings.overlay_opacity.info",
-      "default": 40
+      "default": 60
     }
   ],
   "presets": [

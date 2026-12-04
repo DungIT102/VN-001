@@ -141,7 +141,7 @@
       "overlay_color": { "label": "Overlay color" },
       "overlay_opacity": {
         "label": "Overlay opacity",
-        "info": "Light images: increase to 60% so text stays readable."
+        "info": "Keep at 60% or higher on light images so text stays readable."
       }
     },
     "positions": {
