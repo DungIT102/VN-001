@@ -24,16 +24,6 @@
     assign width_key = 'md'
   endunless
 
-  assign positions = 'top_left,top_center,top_right,middle_left,middle_center,middle_right,bottom_left,bottom_center,bottom_right' | split: ','
-  assign pos_desktop = block.settings.content_position_desktop
-  unless positions contains pos_desktop
-    assign pos_desktop = 'middle_center'
-  endunless
-  assign pos_mobile = block.settings.content_position_mobile
-  unless positions contains pos_mobile
-    assign pos_mobile = 'middle_center'
-  endunless
-
   assign overlay_color = block.settings.overlay_color
   assign overlay_opacity = block.settings.overlay_opacity
   assign scheme_id = block.settings.color_scheme.id
@@ -41,7 +31,9 @@
 
 {%- if slide_index > 0 and slide_index <= 5 -%}
   <div
-    class="carousel__slide slide slide--{{ block.id }} slide--w-{{ width_key }} slide--pos-{{ pos_desktop }} slide--mpos-{{ pos_mobile }}{% if scheme_id != blank %} color-{{ scheme_id | escape }}{% endif %}"
+    class="carousel__slide slide slide--{{ block.id }} slide--w-{{ width_key }}{% if scheme_id != blank %} color-{{ scheme_id | escape }}{% endif %}"
+    data-pos="{{ block.settings.content_position_desktop }}"
+    data-mpos="{{ block.settings.content_position_mobile }}"
     role="group"
     aria-roledescription="slide"
     aria-label="{{ 'carousel.slide_label' | t: index: slide_index, count: slide_count }}"
@@ -85,37 +77,155 @@
       {%- endstyle -%}
     {%- endif -%}
 
+    {%- liquid
+      comment
+        Video sources: chỉ mp4, chọn theo CẠNH NGẮN (min width/height).
+        Mobile (< 48em): lớn nhất <= 720 từ mobile_video (hoặc video); mặc định: lớn nhất <= 1080 từ video.
+        Không có cỡ nào <= ngưỡng thì lấy cỡ nhỏ nhất.
+      endcomment
+      assign mobile_src_url = ''
+      assign desktop_src_url = ''
+      if slide_video != blank
+        assign mobile_media = block.settings.mobile_video
+        if mobile_media == blank
+          assign mobile_media = slide_video
+        endif
+
+        assign best_short = 0
+        assign min_short = 0
+        assign min_url = ''
+        for src in mobile_media.sources
+          if src.format == 'mp4'
+            assign short_side = src.width | at_most: src.height
+            if short_side <= 720 and short_side > best_short
+              assign best_short = short_side
+              assign mobile_src_url = src.url
+            endif
+            if min_short == 0 or short_side < min_short
+              assign min_short = short_side
+              assign min_url = src.url
+            endif
+          endif
+        endfor
+        if mobile_src_url == blank
+          assign mobile_src_url = min_url
+        endif
+
+        assign best_short = 0
+        assign min_short = 0
+        assign min_url = ''
+        for src in slide_video.sources
+          if src.format == 'mp4'
+            assign short_side = src.width | at_most: src.height
+            if short_side <= 1080 and short_side > best_short
+              assign best_short = short_side
+              assign desktop_src_url = src.url
+            endif
+            if min_short == 0 or short_side < min_short
+              assign min_short = short_side
+              assign min_url = src.url
+            endif
+          endif
+        endfor
+        if desktop_src_url == blank
+          assign desktop_src_url = min_url
+        endif
+      endif
+      assign has_video = false
+      if desktop_src_url != blank
+        assign has_video = true
+      endif
+
+      assign poster_image = slide_image
+      if poster_image == blank and slide_video != blank
+        assign poster_image = slide_video.preview_image
+      endif
+      assign slide_alt = poster_image.alt
+      if slide_image == blank
+        assign slide_alt = ''
+      endif
+      assign slide_link = block.settings.link
+      assign link_wraps = false
+      if slide_link != blank
+        if poster_image != blank or has_video
+          assign link_wraps = true
+        endif
+      endif
+    -%}
     <div class="slide__media">
-      {%- if slide_image != blank -%}
-        {%- if is_priority -%}
-          {{
-            slide_image
-            | image_url: width: 2800
-            | image_tag:
-              class: 'slide__image',
-              widths: widths_list,
-              sizes: '100vw',
-              loading: image_loading,
-              fetchpriority: 'high',
-              alt: slide_image.alt
-          }}
-        {%- else -%}
-          {{
-            slide_image
-            | image_url: width: 2800
-            | image_tag:
-              class: 'slide__image',
-              widths: widths_list,
-              sizes: '100vw',
-              loading: image_loading,
-              alt: slide_image.alt
-          }}
-        {%- endif -%}
+      {%- if link_wraps -%}
+        <a
+          class="slide__link"
+          href="{{ slide_link | escape }}"
+          {%- if slide_alt == blank %}
+            aria-label="{{ 'slideshow.slide_link' | t: index: slide_index }}"
+          {%- endif %}
+        >
       {%- endif -%}
-      {%- if slide_video != blank -%}
+      {%- if poster_image != blank -%}
+        <picture class="slide__picture">
+          {%- if block.settings.mobile_image != blank -%}
+            {%- liquid
+              assign mobile_image = block.settings.mobile_image
+              assign mobile_max = mobile_image.width | at_most: 1500
+              assign mobile_widths = '375,550,750,1100,1500' | split: ','
+              assign mobile_srcset = ''
+              for w in mobile_widths
+                assign w_int = w | plus: 0
+                if w_int < mobile_max
+                  assign entry = mobile_image | image_url: width: w_int
+                  assign mobile_srcset = mobile_srcset | append: entry | append: ' ' | append: w_int | append: 'w, '
+                endif
+              endfor
+              assign entry = mobile_image | image_url: width: mobile_max
+              assign mobile_srcset = mobile_srcset | append: entry | append: ' ' | append: mobile_max | append: 'w'
+            -%}
+            <source
+              media="(max-width: 47.99em)"
+              srcset="{{ mobile_srcset }}"
+              sizes="100vw"
+              width="{{ mobile_image.width }}"
+              height="{{ mobile_image.height }}"
+            >
+          {%- endif -%}
+          {%- if is_priority -%}
+            {{
+              poster_image
+              | image_url: width: 2800
+              | image_tag:
+                class: 'slide__image',
+                widths: widths_list,
+                sizes: '100vw',
+                loading: image_loading,
+                fetchpriority: 'high',
+                alt: slide_alt
+            }}
+          {%- else -%}
+            {{
+              poster_image
+              | image_url: width: 2800
+              | image_tag:
+                class: 'slide__image',
+                widths: widths_list,
+                sizes: '100vw',
+                loading: image_loading,
+                alt: slide_alt
+            }}
+          {%- endif -%}
+        </picture>
+      {%- endif -%}
+      {%- if has_video -%}
         <slide-video class="slide__video">
-          <video class="slide__video-element" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+          <video class="slide__video-element" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1">
+            {%- if mobile_src_url != desktop_src_url %}
+              <source media="(max-width: 47.99em)" src="{{ mobile_src_url }}" type="video/mp4">
+            {%- endif %}
+            <source src="{{ desktop_src_url }}" type="video/mp4">
+          </video>
         </slide-video>
+      {%- endif -%}
+      {%- if link_wraps -%}
+        </a>
       {%- endif -%}
     </div>
     <div class="slide__overlay"></div>
@@ -124,6 +234,165 @@
     </div>
   </div>
 {%- endif -%}
+
+{%- stylesheet -%}
+  /* Stacking: media, overlay and content share grid cell 1/1. Media fills it absolutely (a % height
+     does not resolve against an aspect-ratio track); overlay and content are positioned so they paint
+     after the positioned media in DOM order. The carousel controls come BEFORE the track in DOM, so the
+     slideshow section lifts them with z-index (slideshow.liquid). No z-index here. */
+  .slide {
+    --stf-slide-px: var(--stf-space-24);
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  :is(.slide__media, .slide__overlay, .slide__content) {
+    grid-area: 1 / 1;
+    position: relative;
+  }
+
+  :is(.slide__link, .slide__picture, .slide__video) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .slide__image,
+  .slide__video-element {
+    width: 100%;
+    height: 100%; /* overrides base.css img, video { height: auto } */
+    object-fit: cover;
+  }
+
+  /* Focus on the image link: the link, picture and img are absolute and paint over their own outline,
+     so the ring is drawn on the overlay (later sibling, paints above the media): light ring + dark halo.
+     :has() scoped to one slide; the overlay is display:none in forced-colors, see below. */
+  .slide:has(.slide__link:focus-visible) .slide__overlay {
+    outline: var(--stf-border-bold) solid var(--stf-color-on-media);
+    outline-offset: calc(var(--stf-border-bold) * -3);
+    box-shadow: inset 0 0 0 calc(var(--stf-border-bold) * 4) var(--stf-color-scrim);
+  }
+
+  /* overlay and content cover the whole slide: let clicks fall through to the link under them */
+  :is(.slide__overlay, .slide__content) {
+    pointer-events: none;
+  }
+
+  .slide__content :is(a, button) {
+    pointer-events: auto;
+  }
+
+  /* CTA focus: base ring (outline, 2px offset) + dark halo outside it, so the ring holds >= 3:1 on light media */
+  .slide__content .button:focus-visible {
+    box-shadow: 0 0 0 calc(2px + var(--stf-border-bold) * 2) var(--stf-color-scrim); /* 2px = base.css outline-offset */
+  }
+
+  .slide__overlay {
+    /* MOVE→base.css: no solid black token (FR-SL-1); 40% = default of the overlay_opacity setting */
+    /* no opacity: it would make a stacking context that paints over the content */
+    background-color: color-mix(
+      in srgb,
+      var(--stf-slide-overlay-color, rgb(0 0 0)) var(--stf-slide-overlay-opacity, 40%),
+      transparent
+    );
+  }
+
+  .slide__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-space-24);
+    align-self: var(--stf-slide-y, center);
+    justify-self: var(--stf-slide-x, center);
+    /* content_width is the text column: side padding sits outside it, and the box never exceeds the slide */
+    width: min(100%, calc(var(--stf-slide-w, var(--stf-size-576)) + 2 * var(--stf-slide-px)));
+    padding: var(--stf-space-64) var(--stf-slide-px); /* bottom band clears the horizontal controls */
+    text-align: var(--stf-slide-x, center);
+    --stf-parent-align: var(--stf-slide-x, center);
+  }
+
+  .slide--w-xs {
+    --stf-slide-w: var(--stf-size-320);
+  }
+  .slide--w-sm {
+    --stf-slide-w: var(--stf-size-480);
+  }
+  .slide--w-md {
+    --stf-slide-w: var(--stf-size-576);
+  }
+  .slide--w-lg {
+    --stf-slide-w: var(--stf-size-768);
+  }
+  .slide--w-xl {
+    --stf-slide-w: var(--stf-size-1024);
+  }
+
+  /* 9 positions = 3 vertical x 3 horizontal values, read from data-mpos (mobile) and data-pos (desktop, inside @media) */
+  [data-mpos^='top_'] {
+    --stf-slide-y: start;
+  }
+  [data-mpos^='bottom_'] {
+    --stf-slide-y: end;
+  }
+  [data-mpos$='_left'] {
+    --stf-slide-x: start;
+  }
+  [data-mpos$='_right'] {
+    --stf-slide-x: end;
+  }
+  [data-mpos$='_center'] {
+    --stf-slide-x: center;
+  }
+
+  @media (min-width: 48em) {
+    /* inline band clears the vertical controls column (32 + 36) */
+    .slide {
+      --stf-slide-px: var(--stf-space-80);
+    }
+
+    .slide__content {
+      padding-block: var(--stf-space-40);
+    }
+
+    [data-pos^='top_'] {
+      --stf-slide-y: start;
+    }
+    [data-pos^='middle_'] {
+      --stf-slide-y: center;
+    }
+    [data-pos^='bottom_'] {
+      --stf-slide-y: end;
+    }
+    [data-pos$='_left'] {
+      --stf-slide-x: start;
+    }
+    [data-pos$='_center'] {
+      --stf-slide-x: center;
+    }
+    [data-pos$='_right'] {
+      --stf-slide-x: end;
+    }
+  }
+
+  /* the overlay is a system-colored fill here and would hide the media; the content gets a system background to stay readable */
+  @media (forced-colors: active) {
+    .slide__overlay {
+      display: none;
+    }
+
+    /* only while the link has focus the overlay comes back, transparent, as the carrier of a system-color ring */
+    .slide:has(.slide__link:focus-visible) .slide__overlay {
+      display: block;
+      forced-color-adjust: none;
+      background-color: transparent;
+      box-shadow: none; /* the dark scrim halo would sit beside the Highlight ring and cut its contrast */
+      outline-color: Highlight;
+    }
+
+    .slide__content {
+      background-color: Canvas;
+    }
+  }
+{%- endstylesheet -%}
 
 {% schema %}
 {
@@ -134,7 +403,7 @@
       "type": "color_scheme",
       "id": "color_scheme",
       "label": "t:slide.settings.color_scheme.label",
-      "default": "scheme-1"
+      "default": "scheme-2"
     },
     { "type": "header", "content": "t:slide.settings.media_header.content" },
     {

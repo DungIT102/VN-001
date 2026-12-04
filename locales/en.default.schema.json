@@ -127,7 +127,7 @@
       },
       "mobile_video": {
         "label": "Mobile video",
-        "info": "Optional. Used on small screens instead of the video."
+        "info": "Upload a 720p portrait video for mobile to save bandwidth; Shopify serves one MP4 at the uploaded resolution."
       },
       "link": {
         "label": "Slide link",

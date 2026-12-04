@@ -9,6 +9,81 @@
  */
 {
   "sections": {
+    "slideshow": {
+      "type": "slideshow",
+      "blocks": {
+        "slide_1": {
+          "type": "_slide",
+          "blocks": {
+            "text": {
+              "type": "header-text",
+              "settings": {
+                "heading": "Welcome to our store",
+                "heading_tag": "h1",
+                "subheading": "",
+                "description": "<p>Discover the latest arrivals and everyday favourites.</p>"
+              }
+            },
+            "buttons": {
+              "type": "header-button",
+              "blocks": {
+                "button": {
+                  "type": "button",
+                  "settings": {
+                    "link": "shopify://collections/all",
+                    "label": "Shop all"
+                  }
+                }
+              },
+              "block_order": [
+                "button"
+              ]
+            }
+          },
+          "block_order": [
+            "text",
+            "buttons"
+          ]
+        },
+        "slide_2": {
+          "type": "_slide",
+          "blocks": {
+            "text": {
+              "type": "header-text",
+              "settings": {
+                "heading": "New season picks",
+                "subheading": "",
+                "description": "<p>Fresh styles, ready to ship.</p>"
+              }
+            },
+            "buttons": {
+              "type": "header-button",
+              "blocks": {
+                "button": {
+                  "type": "button",
+                  "settings": {
+                    "link": "shopify://collections/all",
+                    "label": "Explore"
+                  }
+                }
+              },
+              "block_order": [
+                "button"
+              ]
+            }
+          },
+          "block_order": [
+            "text",
+            "buttons"
+          ]
+        }
+      },
+      "block_order": [
+        "slide_1",
+        "slide_2"
+      ],
+      "settings": {}
+    },
     "main": {
       "type": "home",
       "blocks": {
@@ -120,6 +195,7 @@
     }
   },
   "order": [
+    "slideshow",
     "main"
   ]
 }

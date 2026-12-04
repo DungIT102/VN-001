@@ -23,7 +23,8 @@
     "slide_label": "{{ index }} of {{ count }}"
   },
   "slideshow": {
-    "label": "Slideshow"
+    "label": "Slideshow",
+    "slide_link": "Slide {{ index }} link"
   },
   "announcement_bar": {
     "label": "Announcement",

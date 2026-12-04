@@ -112,6 +112,7 @@ Lỗ hổng: không (AC-6 "Tab" theo Biên bản G2a).
   2. Kiểm bật/tắt trên `/`: sửa TẠM `index.json`, trả trong `finally`, không stage.
   3. Placeholder cùng khung, nền = `background`/scheme → CLS 0.
   4. (Từ review T01 P2 #4, lead 2026-12-04) Kiểm thật: tắt một slide trong editor (hoặc `"disabled": true` trong fixture JSON) → số chấm, `count` và nhãn "i of N" khớp số slide render. `section.blocks` có chứa block disabled thì sửa `_slide` (bỏ qua block disabled khi đếm). Slide ≥ 6 và dấu trong suốt ĐÃ làm sớm ở T01 (Biên bản): T04 chỉ kiểm.
+  5. (Từ T02, lead 2026-12-04, P2) css-builder: (a) fallback focus link ảnh khi không có `:has()` — `.slide__link:focus-visible{outline-offset:calc(var(--stf-border-bold)*-1)}` đặt TRƯỚC luật `:has` (`_slide.liquid:269`; nếu byte cho phép); (b) `.slide__content :is(a,button)` (:280) chưa phủ `summary, input, select` — ghi chú giới hạn; (c) D4 chuỗi cực đoan ở `content_width` xs tràn (fidelity vòng 1) — cân nhắc `overflow-wrap`/`max-height` hoặc ghi giới hạn. Trần CSS hiện 2.719/2.800 B.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T04-N1 | N | 3 slide: autoplay đổi sau `interval` ±0,5 s, lặp 3→1; pause/hover/focus dừng; prev/next/chấm/phím; end/start dọc ≥ 48em, còn lại ngang; reduced-motion + designMode không tự chạy; `shopify:block:select` slide 3 → hiện slide 3; `outerHTML` ×3 → 0 lỗi | `carousel-autoplay.cjs` + phát sự kiện | functional-qa | JSON | AC-1, 7 |
