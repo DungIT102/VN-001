@@ -124,6 +124,15 @@ Nguồn: `git diff dev..HEAD -- locales/`. T05 gom khóa lặp giữa search-dra
 | `newsletter_popup.success` | `Thanks for subscribing!` | `#NewsletterPopup-Success` |
 | `newsletter_popup.error_email` | `Enter a valid email address.` | lỗi khi `form.errors.messages['email']` có |
 | `newsletter_popup.error_generic` | `We could not sign you up. Please try again.` | lỗi khác |
+
+## 1j. Khối `slideshow` (PRD-11, 4 khóa, 2026-12-05)
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `slideshow.label` | `Slideshow` | nhãn region khi `accessibility_info` trống (`sections/slideshow.liquid`) |
+| `slideshow.slide_link` | `Slide {{ index }} link` | `aria-label` link bọc ảnh khi `alt` trống (`snippets/slide-frame.liquid`) |
+| `slideshow.pause_video` | `Pause video` | nhãn nút video + `data-label-pause` (`blocks/_slide-video.liquid`, `assets/slide-video.js`) |
+| `slideshow.play_video` | `Play video` | `data-label-play` |
+**Bẫy.** Nhãn nút video do JS đọc từ `data-label-*`: đổi tên khóa thì sửa cả block. Slide dùng khóa `carousel.slide_label` có sẵn.
 Chỉ có `en.default*` (không có việc "cần dịch"). Chi tiết [newsletter-popup-liquid.md](newsletter-popup-liquid.md).
 
 ## 2. Tự kiểm tra

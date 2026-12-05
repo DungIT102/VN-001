@@ -242,6 +242,7 @@ html {
 - **Vấn đề:** `--stf-color-scrim` đã mang alpha 0,7 nên nhân với `overlay_opacity` (mặc định 40%) ra 28%, sai spec (đen 40%). Không có token đen đặc nào.
 - **Đề xuất (dán):** `--stf-color-overlay: rgb(0 0 0);`. Sau khi áp: đổi fallback `rgb(0 0 0)` thành `var(--stf-color-overlay)`.
 - **Block dùng:** slideshow (`_slide`); các block có lớp phủ trên ảnh sau này.
+- **Cập nhật 2026-12-05:** `_slide` đã xóa; `.slide__overlay` nay ở `snippets/slide-frame.liquid`.
 
 ## FR-SL-2: Token z-index cho lớp nổi cục bộ trong component (`--stf-z-raised`)
 - **Trạng thái:** ĐÃ ÁP 2026-12-04 (Task.04 PRD-11): `--stf-z-raised: 1` đã thêm vào `assets/base.css`; `sections/slideshow.liquid` (`.carousel__controls`) và `blocks/_slide.liquid` (`.slide__video-toggle`) dùng `var(--stf-z-raised)`, đã gỡ `/* MOVE→base.css */`.
@@ -249,3 +250,4 @@ html {
 - **Vấn đề:** thang hiện có chỉ từ 100 trở lên (toàn trang). Component cần nâng một phần tử lên trên anh em định vị trong cùng khối (nút điều khiển carousel đứng trước track trong DOM nên bị media/overlay/content của slide đè: không thấy, không click, mất vòng focus) thì không có mức dùng.
 - **Đề xuất (dán):** `--stf-z-raised: 1;`. Sau khi áp: đổi `z-index: 1` thành `z-index: var(--stf-z-raised)`.
 - **Block dùng:** slideshow; các component có lớp điều khiển phủ trên media.
+- **Cập nhật 2026-12-05:** `_slide` đã xóa; `.slide__video-toggle` nay ở `blocks/_slide-video.liquid`.

@@ -44,6 +44,8 @@ Spec `docs/specs/slideshow.md`. Nguồn ảnh: Sources/slideshow_02.png, Desktop
 Issue 5W1H: slideshow ảnh đầu trang chủ (What) để dẫn chiến dịch (Why); merchant soạn, khách xem (Who); section đầu `index.json` (Where/When); section + `_slide` (ảnh/video theo thiết bị) + carousel, JS mới ≈ 1 KB cho video (How).
 
 ## 2. File
+> Mục 2–4 ghi thiết kế gốc (block `_slide`, lớp phủ 40%). Từ 2026-12-05 thay bởi `_slide-image` + `_slide-video` + snippet `slide-frame`, lớp phủ mặc định 60%, `slideshow_color_scheme` toàn cục: xem Biên bản 2026-12-04/05 và `docs/tasks/slideshow.md` mục 6.4. Tài liệu: `docs/slideshow-liquid.md`, `docs/_slide-image-liquid.md`, `docs/_slide-video-liquid.md`, `docs/slide-frame-liquid.md`, `docs/slide-video-js.md`.
+
 | File | Việc | Chủ · task |
 |---|---|---|
 | `sections/slideshow.liquid` | mới: schema, gọi carousel (capture `content_for 'blocks'`), dấu header trong suốt | liquid 01/02; css 02 |

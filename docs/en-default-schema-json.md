@@ -63,6 +63,14 @@ Nằm trong khối `settings` (cấp gốc, không phải `site_header.settings`
 | `settings.header_color_scheme` | `Header color scheme` | Nhãn setting `header_color_scheme` |
 | `settings.announcement_color_scheme` | `Announcement bar color scheme` | Nhãn setting `announcement_color_scheme` |
 | `settings.countdown_color_scheme` | `Countdown timer color scheme` | Nhãn setting `countdown_color_scheme` (PRD-05c) |
+| `settings.slideshow_color_scheme` | `Slideshow color scheme` | Nhãn setting `slideshow_color_scheme` (PRD-11) |
+
+**Khối `slideshow` và `slide` (PRD-11, 2026-12-05):**
+- `slideshow.name` "Slideshow"; `slideshow.settings.*`: `limit_note.content`, `accessibility_info.{label,info}`, `image_size.{label,options.fit_screen|adapt}`, `controls_position.{label,info,options.end|start|bottom}`, `autoplay.{label,info}`, `interval.label`, `image_priority.{label,info}`, `transparent_header.{label,info}`, `background.{label,info}` (dùng ở `sections/slideshow.liquid`).
+- `slide.image_name` "Image" và `slide.video_name` "Video": tên + tên preset của `_slide-image`, `_slide-video`.
+- `slide.settings.*`: `media_header.content`, `image`, `mobile_image`, `video`, `mobile_video`, `poster` (label "Poster image", info "Shown before the video plays. Leave blank to use the video's preview image."), `link`, `content_header.content`, `content_width`, `content_position_desktop`, `content_position_mobile`, `overlay_header.content`, `overlay_color`, `overlay_opacity` (info: giữ ≥ 60% với ảnh sáng); `slide.positions.*` (9 vị trí). Hai block dùng chung các khóa này.
+- **Khóa bị bỏ (từ `_slide` cũ):** `slide.name`, `slide.settings.color_scheme`. Còn tham chiếu thì editor hiện khóa thô, `theme check` không phải lúc nào cũng báo (chưa xác minh). Grep hiện không còn nơi dùng.
+- Nhãn `t:options.width_*_px` của `content_width` dùng khối `options` có sẵn.
 **Khối `countdown_timer` (PRD-05c, 2026-12-01):** tên "Countdown timer"; `settings` gồm `heading` (default "End of season soon"), `layout` (center/split), `timer_header`, `expiration_date` (info: "Use the format YYYY-MM-DD HH:MM (hours and minutes are optional)"), `expiry_behavior` (leave_zero/hide_timer/hide_section), `show_inline_timer`, `button_header`, `button_label` (default "Last chance"), `button_link`, `button_style` (outline/solid/link), `connect_with_heading`. **Bẫy:** `info` của `timer_header` nhúng chữ "Countdown timezone"; đổi khóa `settings.timezone`/`names.countdown_timezone` thì sửa cùng lúc, hệ thống không báo lệch.
 **Bẫy.** Khóa `settings.color_scheme` (`Color scheme`) vẫn còn, các setting khác dùng chung; chỉ gỡ khóa riêng của section. Section còn tham chiếu khóa đã gỡ thì editor hiện khóa thô (loại lỗi `theme check` tương ứng: chưa xác minh).
 
