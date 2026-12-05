@@ -1,0 +1,391 @@
+{%- doc -%}
+  Frame of one slideshow slide: slide root, media (picture, optional link, placeholder), overlay and content.
+  Shared by the _slide-image and _slide-video blocks. Owns the LCP rule: the picture is eager with
+  fetchpriority high only when `priority` is true (slide 1 and the section's image_priority setting).
+
+  @param {object} block - The slide block (settings: link, content_width, content_position_*, overlay_*).
+  @param {number} slide_index - 1-based position of the slide in the section.
+  @param {number} slide_count - Number of displayed slides (max 5).
+  @param {string} content - Rendered child blocks (content_for 'blocks' captured by the block).
+  @param {image} [image] - Picture shown as the slide image or the video poster.
+  @param {image} [mobile_image] - Picture used below 48em.
+  @param {boolean} [decorative] - True for a video poster: the picture gets alt="".
+  @param {boolean} [priority] - True to load the picture eager with fetchpriority high.
+  @param {number} [ratio] - Aspect ratio of slide 1's image, for the "adapt" height mode.
+  @param {string} [section_id] - section.id, the anchor of the ratio variable.
+  @param {string} [media] - Markup placed inside the link, after the picture (the video element).
+  @param {string} [controls] - Markup placed after the link, inside the media box (the video toggle).
+
+  @example
+  {% render 'slide-frame', block: block, slide_index: 1, slide_count: 3, content: slide_content, image: block.settings.image %}
+{%- enddoc -%}
+
+{%- liquid
+  assign widths_list = '375, 550, 750, 1100, 1500, 1800, 2200'
+  assign image_loading = 'lazy'
+  if priority
+    assign image_loading = 'eager'
+  endif
+
+  assign width_key = block.settings.content_width
+  unless width_key == 'xs' or width_key == 'sm' or width_key == 'md' or width_key == 'lg' or width_key == 'xl'
+    assign width_key = 'md'
+  endunless
+
+  assign overlay_color = block.settings.overlay_color
+  assign overlay_opacity = block.settings.overlay_opacity
+  assign scheme_id = settings.slideshow_color_scheme.id
+
+  assign has_overlay_color = false
+  if overlay_color != blank
+    assign overlay_hex = overlay_color | color_to_hex
+    if overlay_hex != '#000000'
+      assign has_overlay_color = true
+    endif
+  endif
+  assign has_overlay_opacity = false
+  if overlay_opacity != 60
+    assign has_overlay_opacity = true
+  endif
+  assign has_ratio = false
+  if ratio != blank and section_id != blank
+    assign has_ratio = true
+  endif
+
+  assign has_media = false
+  assign media_markup = media | strip
+  if media_markup != blank
+    assign has_media = true
+  endif
+
+  assign slide_alt = ''
+  unless decorative
+    assign slide_alt = image.alt | default: ''
+  endunless
+  assign slide_link = block.settings.link
+  assign link_wraps = false
+  if slide_link != blank
+    if image != blank or has_media
+      assign link_wraps = true
+    endif
+  endif
+-%}
+
+<div
+  class="carousel__slide slide slide--{{ block.id }} slide--w-{{ width_key }}{% if scheme_id != blank %} color-{{ scheme_id | escape }}{% endif %}"
+  data-pos="{{ block.settings.content_position_desktop }}"
+  data-mpos="{{ block.settings.content_position_mobile }}"
+  role="group"
+  aria-roledescription="slide"
+  aria-label="{{ 'carousel.slide_label' | t: index: slide_index, count: slide_count }}"
+  data-block-id="{{ block.id }}"
+  {{ block.shopify_attributes }}
+>
+  {%- if has_overlay_color or has_overlay_opacity or has_ratio -%}
+    {%- style -%}
+      {%- if has_overlay_color or has_overlay_opacity %}
+        .slide--{{ block.id }} {
+          {%- if has_overlay_color %}
+            --stf-slide-overlay-color: {{ overlay_hex }};
+          {%- endif %}
+          {%- if has_overlay_opacity %}
+            --stf-slide-overlay-opacity: {{ overlay_opacity }}%;
+          {%- endif %}
+        }
+      {%- endif %}
+      {%- if has_ratio %}
+        #shopify-section-{{ section_id }} {
+          --stf-slideshow-ratio: {{ ratio }};
+        }
+      {%- endif %}
+    {%- endstyle -%}
+  {%- endif -%}
+
+  <div class="slide__media">
+    {%- if link_wraps -%}
+      <a
+        class="slide__link"
+        href="{{ slide_link | escape }}"
+        {%- if slide_alt == blank %}
+          aria-label="{{ 'slideshow.slide_link' | t: index: slide_index }}"
+        {%- endif %}
+      >
+    {%- endif -%}
+    {%- if image != blank -%}
+      <picture class="slide__picture">
+        {%- if mobile_image != blank -%}
+          {%- liquid
+            assign mobile_max = mobile_image.width | at_most: 1500
+            assign mobile_widths = '375,550,750,1100,1500' | split: ','
+            assign mobile_srcset = ''
+            for w in mobile_widths
+              assign w_int = w | plus: 0
+              if w_int < mobile_max
+                assign entry = mobile_image | image_url: width: w_int
+                assign mobile_srcset = mobile_srcset | append: entry | append: ' ' | append: w_int | append: 'w, '
+              endif
+            endfor
+            assign entry = mobile_image | image_url: width: mobile_max
+            assign mobile_srcset = mobile_srcset | append: entry | append: ' ' | append: mobile_max | append: 'w'
+          -%}
+          <source
+            media="(max-width: 47.99em)"
+            srcset="{{ mobile_srcset }}"
+            sizes="100vw"
+            width="{{ mobile_image.width }}"
+            height="{{ mobile_image.height }}"
+          >
+        {%- endif -%}
+        {%- if priority -%}
+          {{
+            image
+            | image_url: width: 2800
+            | image_tag:
+              class: 'slide__image',
+              widths: widths_list,
+              sizes: '100vw',
+              loading: image_loading,
+              fetchpriority: 'high',
+              alt: slide_alt
+          }}
+        {%- else -%}
+          {{
+            image
+            | image_url: width: 2800
+            | image_tag:
+              class: 'slide__image',
+              widths: widths_list,
+              sizes: '100vw',
+              loading: image_loading,
+              alt: slide_alt
+          }}
+        {%- endif -%}
+      </picture>
+    {%- endif -%}
+    {%- if has_media -%}
+      {{ media }}
+    {%- endif -%}
+    {%- if image == blank and has_media == false -%}
+      {{ 'hero-apparel-1' | placeholder_svg_tag: 'slide__placeholder' | replace: '<svg ', '<svg aria-hidden="true" focusable="false" ' }}
+    {%- endif -%}
+    {%- if link_wraps -%}
+      </a>
+    {%- endif -%}
+    {%- if has_media -%}
+      {{ controls }}
+    {%- endif -%}
+  </div>
+  <div class="slide__overlay"></div>
+  <div class="slide__content">
+    {{ content }}
+  </div>
+</div>
+
+{%- stylesheet -%}
+  /* Stacking: media, overlay and content share grid cell 1/1. Media fills it absolutely (a % height
+     does not resolve against an aspect-ratio track); overlay and content are positioned so they paint
+     after the positioned media in DOM order. The carousel controls come BEFORE the track in DOM, so the
+     slideshow section lifts them with z-index (slideshow.liquid). No z-index here. */
+  .slide {
+    --stf-slide-px: var(--stf-space-24);
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  :is(.slide__media, .slide__overlay, .slide__content) {
+    grid-area: 1 / 1;
+    position: relative;
+  }
+
+  :is(.slide__link, .slide__picture, .slide__video, .slide__placeholder) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .slide__image,
+  .slide__placeholder,
+  .slide__video-element {
+    width: 100%;
+    height: 100%; /* overrides base.css img, video { height: auto } */
+    object-fit: cover;
+  }
+
+  /* Focus on the image link: the link, picture and img are absolute and paint over their own outline,
+     so the ring is drawn on the overlay (later sibling, paints above the media): light ring + dark halo.
+     :has() scoped to one slide; the overlay is display:none in forced-colors, see below. */
+  .slide:has(.slide__link:focus-visible) .slide__overlay {
+    outline: var(--stf-border-bold) solid var(--stf-color-on-media);
+    outline-offset: calc(var(--stf-border-bold) * -3);
+    box-shadow: inset 0 0 0 calc(var(--stf-border-bold) * 4) var(--stf-color-scrim);
+  }
+
+  /* overlay and content cover the whole slide: let clicks fall through to the link under them */
+  :is(.slide__overlay, .slide__content) {
+    pointer-events: none;
+  }
+
+  /* limit: summary, input and select inside the content are not covered (no such block is allowed in a slide) */
+  .slide__content :is(a, button) {
+    pointer-events: auto;
+  }
+
+  /* CTA focus: base ring (outline, 2px offset) + dark halo outside it, so the ring holds >= 3:1 on light media */
+  .slide__content .button:focus-visible {
+    box-shadow: 0 0 0 calc(2px + var(--stf-border-bold) * 2) var(--stf-color-scrim); /* 2px = base.css outline-offset */
+  }
+
+  /* Video play/pause: bottom inline-end corner of the media. Hero controls sit bottom-centre (bottom, and mobile)
+     or in a vertical column centred at the side (end/start >= 48em), so this corner never meets them. */
+  .slide__video-toggle {
+    position: absolute;
+    /* < 48em: same size as the carousel buttons (36) and tight inset, so it clears the centred controls at 305px */
+    inset: auto var(--stf-space-8) var(--stf-space-8) auto;
+    z-index: var(--stf-z-raised); /* above the overlay and content */
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-36);
+    height: var(--stf-size-36);
+    border-radius: var(--stf-radius-full);
+    color: var(--stf-color-on-media);
+    background-color: var(--stf-color-scrim);
+  }
+
+  .slide__video-toggle .icon:last-child,
+  .slide__video-toggle[data-paused] .icon:first-child {
+    display: none;
+  }
+
+  /* restores what display:none above removed; the icon snippet sets display with :where (specificity 0) */
+  .slide__video-toggle[data-paused] .icon:last-child {
+    display: inline-flex;
+  }
+
+  /* two-layer focus ring: light outline + dark halo, as the CTA */
+  .slide__video-toggle:focus-visible {
+    outline-color: var(--stf-color-on-media);
+    outline-offset: 0;
+    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-color-scrim);
+  }
+
+  .slide__overlay {
+    /* 60% = default of the overlay_opacity setting; no opacity: it would make a stacking context that paints over the content */
+    background-color: color-mix(
+      in srgb,
+      var(--stf-slide-overlay-color, var(--stf-color-overlay)) var(--stf-slide-overlay-opacity, 60%),
+      transparent
+    );
+  }
+
+  .slide__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-space-24);
+    align-self: var(--stf-slide-y, center);
+    justify-self: var(--stf-slide-x, center);
+    /* content_width is the text column: side padding sits outside it, and the box never exceeds the slide */
+    width: min(100%, calc(var(--stf-slide-w, var(--stf-size-576)) + 2 * var(--stf-slide-px)));
+    padding: var(--stf-space-64) var(--stf-slide-px); /* bottom band clears the horizontal controls */
+    text-align: var(--stf-slide-x, center);
+    overflow-wrap: anywhere; /* container holds non-p/h* text; base.css sets break-word only on h*/p */
+    --stf-parent-align: var(--stf-slide-x, center);
+  }
+
+  .slide--w-xs {
+    --stf-slide-w: var(--stf-size-320);
+  }
+  .slide--w-sm {
+    --stf-slide-w: var(--stf-size-480);
+  }
+  .slide--w-md {
+    --stf-slide-w: var(--stf-size-576);
+  }
+  .slide--w-lg {
+    --stf-slide-w: var(--stf-size-768);
+  }
+  .slide--w-xl {
+    --stf-slide-w: var(--stf-size-1024);
+  }
+
+  /* 9 positions = 3 vertical x 3 horizontal values, read from data-mpos (mobile) and data-pos (desktop, inside @media) */
+  [data-mpos^='top_'] {
+    --stf-slide-y: start;
+  }
+  [data-mpos^='bottom_'] {
+    --stf-slide-y: end;
+  }
+  [data-mpos$='_left'] {
+    --stf-slide-x: start;
+  }
+  [data-mpos$='_right'] {
+    --stf-slide-x: end;
+  }
+  [data-mpos$='_center'] {
+    --stf-slide-x: center;
+  }
+
+  @media (min-width: 48em) {
+    /* inline band clears the vertical controls column (32 + 36) */
+    .slide {
+      --stf-slide-px: var(--stf-space-80);
+    }
+
+    .slide__content {
+      padding-block: var(--stf-space-40);
+    }
+
+    .slide__video-toggle {
+      inset: auto var(--stf-space-16) var(--stf-space-16) auto;
+      width: var(--stf-size-44);
+      height: var(--stf-size-44);
+    }
+
+    [data-pos^='top_'] {
+      --stf-slide-y: start;
+    }
+    [data-pos^='middle_'] {
+      --stf-slide-y: center;
+    }
+    [data-pos^='bottom_'] {
+      --stf-slide-y: end;
+    }
+    [data-pos$='_left'] {
+      --stf-slide-x: start;
+    }
+    [data-pos$='_center'] {
+      --stf-slide-x: center;
+    }
+    [data-pos$='_right'] {
+      --stf-slide-x: end;
+    }
+  }
+
+  /* the overlay is a system-colored fill here and would hide the media; the content gets a system background to stay readable */
+  @media (forced-colors: active) {
+    .slide__overlay {
+      display: none;
+    }
+
+    /* only while the link has focus the overlay comes back, transparent, as the carrier of a system-color ring */
+    .slide:has(.slide__link:focus-visible) .slide__overlay {
+      display: block;
+      forced-color-adjust: none;
+      background-color: transparent;
+      box-shadow: none; /* the dark scrim halo would sit beside the Highlight ring and cut its contrast */
+      outline-color: Highlight;
+    }
+
+    .slide__content {
+      background-color: Canvas;
+    }
+
+    .slide__video-toggle {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+
+    .slide__video-toggle:focus-visible {
+      box-shadow: none;
+      outline-color: Highlight;
+    }
+  }
+{%- endstylesheet -%}

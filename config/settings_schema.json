@@ -459,6 +459,12 @@
         "default": "scheme-2"
       },
       {
+        "type": "color_scheme",
+        "id": "slideshow_color_scheme",
+        "label": "t:settings.slideshow_color_scheme",
+        "default": "scheme-2"
+      },
+      {
         "type": "header",
         "content": "t:content.badges"
       },

@@ -109,13 +109,13 @@
     }
   },
   "slide": {
-    "name": "Slide",
+    "image_name": "Image",
+    "video_name": "Video",
     "settings": {
-      "color_scheme": { "label": "Color scheme" },
       "media_header": { "content": "Media" },
       "image": {
         "label": "Image",
-        "info": "2800 x 1000px .jpg recommended. Also the poster while a video loads."
+        "info": "2800 x 1000px .jpg recommended."
       },
       "mobile_image": {
         "label": "Mobile image",
@@ -123,11 +123,15 @@
       },
       "video": {
         "label": "Video",
-        "info": "Plays muted and on a loop. Also set an image: it is used as the cover and keeps the page fast."
+        "info": "Plays muted and on a loop."
       },
       "mobile_video": {
         "label": "Mobile video",
         "info": "Upload a 720p portrait video for mobile to save bandwidth; Shopify serves one MP4 at the uploaded resolution."
+      },
+      "poster": {
+        "label": "Poster image",
+        "info": "Shown before the video plays. Leave blank to use the video's preview image."
       },
       "link": {
         "label": "Slide link",
@@ -467,6 +471,7 @@
     "header_color_scheme": "Header color scheme",
     "announcement_color_scheme": "Announcement bar color scheme",
     "countdown_color_scheme": "Countdown timer color scheme",
+    "slideshow_color_scheme": "Slideshow color scheme",
     "drawer_color_scheme": "Drawer color scheme",
     "modal_color_scheme": "Modal color scheme",
     "backdrop_blur": "Backdrop blur",

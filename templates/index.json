@@ -13,19 +13,21 @@
       "type": "slideshow",
       "blocks": {
         "slide_1": {
-          "type": "_slide",
+          "type": "_slide-image",
+          "settings": {},
           "blocks": {
             "text": {
               "type": "header-text",
               "settings": {
+                "subheading": "",
                 "heading": "Welcome to our store",
                 "heading_tag": "h1",
-                "subheading": "",
                 "description": "<p>Discover the latest arrivals and everyday favourites.</p>"
               }
             },
             "buttons": {
               "type": "header-button",
+              "settings": {},
               "blocks": {
                 "button": {
                   "type": "button",
@@ -46,18 +48,20 @@
           ]
         },
         "slide_2": {
-          "type": "_slide",
+          "type": "_slide-image",
+          "settings": {},
           "blocks": {
             "text": {
               "type": "header-text",
               "settings": {
-                "heading": "New season picks",
                 "subheading": "",
+                "heading": "New season picks",
                 "description": "<p>Fresh styles, ready to ship.</p>"
               }
             },
             "buttons": {
               "type": "header-button",
+              "settings": {},
               "blocks": {
                 "button": {
                   "type": "button",
