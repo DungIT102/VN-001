@@ -136,6 +136,71 @@
   -%}
 {%- endif -%}
 
+{%- stylesheet -%}
+  .slide__video {
+    position: absolute;
+    inset: 0;
+  }
+
+  .slide__video-element {
+    width: 100%;
+    height: 100%; /* overrides base.css img, video { height: auto } */
+    object-fit: cover;
+  }
+
+  /* Video play/pause: bottom inline-end corner of the media. Hero controls sit bottom-centre (bottom, and mobile)
+     or in a vertical column centred at the side (end/start >= 48em), so this corner never meets them. */
+  .slide__video-toggle {
+    position: absolute;
+    /* < 48em: same size as the carousel buttons (36) and tight inset, so it clears the centred controls at 305px */
+    inset: auto var(--stf-space-8) var(--stf-space-8) auto;
+    z-index: var(--stf-z-raised); /* above the overlay and content */
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-36);
+    height: var(--stf-size-36);
+    border-radius: var(--stf-radius-full);
+    color: var(--stf-color-on-media);
+    background-color: var(--stf-color-scrim);
+  }
+
+  .slide__video-toggle .icon:last-child,
+  .slide__video-toggle[data-paused] .icon:first-child {
+    display: none;
+  }
+
+  /* restores what display:none above removed; the icon snippet sets display with :where (specificity 0) */
+  .slide__video-toggle[data-paused] .icon:last-child {
+    display: inline-flex;
+  }
+
+  /* two-layer focus ring: light outline + dark halo, as the CTA */
+  .slide__video-toggle:focus-visible {
+    outline-color: var(--stf-color-on-media);
+    outline-offset: 0;
+    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-color-scrim);
+  }
+
+  @media (min-width: 48em) {
+    .slide__video-toggle {
+      inset: auto var(--stf-space-16) var(--stf-space-16) auto;
+      width: var(--stf-size-44);
+      height: var(--stf-size-44);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .slide__video-toggle {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+
+    .slide__video-toggle:focus-visible {
+      box-shadow: none;
+      outline-color: Highlight;
+    }
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:slide.video_name",

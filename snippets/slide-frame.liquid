@@ -198,14 +198,13 @@
     position: relative;
   }
 
-  :is(.slide__link, .slide__picture, .slide__video, .slide__placeholder) {
+  :is(.slide__link, .slide__picture, .slide__placeholder) {
     position: absolute;
     inset: 0;
   }
 
   .slide__image,
-  .slide__placeholder,
-  .slide__video-element {
+  .slide__placeholder {
     width: 100%;
     height: 100%; /* overrides base.css img, video { height: auto } */
     object-fit: cover;
@@ -233,39 +232,6 @@
   /* CTA focus: base ring (outline, 2px offset) + dark halo outside it, so the ring holds >= 3:1 on light media */
   .slide__content .button:focus-visible {
     box-shadow: 0 0 0 calc(2px + var(--stf-border-bold) * 2) var(--stf-color-scrim); /* 2px = base.css outline-offset */
-  }
-
-  /* Video play/pause: bottom inline-end corner of the media. Hero controls sit bottom-centre (bottom, and mobile)
-     or in a vertical column centred at the side (end/start >= 48em), so this corner never meets them. */
-  .slide__video-toggle {
-    position: absolute;
-    /* < 48em: same size as the carousel buttons (36) and tight inset, so it clears the centred controls at 305px */
-    inset: auto var(--stf-space-8) var(--stf-space-8) auto;
-    z-index: var(--stf-z-raised); /* above the overlay and content */
-    display: grid;
-    place-items: center;
-    width: var(--stf-size-36);
-    height: var(--stf-size-36);
-    border-radius: var(--stf-radius-full);
-    color: var(--stf-color-on-media);
-    background-color: var(--stf-color-scrim);
-  }
-
-  .slide__video-toggle .icon:last-child,
-  .slide__video-toggle[data-paused] .icon:first-child {
-    display: none;
-  }
-
-  /* restores what display:none above removed; the icon snippet sets display with :where (specificity 0) */
-  .slide__video-toggle[data-paused] .icon:last-child {
-    display: inline-flex;
-  }
-
-  /* two-layer focus ring: light outline + dark halo, as the CTA */
-  .slide__video-toggle:focus-visible {
-    outline-color: var(--stf-color-on-media);
-    outline-offset: 0;
-    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-color-scrim);
   }
 
   .slide__overlay {
@@ -334,12 +300,6 @@
       padding-block: var(--stf-space-40);
     }
 
-    .slide__video-toggle {
-      inset: auto var(--stf-space-16) var(--stf-space-16) auto;
-      width: var(--stf-size-44);
-      height: var(--stf-size-44);
-    }
-
     [data-pos^='top_'] {
       --stf-slide-y: start;
     }
@@ -377,15 +337,6 @@
 
     .slide__content {
       background-color: Canvas;
-    }
-
-    .slide__video-toggle {
-      border: var(--stf-border-thin) solid ButtonText;
-    }
-
-    .slide__video-toggle:focus-visible {
-      box-shadow: none;
-      outline-color: Highlight;
     }
   }
 {%- endstylesheet -%}
