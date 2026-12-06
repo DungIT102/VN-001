@@ -6,7 +6,7 @@
   and `aria-invalid="true"` after an error.
 
   @param {string} id_prefix - Prefix for element ids: `<id_prefix>-Form`, `-Email`, `-Error`, `-Success`
-  @param {string} [variant] - `popup` (default) or `inline`
+  @param {string} [variant] - `popup` (default) or `inline`. After an error, only `popup` puts `autofocus` on the email input; `inline` (footer) keeps `aria-invalid` and `aria-describedby` but does not steal focus
   @param {string} button_label - Visible label of the submit button (already translated)
   @param {string} [class_prefix] - Extra BEM prefix for legacy classes, e.g. `newsletter-popup` gives `newsletter-popup__form`
 
@@ -51,9 +51,7 @@
       endif
     endif
   -%}
-  {%- if nf_state == 'success' -%}
-    <p id="{{ nf_success_id }}" class="{{ nf_success_class }}">{{ 'newsletter_popup.success' | t }}</p>
-  {%- else -%}
+  {%- if nf_state != 'success' -%}
     <input type="hidden" name="contact[tags]" value="newsletter">
     <label class="visually-hidden" for="{{ nf_email_id }}">{{ 'newsletter_popup.email_label' | t }}</label>
     <input
@@ -68,7 +66,9 @@
       {%- if nf_state == 'error' %}
       aria-invalid="true"
       aria-describedby="{{ nf_error_id }}"
+      {%- if nf_variant == 'popup' %}
       autofocus
+      {%- endif %}
       {%- endif %}
     >
     {%- if nf_state == 'error' -%}

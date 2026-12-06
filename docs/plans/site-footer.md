@@ -28,6 +28,8 @@
   - Panel Newsletter chưa có ảnh: dùng setting như popup (heading, text, button, secondary text).
 - **Lead:** tiêu đề cột là `<h2>`, cùng lý do `heading-order` như trust-icons.
 - **G2a (lead 2026-12-06):** enabled_on thêm templates ["*"]; không limit 1 (id pi-* trùng chỉ ở fixture); data-posted giữ bằng capture + contains, không sửa newsletter-popup.js; desktop hiện danh sách bằng CSS, JS chỉ đồng bộ open.
+- **2026-12-06, người dùng "ok. Chốt cách 1" (hai form customer):** đo thật: `?customer_posted=true` làm cả footer lẫn popup hiện success (posted là toàn trang); action form có `#<form id>`. Giải pháp: `assets/newsletter-popup.js` bỏ qua `data-posted` khi `location.hash` ≠ `#NewsletterPopup-Form` (không bật modal, gỡ `open`; success vẫn ghi `subscribed`), +~80 B; footer (variant inline) không `autofocus` khi lỗi. MẤT chấp nhận: sửa JS popup (trước ghi "không sửa"); footer vẫn hiện trạng thái khi gửi ở popup. Đã loại: như Dawn (popup bật nhầm), footer gửi AJAX (+1 KB, no-JS vẫn lẫn). DOM P1 đếm trừ dialog localization + SVG nội (lead).
+- **Lead 2026-12-06 (T01b):** info Follow on Shop dùng "[Manage payments](/admin/settings/payments)" thay "Learn more" (spec): không có URL help xác thực, §7 cấm hard-code http(s); lệch có chủ ý. Block Links/Text rỗng bỏ cả wrapper (0 DOM rỗng; mất highlight canvas trong editor).
 - **Còn mở cho designer (không chặn):** nền #1c1c1c, panel Newsletter, trạng thái form. Trạng thái form tạm theo popup.
 
 ## 1. AC của block

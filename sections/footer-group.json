@@ -32,7 +32,23 @@
       },
       "block_order": ["item-1", "item-2", "item-3", "item-4"],
       "settings": {}
+    },
+    "site-footer": {
+      "type": "site-footer",
+      "blocks": {
+        "newsletter": {
+          "type": "newsletter"
+        },
+        "links": {
+          "type": "links"
+        },
+        "text": {
+          "type": "text"
+        }
+      },
+      "block_order": ["newsletter", "links", "text"],
+      "settings": {}
     }
   },
-  "order": ["trust-icons"]
+  "order": ["trust-icons", "site-footer"]
 }

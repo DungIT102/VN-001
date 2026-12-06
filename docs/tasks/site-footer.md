@@ -187,6 +187,18 @@ a11y-auditor · 0,5 · mỗi AC một lượt.
 6. R1: dùng mặc định CSS ≥ 48em (`::details-content`, hoặc cách tương đương không gây xê dịch); JS chỉ đồng bộ `open`.
 7. File 22,9 KB: chấp nhận.
 
+**P2 dời từ T01b (a11y-auditor 2026-12-06):**
+- T02b: `.site-footer__link` cao 16–17 px → vùng chạm ≥ 24 px (2.5.8; axe target-size bắt khi nhiều footer).
+- T02b/T03: `<details>` đóng mặc định ở mọi viewport → danh sách link KHÔNG vào cây AX ở desktop khi chưa có JS/CSS. Desktop phải `open` (JS) và gỡ vai trò disclosure; không chỉ hiện bằng CSS mà để `details` đóng (AX vẫn ẩn). Kiểm bằng ariaSnapshot 1440.
+- Schema (T05): `info` của Links nhắc đặt tiêu đề khác nhau khi có nhiều block Links (landmark-unique).
+- Social chưa kiểm runtime (store không có link): T07 nhập thử 1 URL.
+
+**Đổi kế hoạch 2026-12-06 (người dùng chốt cách 1, Biên bản §0):**
+- T01b: `snippets/newsletter-form.liquid` chỉ in `autofocus` khi `variant == popup`.
+- T03: thêm file được phép `assets/newsletter-popup.js` và AC-T03-N2: `/?customer_posted=true#Footer-<id>-Form` → popup KHÔNG :modal, không `open`, `localStorage stf-newsletter-subscribed`=1; `/?customer_posted=true#NewsletterPopup-Form` và không hash cũ (giữ hành vi cũ, hash rỗng coi như popup) → popup :modal như trước; JS popup tăng ≤ 120 B min. Người kiểm functional-qa.
+- AC-T01b-P1: đếm node trừ cây con dialog localization và nội dung SVG.
+
 Lịch sử:
 - 2026-12-06 lập (DỰ THẢO).
+- 2026-12-06 đổi: hai form (cách 1), P1 cách đếm.
 - 2026-12-06 lead duyệt G2a, trả lời 5 câu hỏi/rủi ro ở trên → CHÍNH THỨC.

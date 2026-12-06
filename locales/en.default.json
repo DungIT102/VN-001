@@ -117,6 +117,21 @@
     "error_email": "Enter a valid email address.",
     "error_generic": "We could not sign you up. Please try again."
   },
+  "site_footer": {
+    "copyright": "© {{ year }} - {{ shop }}",
+    "payment_methods": "Payment methods"
+  },
+  "social_icons": {
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "youtube": "YouTube",
+    "tiktok": "TikTok",
+    "twitter": "X (Twitter)",
+    "pinterest": "Pinterest",
+    "snapchat": "Snapchat",
+    "tumblr": "Tumblr",
+    "vimeo": "Vimeo"
+  },
   "predictive_search": {
     "tabs_label": "Search result types",
     "products": "Products",
