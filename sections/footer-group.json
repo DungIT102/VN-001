@@ -1,0 +1,38 @@
+{
+  "type": "footer",
+  "name": "t:footer_group.name",
+  "sections": {
+    "trust-icons": {
+      "type": "trust-icons",
+      "blocks": {
+        "item-1": {
+          "type": "item"
+        },
+        "item-2": {
+          "type": "item",
+          "settings": {
+            "heading": "Fast shipping",
+            "content": "Super fast shipping in 48 hours."
+          }
+        },
+        "item-3": {
+          "type": "item",
+          "settings": {
+            "heading": "Customer service",
+            "content": "We are available from Monday to Friday to answer your questions."
+          }
+        },
+        "item-4": {
+          "type": "item",
+          "settings": {
+            "heading": "Secure payment",
+            "content": "Your payment information is processed securely."
+          }
+        }
+      },
+      "block_order": ["item-1", "item-2", "item-3", "item-4"],
+      "settings": {}
+    }
+  },
+  "order": ["trust-icons"]
+}

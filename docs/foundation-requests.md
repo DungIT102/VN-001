@@ -258,3 +258,20 @@ html {
 - **Đề xuất (dán):** `--stf-z-raised: 1;`. Sau khi áp: đổi `z-index: 1` thành `z-index: var(--stf-z-raised)`.
 - **Block dùng:** slideshow; các component có lớp điều khiển phủ trên media.
 - **Cập nhật 2026-12-05:** `_slide` đã xóa; `.slide__video-toggle` nay ở `blocks/_slide-video.liquid`.
+
+## FR-TI-1: Class preset .subheading (trust-icons, header-text lặp 6 thuộc tính)
+- **Trạng thái:** CHỜ CHỦ DỰ ÁN. Tạm giữ ở tầng 4 kèm `/* MOVE→text-style-presets: FR-TI-1 */`.
+- **Tầng đích:** 2b `snippets/text-style-presets.liquid` (theo khuôn preset hiện có).
+- **Vấn đề:** `sections/trust-icons.liquid` (`.trust-icons__heading--subheading`) và `blocks/header-text.liquid:84-90` cùng viết lại 6 thuộc tính (font-family/size/weight/letter-spacing/text-transform + line-height) đọc `--stf-ff/fs/fw/ls/tt-subheading`; base.css không có class subheading.
+- **Đề xuất (dán, đổi tên theo khuôn preset):**
+```css
+.subheading {
+  font-family: var(--stf-ff-subheading);
+  font-size: var(--stf-fs-subheading, var(--stf-fs-md));
+  line-height: var(--stf-lh-md);
+  font-weight: var(--stf-fw-subheading, var(--stf-fw-regular));
+  letter-spacing: var(--stf-ls-subheading, 0);
+  text-transform: var(--stf-tt-subheading, none);
+}
+```
+- **Block dùng:** trust-icons, header-text. Sau khi áp: markup đổi sang class preset, xóa luật modifier ở hai file.

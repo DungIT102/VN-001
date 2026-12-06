@@ -465,6 +465,12 @@
         "default": "scheme-2"
       },
       {
+        "type": "color_scheme",
+        "id": "footer_color_scheme",
+        "label": "t:settings.footer_color_scheme",
+        "default": "scheme-2"
+      },
+      {
         "type": "header",
         "content": "t:content.badges"
       },

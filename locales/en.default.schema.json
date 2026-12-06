@@ -14,6 +14,9 @@
   "overlay_group": {
     "name": "Overlay"
   },
+  "footer_group": {
+    "name": "Footer"
+  },
   "main_cart": {
     "name": "Cart page"
   },
@@ -214,6 +217,49 @@
         "options": { "outline": "Outline", "solid": "Solid", "link": "Link" }
       },
       "connect_with_heading": { "label": "Connect with heading" }
+    }
+  },
+  "trust_icons": {
+    "name": "Trust icons",
+    "settings": {
+      "heading_style": {
+        "label": "Heading style",
+        "options": { "heading": "Heading", "subheading": "Subheading" },
+        "info": "Text style of each item's title."
+      }
+    },
+    "blocks": {
+      "item": {
+        "name": "Item",
+        "settings": {
+          "icon": {
+            "label": "Icon",
+            "options": {
+              "none": "None",
+              "delivery": "Delivery",
+              "shipping": "Shipping",
+              "payment": "Payment",
+              "returns": "Returns",
+              "warranty": "Warranty",
+              "help": "Help",
+              "message": "Message",
+              "phone": "Phone",
+              "email": "Email",
+              "location": "Location",
+              "store": "Store",
+              "gift_box": "Gift box"
+            }
+          },
+          "custom_icon": {
+            "label": "Custom icon",
+            "info": "128 × 128 px, .png or .svg, replaces the icon above."
+          },
+          "icon_width": { "label": "Icon width" },
+          "icon_width_mobile": { "label": "Mobile icon width" },
+          "heading": { "label": "Heading", "default": "Worldwide delivery" },
+          "content": { "label": "Content", "default": "Receive your order anywhere in the world." }
+        }
+      }
     }
   },
   "site_header": {
@@ -472,6 +518,7 @@
     "announcement_color_scheme": "Announcement bar color scheme",
     "countdown_color_scheme": "Countdown timer color scheme",
     "slideshow_color_scheme": "Slideshow color scheme",
+    "footer_color_scheme": "Footer color scheme",
     "drawer_color_scheme": "Drawer color scheme",
     "modal_color_scheme": "Modal color scheme",
     "backdrop_blur": "Backdrop blur",
