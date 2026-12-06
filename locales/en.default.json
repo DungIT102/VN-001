@@ -11,6 +11,7 @@
   "accessibility": {
     "close": "Close",
     "skip_to_content": "Skip to content",
+    "skip_links_label": "Skip links",
     "opens_new_window": "opens in a new window",
     "label_opens_new_window": "{{ label }} (opens in a new window)"
   },
