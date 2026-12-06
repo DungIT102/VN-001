@@ -1,0 +1,125 @@
+/**
+ * preview.cjs — mở trang theme dev qua storefront có mật khẩu (Playwright).
+ *
+ * Lý do: proxy local http://127.0.0.1:9239 hay rơi về /password sau một thời gian.
+ * Cách ổn định: đăng nhập /password trên store thật, rồi mở URL kèm preview_theme_id
+ * của theme dev (theme dev đồng bộ file lên theme này theo thời gian thực).
+ *
+ * Mật khẩu KHÔNG ghi trong file: truyền qua biến môi trường STORE_PASSWORD.
+ *
+ * Dùng trong script:
+ *   const { openPreview } = require('./qa/preview.cjs');   // chạy từ thư mục tools/
+ *   const { browser, page } = await openPreview({ path: '/?view=qa-overlay-dialog', browserName: 'chromium', viewport: { width: 1440, height: 900 } });
+ *
+ * Phiên lưu ở tools/qa/.auth/storefront-<host>.json (chỉ POST /password khi bị đẩy về /password);
+ * cầu dao 429: tools/qa/.state/blocked.json (15 phút/origin, ném 'BLOCKED_429 ...'); giãn cách >= 1,5 s giữa điều hướng cùng origin.
+ * Helper export: safeGoto(page,url,opts), safeRequest(ctx.request,'get',url,opts), check429(status,url).
+ *
+ * Dòng lệnh (kiểm nhanh, in số dialog/section):
+ *   STORE_PASSWORD=... node qa/preview.cjs "/?view=qa-overlay-dialog" [chromium|firefox|webkit]
+ */
+const pw = require('@playwright/test');
+const fs = require('fs');
+const nodePath = require('path');
+
+// QA_BASE (vd http://127.0.0.1:9239 = proxy shopify theme dev): dùng origin đó, KHÔNG thêm preview_theme_id
+const QA_BASE = process.env.QA_BASE || '';
+const STORE = QA_BASE || process.env.STORE_URL || 'https://dev-somehow.myshopify.com';
+const THEME_ID = process.env.PREVIEW_THEME_ID || '192303628584';
+
+// --- Phiên đăng nhập lưu lại (.auth/) và cầu dao 429 (.state/blocked.json); không commit ---
+const AUTH_DIR = nodePath.join(__dirname, '.auth');
+const STATE_DIR = nodePath.join(__dirname, '.state');
+const BLOCK_FILE = nodePath.join(STATE_DIR, 'blocked.json');
+const BLOCK_MS = 15 * 60 * 1000;
+const MIN_GAP_MS = 1500;
+const lastNav = {};
+
+const originOf = (u) => new URL(u).origin;
+const authFile = (origin = STORE) => nodePath.join(AUTH_DIR, 'storefront-' + new URL(origin).host.replace(/[^a-z0-9.-]/gi, '_') + '.json');
+
+function readBlock(origin) {
+  try {
+    const b = JSON.parse(fs.readFileSync(BLOCK_FILE, 'utf8'));
+    if (b && b.origin === origin && b.until > Date.now()) return b;
+  } catch (e) { /* không có file */ }
+  return null;
+}
+/** Ném BLOCKED_429 nếu origin đang bị chặn (không gửi request). */
+function assertNotBlocked(url) {
+  const b = readBlock(originOf(url));
+  if (b) throw new Error('BLOCKED_429 until ' + new Date(b.until).toISOString() + ' (' + b.origin + ', url ' + b.url + ', at ' + new Date(b.at).toISOString() + ')');
+}
+function markBlocked(url) {
+  fs.mkdirSync(STATE_DIR, { recursive: true });
+  const now = Date.now();
+  fs.writeFileSync(BLOCK_FILE, JSON.stringify({ origin: originOf(url), until: now + BLOCK_MS, url, at: now }));
+  throw new Error('BLOCKED_429 ' + url + ' trả 429; chặn origin ' + originOf(url) + ' 15 phút (tools/qa/.state/blocked.json)');
+}
+/** Gọi trước mỗi request/điều hướng: kiểm cầu dao + giãn cách tối thiểu 1,5 s cùng origin. */
+async function guardRequest(url) {
+  assertNotBlocked(url);
+  const o = originOf(url);
+  const wait = (lastNav[o] || 0) + MIN_GAP_MS - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastNav[o] = Date.now();
+}
+/** Điều hướng có cầu dao: 429 -> ghi blocked.json, ném BLOCKED_429. */
+async function safeGoto(page, url, opts) {
+  await guardRequest(url);
+  const res = await page.goto(url, opts);
+  if (res && res.status() === 429) markBlocked(url);
+  return res;
+}
+/** Request qua APIRequestContext (context.request) có cầu dao. */
+async function safeRequest(requestCtx, method, url, opts) {
+  await guardRequest(url);
+  const res = await requestCtx[method.toLowerCase()](url, opts);
+  if (res.status() === 429) markBlocked(url);
+  return res;
+}
+/** Kết quả fetch trong trang: status 429 -> ghi chặn và ném. */
+function check429(status, url) { if (status === 429) markBlocked(url); }
+
+async function openPreview({ path = '/', browserName = 'chromium', viewport, launchOptions = {}, contextOptions = {}, reuseAuth = true } = {}) {
+  assertNotBlocked(STORE);
+  const af = authFile();
+  const hasAuth = reuseAuth && fs.existsSync(af);
+  const browser = await pw[browserName].launch(launchOptions);
+  const context = await browser.newContext({ viewport, ...(hasAuth ? { storageState: af } : {}), ...contextOptions });
+  const page = await context.newPage();
+  const target = QA_BASE ? `${STORE}${path}` : `${STORE}${path}${path.includes('?') ? '&' : '?'}preview_theme_id=${THEME_ID}`;
+  let res = await safeGoto(page, target, { waitUntil: 'load' });
+  if (page.url().includes('/password')) {
+    const password = process.env.STORE_PASSWORD;
+    if (!password) { await browser.close(); throw new Error('Thiếu STORE_PASSWORD'); }
+    const input = await page.$('input[type=password]');
+    if (!input) { await browser.close(); throw new Error('Trang /password không có ô mật khẩu'); }
+    console.error('[preview] POST /password (phiên chưa có hoặc hết hạn)');
+    await input.fill(password);
+    await Promise.all([page.waitForNavigation(), input.press('Enter')]);
+    if (QA_BASE) await page.waitForURL((u) => !u.pathname.includes('/password'), { timeout: 30000 });
+    await page.waitForLoadState('load');
+    if (page.url().includes('/password')) { await browser.close(); throw new Error('Đăng nhập storefront thất bại'); }
+    fs.mkdirSync(AUTH_DIR, { recursive: true });
+    await context.storageState({ path: af });
+    res = await safeGoto(page, target, { waitUntil: 'load' });
+    if (page.url().includes('/password')) { await browser.close(); throw new Error('Đăng nhập storefront thất bại (bị đẩy về /password sau khi đăng nhập)'); }
+  }
+  return { browser, context, page, status: res ? res.status() : null, reusedAuth: hasAuth };
+}
+
+module.exports = { openPreview, STORE, THEME_ID, QA_BASE, safeGoto, safeRequest, guardRequest, assertNotBlocked, markBlocked, check429, authFile };
+
+if (require.main === module) {
+  (async () => {
+    const [path = '/', browserName = 'chromium'] = process.argv.slice(2);
+    const { browser, page, status } = await openPreview({ path, browserName });
+    const info = await page.evaluate(() => ({
+      dialogs: document.querySelectorAll('dialog').length,
+      sections: document.querySelectorAll('.shopify-section').length,
+    }));
+    console.log(JSON.stringify({ status, url: page.url(), ...info }));
+    await browser.close();
+  })().catch((e) => { console.error(e.message); process.exit(1); });
+}
