@@ -33,6 +33,9 @@ Spec `docs/specs/trust-icons.md` · ảnh `Desktop\Sources\Footer-Trust icons_*.
   - MẤT: chữ sáng hơn ảnh một chút.
 - **Quyền:** liquid-builder sửa `config/settings_schema.json`, `config/settings_data.json` + khóa locale schema, CHỈ `footer_color_scheme`.
 - **G2a (lead, 2026-12-06):** footer group bọc `<footer>` trong layout; tiêu đề `heading-sm` hoặc modifier đọc `--stf-*-subheading`; mô tả `body-sm`; `enabled_on: templates [*], groups [footer]` (merchant thêm được vào trang); T06 Liquid ≤ 2 ms. Chi tiết `docs/tasks/trust-icons.md` mục 5.
+- **2026-12-06 (người dùng "ok. Tôi đồng ý nâng trần css của trust-icons"):** trần CSS 1,4 → **1,9 KB min** (đo đầu 1.825 B / gzip 568; bố cục 3 khổ + kẻ theo khổ, Subheading 6 biến, cỡ img). css-builder vẫn cắt phần code-reviewer chỉ ra là thừa.
+- **2026-12-06 (người dùng "font thì dùng chung font setting toàn cục nhé"):** font tiêu đề/mô tả lấy từ setting toàn cục qua preset (`heading-md` → `--stf-ff-heading`, Subheading → `--stf-ff-subheading`, `body-md` → `--stf-ff-body`); không setting font riêng cho block; khác font so với ảnh thiết kế KHÔNG tính lệch fidelity.
+- **2026-12-06 (lead, theo quyết định font toàn cục của người dùng):** line-height tiêu đề/mô tả theo preset toàn cục (`--stf-lh-heading`/`--stf-lh-body`, 20 px ở 13 px) thay ~17 px của ảnh → dải 201 px vs ảnh ~193 px: lệch CÓ CHỦ ĐÍCH, block không ghi đè line-height của preset (CLAUDE §3).
 - **Mở, chuyển designer (không chặn):**
   - Nền #1c1c1c vs scheme-2 #111111: dùng scheme-2.
   - Ảnh 7 scheme, store 4.

@@ -4,7 +4,7 @@
   if section.settings.heading_style == 'subheading'
     assign ti_subheading = true
   endif
-  assign ti_heading_class = 'trust-icons__heading heading-sm'
+  assign ti_heading_class = 'trust-icons__heading heading-md'
   if ti_subheading
     assign ti_heading_class = 'trust-icons__heading trust-icons__heading--subheading'
   endif
@@ -23,6 +23,18 @@
           assign ti_sizes = '(min-width: 768px) ' | append: ti_w | append: 'px, ' | append: ti_w_mobile | append: 'px'
         -%}
         <li class="trust-icons__item" id="trust-icons-item-{{ block.id }}" {{ block.shopify_attributes }}>
+          {%- if ti_w != 24 or ti_w_mobile != 20 -%}
+            <style>
+              #trust-icons-item-{{ block.id }} {
+                {%- if ti_w != 24 %}
+                --stf-ti-icon-w: {{ ti_w | divided_by: 16.0 }}rem;
+                {%- endif -%}
+                {%- if ti_w_mobile != 20 %}
+                --stf-ti-icon-w-mobile: {{ ti_w_mobile | divided_by: 16.0 }}rem;
+                {%- endif %}
+              }
+            </style>
+          {%- endif -%}
           {%- if ti_img != blank -%}
             {{
               ti_img
@@ -43,13 +55,96 @@
             <h2 class="{{ ti_heading_class }}">{{ block.settings.heading }}</h2>
           {%- endif -%}
           {%- if block.settings.content != blank -%}
-            <p class="trust-icons__text body-sm">{{ block.settings.content }}</p>
+            <p class="trust-icons__text body-md">{{ block.settings.content }}</p>
           {%- endif -%}
         </li>
       {%- endfor -%}
     </ul>
   </div>
 {%- endif -%}
+
+{%- stylesheet -%}
+  .trust-icons {
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .trust-icons__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trust-icons__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    padding: var(--stf-space-32) var(--stf-space-24);
+    text-align: center;
+    border: 0 solid var(--stf-scheme-border);
+  }
+
+  .trust-icons__icon {
+    --stf-icon-size: var(--stf-ti-icon-w-mobile, var(--stf-size-20));
+    width: var(--stf-icon-size);
+    height: var(--stf-icon-size);
+    margin-block-end: var(--stf-space-16);
+    object-fit: contain;
+  }
+
+  .trust-icons__text {
+    margin-block-start: var(--stf-space-12);
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  /* MOVE→text-style-presets: FR-TI-1 */
+  .trust-icons__heading--subheading {
+    font-family: var(--stf-ff-subheading);
+    font-size: var(--stf-fs-subheading, var(--stf-fs-md));
+    line-height: var(--stf-lh-md);
+    font-weight: var(--stf-fw-subheading, var(--stf-fw-regular));
+    letter-spacing: var(--stf-ls-subheading, 0);
+    text-transform: var(--stf-tt-subheading, none);
+  }
+
+  .trust-icons__item + .trust-icons__item {
+    border-block-start-width: var(--stf-border-thin);
+  }
+
+  @media (min-width: 48em) {
+    .trust-icons__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .trust-icons__item + .trust-icons__item {
+      border-block-start-width: 0;
+    }
+    .trust-icons__item {
+      padding: var(--stf-space-64) var(--stf-space-32);
+    }
+    .trust-icons__icon {
+      --stf-icon-size: var(--stf-ti-icon-w, var(--stf-size-24));
+    }
+    .trust-icons__item:nth-child(even) {
+      border-inline-start-width: var(--stf-border-thin);
+    }
+    .trust-icons__item:nth-child(n + 3) {
+      border-block-start-width: var(--stf-border-thin);
+    }
+  }
+
+  @media (min-width: 75em) {
+    .trust-icons__list {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+    .trust-icons__item:nth-child(n + 3) {
+      border-block-start-width: 0;
+    }
+    .trust-icons__item + .trust-icons__item {
+      border-inline-start-width: var(--stf-border-thin);
+    }
+  }
+{%- endstylesheet -%}
 
 {% schema %}
 {

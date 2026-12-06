@@ -73,7 +73,7 @@ Lỗ hổng: không. AC-4: landmark đã quyết (mục 5.1).
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | Fixture A: 4 cột 1440, 2 cột 1024/768, 1 cột 375/320, cột bằng nhau ±1 px; B ≥ 1200 chia 3 đều; kẻ 1 px = computed `--stf-scheme-border` giữa Item kề nhau + đáy, 0 kẻ mép trái/phải; 1440 so `Footer-Trust icons_01.png` 0 lệch P0/P1 | rect/computed, ảnh | design-fidelity-qa | bảng, ảnh | AC-1 |
 | AC-T02-N2 | N | B: icon/ảnh 40 px ≥ 768, 16 px < 768, mặc định 24/20; số `<style>` = số Item khác mặc định; F dùng `--stf-ff-subheading`; C (1,5×) 0 tràn ở 320 | computed, đếm | design-fidelity-qa | bảng | AC-2, AC-3 |
-| AC-T02-P1 | P | CSS min ≤ 1,4 KB (trần ước tính, chốt sau lần đo đầu); 0 animate thuộc tính layout; `{% style %}` chỉ custom property | `node qa/css-size.cjs ../sections/trust-icons.liquid` (từ `tools/`) | code-reviewer | byte, file:dòng | AC-6 |
+| AC-T02-P1 | P | CSS min ≤ 1,9 KB (người dùng nâng 2026-12-06 sau đo đầu 1.825 B; trước: 1,4 KB ước tính); 0 animate thuộc tính layout; `{% style %}` chỉ custom property | `node qa/css-size.cjs ../sections/trust-icons.liquid` (từ `tools/`) | code-reviewer | byte, file:dòng | AC-6 |
 | AC-T02-P2 | P | CLS `.trust-icons` = 0 lúc tải (chặn font), 1440/375, fixture A + B; 0 ứng viên LCP trong section | `tools/qa/trust-icons-cls.cjs` mới (mẫu `slideshow-cls.cjs`) | design-fidelity-qa | JSON | AC-6 |
 | AC-T02-A1 | A | Tiêu đề, mô tả ≥ 4.5:1 trên scheme-1..4 (đổi class trong DOM, công thức WCAG, 1.4.3); trượt → báo lead | bảng 8 cặp | a11y-auditor | bảng số | AC-3, AC-5 |
 | AC-T02-A2 | A | 320×568 và 320×256: 0 cuộn ngang (1.4.10); `forced-colors` còn thấy kẻ | Playwright Chromium | a11y-auditor | số, ảnh | AC-5 |
@@ -115,6 +115,7 @@ a11y-auditor · 0,25 · DoD theo CLAUDE.md mục 9.
 2. Chữ: tiêu đề `heading_style=heading` → class preset `heading-sm`; `subheading` → modifier `trust-icons__heading--subheading` đọc biến `--stf-ff/fs/fw/ls/tt-subheading` (khuôn `blocks/header-text.liquid:84–90`; không có class preset subheading). Mô tả `body-sm`. Cấp `-sm` là mặc định; css-builder đổi cấp khác chỉ khi design-fidelity-qa đo lệch, ghi lý do.
 3. `enabled_on: { "templates": ["*"], "groups": ["footer"] }`: fixture `templates/index.qa-trust-icons.json` dùng được; merchant cũng thêm được vào trang (chấp nhận). Không cho vào header/aside.
 4. T06: Liquid ≤ 2 ms trung vị (`shopify theme profile`).
+6. T02 vòng 1 (lead 2026-12-06, theo design-fidelity-qa đo 1440 so ảnh ~13 px): tiêu đề `heading-sm` → `heading-md`, mô tả `body-sm` → `body-md` (md = 12 mobile / 13 desktop); liquid-builder đổi class (markup), css-builder chỉnh khoảng heading→mô tả cho tâm-tâm ~31 px ở 1440.
 5. Trần 3 KB mỗi task: chấp nhận T01 ~4 KB, T02 ~3,7 KB (giữ AC R bắt buộc).
 
-Lịch sử: 2026-12-06 lập (DỰ THẢO); 2026-12-06 lead duyệt G2a, chốt 5 điểm mục 5.
+Lịch sử: 2026-12-06 lập (DỰ THẢO); 2026-12-06 lead duyệt G2a, chốt 5 điểm mục 5.; 2026-12-06 người dùng nâng trần CSS T02-P1 lên 1,9 KB.
