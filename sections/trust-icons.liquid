@@ -1,0 +1,173 @@
+{%- liquid
+  assign ti_scheme = settings.footer_color_scheme.id
+  assign ti_subheading = false
+  if section.settings.heading_style == 'subheading'
+    assign ti_subheading = true
+  endif
+  assign ti_heading_class = 'trust-icons__heading heading-sm'
+  if ti_subheading
+    assign ti_heading_class = 'trust-icons__heading trust-icons__heading--subheading'
+  endif
+-%}
+
+{%- if section.blocks.size > 0 -%}
+  <div class="trust-icons color-{{ ti_scheme }}">
+    <ul class="trust-icons__list" role="list">
+      {%- for block in section.blocks -%}
+        {%- liquid
+          assign ti_w = block.settings.icon_width
+          assign ti_w_mobile = block.settings.icon_width_mobile
+          assign ti_w2 = ti_w | times: 2
+          assign ti_img = block.settings.custom_icon
+          assign ti_widths = ti_w | append: ', ' | append: ti_w2
+          assign ti_sizes = '(min-width: 768px) ' | append: ti_w | append: 'px, ' | append: ti_w_mobile | append: 'px'
+        -%}
+        <li class="trust-icons__item" id="trust-icons-item-{{ block.id }}" {{ block.shopify_attributes }}>
+          {%- if ti_img != blank -%}
+            {{
+              ti_img
+              | image_url: width: ti_w2
+              | image_tag:
+                class: 'trust-icons__icon',
+                width: ti_w2,
+                height: ti_w2,
+                widths: ti_widths,
+                sizes: ti_sizes,
+                loading: 'lazy',
+                alt: ''
+            }}
+          {%- elsif block.settings.icon != 'none' -%}
+            {%- render 'icon', name: block.settings.icon, class: 'trust-icons__icon' -%}
+          {%- endif -%}
+          {%- if block.settings.heading != blank -%}
+            <h2 class="{{ ti_heading_class }}">{{ block.settings.heading }}</h2>
+          {%- endif -%}
+          {%- if block.settings.content != blank -%}
+            <p class="trust-icons__text body-sm">{{ block.settings.content }}</p>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:trust_icons.name",
+  "max_blocks": 4,
+  "enabled_on": {
+    "templates": ["*"],
+    "groups": ["footer"]
+  },
+  "settings": [
+    {
+      "type": "select",
+      "id": "heading_style",
+      "label": "t:trust_icons.settings.heading_style.label",
+      "options": [
+        { "value": "heading", "label": "t:trust_icons.settings.heading_style.options.heading" },
+        { "value": "subheading", "label": "t:trust_icons.settings.heading_style.options.subheading" }
+      ],
+      "default": "heading",
+      "info": "t:trust_icons.settings.heading_style.info"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "item",
+      "name": "t:trust_icons.blocks.item.name",
+      "limit": 4,
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "t:trust_icons.blocks.item.settings.icon.label",
+          "options": [
+            { "value": "none", "label": "t:trust_icons.blocks.item.settings.icon.options.none" },
+            { "value": "delivery", "label": "t:trust_icons.blocks.item.settings.icon.options.delivery" },
+            { "value": "shipping", "label": "t:trust_icons.blocks.item.settings.icon.options.shipping" },
+            { "value": "payment", "label": "t:trust_icons.blocks.item.settings.icon.options.payment" },
+            { "value": "returns", "label": "t:trust_icons.blocks.item.settings.icon.options.returns" },
+            { "value": "warranty", "label": "t:trust_icons.blocks.item.settings.icon.options.warranty" },
+            { "value": "help", "label": "t:trust_icons.blocks.item.settings.icon.options.help" },
+            { "value": "message", "label": "t:trust_icons.blocks.item.settings.icon.options.message" },
+            { "value": "phone", "label": "t:trust_icons.blocks.item.settings.icon.options.phone" },
+            { "value": "email", "label": "t:trust_icons.blocks.item.settings.icon.options.email" },
+            { "value": "location", "label": "t:trust_icons.blocks.item.settings.icon.options.location" },
+            { "value": "store", "label": "t:trust_icons.blocks.item.settings.icon.options.store" },
+            { "value": "gift-box", "label": "t:trust_icons.blocks.item.settings.icon.options.gift_box" }
+          ],
+          "default": "none"
+        },
+        {
+          "type": "image_picker",
+          "id": "custom_icon",
+          "label": "t:trust_icons.blocks.item.settings.custom_icon.label",
+          "info": "t:trust_icons.blocks.item.settings.custom_icon.info"
+        },
+        {
+          "type": "range",
+          "id": "icon_width",
+          "label": "t:trust_icons.blocks.item.settings.icon_width.label",
+          "min": 12,
+          "max": 64,
+          "step": 2,
+          "unit": "px",
+          "default": 24
+        },
+        {
+          "type": "range",
+          "id": "icon_width_mobile",
+          "label": "t:trust_icons.blocks.item.settings.icon_width_mobile.label",
+          "min": 12,
+          "max": 64,
+          "step": 2,
+          "unit": "px",
+          "default": 20
+        },
+        {
+          "type": "inline_richtext",
+          "id": "heading",
+          "label": "t:trust_icons.blocks.item.settings.heading.label",
+          "default": "t:trust_icons.blocks.item.settings.heading.default"
+        },
+        {
+          "type": "inline_richtext",
+          "id": "content",
+          "label": "t:trust_icons.blocks.item.settings.content.label",
+          "default": "t:trust_icons.blocks.item.settings.content.default"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:trust_icons.name",
+      "blocks": [
+        { "type": "item" },
+        {
+          "type": "item",
+          "settings": {
+            "heading": "Fast shipping",
+            "content": "Super fast shipping in 48 hours."
+          }
+        },
+        {
+          "type": "item",
+          "settings": {
+            "heading": "Customer service",
+            "content": "We are available from Monday to Friday to answer your questions."
+          }
+        },
+        {
+          "type": "item",
+          "settings": {
+            "heading": "Secure payment",
+            "content": "Your payment information is processed securely."
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
