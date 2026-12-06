@@ -1,0 +1,181 @@
+#!/usr/bin/env node
+// git-guard.mjs — hook PreToolUse cho công cụ Bash.
+// Đọc JSON từ stdin, chặn bằng exit code 2 (lý do in ra stderr để agent đọc).
+// Chạy từ .claude/settings.json cho MỌI agent. Tự chọn chế độ:
+//   strict : khi hook báo agent_type = git-branch-manager (hoặc truyền --strict). CHỈ cho phép danh sách lệnh git/đọc cụ thể.
+//   global : mọi agent còn lại. Chỉ chặn các lệnh git/gh nguy hiểm (push, pull, merge, rebase, reset...).
+// Đây là hàng rào chống nhầm lẫn, KHÔNG phải sandbox: người cố tình vẫn né được.
+// Cần Node (Shopify CLI đã yêu cầu Node nên máy bạn có sẵn).
+import process from 'node:process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+let raw = '';
+for await (const chunk of process.stdin) raw += chunk;
+let input = {};
+try { input = JSON.parse(raw); } catch { /* xử lý bên dưới */ }
+const mode = (process.argv.includes('--strict') || input?.agent_type === 'git-branch-manager') ? 'strict' : 'global';
+
+const block = (msg) => {
+  process.stderr.write(`[git-guard/${mode}] CHẶN: ${msg}\n`);
+  process.exit(2);
+};
+
+if (!input || typeof input !== 'object' || !('tool_input' in input)) block('không đọc được dữ liệu hook; từ chối để an toàn.');
+const cmd = input.tool_input?.command ?? '';
+if (!cmd.trim()) process.exit(0);
+
+// Bỏ các chuyển hướng vô hại trước khi kiểm tra.
+const cleaned = cmd.replace(/\d?>\s*\/dev\/null/g, ' ').replace(/\d>&\d/g, ' ');
+
+// ---- Tách lệnh thành các đoạn, nhận biết dấu nháy ----
+let danger = null;
+function tokenize(s) {
+  const out = []; let cur = ''; let has = false; let q = null;
+  const flush = () => { if (has) { out.push({ v: cur, op: false }); cur = ''; has = false; } };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) {
+      if (c === q) { q = null; continue; }
+      if (q === '"' && c === '\\' && i + 1 < s.length) { cur += s[++i]; continue; }
+      if (q === '"' && (c === '`' || (c === '$' && s[i + 1] === '('))) danger = 'command substitution';
+      cur += c; continue;
+    }
+    if (c === '"' || c === "'") { q = c; has = true; continue; }
+    if (c === '\\' && i + 1 < s.length) { cur += s[++i]; has = true; continue; }
+    if (c === '$' && s[i + 1] === '(') danger = 'command substitution';
+    if (c === '`') danger = 'command substitution';
+    if (c === ' ' || c === '\t' || c === '\r') { flush(); continue; }
+    if (c === '\n' || c === ';' || c === '&' || c === '|' || c === '(' || c === ')') { flush(); out.push({ v: c, op: true }); continue; }
+    if (c === '>' || c === '<') { flush(); out.push({ v: c, op: true, redir: true }); continue; }
+    cur += c; has = true;
+  }
+  flush();
+  return out;
+}
+
+const tokens = tokenize(cleaned);
+if (danger) block(`không dùng ${danger} ($(...) hoặc dấu backtick) trong lệnh. Với commit message, viết chuỗi trong dấu nháy kép, không chứa $( hoặc backtick.`);
+if (tokens.some((t) => t.redir)) block('không dùng chuyển hướng > hoặc < (agent này không được ghi file bằng shell).');
+
+const segments = []; let seg = [];
+for (const t of tokens) { if (t.op) { if (seg.length) segments.push(seg); seg = []; } else seg.push(t.v); }
+if (seg.length) segments.push(seg);
+
+const base = (w) => w.replace(/\\/g, '/').split('/').pop().replace(/\.exe$/i, '');
+
+// ---- Danh sách ----
+const GLOBAL_DENY = new Set(['push', 'pull', 'fetch', 'merge', 'rebase', 'cherry-pick', 'revert', 'reset', 'clean', 'restore',
+  'remote', 'filter-branch', 'update-ref', 'gc', 'prune', 'am', 'apply', 'submodule', 'bisect']);
+const STRICT_READ = new Set(['status', 'diff', 'log', 'show', 'rev-parse', 'rev-list', 'merge-base', 'merge-tree', 'ls-files', 'ls-tree', 'show-ref',
+  'symbolic-ref', 'diff-tree', 'describe', 'name-rev', 'check-ref-format', 'shortlog', 'blame', 'cat-file', 'for-each-ref']);
+const STRICT_OTHER = new Set(['branch', 'switch', 'add', 'commit', 'worktree', 'config']);
+const STRICT_CMDS = new Set(['git', 'ls', 'pwd', 'wc', 'echo', 'stat']);
+const hasShortFlag = (a, letters) => /^-[A-Za-z]+$/.test(a) && [...a.slice(1)].some((ch) => letters.includes(ch));
+
+function currentBranch(args) {
+  try {
+    let dir = input.cwd || process.cwd();
+    const ci = args.indexOf('-C'); if (ci >= 0 && args[ci + 1]) dir = path.resolve(dir, args[ci + 1]);
+    const head = fs.readFileSync(path.join(dir, '.git', 'HEAD'), 'utf8').trim();
+    const m = head.match(/^ref: refs\/heads\/(.+)$/);
+    return m ? m[1] : null;
+  } catch { return null; }
+}
+
+function checkGit(args) {
+  // bỏ qua tùy chọn toàn cục, tìm lệnh con
+  let i = 0;
+  while (i < args.length && args[i].startsWith('-')) {
+    const a = args[i];
+    if (a === '-c' || a === '--exec-path' || a.startsWith('--exec-path=') || a.startsWith('--config-env')) block('không dùng git -c / --exec-path (có thể đổi hành vi git).');
+    if (a === '-C' || a === '--git-dir' || a === '--work-tree' || a === '--namespace') i += 2; else i += 1;
+  }
+  const sub = args[i]; const rest = args.slice(i + 1);
+  if (!sub) return;
+  const hint = 'Nếu thật sự cần, hãy báo người dùng và để họ tự chạy lệnh này.';
+
+  // Ngoại lệ (người dùng duyệt 2026-12-03): git-branch-manager được merge CỤC BỘ vào `dev`,
+  // chỉ dạng `git merge --no-ff -m "<msg>" <nhánh>` hoặc `git merge --abort`. Mọi agent khác vẫn bị chặn.
+  if (sub === 'merge' && mode === 'strict') {
+    if (rest.length === 1 && rest[0] === '--abort') return;
+    const head = currentBranch(args);
+    if (head !== 'dev') block(`git merge chỉ được chạy khi đang đứng ở nhánh dev (hiện: ${head ?? 'không xác định'}). Không merge vào main/staging/production/release.`);
+    let hasNoFf = false; let hasMsg = false; const targets = [];
+    for (let k = 0; k < rest.length; k++) {
+      const a = rest[k];
+      if (a === '--no-ff') { hasNoFf = true; continue; }
+      if (a === '-m' || a === '--message') { hasMsg = true; k++; continue; }
+      if (a.startsWith('-')) block(`git merge ${a} không được phép (chỉ --no-ff -m "<msg>" <nhánh>).`);
+      targets.push(a);
+    }
+    if (!hasNoFf || !hasMsg || targets.length !== 1) block('git merge phải đúng dạng: git merge --no-ff -m "<msg>" <một nhánh>.');
+    if (/^(main|master|staging|production|dev)$|^release\//.test(targets[0]) || targets[0].includes('/') && /^(origin|upstream)\//.test(targets[0]))
+      block(`không merge nhánh ${targets[0]} (nhánh nền/bảo vệ hoặc nhánh remote).`);
+    return;
+  }
+  if (GLOBAL_DENY.has(sub)) block(`git ${sub} không được phép (không push/pull/fetch/merge/rebase/reset... tự động). ${hint}`);
+  if (rest.some((a) => a === '--no-verify' || a === '--amend')) block('không dùng --no-verify hoặc --amend.');
+  if (sub === 'branch' && (rest.some((a) => ['--delete', '--move', '--force', '--copy', '--set-upstream-to', '--unset-upstream', '--edit-description'].includes(a)) || rest.some((a) => hasShortFlag(a, 'dDmMfCcu'))))
+    block(`git branch xóa/đổi tên/ép/sao chép/đặt upstream không được phép. ${hint}`);
+  if (sub === 'checkout' && mode === 'global' && (rest.includes('--') || rest.includes('.') || rest.includes('-f') || rest.includes('--force')))
+    block(`git checkout ghi đè file làm việc không được phép. ${hint}`);
+  if (sub === 'stash' && mode === 'global' && rest.some((a) => ['drop', 'clear', 'pop'].includes(a))) block('git stash drop/clear/pop không được phép.');
+  if (sub === 'tag' && rest.some((a) => ['-d', '--delete', '-f', '--force'].includes(a))) block('git tag -d/-f không được phép.');
+  if (mode !== 'strict') return;
+
+  // ---- Chế độ strict: danh sách cho phép ----
+  if (STRICT_READ.has(sub)) {
+    if (rest.some((a) => a.startsWith('--output'))) block('không dùng --output (ghi file).');
+    return;
+  }
+  if (!STRICT_OTHER.has(sub)) block(`git ${sub} không nằm trong danh sách cho phép của git-branch-manager. ${hint}`);
+
+  if (sub === 'switch') {
+    if (rest.some((a) => ['--force', '--discard-changes', '--force-create', '--orphan', '--detach', '--merge'].includes(a)) || rest.some((a) => hasShortFlag(a, 'fCdm')))
+      block(`git switch với -f/-C/-d/-m/--orphan/--detach không được phép. ${hint}`);
+  }
+  if (sub === 'add') {
+    if (rest.some((a) => ['--all', '--update', '--force', '--interactive', '--patch', '--edit', '--intent-to-add'].includes(a) || ['.', '*', ':/', ':/*'].includes(a)) || rest.some((a) => hasShortFlag(a, 'AufipeN')))
+      block('git add chỉ nhận ĐƯỜNG DẪN FILE cụ thể (không dùng -A, -u, -f, -p, ., *). Liệt kê từng file thuộc task.');
+    if (rest.filter((a) => !a.startsWith('-')).length === 0) block('git add cần ít nhất một đường dẫn file cụ thể.');
+  }
+  if (sub === 'commit') {
+    const valueFlags = new Set(['-m', '-F', '-C', '-c', '-t', '--message', '--file', '--author', '--date', '--trailer', '--cleanup', '--template']);
+    for (let k = 0; k < rest.length; k++) {
+      const a = rest[k];
+      if (valueFlags.has(a)) { k++; continue; }
+      if (['--all', '--include', '--only', '--allow-empty', '--allow-empty-message', '--reset-author', '--squash', '--fixup', '--interactive', '--patch'].includes(a))
+        block(`git commit ${a} không được phép (chỉ commit những gì đã git add có chủ đích).`);
+      if (/^-[A-Za-z]+$/.test(a)) {
+        if (hasShortFlag(a, 'aionp')) block('git commit -a/-i/-o/-n/-p không được phép; hãy git add từng file rồi commit -m.');
+        if ('mFCct'.includes(a[a.length - 1])) k++;
+      }
+    }
+  }
+  if (sub === 'worktree') {
+    const op = rest[0];
+    if (!['add', 'list'].includes(op)) block('git worktree chỉ cho phép add và list.');
+    if (rest.some((a) => a === '--force' || a === '-f' || a === '-B' || a === '-b' || a === '--detach')) block('git worktree add chỉ mở nhánh ĐÃ CÓ, không ép/tạo/detach.');
+  }
+  if (sub === 'config' && !rest.some((a) => ['--get', '--get-all', '--get-regexp', '--list', '-l'].includes(a))) block('git config chỉ cho phép đọc (--get, --list).');
+}
+
+for (const s of segments) {
+  let j = 0;
+  while (j < s.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(s[j])) {
+    if (/^GIT_/.test(s[j])) block('không gán biến môi trường GIT_* trong lệnh.');
+    j++;
+  }
+  const first = s[j]; if (!first) continue;
+  const name = base(first);
+  if (name === 'gh') {
+    if (mode === 'strict') block('gh (GitHub CLI) không dùng trong git-branch-manager.');
+    const g = s.slice(j + 1).join(' ');
+    if (/^(pr\s+(create|merge|close|ready|review|edit|comment)|release|repo|workflow|secret|api\b)/.test(g)) block('gh pr create/merge/..., release, repo, api không được phép tự động. Hãy để người dùng tự làm.');
+    continue;
+  }
+  if (name === 'git') { checkGit(s.slice(j + 1)); continue; }
+  if (mode === 'strict' && !STRICT_CMDS.has(name)) block(`lệnh "${name}" không được phép: Bash của git-branch-manager chỉ dành cho git và vài lệnh đọc (ls, pwd, wc, echo, stat).`);
+}
+process.exit(0);
