@@ -26,53 +26,21 @@
 
   {%- assign popup_posted = '' -%}
   {%- capture popup_form -%}
-    {%- form 'customer', id: 'NewsletterPopup-Form', class: 'newsletter-popup__form' -%}
-      {%- liquid
-        assign popup_error = ''
-        if form.posted_successfully?
-          assign popup_posted = 'success'
-        elsif form.errors
-          assign popup_posted = 'error'
-          if form.errors.messages['email'] != blank
-            assign popup_error = 'newsletter_popup.error_email' | t
-          else
-            assign popup_error = 'newsletter_popup.error_generic' | t
-          endif
-        endif
-      -%}
-      <input type="hidden" name="contact[tags]" value="newsletter">
-      <label class="visually-hidden" for="NewsletterPopup-Email">{{ 'newsletter_popup.email_label' | t }}</label>
-      <input
-        class="newsletter-popup__input body-sm"
-        type="email"
-        id="NewsletterPopup-Email"
-        name="contact[email]"
-        value="{% if popup_posted == 'error' %}{{ form.email | escape }}{% endif %}"
-        placeholder="{{ 'newsletter_popup.email_placeholder' | t | escape }}"
-        autocomplete="email"
-        required
-        {%- if popup_posted == 'error' %}
-        aria-invalid="true"
-        aria-describedby="NewsletterPopup-Error"
-        autofocus
-        {%- endif %}
-      >
-      {%- if popup_posted == 'error' -%}
-        <p id="NewsletterPopup-Error" class="newsletter-popup__error body-xs">{{ popup_error }}</p>
-      {%- endif -%}
-      {%- render 'button',
-        tag: 'button',
-        type: 'submit',
-        label: popup_button_label,
-        class: 'newsletter-popup__submit'
-      -%}
-    {%- endform -%}
+    {%- render 'newsletter-form',
+      id_prefix: 'NewsletterPopup',
+      variant: 'popup',
+      button_label: popup_button_label,
+      class_prefix: 'newsletter-popup'
+    -%}
   {%- endcapture -%}
-  {%- if popup_posted == 'success' -%}
-    {%- capture popup_form -%}
-      <p id="NewsletterPopup-Success" class="newsletter-popup__success body-sm">{{ 'newsletter_popup.success' | t }}</p>
-    {%- endcapture -%}
-  {%- endif -%}
+  {%- liquid
+    # render isolates scope: derive the state from markers in the snippet output
+    if popup_form contains 'id="NewsletterPopup-Success"'
+      assign popup_posted = 'success'
+    elsif popup_form contains 'aria-invalid="true"'
+      assign popup_posted = 'error'
+    endif
+  -%}
 
   {%- capture popup_body -%}
     {%- if popup_image != blank -%}
