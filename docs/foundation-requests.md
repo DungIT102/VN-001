@@ -207,6 +207,13 @@ html {
 - **Vấn đề:** lưới `/search` dùng `--stf-size-148` làm cột tối thiểu và ô nhập `--stf-size-200` làm flex-basis (chọn bậc gần nhất có sẵn; chưa có thiết kế `/search`).
 - **Block dùng:** main-search.
 
+## FR-FIX06-1 — `info` cho setting `type_menu_uppercase` (FIX-06, 2026-12-06)
+- **Tầng đích:** `config/settings_schema.json` (setting `type_menu_uppercase`, dòng ~1063) + `locales/en.default.schema.json`.
+- **Lý do:** từ FIX-06, `--stf-tt-menu` áp cho nhãn nút Menu header, chữ logo dự phòng (tên cửa hàng khi chưa có ảnh logo) và drawer menu (cấp 1, tiêu đề, panel cấp 2 Below, tiêu đề panel Sidebar). Nhãn hiện chỉ là "Uppercase" trong nhóm "Header top-level menu" nên merchant không biết các chỗ trên cũng đổi theo.
+- **Đề xuất:** thêm `"info": "t:settings.type_menu_uppercase_info"`, chuỗi en: "Also applies to the menu drawer and to the store name shown when no logo image is set." Cân nhắc thêm: đổi `default` thành `true` để cửa hàng mới khớp thiết kế (doc-writer hỏi, chủ dự án quyết).
+- **Block dùng:** site-header, menu-drawer.
+- **Cập nhật FR-SH-3:** biến `--stf-fw-menu`/`--stf-tt-menu`/`--stf-ls-menu` ĐÃ được `snippets/css-variables.liquid` sinh qua vòng lặp nhóm `menu` (doc-writer phát hiện 2026-12-06) → FR-SH-3 coi như ĐÃ ÁP; chủ dự án xác nhận rồi đóng.
+
 ## FR-NP-1 — Viền ô nhập (`--stf-input-border`) dưới 3:1 trên scheme nâu (scheme-3)
 - **Trạng thái:** ĐỀ XUẤT, ưu tiên P2 (PRD-10 Task.02, 2026-12-03). Đo thật (a11y-auditor, `tools/qa/newsletter-popup-t02-a11y.cjs`): scheme-3 viền/nền popup 2,35:1 (trượt nếu xét riêng viền), nhưng nền ô #111/nền popup 3,07:1 và viền/nền ô 3,82:1 → ranh giới ô vẫn nhận ra nhờ nền ô; scheme-1 3,32, scheme-2 3,82, scheme-4 3,62 đạt. Chữ phụ scheme-3 4,63 (sát ngưỡng).
 - **Tầng đích:** `config/settings_data.json` (màu `input_border`) hoặc `snippets/css-variables.liquid`.
@@ -251,10 +258,3 @@ html {
 - **Đề xuất (dán):** `--stf-z-raised: 1;`. Sau khi áp: đổi `z-index: 1` thành `z-index: var(--stf-z-raised)`.
 - **Block dùng:** slideshow; các component có lớp điều khiển phủ trên media.
 - **Cập nhật 2026-12-05:** `_slide` đã xóa; `.slide__video-toggle` nay ở `blocks/_slide-video.liquid`.
-
-## FR-FIX06-1 — `info` cho setting `type_menu_uppercase` (FIX-06, 2026-12-06)
-- **Tầng đích:** `config/settings_schema.json` (setting `type_menu_uppercase`, dòng ~1063) + `locales/en.default.schema.json`.
-- **Lý do:** từ FIX-06, `--stf-tt-menu` áp cho nhãn nút Menu header, chữ logo dự phòng (tên cửa hàng khi chưa có ảnh logo) và drawer menu (cấp 1, tiêu đề, panel cấp 2 Below, tiêu đề panel Sidebar). Nhãn hiện chỉ là "Uppercase" trong nhóm "Header top-level menu" nên merchant không biết các chỗ trên cũng đổi theo.
-- **Đề xuất:** thêm `"info": "t:settings.type_menu_uppercase_info"`, chuỗi en: "Also applies to the menu drawer and to the store name shown when no logo image is set." Cân nhắc thêm: đổi `default` thành `true` để cửa hàng mới khớp thiết kế (doc-writer hỏi, chủ dự án quyết).
-- **Block dùng:** site-header, menu-drawer.
-- **Cập nhật FR-SH-3:** biến `--stf-fw-menu`/`--stf-tt-menu`/`--stf-ls-menu` ĐÃ được `snippets/css-variables.liquid` sinh qua vòng lặp nhóm `menu` (doc-writer phát hiện 2026-12-06) → FR-SH-3 coi như ĐÃ ÁP; chủ dự án xác nhận rồi đóng.
