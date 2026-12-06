@@ -229,6 +229,29 @@ html {
 - **Đánh đổi đã chấp nhận:** trang ngắn trên hệ có thanh cuộn cổ điển có dải trống 15 px bên phải.
 - **Block dùng:** newsletter-popup (AC-T04-P1), mọi overlay-dialog (cart, search, menu, localization).
 
+## FR-NP-3: Chữ hoa riêng một block (newsletter-popup ghi đè `--stf-tt-*`)
+- **Trạng thái:** CHỜ CHỦ DỰ ÁN. Tạm chấp nhận bản hiện tại (người dùng "OK", 2026-12-04; bản đồ N17).
+- **Hiện trạng:** `sections/newsletter-popup.liquid`, khối `{% stylesheet %}`, `.newsletter-popup { --stf-tt-heading: uppercase; --stf-tt-body: uppercase; --stf-tt-button: uppercase; }`. Đây là luật tầng 4 ghi đè biến tầng 2a. Biến này sinh từ Theme settings `type_heading_uppercase` / `type_body_uppercase` / preset (`snippets/css-variables.liquid:213–253`), và `base.css:723,738` đọc nó.
+- **Mâu thuẫn cần quyết:** popup luôn in hoa vì thiết kế (spec, Q6 mặc định), bất kể merchant tắt chữ hoa trong Theme settings. Điều này đi ngược nguyên tắc ở Biên bản T02 PRD-10: "giá trị nào Theme settings đã có cài đặt thì theo theme settings".
+- **Phương án:** (a) giữ nguyên, ghi lệch chủ đích. (b) Bỏ ghi đè, để popup theo Theme settings (lệch ảnh thiết kế). (c) Thêm setting block `uppercase` (checkbox, mặc định bật) rồi phát biến qua `{% style %}` tầng 5. (d) Thêm token/setting toàn cục cho "chữ hoa của overlay/popup" ở `css-variables.liquid`.
+- **Block dùng:** newsletter-popup.
+
+## FR-SL-1: Token màu đen đặc cho lớp phủ trên ảnh (slideshow)
+- **Trạng thái:** ĐÃ ÁP 2026-12-04 (Task.04 PRD-11): `--stf-color-overlay` đã thêm vào `assets/base.css`; `blocks/_slide.liquid` (`.slide__overlay`) dùng `var(--stf-color-overlay)`, đã gỡ `/* MOVE→base.css */`.
+- **Tầng đích:** `assets/base.css`, khối "Điều khiển phủ trên media" (cạnh `--stf-color-scrim`, dòng ~272).
+- **Vấn đề:** `--stf-color-scrim` đã mang alpha 0,7 nên nhân với `overlay_opacity` (mặc định 40%) ra 28%, sai spec (đen 40%). Không có token đen đặc nào.
+- **Đề xuất (dán):** `--stf-color-overlay: rgb(0 0 0);`. Sau khi áp: đổi fallback `rgb(0 0 0)` thành `var(--stf-color-overlay)`.
+- **Block dùng:** slideshow (`_slide`); các block có lớp phủ trên ảnh sau này.
+- **Cập nhật 2026-12-05:** `_slide` đã xóa; `.slide__overlay` nay ở `snippets/slide-frame.liquid`.
+
+## FR-SL-2: Token z-index cho lớp nổi cục bộ trong component (`--stf-z-raised`)
+- **Trạng thái:** ĐÃ ÁP 2026-12-04 (Task.04 PRD-11): `--stf-z-raised: 1` đã thêm vào `assets/base.css`; `sections/slideshow.liquid` (`.carousel__controls`) và `blocks/_slide.liquid` (`.slide__video-toggle`) dùng `var(--stf-z-raised)`, đã gỡ `/* MOVE→base.css */`.
+- **Tầng đích:** `assets/base.css`, thang z-index (cạnh `--stf-z-header: 100 … --stf-z-skip: 400`, thêm mức nhỏ nhất).
+- **Vấn đề:** thang hiện có chỉ từ 100 trở lên (toàn trang). Component cần nâng một phần tử lên trên anh em định vị trong cùng khối (nút điều khiển carousel đứng trước track trong DOM nên bị media/overlay/content của slide đè: không thấy, không click, mất vòng focus) thì không có mức dùng.
+- **Đề xuất (dán):** `--stf-z-raised: 1;`. Sau khi áp: đổi `z-index: 1` thành `z-index: var(--stf-z-raised)`.
+- **Block dùng:** slideshow; các component có lớp điều khiển phủ trên media.
+- **Cập nhật 2026-12-05:** `_slide` đã xóa; `.slide__video-toggle` nay ở `blocks/_slide-video.liquid`.
+
 ## FR-FIX06-1 — `info` cho setting `type_menu_uppercase` (FIX-06, 2026-12-06)
 - **Tầng đích:** `config/settings_schema.json` (setting `type_menu_uppercase`, dòng ~1063) + `locales/en.default.schema.json`.
 - **Lý do:** từ FIX-06, `--stf-tt-menu` áp cho nhãn nút Menu header, chữ logo dự phòng (tên cửa hàng khi chưa có ảnh logo) và drawer menu (cấp 1, tiêu đề, panel cấp 2 Below, tiêu đề panel Sidebar). Nhãn hiện chỉ là "Uppercase" trong nhóm "Header top-level menu" nên merchant không biết các chỗ trên cũng đổi theo.
