@@ -6,7 +6,7 @@ const [themeId, url = '/', runsArg = '3', re = 'menu-drawer'] = process.argv.sli
 const rx = new RegExp(re);
 const store = process.env.STORE_URL_HOST || 'dev-somehow.myshopify.com';
 for (let r = 0; r < +runsArg; r++) {
-  const out = execFileSync('shopify', ['theme', 'profile', '--url', url, '--theme', themeId, '--store', store, '--store-password', process.env.STORE_PASSWORD, '--json'], { encoding: 'utf8', shell: true, maxBuffer: 1 << 28 });
+  const out = execFileSync('shopify', ['theme', 'profile', '--url', url, '--theme', themeId, '--store', store, ...(process.env.STORE_PASSWORD ? ['--store-password', process.env.STORE_PASSWORD] : []), '--json'], { encoding: 'utf8', shell: true, maxBuffer: 1 << 28 });
   const jsonLine = out.split('\n').find((l) => l.startsWith('{"$schema"'));
   const sp = JSON.parse(jsonLine);
   const frames = sp.shared.frames;
