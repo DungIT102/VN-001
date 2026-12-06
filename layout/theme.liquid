@@ -13,7 +13,9 @@
   </head>
 
   <body>
-    <a class="skip-link" href="#MainContent">{{ 'accessibility.skip_to_content' | t }}</a>
+    <nav aria-label="{{ 'accessibility.skip_links_label' | t }}">
+      <a class="skip-link" href="#MainContent">{{ 'accessibility.skip_to_content' | t }}</a>
+    </nav>
     {% sections 'header-group' %}
     <main role="main" tabindex="-1" id="MainContent">
       {{ content_for_layout }}

@@ -41,6 +41,20 @@ Hai thay đổi trong `<body>`:
 - **Ưu:** Tab đầu tiên là skip link (đã đo T07-A1: Tab skip → Menu → logo → Account → Search → Cart → main). **Nhược:** class `skip-link` **không có style ở base.css**: luật nằm trong `{% stylesheet %}` của `sections/site-header.liquid` (tạm, `MOVE→base.css FR-SH-2`). Trang không có section site-header (gỡ khỏi group) thì skip link hiện chữ thô không ẩn. `theme check` cảnh báo `ValidScopedCSSClass` cho `skip-link` ở file này (đã biết, chờ FR-SH-1/2).
 - **Khóa dịch:** `accessibility.skip_to_content` = "Skip to content" ([en-default-json.md](en-default-json.md)).
 - **Cách khác:** lý do chọn link đầu body thay cách khác chưa được ghi nhận (kế hoạch ghi thẳng "skip link trước `{% sections 'header-group' %}`").
+
+### 1c-bis. Bọc skip link trong `<nav>` (FIX-09, 2026-12-06)
+```liquid
+<nav aria-label="{{ 'accessibility.skip_links_label' | t }}">
+  <a class="skip-link" href="#MainContent">{{ 'accessibility.skip_to_content' | t }}</a>
+</nav>
+```
+- **Vấn đề:** axe báo `region` (moderate) ở `.skip-link` trên mọi trang. Nguyên nhân: Shopify chèn banner cookie `section#shopify-pc__banner` (từ `content_for_header`, lúc runtime, curl không thấy) làm con đầu của `<body>`. Banner chứa link "Privacy Policy", nên skip link không còn đứng trước link trang đầu tiên và mất miễn trừ `isSkipLink` của axe.
+- **Giải pháp:** đặt skip link trong landmark `navigation "Skip links"`, không còn phụ thuộc thứ tự chèn của banner.
+- **Ưu:** sửa 3 dòng + 1 khóa locale; CSS `.skip-link` (`position: fixed`) không đổi; base.css không có luật chọn `nav`. Đã đo: axe 0 vi phạm toàn trang `/`, `/cart`, `/search?q=a` × 375/1440 khi banner hiện; Tab: 4 phần tử banner → skip link (hiện, transform none) → Enter đưa focus vào `main#MainContent` (Chromium + Firefox).
+- **Nhược:** thêm một landmark `navigation` chỉ chứa skip link.
+- **Cách khác đã loại:** dời skip link vào `<header>` của site-header (sửa file khác, không còn là phần tử đầu, header ẩn khi cuộn); `inert` cho banner (axe vẫn báo); gỡ banner (của Shopify); ghi ngoại lệ (trái mục tiêu axe 0).
+- **Khóa dịch:** `accessibility.skip_links_label` = "Skip links".
+- **Nợ kiểm:** storefront thật không qua theme dev, WebKit, NVDA/VoiceOver đọc landmark.
 Liên quan: [site-header-liquid.md](site-header-liquid.md).
 
 ## 1d. Overlay group và script cart-drawer (PRD-07)
