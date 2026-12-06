@@ -1,0 +1,45 @@
+# Kế hoạch fix-drawer-below (FIX-06, sửa PRD-05b menu-drawer kiểu Below) — ĐÃ CHỐT
+
+Nguồn: `Sources/Drop-down menus style-below-01.png`, `-below-02.png` (thư mục Desktop/Sources); nền: `docs/plans/menu-drawer-styles.md` (PRD-05b), `docs/plans/menu-drawer.md` (PRD-05). Không Figma.
+
+## 0. Biên bản chốt
+- 2026-12-05, người dùng "Chốt 1 theo đề xuất": kiểu **Below** phải mở DƯỚI header thật; hàng logo/icon header giữ rõ (không bị backdrop phủ mờ). Lúc mở, đo vị trí thật của header một lần và đặt drawer theo đó.
+- Lỗi đã chẩn đoán (lead, 1440×900, "/", Chromium, ảnh scratchpad diag/menu-0.png): dialog Below `top 0, h 900`, phủ cả announcement bar; thanh "X Menu" của dialog ở y=0 trong khi header thật ở y=36; `::backdrop` chỉ chừa `--stf-sh-height` (56 px) từ mép trên → header bị mờ, trông như Sidebar. Sidebar đúng thiết kế, KHÔNG đổi.
+- Đã loại: đổi drawer sang non-modal (`dialog.show()`/popover) để header bấm được — phải sửa file dùng chung `assets/overlay-dialog.js` và quản lý focus, rủi ro a11y.
+- Thứ tự: làm SAU thay đổi slideshow (PRD-11). Header trong suốt (FIX-07) chưa làm.
+- 2026-12-05, người dùng "ok" sau T03 vòng 1: (1) trần JS nâng +300 → **+600 B min** (đo thật +577 B min / +242 B gzip; 300 là ước tính thấp, code đã gọn); (2) **giữ** `--stf-md-top/bottom` sau khi đóng (lần mở sau đo lại và ghi đè), chỉ gỡ khi `disconnectedCallback`. Lý do: gỡ lúc `overlay:close` làm dialog/backdrop nhảy về top 0 trong lúc hiệu ứng đóng ~0,3 s còn chạy. `overlay:close` vẫn abort listener resize.
+
+## 1. AC của block
+1. Cho trước kiểu Below, header sticky, đang ở đầu trang (có announcement/countdown phía trên) – Khi mở Menu – Thì dialog bắt đầu ĐÚNG ở mép trên của header thật (sai lệch ≤ 1 px), thanh "X Menu" trùng hàng header, `::backdrop` bắt đầu ở đáy header; vùng header bên phải panel (logo, icon) không bị backdrop phủ.
+2. Như trên nhưng đã cuộn (header dính ở top 0, announcement đã trôi) – Thì dialog top = 0, backdrop từ đáy header (≈ `--stf-sh-height`).
+3. Header không sticky và đã cuộn khỏi khung nhìn (hoặc đáy header < 0) – Thì dialog bám top 0 (kẹp ≥ 0), không để khoảng trống phía trên.
+4. Đổi kích thước cửa sổ khi đang mở (1440 → 375) – Thì vị trí cập nhật, không cuộn ngang; mobile 375 và 1440 đều đạt AC-1.
+5. Không JS – Thì giữ hành vi cũ (top 0, toàn chiều cao), không lỗi.
+6. Perf (phi chức năng): đo một lần lúc mở (+ lúc resize khi đang mở), không listener scroll mới; JS tăng ≤ 300 B min; CLS 0 khi mở/đóng; không long task mới.
+7. A11y (phi chức năng): focus đầu vào nút X như cũ, Esc/X/backdrop đóng và trả focus về nút Menu; axe 0 trong dialog; reflow 320 không cuộn ngang; forced-colors không đổi.
+8. Sidebar không hồi quy (ảnh trước/sau giống, toàn chiều cao, phủ header).
+
+## 2. File và tầng
+| File | Việc | Chủ | Tầng |
+|---|---|---|---|
+| `assets/menu-drawer.js` | khi dialog Below phát `overlay:open` (và `resize` trong lúc mở, gỡ bằng AbortController khi `overlay:close`/disconnect): đọc `site-header` `getBoundingClientRect()` MỘT lần/khung, ghi `--stf-md-top` = max(0, top) và `--stf-md-bottom` = max(0, bottom) lên phần tử dialog | js-builder | 03 |
+| `snippets/menu-drawer.liquid` (chỉ `{% stylesheet %}`) | `.menu-drawer--below`: `inset-block-start: var(--stf-md-top, 0)`, chiều cao/max-height trừ phần này; `::backdrop` dùng `var(--stf-md-bottom, …)` thay luật `:root:has(site-header[data-sticky]:not([data-hidden]))` hiện có | css-builder | 02/04 |
+| Không động | `assets/overlay-dialog.js`, `sections/site-header.liquid`, `assets/site-header.js`, locale, schema | — | — |
+Không đổi markup, không khóa locale mới. Tài liệu `docs/menu-drawer-js.md`, `docs/menu-drawer-liquid.md` + impact-map: doc-writer ở C2.
+
+## 5–7. Hợp đồng
+- DOM: giữ nguyên (`dialog.menu-drawer.menu-drawer--below`, `menu-drawer[data-style="below"]`).
+- CSS: biến `--stf-md-top`, `--stf-md-bottom` (px, do JS ghi inline lên dialog, chỉ kiểu below); fallback 0 = hành vi cũ.
+- JS: trong custom element `menu-drawer` sẵn có; lắng nghe `overlay:open`/`overlay:close` của dialog cha; đọc layout trước, ghi sau, trong `requestAnimationFrame`; dọn trong `disconnectedCallback`.
+
+## 9. Ngân sách
+JS +≤ 300 B min (toàn theme ≤ 16 KB); CSS ± ≤ 200 B; DOM +0; request +0; CLS 0.
+
+## 10. Phạm vi ảnh hưởng
+`menu-drawer` chỉ render từ `sections/site-header.liquid`; mọi template có header. Kiểm lại: Sidebar, PRD-05/05b AC drill-down, Esc/back, header ẩn khi cuộn (`data-hidden`).
+
+## 11. Kiểm thử
+`/` và `/?view=qa-menu-drawer`; kiểu Below (đổi tạm `header-group.json` bằng `tools/qa/menu-drawer-t04-n1-both.cjs` hoặc qua fixture), 1440×900 và 375×812; đầu trang / đã cuộn / header ẩn rồi cuộn lên; Chromium + Firefox; `tools/qa/menu-drawer-styles-measure.cjs` đo rect dialog + backdrop.
+
+## 12. Rủi ro
+Header đổi chiều cao khi đang mở (font tải muộn) → resize listener không bắt; chấp nhận (ResizeObserver không cần). Không JS giữ lỗi cũ (chấp nhận, tăng cường dần).
