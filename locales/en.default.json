@@ -22,6 +22,12 @@
     "go_to_slide": "Go to slide {{ index }} of {{ count }}",
     "slide_label": "{{ index }} of {{ count }}"
   },
+  "slideshow": {
+    "label": "Slideshow",
+    "slide_link": "Slide {{ index }} link",
+    "pause_video": "Pause video",
+    "play_video": "Play video"
+  },
   "announcement_bar": {
     "label": "Announcement",
     "view_all": "View all announcements",

@@ -1,0 +1,316 @@
+{%- liquid
+  assign slide_index = 0
+  for sibling in section.blocks
+    if sibling.id == block.id
+      assign slide_index = forloop.index
+      break
+    endif
+  endfor
+  assign slide_count = section.blocks.size | at_most: 5
+
+  assign slide_video = block.settings.video
+  comment
+    Poster: desktop = ảnh merchant chọn (image), không có thì preview_image của video.
+    Mobile (< 48em): preview_image của mobile_video nếu có; không có mobile_video thì dùng poster desktop
+    (để trống mobile_poster: <img> của <picture> đã là poster desktop).
+  endcomment
+  assign poster_image = block.settings.image
+  if poster_image == blank
+    assign poster_image = slide_video.preview_image
+  endif
+  assign mobile_poster = block.settings.mobile_video.preview_image
+  assign is_priority = false
+  if section.settings.image_priority and slide_index == 1
+    assign is_priority = true
+  endif
+  assign slide_ratio = ''
+  if slide_index == 1 and section.settings.image_size == 'adapt' and poster_image != blank
+    if poster_image.aspect_ratio
+      assign slide_ratio = poster_image.aspect_ratio
+    endif
+  endif
+
+  comment
+    Video sources: chỉ mp4, chọn theo CẠNH NGẮN (min width/height).
+    Mobile (< 48em): lớn nhất <= 720 từ mobile_video (hoặc video); mặc định: lớn nhất <= 1080 từ video.
+    Không có cỡ nào <= ngưỡng thì lấy cỡ nhỏ nhất.
+  endcomment
+  assign mobile_src_url = ''
+  assign desktop_src_url = ''
+  if slide_video != blank
+    assign mobile_media = block.settings.mobile_video
+    if mobile_media == blank
+      assign mobile_media = slide_video
+    endif
+
+    assign best_short = 0
+    assign min_short = 0
+    assign min_url = ''
+    for src in mobile_media.sources
+      if src.format == 'mp4'
+        assign short_side = src.width | at_most: src.height
+        if short_side <= 720 and short_side > best_short
+          assign best_short = short_side
+          assign mobile_src_url = src.url
+        endif
+        if min_short == 0 or short_side < min_short
+          assign min_short = short_side
+          assign min_url = src.url
+        endif
+      endif
+    endfor
+    if mobile_src_url == blank
+      assign mobile_src_url = min_url
+    endif
+
+    assign best_short = 0
+    assign min_short = 0
+    assign min_url = ''
+    for src in slide_video.sources
+      if src.format == 'mp4'
+        assign short_side = src.width | at_most: src.height
+        if short_side <= 1080 and short_side > best_short
+          assign best_short = short_side
+          assign desktop_src_url = src.url
+        endif
+        if min_short == 0 or short_side < min_short
+          assign min_short = short_side
+          assign min_url = src.url
+        endif
+      endif
+    endfor
+    if desktop_src_url == blank
+      assign desktop_src_url = min_url
+    endif
+  endif
+  assign has_video = false
+  if desktop_src_url != blank
+    assign has_video = true
+  endif
+-%}
+
+{%- if slide_index > 0 and slide_index <= 5 -%}
+  {%- capture slide_content -%}
+    {%- content_for 'blocks' -%}
+  {%- endcapture -%}
+  {%- capture slide_media -%}
+    {%- if has_video -%}
+      <slide-video class="slide__video">
+        <video class="slide__video-element" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1">
+          {%- if mobile_src_url != desktop_src_url %}
+            <source media="(max-width: 47.99em)" src="{{ mobile_src_url }}" type="video/mp4">
+          {%- endif %}
+          <source src="{{ desktop_src_url }}" type="video/mp4">
+        </video>
+      </slide-video>
+      <script src="{{ 'slide-video.js' | asset_url }}" defer></script>
+    {%- endif -%}
+  {%- endcapture -%}
+  {%- capture slide_controls -%}
+    {%- if has_video -%}
+      <button
+        type="button"
+        class="slide__video-toggle"
+        aria-label="{{ 'slideshow.pause_video' | t }}"
+        data-label-play="{{ 'slideshow.play_video' | t }}"
+        data-label-pause="{{ 'slideshow.pause_video' | t }}"
+      >
+        {%- render 'icon', name: 'pause' -%}
+        {%- render 'icon', name: 'play' -%}
+      </button>
+    {%- endif -%}
+  {%- endcapture -%}
+  {%- render 'slide-frame',
+    block: block,
+    slide_index: slide_index,
+    slide_count: slide_count,
+    content: slide_content,
+    image: poster_image,
+    mobile_image: mobile_poster,
+    decorative: true,
+    priority: is_priority,
+    ratio: slide_ratio,
+    section_id: section.id,
+    media: slide_media,
+    controls: slide_controls
+  -%}
+{%- endif -%}
+
+{%- stylesheet -%}
+  .slide__video {
+    position: absolute;
+    inset: 0;
+  }
+
+  .slide__video-element {
+    width: 100%;
+    height: 100%; /* overrides base.css img, video { height: auto } */
+    object-fit: cover;
+  }
+
+  /* Video play/pause: bottom inline-end corner of the media. Hero controls sit bottom-centre (bottom, and mobile)
+     or in a vertical column centred at the side (end/start >= 48em), so this corner never meets them. */
+  .slide__video-toggle {
+    position: absolute;
+    /* < 48em: same size as the carousel buttons (36) and tight inset, so it clears the centred controls at 305px */
+    inset: auto var(--stf-space-8) var(--stf-space-8) auto;
+    z-index: var(--stf-z-raised); /* above the overlay and content */
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-36);
+    height: var(--stf-size-36);
+    border-radius: var(--stf-radius-full);
+    color: var(--stf-color-on-media);
+    background-color: var(--stf-color-scrim);
+  }
+
+  .slide__video-toggle .icon:last-child,
+  .slide__video-toggle[data-paused] .icon:first-child {
+    display: none;
+  }
+
+  /* restores what display:none above removed; the icon snippet sets display with :where (specificity 0) */
+  .slide__video-toggle[data-paused] .icon:last-child {
+    display: inline-flex;
+  }
+
+  /* two-layer focus ring: light outline + dark halo, as the CTA */
+  .slide__video-toggle:focus-visible {
+    outline-color: var(--stf-color-on-media);
+    outline-offset: 0;
+    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-color-scrim);
+  }
+
+  @media (min-width: 48em) {
+    .slide__video-toggle {
+      inset: auto var(--stf-space-16) var(--stf-space-16) auto;
+      width: var(--stf-size-44);
+      height: var(--stf-size-44);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .slide__video-toggle {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+
+    .slide__video-toggle:focus-visible {
+      box-shadow: none;
+      outline-color: Highlight;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:slide.video_name",
+  "blocks": [{ "type": "header-text" }, { "type": "header-button" }],
+  "settings": [
+    { "type": "header", "content": "t:slide.settings.media_header.content" },
+    {
+      "type": "video",
+      "id": "video",
+      "label": "t:slide.settings.video.label",
+      "info": "t:slide.settings.video.info"
+    },
+    {
+      "type": "video",
+      "id": "mobile_video",
+      "label": "t:slide.settings.mobile_video.label",
+      "info": "t:slide.settings.mobile_video.info"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:slide.settings.poster.label",
+      "info": "t:slide.settings.poster.info"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:slide.settings.link.label",
+      "info": "t:slide.settings.link.info"
+    },
+    { "type": "header", "content": "t:slide.settings.content_header.content" },
+    {
+      "type": "select",
+      "id": "content_width",
+      "label": "t:slide.settings.content_width.label",
+      "options": [
+        { "value": "xs", "label": "t:options.width_xs_320px" },
+        { "value": "sm", "label": "t:options.width_sm_480px" },
+        { "value": "md", "label": "t:options.width_md_576px" },
+        { "value": "lg", "label": "t:options.width_lg_768px" },
+        { "value": "xl", "label": "t:options.width_xl_1024px" }
+      ],
+      "default": "md"
+    },
+    {
+      "type": "select",
+      "id": "content_position_desktop",
+      "label": "t:slide.settings.content_position_desktop.label",
+      "options": [
+        { "value": "top_left", "label": "t:slide.positions.top_left" },
+        { "value": "top_center", "label": "t:slide.positions.top_center" },
+        { "value": "top_right", "label": "t:slide.positions.top_right" },
+        { "value": "middle_left", "label": "t:slide.positions.middle_left" },
+        { "value": "middle_center", "label": "t:slide.positions.middle_center" },
+        { "value": "middle_right", "label": "t:slide.positions.middle_right" },
+        { "value": "bottom_left", "label": "t:slide.positions.bottom_left" },
+        { "value": "bottom_center", "label": "t:slide.positions.bottom_center" },
+        { "value": "bottom_right", "label": "t:slide.positions.bottom_right" }
+      ],
+      "default": "middle_center"
+    },
+    {
+      "type": "select",
+      "id": "content_position_mobile",
+      "label": "t:slide.settings.content_position_mobile.label",
+      "options": [
+        { "value": "top_left", "label": "t:slide.positions.top_left" },
+        { "value": "top_center", "label": "t:slide.positions.top_center" },
+        { "value": "top_right", "label": "t:slide.positions.top_right" },
+        { "value": "middle_left", "label": "t:slide.positions.middle_left" },
+        { "value": "middle_center", "label": "t:slide.positions.middle_center" },
+        { "value": "middle_right", "label": "t:slide.positions.middle_right" },
+        { "value": "bottom_left", "label": "t:slide.positions.bottom_left" },
+        { "value": "bottom_center", "label": "t:slide.positions.bottom_center" },
+        { "value": "bottom_right", "label": "t:slide.positions.bottom_right" }
+      ],
+      "default": "middle_center"
+    },
+    { "type": "header", "content": "t:slide.settings.overlay_header.content" },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "t:slide.settings.overlay_color.label",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "min": 0,
+      "max": 80,
+      "step": 10,
+      "unit": "%",
+      "label": "t:slide.settings.overlay_opacity.label",
+      "info": "t:slide.settings.overlay_opacity.info",
+      "default": 60
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:slide.video_name",
+      "blocks": {
+        "text": { "type": "header-text", "settings": { "subheading": "" } },
+        "buttons": {
+          "type": "header-button",
+          "blocks": { "button": { "type": "button" } },
+          "block_order": ["button"]
+        }
+      },
+      "block_order": ["text", "buttons"]
+    }
+  ]
+}
+{% endschema %}

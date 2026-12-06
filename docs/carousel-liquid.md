@@ -42,6 +42,7 @@ Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, n
 Quy tắc suy ra (trong khối `liquid` đầu file): `count <= 1` → không điều khiển, không autoplay, không thẻ script. Autoplay cần `count > 1`. `aria-live` của track: `off` nếu có autoplay, `polite` nếu không (JS đổi lại lúc chạy).
 
 Nơi gọi (Grep 2026-11-29): chỉ fixture `sections/qa-carousel.liquid` (gitignored). Nơi dùng sau: PRD-03 (`bar`), PRD-11 (`hero`).
+**Cập nhật 2026-12-05 (Grep `render 'carousel'`):** `sections/announcement-bar.liquid` (`bar`) và `sections/slideshow.liquid` (`hero`, [slideshow-liquid.md](slideshow-liquid.md)). Slideshow giả định thêm hai điều ở carousel và vá ngoài snippet: (1) `content_for 'blocks'` bọc slide trong `div.shopify-block` nên section đặt `.slideshow .carousel__track > .shopify-block { display: contents }` (carousel giả định slide là con trực tiếp của track); (2) slide có media/overlay/content định vị che `.carousel__controls` (absolute, đứng trước track trong DOM) nên section đặt `z-index: var(--stf-z-raised)` cho điều khiển. Đổi cấu trúc DOM hay vị trí điều khiển ở đây thì kiểm lại slideshow. `assets/slide-video.js` đọc `data-paused` trên `carousel-slider` ([slide-video-js.md](slide-video-js.md)).
 
 ## 3. Hợp đồng DOM
 ```

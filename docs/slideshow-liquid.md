@@ -1,0 +1,141 @@
+# slideshow.liquid — lý do, giải pháp, ưu nhược điểm
+
+File: `sections/slideshow.liquid`
+Liên quan: [_slide-image-liquid.md](_slide-image-liquid.md) · [_slide-video-liquid.md](_slide-video-liquid.md) · [slide-frame-liquid.md](slide-frame-liquid.md) · [slide-video-js.md](slide-video-js.md) · [carousel-liquid.md](carousel-liquid.md) · [carousel-slider-js.md](carousel-slider-js.md) · [site-header-js.md](site-header-js.md) · [en-default-schema-json.md](en-default-schema-json.md) · [settings-schema-json.md](settings-schema-json.md) · [impact-map.md](impact-map.md) · spec `docs/specs/slideshow.md` · kế hoạch `docs/plans/slideshow.md` · báo cáo `docs/reports/slideshow.md`
+
+Section slideshow đầu trang chủ (PRD-11): ảnh hoặc video toàn màn hình, chữ và nút trên mỗi slide. Viết tay. Nó dựng khung bằng snippet `carousel` (biến thể `hero`), nhận slide từ hai block riêng tư `_slide-image`/`_slide-video`, và ngoài ra chỉ có ít CSS cho chiều cao, nền và vài sửa lớp. Người đọc: merchant (editor) và trình duyệt.
+
+```
+templates/index.json ─▶ sections/slideshow.liquid ─▶ snippets/carousel.liquid ─▶ assets/carousel-slider.js
+                              │  capture content_for 'blocks'
+                              ▼
+        blocks/_slide-image | _slide-video ─▶ snippets/slide-frame.liquid
+                                  │ (video)               ▲ settings.slideshow_color_scheme
+                                  └─▶ assets/slide-video.js
+```
+
+## 0. Tóm tắt
+| Mục | Giá trị |
+|---|---|
+| Đơn vị | Section |
+| Nơi dùng | `templates/index.json` (section đầu, `transparent_header` = false); có thể thêm ở template khác |
+| Mã PRD | PRD-11 |
+| JS | Dùng lại `carousel-slider.js` (chỉ khi `count > 1`); `slide-video.js` chỉ khi có slide video; section không tự có JS |
+| CSS | 394 B min (R02 PR) trong `{% stylesheet %}`; tổng slideshow 3.920 B (trần chốt lại 2026-12-05); trang chỉ ảnh 2.840 B |
+| Ngân sách khác | DOM ≤ 30 + 20/slide (không tính placeholder SVG); CLS 0; LCP trung vị 2.277 ms mobile |
+
+## 0b. Trước khi sửa tay
+- Nguồn sự thật: code; Biên bản `docs/plans/slideshow.md` (đọc dòng 2026-12-04 và 2026-12-05).
+- **`_slide` đã xóa.** Template còn `"type": "_slide"` sẽ lỗi. Theme A/B 192388989224 chưa chuyển: không đẩy code lên đó trước khi chuyển template.
+- `templates/index.json` do task slideshow viết lại (người dùng tự bỏ 4 JSON editor-sync, Biên bản 2026-12-05).
+- `slide-frame` và hai block chia sẻ hợp đồng tham số; sửa một nơi, kiểm cả ba.
+
+## 1. Quyết định kiến trúc
+**Vấn đề.** Cần slideshow đa slide, autoplay đạt WCAG 2.2.2, ít JS, ảnh/video đúng cỡ theo thiết bị, LCP tốt.
+**Giải pháp (người dùng "Chốt" A, 2026-12-04).** Section `slideshow` + theme block riêng tư chứa `header-text`/`header-button` có sẵn; dùng lại `carousel` + `carousel-slider.js` (PRD-02) → 0 JS carousel mới. Video thêm sau (A1) với JS riêng ~1,3–1,65 KB. Tách thành 2 block + snippet: 2026-12-05 (xem [slide-frame-liquid.md](slide-frame-liquid.md)).
+**Ưu điểm.** Tái dùng carousel đã qua kiểm thử a11y; merchant sắp/thêm/xóa slide trong editor.
+**Nhược điểm.** Carousel giả định slide là con trực tiếp của track và không tạo lớp định vị (mục 4); mỗi giả định phải vá ở section.
+**Cách khác đã loại (Biên bản 2026-12-04).** Block cục bộ thay theme block (lệch cây block ảnh setting, không kéo thả nội dung); chữ một bộ cho section; Distortion (canvas, nặng JS); Split image, thanh tiến độ (ngoài phạm vi).
+
+## 2. Setting
+Mặc định in đậm. Tất cả hiệu lực **Ngay** (section đọc trực tiếp).
+
+| Setting · id | Chỉnh gì | Giá trị | Ảnh hưởng ở đâu |
+|---|---|---|---|
+| (paragraph) `limit_note` | Nhắc tối đa 5 slide | — | Chỉ nhãn |
+| `accessibility_info` | Nhãn region | text, trống → `slideshow.label` ("Slideshow") | `label` của carousel; cần khác nhau khi 2 slideshow cùng trang (axe `landmark-unique`) |
+| `image_size` | Chiều cao | **fit_screen** (100svh) · adapt (tỉ lệ ảnh slide 1) | class `slideshow--{…}`; giá trị khác → `fit_screen` |
+| `controls_position` | Vị trí điều khiển | **end** · start · bottom | tham số `controls_position` của carousel; < 48em luôn đáy; giá trị khác → `end` |
+| `autoplay` | Tự chuyển | checkbox, **true** | carousel (boolean thật, không chuỗi) |
+| `interval` | Chu kỳ | range 3–10 s bước 1, **5** | carousel |
+| `image_priority` | LCP slide 1 | checkbox, **true** | `priority` ở block (slide 1) |
+| `transparent_header` | Header trong suốt | checkbox, **false** | thuộc tính `data-transparent-header-ready` |
+| `background` | Màu nền | color, trống = trong suốt | `--stf-slideshow-background` (`{% style %}`) |
+
+Khối con cho phép: `_slide-image`, `_slide-video`. Preset: 2 `_slide-image`, slide 1 `header-text.heading_tag = h1`, mỗi slide 1 `header-button` có 1 `button`.
+**Màu chữ:** `settings.slideshow_color_scheme` (Theme setting, không phải setting section), đọc ở `slide-frame` ([settings-schema-json.md](settings-schema-json.md)).
+Giới hạn 5 slide: `slide_count = section.blocks.size | at_most: 5`; slide thứ 6 không render (theme block không có `max_blocks`, CLAUDE.md mục 13).
+
+## 3. Cấu trúc HTML
+```
+div.slideshow.slideshow--{fit_screen|adapt}[data-transparent-header-ready]
+  carousel-slider (snippet carousel, variant hero)
+    controls ... track > div.shopify-block (display:contents) > .carousel__slide ...
+```
+- `content_for 'blocks'` phải được `capture` rồi truyền `slides:` cho carousel (snippet không gọi `content_for` được).
+- Id carousel `Slideshow-{{ section.id }}`, nhãn `accessibility_info` hoặc `slideshow.label`.
+- Slide 1 = h1, các slide sau h2 (preset); một h1 / trang (axe và kiểm tay: 1 h1).
+
+## 4. CSS: nhà của từng quy tắc
+| Quy tắc | Tầng | Lý do ghi nhận |
+|---|---|---|
+| `.slideshow { background-color: var(--stf-slideshow-background) }` | 4 | nền; chưa đặt = trong suốt |
+| `.slideshow .carousel__controls { z-index: var(--stf-z-raised) }` | 4 | **Override z của điều khiển.** Điều khiển hero là `absolute` và đứng TRƯỚC track trong DOM; media/overlay/content của slide có `position` nên đè lên → nút bị che (không thấy, không click, mất vòng focus). Sửa trong section, không sửa `carousel.liquid` (Biên bản 2026-12-04 a11y vòng 2) |
+| `.slideshow .carousel__track > .shopify-block { display: contents }` | 4 | `content_for 'blocks'` bọc mỗi slide trong `div.shopify-block`; không có luật này, wrapper (không phải `.carousel__slide`) là flex item của track |
+| `.slideshow--fit_screen { --stf-carousel-height: 100svh }` | 4 | track dọc (≥ 48em) cần chiều cao xác định |
+| `.slideshow--adapt .carousel__track { aspect-ratio: 3 / 4 }`, ≥ 48em `var(--stf-slideshow-ratio, 16 / 9)` | 4 | ảnh mobile hoặc 3:4; desktop theo ảnh slide 1 |
+| `--stf-slideshow-background` | 5 `{% style %}` | chỉ khi `background` không trống, neo `#shopify-section-{{ section.id }}` |
+| `--stf-slideshow-ratio` | 5 (do `slide-frame` phát) | chỉ slide 1, chế độ `adapt` |
+
+Token mới `--stf-z-raised: 1` và `--stf-color-overlay` thêm vào `assets/base.css` (FR-SL-1, FR-SL-2, `docs/foundation-requests.md`, đã áp).
+
+**Bẫy:**
+- **`:nth-child` sai** vì `{% style %}` phát thẻ `<style>` anh em (CLAUDE.md mục 13): snippet dùng class (`slide--w-*`), không đếm con.
+- `.slideshow .carousel__track > .shopify-block` thay đổi nếu Shopify đổi thẻ bọc: chưa xác minh với phiên bản khác.
+- `fit_screen` = `100svh`: trên màn thấp, slide phủ cả màn; chữ đặt `bottom_*` nằm cao hơn dải điều khiển do đệm 64 px.
+
+## 5. Header trong suốt
+`data-transparent-header-ready` là hook sẵn có của PRD-04 (xem [site-header-js.md](site-header-js.md)). Bật thì header đè lên slideshow nếu section này đứng đầu trang. `index.json` đặt `false`. Hành vi đổi nền header khi cuộn tách thành FIX-07, người dùng tự kiểm (`docs/reports/slideshow.md`).
+
+## 6. JavaScript
+Section không có JS riêng. `carousel-slider.js` (type module do `snippets/carousel.liquid` in, chỉ khi `count > 1`): autoplay, dừng khi hover/focus, phím, editor `shopify:block:select`. 1 slide: không điều khiển, không JS carousel. Pause hover: carousel luôn dừng khi hover/focus (Biên bản 2026-12-04 bỏ setting "Pause on hover"). Xem [carousel-slider-js.md](carousel-slider-js.md), [slide-video-js.md](slide-video-js.md).
+
+## 7. Khả năng truy cập
+| Mục | Kết quả (nguồn) |
+|---|---|
+| axe 1440/375, 1 và 3 slide | 0 vi phạm (R07-A1) |
+| Landmark / nhãn | `region` có tên; nhóm slide "i of N" |
+| Tương phản chữ trên lớp phủ 60% | tiêu đề ≥ 6,02:1; mô tả ≥ 5,81:1 (R07-A2) |
+| 2.4.11 | Tab qua CTA 16/16 lần vào khung, không bị che (R07) |
+| Focus | ≥ 5,74:1; forced-colors `Highlight` (R02-A1) |
+| reduced-motion | không tự chạy |
+| NVDA / VoiceOver | **CHỜ NGƯỜI** (T07-A3) |
+Hành vi chủ đích: Tab vào slide ẩn giữ như carousel PRD-02 (focus vào link slide khác thì slide đó hiện vào khung; Biên bản 2026-12-04 G2a).
+
+## 8. Hiệu năng
+| Chỉ số | Số đo | Điều kiện |
+|---|---|---|
+| CSS min | 3.920 B (trần); chỉ ảnh 2.840 B | R02-P1 |
+| CLS | 0 | 16 lần đo (R02-P2) |
+| LCP | 2.277 ms trung vị, phần tử = ảnh slide 1 | mobile, 7 lần (R06-P1) |
+| Liquid | 9,55 ms (`_slide-image` + snippet) | R06-P2 |
+| Lighthouse 10 lần | chưa đo (nợ mốc template; R06 mới chạy 7 lần, TBT 250–740 ms) | desktop qa-hero-4 |
+
+## 9. Trạng thái biên
+| Trường hợp | Kết quả |
+|---|---|
+| 0 slide | Chưa kiểm trong báo cáo (chưa xác minh) |
+| 1 slide | Không điều khiển, không JS carousel |
+| ≥ 6 slide | Slide 6+ không render; `count` = 5 |
+| Ảnh sáng | Giảm rủi ro bằng lớp phủ mặc định 60% |
+| Không ảnh | Placeholder SVG |
+
+## 10. Phạm vi ảnh hưởng
+Xem [impact-map.md](impact-map.md): `snippets/carousel.liquid` (giả định carousel), `slide-frame`, `assets/base.css`, header trong suốt, `templates/index.json` (hồi quy `main`), popup PRD-10 tự mở ở `/` (QA đặt `stf-newsletter-dismissed`).
+
+## 11. Tự kiểm tra khi sửa
+1. `shopify theme check --path .` → 0 error.
+2. `/` ở 1440: slideshow cao = viewport ±1 px (`fit_screen`); đặt `adapt` với ảnh 2800×1000: ≈ 514 px (tính tay, chưa đo).
+3. Đủ 3 vị trí điều khiển; ở 375 luôn đáy, ngang.
+4. Nút Prev/Next/Pause click được và thấy vòng focus (kiểm z-index).
+5. HTML thô: đúng 1 h1; `fetchpriority="high"` ×1.
+6. Thêm 6 slide: chỉ 5 hiện.
+7. Editor: chọn slide → carousel tới slide đó (CHỜ NGƯỜI cho editor thật).
+8. CLS = 0 khi tải (1 instance).
+
+Cập nhật tài liệu này khi: đổi setting section, đổi giả định carousel (con trực tiếp của track, lớp định vị), hoặc template bắt đầu dùng `_slide-video`.
+
+## Câu hỏi mở
+- 13 câu designer ở spec §12 vẫn giữ mặc định spec (Biên bản "Còn mở").
+- Header trong suốt trên ảnh sáng (Q14 designer): chưa có quyết định.
+- Font tiêu đề nét mảnh khác heading font: theo Theme settings, lệch chủ đích; cần designer xác nhận.

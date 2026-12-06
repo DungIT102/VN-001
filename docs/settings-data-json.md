@@ -24,6 +24,8 @@ Khối `current` của file có hai khóa (Grep ngày ghi):
 |---|---|---|
 | `header_color_scheme` | `scheme-1` | `sections/site-header.liquid` |
 | `announcement_color_scheme` | `scheme-3` | `sections/announcement-bar.liquid` |
+| `countdown_color_scheme` | `scheme-2` | `sections/countdown-timer.liquid` |
+| `slideshow_color_scheme` (PRD-11, 2026-12-05; ngay sau `countdown_color_scheme`) | `scheme-2` | `snippets/slide-frame.liquid` (qua `_slide-image`, `_slide-video`); hiệu lực **Ngay**. Xem [slideshow-liquid.md](slideshow-liquid.md) |
 Khai báo setting: [settings-schema-json.md](settings-schema-json.md). Chỉ khối `current` có hai khóa này theo Grep (các khối preset khác chưa kiểm).
 
 ## 2. Quyết định: chép 26 trường từ scheme-2, chỉ đổi nền

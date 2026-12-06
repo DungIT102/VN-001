@@ -72,6 +72,94 @@
   "main_search": {
     "name": "Search page"
   },
+  "slideshow": {
+    "name": "Slideshow",
+    "settings": {
+      "limit_note": { "content": "Up to 5 slides; the 6th slide onward is not displayed." },
+      "accessibility_info": {
+        "label": "Slideshow description",
+        "info": "Describes the slideshow to screen readers. Use a different description for each slideshow on the page."
+      },
+      "image_size": {
+        "label": "Slideshow height",
+        "options": { "fit_screen": "Fit screen", "adapt": "Adapt to first image" }
+      },
+      "controls_position": {
+        "label": "Controls position",
+        "info": "On small screens the controls are always at the bottom.",
+        "options": { "end": "End (vertical)", "start": "Start (vertical)", "bottom": "Bottom" }
+      },
+      "autoplay": {
+        "label": "Auto-rotate slides",
+        "info": "Applies when there are two or more slides."
+      },
+      "interval": { "label": "Change every" },
+      "image_priority": {
+        "label": "Load first image with high priority",
+        "info": "Turn on only when this is the first section on the page."
+      },
+      "transparent_header": {
+        "label": "Transparent header",
+        "info": "Only works when this is the first section on the page."
+      },
+      "background": {
+        "label": "Background color",
+        "info": "Leave blank to use the color scheme background."
+      }
+    }
+  },
+  "slide": {
+    "image_name": "Image",
+    "video_name": "Video",
+    "settings": {
+      "media_header": { "content": "Media" },
+      "image": {
+        "label": "Image",
+        "info": "2800 x 1000px .jpg recommended."
+      },
+      "mobile_image": {
+        "label": "Mobile image",
+        "info": "1200 x 1600px .jpg recommended. Optional."
+      },
+      "video": {
+        "label": "Video",
+        "info": "Plays muted and on a loop."
+      },
+      "mobile_video": {
+        "label": "Mobile video",
+        "info": "Upload a 720p portrait video for mobile to save bandwidth; Shopify serves one MP4 at the uploaded resolution."
+      },
+      "poster": {
+        "label": "Poster image",
+        "info": "Shown before the video plays. Leave blank to use the video's preview image."
+      },
+      "link": {
+        "label": "Slide link",
+        "info": "Used when the slide has no buttons."
+      },
+      "content_header": { "content": "Content" },
+      "content_width": { "label": "Content width" },
+      "content_position_desktop": { "label": "Content position (desktop)" },
+      "content_position_mobile": { "label": "Content position (mobile)" },
+      "overlay_header": { "content": "Overlay" },
+      "overlay_color": { "label": "Overlay color" },
+      "overlay_opacity": {
+        "label": "Overlay opacity",
+        "info": "Keep at 60% or higher on light images so text stays readable."
+      }
+    },
+    "positions": {
+      "top_left": "Top left",
+      "top_center": "Top center",
+      "top_right": "Top right",
+      "middle_left": "Middle left",
+      "middle_center": "Middle center",
+      "middle_right": "Middle right",
+      "bottom_left": "Bottom left",
+      "bottom_center": "Bottom center",
+      "bottom_right": "Bottom right"
+    }
+  },
   "announcement_bar": {
     "name": "Announcement bar",
     "group_name": "Header",
@@ -383,6 +471,7 @@
     "header_color_scheme": "Header color scheme",
     "announcement_color_scheme": "Announcement bar color scheme",
     "countdown_color_scheme": "Countdown timer color scheme",
+    "slideshow_color_scheme": "Slideshow color scheme",
     "drawer_color_scheme": "Drawer color scheme",
     "modal_color_scheme": "Modal color scheme",
     "backdrop_blur": "Backdrop blur",

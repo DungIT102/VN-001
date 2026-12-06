@@ -272,11 +272,13 @@
   /* Điều khiển phủ trên media: độc lập color scheme */
   --stf-color-on-media: rgb(255 255 255);
   --stf-color-scrim: rgb(0 0 0 / 0.7);
+  --stf-color-overlay: rgb(0 0 0);
 
   /* Đường kẻ phân cách trang trí giữa các mục */
   --stf-color-divider: #ebebeb;
 
   /* Thang z-index: header < dropdown < overlay < skip link */
+  --stf-z-raised: 1;
   --stf-z-header: 100;
   --stf-z-dropdown: 200;
   --stf-z-overlay: 300;
