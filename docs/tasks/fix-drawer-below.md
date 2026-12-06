@@ -96,6 +96,16 @@ KHÔNG sửa: `assets/overlay-dialog.js`, `snippets/overlay-dialog.liquid`, `sec
 | AC-T02-04-R2 | R | `git diff --stat` ⊆ danh sách (gồm `sections/site-header.liquid`, `config/settings_data.json`); `theme check --path .` 0 error; `validate_theme` sạch; theme dev upload 200/302 | lệnh | code-reviewer | log | DoD |
 **Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng đạt, cổng của lead qua. **DoD tầng:** CLAUDE.md §9 + CSS ±≤ 200 B. **Lượt kiểm chứng:** code-reviewer (R1, R2); design-fidelity-qa (lượt 1: N1+N2 Chromium; lượt 2: N3+N4; lượt 3: N5+N6; lượt 4: P1; lượt 5: N7+N8 (N8 Chromium rồi Firefox); Firefox kiểm N1 trong lượt riêng); a11y-auditor (A1, sau lượt design-fidelity-qa để không dùng storefront song song). **Đầu ra bàn giao:** Below đạt AC 1–5, 8; tài liệu cho doc-writer: biến `--stf-md-top`/`--stf-md-bottom`, luật đã xóa.
 
+### Task.02-05 — Chữ logo theo setting menu (bổ sung, Biên bản 2026-12-06 "chọn đề xuất a")
+- **Làm:** trong `{% stylesheet %}` của `sections/site-header.liquid`, `.site-header__logo-text` thêm `text-transform: var(--stf-tt-menu, none)`. **Agent:** css-builder. **Nhánh:** `fix/FIX-06-drawer-below-t02-05-logo-case` xếp chồng lên t02-04.
+- **File được phép sửa:** `sections/site-header.liquid` (chỉ `{% stylesheet %}`), `docs/foundation-requests.md` (lead đã ghi FR-FIX06-1), `docs/plans/fix-drawer-below.md`, `docs/tasks/fix-drawer-below.md`.
+- **KHÔNG làm:** markup, setting mới, `settings_schema.json`, viết cứng `uppercase`.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng |
+|---|---|---|---|---|---|
+| AC-T02-05-N1 | N | Không có ảnh logo, `/` 1440×900 và 375×812: computed `text-transform` của `.site-header__logo-text` = `uppercase` khi `--stf-tt-menu: uppercase`, = `none` sau `documentElement.style.setProperty('--stf-tt-menu','none')`; chữ hiển thị "DEV-SOMEHOW"; không bị cắt thêm (scrollWidth ≤ clientWidth hoặc ellipsis như trước, so trước/sau) | Playwright qua `tools/qa/preview.cjs` | design-fidelity-qa | bảng computed, ảnh |
+| AC-T02-05-A1 | A | Tên truy cập của link logo vẫn là tên cửa hàng (cùng chữ); tương phản không đổi; axe 0 vi phạm mọi mức trong `site-header` | CDP AX + axe giới hạn header | design-fidelity-qa (cùng lượt N1; axe bằng `tools/qa/axe-scope.cjs`) | AX name, báo cáo axe |
+| AC-T02-05-R1 | R | Chỉ `sections/site-header.liquid` trong `{% stylesheet %}` đổi (+ docs được phép); 0 setting mới; 0 `uppercase` cứng; `theme check --path .` 0 offense file này; `validate_theme` VALID; theme dev 200; CSS tổng FIX-06 vẫn ≤ +450 B min | `git diff --stat`, lệnh, `css-size.cjs` | code-reviewer | log, byte |
+
 ### Task.06 / 07 — mốc template
 Cấp block KHÔNG lập: điểm Lighthouse đo ở mốc template (home/collection/product, mobile+desktop); `menu-drawer.js` nạp mọi trang → perf-auditor đo ở đó ngân sách JS toàn theme ≤ 16 KB. a11y-auditor đã phủ axe/focus ở T03-A1, T02-04-A1; NVDA/VoiceOver cho Below liệt kê ở mốc cuối cho người dùng (CHỜ NGƯỜI).
 

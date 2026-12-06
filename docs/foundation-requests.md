@@ -228,3 +228,10 @@ html {
 (gộp vào luật `html` sẵn có). Sau khi áp: bỏ `scrollbar-gutter: stable` thừa ở `snippets/overlay-dialog.liquid` (luật khóa cuộn) — css-builder, file tầng 3.
 - **Đánh đổi đã chấp nhận:** trang ngắn trên hệ có thanh cuộn cổ điển có dải trống 15 px bên phải.
 - **Block dùng:** newsletter-popup (AC-T04-P1), mọi overlay-dialog (cart, search, menu, localization).
+
+## FR-FIX06-1 — `info` cho setting `type_menu_uppercase` (FIX-06, 2026-12-06)
+- **Tầng đích:** `config/settings_schema.json` (setting `type_menu_uppercase`, dòng ~1063) + `locales/en.default.schema.json`.
+- **Lý do:** từ FIX-06, `--stf-tt-menu` áp cho nhãn nút Menu header, chữ logo dự phòng (tên cửa hàng khi chưa có ảnh logo) và drawer menu (cấp 1, tiêu đề, panel cấp 2 Below, tiêu đề panel Sidebar). Nhãn hiện chỉ là "Uppercase" trong nhóm "Header top-level menu" nên merchant không biết các chỗ trên cũng đổi theo.
+- **Đề xuất:** thêm `"info": "t:settings.type_menu_uppercase_info"`, chuỗi en: "Also applies to the menu drawer and to the store name shown when no logo image is set." Cân nhắc thêm: đổi `default` thành `true` để cửa hàng mới khớp thiết kế (doc-writer hỏi, chủ dự án quyết).
+- **Block dùng:** site-header, menu-drawer.
+- **Cập nhật FR-SH-3:** biến `--stf-fw-menu`/`--stf-tt-menu`/`--stf-ls-menu` ĐÃ được `snippets/css-variables.liquid` sinh qua vòng lặp nhóm `menu` (doc-writer phát hiện 2026-12-06) → FR-SH-3 coi như ĐÃ ÁP; chủ dự án xác nhận rồi đóng.
