@@ -1,6 +1,6 @@
 {
   "type": "footer",
-  "name": "t:trust_icons.group_name",
+  "name": "t:footer_group.name",
   "sections": {
     "trust-icons": {
       "type": "trust-icons",

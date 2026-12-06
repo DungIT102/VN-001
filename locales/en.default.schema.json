@@ -14,6 +14,9 @@
   "overlay_group": {
     "name": "Overlay"
   },
+  "footer_group": {
+    "name": "Footer"
+  },
   "main_cart": {
     "name": "Cart page"
   },
@@ -218,7 +221,6 @@
   },
   "trust_icons": {
     "name": "Trust icons",
-    "group_name": "Footer",
     "settings": {
       "heading_style": {
         "label": "Heading style",
@@ -250,7 +252,7 @@
           },
           "custom_icon": {
             "label": "Custom icon",
-            "info": "128 x 128 px, .png or .svg. Replaces the icon above."
+            "info": "128 × 128 px, .png or .svg, replaces the icon above."
           },
           "icon_width": { "label": "Icon width" },
           "icon_width_mobile": { "label": "Mobile icon width" },
