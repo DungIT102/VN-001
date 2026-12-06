@@ -117,6 +117,29 @@ customElements.get('menu-drawer') || customElements.define('menu-drawer', class 
       if (nested && !escaped) back();
     }, { signal });
     dialog && dialog.addEventListener('overlay:close', reset, { signal });
+
+    // Below style: place the dialog under the real header (read rect, then write, in one rAF per open/resize)
+    if (dialog && this.dataset.style === 'below') {
+      let ctl;
+      const vars = (fn, r) => ['top', 'bottom'].map((k) => dialog.style[fn]('--stf-md-' + k, r && Math.max(0, r[k]) + 'px'));
+      // close keeps the last measured values (next open re-measures); only teardown removes them
+      const stop = () => ctl && ctl.abort();
+      dialog.addEventListener('overlay:open', () => {
+        stop();
+        const { signal: s } = (ctl = new AbortController());
+        let raf = 0;
+        const place = () => {
+          const r = document.querySelector('site-header')?.getBoundingClientRect();
+          raf = 0;
+          r && !s.aborted && vars('setProperty', r);
+        };
+        const queue = () => raf || (raf = requestAnimationFrame(place));
+        queue();
+        window.addEventListener('resize', queue, { signal: s });
+      }, { signal });
+      dialog.addEventListener('overlay:close', stop, { signal });
+      signal.addEventListener('abort', () => (stop(), vars('removeProperty')));
+    }
   }
 
   disconnectedCallback() {

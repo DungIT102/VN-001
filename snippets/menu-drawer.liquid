@@ -239,6 +239,11 @@
     min-width: 0;
   }
 
+  /* level 1 of the main nav follows the menu uppercase setting (Below + Sidebar); secondary/account keep their own case */
+  .menu-drawer__nav > .menu-drawer__list > .menu-drawer__item > :is(.menu-drawer__link, .menu-drawer__open, .menu-drawer__details > .menu-drawer__summary) {
+    text-transform: var(--stf-tt-menu, none);
+  }
+
   .menu-drawer__open {
     width: 100%; /* a button is fit-content, a summary is block */
     text-align: start;
@@ -352,17 +357,26 @@
     font-size: var(--stf-fs-sm);
     --stf-lh-text: var(--stf-lh-sm);
     --stf-ls-text: var(--stf-ls-text-body-sm);
-    /* follows menu uppercase setting once FR-SH-3 lands; heading transform (base.css h2) must not apply */
-    text-transform: none;
+    /* follows the menu uppercase setting; overrides the heading transform of base.css h2 */
+    text-transform: var(--stf-tt-menu, none);
   }
 
   .menu-drawer--below .overlay-dialog__body {
     padding-block-start: var(--stf-size-32);
   }
 
-  /* backdrop covers the whole frame by default (header not visible); it starts under the header only when the header is pinned and shown */
-  :root:has(site-header[data-sticky]:not([data-hidden])) .menu-drawer--below::backdrop {
-    inset-block-start: var(--stf-sh-height, var(--stf-size-56));
+  /* panel starts where the header starts, backdrop where it ends; menu-drawer.js writes both px values on open (fallback 0 = whole frame) */
+  .menu-drawer--below {
+    inset-block-start: var(--stf-md-top, 0);
+  }
+
+  /* two classes: overrides overlay-dialog drawer height:100%, whose rule can load after this bundle part */
+  .overlay-dialog.menu-drawer--below {
+    height: calc(100% - var(--stf-md-top, 0px));
+  }
+
+  .menu-drawer--below::backdrop {
+    inset-block-start: var(--stf-md-bottom, 0);
   }
 
   .menu-drawer--below .menu-drawer__summary {
@@ -387,7 +401,7 @@
     padding-inline: var(--stf-size-10);
     border-radius: var(--stf-radius-full);
     background-color: var(--stf-scheme-bg-secondary);
-    text-transform: uppercase;
+    text-transform: var(--stf-tt-menu, none);
   }
 
   .menu-drawer--below .menu-drawer__back-icon {
@@ -401,21 +415,21 @@
   /* panel items: small caps, 28 line step; size/weight/tracking come from the body-sm class (letter-spacing = --stf-ls-text-body-sm) */
   .menu-drawer--below .menu-drawer__panel :is(.menu-drawer__link, .menu-drawer__open) {
     min-height: var(--stf-size-28);
-    text-transform: uppercase;
+    text-transform: var(--stf-tt-menu, none);
   }
 
   .menu-drawer--below .menu-drawer__panel .menu-drawer__arrow {
     --stf-icon-size: var(--stf-size-16);
   }
 
-  /* exception: JS copies the summary preset (heading-6xl) onto the panel title; the design shows small uppercase */
+  /* exception: JS copies the summary preset (heading-6xl) onto the panel title; the design shows small text, uppercase per the menu setting */
   .menu-drawer--below .menu-drawer__panel-title {
     font-family: var(--stf-ff-body);
     font-size: var(--stf-fs-sm);
     font-weight: var(--stf-fw-text-body-sm);
     --stf-lh-text: var(--stf-lh-sm);
     --stf-ls-text: var(--stf-ls-text-body-sm);
-    text-transform: uppercase;
+    text-transform: var(--stf-tt-menu, none);
     color: var(--stf-scheme-text-secondary);
   }
 
@@ -488,6 +502,6 @@
     font-weight: var(--stf-fw-text-heading-lg);
     --stf-lh-text: var(--stf-lh-lg);
     --stf-ls-text: var(--stf-ls-text-heading-lg);
-    text-transform: uppercase;
+    text-transform: var(--stf-tt-menu, none);
   }
 {%- endstylesheet -%}

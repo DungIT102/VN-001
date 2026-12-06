@@ -9,6 +9,7 @@
  */
 {
   "current": {
+    "type_menu_uppercase": true,
     "icon_thickness": "regular",
     "radius_buttons": "rounded",
     "type_heading_font": "abril_fatface_n4",
