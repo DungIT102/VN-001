@@ -1,7 +1,7 @@
 # theme.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `layout/theme.liquid`
-Liên quan: [cart-drawer-js.md](cart-drawer-js.md) · [overlay-group-json.md](overlay-group-json.md) · [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [header-group-json.md](header-group-json.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [impact-map.md](impact-map.md)
+Liên quan: [cart-drawer-js.md](cart-drawer-js.md) · [overlay-group-json.md](overlay-group-json.md) · [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [header-group-json.md](header-group-json.md) · [footer-group-json.md](footer-group-json.md) · [trust-icons-liquid.md](trust-icons-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [impact-map.md](impact-map.md)
 
 Layout gốc của mọi trang. Viết tay. Tài liệu này mới chỉ ghi phần PRD-01 (script overlay-dialog) PRD-03 (header group) và PRD-04 (skip link, `#MainContent`) thêm vào; phần còn lại của layout chưa được tài liệu hóa.
 
@@ -67,7 +67,21 @@ Một dòng thêm, đứng ngay sau `cart-drawer.js`:
 - **Nhược:** +1 request mọi trang (R4); JS layout mọi trang 4.621 B min / 2.118 B gzip (overlay-dialog + cart-drawer + search-drawer, T03b-P1). Lighthouse mobile A/B 91 → 93, TBT 317 vs 314 ms (T06). Nợ mốc template: gộp trình mở drawer của cart và search (~1 KB).
 - Lý do thứ tự đặt sau `cart-drawer.js`: chưa được ghi nhận.
 
+## 1f. Footer group (PRD-12a)
+Dòng thêm, giữa `</main>` và `{% sections 'overlay-group' %}`:
+```liquid
+<footer>
+  {% sections 'footer-group' %}
+</footer>
+```
+- **Vấn đề.** Dải trust-icons phải hiện ở chân mọi template và nằm trong một landmark (axe `region`, mục tiêu a11y 100).
+- **Giải pháp** (Biên bản PRD-12a và G2a, 2026-12-06): group `footer` ([footer-group-json.md](footer-group-json.md)); layout bọc bằng `<footer>` (landmark `contentinfo`), section không tự là `<footer>`.
+- **Ưu:** mọi template có dải; một landmark cho cả footer (PRD-12b thêm `site-footer` vào cùng group). **Nhược:** R4 mọi trang; `<footer>` luôn có trong HTML kể cả khi group trống; group hoặc section lỗi ảnh hưởng mọi trang. Bẫy thứ tự upload như [header-group-json.md](header-group-json.md) mục 3.
+- **Cách khác:** `<footer>` trong section: lý do loại chưa được ghi nhận.
+- Chi tiết block: [trust-icons-liquid.md](trust-icons-liquid.md).
+
 ## 2. Tự kiểm tra
+0e. (PRD-12a) `/`, `/cart`, `/search`: đúng 1 `<footer>` sau `</main>`, trước overlay-group, chứa 1 `.trust-icons`; overlay-group vẫn đứng sau footer.
 0d. (PRD-09) Mọi trang: đúng 1 `script[src*="search-drawer.js"]` có `defer`; Network không có `search-drawer-results.js` trước khi mở drawer.
 0b. (PRD-07) Mọi trang: đúng 1 `script[src*="cart-drawer.js"]` có `defer`; Network không có `cart-drawer-update.js` trước khi mở drawer; đúng 1 `#CartDrawer`.
 1. Mở trang bất kỳ: có đúng 1 thẻ `script[src*="overlay-dialog.js"]` với `defer`.
@@ -76,4 +90,4 @@ Một dòng thêm, đứng ngay sau `cart-drawer.js`:
 4. Mọi template: đúng 1 `.announcement-bar` nằm trước `<main>` (với header group mặc định).
 5. Tab lần đầu (đóng banner cookie trước): focus ở `.skip-link`, Enter đưa focus vào `#MainContent`; trang có đúng 1 phần tử `id="MainContent"`.
 
-Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}` hoặc thẻ `cart-drawer.js`/`search-drawer.js`, hoặc FR-SH-2 được áp (skip link chuyển sang base.css).
+Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}`, đổi `<footer>`/`{% sections 'footer-group' %}`, hoặc thẻ `cart-drawer.js`/`search-drawer.js`, hoặc FR-SH-2 được áp (skip link chuyển sang base.css).

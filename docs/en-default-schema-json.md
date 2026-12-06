@@ -64,6 +64,12 @@ Nằm trong khối `settings` (cấp gốc, không phải `site_header.settings`
 | `settings.announcement_color_scheme` | `Announcement bar color scheme` | Nhãn setting `announcement_color_scheme` |
 | `settings.countdown_color_scheme` | `Countdown timer color scheme` | Nhãn setting `countdown_color_scheme` (PRD-05c) |
 | `settings.slideshow_color_scheme` | `Slideshow color scheme` | Nhãn setting `slideshow_color_scheme` (PRD-11) |
+| `settings.footer_color_scheme` | `Footer color scheme` | Nhãn setting `footer_color_scheme` (PRD-12a) |
+
+**Khối `trust_icons` và `footer_group` (PRD-12a, 2026-12-06):**
+- `footer_group.name` "Footer": `name` của `sections/footer-group.json`; **khóa trung tính dùng chung với PRD-12b, đừng xóa/đổi tên** (đổi thì editor hiện khóa thô). Tên cũ `trust_icons.group_name` đã xóa.
+- `trust_icons.name` "Trust icons" (tên section + preset); `settings.heading_style.{label,options.heading|subheading,info}`; `blocks.item.name` "Item"; `blocks.item.settings.{icon,custom_icon,icon_width,icon_width_mobile,heading,content}` (`icon.options.*` 13 tùy chọn, khóa `gift_box` ứng với giá trị `gift-box`; `heading.default` "Worldwide delivery", `content.default` "Receive your order anywhere in the world."; `custom_icon.info` "128 × 128 px, .png or .svg, replaces the icon above."). Dùng ở `sections/trust-icons.liquid`; xem [trust-icons-liquid.md](trust-icons-liquid.md).
+- **Bẫy:** `custom_icon.info` nhúng kích thước "128 × 128 px"; đổi cách hiển thị ảnh thì sửa chuỗi, hệ thống không báo lệch. Editor hiện đúng nhãn: CHƯA kiểm (T05-N2, CHỜ NGƯỜI).
 
 **Khối `slideshow` và `slide` (PRD-11, 2026-12-05):**
 - `slideshow.name` "Slideshow"; `slideshow.settings.*`: `limit_note.content`, `accessibility_info.{label,info}`, `image_size.{label,options.fit_screen|adapt}`, `controls_position.{label,info,options.end|start|bottom}`, `autoplay.{label,info}`, `interval.label`, `image_priority.{label,info}`, `transparent_header.{label,info}`, `background.{label,info}` (dùng ở `sections/slideshow.liquid`).
