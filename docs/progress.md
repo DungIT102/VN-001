@@ -4,7 +4,7 @@
 | Công cụ | Trạng thái |
 |---|---|
 | Node / npm | v24.21.0 / 12.2.1 |
-| Shopify CLI | 5.2.0 (tự nâng 2026-12-04; Theme Check 4.1.0) |
+| Shopify CLI | 5.2.1 (kiểm 2026-12-07; Theme Check 4.1.0) · MCP 2026-12-07: shopify-dev-mcp Connected + learn_shopify_api OK; figma "Disabled for this project" (không cần: dự án dùng Sources/) |
 | tools/ (`tools/package.json`) | lighthouse 13.6.0 · @playwright/test 1.65.1 · @axe-core/playwright 4.14.1 · esbuild 0.28.2 |
 | Trình duyệt Playwright | chromium-1255 (159), firefox-1572, webkit-2388 |
 | tools/qa/ | CÓ (lập 2026-11-29): preview, axe/a11y/focus/behavior/CLS/longtask/lighthouse cho dialog — xem tools/qa/README.md |
@@ -37,7 +37,7 @@
 | Agent (css-builder) sửa `assets/base.css` và `snippets/css-variables.liquid` để thêm token | CHỈ 6 mục FR-OD-1, FR-OD-2, FR-OD-4, FR-OD-5, FR-CAR-1, FR-CAR-2 (không đổi chế độ chung CLAUDE §4) | 2026-11-29 |
 
 ## Trạng thái repo (2026-12-06)
-- `dev` @e98f0af (PRD-12a trust-icons). theme check 0 error, 7 warning UnusedDocParam cũ. Store: theme dev 192303628584 cổng 9239 (lead chạy nền, mật khẩu chỉ qua env STORE_PASSWORD); theme A/B 192388989224 (KHÔNG đẩy trước khi người dùng quyết). Sau switch/merge: `tools/qa/theme-dev-resync.cjs`.
+- `dev` @4c3f8dc (merge PRD-12b site-footer 2026-12-07; trước đó @05f24b0 PRD-12a + FIX-09). theme check 0 error, 7 warning cũ. Theme dev 192303628584 cổng 9239, resync sau merge OK (/, /cart, /?view=qa-site-footer 200). Kế tiếp: chore/handoff-20261207 (sổ, handoff, codebase-map, tools/qa, plans/site-footer.md + newsletter-popup-js.md mốc 1,5 KB) → FIX snippets/button.liquid (+ preset trùng header-button) → PRD-08 product-card.
 - Luật storefront: mỗi lúc MỘT agent; proxy QA_BASE; seed giỏ bằng variant id cố định; tiền tệ/múi giờ theo Shopify Markets.
 - Lịch sử: docs/reports/progress-history-*.md.
 
@@ -47,14 +47,14 @@
 | Agent kiểm hết 30 lượt KHÔNG báo cáo dù môi trường tốt (functional-qa PRD-11 T03, 2026-12-… | — | — | — | — | đã khắc phục, theo dõi · chi tiết: progress-history-2026-12-06.md |
 | tools/qa/preset-dupes.cjs không tồn tại (MODULE_NOT_FOUND) dù code-reviewer.md:23 và liqui… | — | — | — | — | đã khắc phục, theo dõi · chi tiết: progress-history-2026-12-06.md |
 | Storefront 429 với Playwright (`/cart/*.js`), agent thăm dò đến hết 30 lượt… | — | — | — | — | đã khắc phục, theo dõi · chi tiết: progress-history-2026-12-06.md |
-| Proxy 9239 mất phiên mật khẩu (302 /password) | 4 (PRD-07; PRD-09 T01 12:41 — gốc lần này: lead giao prompt KHÔNG kèm STORE_PASSWORD → agent không tự đăng nhập lại; khắc phục: MỌI prompt agent dùng storefront PHẢI nêu env STORE_PASSWORD) | sau WebKit, sau bước checkout | nghi cookie Secure không giữ qua http với WebKit; checkout chuyển domain | chỉ Chromium qua proxy; checkout để cuối; WebKit dùng storefront https ở mốc template; lead curl /cart.js trước mỗi lượt. 2026-12-03: Firefox qua proxy chạy được (T03a-N1), proxy vẫn 200 sau đó | đang theo dõi |
-| Theme dev 500 mọi trang "Failed to upload sections/sedXXXX" (file tạm `sed -i` của builder) | 2 (+ codebase-mapper 2026-12-03 sửa map bằng sed -i, vô hại; đã thêm luật vào codebase-mapper.md) · 1 (PRD-07 T02 vòng 1) | sau css-builder | builder dùng `sed -i` trong thư mục theme khi theme dev chạy (CLAUDE §13 đã cấm); lead chỉ probe /cart.js nên không thấy | lead probe cả trang + grep log "Failed" sau builder; khởi động lại theme dev (touch không gỡ) | đã ghi theme-lead.md; lần 2 → đề xuất chặn `sed -i` bằng hook |
+| Proxy 9239 mất phiên mật khẩu (302 /password) | 4 | sau WebKit/checkout | cookie Secure qua http; prompt thiếu env STORE_PASSWORD | MỌI prompt agent dùng storefront nêu env STORE_PASSWORD; chỉ Chromium/Firefox qua proxy; lead curl trước mỗi lượt | đang theo dõi · chi tiết: progress-history-2026-12-06.md |
+| Theme dev 500 mọi trang "Failed to upload sections/sedXXXX" | 2 | sau css-builder | builder dùng sed -i trong thư mục theme | lead probe trang + grep log Failed; khởi động lại theme dev; đề xuất hook chặn sed -i | đã ghi theme-lead.md · chi tiết: progress-history-2026-12-06.md |
 | Mô tả PR sai (Co-Authored-By trong PR; tick ô chưa có số liệu)… | — | — | — | — | đã khắc phục, theo dõi · chi tiết: progress-history-2026-12-06.md |
 | Mô tả PR: git-branch-manager "chưa đọc Biên bản" dù lead đưa đường dẫn; mã AC rút sai (`AC… | — | — | — | — | đã khắc phục, theo dõi · chi tiết: progress-history-2026-12-06.md |
 | Sau switch/merge: group/template upload TRƯỚC section mới → "does not refer to an existing… | — | — | — | — | đã khắc phục, theo dõi · chi tiết: progress-history-2026-12-06.md |
 | Theme dev khởi động lỗi "Another `shopify theme dev` is already running" — bản ghi `.shopi… | — | — | — | — | đã khắc phục, theo dõi · chi tiết: progress-history-2026-12-06.md |
 | Dừng tác vụ Bash nền không tắt theme dev (node con giữ cổng) | 2 | khởi động lại theme dev | Bash nền chỉ là vỏ | kiểm `netstat -ano` cổng 9239, taskkill đúng PID (cần quyền) | đã ghi theme-lead.md |
-| Script `tools/qa/preset-dupes.cjs` được agent file (code-reviewer.md, liquid-builder.md) tham chiếu nhưng KHÔNG tồn tại → so tay | 2 (PRD-11 T01: builder + reviewer ×2) | AC "Preset trùng default" | cùng gốc với js-size: agent file nhắc công cụ chưa tạo | Đề xuất: lead viết `tools/qa/preset-dupes.cjs` (đọc `{% schema %}` presets, so default của file + block con) + dòng README; mặc định làm sau PRD-11 T01 snapshot | người dùng "ok" 2026-12-04; lead viết sau T02 |
+| Script tools/qa/preset-dupes.cjs được agent file tham chiếu nhưng chưa có | 2 | AC Preset trùng default | agent file nhắc công cụ chưa tạo | lead viết script + dòng README | người dùng ok 2026-12-04; CHƯA viết · chi tiết: progress-history-2026-12-06.md |
 | Đo byte JS lệch giữa agent (module vs classic; `tools/qa/js-size.cjs` được 3 file agent th… | — | — | — | — | đã khắc phục, theo dõi · chi tiết: progress-history-2026-12-06.md |
 
 ## Bảng block
@@ -72,10 +72,10 @@
 | newsletter-popup | PRD-10 | XONG-NỢ-KIỂM · merge dev @1fd522c · có nợ kiểm mốc template · chi tiết: docs/reports/progress-history-2026-12-06.md (Grep "newsletter-popup") |
 | fix-drawer-below | FIX-06 | XONG · merge dev @e837e3d · có nợ kiểm mốc template · chi tiết: docs/reports/progress-history-2026-12-06.md (Grep "fix-drawer-below") |
 | fix-scroll-reset | FIX-08 (người dùng duyệt mở 2026-12-06) | HỦY · chi tiết: docs/reports/progress-history-2026-12-06.md (Grep "fix-scroll-reset") |
-| fix-header-transparent | FIX-07 (đề xuất) | site-header trong suốt ↔ nền đặc khi cuộn (PRD-04) | chờ chốt | DỪNG-CHỜ-NGƯỜI (người dùng tự kiểm lại sau, 2026-12-05; lưu ý Biên bản PRD-11 G2a: người dùng từng chọn `transparent_header`=false trong index.json) · 2026-12-05 chẩn đoán: index.json không bật `transparent_header` của slideshow (default false) → header luôn trắng; kể cả bật, JS chỉ đổi sang đặc khi cuộn QUA HẾT slideshow (IntersectionObserver), ảnh nguồn `header_background_khi scroll.png` đặc ngay khi vừa cuộn; hide_on_scroll (default true) ẩn header khi cuộn xuống. |
+| fix-header-transparent | FIX-07 (đề xuất) | DỪNG-CHỜ-NGƯỜI (người dùng tự kiểm lại sau) · chẩn đoán 2026-12-05: index.json không bật transparent_header; JS chỉ đổi nền khi cuộn qua hết slideshow · chi tiết: docs/reports/progress-history-2026-12-06.md (Grep "fix-header-transparent") |
 | trust-icons | PRD-12a (Footer group) | XONG-NỢ-KIỂM · merge dev @e98f0af · có nợ kiểm mốc template · chi tiết: docs/reports/progress-history-2026-12-06.md (Grep "trust-icons") |
-| fix-skip-link | FIX-09 (người dùng "ok" 2026-12-06) | axe `region` skip-link ngoài landmark (layout/theme.liquid:16), mọi trang | — | CHỜ: mở sau khi trust-icons merge dev, trước site-footer |
-| site-footer | PRD-12b | section footer group + block Newsletter, Links, Text | — | CHƯA MỞ (sau trust-icons). Ảnh: FOOTER_01, FOOTER_02__SETTING, footer - links setting, footer - text setting |
+| fix-skip-link | FIX-09 | XONG-NỢ-KIỂM 2026-12-06 · merge dev @05f24b0 (nhánh fix/FIX-09-skip-link-landmark-t01 @a4e8a2d) · nguyên nhân: banner cookie Shopify #shopify-pc__banner chèn đầu body → bọc skip-link trong <nav aria-label="Skip links"> · 4/4 AC ĐẠT (axe 0 ×6, Tab+Enter Chromium/FF) · theme check 0 error, resync 200 · nợ: storefront thật, WebKit, Tab 375, axe sau Accept/Decline, NVDA/VO · báo cáo docs/reports/fix-skip-link.md |
+| site-footer | PRD-12b | XONG-NỢ-KIỂM 2026-12-07 · merge dev @4c3f8dc (nhánh cuối docs/PRD-12b-site-footer @d40e073; code: t01a…t05 + fix popup-hash @ae1a2c3) | đầy đủ | XONG | XONG | XONG (+T03b) | XONG | XONG | XONG (P2 ≤ 6 ms người dùng chốt) | A1/A2 ĐẠT, A3 CHỜ NGƯỜI | T02a 1, T04 1 | Unverified: T01a-N2, T01b-N3/N4 + social, T02b-N1/A1 social, T05-A1 social, T05-N2 editor, T03b-N1 nhánh lỗi; NVDA/VoiceOver (T07-A3, gồm "nút, đã mở" desktop) | 2026-12-07 | mốc newsletter-popup.js 1,5 KB (người dùng); câu hỏi designer: viền lỗi inline, social 32 px, scheme-3 4,63:1; chi tiết docs/reports/progress-history-2026-12-07.md (Grep "site-footer") |
 | fix-hover | FIX-HOVER | sửa site-header (hover) | nhanh (1 task) | XONG @60f76d3 | — | — | — | — | mốc | mốc | 0 | — | 2026-12-01 | XONG, đã merge dev @60f76d3. |
 | localization | PRD-06 | XONG-NỢ-KIỂM · merge dev @0ddf648 · chi tiết: docs/reports/progress-history-2026-12-06.md (Grep "localization") |
 | countdown-timer | PRD-05c | XONG-NỢ-KIỂM · merge dev @395327a · chi tiết: docs/reports/progress-history-2026-12-06.md (Grep "countdown-timer") |
