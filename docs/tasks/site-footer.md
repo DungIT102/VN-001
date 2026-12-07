@@ -88,7 +88,7 @@ Nhóm P: 0 `<script>` nằm ở R1. Nhóm A: aria popup không đổi, nằm ở
 |---|---|---|---|---|---|---|
 | AC-T02a-N1 | N | Popup 1440×900, 375×812, 3 trạng thái: computed ô/nút/lỗi/thành công trùng bản chuẩn; ảnh khác ≤ 0,5% pixel | `newsletter-popup-t04-fid.cjs` | design-fidelity-qa | bảng, ảnh | AC-3 |
 | AC-T02a-N2 | N | A 1440 và `/`: ô + nút một hàng, gap `--stf-space-12`, cao `--stf-bh-md`; tỉ lệ rộng ô:nút ≈ 2:1 (form tạm `max-width: 28rem` → ô 291 ±3, nút 145 ±3), nút ≥ bề rộng nội dung; 320: 0 tràn | rect/computed qua `qa/newsletter-form-t02a-fid.cjs` | design-fidelity-qa | bảng | AC-1 |
-| AC-T02a-P1 | P | `newsletter-form` ≤ 1,0 KB min; popup + snippet tăng ≤ 0,45 KB (người dùng chốt 2026-12-07 sau lần đo đầu 360 B) | `qa/css-size.cjs` | code-reviewer | byte | AC-6 |
+| AC-T02a-P1 | P | `newsletter-form` ≤ 1,3 KB min (1 KB = 1024 B; người dùng nâng 2026-12-07 ở T04, đo 1198 B); popup + snippet tăng ≤ 0,45 KB (người dùng chốt 2026-12-07 sau lần đo đầu 360 B) | `qa/css-size.cjs` | code-reviewer | byte | AC-6 |
 | AC-T02a-A1 | A | Inline scheme-1..4: chữ/placeholder ≥ 4.5:1 (1.4.3); nền ô, nút so nền footer ≥ 3:1; focus ≥ 3:1 (1.4.11) | đổi class, công thức WCAG | a11y-auditor | bảng số | AC-4 |
 | AC-T02a-R1 | R | Lặp tầng thấp: 0 khai báo lặp base.css (mục 7 Reset, 8 Kiểu chữ) hoặc `button.liquid`, trừ khai báo có chú thích lý do; 0 hex/px thô; 0 Liquid trong stylesheet | bảng khai báo ↔ dòng base.css | code-reviewer | bảng | AC-7 |
 **Task xong khi:** như T01a. **Lượt:** code-reviewer; design-fidelity-qa; a11y-auditor. **Đầu ra:** class biến thể, byte.
@@ -103,7 +103,7 @@ Nhóm P: 0 `<script>` nằm ở R1. Nhóm A: aria popup không đổi, nằm ở
 |---|---|---|---|---|---|---|
 | AC-T02b-N1 | N | A: 3 cột 1440/1200, 2 cột 1024/768, 1 cột 375/320; kẻ 1 px `--stf-scheme-border` tràn; hàng dưới ≥ 48em quốc gia trái, © + logo phải, < 48em dọc; 1440 so `Footer-Trust icons_01.png` 0 lệch P0/P1; form newsletter 1440 rộng 448 ±2 (ô 287/nút 149 ±4, theo lưới 2fr/1fr) do cột footer giới hạn | rect/computed, ảnh | design-fidelity-qa | bảng, ảnh | AC-1 |
 | AC-T02b-N2 | N | B, C, E, chữ 1,5× (DOM tạm) ở 1440/768/320: 0 tràn, 0 chồng | rect, ảnh | design-fidelity-qa | bảng | AC-1 |
-| AC-T02b-P1 | P | site-footer ≤ 2,8 KB min (người dùng chốt 2026-12-07 sau lần đo đầu 2676 B), social-icons ≤ 0,3 KB, localization tăng ≤ 0,3 KB (trần ước tính, chốt sau lần đo đầu); 0 animate layout | `qa/css-size.cjs` | code-reviewer | byte | AC-6 |
+| AC-T02b-P1 | P | site-footer ≤ 2,8 KB min (1 KB = 1024 B) (người dùng chốt 2026-12-07 sau lần đo đầu 2676 B), social-icons ≤ 0,3 KB, localization tăng ≤ 0,3 KB (trần ước tính, chốt sau lần đo đầu); 0 animate layout | `qa/css-size.cjs` | code-reviewer | byte | AC-6 |
 | AC-T02b-P2 | P | CLS `.site-footer` = 0 lúc tải (chặn font), 1440/375, `/cart` rỗng + A; 0 ứng viên LCP là ảnh/media trong footer (chữ chấp nhận khi footer trong viewport đầu, trang ngắn; Biên bản 2026-12-07) | `qa/site-footer-cls.cjs` (đã có; mẫu `trust-icons-cls.cjs`) | design-fidelity-qa | JSON | AC-6 |
 | AC-T02b-A1 | A | Chữ, link, ©, chú thích ≥ 4.5:1 scheme-1..4 (1.4.3); chạm link/social/toggle ≥ 24×24 (2.5.8); 320×568, 320×256: 0 cuộn ngang (1.4.10); focus ≥ 3:1 (1.4.11) | đổi class, rect | a11y-auditor | bảng số | AC-4 |
 | AC-T02b-R1 | R | Lặp tầng thấp: 0 khai báo lặp base.css (mục 6 Color Scheme, 7 Reset, 8 Kiểu chữ) hoặc snippet tầng 3, trừ khai báo có chú thích lý do; 0 hex/px thô; luật social/localization đúng snippet | bảng khai báo ↔ dòng base.css | code-reviewer | bảng | AC-7 |
@@ -207,3 +207,4 @@ Lịch sử:
 - 2026-12-07 AC-T02a-N2 tách độ rộng form sang AC-T02b-N1 (lỗi AC giao sai task, lead); AC-T02a-P1 trần 0,45 KB (người dùng 'b').
 - 2026-12-07 AC-T02b-P1 trần site-footer 1,8 → 2,8 KB min (đo đầu 2676 B); AC-T02b-P2 vế LCP chỉ tính ảnh/media, script `site-footer-cls.cjs` đã có; thêm LƯU Ý 4 cho Task.03. Lý do: người dùng "ok" (T02b), Biên bản `docs/plans/site-footer.md`.
 - 2026-12-07 AC-T03-A1 đổi câu chữ (bỏ "summary không là nút"; thêm tabindex=-1, expanded=true, axe 0 vi phạm mới) theo Biên bản "Chọn A" (T03); LƯU Ý 4–5 Task.03 và LƯU Ý Task.07 ghi chú tương ứng.
+- 2026-12-07 AC-T02a-P1 trần newsletter-form 1,0 → 1,3 KB min; mọi trần CSS 1 KB = 1024 B. Lý do: T04 thêm lưới lỗi inline (đo 1198 B); người dùng "ok", Biên bản `docs/plans/site-footer.md`.

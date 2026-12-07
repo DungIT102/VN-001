@@ -227,11 +227,18 @@
     block-size: var(--stf-size-8);
     border-inline-end: var(--stf-border-bold) solid currentcolor;
     border-block-end: var(--stf-border-bold) solid currentcolor;
-    transform: translateY(-25%) rotate(45deg);
+    transform: translateY(-25%) rotate(45deg); /* currentcolor border: visible in forced-colors; no transition (reduced-motion safe, saves bytes) */
   }
 
   .site-footer__details[open] > .site-footer__summary::after {
     transform: translateY(25%) rotate(-135deg);
+  }
+
+  /* Hover: thicker underline (shape, not colour: keeps contrast and works when links are already underlined) */
+  @media (hover: hover) {
+    .site-footer__link:hover {
+      text-decoration-thickness: var(--stf-border-bold);
+    }
   }
 
   /* Bottom row: mobile = stack; the rule spans the full width (padding sits inside the bordered box) */
