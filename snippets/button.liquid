@@ -84,19 +84,17 @@
   <{{ tag_name }}
     class="{{ classes | escape }}"
     {%- if tag_name == 'a' -%}
-      {%- if has_link -%}href="{{ href | escape }}"{% endif -%}
-      {%- if opens_new_tab -%}target="_blank" rel="noopener noreferrer"{% endif -%}
+      {%- if has_link %} href="{{ href | escape }}"{% endif -%}
+      {%- if opens_new_tab %} target="_blank" rel="noopener noreferrer"{% endif -%}
     {%- else -%}
-      {%- if type == 'submit' or type == 'reset' -%}type="{{ type }}"{% else %} type="button"{% endif %}
-      {%- if disabled -%}disabled{% endif -%}
-      {%- if name != blank -%}name="{{ name | escape }}"{% endif -%}
-      {%- if value != blank -%}value="{{ value | escape }}"{% endif -%}
-      {%- if form_id != blank -%}form="{{ form_id | escape }}"{% endif -%}
+      {%- if type == 'submit' or type == 'reset' %} type="{{ type }}"{% else %} type="button"{% endif -%}
+      {%- if disabled %} disabled{% endif -%}
+      {%- if name != blank %} name="{{ name | escape }}"{% endif -%}
+      {%- if value != blank %} value="{{ value | escape }}"{% endif -%}
+      {%- if form_id != blank %} form="{{ form_id | escape }}"{% endif -%}
     {%- endif -%}
-    {%- if aria_label != blank -%}
-      aria-label="{{ aria_label | escape_once }}"
-    {% endif -%}
-    {{ attributes }}
+    {%- if aria_label != blank %} aria-label="{{ aria_label | escape_once }}"{% endif -%}
+    {%- if attributes != blank %} {{ attributes }}{% endif -%}
   >
     {%- if position == 'left' -%}
       {%- render 'icon', name: icon, class: 'button__icon' -%}
