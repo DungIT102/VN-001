@@ -63,6 +63,7 @@
                 </ul>
               {%- endcapture -%}
               {%- if sf_collapse -%}
+                {%- assign sf_has_accordion = true -%}
                 <footer-accordion class="site-footer__accordion">
                   <details class="site-footer__details">
                     <summary class="site-footer__summary">
@@ -158,6 +159,9 @@
     -%}
   {%- endif -%}
 </div>
+{%- if sf_has_accordion -%}
+  <script src="{{ 'footer-accordion.js' | asset_url }}" defer></script>
+{%- endif -%}
 
 {%- stylesheet -%}
   .site-footer__blocks {

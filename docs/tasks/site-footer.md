@@ -114,12 +114,12 @@ Nhóm P: 0 `<script>` nằm ở R1. Nhóm A: aria popup không đổi, nằm ở
 - **Làm:** custom element, `matchMedia('(min-width: 48em)')`, `AbortController`; `<script defer>` chỉ khi có Links collapse.
 - **KHÔNG làm:** CSS, markup ngoài thẻ script, tự quản `aria-expanded`.
 - **File được phép sửa:** `assets/footer-accordion.js` (mới), `sections/site-footer.liquid` (chỉ thẻ `<script>`).
-- **LƯU Ý riêng:** 1. `inert` trên summary làm `<h2>` mất khỏi cây AX. 2. Mỗi instance một listener; editor nạp lại không nhân đôi. 3. Chỉ ghi DOM khi media đổi. 4. JS đặt `open` ở ≥ 48em (Firefox/Safari cũ không hỗ trợ `::details-content`); CSS T02b đã hiện danh sách ≥ 48em bằng `.site-footer__details::details-content` và ẩn chevron; summary desktop nên ra khỏi thứ tự Tab hoặc vô hiệu (quyết trong T03, báo lead nếu cần Được/Mất). 5. (P2 dời từ a11y T02b, 2026-12-07) Hiện tại 1440 summary vẫn là điểm dừng Tab, cao 20, AX `DisclosureTriangle expanded=false` trong khi danh sách đang hiện (4.1.2) → T03 phải xử lý (AC-T03-N1/A1); bằng chứng `docs/reports/site-footer-t02b/a11y/a11y.json`.
+- **LƯU Ý riêng:** 1. `inert` trên summary làm `<h2>` mất khỏi cây AX. 2. Mỗi instance một listener; editor nạp lại không nhân đôi. 3. Chỉ ghi DOM khi media đổi. 4. JS đặt `open` ở ≥ 48em (Firefox/Safari cũ không hỗ trợ `::details-content`); CSS T02b đã hiện danh sách ≥ 48em bằng `.site-footer__details::details-content` và ẩn chevron; summary desktop nên ra khỏi thứ tự Tab hoặc vô hiệu (quyết trong T03, báo lead nếu cần Được/Mất) → đã quyết A (Biên bản 2026-12-07): tabindex=-1, không role. 5. (P2 dời từ a11y T02b, 2026-12-07) Hiện tại 1440 summary vẫn là điểm dừng Tab, cao 20, AX `DisclosureTriangle expanded=false` trong khi danh sách đang hiện (4.1.2) → T03 phải xử lý (AC-T03-N1/A1) → đã quyết A (Biên bản 2026-12-07): tabindex=-1, không role; bằng chứng `docs/reports/site-footer-t02b/a11y/a11y.json`.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T03-N1 | N | C: 1440 mọi `details` mở, summary 0 lần nhận Tab; 375 đóng, click/Enter/Space mở; resize đúng; 2 accordion độc lập; Section Rendering ×5: 1 listener/instance, 0 lỗi console | Playwright Chromium + Firefox, CDP | functional-qa | log | AC-5 |
 | AC-T03-P1 | P | JS ≤ 0,5 KB gzip; tổng theme ≤ 12,49 KB; C: 1 thẻ `defer`, B/E: 0 | `qa/js-size.cjs`, grep | code-reviewer | số | AC-6 |
-| AC-T03-A1 | A | 1440: 3 heading cấp 2 trong cây AX, summary không là nút (4.1.2); 375: summary là nút có trạng thái, Enter/Space (2.1.1), 0 bẫy (2.1.2) | CDP AX, bàn phím | a11y-auditor | cây AX | AC-5 |
+| AC-T03-A1 | A | 1440: summary 0 lần nhận Tab (tabindex=-1), trạng thái expanded=true khớp danh sách đang hiện, 3 heading cấp 2 trong cây AX, axe .site-footer 0 vi phạm mới (4.1.2); 375: summary là nút có trạng thái, Enter/Space (2.1.1), 0 bẫy (2.1.2) | CDP AX, bàn phím | a11y-auditor | cây AX | AC-5 |
 | AC-T03-R1 | R | `disconnectedCallback` gọi `abort()`; 0 `{% javascript %}`; diff ⊆ danh sách; theme check 0 error | đọc code | code-reviewer | file:dòng | AC-7 |
 **Task xong khi:** như T01a. **Lượt:** code-reviewer; functional-qa; a11y-auditor. **Đầu ra:** element, điều kiện nạp, byte.
 
@@ -159,6 +159,7 @@ Lighthouse (Performance ≥ 91, Accessibility = 100) ở mốc template.
 
 ### Task.07 — A11y (cấp block)
 a11y-auditor · 0,5 · mỗi AC một lượt.
+- **LƯU Ý riêng:** NVDA/VoiceOver duyệt con trỏ ảo ở desktop sẽ nghe "nút, đã mở" ở tiêu đề Links (phương án A, T03): người dùng đánh giá chấp nhận được không; không chấp nhận thì chuyển C1 (Biên bản).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T07-A1 | A | axe (gồm best-practice) 0 vi phạm mọi mức toàn trang `/`, `/cart`, `/search` × 375/1440 × scheme-1..4 | axe Chromium | a11y-auditor | JSON | AC-4 |
@@ -205,3 +206,4 @@ Lịch sử:
 - 2026-12-07 AC-T02a-P1: trần phần tăng popup + snippet 0,3 → 0,4 KB (người dùng "ok" sau lần đo đầu 360 B, CLAUDE §14; Biên bản); trần này được thay bằng 0,45 KB ở dòng dưới.
 - 2026-12-07 AC-T02a-N2 tách độ rộng form sang AC-T02b-N1 (lỗi AC giao sai task, lead); AC-T02a-P1 trần 0,45 KB (người dùng 'b').
 - 2026-12-07 AC-T02b-P1 trần site-footer 1,8 → 2,8 KB min (đo đầu 2676 B); AC-T02b-P2 vế LCP chỉ tính ảnh/media, script `site-footer-cls.cjs` đã có; thêm LƯU Ý 4 cho Task.03. Lý do: người dùng "ok" (T02b), Biên bản `docs/plans/site-footer.md`.
+- 2026-12-07 AC-T03-A1 đổi câu chữ (bỏ "summary không là nút"; thêm tabindex=-1, expanded=true, axe 0 vi phạm mới) theo Biên bản "Chọn A" (T03); LƯU Ý 4–5 Task.03 và LƯU Ý Task.07 ghi chú tương ứng.
