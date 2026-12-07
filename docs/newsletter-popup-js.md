@@ -7,7 +7,7 @@ Custom element `<newsletter-popup>` (viết tay, classic script). Section in th�
 
 ## 0. Trước khi sửa tay
 Nguồn sự thật: file này + thuộc tính `data-*` do section in. Không generator, không minify trong repo (số byte min đo bằng công cụ ngoài). Hợp đồng với section: đổi tên `data-*` hoặc id `NewsletterPopup-*` phải sửa cả hai file.
-**Trần byte:** 1,4 KB min (người dùng "b. ok", Biên bản T04). Task.03b đưa file lên 1.460 B min (+78 B, đúng ước tính "+~80 B" của Biên bản 2026-12-06 "Chốt cách 1"), vượt mốc 1.400 B; chưa thấy ghi nhận riêng việc nới trần, **cần lead/người dùng xác nhận mốc mới**. Vượt thêm thì hỏi lại, không tự nới.
+**Trần byte:** 1,5 KB min (trước 1,4 KB, người dùng "b. ok", Biên bản T04). Task.03b đưa file lên 1.460 B min (+78 B, đúng ước tính "+~80 B" của Biên bản 2026-12-06 "Chốt cách 1"), nên người dùng nâng trần lên 1,5 KB ("Đồng ý" 2026-12-07, Biên bản site-footer). Vượt thêm thì hỏi lại, không tự nới.
 
 ## 1. Hợp đồng
 | Mục | Giá trị |
@@ -74,7 +74,7 @@ disconnectedCallback: clearTimeout + AbortController.abort()
 | Gzip của raw | 935 B | `gzip -c` rồi đếm byte (doc-writer, 2026-12-07; trước 03b: 881 B) |
 | Minified | 1.460 B | báo cáo Task.03b (trước: 1.382 B) |
 | Minified + gzip | 735 B | báo cáo Task.03b (trước: 693 B) |
-| Trần | 1,4 KB min | Biên bản T04 "b. ok"; 1.460 B vượt, xem mục 1 |
+| Trần | 1,5 KB min | 1,4 KB (Biên bản T04) → 1,5 KB (người dùng 2026-12-07, Biên bản site-footer); đo 1.460 B |
 Quy tắc kiểm: chạy `js-size.cjs` trong `tools/qa/` (xem `tools/qa/README.md`); chỉ tải ở `/` (0 request ở `/search`, `/cart`).
 
 ## 6. Đã kiểm
