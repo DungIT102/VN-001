@@ -34,3 +34,19 @@
     {{- si_items -}}
   </ul>
 {%- endif -%}
+
+{%- stylesheet -%}
+  .social-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-8);
+  }
+
+  .social-icons__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--stf-size-32);
+    min-block-size: var(--stf-size-32); /* 2.5.8 target size */
+  }
+{%- endstylesheet -%}

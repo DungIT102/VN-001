@@ -103,8 +103,8 @@ Nhóm P: 0 `<script>` nằm ở R1. Nhóm A: aria popup không đổi, nằm ở
 |---|---|---|---|---|---|---|
 | AC-T02b-N1 | N | A: 3 cột 1440/1200, 2 cột 1024/768, 1 cột 375/320; kẻ 1 px `--stf-scheme-border` tràn; hàng dưới ≥ 48em quốc gia trái, © + logo phải, < 48em dọc; 1440 so `Footer-Trust icons_01.png` 0 lệch P0/P1; form newsletter 1440 rộng 448 ±2 (ô 287/nút 149 ±4, theo lưới 2fr/1fr) do cột footer giới hạn | rect/computed, ảnh | design-fidelity-qa | bảng, ảnh | AC-1 |
 | AC-T02b-N2 | N | B, C, E, chữ 1,5× (DOM tạm) ở 1440/768/320: 0 tràn, 0 chồng | rect, ảnh | design-fidelity-qa | bảng | AC-1 |
-| AC-T02b-P1 | P | site-footer ≤ 1,8 KB min, social-icons ≤ 0,3 KB, localization tăng ≤ 0,3 KB (trần ước tính, chốt sau lần đo đầu); 0 animate layout | `qa/css-size.cjs` | code-reviewer | byte | AC-6 |
-| AC-T02b-P2 | P | CLS `.site-footer` = 0 lúc tải (chặn font), 1440/375, `/cart` rỗng + A; 0 ứng viên LCP trong footer | `qa/site-footer-cls.cjs` mới (mẫu `trust-icons-cls.cjs`) | design-fidelity-qa | JSON | AC-6 |
+| AC-T02b-P1 | P | site-footer ≤ 2,8 KB min (người dùng chốt 2026-12-07 sau lần đo đầu 2676 B), social-icons ≤ 0,3 KB, localization tăng ≤ 0,3 KB (trần ước tính, chốt sau lần đo đầu); 0 animate layout | `qa/css-size.cjs` | code-reviewer | byte | AC-6 |
+| AC-T02b-P2 | P | CLS `.site-footer` = 0 lúc tải (chặn font), 1440/375, `/cart` rỗng + A; 0 ứng viên LCP là ảnh/media trong footer (chữ chấp nhận khi footer trong viewport đầu, trang ngắn; Biên bản 2026-12-07) | `qa/site-footer-cls.cjs` (đã có; mẫu `trust-icons-cls.cjs`) | design-fidelity-qa | JSON | AC-6 |
 | AC-T02b-A1 | A | Chữ, link, ©, chú thích ≥ 4.5:1 scheme-1..4 (1.4.3); chạm link/social/toggle ≥ 24×24 (2.5.8); 320×568, 320×256: 0 cuộn ngang (1.4.10); focus ≥ 3:1 (1.4.11) | đổi class, rect | a11y-auditor | bảng số | AC-4 |
 | AC-T02b-R1 | R | Lặp tầng thấp: 0 khai báo lặp base.css (mục 6 Color Scheme, 7 Reset, 8 Kiểu chữ) hoặc snippet tầng 3, trừ khai báo có chú thích lý do; 0 hex/px thô; luật social/localization đúng snippet | bảng khai báo ↔ dòng base.css | code-reviewer | bảng | AC-7 |
 **Task xong khi:** như T01a. **Lượt:** code-reviewer; design-fidelity-qa 2 lượt (N1+N2, P2); a11y-auditor. **Đầu ra:** byte, script CLS, cách hiện danh sách desktop.
@@ -114,7 +114,7 @@ Nhóm P: 0 `<script>` nằm ở R1. Nhóm A: aria popup không đổi, nằm ở
 - **Làm:** custom element, `matchMedia('(min-width: 48em)')`, `AbortController`; `<script defer>` chỉ khi có Links collapse.
 - **KHÔNG làm:** CSS, markup ngoài thẻ script, tự quản `aria-expanded`.
 - **File được phép sửa:** `assets/footer-accordion.js` (mới), `sections/site-footer.liquid` (chỉ thẻ `<script>`).
-- **LƯU Ý riêng:** 1. `inert` trên summary làm `<h2>` mất khỏi cây AX. 2. Mỗi instance một listener; editor nạp lại không nhân đôi. 3. Chỉ ghi DOM khi media đổi.
+- **LƯU Ý riêng:** 1. `inert` trên summary làm `<h2>` mất khỏi cây AX. 2. Mỗi instance một listener; editor nạp lại không nhân đôi. 3. Chỉ ghi DOM khi media đổi. 4. JS đặt `open` ở ≥ 48em (Firefox/Safari cũ không hỗ trợ `::details-content`); CSS T02b đã hiện danh sách ≥ 48em bằng `.site-footer__details::details-content` và ẩn chevron; summary desktop nên ra khỏi thứ tự Tab hoặc vô hiệu (quyết trong T03, báo lead nếu cần Được/Mất). 5. (P2 dời từ a11y T02b, 2026-12-07) Hiện tại 1440 summary vẫn là điểm dừng Tab, cao 20, AX `DisclosureTriangle expanded=false` trong khi danh sách đang hiện (4.1.2) → T03 phải xử lý (AC-T03-N1/A1); bằng chứng `docs/reports/site-footer-t02b/a11y/a11y.json`.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T03-N1 | N | C: 1440 mọi `details` mở, summary 0 lần nhận Tab; 375 đóng, click/Enter/Space mở; resize đúng; 2 accordion độc lập; Section Rendering ×5: 1 listener/instance, 0 lỗi console | Playwright Chromium + Firefox, CDP | functional-qa | log | AC-5 |
@@ -204,3 +204,4 @@ Lịch sử:
 - 2026-12-06 lead duyệt G2a, trả lời 5 câu hỏi/rủi ro ở trên → CHÍNH THỨC.
 - 2026-12-07 AC-T02a-P1: trần phần tăng popup + snippet 0,3 → 0,4 KB (người dùng "ok" sau lần đo đầu 360 B, CLAUDE §14; Biên bản); trần này được thay bằng 0,45 KB ở dòng dưới.
 - 2026-12-07 AC-T02a-N2 tách độ rộng form sang AC-T02b-N1 (lỗi AC giao sai task, lead); AC-T02a-P1 trần 0,45 KB (người dùng 'b').
+- 2026-12-07 AC-T02b-P1 trần site-footer 1,8 → 2,8 KB min (đo đầu 2676 B); AC-T02b-P2 vế LCP chỉ tính ảnh/media, script `site-footer-cls.cjs` đã có; thêm LƯU Ý 4 cho Task.03. Lý do: người dùng "ok" (T02b), Biên bản `docs/plans/site-footer.md`.
