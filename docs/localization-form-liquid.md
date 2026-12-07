@@ -9,7 +9,7 @@ Snippet này vẽ bộ chọn quốc gia/vùng, tiền tệ và ngôn ngữ (Sho
 | Mục | Giá trị |
 |---|---|
 | Đơn vị kiến trúc | Snippet (không phải block/section) |
-| Nơi dùng | `site-header.liquid` (toggle header + dialog), `menu-drawer.liquid` (toggle chân drawer) |
+| Nơi dùng | `site-header.liquid` (toggle header + dialog), `menu-drawer.liquid` (toggle chân drawer), `site-footer.liquid` (toggle `location: 'footer'` + dialog; PRD-12b, xem mục 3.1) |
 | Mã PRD | PRD-06 |
 | JS | Không. Mở/đóng/focus: `assets/overlay-dialog.js` (đã nạp mọi trang) |
 | Ngân sách | CSS ≤ 2,8 KB min (Biên bản 2026-12-02) · DOM ≤ 12 + 6 × số nước · CLS 0 |
@@ -49,7 +49,7 @@ Mục `aria-current="true"` gạch chân dày (`--stf-border-bold`), hover gạc
 |---|---|---|---|---|
 | `part` | string | Có | — | `'toggle'` hoặc `'dialog'`; giá trị khác thì không in gì |
 | `section_id` | string | Có | — | Sinh id `Localization-<id>`, `LocalizationForm-<id>` |
-| `location` | string | Không | `'header'` | Chỉ cho toggle: `'header'` (in thêm vạch ngăn) hoặc `'drawer'`; giá trị lạ về `'header'` |
+| `location` | string | Không | `'header'` | Chỉ cho toggle: `'header'` (in thêm vạch ngăn), `'drawer'` hoặc `'footer'` (PRD-12b); giá trị lạ về `'header'`. `drawer` và `footer` nạp cờ `loading="lazy"`, `header` là `eager` |
 | `always_visible` | boolean | Không | false | Chỉ toggle + `location` header: thêm `--always` |
 | `show_country_selector` | boolean | Không | falsy | Bật nhánh nước |
 | `show_country_name` | boolean | Không | falsy | Hiện tên nước trong toggle |
@@ -63,6 +63,14 @@ Mục `aria-current="true"` gạch chân dày (`--stf-border-bold`), hover gạc
 |---|---|
 | `sections/site-header.liquid` | `part: 'toggle', location: 'header', always_visible` (trong `.site-header__icons`) và `part: 'dialog'` (sau drawer, ngoài `<site-header>`) |
 | `snippets/menu-drawer.liquid` | `part: 'toggle', location: 'drawer'` (cuối `<menu-drawer>`, sau nav account) |
+| `sections/site-footer.liquid` (PRD-12b, Grep 2026-12-07) | `part: 'toggle', location: 'footer', section_id: section.id, show_country_selector, show_country_name, show_country_flag, show_language_selector` (trong `capture sf_toggle`, hàng dưới) và `part: 'dialog'` (một lần, chỉ khi `sf_toggle != blank`). Không truyền `always_visible` |
+
+### 3.1 PRD-12b: `location: 'footer'` (thêm 2026-12-07)
+**Vấn đề.** Footer cần bộ chọn quốc gia/ngôn ngữ giống header nhưng không có vạch ngăn, luôn hiện ở mọi khổ, và nằm ở cuối trang (cờ không phải ứng viên LCP).
+**Giải pháp** (Biên bản `docs/plans/site-footer.md`: "thêm `location: 'footer'`"). Diff duy nhất của snippet (6 dòng): `toggle_location` nhận thêm `'footer'`; `flag_loading = 'lazy'` khi `drawer` hoặc `footer`; doc-comment cập nhật. Toggle in class `localization-form__trigger localization-form__trigger--footer`. **Snippet không có CSS riêng cho `--footer`**: bố cục (cột trái span 2 hàng từ 48em) do `{% stylesheet %}` của `site-footer` đặt: `.localization-form__trigger--footer { grid-area: 1 / 1 / span 2 }`.
+**Ưu.** CSS snippet không đổi (2746 B min, đo T06-P1: 0 thay đổi). Một dialog và một form dùng lại. **Nhược.** Phụ thuộc ngầm hai chiều: đổi tên class `--footer` ở snippet mà quên footer thì hàng dưới mất vị trí, không báo lỗi. Bộ chọn đắt nhất footer về Liquid: 2,13 ms trong lô đo (T06-P2, chiếm ~40% của ~5,2 ms; ngưỡng 3 ms cho cả footer đang chờ người dùng xác nhận).
+**Cách khác.** Không có phương án nào được ghi nhận riêng cho phần này.
+Dialog của footer có id `Localization-<section.id của footer>`, khác id của header (mỗi section id riêng) nên 2 dialog cùng trang không trùng id. Tab từ toggle footer: Enter mở modal, Esc đóng và focus về toggle FOOTER (`keyboard.json`, 375 và 1440).
 
 ## 4. Cấu trúc HTML
 ```
@@ -125,7 +133,7 @@ Filter `t` tự escape giá trị nội suy: KHÔNG thêm `| escape` sau `| t:` 
 | Header không có drawer | `--always`: toggle hiện cả mobile |
 
 ## 9. Phạm vi ảnh hưởng
-Gọi bởi `site-header.liquid` (mọi trang) và `menu-drawer.liquid`. Phụ thuộc `overlay-dialog` (id, `variant: 'drawer-end'`, `class`, `content`, `title`; giá trị đầu `--stf-od-pad`), `icon` (`chevron-down-small`), `assets/chevron-down-small.svg`. Chi tiết [impact-map.md](impact-map.md).
+Gọi bởi `site-header.liquid` (mọi trang), `menu-drawer.liquid` và (PRD-12b) `site-footer.liquid` (mọi trang có footer; footer đặt `grid-area` cho `.localization-form__trigger--footer`). Phụ thuộc `overlay-dialog` (id, `variant: 'drawer-end'`, `class`, `content`, `title`; giá trị đầu `--stf-od-pad`), `icon` (`chevron-down-small`), `assets/chevron-down-small.svg`. Chi tiết [impact-map.md](impact-map.md).
 
 ## 10. Tự kiểm tra / Checklist khi sửa file này
 1. `shopify theme check --path .` → 0 error.
@@ -137,9 +145,11 @@ Gọi bởi `site-header.liquid` (mọi trang) và `menu-drawer.liquid`. Phụ t
 7. Mục đang chọn có `aria-current="true"` và gạch chân dày 2px (`--stf-border-bold`); hover mảnh.
 8. `node tools/qa/minify-stylesheet.cjs snippets/localization-form.liquid` → ≈ 2.747 B (trần 2,8 KB).
 9. Đếm node cụm: ≤ 12 + 6 × số nước (29 nước ≤ 186; báo cáo +179).
-10. Trang có 1 `dialog.localization-dialog` và 0 id trùng (editor thêm/xóa header vẫn vậy).
+10. Trang có `dialog.localization-dialog` của header và (PRD-12b) của footer: id khác nhau (`Localization-<id section>`), 0 id trùng (editor thêm/xóa header hoặc footer vẫn vậy). Trước PRD-12b là "đúng 1 dialog"; nay tối đa 1 mỗi section.
+11. (PRD-12b) Footer: toggle `.localization-form__trigger--footer` hiện ở mọi khổ; Tab 1440 và 375 dừng ở nó; Enter mở modal; Esc đóng, focus về toggle footer; cờ `loading="lazy"`.
+12. (PRD-12b) CSS snippet vẫn 2.746 B min (không đổi so với `dev`).
 
-Cập nhật tài liệu này khi: đổi tham số `render`, id dialog/form, class `localization-form__*`, khóa `localization_form.*`, giá trị đầu `--stf-od-pad` của overlay-dialog, hoặc CSS vượt 2,8 KB.
+Cập nhật tài liệu này khi: đổi tham số `render` hoặc class `localization-form__trigger--footer`, id dialog/form, class `localization-form__*`, khóa `localization_form.*`, giá trị đầu `--stf-od-pad` của overlay-dialog, hoặc CSS vượt 2,8 KB.
 
 ## Câu hỏi mở
 1. **Designer:** trạng thái mở thật, cờ tròn hay chữ nhật, mobile, ngôn ngữ, 9 giá trị chưa ánh xạ (token gần nhất đang dùng) (Biên bản mục 0; không chặn).

@@ -31,7 +31,7 @@ Nguồn: `docs/specs/site-footer.md`, `docs/plans/site-footer.md` (ĐÃ CHỐT 2
 Lỗ hổng: không.
 
 ## 2. Thứ tự và phụ thuộc
-01a → 01b → 02a → 02b → 03 → 04 → 05 → 06 ∥ 07. Không phụ thuộc block chưa merge (`<footer>` ở `layout/theme.liquid:22`, `footer_color_scheme`, trust-icons đã ở `dev`). KHÔNG sửa: `assets/newsletter-popup.js`, `layout/*`, `config/*`, `base.css`, `css-variables`, `text-style-presets`, `overlay-dialog`, `icon`, `assets/*.svg`.
+01a → 01b → 02a → 02b → 03 → 04 → 05 → 06 ∥ 07. Không phụ thuộc block chưa merge (`<footer>` ở `layout/theme.liquid:22`, `footer_color_scheme`, trust-icons đã ở `dev`). KHÔNG sửa: `layout/*`, `config/*`, `base.css`, `css-variables`, `text-style-presets`, `overlay-dialog`, `icon`, `assets/*.svg`. Ngoại lệ duy nhất: `assets/newsletter-popup.js` chỉ được sửa ở Task.03b (Biên bản 2026-12-06 "chốt cách 1"); mọi task khác không đụng.
 **Fixture** `templates/index.qa-site-footer.json` (Câu hỏi 1), T01b tạo: A preset · B Links 12 mục, không collapse · C 4 block, 2 Links collapse · D Text rỗng + Links không menu · E 0 block, tắt hết hàng dưới. Chỉ 1 instance bật logo (R3).
 **Storefront** (§13): ≤ 2 AC hoặc 1 trình duyệt mỗi lượt, trần ~22–24; đặt `localStorage['stf-newsletter-dismissed']` trước khi tải `/`, trừ AC đo popup. Sau `git switch`: `node qa/theme-dev-resync.cjs --log <log> --urls "/,/cart,/?view=qa-site-footer"`.
 **MCP (2026-12-06):** `payment_type_svg_tag` in `svg` 38×24 + `<title id="pi-<type>">`; Theme Store cấm đổi màu nút Follow on Shop. Chưa tra được: `posted_successfully?` với hai form, điều kiện "Shop Pay bật", `limit` section, filter trong tham số `render`.
@@ -123,6 +123,24 @@ Nhóm P: 0 `<script>` nằm ở R1. Nhóm A: aria popup không đổi, nằm ở
 | AC-T03-R1 | R | `disconnectedCallback` gọi `abort()`; 0 `{% javascript %}`; diff ⊆ danh sách; theme check 0 error | đọc code | code-reviewer | file:dòng | AC-7 |
 **Task xong khi:** như T01a. **Lượt:** code-reviewer; functional-qa; a11y-auditor. **Đầu ra:** element, điều kiện nạp, byte.
 
+### Task.03b — Popup bỏ qua trạng thái gửi từ form khác (FIX thiếu từ T03)
+- **Mục tiêu:** `?customer_posted=true` hay lỗi sau khi gửi ở form footer không bật modal popup (Biên bản 2026-12-06 dòng 31). **Agent:** js-builder · 0,25. **Đầu vào:** `assets/newsletter-popup.js:13–28`, id form footer. **Nhánh:** `fix/PRD-12b-site-footer-popup-hash` xếp chồng trên `feat/PRD-12b-site-footer-t05-i18n` @1dd4038 (CLAUDE.md §12.3 quy tắc 1).
+- **Làm:** trong `connectedCallback`, trước khối `if (posted)`: nếu `location.hash` khác rỗng VÀ ≠ `#NewsletterPopup-Form` thì coi là gửi từ form khác: vẫn `posted == 'success' && nlStore('subscribed', 1)`, KHÔNG `showModal()`, BẮT BUỘC `removeAttribute('open')` (Liquid in `<dialog open>` khi posted: `sections/newsletter-popup.liquid:91,93`; lead sửa 2026-12-07); giữ `return` trước hẹn giờ mở (không bật popup theo giờ ngay sau khi gửi footer); `return` trước cả listener `close` (dialog không mở nên `close` không bắn; lead sửa chữ 2026-12-07 theo review P2-1).
+- **KHÔNG làm:** sửa `sections/newsletter-popup.liquid`, snippet, CSS, `footer-accordion.js`; thêm `fetch`; đổi nhánh `designMode`.
+- **File được phép sửa:** `assets/newsletter-popup.js` (duy nhất).
+- **LƯU Ý riêng:**
+  1. Kiểm hash (Grep): `sections/site-footer.liquid:3` `sf_form_prefix = 'Footer-' | append: section.id`, `:26–30` truyền cho `newsletter-form`; `snippets/newsletter-form.liquid:31,39` `nf_form_id = id_prefix + '-Form'` và `{% form 'customer', id: nf_form_id %}`. Vậy hash footer = `#Footer-<section.id>-Form`, popup = `#NewsletterPopup-Form`. Shopify `{% form %}` thêm `#<id>` vào action (Biên bản dòng 31 đã đo thật); chưa kiểm lại bằng trình duyệt: AC-N1 là phép đo thật.
+  2. Biên bản chữ "≠ `#NewsletterPopup-Form`" nếu hiểu thô thì hash rỗng cũng bị bỏ qua, trái dòng 199 ("hash rỗng coi như popup"). Làm theo dòng 199: chỉ bỏ qua khi hash KHÔNG rỗng. Lead xác nhận (Câu hỏi bên dưới).
+  3. So sánh đúng chuỗi, không so tiền tố `Footer-`: id section có thể đổi; popup là bên so với hash của chính nó.
+  4. Editor (`data-design-mode="true"`) return trước khối này: giữ nguyên, không đưa logic hash vào nhánh đó.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T03b-N1 | N | Cho `dismissed` đã xóa, khi tải `/?customer_posted=true#Footer-<section.id>-Form`: popup KHÔNG `:modal`, không thuộc tính `open`, `localStorage['stf-newsletter-subscribed']='1'`. Tải `/?customer_posted=true#NewsletterPopup-Form` và `/?customer_posted=true` (không hash): popup `:modal` như bản chuẩn. Nhánh lỗi: tải `/?form_type=customer&utf8=%E2%9C%93#Footer-<section.id>-Form` hoặc gửi email sai ở footer thật (không captcha) → popup không `:modal`; không giả lập được thì ghi CHƯA KIỂM kèm cách thử | Playwright qua `qa/preview.cjs`, `document.querySelector('newsletter-popup dialog').matches(':modal')`; 1440 và 375 | functional-qa | bảng 3–4 URL × (modal, open, subscribed) | AC-2, AC-3 |
+| AC-T03b-P1 | P | `newsletter-popup.js` tăng ≤ 120 B min so @1dd4038; tổng JS theme ≤ 12,49 KB gzip (hiện 12,09 KB) | `node qa/js-size.cjs` trước/sau | code-reviewer | hai số byte | AC-6 |
+| AC-T03b-A1 | A | Sau khi gửi ở footer (URL footer của N1), `document.activeElement` không nằm trong `newsletter-popup dialog` và `document.querySelector('dialog:modal')` là null; trang không có bẫy focus (2.4.3, 2.1.2) | Playwright đọc `activeElement` sau `load` | functional-qa | log giá trị | AC-4 |
+| AC-T03b-R1 | R | Diff của nhánh chỉ gồm `assets/newsletter-popup.js`; `shopify theme check --path .` 0 error; 0 `addEventListener` mới không có `{ signal }`; `data-design-mode="true"` giữ hành vi cũ (select mở, deselect đóng, không đọc hash) | `git diff --stat`, đọc code, theme check | code-reviewer | log, file:dòng | AC-7 |
+**Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng (CLAUDE.md mục 9) đạt, cổng lead qua. **Lượt:** functional-qa (N1 + A1, MỘT lượt, ≤ 2 AC); code-reviewer (P1 + R1). **Đầu ra:** điều kiện bỏ qua theo hash; byte mới của `newsletter-popup.js`.
+
 ### Task.04 — Trạng thái
 - **Mục tiêu:** lỗi/thành công inline, accordion, hover. **Agent:** css-builder · 0,5. **Đầu vào:** T02a, T03; trạng thái theo popup (Biên bản).
 - **Làm:** CSS lỗi/thành công inline; chevron theo `[open]`; hover; reduced-motion, forced-colors.
@@ -154,7 +172,7 @@ perf-auditor · 0,25 · `/`, `/cart`, mobile.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T06-P1 | P | Bundle CSS tăng ≤ P1 T02a+T02b + 10%; +1 request JS chỉ khi có collapse; long task `footer-accordion` ≥ 50 ms lúc tải: 0 (CPU ×4) | so `dev`, trace | perf-auditor | bảng | AC-6 |
-| AC-T06-P2 | P | Liquid site-footer + snippet, trung vị 5 lần ≤ 3 ms (đề xuất, chờ xác nhận) | `qa/liquid-profile-file.cjs` | perf-auditor | JSON | AC-6 |
+| AC-T06-P2 | P | Liquid site-footer + snippet, trung vị 5 lần ≤ 6 ms (người dùng chốt 2026-12-07, Biên bản; trước: 3 ms đề xuất) | `qa/liquid-profile-file.cjs` | perf-auditor | JSON | AC-6 |
 Lighthouse (Performance ≥ 91, Accessibility = 100) ở mốc template.
 
 ### Task.07 — A11y (cấp block)
@@ -203,6 +221,7 @@ Lịch sử:
 - 2026-12-06 lập (DỰ THẢO).
 - 2026-12-06 đổi: hai form (cách 1), P1 cách đếm.
 - 2026-12-06 lead duyệt G2a, trả lời 5 câu hỏi/rủi ro ở trên → CHÍNH THỨC.
+- 2026-12-07 thêm Task.03b (FIX): phần "T03: thêm file `assets/newsletter-popup.js` + AC-T03-N2" ở mục "Đổi kế hoạch 2026-12-06" chưa được đưa vào bảng Task.03 nên T03 @47f7a17 thiếu; lý do Biên bản `docs/plans/site-footer.md` dòng 31. AC-T03-N2 chuyển thành AC-T03b-N1; sửa dòng "KHÔNG sửa" mục 2 thành có ngoại lệ Task.03b. Không đổi AC khác.
 - 2026-12-07 AC-T02a-P1: trần phần tăng popup + snippet 0,3 → 0,4 KB (người dùng "ok" sau lần đo đầu 360 B, CLAUDE §14; Biên bản); trần này được thay bằng 0,45 KB ở dòng dưới.
 - 2026-12-07 AC-T02a-N2 tách độ rộng form sang AC-T02b-N1 (lỗi AC giao sai task, lead); AC-T02a-P1 trần 0,45 KB (người dùng 'b').
 - 2026-12-07 AC-T02b-P1 trần site-footer 1,8 → 2,8 KB min (đo đầu 2676 B); AC-T02b-P2 vế LCP chỉ tính ảnh/media, script `site-footer-cls.cjs` đã có; thêm LƯU Ý 4 cho Task.03. Lý do: người dùng "ok" (T02b), Biên bản `docs/plans/site-footer.md`.

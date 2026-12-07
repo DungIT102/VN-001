@@ -1,7 +1,7 @@
 # newsletter-popup.liquid — lý do, giải pháp, ưu nhược điểm
 
-File: `sections/newsletter-popup.liquid` (8.612 B raw)
-Liên quan: [newsletter-popup-js.md](newsletter-popup-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [overlay-group-json.md](overlay-group-json.md) · [base-css.md](base-css.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) · `docs/plans/newsletter-popup.md` · `docs/reports/newsletter-popup.md`
+File: `sections/newsletter-popup.liquid` (6.587 B raw ở nhánh PRD-12b; 8.612 B trước khi form chuyển sang snippet)
+Liên quan: [newsletter-form-liquid.md](newsletter-form-liquid.md) · [site-footer-liquid.md](site-footer-liquid.md) · [newsletter-popup-js.md](newsletter-popup-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [overlay-group-json.md](overlay-group-json.md) · [base-css.md](base-css.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) · `docs/plans/newsletter-popup.md` · `docs/reports/newsletter-popup.md`
 
 Section popup đăng ký bản tin (PRD-10). Viết tay. Nó nằm trong section group `overlay-group` (chỉ thêm được vào group `custom.overlay`), dùng khung `overlay-dialog` biến thể `popup`, và gửi email bằng form `customer` của Shopify (tải lại trang). Lọc điều kiện (trang chủ, khách đã đăng nhập) làm bằng Liquid; mở/đóng/ghi nhớ do `<newsletter-popup>` trong [newsletter-popup-js.md](newsletter-popup-js.md).
 
@@ -12,7 +12,7 @@ Section popup đăng ký bản tin (PRD-10). Viết tay. Nó nằm trong section
 | Nơi dùng | `sections/overlay-group.json` khóa `newsletter-popup`, order cuối; `layout/theme.liquid` render group ở mọi trang, nhưng section tự thoát sớm (mục 8) |
 | Mã PRD | PRD-10 |
 | JS | Có: `assets/newsletter-popup.js` (`<script defer>` in TRONG khối `if popup_visible`, nên trang bị lọc không tải) |
-| Ngân sách / đo | JS ≤ 1,4 KB min (đo 1.382 B) · CSS ≤ 1,2 KB (đo 1.002 B) · DOM ≤ 45 (đo 22, không ảnh) · CLS 0 |
+| Ngân sách / đo | JS ≤ 1,4 KB min (đo 1.382 B) · CSS ≤ 1,2 KB (đo 1.002 B ở PRD-10; **PRD-12b: 477 B**, phần form chuyển sang `snippets/newsletter-form.liquid`) · DOM ≤ 45 (đo 22, không ảnh) · CLS 0 |
 
 **0.1 Trước khi sửa tay.** Nguồn sự thật là file thật (không có generator). Hai chỗ editor có thể ghi đè: `sections/overlay-group.json` (merchant sắp xếp/xóa section) và giá trị setting lưu trong `config`/group JSON. Giữ bản git làm bản đối chiếu. Group JSON đang để `settings: {}`, nên giá trị mặc định lấy từ `default` trong schema.
 
@@ -25,6 +25,14 @@ Section popup đăng ký bản tin (PRD-10). Viết tay. Nó nằm trong section
 
 ### 1.2 Lọc điều kiện bằng Liquid, không bằng JS
 Biên bản chốt "xét bằng Liquid (không thỏa → không render, 0 JS)". Đo: `/search`, `/cart` 0 thẻ, 0 request, Liquid thoát sớm 0,3–0,45 ms (T06-P1/P2).
+
+### 1.3 PRD-12b: form chuyển sang snippet `newsletter-form` (thêm 2026-12-07)
+- **Vấn đề.** Footer (`site-footer`) cần cùng form đăng ký; chép form thì hai bản và hai khối CSS sẽ lệch nhau.
+- **Giải pháp** (Biên bản `docs/plans/site-footer.md`, người dùng "Chốt phương án A", 2026-12-06). `{% form 'customer' %}` cùng ô email, lỗi và thành công chuyển sang `snippets/newsletter-form.liquid`. Popup gọi `render 'newsletter-form'` với `id_prefix: 'NewsletterPopup', variant: 'popup', button_label: popup_button_label, class_prefix: 'newsletter-popup'` trong `capture popup_form`. Id (`NewsletterPopup-Form/-Email/-Error/-Success`), `autofocus` khi lỗi, `contact[tags]`, khóa `newsletter_popup.*` giữ nguyên; class cũ `newsletter-popup__*` giữ và THÊM `newsletter-form*`.
+- **`data-posted` suy từ HTML.** `render` cô lập phạm vi nên `popup_posted` không về section. Section tìm chuỗi trong đầu ra snippet: chứa `id="NewsletterPopup-Success"` thì `success`; chứa `aria-invalid="true"` thì `error` (chi tiết [newsletter-form-liquid.md](newsletter-form-liquid.md) mục 1.2). `assets/newsletter-popup.js` **không đổi** ở nhánh này.
+- **Ưu.** Một form cho popup và footer. **Nhược (Biên bản "MẤT chấp nhận").** Popup đã merge bị sửa nên phải chứng minh không đổi: outerHTML 3 trạng thái khớp bản chuẩn (T01a-N1), 0% pixel khác ở 1440×900 và 375×812 × mặc định/thành công/lỗi (T02a-N1).
+- **Cách khác** (Biên bản): B theme block (thêm file, chưa nơi nào dùng lại) và C chép form (hai bản lệch nhau) đều đã loại.
+- **Hai form `customer` trên một trang:** gửi ở footer có thể làm popup bật nhầm vì trạng thái `posted` là của cả trang; Biên bản "cách 1" muốn `newsletter-popup.js` bỏ qua `data-posted` khi `location.hash` khác `#NewsletterPopup-Form`. Phần JS này đã có từ Task.03b (@ae1a2c3), xem [newsletter-popup-js.md](newsletter-popup-js.md) và [site-footer-liquid.md](site-footer-liquid.md) mục 1.2.
 
 ## 2. Setting và tham số
 Setting section (không phải Theme settings). Hiệu lực ở đây = section đọc ngay.
@@ -67,7 +75,7 @@ newsletter-popup.newsletter-popup[data-section-id data-delay data-show-once data
     body:
       .newsletter-popup__media > img.newsletter-popup__image   (chỉ khi có ảnh)
       .newsletter-popup__text
-      form#NewsletterPopup-Form.newsletter-popup__form
+      form#NewsletterPopup-Form.newsletter-popup__form.newsletter-form.newsletter-form--popup   (từ PRD-12b do snippet newsletter-form in)
         input[hidden][name="contact[tags]"][value="newsletter"]
         label.visually-hidden + input#NewsletterPopup-Email[type=email][required][autocomplete=email]
         p#NewsletterPopup-Error   (chỉ khi lỗi)
@@ -92,7 +100,8 @@ newsletter-popup.newsletter-popup[data-section-id data-delay data-show-once data
 | 1 base.css | Đọc | `.visually-hidden`, `.body-*`, `html { scrollbar-gutter: stable }` ([base-css.md](base-css.md) 2.5) |
 | 2a/2b | Đọc | `--stf-tt-*`, `--stf-bh-md`, `--stf-input-border`, `--stf-button-r`, `--stf-input-radius-factor` |
 | 3 snippet | Đọc | `overlay-dialog` lo khung/vị trí/chuyển động; variant `popup` đệm 48 ([overlay-dialog-liquid.md](overlay-dialog-liquid.md) 4.2b) |
-| 4 `{% stylesheet %}` | **Có** (1.002 B, không Liquid) | bố cục nội dung, ảnh 3:2, ô + nút đầy rộng, viền lỗi |
+| 3 snippet (PRD-12b) | Đọc | `newsletter-form` sở hữu CSS form: lưới popup, ô, nút, viền lỗi (1198 B min, dùng chung với footer; xem [newsletter-form-liquid.md](newsletter-form-liquid.md)) |
+| 4 `{% stylesheet %}` | **Có** (PRD-10: 1.002 B; **PRD-12b: 477 B**, không Liquid) | bố cục nội dung, ảnh 3:2. Ô + nút đầy rộng và viền lỗi nay nằm ở snippet |
 | 5 `{% style %}` | Không | không có giá trị theo instance (scheme đi qua class) |
 
 Điểm cần biết:
@@ -127,7 +136,7 @@ Xem [newsletter-popup-js.md](newsletter-popup-js.md). Section chỉ cung cấp 5
 | Chỉ số | Ngân sách | Đo | Điều kiện |
 |---|---|---|---|
 | JS | ≤ 1,4 KB min | 1.382 B min / 693 B gzip | chỉ tải ở `/` |
-| CSS section | ≤ 1,2 KB | 1.002 B | báo cáo T04 |
+| CSS section | ≤ 1,2 KB | 1.002 B (PRD-10, báo cáo T04) → **477 B** (PRD-12b, T06: −526 B vs 1003 B của `dev`; phần form 1198 B sang snippet, popup + snippet tăng ròng +672 B) | `qa/css-size.cjs`, 1 KB = 1024 B |
 | DOM | ≤ 45 | 22 (không ảnh); nhánh ảnh +2 node theo code, **chưa đo thật** | |
 | Request ảnh trước khi mở | 0 | 0 | 375 và 1440 |
 | CLS | 0 | 0 (tải + lúc popup mở, 18/18 lượt) | 1440/375, chặn font, **có** `scrollbar-gutter: stable` |
@@ -159,9 +168,12 @@ Chi tiết [impact-map.md](impact-map.md). Chạm file dùng chung: `snippets/ov
 5. 1440 và 375: ô và nút cao 44; 320 px với chuỗi dài 1,5× không cuộn ngang; axe 0.
 6. Đo CLS ở `/` (chặn font): 0. JS ≤ 1.400 B min, CSS ≤ 1.200 B.
 7. Editor thật (CHỜ NGƯỜI): chọn section mở popup, bỏ chọn đóng.
+8. (PRD-12b) Popup sau khi form thành snippet: outerHTML mặc định và thành công khớp bản chuẩn (chỉ thêm class `newsletter-form*`); 1440×900 và 375×812 × 3 trạng thái: 0% pixel khác (`tools/qa/newsletter-form-t02a-fid.cjs`); CSS section = 477 B (±5%).
+9. (PRD-12b) `data-posted` còn đúng: `?customer_posted=true` → `data-posted="success"`; lỗi giả lập → `error`. Dấu hiệu là chuỗi `id="NewsletterPopup-Success"` và `aria-invalid="true"` trong đầu ra snippet.
+10. (PRD-12b) Trang `/` có cả footer lẫn popup: gửi ở footer có làm popup mở nhầm không (hiện CÓ thể, chưa áp phần JS của Biên bản).
 
 ## Nợ kiểm và câu hỏi mở
 - Nợ kiểm: WebKit (T03/T04/T05/T07); CHỜ NGƯỜI: editor thật (T03-N4), gửi thật 1 lần (T04-N4, hCaptcha), NVDA/VoiceOver (T07-A2); `hide_for_customers` render với khách; DOM có ảnh.
 - Câu hỏi mở: xem cuối báo cáo lead; gồm 13 câu designer ở `docs/specs/newsletter-popup.md` mục 12 và "Signup" vs "Sign up".
 
-Cập nhật tài liệu này khi: đổi setting id/mặc định, đổi markup form/id `NewsletterPopup-*`, đổi cách `overlay-dialog` in `<dialog`, thêm locale ngôn ngữ khác, FR-NP-1/FR-CD-6 được áp, hoặc chủ dự án quyết định về `--stf-tt-*`.
+Cập nhật tài liệu này khi: đổi setting id/mặc định, đổi markup form/id `NewsletterPopup-*` (nay ở snippet `newsletter-form`; đổi chuỗi dấu hiệu `data-posted`), áp phần JS hash của Biên bản PRD-12b, đổi cách `overlay-dialog` in `<dialog`, thêm locale ngôn ngữ khác, FR-NP-1/FR-CD-6 được áp, hoặc chủ dự án quyết định về `--stf-tt-*`.
