@@ -144,7 +144,7 @@
   }
 
   /* Inline (footer) is inverted: field uses scheme text as background, so its edge is field vs footer (FR-NP-1).
-     Beats base.css input / ::placeholder colours by specificity (0,2,0 vs 0,0,1), not by load order */
+     Beats base.css input / ::placeholder colours by specificity (0,2,0 vs 0,0,1; ::placeholder 0,2,1), not by load order */
   .newsletter-form--inline .newsletter-form__input {
     color: var(--stf-scheme-bg);
     background-color: var(--stf-scheme-text);
