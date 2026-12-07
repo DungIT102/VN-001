@@ -87,8 +87,8 @@ Nhóm P: 0 `<script>` nằm ở R1. Nhóm A: aria popup không đổi, nằm ở
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T02a-N1 | N | Popup 1440×900, 375×812, 3 trạng thái: computed ô/nút/lỗi/thành công trùng bản chuẩn; ảnh khác ≤ 0,5% pixel | `newsletter-popup-t04-fid.cjs` | design-fidelity-qa | bảng, ảnh | AC-3 |
-| AC-T02a-N2 | N | A 1440: ô + nút một hàng, gap `--stf-space-12`, nút cao `--stf-bh-md`, rộng ±2 px spec §4; 320: 0 tràn | rect/computed | design-fidelity-qa | bảng | AC-1 |
-| AC-T02a-P1 | P | `newsletter-form` ≤ 1,0 KB min; popup + snippet tăng ≤ 0,3 KB (trần ước tính, chốt sau lần đo đầu) | `qa/css-size.cjs` | code-reviewer | byte | AC-6 |
+| AC-T02a-N2 | N | A 1440 và `/`: ô + nút một hàng, gap `--stf-space-12`, cao `--stf-bh-md`; tỉ lệ rộng ô:nút ≈ 2:1 (form tạm `max-width: 28rem` → ô 291 ±3, nút 145 ±3), nút ≥ bề rộng nội dung; 320: 0 tràn | rect/computed qua `qa/newsletter-form-t02a-fid.cjs` | design-fidelity-qa | bảng | AC-1 |
+| AC-T02a-P1 | P | `newsletter-form` ≤ 1,0 KB min; popup + snippet tăng ≤ 0,45 KB (người dùng chốt 2026-12-07 sau lần đo đầu 360 B) | `qa/css-size.cjs` | code-reviewer | byte | AC-6 |
 | AC-T02a-A1 | A | Inline scheme-1..4: chữ/placeholder ≥ 4.5:1 (1.4.3); nền ô, nút so nền footer ≥ 3:1; focus ≥ 3:1 (1.4.11) | đổi class, công thức WCAG | a11y-auditor | bảng số | AC-4 |
 | AC-T02a-R1 | R | Lặp tầng thấp: 0 khai báo lặp base.css (mục 7 Reset, 8 Kiểu chữ) hoặc `button.liquid`, trừ khai báo có chú thích lý do; 0 hex/px thô; 0 Liquid trong stylesheet | bảng khai báo ↔ dòng base.css | code-reviewer | bảng | AC-7 |
 **Task xong khi:** như T01a. **Lượt:** code-reviewer; design-fidelity-qa; a11y-auditor. **Đầu ra:** class biến thể, byte.
@@ -101,7 +101,7 @@ Nhóm P: 0 `<script>` nằm ở R1. Nhóm A: aria popup không đổi, nằm ở
 - **LƯU Ý riêng:** 1. Lệch đã chấp nhận (Biên bản): nền #111, chú thích `--stf-scheme-text-secondary`, không in hoa ép. 2. Không lặp màu/nền `.color-scheme-N`, không đặt font-size/line-height (bài học trust-icons T02). 3. 33/27/20/44 → token gần nhất; 78/82 → `--stf-space-80`. 4. Kẻ full-bleed không gây cuộn ngang.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T02b-N1 | N | A: 3 cột 1440/1200, 2 cột 1024/768, 1 cột 375/320; kẻ 1 px `--stf-scheme-border` tràn; hàng dưới ≥ 48em quốc gia trái, © + logo phải, < 48em dọc; 1440 so `Footer-Trust icons_01.png` 0 lệch P0/P1 | rect/computed, ảnh | design-fidelity-qa | bảng, ảnh | AC-1 |
+| AC-T02b-N1 | N | A: 3 cột 1440/1200, 2 cột 1024/768, 1 cột 375/320; kẻ 1 px `--stf-scheme-border` tràn; hàng dưới ≥ 48em quốc gia trái, © + logo phải, < 48em dọc; 1440 so `Footer-Trust icons_01.png` 0 lệch P0/P1; form newsletter 1440 rộng 448 ±2 (ô 287/nút 149 ±4, theo lưới 2fr/1fr) do cột footer giới hạn | rect/computed, ảnh | design-fidelity-qa | bảng, ảnh | AC-1 |
 | AC-T02b-N2 | N | B, C, E, chữ 1,5× (DOM tạm) ở 1440/768/320: 0 tràn, 0 chồng | rect, ảnh | design-fidelity-qa | bảng | AC-1 |
 | AC-T02b-P1 | P | site-footer ≤ 1,8 KB min, social-icons ≤ 0,3 KB, localization tăng ≤ 0,3 KB (trần ước tính, chốt sau lần đo đầu); 0 animate layout | `qa/css-size.cjs` | code-reviewer | byte | AC-6 |
 | AC-T02b-P2 | P | CLS `.site-footer` = 0 lúc tải (chặn font), 1440/375, `/cart` rỗng + A; 0 ứng viên LCP trong footer | `qa/site-footer-cls.cjs` mới (mẫu `trust-icons-cls.cjs`) | design-fidelity-qa | JSON | AC-6 |
@@ -140,7 +140,7 @@ Nhóm P: 0 `<script>` nằm ở R1. Nhóm A: aria popup không đổi, nằm ở
 ### Task.05 — i18n
 - **Mục tiêu:** hoàn thiện khóa, rà chuỗi cứng. **Agent:** liquid-builder · 0,25. **Đầu vào:** khóa T01a/b. **Làm:** nhãn/`info`/option dùng `t:`; chuỗi khách qua `t`; chỉ có `en.default*.json`. **KHÔNG làm:** CSS, markup.
 - **File được phép sửa:** `locales/en.default.json`, `locales/en.default.schema.json`, và chỉ chuỗi trong `sections/site-footer.liquid`, `snippets/newsletter-form.liquid`, `snippets/social-icons.liquid`, `snippets/localization-form.liquid`.
-- **LƯU Ý riêng:** 1. Tiêu đề, nội dung, chú thích là nội dung merchant. 2. Giữ `newsletter_popup.*`. 3. `t` tự escape (CLAUDE §13).
+- **LƯU Ý riêng:** 1. Tiêu đề, nội dung, chú thích là nội dung merchant. 2. Giữ `newsletter_popup.*`. 3. `t` tự escape (CLAUDE §13). 4. (P2 dời từ T02a, code-reviewer 2026-12-07) Lưới inline `minmax(0,2fr) minmax(max-content,1fr)` (`newsletter-form.liquid:103`): nhãn nút dài 1,5× ở 320 có thể bóp ô email về ~34 px (không cuộn ngang). Đo trong AC chuỗi dài; trượt → css-builder xuống 1 cột ở hẹp (`@container`/`@media`), báo lead nếu vượt trần P1. Chú thích :130 ghi (0,2,0) cho cả `::placeholder` (thực 0,2,1): sửa chữ nếu tiện.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T05-N1 | N | 0 chuỗi thô trong 4 file; mọi khóa có trong locale | grep + đối chiếu | code-reviewer | bảng | AC-7 |
@@ -202,3 +202,5 @@ Lịch sử:
 - 2026-12-06 lập (DỰ THẢO).
 - 2026-12-06 đổi: hai form (cách 1), P1 cách đếm.
 - 2026-12-06 lead duyệt G2a, trả lời 5 câu hỏi/rủi ro ở trên → CHÍNH THỨC.
+- 2026-12-07 AC-T02a-P1: trần phần tăng popup + snippet 0,3 → 0,4 KB (người dùng "ok" sau lần đo đầu 360 B, CLAUDE §14; Biên bản); trần này được thay bằng 0,45 KB ở dòng dưới.
+- 2026-12-07 AC-T02a-N2 tách độ rộng form sang AC-T02b-N1 (lỗi AC giao sai task, lead); AC-T02a-P1 trần 0,45 KB (người dùng 'b').

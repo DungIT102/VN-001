@@ -127,37 +127,7 @@
     margin-block-end: var(--stf-space-24);
   }
 
-  .newsletter-popup__form {
-    display: grid;
-    gap: var(--stf-space-12);
-  }
-
-  .newsletter-popup__input {
-    width: 100%;
-    min-width: 0;
-    height: var(--stf-bh-md);
-    padding: 0 var(--stf-space-16);
-    border: var(--stf-border-thin) solid var(--stf-input-border); /* FR-NP-1 */
-    border-radius: calc(var(--stf-input-radius-factor, 1) * var(--stf-button-r));
-    text-transform: none; /* typed text stays as entered; .body-sm uppercase applies only to the placeholder */
-  }
-
-  .newsletter-popup__input::placeholder {
-    text-transform: uppercase;
-  }
-
-  .newsletter-popup__submit {
-    --stf-bh: var(--stf-bh-md); /* same height as the input; button.liquid reads var(--stf-bh) */
-    width: 100%;
-  }
-
-  /* Error cue beyond colour (1.4.1): thicker border + message text. Fixed height, so no layout shift.
-     Border stays visible in forced-colors (system colours). */
-  .newsletter-popup__input[aria-invalid='true'] {
-    border-width: var(--stf-border-bold);
-  }
-
-  /* FR-CD-6: add error colour once a token exists */
+  /* Form field/button rules moved to snippets/newsletter-form.liquid. FR-CD-6: add error colour once a token exists */
 
   .newsletter-popup__secondary {
     margin-block-start: var(--stf-space-24);

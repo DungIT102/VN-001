@@ -89,3 +89,58 @@
 {%- else -%}
   {{- nf_markup -}}
 {%- endif -%}
+
+{% stylesheet %}
+  .newsletter-form--popup {
+    display: grid;
+    gap: var(--stf-space-12);
+  }
+
+  /* One row, field:button = 2:1, button never narrower than its label (max-content floor).
+     Task.04: an inline error <p> becomes a 3rd grid item (needs grid-column: 1 / -1) */
+  .newsletter-form--inline {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(max-content, 1fr);
+    gap: var(--stf-space-12);
+  }
+
+  .newsletter-form__input {
+    width: 100%;
+    min-width: 0;
+    height: var(--stf-bh-md);
+    padding: 0 var(--stf-space-16);
+    border: var(--stf-border-thin) solid var(--stf-input-border); /* FR-NP-1 */
+    border-radius: calc(var(--stf-input-radius-factor, 1) * var(--stf-button-r));
+    text-transform: none; /* typed text stays as entered; .body-sm uppercase applies only to the placeholder */
+  }
+
+  .newsletter-form__input::placeholder {
+    text-transform: uppercase;
+  }
+
+  .newsletter-form__submit {
+    --stf-bh: var(--stf-bh-md); /* same height as the input; button.liquid reads var(--stf-bh) */
+  }
+
+  .newsletter-form--popup .newsletter-form__submit {
+    width: 100%;
+  }
+
+  /* Inline (footer) is inverted: field uses scheme text as background, so its edge is field vs footer (FR-NP-1).
+     Beats base.css input / ::placeholder colours by specificity (0,2,0 vs 0,0,1), not by load order */
+  .newsletter-form--inline .newsletter-form__input {
+    color: var(--stf-scheme-bg);
+    background-color: var(--stf-scheme-text);
+    border-color: var(--stf-scheme-text);
+  }
+
+  .newsletter-form--inline .newsletter-form__input::placeholder {
+    color: var(--stf-scheme-bg); /* base.css placeholder is text-secondary: too faint on the inverted field */
+  }
+
+  /* Error cue beyond colour (1.4.1): thicker border + message text. Fixed height, so no layout shift.
+     Border stays visible in forced-colors (system colours). */
+  .newsletter-form__input[aria-invalid='true'] {
+    border-width: var(--stf-border-bold);
+  }
+{% endstylesheet %}
