@@ -18,9 +18,11 @@
         }, { signal }));
         return;
       }
+      const other = posted && location.hash && location.hash != '#NewsletterPopup-Form';
       if (posted) {
         posted == 'success' && nlStore('subscribed', 1);
         d.removeAttribute('open');
+        if (other) return;
         d.showModal();
       }
       d.addEventListener('close', () => showOnce == 'true' && nlStore('dismissed', Date.now() + 2592e6), { signal });

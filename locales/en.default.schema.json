@@ -262,6 +262,73 @@
       }
     }
   },
+  "site_footer": {
+    "name": "Footer",
+    "headers": {
+      "country_selector": "Country/region selector",
+      "country_selector_info": "To add a country/region, go to your [markets settings](/admin/settings/markets).",
+      "language_selector": "Language selector",
+      "language_selector_info": "To add a language, go to your [language settings](/admin/settings/languages)."
+    },
+    "settings": {
+      "show_social": {
+        "label": "Show social media",
+        "info": "Configure your social links in your brand settings or your theme social media settings."
+      },
+      "show_payment_icons": { "label": "Show payment icons" },
+      "show_powered_by": { "label": "Show \"Powered by Shopify\"" },
+      "show_country_selector": { "label": "Show country/region selector" },
+      "show_country_name": { "label": "Show country name" },
+      "show_country_flag": { "label": "Show country flag" },
+      "show_language_selector": { "label": "Show language selector" }
+    },
+    "blocks": {
+      "newsletter": {
+        "name": "Newsletter",
+        "settings": {
+          "heading": { "label": "Heading", "default": "Newsletter" },
+          "text": {
+            "label": "Text",
+            "default": "<p>Sign up to our newsletter to receive exclusive offers.</p>"
+          },
+          "button_label": { "label": "Button text", "default": "Subscribe" },
+          "secondary_text": {
+            "label": "Secondary text",
+            "default": "<p>By signing up to our newsletter, you agree with our privacy policy.</p>"
+          }
+        }
+      },
+      "links": {
+        "name": "Links",
+        "settings": {
+          "menu": {
+            "label": "Menu",
+            "info": "This menu won't show dropdown items."
+          },
+          "collapse_on_mobile": { "label": "Collapse on mobile" },
+          "show_menu_title": { "label": "Show menu title" },
+          "title": {
+            "label": "Title",
+            "info": "Replaces default menu title"
+          }
+        }
+      },
+      "text": {
+        "name": "Text",
+        "settings": {
+          "heading": { "label": "Heading", "default": "About" },
+          "content": {
+            "label": "Content",
+            "default": "<p>Use this text area to tell your customers about your brand and vision. You can change it in the theme editor.</p>"
+          },
+          "show_follow_on_shop": {
+            "label": "Show Follow on Shop",
+            "info": "To allow customers to follow your store on the Shop app from your storefront, Shop Pay must be enabled. [Manage payments](/admin/settings/payments)."
+          }
+        }
+      }
+    }
+  },
   "site_header": {
     "name": "Header",
     "headers": {

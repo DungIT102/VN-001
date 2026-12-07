@@ -1,0 +1,52 @@
+{%- doc -%}
+  List of links to the store's social media accounts, from the theme settings `social_*_link`.
+  Each link is an icon-only anchor named after the network (the network name is the accessible name).
+  Prints nothing (0 nodes) when no social link is filled in.
+
+  @param {string} [class] - Extra CSS classes on the list
+
+  @example
+  {%- render 'social-icons', class: 'site-footer__social' -%}
+{%- enddoc -%}
+
+{%- assign si_networks = 'facebook,instagram,youtube,tiktok,twitter,pinterest,snapchat,tumblr,vimeo' | split: ',' -%}
+{%- capture si_items -%}
+  {%- for si_network in si_networks -%}
+    {%- assign si_setting = 'social_' | append: si_network | append: '_link' -%}
+    {%- assign si_url = settings[si_setting] -%}
+    {%- if si_url != blank -%}
+      {%- assign si_icon = si_network -%}
+      {%- if si_network == 'snapchat' -%}
+        {%- assign si_icon = 'Snap-chat' -%}
+      {%- endif -%}
+      {%- assign si_key = 'social_icons.' | append: si_network -%}
+      <li class="social-icons__item">
+        <a class="social-icons__link" href="{{ si_url | escape }}" aria-label="{{ si_key | t }}">
+          {%- render 'icon', name: si_icon, class: 'social-icons__icon' -%}
+        </a>
+      </li>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- if si_items != blank -%}
+  <ul class="social-icons{% if class != blank %} {{ class | escape }}{% endif %}" role="list">
+    {{- si_items -}}
+  </ul>
+{%- endif -%}
+
+{%- stylesheet -%}
+  .social-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-8);
+  }
+
+  .social-icons__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--stf-size-32);
+    min-block-size: var(--stf-size-32); /* 2.5.8 target size */
+  }
+{%- endstylesheet -%}

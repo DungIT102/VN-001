@@ -135,6 +135,17 @@ Nguồn: `git diff dev..HEAD -- locales/`. T05 gom khóa lặp giữa search-dra
 **Bẫy.** Nhãn nút video do JS đọc từ `data-label-*`: đổi tên khóa thì sửa cả block. Slide dùng khóa `carousel.slide_label` có sẵn.
 Chỉ có `en.default*` (không có việc "cần dịch"). Chi tiết [newsletter-popup-liquid.md](newsletter-popup-liquid.md).
 
+## 1k. Khối `site_footer`, `social_icons` (PRD-12b, 11 khóa)
+Nguồn: `git diff dev..HEAD -- locales/en.default.json`. Chèn sau `newsletter_popup`, trước `predictive_search`.
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `site_footer.copyright` | `© {{ year }} - {{ shop }}` | dòng bản quyền, truyền `year`, `shop` |
+| `site_footer.payment_methods` | `Payment methods` | nhãn danh sách icon thanh toán |
+| `social_icons.facebook` / `instagram` / `youtube` / `tiktok` | `Facebook` / `Instagram` / `YouTube` / `TikTok` | `aria-label` link mạng xã hội |
+| `social_icons.twitter` | `X (Twitter)` | như trên |
+| `social_icons.pinterest` / `snapchat` / `tumblr` / `vimeo` | `Pinterest` / `Snapchat` / `Tumblr` / `Vimeo` | như trên |
+**Bẫy.** `social_icons.*` là tên nền tảng: đủ 9 khóa mới ghép được tên mạng; thiếu khóa thì chỉ hiện chuỗi thiếu dịch. Form newsletter của footer dùng lại `newsletter_popup.*` có sẵn (mục 1i). Chi tiết [site-footer-liquid.md](site-footer-liquid.md), [social-icons-liquid.md](social-icons-liquid.md). Ngôn ngữ khác: chỉ có `en.default*`.
+
 ## 2. Tự kiểm tra
 0f. (PRD-10) `theme check --path .` không báo `TranslationKeyExists` cho `newsletter_popup.*`.
 0e. (PRD-09) `theme check --path .` không báo `TranslationKeyExists` cho `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`; truy vấn "a" đọc "7 results" (dev store, T05); "zzzzqx" → `No results for “zzzzqx”`.

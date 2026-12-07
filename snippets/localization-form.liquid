@@ -7,7 +7,7 @@
 
   @param {string} part - Required. 'toggle' or 'dialog'.
   @param {string} section_id - Required. Section id; the dialog id is "Localization-<section_id>".
-  @param {string} [location] - 'header' (default) or 'drawer'. Toggle only; header also prints the vertical divider.
+  @param {string} [location] - 'header' (default), 'drawer' or 'footer'. Toggle only; header also prints the vertical divider; drawer and footer load the flag lazily.
   @param {boolean} [always_visible] - Toggle only, location 'header' only: keep the toggle visible on mobile (header without a drawer). Adds class localization-form__trigger--always.
   @param {boolean} [show_country_selector] - Show the country/region selector
   @param {boolean} [show_country_name] - Show the country name in the toggle
@@ -39,11 +39,11 @@
   {%- if part == 'toggle' -%}
     {%- liquid
       assign toggle_location = location | default: 'header'
-      if toggle_location != 'drawer'
+      if toggle_location != 'drawer' and toggle_location != 'footer'
         assign toggle_location = 'header'
       endif
       assign flag_loading = 'eager'
-      if toggle_location == 'drawer'
+      if toggle_location == 'drawer' or toggle_location == 'footer'
         assign flag_loading = 'lazy'
       endif
       assign currency_text = 'localization_form.currency' | t: code: current_currency.iso_code, symbol: current_currency.symbol

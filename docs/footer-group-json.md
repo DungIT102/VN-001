@@ -42,6 +42,19 @@ Section group (nhóm section dùng chung mọi trang) tên `footer`, thêm ở P
 ### 2.1 Thẻ `<footer>` ở layout, không ở section
 **Vấn đề.** Dải không nằm trong landmark nào thì axe (best-practice) có thể báo `region`, trượt a11y 100 (task rủi ro R1). **Giải pháp (lead, G2a).** `layout/theme.liquid` bọc: `<footer>{% sections 'footer-group' %}</footer>`; section không tự là `<footer>`. **Ưu:** một landmark `contentinfo` cho cả footer (trust-icons rồi `site-footer`). **Nhược:** thẻ `<footer>` luôn có trong HTML kể cả khi group trống hoặc file thiếu (code không có điều kiện). **Cách khác:** `<footer>` ở trong từng section: không chọn; lý do loại chưa được ghi nhận (Biên bản chỉ ghi quyết định bọc ở layout).
 
+### 2.2 PRD-12b: section `site-footer` trong group
+Nguồn: `git diff dev..HEAD -- sections/footer-group.json`. Mục 1 ghi `order` = `["trust-icons"]` là bản PRD-12a; HEAD hiện là bản dưới (lệch có chủ đích, sửa bảng mục 1 khi bạn rà lại).
+
+| Khóa | Giá trị | Ghi chú |
+|---|---|---|
+| `sections.site-footer.type` | `site-footer` | Khớp `sections/site-footer.liquid` |
+| `blocks` | `newsletter`, `links`, `text` (mỗi cái `type` cùng tên, không `settings`) | Dùng mặc định trong schema; chi tiết block ở [site-footer-liquid.md](site-footer-liquid.md) |
+| `block_order` | `["newsletter", "links", "text"]` | Thứ tự hiển thị mặc định |
+| `settings` | `{}` | Mọi setting dùng default |
+| `order` | `["trust-icons", "site-footer"]` | Dải niềm tin ở trên, footer chính ở dưới; cả hai nằm trong cùng một `<footer>` của layout |
+
+**Bẫy.** Như mục 3: group có thể lên theme dev trước `sections/site-footer.liquid`; chạy resync. Chỉ có 1 block `links` mặc định: merchant thêm cột bằng editor. Câu hỏi mở 2 ở dưới đã được trả bằng code (trust-icons trước), chưa có ghi nhận người quyết.
+
 ## 3. Bẫy: thứ tự upload lên theme dev
 Cùng bẫy `header-group.json` ([header-group-json.md](header-group-json.md) mục 3): group có thể được tải TRƯỚC `sections/trust-icons.liquid`, khi đó "Failed to upload file sections/footer-group.json … does not refer to an existing section file" và trang thiếu group. Sau mọi `git switch` hoặc merge: `node qa/theme-dev-resync.cjs --log <log theme dev> --urls "/,/?view=qa-trust-icons"` (từ `tools/`), mã thoát 0 mới đo. Thiếu file group thì `{% sections 'footer-group' %}` không in gì; chưa xác minh hành vi chính xác.
 

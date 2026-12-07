@@ -103,6 +103,20 @@ Hai section này không có setting nên không có khóa nhãn khác.
 | `main_search.name` | `Search page` | `name` của `sections/main-search.liquid` (không setting) |
 **Bẫy.** Khóa `predictive_search` ở file này (schema) cùng tên khối với `predictive_search` ở `en.default.json` nhưng là hai file khác; không lẫn. `info` "Only top-level menu items" đổi cùng lúc với vòng lặp `popular_menu.links` (không báo lệch).
 
+## 1f. Khối `site_footer` (PRD-12b)
+Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn trước `site_header`).
+| Khóa | Giá trị | Ghi chú |
+|---|---|---|
+| `site_footer.name` | `Footer` | tên section trong editor |
+| `site_footer.headers.country_selector` / `_info` | `Country/region selector` / link markets | `header` ngăn nhóm |
+| `site_footer.headers.language_selector` / `_info` | `Language selector` / link languages | `info` chứa link `/admin/settings/...` |
+| `site_footer.settings.show_social` | `Show social media` (+ `info`) | |
+| `show_payment_icons`, `show_powered_by`, `show_country_selector`, `show_country_name`, `show_country_flag`, `show_language_selector` | nhãn `Show …` | chỉ `label` |
+| `site_footer.blocks.newsletter.name` + `settings.heading` / `text` / `button_label` / `secondary_text` | `Newsletter`; default `Newsletter`, `<p>Sign up to our newsletter to receive exclusive offers.</p>`, `Subscribe`, `<p>By signing up to our newsletter, you agree with our privacy policy.</p>` | `default` đi qua `t:` (mục 2) |
+| `site_footer.blocks.links.name` + `settings.menu` (+ `info` "This menu won't show dropdown items."), `collapse_on_mobile`, `show_menu_title`, `title` (+ `info`) | `Links` | `info` "won't show dropdown" phải khớp hành vi menu |
+| `site_footer.blocks.text.name` + `settings.heading` / `content` / `show_follow_on_shop` (+ `info`) | `Text`; default `About`, đoạn `<p>Use this text area …</p>` | `show_follow_on_shop` `info` nhắc Shop Pay |
+**Bẫy.** Bản `site_footer.headers.*` trùng mẫu với `site_header.headers.*` (mục 1b) nhưng là khóa riêng: sửa một bên không đổi bên kia. Chi tiết setting ở [site-footer-liquid.md](site-footer-liquid.md).
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.
