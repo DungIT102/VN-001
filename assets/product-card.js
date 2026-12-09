@@ -1,6 +1,7 @@
 /* product-card: quick add. One delegated submit listener for every form[data-product-card-form].
    No cart-drawer on the page: the form submits normally (to /cart). Otherwise POST to form.action + '.js',
-   dispatch cart:refresh (cart-drawer listens on document), then open the drawer from the submit button so Esc restores focus to it.
+   then await drawer.load() -> api.refresh() (no cart:refresh event: cart-drawer would refresh twice) and only then open the
+   drawer from the submit button so it shows the new cart and Esc restores focus to the button.
    States (Task.04): button gets aria-disabled + data-loading while adding; .product-card__action gets data-error after a failure;
    texts come from data-adding / data-added / data-failed on .product-card__status (Liquid `t`). */
 if (!window.productCardQuickAdd) {
@@ -48,14 +49,19 @@ if (!window.productCardQuickAdd) {
     fetch(form.action + '.js', { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } })
       .then((res) => (res.ok ? res : res.json().catch(() => ({})).then((data) => { throw data; })))
       .then(
-        () => {
-          end();
-          if (status) say(status.dataset.added);
-          try {
-            document.dispatchEvent(new CustomEvent('cart:refresh'));
-            drawer.open(button);
-          } catch (e) {}
-        },
+        () =>
+          // refresh the drawer first (cart-drawer-update refresh() returns a Promise); a failed refresh still opens it
+          Promise.resolve()
+            .then(() => drawer.load())
+            .then((api) => api && api.refresh())
+            .catch(() => {})
+            .then(() => {
+              end();
+              if (status) say(status.dataset.added);
+              try {
+                drawer.open(button);
+              } catch (e) {}
+            }),
         (error) => {
           end();
           if (status) say((error && error.description) || status.dataset.failed, true);
