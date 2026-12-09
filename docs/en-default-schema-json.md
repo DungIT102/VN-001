@@ -117,6 +117,23 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn trước 
 | `site_footer.blocks.text.name` + `settings.heading` / `content` / `show_follow_on_shop` (+ `info`) | `Text`; default `About`, đoạn `<p>Use this text area …</p>` | `show_follow_on_shop` `info` nhắc Shop Pay |
 **Bẫy.** Bản `site_footer.headers.*` trùng mẫu với `site_header.headers.*` (mục 1b) nhưng là khóa riêng: sửa một bên không đổi bên kia. Chi tiết setting ở [site-footer-liquid.md](site-footer-liquid.md).
 
+## 1g. Khối `list_collections`, `collection_card` (PRD-13, 2026-12-09)
+Nguồn: Grep `locales/en.default.schema.json` (chèn sau `predictive_search`, trước `main_search`).
+| Khóa | Giá trị | Ghi chú |
+|---|---|---|
+| `list_collections.name` | `Collection list page` | tên section và preset |
+| `list_collections.settings.heading.label` / `.default` | `Heading` / `All collections` | `default` qua `t:` |
+| `…header_layout.content`, `…header_cards.content` | `Layout`, `Collection cards` | `header` |
+| `…columns_desktop.label` | `Columns on large screens` | |
+| `…columns_mobile.label` + `options.one` / `two` | `Columns on small screens`; `1 column` / `2 columns` | |
+| `…rows_per_page.label` / `.info` | `Rows per page`; "Collections per page = rows x columns…" | `info` khớp công thức page size |
+| `…content_position.label` + `options.outside` / `inside` | `Collection name`; `Below the image` / `On the image` | |
+| `…image_ratio.label` + `options.square` / `portrait_3_4` / `portrait_2_3` / `landscape_4_3` | `Image ratio`; `Square` / `Portrait 3:4` / `Portrait 2:3` / `Landscape 4:3` | |
+| `collection_card.name` | `Collection card` | |
+| `collection_card.settings.heading_size.label` / `.info` + `options.small` / `medium` / `large` | `Name size`; "Applies when the name is on the image."; `Small`/`Medium`/`Large` | |
+| `collection_card.settings.overlay_opacity.label` / `.info` | `Image overlay`; "Darkens the image so the name stays readable…" | `info` nói "Shown when the name is on the image" khớp `visible_if` |
+**Bẫy.** Tên option là `small/medium/large` còn `value` trong schema là `3xl/4xl/5xl`: đổi value không đổi khóa dịch. Editor chưa kiểm khóa thô (AC-T05-N2, CHỜ NGƯỜI). Chi tiết [main-list-collections-liquid.md](main-list-collections-liquid.md), [_collection-card-liquid.md](_collection-card-liquid.md).
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.

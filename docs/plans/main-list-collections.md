@@ -4,14 +4,13 @@ Spec `docs/specs/main-list-collections.md` · ảnh `Desktop/sources/Collection-
 ## 0. Biên bản chốt
 - **2026-12-09, người dùng: "chốt a"** (nhận 3 mặc định).
 - **Trước đó 2026-12-09:** bỏ color scheme ở section và card; bỏ collection, image khỏi setting card; thêm "số dòng mỗi trang" + phân trang; hover: ảnh zoom nhẹ, tiêu đề gạch chân chạy tới 100%. **Đổi:** thẻ hàng cuối tự giãn = KHÔNG làm ("tạm thời không làm"); lưới giữ cột đều.
-- **Phương án A (chọn):** `sections/main-list-collections.liquid` lặp `collections` trong `{% paginate %}`, mỗi vòng `{% content_for 'block', type: '_collection-card', id: 'collection-card', closest.collection: collection %}` (static block, mẫu shopify.dev). 0 JS
-  - Được: khớp editor trong ảnh; card dùng lại được sau này.
-  - MẤT (chấp nhận): thêm 1 file; render qua block tốn hơn snippet một chút (không đáng kể ở ≤ 50 thẻ/trang).
+- **Phương án A (chọn):** `sections/main-list-collections.liquid` lặp `collections` trong `{% paginate %}`, mỗi vòng `{% content_for 'block', type: '_collection-card', id: 'collection-card', closest.collection: collection %}`. 0 JS
+  - Được: khớp editor; card dùng lại được. MẤT: thêm 1 file, render block tốn hơn snippet chút ít.
 - **Đã loại:** B section + snippet card (lệch editor người dùng mô tả).
 - **Mặc định 1:** `content_position` mặc định Outside. Inside: overlay đen, độ mờ tối thiểu 45% (đổi 12-09: 40% đo 2,85:1 trên trắng). MẤT: tối hơn ảnh 01.
 - **Mặc định 2:** card không có nút; cả thẻ là một liên kết.
-- **Mặc định 3:** phân trang có Trước/Sau, ẩn khi không có trang; viền nút `--stf-input-border` (3,32:1). Hàng đầu ảnh eager, ảnh đầu `fetchpriority="high"`, còn lại lazy. Không ảnh: khung `--stf-scheme-bg-secondary` giữ tỉ lệ. Rỗng: câu "No collections".
-- **Lead tự quyết (gỡ G1 "chưa ánh xạ"):** lề trang `--stf-pd-desktop`; khoảng cột = `--stf-product-grid-gap` (`listing_column_gap`; người dùng giữ, ảnh 16 px); zoom `scale(1.05)` (hằng tầng 4); tỉ lệ ảnh theo setting, mặc định 3:4; cỡ tên dùng class preset `.heading-*` có sẵn; mobile 1 cột.
+- **Mặc định 3:** phân trang có Trước/Sau, ẩn khi không có trang; viền nút `--stf-input-border` (3,32:1). Hàng đầu ảnh eager, ảnh đầu `fetchpriority="high"`, còn lại lazy (12-09 chọn B: LCP 1440 có thể là thẻ 2, chấp nhận; cả hàng high làm mobile tranh băng thông). Không ảnh: khung `--stf-scheme-bg-secondary` giữ tỉ lệ. Rỗng: câu "No collections".
+- **Lead tự quyết:** lề trang `--stf-pd-desktop`; khoảng cột = `--stf-product-grid-gap` (`listing_column_gap`; người dùng giữ, ảnh 16 px); zoom `scale(1.05)`; tỉ lệ ảnh theo setting, mặc định 3:4; cỡ tên dùng class preset `.heading-*` có sẵn; mobile 1 cột.
 
 ## 1. AC của block
 - AC-B1 (N): Cho trước shop có > `rows_per_page × columns_desktop` collection, khi mở `/collections`, thì trang 1 hiện đúng số đó, có nav phân trang; trang cuối hiện phần còn lại; không có nút Sau ở trang cuối, không có nút Trước ở trang 1.

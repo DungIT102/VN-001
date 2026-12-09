@@ -105,7 +105,7 @@ Nhóm P: không áp dụng (chỉ chuỗi). **Lượt:** code-reviewer, a11y-aud
 perf-auditor · 0,25 · `/collections` là cả template list-collections nên đo Lighthouse ở đây.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T06-P1 | P | LCP 375/1440 nếu là ảnh thẻ: không lazy, `fetchpriority=high`; `currentSrc` ≤ 1 bậc `widths` trên rect × DPR; 0 request JS mới so `dev` | Playwright | perf-auditor | JSON | B5 |
+| AC-T06-P1 | P | Ảnh LCP 375/1440 là ảnh thẻ hàng đầu: không lazy (eager); chỉ ảnh thẻ 1 có `fetchpriority=high` (Biên bản 12-09, phương án B: LCP 1440 là thẻ khác vẫn đạt nếu eager); `currentSrc` ≤ 1 bậc `widths` trên rect × DPR; 0 request JS mới so `dev` | Playwright | perf-auditor | JSON | B5 |
 | AC-T06-P2 | P | Lighthouse `/collections` mobile/desktop trung vị 3 lần: Performance ≥ 91, Accessibility = 100, CLS ≤ 0,1 | lighthouse 13.6 | perf-auditor | JSON | B5 |
 
 ### Task.07 — A11y (cấp block)
@@ -128,3 +128,4 @@ a11y-auditor · 0,25.
 5. (lead) Thêm `enabled_on: { templates: ["list-collections"] }`? Mặc định: có.
 
 Lịch sử: 2026-12-09 lập (DỰ THẢO).
+- 2026-12-09: AC-T06-P1 sửa theo Biên bản (người dùng chọn B) — bỏ yêu cầu ảnh LCP phải có fetchpriority=high; chỉ ảnh thẻ 1 high, LCP phải eager.

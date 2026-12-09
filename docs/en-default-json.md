@@ -146,7 +146,19 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.json`. Chèn sau `newsletter_
 | `social_icons.pinterest` / `snapchat` / `tumblr` / `vimeo` | `Pinterest` / `Snapchat` / `Tumblr` / `Vimeo` | như trên |
 **Bẫy.** `social_icons.*` là tên nền tảng: đủ 9 khóa mới ghép được tên mạng; thiếu khóa thì chỉ hiện chuỗi thiếu dịch. Form newsletter của footer dùng lại `newsletter_popup.*` có sẵn (mục 1i). Chi tiết [site-footer-liquid.md](site-footer-liquid.md), [social-icons-liquid.md](social-icons-liquid.md). Ngôn ngữ khác: chỉ có `en.default*`.
 
+## 1l. Khối `pagination`, `list_collections` (PRD-13, 6 khóa, 2026-12-09)
+Nguồn: Grep `locales/en.default.json`. Chèn trước `main_search`.
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `pagination.label` | `Pagination` | `aria-label` của `nav` trong `snippets/pagination.liquid` |
+| `pagination.page` | `Page` | chữ ẩn trước số trang |
+| `pagination.previous` / `pagination.next` | `Previous page` / `Next page` | `aria-label` nút Trước/Sau |
+| `list_collections.default_heading` | `All collections` | `<h1>` khi setting `heading` để trống |
+| `list_collections.empty` | `No collections` | câu khi 0 collection |
+**Bẫy.** `pagination.*` tách khỏi `main_search.*` (main-search có phân trang riêng). Khóa lệch tên: Liquid chỉ in chuỗi thiếu dịch, không lỗi. Chi tiết [pagination-liquid.md](pagination-liquid.md), [main-list-collections-liquid.md](main-list-collections-liquid.md). Ngôn ngữ khác: chỉ có `en.default*`.
+
 ## 2. Tự kiểm tra
+0g. (PRD-13) `theme check --path .` không báo `TranslationKeyExists` cho `pagination.*`, `list_collections.*`; `/collections` nhiều trang: nav đọc "Pagination", nút "Previous page"/"Next page".
 0f. (PRD-10) `theme check --path .` không báo `TranslationKeyExists` cho `newsletter_popup.*`.
 0e. (PRD-09) `theme check --path .` không báo `TranslationKeyExists` cho `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`; truy vấn "a" đọc "7 results" (dev store, T05); "zzzzqx" → `No results for “zzzzqx”`.
 0c. (PRD-07) `theme check --path .` không báo `TranslationKeyExists` cho `cart_drawer.*`, `cart.page.*`, `cart.line.*`; tiêu đề drawer giỏ 2 món "Cart (2)"; giỏ rỗng "Cart".
