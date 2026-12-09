@@ -1,0 +1,154 @@
+# product-card-swatch — kế hoạch task (PRD-08b, mã tạm)
+Nguồn: `docs/plans/product-card-swatch.md` (Biên bản 2026-12-09), spec nền `docs/specs/product-card.md` (không có Figma riêng), `docs/tasks/product-card.md`, `docs/reports/product-card.md`. 2026-12-09, task-planner. Trạng thái: ĐÃ DUYỆT (G2a 2026-12-09).
+
+## 0. Tóm tắt
+**Đường:** đầy đủ. Trượt 12.2: (1) có JS; (2) sửa `snippets/product-card.liquid` (file dùng chung) và asset nạp mọi trang có thẻ; (3) 4 trạng thái hiển thị > 3 (chưa chọn, đã chọn có ảnh, không ảnh khớp, đổi màu); (4) ảnh 1 thẻ hàng đầu là ứng viên LCP; (5) đọc variant/option value.
+**Rủi ro perf (quy tắc 4 AC):** (a) CÓ: ảnh 1 thẻ hàng đầu là LCP; markup mới nằm trong `.product-card__media`, không được đụng `loading`/`fetchpriority` ảnh 1 · (b) CÓ: `product-card.js` (defer) nay in thêm cho thẻ có swatch, chỉ đăng ký listener · (c) CÓ: chèn ảnh màu, ẩn carousel, viền chọn · (d) không: không sửa `base.css`/`css-variables`/`layout`; CSS tầng 3 chỉ vào bundle trang có thẻ → perf-auditor cấp block: **có** (T04-P1, T06).
+**Ngân sách:** CSS ≤ 10.250 B min (9.085 + ~1.165 theo §14: ~980 B luật mới + 15%), trần ước tính, chốt sau lần đo đầu. JS `product-card.js` ≤ 1.280 B gzip (AC-B4; hiện 734 → còn ~546 B; người dùng nâng trần từ 1.024 B ngày 2026-12-09, Câu 1). JS theme ≤ 16 KB gzip (hiện ~13,9 KB).
+Ước tính 2,75–3,5 ngày, ban đầu, chưa hiệu chỉnh.
+
+| Task | Áp dụng | Agent | File (chủ) | Ước tính | Phụ thuộc | Nhánh |
+|---|---|---|---|---|---|---|
+| 01 Khung | có | liquid-builder | snippet (ngoài CSS), fixture | 0,75–1 | `dev` @1031cc5 (PRD-08 đã merge) | `feat/PRD-08b-product-card-swatch-t01-frame` |
+| 02 Style | có | css-builder | `{% stylesheet %}` | 0,5–0,75 | 01 | `…-t02-content-style` |
+| 03 Hành vi | có | js-builder | `product-card.js` | 0,5 | 02 | `…-t03-behavior` |
+| 04 Trạng thái | có | css-builder (+ js-builder nếu cần) | `{% stylesheet %}`, JS | 0,5 | 03 | `…-t04-states` |
+| 05 i18n | N/A | — | — | 0 | — | — |
+| 06 Perf | cấp block (a,b,c) | perf-auditor | — | 0,25 | 04 | — (rà soát) |
+| 07 A11y | cấp block | a11y-auditor | — | 0,25 | 04 | `a11y/PRD-08b-product-card-swatch-t07` nếu đổi file |
+
+Task.05 N/A: không có chuỗi giao diện mới; `legend` = `swatch_option.name`, nhãn radio = `option_value.name` (dữ liệu merchant). Khóa mới (nếu có) thêm ở T01 vào `locales/en.default.json`; AC "0 chuỗi cứng" ở AC-T01-R1.
+
+## 1. AC của block → AC task
+| AC block | AC task | Nhóm |
+|---|---|---|
+| B1 chọn màu → ảnh 1/2, ảnh màu khác chưa tải, ẩn mũi tên, `?variant=` | T01-N1, T01-N2, T03-N1, T03-N2, T04-N1, T06-P1 | N/P |
+| B2 không ảnh khớp → giữ ảnh, 0 lỗi console | T01-N2, T03-N3 | N |
+| B3 a11y (axe, tên nhóm, trạng thái, 24×24, ≤ 6 Tab, viền ≥ 3:1) | T01-A1, T02-A1, T02-A2, T03-A1, T04-A1, T07-A1, T07-A2 | A |
+| B4 perf (JS ≤ 1.280 B, 0 ảnh ngoài template, CLS 0, theme ≤ 16 KB) | T01-P1, T02-P1, T03-P1, T04-P1, T06-P1, T06-P2 | P |
+| B5 không JS → swatch hiện, thẻ dùng được | T01-N3 | N |
+Lỗ hổng: không.
+
+## 2. Thứ tự và phụ thuộc
+01 → 02 → 03 → 04 → 06 ∥ 07. Không phụ thuộc block chưa merge. KHÔNG sửa: `snippets/carousel.liquid`, `assets/carousel-slider.js`, `assets/cart-drawer.js`, `config/*`, `base.css`, `css-variables`, `text-style-presets`, `layout/*`.
+**Fixture:** dùng lại `templates/index.qa-product-card.json` + `sections/qa-product-card.liquid` (gitignored, không stage) → `http://127.0.0.1:9239/?view=qa-product-card`; T01 thêm thẻ: S1 swatch + 2 ảnh/màu khớp `alt`, S2 khớp tên file, S3 swatch không ảnh khớp, S4 swatch + carousel ≥ 3 ảnh, S5 một màu chỉ còn biến thể hết hàng, S6 = S1 lần 2 (`id_prefix` khác). Thiếu dữ liệu store: Câu 2. Mở qua `tools/qa/preview.cjs`; lượt storefront ≤ 2 AC; sau `git switch` chạy `qa/theme-dev-resync.cjs` (CLAUDE.md §13).**Tra MCP 2026-12-09:** `product_option_value.available` không trả variant; `.variant` không thấy → không dựa vào; hạn chế lặp `product.variants`. `image.alt` rỗng có trả tiêu đề không: chưa tra được (kiểm S3).
+
+## 3. Chi tiết từng task
+
+### Task.01 — Khung
+- **Mục tiêu:** đổi `<ul>` swatch thành nhóm radio; in `<template>` ảnh mỗi màu và URL `?variant=`. **Agent:** liquid-builder · 0,75–1. **Đầu vào:** Biên bản §0, `product-card.liquid:137-192, 207-297`.
+- **Làm:** `fieldset` + `legend` (tên option) + `input[type=radio]` + `label` cho mỗi màu đang hiện (≤ `card_swatches_max`, "+N" giữ là chữ); `<template>` ≤ 2 ảnh khớp mỗi màu trong `.product-card__media`; URL biến thể trên radio; `needs_card_js` gồm thẻ có swatch; fixture S1–S6.
+- **KHÔNG làm:** CSS (T02), JS (T03), sửa carousel/config.
+- **File được phép sửa:** `snippets/product-card.liquid` (ngoài `{% stylesheet %}`), `locales/en.default.json` (chỉ khi có khóa mới), `docs/plans/product-card-swatch.md`, `docs/tasks/product-card-swatch.md`; fixture (không stage). Không có `docs/specs/product-card-swatch.md`.
+- **LƯU Ý riêng:**
+  1. `name` radio từ `card_uid` (`:27`): trùng tên giữa hai thẻ → hai nhóm gộp, chọn thẻ này bỏ chọn thẻ kia.
+  2. Không radio nào `checked` lúc tải (Biên bản: trước khi chọn giữ PRD-08); swatch không là `<button>`/`<a>`.
+  3. So tên file trên phần SAU `/` cuối, TRƯỚC `?` (đường dẫn CDN có chuỗi như `files`, `shared` khớp nhầm "red"). Khớp THEO TỪ (chốt Câu 8): `handleize` cả tên màu lẫn `alt`/tên file, bọc `-` hai đầu, kiểm chuỗi chứa `-<màu>-`; màu nhiều từ ("light-blue") khớp nguyên cụm. `image.alt` trống có thể trả tiêu đề → tiêu đề chứa tên màu sẽ khớp mọi ảnh: kiểm S3.
+  4. URL biến thể: MỘT vòng `product.variants` cho cả thẻ (không lồng theo màu), ghi biến thể còn hàng đầu tiên, không có thì biến thể đầu; bị cắt 250 → không thấy thì `product.url`. Ghép từ `product.url` (giữ locale), không hard-code.
+  5. Ảnh template: `widths`/`sizes` như thẻ, `lazy`, 0 `fetchpriority`, `alt: ''`; hover tắt → 1 ảnh (Câu 4).
+
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T01-N1 | N | HTML fixture: S1/S4 có `fieldset` 1 `legend` = tên option, n radio = n swatch hiện, 0 `checked`; mỗi radio có URL `…?variant=<id>`, S5 trỏ biến thể đầu (hết hàng) khi màu không còn biến thể còn hàng, màu còn hàng trỏ biến thể còn hàng; S1 và S6 `name` khác nhau; 0 id trùng | curl HTML fixture + grep/DOM | code-reviewer | bảng thẻ → giá trị | B1 |
+| AC-T01-N2 | N | S1 (alt) và S2 (tên file): mỗi màu 1 `<template>` chứa đúng ≤ 2 ảnh khớp đầu tiên theo thứ tự media; S3: 0 template; ảnh không alt + tiêu đề chứa tên màu không bị khớp | HTML fixture + danh sách media sản phẩm | code-reviewer | bảng màu → src | B1, B2 |
+| AC-T01-N2b | N | Khớp theo từ (handleize + bọc `-`): "red" KHỚP "red-shirt.jpg" và alt "Shirt Red"; KHÔNG khớp "bored", "redwood"; "light-blue" KHỚP alt "Light Blue front"; đủ 5 ví dụ, mỗi ví dụ có kết quả đúng | fixture có ảnh tên/alt tương ứng, hoặc đọc code + bảng chạy tay 5 ví dụ trên logic Liquid | code-reviewer | bảng ví dụ → khớp/không | B1, B2 |
+| AC-T01-N3 | N | JS tắt, 1440: swatch hiện ở cả 3 vị trí `card_swatch_position`; bấm tiêu đề mở trang sản phẩm; chọn radio không lỗi | Playwright `javaScriptEnabled:false` | functional-qa | log, ảnh | B5 |
+| AC-T01-P1 | P | Lúc tải: số `<img>` ngoài `<template>` mỗi thẻ = trước block (S1 = 2 khi hover bật); ảnh 1 giữ `loading`/`fetchpriority` từ tham số; ảnh trong template 0 `fetchpriority` | đếm DOM + grep | code-reviewer | số | B4 |
+| AC-T01-A1 | A | axe 0 vi phạm mọi mức trên S1, S4 ở 1440/375 (chưa có CSS); nhóm có tên = legend, mỗi radio có tên = tên màu (1.3.1, 4.1.2) | axe + ariaSnapshot | a11y-auditor | JSON | B3 |
+| AC-T01-R1 | R | Diff ⊆ danh sách; 0 diff `carousel.liquid`, `config/`, `{% stylesheet %}`; không có `{% schema %}` nên AC preset trùng default: N/A; 0 chuỗi hiển thị cứng; `theme check --path .` 0 error; `validate_theme` sạch (lỗi MCP = nợ) | git diff, grep, lệnh | code-reviewer | log | DoD |
+**Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng (CLAUDE.md §9) đạt, cổng lead qua. **DoD:** theo CLAUDE.md §9. **Lượt:** code-reviewer; functional-qa (N3); a11y-auditor (A1). **Đầu ra:** class/`data-*` của fieldset, radio, template, URL (tên chốt ở bàn giao), số ảnh/thẻ.
+
+### Task.02 — Style
+- **Mục tiêu:** radio nhìn như swatch cũ, vùng bấm ≥ 24×24, viền chọn và focus. **Agent:** css-builder · 0,5–0,75. **Đầu vào:** đầu ra T01, CSS swatch `:456-493`.
+- **Làm:** ẩn input nhưng focus được; nhãn giữ `--stf-card-swatch-*`; vùng bấm pseudo ≥ 24×24; swatch < 24 px thì tăng gap để bước (cỡ ô + gap) ≥ 24 px, giữ cỡ ô (chốt Câu 5); `:checked` viền 2 px token (Câu 3); focus-visible; nằm trên lớp phủ link.
+- **KHÔNG làm:** markup, JS, CSS trạng thái đã chọn của ảnh/carousel (T04).
+- **File được phép sửa:** `snippets/product-card.liquid` (chỉ `{% stylesheet %}`), `docs/foundation-requests.md`.
+- **LƯU Ý riêng:**
+  1. Link tiêu đề phủ cả thẻ (`::after`, `:536`): swatch thiếu `z-index` → bấm màu thành mở trang sản phẩm. **Đã xác nhận ở T01 (12-09, functional-qa, JS tắt):** `elementFromPoint` tâm label = `a.product-card__title`; vế "chọn radio bằng chuột" của AC-T01-N3 dời sang T02: kiểm lại bằng `tools/qa/product-card-swatch-t01-func2.cjs` (JS tắt, click label → `checked`, URL không đổi).
+  2. Swatch mặc định 16 px, gap `--stf-space-4`: bước 20 px < 24 → vùng bấm chồng nhau, trượt 2.5.8 → đã chốt: nâng gap để bước ≥ 24 px (dùng token khoảng cách có sẵn, không hard-code).
+  3. `fieldset` đã reset ở `base.css:442` (trừ `margin`): không khai lại.
+  4. Không `display:none`/`visibility` cho input; `forced-colors` còn dấu đã chọn không chỉ bằng màu.
+  5. `image_top_right` nằm trong media `overflow:hidden`: ring focus không bị cắt.
+  6. (Dời từ T01 a11y, 12-09) axe phụ sau thao tác bàn phím báo `color-contrast` trên `.product-card__button--options` S1 (quét từng thẻ thì 0); nghi trạng thái hover/focus có từ PRD-08, không thuộc swatch. a11y-auditor T02 đo lại sau khi chọn màu + focus nút; còn thì báo lead (có thể là nợ PRD-08).
+
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T02-N1 | N | Kích thước nhìn = `card_swatch_width` (xs/md/xl ±1 px); bấm tâm swatch đổi `checked`, 0 điều hướng; 3 vị trí × 1440/375 không lệch P0/P1 so ảnh PRD-08 | rect + click, fixture | design-fidelity-qa | JSON, ảnh | B1 |
+| AC-T02-P1 | P | CSS ≤ 10.250 B min (trần ước tính); 0 `{% style %}` mới; 0 transition thuộc tính layout | `node qa/css-size.cjs ../snippets/product-card.liquid` + grep | code-reviewer | số | B4 |
+| AC-T02-A1 | A | Bước giữa tâm hai ô liền kề ≥ 24 px ở cả 3 cỡ (xs/md/xl) (hoặc vòng tròn 24 px quanh tâm các ô không giao nhau), vùng bấm mỗi radio ≥ 24×24 và không chồng vùng bên cạnh (2.5.8); viền đã chọn và ring ≥ 3:1 với nền kề, scheme-1/2, trên ảnh sáng/tối (1.4.11) | `elementFromPoint` lưới + công thức | a11y-auditor | bảng số | B3 |
+| AC-T02-A2 | A | Tab tới nhóm: ring hiện đủ, không bị cắt/che (2.4.7, 2.4.11); forced-colors thấy swatch đã chọn; 320 px/400% 0 cuộn ngang (1.4.10) | Tab thật + ảnh | a11y-auditor | ảnh, log | B3 |
+| AC-T02-R1 | R | 0 khai báo lặp `base.css` §7 (:297), §8 (:520), `fieldset` (:442), `.visually-hidden` (:487) trừ có chú thích; 0 hard-code; `theme check --path .` 0 error | bảng khai báo → dòng | code-reviewer | bảng | DoD |
+**Task xong khi:** như T01. **DoD:** §9 + CSS ≤ 10.250 B. **Lượt:** code-reviewer; design-fidelity-qa (N1); a11y-auditor (A1, A2). **Đầu ra:** selector đã chọn/focus, z-index dùng, token viền.
+
+### Task.03 — Hành vi
+- **Mục tiêu:** chọn màu → chèn ảnh của màu, đổi link. **Agent:** js-builder · 0,5. **Đầu vào:** hook T01, `assets/product-card.js` (guard `window.productCardQuickAdd`).
+- **Làm:** một listener `change` ủy quyền trên `document` trong guard sẵn có; clone template màu vào chỗ chứa, đặt cờ đã chọn trên `[data-product-card]`; đổi `href` tiêu đề và "Choose options"; không template → chỉ đổi link.
+- **KHÔNG làm:** CSS, sửa quick add, sửa `fillSlides` (T06a PRD-08).
+- **File được phép sửa:** `assets/product-card.js`.
+- **LƯU Ý riêng:**
+  1. Ngân sách còn ~546 B gzip (trần 1.280 B, Câu 1): không thêm guard/listener thứ hai, không query DOM lúc tải.
+  2. Chọn lại màu khác: thay nội dung cũ, không cộng dồn `<img>`.
+  3. `fillSlides` (`:12-23`) vẫn chèn slide 3..5 khi focus/hover: không phải "ảnh màu khác".
+  4. Editor nạp lại section: listener `document` sống tiếp, thẻ mới chưa chọn.
+
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T03-N1 | N | S1, S4: chọn màu bằng chuột, chạm (375 `hasTouch`), mũi tên → đúng ảnh của màu vào DOM; đổi 3 màu liên tiếp → ≤ 2 `<img>` màu trong thẻ | Playwright Chromium + Firefox | functional-qa | log | B1 |
+| AC-T03-N2 | N | Sau chọn: `href` tiêu đề và "Choose options" = URL radio (`?variant=`); thẻ khác không đổi; S1/S6 độc lập | Playwright | functional-qa | log | B1 |
+| AC-T03-N3 | N | S3: chọn màu → ảnh/carousel giữ nguyên, link đổi; 0 lỗi console mọi thẻ | Playwright `console` | functional-qa | log | B2 |
+| AC-T03-P1 | P | `product-card.js` ≤ 1.280 B gzip; theme ≤ 16 KB gzip; lúc tải 0 query DOM | `node qa/js-size.cjs ../assets/*.js` + đọc code | code-reviewer | số | B4 |
+| AC-T03-A1 | A | Mũi tên trong nhóm đổi màu, 1 điểm Tab/nhóm; sau chọn focus ở radio (2.1.1, 2.4.3) | bàn phím thật Chromium | a11y-auditor | log | B3 |
+| AC-T03-R1 | R | 0 diff ngoài `product-card.js`; 1 guard, 0 jQuery, 0 `{% javascript %}`; quick add T03 PRD-08 không đổi (diff chỉ thêm); `theme check --path .` 0 error | git diff + grep | code-reviewer | log | DoD |
+**Task xong khi:** như T01. **DoD:** §9 + JS ≤ 1.280 B gzip. **Lượt:** code-reviewer; functional-qa lượt 1 (N1, N2), lượt 2 (N3); a11y-auditor (A1). **Đầu ra:** tên cờ đã chọn, chỗ chứa ảnh cho T04.
+
+### Task.04 — Trạng thái
+- **Mục tiêu:** hiển thị trạng thái đã chọn: chỉ cặp ảnh màu, hover/focus-within đổi 1↔2, ẩn carousel. **Agent:** css-builder (+ js-builder nếu phải sửa cờ) · 0,5. **Đầu vào:** đầu ra T02, T03.
+- **Làm:** CSS theo cờ đã chọn; ảnh 2 dùng lại luật hover ảnh phụ có sẵn; carousel (track + mũi tên) ra khỏi hiển thị và thứ tự Tab.
+- **KHÔNG làm:** markup T01, luồng JS T03 (chỉ sửa tên cờ nếu lệch).
+- **File được phép sửa:** `snippets/product-card.liquid` (chỉ `{% stylesheet %}`), `assets/product-card.js` (chỉ khi lệch hợp đồng cờ).
+- **LƯU Ý riêng:**
+  1. Ẩn mũi tên bằng `opacity` vẫn để Tab tới nút vô hình → bỏ cả track + mũi tên khỏi Tab (`display:none` trên carousel).
+  2. Ảnh màu chồng đúng khung media: không đổi cao thẻ.
+  3. Hover trong `@media (hover: hover)`; `prefers-reduced-motion` → 0 s.
+  4. Thẻ S3 (không ảnh khớp): không ẩn carousel (Câu 6).
+
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T04-N1 | N | Đã chọn S4: carousel `display:none`, ảnh màu 1 opacity 1; hover/focus-within → ảnh 2 opacity 1; 375 `hover:none`: ảnh 1 | computed 1440/375 | design-fidelity-qa | JSON | B1 |
+| AC-T04-P1 | P | CLS thẻ = 0 khi chọn/đổi 3 màu và hover (chặn font), 1440/375; transition chỉ `opacity`/`transform`; nếu T04 sửa JS thì `product-card.js` vẫn ≤ 1.280 B gzip (`js-size.cjs`) | mở rộng `product-card-t04-cls.cjs` | perf-auditor | JSON | B4 |
+| AC-T04-A1 | A | Sau chọn S4: điểm Tab thẻ ≤ 6 trước chọn, track/mũi tên không nhận Tab sau chọn; axe 0 vi phạm mọi mức (2.4.3, 4.1.2) | Tab thật + axe | a11y-auditor | log, JSON | B3 |
+| AC-T04-R1 | R | 0 khai báo lặp `base.css` §7/§8 hay luật hover ảnh phụ có sẵn; 0 `!important`; selector ghi đè carousel ≥ 3 class (PRD-08 T02-LƯU Ý 3); `theme check --path .` 0 error | bảng khai báo → dòng | code-reviewer | bảng | DoD |
+**Task xong khi:** như T01. **DoD:** §9 + CSS ≤ 10.250 B. **Lượt:** code-reviewer; design-fidelity-qa (N1); perf-auditor (P1); a11y-auditor (A1). **Đầu ra:** byte CSS cuối, ma trận trạng thái cho T06/T07.
+
+### Task.06 — Perf (cấp block)
+File: không (có tối ưu thì nhánh `perf/PRD-08b-product-card-swatch-t06`). So mốc PRD-08 cùng fixture, trung vị 3 lần. N/A/R: không áp dụng. DoD §9. Đầu ra: `docs/reports/product-card-swatch.md`.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T06-P1 | P | Tải fixture, chưa tương tác: request ảnh = mốc PRD-08 (29 ±0) + thẻ mới, 0 ảnh từ `<template>`; ảnh LCP không lazy | mở rộng `product-card-t06a-perf.cjs` | perf-auditor | JSON | B1, B4 |
+| AC-T06-P2 | P | HTML mỗi thẻ 5 màu tăng ≤ 3 KB gzip (đề xuất, Câu 7); `shopify theme profile` ms Liquid `product-card` tăng ≤ 20% (đề xuất) | `liquid-profile-file.cjs`, gzip HTML | perf-auditor | số | B4 |
+| AC-T06-P3 | P | JS theme ≤ 16 KB gzip, `product-card.js` ≤ 1.280 B | `js-size.cjs` | perf-auditor | số | B4 |
+Lighthouse trang: mốc template.
+
+### Task.07 — A11y (cấp block)
+File: không (sửa a11y thì nhánh t07). S4 kiểm cả trước/sau chọn. N/P/R: không áp dụng. DoD §9. Đầu ra: báo cáo + kịch bản NVDA/VO.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T07-A1 | A | S1–S6 × chưa chọn/đã chọn × 1440/375 × Chromium/Firefox: axe 0 vi phạm mọi mức; luồng Tab + mũi tên trọn thẻ | mở rộng `product-card-t07.cjs` | a11y-auditor | JSON | B3 |
+| AC-T07-A2 | A | NVDA/VoiceOver đọc tên nhóm, tên màu, "đã chọn" | người dùng theo kịch bản | người dùng | ghi chú | B3 (CHỜ NGƯỜI) |
+| AC-T07-A3 | A | Kiểu đã chọn được designer xác nhận | ảnh so | người dùng | xác nhận | B3 (CHỜ NGƯỜI, Câu 3) |
+
+## 4. Rủi ro và điểm cần người quyết
+JS còn ~546 B tới trần 1.280 B (Câu 1, đã nâng); HTML phình do template ảnh (24 thẻ × 5 màu × 2 ảnh srcset), đo ở T06-P2 (Câu 7); gap swatch tăng: kiểm 375 px không tràn (T02-A2).
+
+## 5. Câu hỏi mở: Đã trả lời 2026-12-09 (Biên bản "đồng ý mặc định và nâng trần")
+1. Đã trả lời: trần `product-card.js` nâng lên 1.280 B gzip (trước 1.024 B); JS theme vẫn ≤ 16 KB.
+2. Mặc định: liquid-builder tìm S1–S6; thiếu → CHƯA KIỂM.
+3. Mặc định viền 2 px `--stf-border-bold`; designer xác nhận ở AC-T07-A3 (CHỜ NGƯỜI).
+4. Mặc định: hover tắt thì màu in 1 ảnh.
+5. Bước ≥ 24 px, giữ cỡ ô (T02, AC-T02-A1).
+6. Mặc định: không ảnh khớp thì giữ carousel, vẫn đổi link.
+7. Mặc định: HTML +3 KB gzip/thẻ, Liquid +20%, chốt sau đo đầu.
+8. Khớp THEO TỪ (T01 LƯU Ý 3, AC-T01-N2b).
+
+## 6. Lịch sử thay đổi
+- 2026-12-09: G2a, DỰ THẢO → ĐÃ DUYỆT; trần JS 1.280 B; T02 bước ≥ 24 px; T01 khớp theo từ (AC-T01-N2b); §5 đã trả lời.
