@@ -4,7 +4,7 @@ Nguồn: `docs/plans/product-card-swatch.md` (Biên bản 2026-12-09), spec nề
 ## 0. Tóm tắt
 **Đường:** đầy đủ. Trượt 12.2: (1) có JS; (2) sửa `snippets/product-card.liquid` (file dùng chung) và asset nạp mọi trang có thẻ; (3) 4 trạng thái hiển thị > 3 (chưa chọn, đã chọn có ảnh, không ảnh khớp, đổi màu); (4) ảnh 1 thẻ hàng đầu là ứng viên LCP; (5) đọc variant/option value.
 **Rủi ro perf (quy tắc 4 AC):** (a) CÓ: ảnh 1 thẻ hàng đầu là LCP; markup mới nằm trong `.product-card__media`, không được đụng `loading`/`fetchpriority` ảnh 1 · (b) CÓ: `product-card.js` (defer) nay in thêm cho thẻ có swatch, chỉ đăng ký listener · (c) CÓ: chèn ảnh màu, ẩn carousel, viền chọn · (d) không: không sửa `base.css`/`css-variables`/`layout`; CSS tầng 3 chỉ vào bundle trang có thẻ → perf-auditor cấp block: **có** (T04-P1, T06).
-**Ngân sách:** CSS ≤ 10.250 B min (9.085 + ~1.165 theo §14: ~980 B luật mới + 15%), trần ước tính, chốt sau lần đo đầu. JS `product-card.js` ≤ 1.280 B gzip (AC-B4; hiện 734 → còn ~546 B; người dùng nâng trần từ 1.024 B ngày 2026-12-09, Câu 1). JS theme ≤ 16 KB gzip (hiện ~13,9 KB).
+**Ngân sách:** CSS ≤ 10.400 B min (chốt 12-10 sau lần đo đầu; ước tính ban đầu 9.085 + ~1.165 theo §14). JS `product-card.js` ≤ 1.280 B gzip (AC-B4; hiện 734 → còn ~546 B; người dùng nâng trần từ 1.024 B ngày 2026-12-09, Câu 1). JS theme ≤ 16 KB gzip (hiện ~13,9 KB).
 Ước tính 2,75–3,5 ngày, ban đầu, chưa hiệu chỉnh.
 
 | Task | Áp dụng | Agent | File (chủ) | Ước tính | Phụ thuộc | Nhánh |
@@ -74,11 +74,11 @@ Lỗ hổng: không.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | Kích thước nhìn = `card_swatch_width` (xs/md/xl ±1 px); bấm tâm swatch đổi `checked`, 0 điều hướng; 3 vị trí × 1440/375 không lệch P0/P1 so ảnh PRD-08 | rect + click, fixture | design-fidelity-qa | JSON, ảnh | B1 |
-| AC-T02-P1 | P | CSS ≤ 10.250 B min (trần ước tính); 0 `{% style %}` mới; 0 transition thuộc tính layout | `node qa/css-size.cjs ../snippets/product-card.liquid` + grep | code-reviewer | số | B4 |
+| AC-T02-P1 | P | CSS ≤ 10.400 B min (chốt 12-10 sau lần đo đầu); 0 `{% style %}` mới; 0 transition thuộc tính layout | `node qa/css-size.cjs ../snippets/product-card.liquid` + grep | code-reviewer | số | B4 |
 | AC-T02-A1 | A | Bước giữa tâm hai ô liền kề ≥ 24 px ở cả 3 cỡ (xs/md/xl) (hoặc vòng tròn 24 px quanh tâm các ô không giao nhau), vùng bấm mỗi radio ≥ 24×24 và không chồng vùng bên cạnh (2.5.8); viền đã chọn và ring ≥ 3:1 với nền kề, scheme-1/2, trên ảnh sáng/tối (1.4.11) | `elementFromPoint` lưới + công thức | a11y-auditor | bảng số | B3 |
 | AC-T02-A2 | A | Tab tới nhóm: ring hiện đủ, không bị cắt/che (2.4.7, 2.4.11); forced-colors thấy swatch đã chọn; 320 px/400% 0 cuộn ngang (1.4.10) | Tab thật + ảnh | a11y-auditor | ảnh, log | B3 |
 | AC-T02-R1 | R | 0 khai báo lặp `base.css` §7 (:297), §8 (:520), `fieldset` (:442), `.visually-hidden` (:487) trừ có chú thích; 0 hard-code; `theme check --path .` 0 error | bảng khai báo → dòng | code-reviewer | bảng | DoD |
-**Task xong khi:** như T01. **DoD:** §9 + CSS ≤ 10.250 B. **Lượt:** code-reviewer; design-fidelity-qa (N1); a11y-auditor (A1, A2). **Đầu ra:** selector đã chọn/focus, z-index dùng, token viền.
+**Task xong khi:** như T01. **DoD:** §9 + CSS ≤ 10.400 B. **Lượt:** code-reviewer; design-fidelity-qa (N1); a11y-auditor (A1, A2). **Đầu ra:** selector đã chọn/focus, z-index dùng, token viền.
 
 ### Task.03 — Hành vi
 - **Mục tiêu:** chọn màu → chèn ảnh của màu, đổi link. **Agent:** js-builder · 0,5. **Đầu vào:** hook T01, `assets/product-card.js` (guard `window.productCardQuickAdd`).
@@ -111,6 +111,8 @@ Lỗ hổng: không.
   2. Ảnh màu chồng đúng khung media: không đổi cao thẻ.
   3. Hover trong `@media (hover: hover)`; `prefers-reduced-motion` → 0 s.
   4. Thẻ S3 (không ảnh khớp): không ẩn carousel (Câu 6).
+  5. (Dời từ T02, 12-10, design-fidelity-qa + code-reviewer, P2) `justify-content: var(--stf-card-content-align,left)` (khối gộp ~:736–740) ghi đè `flex-end` của `.product-card__swatches--image-top-right` (~:572): khi nhiều ô bọc dòng (375), ô căn trái thay vì dồn góc phải. Sửa: chỉ áp `--stf-card-content-align` cho vị trí top/bottom, hoặc đặt luật image-top-right sau khối gộp. Kiểm bằng `tools/qa/product-card-swatch-t02-fid.cjs` (mô phỏng 8 ô).
+  6. (Dời từ T02, P2) 375 S4: nhóm ô cách mũi tên carousel prev 5,5 px (còn ~2,5 px sau ring 3 px): khi ẩn carousel sau chọn thì hết; trước chọn giữ nguyên trừ khi người dùng muốn tăng.
 
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
@@ -118,7 +120,7 @@ Lỗ hổng: không.
 | AC-T04-P1 | P | CLS thẻ = 0 khi chọn/đổi 3 màu và hover (chặn font), 1440/375; transition chỉ `opacity`/`transform`; nếu T04 sửa JS thì `product-card.js` vẫn ≤ 1.280 B gzip (`js-size.cjs`) | mở rộng `product-card-t04-cls.cjs` | perf-auditor | JSON | B4 |
 | AC-T04-A1 | A | Sau chọn S4: điểm Tab thẻ ≤ 6 trước chọn, track/mũi tên không nhận Tab sau chọn; axe 0 vi phạm mọi mức (2.4.3, 4.1.2) | Tab thật + axe | a11y-auditor | log, JSON | B3 |
 | AC-T04-R1 | R | 0 khai báo lặp `base.css` §7/§8 hay luật hover ảnh phụ có sẵn; 0 `!important`; selector ghi đè carousel ≥ 3 class (PRD-08 T02-LƯU Ý 3); `theme check --path .` 0 error | bảng khai báo → dòng | code-reviewer | bảng | DoD |
-**Task xong khi:** như T01. **DoD:** §9 + CSS ≤ 10.250 B. **Lượt:** code-reviewer; design-fidelity-qa (N1); perf-auditor (P1); a11y-auditor (A1). **Đầu ra:** byte CSS cuối, ma trận trạng thái cho T06/T07.
+**Task xong khi:** như T01. **DoD:** §9 + CSS ≤ 10.400 B. **Lượt:** code-reviewer; design-fidelity-qa (N1); perf-auditor (P1); a11y-auditor (A1). **Đầu ra:** byte CSS cuối, ma trận trạng thái cho T06/T07.
 
 ### Task.06 — Perf (cấp block)
 File: không (có tối ưu thì nhánh `perf/PRD-08b-product-card-swatch-t06`). So mốc PRD-08 cùng fixture, trung vị 3 lần. N/A/R: không áp dụng. DoD §9. Đầu ra: `docs/reports/product-card-swatch.md`.
@@ -152,3 +154,4 @@ JS còn ~546 B tới trần 1.280 B (Câu 1, đã nâng); HTML phình do templat
 
 ## 6. Lịch sử thay đổi
 - 2026-12-09: G2a, DỰ THẢO → ĐÃ DUYỆT; trần JS 1.280 B; T02 bước ≥ 24 px; T01 khớp theo từ (AC-T01-N2b); §5 đã trả lời.
+- 2026-12-10: trần CSS 10.250 → 10.400 B (Biên bản 12-10, đo T02 10.363 B)

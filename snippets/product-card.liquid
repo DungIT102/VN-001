@@ -555,22 +555,36 @@
     background-color: var(--stf-badge-soldout-bg);
   }
 
-  /* Swatches (display only): white ring + dark outer ring keeps 3:1 on any image */
+  /* Swatches: radios. White border + dark ring keeps 3:1 on any image or scheme */
   .product-card__swatches {
+    position: relative; /* anchors the hidden radios */
+    z-index: var(--stf-z-raised); /* above the title link overlay, so a click reaches the label */
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--stf-space-4);
+    /* step (size + gap) >= 24px for cells under 24px (WCAG 2.5.8); also leaves room for the rings */
+    gap: max(var(--stf-space-8), calc(var(--stf-size-24) - var(--stf-card-swatch-height))) max(var(--stf-space-8), calc(var(--stf-size-24) - var(--stf-card-swatch-width)));
   }
 
   .product-card__swatches--image-top-right {
-    position: absolute;
+    position: absolute; /* overrides relative above */
     inset: var(--stf-product-card-inset) var(--stf-product-card-inset) auto auto;
     justify-content: flex-end;
     max-width: calc(100% - var(--stf-product-card-inset) * 2);
   }
 
+  /* Hidden but focusable (no display:none); not .visually-hidden because that class is for text and clips differently */
+  .product-card__swatch-input {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .product-card__swatch {
+    position: relative;
     width: var(--stf-card-swatch-width);
     height: var(--stf-card-swatch-height);
     border: var(--stf-border-bold) solid var(--stf-color-on-media);
@@ -579,7 +593,44 @@
     background-color: var(--stf-product-card-swatch-color, transparent);
     background-image: var(--stf-product-card-swatch-image, none);
     background-size: cover;
+    cursor: pointer;
     forced-color-adjust: none; /* keeps the real color; the on-media border stays as the outline */
+  }
+
+  /* Hit area: at least 24 x 24 around the center */
+  .product-card__swatch::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, var(--stf-size-24));
+    height: max(100%, var(--stf-size-24));
+    translate: -50% -50%;
+  }
+
+  .product-card__swatch-input:checked + .product-card__swatch {
+    box-shadow: 0 0 0 var(--stf-border-bold) var(--stf-color-scrim), 0 0 0 calc(var(--stf-border-bold) + var(--stf-border-thin)) var(--stf-color-on-media);
+  }
+
+  .product-card__swatch-input:focus-visible + .product-card__swatch {
+    z-index: var(--stf-z-raised); /* ring over the next swatch */
+  }
+
+  /* Focus ring overlay, outside the checked rings; only created while focused */
+  .product-card__swatch-input:focus-visible + .product-card__swatch::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--stf-border-bold) * -2);
+    border-radius: inherit;
+    box-shadow: 0 0 0 var(--stf-border-bold) var(--stf-scheme-text), 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-scheme-bg);
+  }
+
+  /* forced-color-adjust: none on the swatch is inherited by ::after, so system colors are set explicitly here;
+     the swatch fill keeps its real color. Unchecked cells get no outline. */
+  @media (forced-colors: active) {
+    .product-card__swatch-input:checked + .product-card__swatch,
+    .product-card__swatch-input:focus-visible + .product-card__swatch::after {
+      outline: var(--stf-border-bold) solid CanvasText;
+    }
   }
 
   .product-card__swatch-more {

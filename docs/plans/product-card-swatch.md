@@ -9,6 +9,7 @@ Nối tiếp PRD-08 product-card: ô màu trên thẻ bấm được, chọn mà
 - **Thứ tự:** làm SAU khi PRD-08 merge `dev` (C1-FIX2, C2, merge), trước PRD-14. MẤT: tính năng vào `dev` chậm một block; ĐƯỢC: PRD-08 đóng sạch.
 - **Hành vi chọn:** chỉ còn ảnh 1–2 của màu (hover/focus-within đổi 1↔2), ẩn mũi tên carousel; link tiêu đề và "Choose options" trỏ `?variant=` của biến thể đầu tiên có màu đó (ưu tiên còn hàng). Trước khi chọn: giữ hành vi PRD-08.
 - 2026-12-09, người dùng "ok, đồng ý mặc định và nâng trần" (G2a): (1) trần `product-card.js` nâng **1.280 B gzip** (từ 1.024; JS theme vẫn ≤ 16 KB; MẤT: bớt chỗ cho PRD-14); (5) ô màu < 24 px thì khoảng cách tăng để bước ≥ 24 px (đạt 2.5.8, giữ cỡ ô; MẤT: hàng ô màu rộng hơn); (8) khớp tên màu THEO TỪ: handleize cả hai phía, bọc `-…-` rồi so chứa (`-red-`), không khớp "bored"/"redwood" (MẤT: tên file dính liền "shirtred" không khớp); câu 2,3,4,6,7 trong tasks theo mặc định.
+- 2026-12-10, người dùng "ok" (T02): trần CSS `product-card.liquid` nâng **10.400 B min** (từ 10.250; đo T02 = 10.363 B, +1,1%, do vùng bấm 24×24 + ring focus + viền chọn). MẤT: +113 B chỉ ở trang có thẻ; vẫn cắt nếu code-reviewer chỉ ra khai báo thừa.
 - **Vùng chạm:** giữ kích thước nhìn `card_swatch_width`; vùng bấm vô hình ≥ 24×24 (WCAG 2.5.8). Kiểu "đã chọn": viền 2 px bằng token có sẵn, chờ designer xác nhận.
 
 ## 1. AC của block (sơ bộ; task-planner hoàn thiện)
