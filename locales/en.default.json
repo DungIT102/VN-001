@@ -142,6 +142,16 @@
       "other": "{{ count }} results"
     }
   },
+  "pagination": {
+    "label": "Pagination",
+    "page": "Page",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "list_collections": {
+    "default_heading": "All collections",
+    "empty": "No collections"
+  },
   "main_search": {
     "results_count": {
       "one": "{{ count }} result for “{{ terms }}”",

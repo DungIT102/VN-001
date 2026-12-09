@@ -1,0 +1,48 @@
+{%- doc -%}
+  Renders numbered pagination with Previous and Next links for a {% paginate %} block.
+  Renders nothing when there is only one page. CSS lives in this file (added in the style task).
+  Previous and Next are icon-only links with a translated accessible name; the Next icon is the Previous icon flipped by CSS (class pagination__icon--next).
+
+  @param {object} paginate - Required. The paginate object from the surrounding {% paginate %} block.
+
+  @example
+  {%- paginate collections by 12 -%}
+    {%- render 'pagination', paginate: paginate -%}
+  {%- endpaginate -%}
+{%- enddoc -%}
+
+{%- if paginate.pages > 1 -%}
+  {%- liquid
+    assign pagination_label = 'pagination.label' | t
+    assign pagination_page_word = 'pagination.page' | t
+  -%}
+  <nav class="pagination" aria-label="{{ pagination_label | escape }}">
+    <ul class="pagination__list" role="list">
+      {%- if paginate.previous -%}
+        <li class="pagination__item">
+          <a class="pagination__link pagination__link--previous" href="{{ paginate.previous.url }}" aria-label="{{ 'pagination.previous' | t | escape }}">
+            {%- render 'icon', name: 'chevron-left', class: 'pagination__icon' -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- for part in paginate.parts -%}
+        <li class="pagination__item">
+          {%- if part.is_link -%}
+            <a class="pagination__link" href="{{ part.url }}"><span class="visually-hidden">{{ pagination_page_word }} </span>{{ part.title }}</a>
+          {%- elsif part.title == paginate.current_page -%}
+            <span class="pagination__link pagination__link--current" aria-current="page"><span class="visually-hidden">{{ pagination_page_word }} </span>{{ part.title }}</span>
+          {%- else -%}
+            <span class="pagination__gap" aria-hidden="true">{{ part.title }}</span>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+      {%- if paginate.next -%}
+        <li class="pagination__item">
+          <a class="pagination__link pagination__link--next" href="{{ paginate.next.url }}" aria-label="{{ 'pagination.next' | t | escape }}">
+            {%- render 'icon', name: 'chevron-left', class: 'pagination__icon pagination__icon--next' -%}
+          </a>
+        </li>
+      {%- endif -%}
+    </ul>
+  </nav>
+{%- endif -%}

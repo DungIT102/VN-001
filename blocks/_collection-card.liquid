@@ -1,0 +1,110 @@
+{%- doc -%}
+  Collection card for the collection list page: one link wrapping the collection image and its name.
+  Rendered as a static block inside a loop; every card shares this block's id and settings, so no HTML id is derived from block.id.
+  Needs closest.collection from the caller.
+
+  @param {number} index - Required. 1-based position of the card on the page.
+  @param {number} eager_count - Required. Cards with index up to this value load their image eagerly (first row).
+  @param {string} position - Required. 'outside' (name below the image) or 'inside' (name over the image).
+  @param {string} ratio - Required. Image ratio key: square, portrait_3_4, portrait_2_3 or landscape_4_3.
+  @param {number} columns_desktop - Required. Columns on large screens, used for the image sizes attribute.
+  @param {number} columns_mobile - Required. Columns on small screens (1 or 2).
+
+  @example
+  {%- content_for 'block', type: '_collection-card', id: 'collection-card', closest.collection: collection, index: 1, eager_count: 3, position: 'outside', ratio: 'portrait_3_4', columns_desktop: 3, columns_mobile: 1 -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign card_collection = closest.collection
+  assign card_image = card_collection.featured_image
+  assign card_sizes = '(min-width: 768px) calc((100vw - 4rem) / ' | append: columns_desktop | append: '), '
+  if columns_mobile == '2'
+    assign card_sizes = card_sizes | append: '50vw'
+  else
+    assign card_sizes = card_sizes | append: '100vw'
+  endif
+  assign card_loading = 'lazy'
+  assign card_priority = false
+  if index <= eager_count
+    assign card_loading = 'eager'
+  endif
+  if index == 1
+    assign card_priority = true
+  endif
+  if position == 'inside'
+    assign card_title_class = 'heading-' | append: block.settings.heading_size
+  else
+    assign card_title_class = 'body-lg'
+  endif
+-%}
+
+<a class="collection-card collection-card--{{ position }}" href="{{ card_collection.url }}" {{ block.shopify_attributes }}>
+  <span class="collection-card__media collection-card__media--{{ ratio }}">
+    {%- if card_image != blank -%}
+      {%- if card_priority -%}
+        {{
+          card_image
+          | image_url: width: 1440
+          | image_tag:
+            class: 'collection-card__image',
+            widths: '240, 360, 480, 720, 960, 1440',
+            sizes: card_sizes,
+            loading: card_loading,
+            fetchpriority: 'high',
+            alt: ''
+        }}
+      {%- else -%}
+        {{
+          card_image
+          | image_url: width: 1440
+          | image_tag:
+            class: 'collection-card__image',
+            widths: '240, 360, 480, 720, 960, 1440',
+            sizes: card_sizes,
+            loading: card_loading,
+            alt: ''
+        }}
+      {%- endif -%}
+    {%- else -%}
+      <span class="collection-card__placeholder" aria-hidden="true"></span>
+    {%- endif -%}
+  </span>
+  <span class="collection-card__title {{ card_title_class }}"><span class="collection-card__title-text">{{ card_collection.title | escape }}</span></span>
+</a>
+
+{% schema %}
+{
+  "name": "t:collection_card.name",
+  "settings": [
+    {
+      "type": "select",
+      "id": "heading_size",
+      "label": "t:collection_card.settings.heading_size.label",
+      "info": "t:collection_card.settings.heading_size.info",
+      "options": [
+        { "value": "2xl", "label": "t:collection_card.settings.heading_size.options.small" },
+        { "value": "3xl", "label": "t:collection_card.settings.heading_size.options.medium" },
+        { "value": "4xl", "label": "t:collection_card.settings.heading_size.options.large" }
+      ],
+      "default": "3xl"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "t:collection_card.settings.overlay_opacity.label",
+      "info": "t:collection_card.settings.overlay_opacity.info",
+      "min": 40,
+      "max": 80,
+      "step": 5,
+      "unit": "%",
+      "default": 40,
+      "visible_if": "{{ section.settings.content_position == 'inside' }}"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:collection_card.name"
+    }
+  ]
+}
+{% endschema %}
