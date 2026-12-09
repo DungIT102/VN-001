@@ -193,7 +193,10 @@
       "other": "{{ count }} more colors"
     },
     "rating": "Rated {{ rating }} out of {{ max }}",
-    "rating_with_count": "Rated {{ rating }} out of {{ max }} from {{ count }} reviews"
+    "rating_with_count": {
+      "one": "Rated {{ rating }} out of {{ max }} from {{ count }} review",
+      "other": "Rated {{ rating }} out of {{ max }} from {{ count }} reviews"
+    }
   },
   "blocks": {
     "button": {
