@@ -1,0 +1,107 @@
+{%- doc -%}
+  Renders numbered pagination with Previous and Next links for a {% paginate %} block.
+  Renders nothing when there is only one page. CSS lives in this file (added in the style task).
+  Previous and Next are icon-only links with a translated accessible name; the Next icon is the Previous icon flipped by CSS (class pagination__icon--next).
+
+  @param {object} paginate - Required. The paginate object from the surrounding {% paginate %} block.
+
+  @example
+  {%- paginate collections by 12 -%}
+    {%- render 'pagination', paginate: paginate -%}
+  {%- endpaginate -%}
+{%- enddoc -%}
+
+{%- if paginate.pages > 1 -%}
+  {%- liquid
+    assign pagination_label = 'pagination.label' | t
+    assign pagination_page_word = 'pagination.page' | t
+  -%}
+  <nav class="pagination" aria-label="{{ pagination_label | escape }}">
+    <ul class="pagination__list" role="list">
+      {%- if paginate.previous -%}
+        <li class="pagination__item">
+          <a class="pagination__link pagination__link--previous" href="{{ paginate.previous.url }}" aria-label="{{ 'pagination.previous' | t | escape }}">
+            {%- render 'icon', name: 'chevron-left', class: 'pagination__icon' -%}
+          </a>
+        </li>
+      {%- endif -%}
+      {%- for part in paginate.parts -%}
+        <li class="pagination__item">
+          {%- if part.is_link -%}
+            <a class="pagination__link body-sm" href="{{ part.url }}"><span class="visually-hidden">{{ pagination_page_word }} </span>{{ part.title }}</a>
+          {%- elsif part.title == paginate.current_page -%}
+            <span class="pagination__link pagination__link--current body-sm" aria-current="page"><span class="visually-hidden">{{ pagination_page_word }} </span>{{ part.title }}</span>
+          {%- else -%}
+            <span class="pagination__gap" aria-hidden="true">{{ part.title }}</span>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+      {%- if paginate.next -%}
+        <li class="pagination__item">
+          <a class="pagination__link pagination__link--next" href="{{ paginate.next.url }}" aria-label="{{ 'pagination.next' | t | escape }}">
+            {%- render 'icon', name: 'chevron-left', class: 'pagination__icon pagination__icon--next' -%}
+          </a>
+        </li>
+      {%- endif -%}
+    </ul>
+  </nav>
+{%- endif -%}
+
+{%- stylesheet -%}
+  .pagination {
+    display: flex;
+    justify-content: center;
+    margin-block-start: var(--stf-space-56);
+  }
+
+  .pagination__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--stf-space-8);
+  }
+
+  .pagination__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--stf-size-40);
+    min-height: var(--stf-size-40);
+    padding-inline: var(--stf-space-8);
+    --stf-icon-size: var(--stf-size-14); /* smaller chevron, inherited by the icon */
+    color: inherit; /* overrides base.css a color */
+    text-decoration: none;
+    border: var(--stf-border-thin) solid transparent;
+  }
+
+  .pagination__link--previous,
+  .pagination__link--next {
+    border-color: var(--stf-input-border);
+  }
+
+  .pagination__link--current {
+    color: var(--stf-button-primary-text);
+    background-color: var(--stf-button-primary-bg);
+    border-color: var(--stf-button-primary-bg);
+    font-weight: var(--stf-fw-bold);
+  }
+
+  .pagination__icon--next,
+  :dir(rtl) .pagination__icon {
+    transform: scaleX(-1); /* only chevron-left exists: flip for Next (LTR) and Previous (RTL) */
+  }
+
+  :dir(rtl) .pagination__icon--next {
+    transform: none;
+  }
+
+  @media (forced-colors: active) {
+    .pagination__link--current {
+      color: HighlightText;
+      background-color: Highlight;
+      border-color: Highlight;
+      forced-color-adjust: none;
+    }
+  }
+{%- endstylesheet -%}

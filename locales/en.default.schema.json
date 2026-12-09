@@ -72,6 +72,50 @@
   "predictive_search": {
     "name": "Predictive search"
   },
+  "list_collections": {
+    "name": "Collection list page",
+    "settings": {
+      "heading": { "label": "Heading", "default": "All collections" },
+      "header_layout": { "content": "Layout" },
+      "columns_desktop": { "label": "Columns on large screens" },
+      "columns_mobile": {
+        "label": "Columns on small screens",
+        "options": { "one": "1 column", "two": "2 columns" }
+      },
+      "rows_per_page": {
+        "label": "Rows per page",
+        "info": "Collections per page = rows x columns. More collections are split into numbered pages."
+      },
+      "header_cards": { "content": "Collection cards" },
+      "content_position": {
+        "label": "Collection name",
+        "options": { "outside": "Below the image", "inside": "On the image" }
+      },
+      "image_ratio": {
+        "label": "Image ratio",
+        "options": {
+          "square": "Square",
+          "portrait_3_4": "Portrait 3:4",
+          "portrait_2_3": "Portrait 2:3",
+          "landscape_4_3": "Landscape 4:3"
+        }
+      }
+    }
+  },
+  "collection_card": {
+    "name": "Collection card",
+    "settings": {
+      "heading_size": {
+        "label": "Name size",
+        "info": "Applies when the name is on the image.",
+        "options": { "small": "Small", "medium": "Medium", "large": "Large" }
+      },
+      "overlay_opacity": {
+        "label": "Image overlay",
+        "info": "Darkens the image so the name stays readable. Shown when the name is on the image."
+      }
+    }
+  },
   "main_search": {
     "name": "Search page"
   },

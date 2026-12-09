@@ -1,0 +1,15 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-list-collections",
+      "blocks": {
+        "collection-card": {
+          "type": "_collection-card",
+          "static": true
+        }
+      },
+      "settings": {}
+    }
+  },
+  "order": ["main"]
+}

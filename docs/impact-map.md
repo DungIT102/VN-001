@@ -185,4 +185,15 @@ Ghi chú PRD-12a: Grep code thật 2026-12-06, đối chiếu mục "Cần cập
 
 Ghi chú PRD-12b: Grep `render 'newsletter-form'` ra 2 nơi gọi thật (ngoài ví dụ trong `{% doc %}` của snippet); `render 'social-icons'` 1 nơi gọi. Đổi id form popup (`id_prefix` trong `sections/newsletter-popup.liquid`) hoặc id form footer (`Footer-<section.id>-Form`) phải kiểm lại `assets/newsletter-popup.js` (literal `#NewsletterPopup-Form`). Mức R tự gán, chưa có bảng của lead.
 
+### PRD-13 main-list-collections (2026-12-09, Grep lại ngày này)
+| File | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `snippets/pagination.liquid` (mới) | Chỉ `sections/main-list-collections.liquid` (`render 'pagination', paginate: paginate`; các lần còn lại trong file là ví dụ `{% doc %}`) | R1 nay; R2 khi PRD-16 main-collection dùng | Đổi tham số/class/khóa `pagination.*` → kiểm lại `/collections` và trang collection: 1 trang (không nav), trang 1/giữa/cuối. Xem [pagination-liquid.md](pagination-liquid.md) | PRD-13 · 2026-12-09 |
+| `snippets/icon.liquid` (thêm nơi gọi) | `snippets/pagination.liquid`: `chevron-left` ×2 (Trước, Sau lật CSS); nơi gọi `chevron-left` khác: `snippets/menu-drawer.liquid` (`item_icon`, `back_icon`). Đọc `assets/chevron-left.svg` | Giữ R3 (không sửa file) | Đổi `chevron-left.svg`: menu drawer và phân trang đổi theo. Chỉ có `chevron-left` (không có `-right`): tên sai rơi về `arrow-right.svg` | PRD-13 · 2026-12-09 |
+| `locales/en.default.json` + `locales/en.default.schema.json` (`pagination.*`, `list_collections.*`, `collection_card.*`) | `snippets/pagination.liquid`, `sections/main-list-collections.liquid`, `blocks/_collection-card.liquid`. Xem [en-default-json.md](en-default-json.md) 1l, [en-default-schema-json.md](en-default-schema-json.md) 1g | R1 | Đổi khóa: chỉ hiện chuỗi thiếu dịch. Editor chưa kiểm khóa thô (AC-T05-N2) | PRD-13 · 2026-12-09 |
+| `blocks/_collection-card.liquid` (mới, riêng tư) | Chỉ `sections/main-list-collections.liquid` (`content_for 'block', type: '_collection-card'`) và `templates/list-collections.json` (static block); PRD-16 không dùng | R1 | Đổi tên tham số `content_for` hoặc id `collection-card`: không báo lỗi. Kiểm `/collections` Outside/Inside. Xem [_collection-card-liquid.md](_collection-card-liquid.md) | PRD-13 · 2026-12-09 |
+| `sections/main-list-collections.liquid`, `templates/list-collections.json` (mới) | Template `list-collections` | R1 | Xem [main-list-collections-liquid.md](main-list-collections-liquid.md) | PRD-13 · 2026-12-09 |
+
+Ghi chú PRD-13: Grep thật ngày này; chưa có bảng "Cần cập nhật impact-map" của code-reviewer để đối chiếu nên mức R do doc-writer tự gán theo lead. Số nơi gọi `render 'icon'` toàn theme chưa đếm lại.
+
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).
