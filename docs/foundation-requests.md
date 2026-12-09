@@ -275,3 +275,10 @@ html {
 }
 ```
 - **Block dùng:** trust-icons, header-text. Sau khi áp: markup đổi sang class preset, xóa luật modifier ở hai file.
+
+## PRD-08 product-card: setting toàn cục không dùng (chủ dự án quyết 2026-12-09)
+- **Trạng thái:** KHÔNG DÙNG trong `snippets/product-card.liquid`; giữ nguyên trong `config/settings_schema.json`.
+- `card_quick_add_icon`: thẻ dùng nút chữ ("Add to cart", "Choose options"), không icon (spec §10, kế hoạch Q3).
+- `card_image_hover_zones`: khác nghĩa với `card_secondary_image_hover` (đổi ảnh khi hover cả thẻ; mũi tên carousel cho từ 3 ảnh); chưa nối.
+- `card_quick_view_*`: giữ cho PRD-14 (quick view).
+- **Đề xuất cho chủ dự án:** ẩn hoặc xóa hai setting đầu khỏi editor nếu không có kế hoạch dùng, để merchant không chỉnh một setting vô tác dụng.

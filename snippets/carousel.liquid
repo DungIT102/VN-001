@@ -18,6 +18,7 @@
   @param {number} [interval] - Seconds between slides; defaults to 5 (blank or <= 0 also gives 5)
   @param {boolean} [show_dots] - Show dots; defaults to true for 'hero', false for 'bar'
   @param {string} [class] - Extra CSS classes on the carousel
+  @param {boolean} [landmark] - Root role: true (default) gives role="region"; false gives role="group" (use when many carousels repeat on one page, for example inside product cards, to avoid duplicate landmarks)
 
   @example
   {%- capture carousel_slides -%}
@@ -69,7 +70,7 @@
 <carousel-slider
   id="{{ carousel_id }}"
   class="carousel carousel--{{ carousel_variant }}{% if carousel_variant == 'hero' %} carousel--controls-{{ carousel_pos }}{% endif %}{% if class != blank %} {{ class | escape }}{% endif %}"
-  role="region"
+  role="{% if landmark == false %}group{% else %}region{% endif %}"
   aria-roledescription="carousel"
   aria-label="{{ label | escape }}"
   {%- if has_controls %}

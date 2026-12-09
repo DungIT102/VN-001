@@ -578,6 +578,10 @@
     "direction": "Direction",
     "image_ratio": "Image ratio",
     "image_hover_zones": "Image hover zones",
+    "show_second_image_on_hover": "Show second image on hover",
+    "show_vendor": "Show vendor",
+    "title_maximum_lines": "Title maximum lines",
+    "show_product_rating": "Show product rating",
     "content_alignment": "Content alignment",
     "show_swatches": "Show swatches",
     "maximum_swatches": "Maximum swatches",
@@ -706,6 +710,7 @@
     "xl_40px": "XL (40px)",
     "top_of_content": "Top of content",
     "bottom_of_content": "Bottom of content",
+    "on_image_top_right": "On image, top right",
     "circle": "Circle",
     "portrait": "Portrait",
     "landscape": "Landscape",
@@ -801,6 +806,8 @@
     "heading_tag_one_h1_per_page": "Use only one H1 per page. Pick the level that fits the page outline, or Paragraph when the text is not a heading.",
     "block_header_content_width": "Maximum width on large screens. On smaller screens the content fills the available width.",
     "block_header_show_buttons": "Turn off to remove the buttons group. Hiding the group with the editor's hide button works too; both can be used together. Turn this on to edit the buttons; your buttons are kept while it's off.",
-    "header_buttons_equal_width": "Off: each button fits its label."
+    "header_buttons_equal_width": "Off: each button fits its label.",
+    "zero_means_no_limit": "0 means no limit. Longer titles are cut with an ellipsis.",
+    "rating_only_when_product_has_reviews": "Shown only for products that have a review rating."
   }
 }

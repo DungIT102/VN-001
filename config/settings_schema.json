@@ -1342,6 +1342,12 @@
       },
       {
         "type": "checkbox",
+        "id": "card_secondary_image_hover",
+        "label": "t:settings.show_second_image_on_hover",
+        "default": true
+      },
+      {
+        "type": "checkbox",
         "id": "card_image_hover_zones",
         "label": "t:settings.image_hover_zones",
         "default": true
@@ -1365,6 +1371,22 @@
           }
         ],
         "default": "left"
+      },
+      {
+        "type": "checkbox",
+        "id": "card_show_vendor",
+        "label": "t:settings.show_vendor",
+        "default": false
+      },
+      {
+        "type": "range",
+        "id": "card_title_max_lines",
+        "label": "t:settings.title_maximum_lines",
+        "info": "t:info.zero_means_no_limit",
+        "min": 0,
+        "max": 3,
+        "step": 1,
+        "default": 0
       },
       {
         "type": "header",
@@ -1425,6 +1447,10 @@
           {
             "value": "bottom",
             "label": "t:options.bottom_of_content"
+          },
+          {
+            "value": "image_top_right",
+            "label": "t:options.on_image_top_right"
           }
         ],
         "default": "top"
@@ -1481,6 +1507,13 @@
         "id": "card_show_price_range",
         "label": "t:settings.show_price_range",
         "info": "t:info.use_this_when_variants_have_different_prices",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "card_show_rating",
+        "label": "t:settings.show_product_rating",
+        "info": "t:info.rating_only_when_product_has_reviews",
         "default": true
       },
       {

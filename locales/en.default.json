@@ -172,6 +172,26 @@
     "country_heading": "Country/region",
     "language_heading": "Language"
   },
+  "product_card": {
+    "add_to_cart": "Add to cart",
+    "add_to_cart_named": "Add to cart: {{ product }}",
+    "choose_options": "Choose options",
+    "choose_options_named": "Choose options: {{ product }}",
+    "sold_out": "Sold out",
+    "badge_sale": "Sale",
+    "badge_percent_off": "-{{ percent }}%",
+    "badge_amount_off": "Save {{ amount }}",
+    "from_price": "From {{ price }}",
+    "sale_price": "Sale price",
+    "regular_price": "Regular price",
+    "swatch_more": "+{{ count }}",
+    "swatch_more_label": {
+      "one": "{{ count }} more color",
+      "other": "{{ count }} more colors"
+    },
+    "rating": "Rated {{ rating }} out of {{ max }}",
+    "rating_with_count": "Rated {{ rating }} out of {{ max }} from {{ count }} reviews"
+  },
   "blocks": {
     "button": {
       "default_label": "Button"
