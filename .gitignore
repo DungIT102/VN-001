@@ -22,4 +22,5 @@ docs/tasks/_roadmap.md
 
 # Fixture và section kiểm thử tạm (CLAUDE.md mục 14)
 templates/index.qa*.json
+templates/list-collections.qa*.json
 sections/qa-*.liquid
