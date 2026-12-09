@@ -20,12 +20,12 @@ Theme Shopify Online Store 2.0 (theme block, HTML/CSS trước, JS khi thật c�
 **Vẫn KHÔNG có trong git (chép từ máy cũ nếu cần):** `docs/reports/`, `docs/perf/`, `docs/tasks/_roadmap.md`, fixture `templates/index.qa*.json`, `sections/qa-*.liquid`, `Sources/` (ảnh thiết kế), `tools/qa/.auth/` và `.state/` (phiên đăng nhập, cầu dao 429: KHÔNG chép, tự tạo lại), ảnh/JSON kết quả trong `tools/`.
 **Sổ đi theo git:** lead commit `docs/progress.md` + `docs/codebase-map.md` (+ thay đổi quy trình) ở nhánh `chore/handoff-<YYYYMMDD>` tách từ `dev` tại điểm dừng an toàn rồi merge vào `dev`. Trước khi bàn giao, người đang làm phải làm bước này, nếu không sổ mới nhất chỉ nằm trên máy họ.
 **Không `git switch` sang nhánh tạo trước mốc handoff** trên thư mục đang làm (git gỡ CLAUDE.md/.claude/sổ khỏi cây hoặc từ chối switch): dùng `git worktree add ../VN-003-review <nhánh>`.
-## 4. Trạng thái hiện tại (lead THAY tại chỗ; cập nhật 2026-12-07)
-- Nhánh nền `dev` @4c3f8dc: mọi block tới PRD-11, FIX-06, PRD-12a trust-icons, FIX-09 và PRD-12b site-footer (merge 2026-12-07), đều XONG-NỢ-KIỂM.
-- Không có block ĐANG-LÀM. Site-footer: ngưỡng Liquid ≤ 6 ms và mốc `newsletter-popup.js` 1,5 KB do người dùng chốt (Biên bản `docs/plans/site-footer.md`); nợ kiểm: social (store chưa có link MXH), editor khóa thô, POST thật, NVDA/VoiceOver. Thay đổi sổ + `tools/qa` + 2 dòng tài liệu mốc 1,5 KB chưa commit: lead gom vào `chore/handoff-20261207`.
+## 4. Trạng thái hiện tại (lead THAY tại chỗ; cập nhật 2026-12-09)
+- Nhánh nền `dev` @8d10ed3: mọi block tới PRD-11, FIX-06, PRD-12a trust-icons, FIX-09, PRD-12b site-footer (merge 2026-12-07, XONG-NỢ-KIỂM) và FIX-10 khoảng trắng thuộc tính `snippets/button.liquid` (XONG).
+- 2026-12-09: người dùng chốt lộ trình trang collection ("ok"): PRD-13 main-list-collections → PRD-08 product-card → PRD-14 quick-view → PRD-15 collection-banner → PRD-16 main-collection → mốc template. Quyết định và quyền (config cho PRD-08) ở dòng collection-pages và mục Quyền đã cấp của docs/progress.md. ĐANG-LÀM: PRD-13 (bước spec). Thiết kế: ảnh Desktop/sources/ (không Figma). Site-footer PRD-12b XONG-NỢ-KIỂM (Biên bản docs/plans/site-footer.md).
 - Chờ người dùng: FIX-07 header trong suốt (DỪNG-CHỜ-NGƯỜI); FR-FIX06-1 (`info`/default của `type_menu_uppercase`) và các FR khác trong `docs/foundation-requests.md` (chủ dự án). FIX-08 (scrollY về 0) đã HỦY: là bẫy đo, ghi ở `CLAUDE.md` §13.
 - Nợ kiểm dồn mốc template (trước `dev` → `staging`): PRD-11 (xem dòng slideshow trong sổ), FIX-06 (WebKit, NVDA/VoiceOver, Lighthouse, đo lại trần JS tổng `menu-drawer.js`).
-- Kế tiếp sau site-footer: FIX nhỏ `snippets/button.liquid` (thiếu khoảng trắng trước `type`), rồi PRD-08 product-card (cùng trang collection).
+- Kế tiếp: spec PRD-13 → bàn và chốt giải pháp → task-planner. Việc nhỏ treo: `@example` `snippets/button.liquid:20` (`form:` → `form_id:`), dòng FIX-10 trong `docs/impact-map.md`.
 - Luật mới 2026-12-06: triết lý `CLAUDE.md` §0; merge vào `dev` tự động khi block xong; git-branch-manager phải đọc Biên bản và chép nguyên văn mã AC; sau switch/merge chạy `tools/qa/theme-dev-resync.cjs`; sổ và quy trình có trong git (mục 3).
 ## 5. Bắt đầu phiên đầu tiên
 1. Đọc `CLAUDE.md` (§0, §3, §9, §11–13), file này, rồi `docs/progress.md` (mục "Quyền đã cấp", "Lỗi lặp", bảng block, dòng "Điểm dừng").
