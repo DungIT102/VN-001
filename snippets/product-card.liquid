@@ -566,7 +566,7 @@
     gap: max(var(--stf-space-8), calc(var(--stf-size-24) - var(--stf-card-swatch-height))) max(var(--stf-space-8), calc(var(--stf-size-24) - var(--stf-card-swatch-width)));
   }
 
-  .product-card__swatches--image-top-right {
+  .product-card .product-card__swatches--image-top-right { /* 2 classes: beats the content-align group below */
     position: absolute; /* overrides relative above */
     inset: var(--stf-product-card-inset) var(--stf-product-card-inset) auto auto;
     justify-content: flex-end;
@@ -910,6 +910,11 @@
     opacity: 1;
   }
 
+  /* Color selected (flag set by product-card.js): the swatch images, prepended to the media, replace the product images and the carousel */
+  .product-card[data-swatch-selected] :is(.product-card__carousel, .product-card__image:not(.product-card__image--swatch)) {
+    display: none; /* carousel arrows leave the Tab order too */
+  }
+
   @media (hover: hover) {
     /* second image on hover only with a real pointer: touch :hover sticks after a tap */
     .product-card:hover .product-card__image--secondary {
@@ -923,6 +928,10 @@
   }
 
   @media (hover: none) {
+    .product-card .product-card__image--swatch.product-card__image--secondary {
+      opacity: 0; /* a tap leaves focus-within on the card: keep image 1 */
+    }
+
     .product-card .product-card__action,
     .product-card .product-card__media .carousel__controls {
       opacity: 1;
