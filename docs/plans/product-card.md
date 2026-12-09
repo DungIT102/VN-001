@@ -4,16 +4,18 @@ Spec `docs/specs/product-card.md` · bản đồ @b3871d1 mục 12 · Đường 
 
 ## 0. Biên bản chốt
 - 2026-12-09, người dùng: "A + 2 + ok".
-- **Chọn A: snippet `snippets/product-card.liquid`** đọc setting `card_*` toàn cục, CSS tầng 3 trong snippet. Loại B (static block): setting toàn cục nên chọn trong editor vô ích; khó dùng ở search.
-- **Điều khiển ảnh: lựa chọn 2.** Hover đổi ảnh 1 → 2 + mũi tên dọc dùng lại `snippets/carousel.liquid` + `assets/carousel-slider.js`, KHÔNG autoplay, KHÔNG nút pause. MẤT chấp nhận: không pause như ảnh 04 (tự chạy nhiều thẻ hại WCAG 2.2.2 và perf, nên loại 3); loại 1 vì cần duyệt ảnh.
+- **Chọn A: snippet `snippets/product-card.liquid`** đọc setting `card_*` toàn cục, CSS tầng 3 trong snippet. Loại B (static block): setting toàn cục, khó dùng ở search.
+- **Điều khiển ảnh: lựa chọn 2.** Hover đổi ảnh 1 → 2 + mũi tên dọc dùng lại `carousel.liquid` + `carousel-slider.js`, không autoplay, không pause. MẤT: không pause như ảnh 04 (autoplay hại 2.2.2 + perf, loại 3); loại 1: cần duyệt ảnh.
 - Q1 ok: trần 5 ảnh/thẻ; mũi tên chỉ khi ≥ 3 ảnh, hiện khi hover/focus-within (cảm ứng: luôn hiện).
 - Q2 ok: KHÔNG thêm Subheading, Info inside, Tight swatches, rating khi 0 đánh giá, size selector. `hover: none`: nút luôn hiện.
 - Q3 ok: giữ `card_quick_view_*` cho PRD-14; nút chữ, `card_quick_add_icon` và `card_image_hover_zones` không dùng → foundation-requests.
-- Đã quyết trước: 4 setting + option mới (mục 4); quyền config CHỈ PRD-08.
-- Tương phản (spec §11, chờ D5): giá `--stf-scheme-text`; nút/swatch/mũi tên trên ảnh có viền/nền ≥ 3:1; sao màu `rating` của scheme.
+- Đã quyết: 4 setting + option (mục 4); quyền config CHỈ PRD-08.
+- Tương phản (spec §11, chờ D5): giá `--stf-scheme-text` (lệch ảnh chủ đích, 1.4.3); nút/swatch/mũi tên trên ảnh có viền/nền ≥ 3:1; sao màu `rating` của scheme.
 - Điều còn mở kèm mặc định: swatch chỉ hiển thị (không bấm); thay `search-result-card` KHÔNG thuộc PRD-08; "Choose options" là link sản phẩm, PRD-14 nâng thành quick view.
 - 12-09 "ok": settings_data `card_image_ratio` = `portrait_4_5`; carousel `show_dots: false`; thiếu dữ liệu mẫu → nợ kiểm.
 - 12-09 "ok" (A1 trượt landmark-unique): `carousel.liquid` thêm tham số `landmark` (false → role=group; mặc định region); AC-T02-A2 ≤ 5 Tab/thẻ.
+- 12-09 "ok A": trần CSS 3,5 → 8,5 KB min (đo 8.295 B; giữ đủ setting); thừa → P2.
+- 12-09 "A": chữ tiêu đề/giá `--stf-fs-md`/`--stf-lh-md` (13/20).
 
 ## 1. AC của block
 - AC-B1: Cho trước sản phẩm 1 biến thể còn hàng, `card_quick_add_show` bật; khi hover/focus-within thẻ thì nút "Add to cart" trượt lên (chỉ transform/opacity); khi bấm thì thêm 1 vào giỏ, cart drawer mở với giỏ đã cập nhật, đóng drawer focus về nút. Không JS: form POST `/cart/add` vẫn hoạt động.
@@ -63,13 +65,13 @@ Dùng lại: xem AC-B7. Setting MỚI:
 Setting → class modifier, KHÔNG `{% style %}` mỗi thẻ. Không lặp reset base.css. Hover trong `@media (hover: hover)`.
 
 ## 7. JS `assets/product-card.js` (classic, defer, nạp một lần khi có thẻ có nút add)
-Listener `submit` ủy quyền trên `document` cho `form[data-product-card-form]`: `fetch('/cart/add.js')` (qua `routes.cart_add_url`), nút `aria-disabled`/`data-loading`, xong thì `document.dispatchEvent(new CustomEvent('cart:refresh'))` rồi `document.querySelector('cart-drawer')?.open(button)`; không có cart-drawer → để form submit thường. Lỗi → chữ (locale) vào `.product-card__status`; guard một lần.
+Listener `submit` ủy quyền trên `document` cho `form[data-product-card-form]`: fetch `form.action` + `.js`, nút `aria-disabled`/`data-loading`, xong thì `cart:refresh` rồi `cart-drawer.open(button)`; không có cart-drawer → để form submit thường. Lỗi → chữ (locale) vào `.product-card__status`; guard một lần.
 
 ## 8. Ảnh
 `image_tag` widths `165,250,360,533,720,940,1066`; `sizes` nơi gọi truyền (mặc định `(min-width: 768px) 25vw, 50vw`); ảnh 2..5 luôn lazy, không fetchpriority. Không có ảnh: placeholder SVG giữ tỉ lệ.
 
 ## 9. Ngân sách (trần ước tính, chốt sau lần đo đầu)
-CSS ≤ 3,5 KB · JS ≤ 1 KB gzip · DOM ≤ 45/thẻ (≤ 60 carousel) · CLS ≤ 0,01.
+CSS ≤ 8,5 KB min (Biên bản 12-09) · JS ≤ 1 KB gzip · DOM ≤ 45/thẻ (≤ 60 carousel) · CLS ≤ 0,01.
 
 ## 10. Ảnh hưởng
 Config `card_*`; carousel (tham số mới, kiểm slideshow/announcement); cart-drawer chỉ gọi.

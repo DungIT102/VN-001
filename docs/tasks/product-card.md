@@ -72,7 +72,7 @@ Lỗ hổng: không.
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | Hover/focus-within: ảnh 2 opacity 0→1, nút transform none + opacity 1, transition chỉ `transform`/`opacity`; `hover: none` 375: nút + mũi tên luôn hiện; reduced-motion: 0s; thẻ ≥ 6 ảnh: điều khiển ⊂ media, giao nút add = 0, track cao = media ±1 px | computed + rect 1440/375 | design-fidelity-qa | JSON | B1, B3, B4 |
 | AC-T02-N2 | N | So PNG 00/01/02/04 ở 1440, scheme-1: 0 lệch P0/P1 (±2 px); max lines 2 → ≤ 2 dòng, 0 → không cắt; từ dài không tràn; thẻ cùng hàng cao bằng nhau | ảnh chồng | design-fidelity-qa | ảnh, bảng | B7 |
-| AC-T02-P1 | P | CSS ≤ 3,5 KB min (trần ước tính, chốt sau lần đo đầu); 0 `{% style %}`; 0 transition thuộc tính layout | `node qa/css-size.cjs ../snippets/product-card.liquid` | code-reviewer | số | B5 |
+| AC-T02-P1 | P | CSS ≤ 8,5 KB min (đã chốt 2026-12-09 sau lần đo đầu); 0 `{% style %}`; 0 transition thuộc tính layout | `node qa/css-size.cjs ../snippets/product-card.liquid` | code-reviewer | số | B5 |
 | AC-T02-P2 | P | CLS do thẻ ≤ 0,01 lúc tải (chặn font) + hover 4 thẻ, 1440/375 | PerformanceObserver | design-fidelity-qa | JSON | B5 |
 | AC-T02-A1 | A | Scheme-1/2: giá, tiêu đề, chữ nút ≥ 4,5:1; viền nút, điều khiển, swatch trên ảnh, ring ≥ 3:1 (1.4.3, 1.4.11); nút add cao ≥ 44, điều khiển ≥ 24×24 (2.5.8) | công thức + rect | a11y-auditor | bảng số | B6 |
 | AC-T02-A2 | A | Tab qua thẻ: mỗi điểm dừng hiện + ring không bị cắt/che (2.4.7, 2.4.11); thẻ có carousel ≤ 5 điểm Tab (khung ảnh/track focusable, 2 mũi tên, link tiêu đề, nút hành động), 0 chấm chỉ báo; forced-colors thấy nút/điều khiển; 320 px/400% 0 cuộn ngang (1.4.10) | Tab thật + ảnh | a11y-auditor | ảnh, log | B4, B6 |
@@ -108,6 +108,7 @@ Lỗ hổng: không.
   1. `showModal()` làm phần ngoài drawer inert: chữ thành công trong thẻ có thể không được đọc → Câu 7.
   2. `aria-disabled` không chặn submit: JS phải tự bỏ qua.
   3. Chữ trạng thái không đổi cỡ nút (chỗ giữ sẵn / vùng tuyệt đối).
+  4. (P2 dời từ T02 code-reviewer #10) `.product-card__action` ẩn bằng opacity 0 + pointer-events none khi không hover/focus → chữ lỗi trong `.product-card__status` bị ẩn khi con trỏ rời thẻ; T04 phải giữ status hiển thị khi có lỗi. Cũng xét: badge top_right + swatch image_top_right chồng nhau (T02 #9). Thêm chú thích lý do cho overflow-wrap:anywhere ở .product-card__title-text (T02 review vòng 2, P2). Luật ring gộp title + media:has() (T02 vòng 3, P2): trình duyệt không có :has bỏ cả luật → title mất ring; gợi ý bọc :is(title:focus-visible, media:has(...))::after (danh sách forgiving, ~+6 B).
 - **AC:**
 
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
@@ -142,6 +143,7 @@ perf-auditor · 0,25 · fixture mobile + desktop. Lighthouse thật ở mốc te
 
 ### Task.07 — A11y (cấp block)
 a11y-auditor · 0,25.
+- **LƯU Ý (P2 từ T02 a11y vòng 3):** `.carousel__track` tabindex=0 không có tên/role (ariaSnapshot name rỗng; file chung carousel.liquid:110) → xác minh, rỗng thì đề xuất role=group + aria-label (lead bàn vì sửa file chung). Header dính có thể chồng ring khi Tab cuộn hàng cuối (chỉ báo, chưa xác thực 2.4.11).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T07-A1 | A | axe 0 vi phạm mọi mức: 375/1440 × scheme-1/2 × mặc định/focus/đang thêm/lỗi, Chromium + Firefox; luồng bàn phím trọn (2.1.1, 2.1.2) | axe + Tab | a11y-auditor | JSON | B6 |
@@ -164,3 +166,4 @@ a11y-auditor · 0,25.
 ## 6. Lịch sử thay đổi
 - 2026-12-09: duyệt G2a; chốt 8 câu hỏi mở; AC-T01-R2 thêm `card_image_ratio`; AC-T01-N2, AC-T02-A2 và T01 "Làm" theo `show_dots: false`.
 - 2026-12-09 (sau G2a): AC-T01-A1 trượt axe `landmark-unique` → người dùng quyết sửa `snippets/carousel.liquid` ở Task.01, chỉ thêm tham số `landmark` (false → `role=group`; mặc định region). Đổi: T01 file, AC-T01-R1, AC-T02-A2 (≤ 4 → ≤ 5 điểm Tab), mục 2, R1, Câu 2–3, bàn giao T05/C2.
+- 2026-12-09 (T02): AC-T02-P1 trần CSS 3,5 → 8,5 KB min (người dùng "ok A", đo 8.295 B).

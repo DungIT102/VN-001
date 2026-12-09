@@ -5,7 +5,7 @@
   Place it inside a list item: <li>{% render 'product-card', product: product %}</li>.
   The title link covers the whole card (CSS pseudo-element); the card has no heading, the caller owns the page outline.
   Behavior: carousel-slider.js (3+ images, loaded by the carousel snippet) and product-card.js (quick add, added in Task.03).
-  Styles live in the {% stylesheet %} of this file (Task.02).
+  Styles live in the stylesheet tag at the end of this file.
 
   @param {product} product - Required. The product to show.
   @param {string} [id_prefix] - Prefix for the carousel id (for example section.id); a "-" and the product id follow. Needed when the same product can appear twice on the page.
@@ -342,3 +342,399 @@
       </div>
   {%- endcase -%}
 </div>
+
+{%- stylesheet -%}
+  .product-card {
+    --stf-product-card-inset: var(--stf-space-8);
+    position: relative;
+    isolation: isolate; /* z-index of controls and action stays inside the card, above the title link overlay */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr; /* info row grows: cards in one grid row get the same height */
+    height: 100%;
+  }
+
+  .product-card__media {
+    grid-area: 1 / 1;
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--stf-product-card-ratio, var(--stf-card-image-aspect-ratio));
+    background-color: var(--stf-scheme-bg-secondary);
+    border-radius: calc(var(--stf-card-radius-factor, 0) * var(--stf-radius-md));
+  }
+
+  .product-card__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%; /* overrides img { height: auto } of base.css */
+    object-fit: cover;
+  }
+
+  .product-card__placeholder {
+    position: absolute;
+    inset: 0;
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .product-card__placeholder-svg {
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+  }
+
+  /* Badges */
+  .product-card__badges {
+    position: absolute;
+    inset-block-start: var(--stf-product-card-inset);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-4);
+    max-width: calc(100% - var(--stf-product-card-inset) * 2);
+  }
+
+  .product-card__badges--vertical {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .product-card__badges--top-left {
+    inset-inline-start: var(--stf-product-card-inset);
+  }
+
+  .product-card__badges--top-right {
+    inset-inline-end: var(--stf-product-card-inset);
+    align-items: flex-end;
+  }
+
+  .product-card__badge {
+    padding: var(--stf-space-4) var(--stf-space-8);
+    border: var(--stf-border-thin) solid transparent; /* shows as a system color in forced-colors */
+    border-radius: calc(var(--stf-badge-radius-factor, 0) * var(--stf-radius-xs));
+    font-family: var(--stf-ff-badge);
+    font-size: var(--stf-fs-xs);
+    font-weight: var(--stf-fw-badge, var(--stf-fw-medium));
+    line-height: var(--stf-lh-xs);
+    letter-spacing: var(--stf-ls-badge, 0);
+    text-transform: var(--stf-tt-badge);
+  }
+
+  .product-card__badges--medium .product-card__badge {
+    padding-inline: var(--stf-space-12);
+    font-size: var(--stf-fs-sm);
+    line-height: var(--stf-lh-sm);
+  }
+
+  .product-card__badge--sale {
+    color: var(--stf-badge-sale-text);
+    background-color: var(--stf-badge-sale-bg);
+  }
+
+  .product-card__badge--sold-out {
+    color: var(--stf-badge-soldout-text);
+    background-color: var(--stf-badge-soldout-bg);
+  }
+
+  /* Swatches (display only): white ring + dark outer ring keeps 3:1 on any image */
+  .product-card__swatches {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--stf-space-4);
+  }
+
+  .product-card__swatches--image-top-right {
+    position: absolute;
+    inset: var(--stf-product-card-inset) var(--stf-product-card-inset) auto auto;
+    justify-content: flex-end;
+    max-width: calc(100% - var(--stf-product-card-inset) * 2);
+  }
+
+  .product-card__swatch {
+    width: var(--stf-card-swatch-width);
+    height: var(--stf-card-swatch-height);
+    border: var(--stf-border-bold) solid var(--stf-color-on-media);
+    border-radius: var(--stf-card-swatch-radius);
+    box-shadow: 0 0 0 var(--stf-border-thin) var(--stf-color-scrim);
+    background-color: var(--stf-product-card-swatch-color, transparent);
+    background-image: var(--stf-product-card-swatch-image, none);
+    background-size: cover;
+    forced-color-adjust: none; /* keeps the real color; the on-media border stays as the outline */
+  }
+
+  .product-card__swatch-more {
+    display: grid;
+    place-items: center;
+    height: var(--stf-card-swatch-height);
+    padding-inline: var(--stf-space-4);
+    border-radius: var(--stf-card-swatch-radius);
+    color: var(--stf-color-on-media);
+    background-color: var(--stf-color-scrim);
+    font-size: var(--stf-fs-xs);
+    line-height: var(--stf-lh-xs);
+  }
+
+  /* Info */
+  .product-card__info {
+    grid-area: 2 / 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-space-4);
+    padding: var(--stf-space-12);
+    text-align: var(--stf-card-content-align, left);
+  }
+
+  .product-card__vendor {
+    color: var(--stf-scheme-text-secondary);
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+  }
+
+  .product-card__title {
+    color: var(--stf-scheme-text); /* a { color: accent } of base.css */
+    text-decoration: none;
+    font-family: var(--stf-ff-product-name);
+    font-size: var(--stf-fs-md);
+    font-weight: var(--stf-fw-product-name, var(--stf-fw-regular));
+    line-height: var(--stf-lh-md);
+    letter-spacing: var(--stf-ls-product-name, 0);
+    text-transform: var(--stf-tt-product-name);
+  }
+
+  .product-card--lines-1 { --stf-product-card-lines: 1; }
+  .product-card--lines-2 { --stf-product-card-lines: 2; }
+  .product-card--lines-3 { --stf-product-card-lines: 3; }
+
+  .product-card__title-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--stf-product-card-lines, none);
+    line-clamp: var(--stf-product-card-lines, none);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  /* The link covers the whole card; controls and action sit above it with z-index */
+  .product-card__title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Ring on the overlay (not on the text): two tones for any background, inset so nothing clips it */
+  .product-card__title:focus-visible {
+    outline: none;
+  }
+
+  /* Media frame (carousel track) ring: slides are position:relative and paint over the track's own inset outline, so draw it on an overlay */
+  .product-card__media:has(.carousel__track:focus-visible)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: var(--stf-z-raised);
+    pointer-events: none;
+  }
+
+  .product-card__title:focus-visible::after,
+  .product-card__media:has(.carousel__track:focus-visible)::after {
+    outline: var(--stf-border-bold) solid transparent; /* forced-colors: becomes a system color */
+    outline-offset: calc(var(--stf-border-bold) * -1);
+    box-shadow:
+      inset 0 0 0 var(--stf-border-bold) var(--stf-scheme-text),
+      inset 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-scheme-bg);
+  }
+
+  .product-card__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--stf-space-4) var(--stf-space-8);
+    font-family: var(--stf-ff-product-price);
+    font-size: var(--stf-fs-md);
+    font-weight: var(--stf-fw-product-price, var(--stf-fw-regular));
+    line-height: var(--stf-lh-md);
+    letter-spacing: var(--stf-ls-product-price, 0);
+  }
+
+  .product-card__price-compare {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  /* Stars: outline glyphs, a filled copy clipped to the rating width */
+  .product-card__swatches,
+  .product-card__price,
+  .product-card__rating {
+    justify-content: var(--stf-card-content-align, left);
+  }
+
+  .product-card__rating {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-4);
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+  }
+
+  .product-card__stars {
+    position: relative;
+    color: var(--stf-product-rating);
+    white-space: nowrap;
+  }
+
+  .product-card__stars::before {
+    content: '☆☆☆☆☆';
+  }
+
+  .product-card__stars::after {
+    content: '★★★★★';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--stf-product-card-rating-fill, 0%);
+    overflow: hidden;
+  }
+
+  .product-card__rating-count {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  /* Action: overlays the bottom of the image (same grid cell), hidden with opacity + transform only so Tab still reaches it */
+  .product-card__action {
+    grid-area: 1 / 1;
+    align-self: end;
+    z-index: var(--stf-z-raised);
+    margin: var(--stf-product-card-inset);
+    opacity: 0;
+    transform: translateY(var(--stf-space-16));
+    pointer-events: none;
+  }
+
+  .product-card__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--stf-size-44);
+    padding: var(--stf-space-4) var(--stf-space-8);
+    border: var(--stf-border-thin) solid var(--stf-scheme-text);
+    border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
+    font-family: var(--stf-ff-button);
+    font-size: var(--stf-button-fs);
+    font-weight: var(--stf-fw-button, var(--stf-fw-regular));
+    line-height: var(--stf-button-lh);
+    letter-spacing: var(--stf-ls-button, var(--stf-button-ls));
+    text-transform: var(--stf-tt-button);
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .product-card__button:disabled {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  /* two-layer ring: text-colored outline + background-colored halo, readable on any image */
+  .product-card__button:focus-visible {
+    outline-offset: 0;
+    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-scheme-bg);
+  }
+
+  /* Carousel inside the card (3+ images): vertical at every viewport; selectors have 3+ classes to beat carousel.liquid */
+  .product-card .product-card__media .product-card__carousel {
+    --stf-carousel-height: 100%;
+    position: absolute;
+    inset: 0;
+  }
+
+  .product-card .product-card__carousel .carousel__slide {
+    position: relative;
+  }
+
+  .product-card .product-card__carousel:defined .carousel__track {
+    flex-direction: column;
+    overflow: hidden;
+    scroll-snap-type: y mandatory;
+  }
+
+  .product-card .product-card__carousel .carousel__controls {
+    inset-block: 0;
+    inset-inline: auto var(--stf-product-card-inset);
+    width: auto;
+    height: max-content;
+    margin: auto 0;
+    flex-direction: column;
+    z-index: var(--stf-z-raised);
+    opacity: 0;
+    pointer-events: none; /* invisible controls must not block the card link */
+  }
+
+  .product-card .product-card__carousel :is(.carousel__prev, .carousel__next) .icon {
+    transform: rotate(90deg); /* below 48em carousel.liquid still shows left/right arrows */
+  }
+
+  /* leaves the bottom of the image to the action button: no overlap with the arrows */
+  .product-card--carousel .product-card__media .carousel__controls {
+    inset-block-end: calc(var(--stf-size-44) + var(--stf-product-card-inset) * 2);
+  }
+
+  /* Motion: transform and opacity only */
+  .product-card__image--secondary,
+  .product-card .product-card__carousel .carousel__controls {
+    transition-property: opacity;
+    transition-duration: var(--stf-duration-base);
+    transition-timing-function: var(--stf-ease-out);
+  }
+
+  .product-card__action {
+    transition-property: transform, opacity;
+    transition-duration: var(--stf-duration-base);
+    transition-timing-function: var(--stf-ease-out);
+  }
+
+  .product-card__image--secondary {
+    opacity: 0;
+  }
+
+  /* action/controls: hover not wrapped, on touch the (hover: none) block below already shows them */
+  .product-card:is(:hover, :focus-within) :is(.product-card__action, .carousel__controls) {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .product-card:focus-within .product-card__image--secondary {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    /* second image on hover only with a real pointer: touch :hover sticks after a tap */
+    .product-card:hover .product-card__image--secondary {
+      opacity: 1;
+    }
+
+    .product-card__button:hover:not(:disabled) {
+      color: var(--stf-scheme-bg);
+      background-color: var(--stf-scheme-text);
+    }
+  }
+
+  @media (hover: none) {
+    .product-card .product-card__action,
+    .product-card .product-card__media .carousel__controls {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .product-card {
+      --stf-product-card-inset: var(--stf-space-16);
+    }
+
+    .product-card__info {
+      padding-inline: var(--stf-space-24);
+    }
+  }
+{%- endstylesheet -%}
