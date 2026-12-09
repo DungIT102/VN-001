@@ -1,0 +1,790 @@
+{%- doc -%}
+  Renders one product card: image (second image on hover, or a vertical carousel with 3+ images), badges, color swatches,
+  vendor, title link, price, rating and the add to cart action.
+  Reads the global product card settings (settings.card_*, settings.badge_*); it has no settings of its own.
+  Place it inside a list item: <li>{% render 'product-card', product: product %}</li>.
+  The title link covers the whole card (CSS pseudo-element); the card has no heading, the caller owns the page outline.
+  Behavior: carousel-slider.js (3+ images, loaded by the carousel snippet) and product-card.js (quick add, and filling carousel slides 3..5; the script tag is printed when the action is quick add or the card has a carousel).
+  Carousel slides 3 to 5 keep their <img> inside a <template> within the slide (slide element and aria-label are printed), so those images are not requested on load.
+  On the first pointerenter or focusin of a card, assets/product-card.js clones each slide template into its slide and sets data-slides-ready on [data-product-card].
+  Styles live in the stylesheet tag at the end of this file.
+
+  @param {product} product - Required. The product to show.
+  @param {string} [id_prefix] - Prefix for the carousel id (for example section.id); a "-" and the product id follow. Needed when the same product can appear twice on the page.
+  @param {string} [sizes] - Image sizes attribute; defaults to "(min-width: 768px) 25vw, 50vw".
+  @param {string} [loading] - 'lazy' (default) or 'eager'. Applies to the first image only; the other images are always lazy.
+  @param {string} [fetchpriority] - 'high' for the likely LCP image; any other value prints nothing.
+
+  @example
+  <ul role="list">
+    {%- for product in collection.products -%}
+      <li>{%- render 'product-card', product: product, id_prefix: section.id, loading: 'lazy' -%}</li>
+    {%- endfor -%}
+  </ul>
+{%- enddoc -%}
+
+{%- liquid
+  assign card_uid = product.id
+  if id_prefix != blank
+    assign card_uid = id_prefix | append: '-' | append: product.id
+  endif
+  assign carousel_id = 'product-card-carousel-' | append: card_uid
+  assign card_sizes = sizes | default: '(min-width: 768px) 25vw, 50vw'
+  assign card_loading = loading | default: 'lazy'
+  assign card_priority = false
+  if fetchpriority == 'high'
+    assign card_priority = true
+  endif
+  assign card_widths = '165, 250, 360, 533, 720, 940, 1066'
+
+  assign card_scheme = settings.card_color_scheme.id
+  assign card_image = product.featured_image
+  assign card_images = product.images
+  assign images_count = card_images.size
+
+  # Images: second image on hover, carousel from 3 images (at most 5 slides)
+  assign has_secondary = false
+  if settings.card_secondary_image_hover and images_count > 1
+    assign has_secondary = true
+  endif
+  assign carousel_count = images_count
+  if carousel_count > 5
+    assign carousel_count = 5
+  endif
+  assign has_carousel = false
+  if carousel_count > 2
+    assign has_carousel = true
+  endif
+
+  # Media ratio: global token; "adapt" takes the ratio of the first image
+  assign media_style = ''
+  if settings.card_image_ratio == 'adapt'
+    if card_image != blank
+      assign adapt_ratio = card_image.aspect_ratio
+    else
+      assign adapt_ratio = 0.8
+    endif
+    assign media_style = '--stf-product-card-ratio: ' | append: adapt_ratio
+  endif
+
+  # Price and badges
+  assign is_available = product.available
+  assign on_sale = false
+  if product.compare_at_price > product.price
+    assign on_sale = true
+  endif
+  assign show_range = false
+  if settings.card_show_price_range and product.price_varies
+    assign show_range = true
+    assign min_price_money = product.price_min | money
+  endif
+  assign sale_badge_text = ''
+  if on_sale and is_available and settings.badge_sale_show
+    assign saving = product.compare_at_price | minus: product.price
+    case settings.badge_sale_type
+      when 'percentage'
+        assign percent = saving | times: 100.0 | divided_by: product.compare_at_price | round
+        assign sale_badge_text = 'product_card.badge_percent_off' | t: percent: percent
+      when 'amount'
+        assign saving_money = saving | money
+        assign sale_badge_text = 'product_card.badge_amount_off' | t: amount: saving_money
+      else
+        assign sale_badge_text = 'product_card.badge_sale' | t
+    endcase
+  endif
+  assign show_soldout_badge = false
+  if is_available == false and settings.badge_soldout_show
+    assign show_soldout_badge = true
+  endif
+
+  # Action: add (one variant), options (several variants), sold_out, none
+  assign card_action = 'none'
+  if settings.card_quick_add_show
+    if is_available == false
+      assign card_action = 'sold_out'
+    elsif product.variants.size == 1 and product.requires_selling_plan == false
+      assign card_action = 'add'
+    else
+      assign card_action = 'options'
+    endif
+  endif
+  assign action_scheme = settings.card_quick_add_color_scheme.id
+
+  # product-card.js: quick add, and filling carousel slides 3..5 (they exist only as <template>)
+  assign needs_card_js = false
+  if card_action == 'add' or has_carousel
+    assign needs_card_js = true
+  endif
+
+  # Rating (review app metafield); hidden when there is no rating
+  assign rating_number = 0
+  assign rating_max = 5
+  assign rating_count = 0
+  assign rating_value = product.metafields.reviews.rating.value
+  if settings.card_show_rating and rating_value != blank
+    assign rating_number = rating_value.rating | plus: 0
+    if rating_value.scale_max != blank
+      assign rating_max = rating_value.scale_max | plus: 0
+    endif
+    assign rating_count = product.metafields.reviews.rating_count.value | plus: 0
+  endif
+  assign show_rating = false
+  if rating_number > 0 and rating_max > 0
+    assign show_rating = true
+    assign rating_fill = rating_number | times: 100.0 | divided_by: rating_max | at_most: 100 | round: 1
+  endif
+
+  # Swatches: first option that has swatches
+  assign swatch_option = false
+  assign swatch_where = settings.card_swatch_position
+  if settings.card_swatches_show
+    for option in product.options_with_values
+      unless swatch_option
+        for option_value in option.values
+          if option_value.swatch != blank
+            assign swatch_option = option
+            break
+          endif
+        endfor
+      endunless
+    endfor
+  endif
+  assign root_class = 'product-card color-' | append: card_scheme
+  if settings.card_title_max_lines > 0
+    assign root_class = root_class | append: ' product-card--lines-' | append: settings.card_title_max_lines
+  endif
+  if is_available == false
+    assign root_class = root_class | append: ' product-card--sold-out'
+  endif
+  if has_carousel
+    assign root_class = root_class | append: ' product-card--carousel'
+  endif
+-%}
+
+{%- capture card_swatches -%}
+  {%- if swatch_option -%}
+    {%- assign swatch_shown = 0 -%}
+    {%- assign swatch_hidden = 0 -%}
+    {%- capture swatch_items -%}
+      {%- for option_value in swatch_option.values -%}
+        {%- if option_value.swatch != blank -%}
+          {%- if swatch_shown < settings.card_swatches_max -%}
+            {%- assign swatch_shown = swatch_shown | plus: 1 -%}
+            {%- if option_value.swatch.image != blank -%}
+              <li class="product-card__swatch" style="--stf-product-card-swatch-image: url('{{ option_value.swatch.image | image_url: width: 64 | escape }}')"><span class="visually-hidden">{{ option_value.name | escape }}</span></li>
+            {%- else -%}
+              <li class="product-card__swatch" style="--stf-product-card-swatch-color: {{ option_value.swatch.color | color_to_rgb }}"><span class="visually-hidden">{{ option_value.name | escape }}</span></li>
+            {%- endif -%}
+          {%- else -%}
+            {%- assign swatch_hidden = swatch_hidden | plus: 1 -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- if swatch_shown > 0 -%}
+      <ul class="product-card__swatches product-card__swatches--{{ swatch_where | replace: '_', '-' }}" role="list" aria-label="{{ swatch_option.name | escape }}">
+        {{- swatch_items -}}
+        {%- if swatch_hidden > 0 -%}
+          <li class="product-card__swatch-more"><span class="visually-hidden">{{ 'product_card.swatch_more_label' | t: count: swatch_hidden }}</span><span aria-hidden="true">{{ 'product_card.swatch_more' | t: count: swatch_hidden }}</span></li>
+        {%- endif -%}
+      </ul>
+    {%- endif -%}
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- capture card_badges -%}
+  {%- if sale_badge_text != blank or show_soldout_badge -%}
+    <div class="product-card__badges product-card__badges--{{ settings.badge_card_position | replace: '_', '-' }} product-card__badges--{{ settings.badge_card_direction }} product-card__badges--{{ settings.badge_card_size }}">
+      {%- if show_soldout_badge -%}
+        <span class="product-card__badge product-card__badge--sold-out">{{ 'product_card.sold_out' | t }}</span>
+      {%- elsif sale_badge_text != blank -%}
+        <span class="product-card__badge product-card__badge--sale">{{ sale_badge_text }}</span>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- capture card_main_images -%}
+  {%- if card_image != blank -%}
+    {%- if card_priority -%}
+      {{
+        card_image
+        | image_url: width: 1066
+        | image_tag:
+          class: 'product-card__image product-card__image--primary',
+          widths: card_widths,
+          sizes: card_sizes,
+          loading: card_loading,
+          fetchpriority: 'high',
+          alt: ''
+      }}
+    {%- else -%}
+      {{
+        card_image
+        | image_url: width: 1066
+        | image_tag:
+          class: 'product-card__image product-card__image--primary',
+          widths: card_widths,
+          sizes: card_sizes,
+          loading: card_loading,
+          alt: ''
+      }}
+    {%- endif -%}
+    {%- if has_secondary -%}
+      {{
+        card_images[1]
+        | image_url: width: 1066
+        | image_tag:
+          class: 'product-card__image product-card__image--secondary',
+          widths: card_widths,
+          sizes: card_sizes,
+          loading: 'lazy',
+          alt: ''
+      }}
+    {%- endif -%}
+  {%- else -%}
+    <span class="product-card__placeholder" aria-hidden="true">{{ 'product-1' | placeholder_svg_tag: 'product-card__placeholder-svg' }}</span>
+  {%- endif -%}
+{%- endcapture -%}
+
+<div class="{{ root_class }}" data-product-card>
+  <div class="product-card__media"{% if media_style != blank %} style="{{ media_style }}"{% endif %}>
+    {%- if has_carousel -%}
+      {%- capture card_slides -%}
+        <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: 1, count: carousel_count }}">{{ card_main_images }}</div>
+        {%- for slide_image in card_images limit: 4 offset: 1 -%}
+          {%- assign slide_index = forloop.index | plus: 1 -%}
+          {%- capture slide_img -%}
+            {{-
+              slide_image
+              | image_url: width: 1066
+              | image_tag:
+                class: 'product-card__image',
+                widths: card_widths,
+                sizes: card_sizes,
+                loading: 'lazy',
+                alt: ''
+            -}}
+          {%- endcapture -%}
+          <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: slide_index, count: carousel_count }}">
+            {%- if slide_index > 2 -%}
+              <template>{{ slide_img }}</template>
+            {%- else -%}
+              {{ slide_img }}
+            {%- endif -%}
+          </div>
+        {%- endfor -%}
+      {%- endcapture -%}
+      {%- render 'carousel',
+        id: carousel_id,
+        label: product.title,
+        slides: card_slides,
+        count: carousel_count,
+        variant: 'hero',
+        controls_position: 'end',
+        autoplay: false,
+        show_dots: false,
+        class: 'product-card__carousel',
+        landmark: false
+      -%}
+    {%- else -%}
+      {{- card_main_images -}}
+    {%- endif -%}
+    {{- card_badges -}}
+    {%- if swatch_where == 'image_top_right' -%}
+      {{- card_swatches -}}
+    {%- endif -%}
+  </div>
+
+  <div class="product-card__info">
+    {%- if swatch_where == 'top' -%}
+      {{- card_swatches -}}
+    {%- endif -%}
+    {%- if settings.card_show_vendor and product.vendor != blank -%}
+      <div class="product-card__vendor">{{ product.vendor | escape }}</div>
+    {%- endif -%}
+    <a class="product-card__title" href="{{ product.url }}"><span class="product-card__title-text">{{ product.title | escape }}</span></a>
+    {%- if settings.card_show_price -%}
+      <div class="product-card__price">
+        {%- if show_range -%}
+          <span class="product-card__price-current">{{ 'product_card.from_price' | t: price: min_price_money }}</span>
+        {%- else -%}
+          {%- if on_sale -%}<span class="visually-hidden">{{ 'product_card.sale_price' | t }}</span>{%- endif -%}
+          <span class="product-card__price-current">{{ product.price | money }}</span>
+          {%- if on_sale and settings.card_show_compare_price -%}
+            <span class="visually-hidden">{{ 'product_card.regular_price' | t }}</span>
+            <s class="product-card__price-compare">{{ product.compare_at_price | money }}</s>
+          {%- endif -%}
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+    {%- if show_rating -%}
+      <div class="product-card__rating">
+        <span class="visually-hidden">
+          {%- if rating_count > 0 -%}
+            {{- 'product_card.rating_with_count' | t: rating: rating_number, max: rating_max, count: rating_count -}}
+          {%- else -%}
+            {{- 'product_card.rating' | t: rating: rating_number, max: rating_max -}}
+          {%- endif -%}
+        </span>
+        <span class="product-card__stars" aria-hidden="true" style="--stf-product-card-rating-fill: {{ rating_fill }}%"></span>
+        {%- if rating_count > 0 -%}
+          <span class="product-card__rating-count" aria-hidden="true">({{ rating_count }})</span>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+    {%- if swatch_where == 'bottom' -%}
+      {{- card_swatches -}}
+    {%- endif -%}
+  </div>
+
+  {%- case card_action -%}
+    {%- when 'add' -%}
+      <div class="product-card__action">
+        <form class="product-card__form" action="{{ routes.cart_add_url }}" method="post" data-product-card-form>
+          <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+          <button type="submit" class="product-card__button product-card__button--add color-{{ action_scheme }}" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">{{ 'product_card.add_to_cart' | t }}</button>
+        </form>
+        <div class="product-card__status" role="status" aria-live="polite" data-adding="{{ 'product_card.adding' | t }}" data-added="{{ 'product_card.added' | t }}" data-failed="{{ 'product_card.add_error' | t }}"></div>
+      </div>
+    {%- when 'options' -%}
+      <div class="product-card__action">
+        <a class="product-card__button product-card__button--options color-{{ action_scheme }}" href="{{ product.url }}" aria-label="{{ 'product_card.choose_options_named' | t: product: product.title }}">{{ 'product_card.choose_options' | t }}</a>
+      </div>
+    {%- when 'sold_out' -%}
+      <div class="product-card__action">
+        <button type="button" class="product-card__button product-card__button--sold-out color-{{ action_scheme }}" disabled>{{ 'product_card.sold_out' | t }}</button>
+      </div>
+  {%- endcase -%}
+  {%- if needs_card_js -%}
+    <script src="{{ 'product-card.js' | asset_url }}" defer></script>
+  {%- endif -%}
+</div>
+
+{%- stylesheet -%}
+  .product-card {
+    --stf-product-card-inset: var(--stf-space-8);
+    position: relative;
+    isolation: isolate; /* z-index of controls and action stays inside the card, above the title link overlay */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr; /* info row grows: cards in one grid row get the same height */
+    height: 100%;
+  }
+
+  .product-card__media {
+    grid-area: 1 / 1;
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--stf-product-card-ratio, var(--stf-card-image-aspect-ratio));
+    background-color: var(--stf-scheme-bg-secondary);
+    border-radius: calc(var(--stf-card-radius-factor, 0) * var(--stf-radius-md));
+  }
+
+  .product-card__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%; /* overrides img { height: auto } of base.css */
+    object-fit: cover;
+  }
+
+  .product-card__placeholder {
+    position: absolute;
+    inset: 0;
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .product-card__placeholder-svg {
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+  }
+
+  /* Badges */
+  .product-card__badges {
+    position: absolute;
+    inset-block-start: var(--stf-product-card-inset);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-4);
+    max-width: calc(100% - var(--stf-product-card-inset) * 2);
+  }
+
+  .product-card__badges--vertical {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .product-card__badges--top-left {
+    inset-inline-start: var(--stf-product-card-inset);
+  }
+
+  .product-card__badges--top-right {
+    inset-inline-end: var(--stf-product-card-inset);
+    align-items: flex-end;
+  }
+
+  .product-card__badge {
+    padding: var(--stf-space-4) var(--stf-space-8);
+    border: var(--stf-border-thin) solid transparent; /* shows as a system color in forced-colors */
+    border-radius: calc(var(--stf-badge-radius-factor, 0) * var(--stf-radius-xs));
+    font-family: var(--stf-ff-badge);
+    font-size: var(--stf-fs-xs);
+    font-weight: var(--stf-fw-badge, var(--stf-fw-medium));
+    line-height: var(--stf-lh-xs);
+    letter-spacing: var(--stf-ls-badge, 0);
+    text-transform: var(--stf-tt-badge);
+  }
+
+  .product-card__badges--medium .product-card__badge {
+    padding-inline: var(--stf-space-12);
+    font-size: var(--stf-fs-sm);
+    line-height: var(--stf-lh-sm);
+  }
+
+  .product-card__badge--sale {
+    color: var(--stf-badge-sale-text);
+    background-color: var(--stf-badge-sale-bg);
+  }
+
+  .product-card__badge--sold-out {
+    color: var(--stf-badge-soldout-text);
+    background-color: var(--stf-badge-soldout-bg);
+  }
+
+  /* Swatches (display only): white ring + dark outer ring keeps 3:1 on any image */
+  .product-card__swatches {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--stf-space-4);
+  }
+
+  .product-card__swatches--image-top-right {
+    position: absolute;
+    inset: var(--stf-product-card-inset) var(--stf-product-card-inset) auto auto;
+    justify-content: flex-end;
+    max-width: calc(100% - var(--stf-product-card-inset) * 2);
+  }
+
+  .product-card__swatch {
+    width: var(--stf-card-swatch-width);
+    height: var(--stf-card-swatch-height);
+    border: var(--stf-border-bold) solid var(--stf-color-on-media);
+    border-radius: var(--stf-card-swatch-radius);
+    box-shadow: 0 0 0 var(--stf-border-thin) var(--stf-color-scrim);
+    background-color: var(--stf-product-card-swatch-color, transparent);
+    background-image: var(--stf-product-card-swatch-image, none);
+    background-size: cover;
+    forced-color-adjust: none; /* keeps the real color; the on-media border stays as the outline */
+  }
+
+  .product-card__swatch-more {
+    display: grid;
+    place-items: center;
+    height: var(--stf-card-swatch-height);
+    padding-inline: var(--stf-space-4);
+    border-radius: var(--stf-card-swatch-radius);
+    color: var(--stf-color-on-media);
+    background-color: var(--stf-color-scrim);
+    font-size: var(--stf-fs-xs);
+    line-height: var(--stf-lh-xs);
+  }
+
+  /* Info */
+  .product-card__info {
+    grid-area: 2 / 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-space-4);
+    padding: var(--stf-space-12);
+    text-align: var(--stf-card-content-align, left);
+  }
+
+  .product-card__vendor {
+    color: var(--stf-scheme-text-secondary);
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+  }
+
+  .product-card__title {
+    color: var(--stf-scheme-text); /* a { color: accent } of base.css */
+    text-decoration: none;
+    font-family: var(--stf-ff-product-name);
+    font-size: var(--stf-fs-md);
+    font-weight: var(--stf-fw-product-name, var(--stf-fw-regular));
+    line-height: var(--stf-lh-md);
+    letter-spacing: var(--stf-ls-product-name, 0);
+    text-transform: var(--stf-tt-product-name);
+  }
+
+  .product-card--lines-1 { --stf-product-card-lines: 1; }
+  .product-card--lines-2 { --stf-product-card-lines: 2; }
+  .product-card--lines-3 { --stf-product-card-lines: 3; }
+
+  .product-card__title-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--stf-product-card-lines, none);
+    line-clamp: var(--stf-product-card-lines, none);
+    overflow: hidden;
+    overflow-wrap: anywhere; /* long unbroken words (translations, SKUs) must wrap, not widen the card */
+  }
+
+  /* The link covers the whole card; controls and action sit above it with z-index */
+  .product-card__title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Ring on the overlay (not on the text): two tones for any background, inset so nothing clips it */
+  .product-card__title:focus-visible {
+    outline: none;
+  }
+
+  /* Media frame (carousel track) ring: slides are position:relative and paint over the track's own inset outline, so draw it on an overlay */
+  .product-card__media:has(.carousel__track:focus-visible)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: var(--stf-z-raised);
+    pointer-events: none;
+  }
+
+  /* :is() is forgiving: a browser without :has() drops only the media selector, not the title ring */
+  :is(.product-card__title:focus-visible, .product-card__media:has(.carousel__track:focus-visible))::after {
+    outline: var(--stf-border-bold) solid transparent; /* forced-colors: becomes a system color */
+    outline-offset: calc(var(--stf-border-bold) * -1);
+    box-shadow:
+      inset 0 0 0 var(--stf-border-bold) var(--stf-scheme-text),
+      inset 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-scheme-bg);
+  }
+
+  .product-card__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--stf-space-4) var(--stf-space-8);
+    font-family: var(--stf-ff-product-price);
+    font-size: var(--stf-fs-md);
+    font-weight: var(--stf-fw-product-price, var(--stf-fw-regular));
+    line-height: var(--stf-lh-md);
+    letter-spacing: var(--stf-ls-product-price, 0);
+  }
+
+  .product-card__price-compare {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  /* Stars: outline glyphs, a filled copy clipped to the rating width */
+  .product-card__swatches,
+  .product-card__price,
+  .product-card__rating {
+    justify-content: var(--stf-card-content-align, left);
+  }
+
+  .product-card__rating {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-4);
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+  }
+
+  .product-card__stars {
+    position: relative;
+    color: var(--stf-product-rating);
+    white-space: nowrap;
+  }
+
+  .product-card__stars::before {
+    content: '☆☆☆☆☆';
+  }
+
+  .product-card__stars::after {
+    content: '★★★★★';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--stf-product-card-rating-fill, 0%);
+    overflow: hidden;
+  }
+
+  .product-card__rating-count {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  /* Action: overlays the bottom of the image (same grid cell), hidden with opacity + transform only so Tab still reaches it */
+  .product-card__action {
+    grid-area: 1 / 1;
+    align-self: end;
+    position: relative; /* anchors the status */
+    z-index: var(--stf-z-raised);
+    margin: var(--stf-product-card-inset);
+    opacity: 0;
+    transform: translateY(var(--stf-space-16));
+    pointer-events: none;
+  }
+
+  .product-card__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--stf-size-44);
+    padding: var(--stf-space-4) var(--stf-space-8);
+    border: var(--stf-border-thin) solid var(--stf-scheme-text);
+    border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
+    font-family: var(--stf-ff-button);
+    font-size: var(--stf-button-fs);
+    font-weight: var(--stf-fw-button, var(--stf-fw-regular));
+    line-height: var(--stf-button-lh);
+    letter-spacing: var(--stf-ls-button, var(--stf-button-ls));
+    text-transform: var(--stf-tt-button);
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .product-card__button:disabled {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  /* Adding: dimmed + progress cursor + status text (not color alone); size unchanged */
+  .product-card__button[data-loading] {
+    opacity: var(--stf-opacity-50);
+    cursor: progress;
+  }
+
+  /* Status: out of flow above the button, so text never moves the button or the layout */
+  .product-card__status {
+    position: absolute;
+    inset: 0 0 auto; /* top edge fixed; grows upward via translate so multi-line text causes no layout shift */
+    translate: 0 calc(-100% - var(--stf-space-8));
+    overflow-wrap: anywhere;
+    text-align: center;
+    opacity: 0; /* visually hidden but still announced; shown only while adding or on error */
+  }
+
+  /* Adding or error: action stays visible after the pointer leaves, status shown */
+  .product-card__action:is([data-error], :has([data-loading])) {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .product-card__action:is([data-error], :has([data-loading])) .product-card__status:not(:empty) {
+    opacity: 1;
+    padding: var(--stf-space-8);
+    border: var(--stf-border-thin) solid transparent; /* system color in forced-colors */
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
+  }
+
+  /* two-layer ring: text-colored outline + background-colored halo, readable on any image */
+  .product-card__button:focus-visible {
+    outline-offset: 0;
+    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-scheme-bg);
+  }
+
+  /* Carousel inside the card (3+ images): vertical at every viewport; selectors have 3+ classes to beat carousel.liquid */
+  .product-card .product-card__media .product-card__carousel {
+    --stf-carousel-height: 100%;
+    position: absolute;
+    inset: 0;
+  }
+
+  .product-card .product-card__carousel .carousel__slide {
+    position: relative;
+  }
+
+  .product-card .product-card__carousel:defined .carousel__track {
+    flex-direction: column;
+    overflow: hidden;
+    scroll-snap-type: y mandatory;
+  }
+
+  .product-card .product-card__carousel .carousel__controls {
+    inset-block: 0;
+    inset-inline: auto var(--stf-product-card-inset);
+    width: auto;
+    height: max-content;
+    margin: auto 0;
+    flex-direction: column;
+    z-index: var(--stf-z-raised);
+    opacity: 0;
+    pointer-events: none; /* invisible controls must not block the card link */
+  }
+
+  .product-card .product-card__carousel :is(.carousel__prev, .carousel__next) .icon {
+    transform: rotate(90deg); /* below 48em carousel.liquid still shows left/right arrows */
+  }
+
+  /* leaves the bottom of the image to the action button: no overlap with the arrows */
+  .product-card--carousel .product-card__media .carousel__controls {
+    inset-block-end: calc(var(--stf-size-44) + var(--stf-product-card-inset) * 2);
+  }
+
+  /* Motion: transform and opacity only */
+  .product-card__image--secondary,
+  .product-card .product-card__carousel .carousel__controls {
+    transition-property: opacity;
+    transition-duration: var(--stf-duration-base);
+    transition-timing-function: var(--stf-ease-out);
+  }
+
+  .product-card__action {
+    transition-property: transform, opacity;
+    transition-duration: var(--stf-duration-base);
+    transition-timing-function: var(--stf-ease-out);
+  }
+
+  .product-card__image--secondary {
+    opacity: 0;
+  }
+
+  /* action/controls: hover not wrapped, on touch the (hover: none) block below already shows them */
+  .product-card:is(:hover, :focus-within) :is(.product-card__action, .carousel__controls) {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .product-card:focus-within .product-card__image--secondary {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    /* second image on hover only with a real pointer: touch :hover sticks after a tap */
+    .product-card:hover .product-card__image--secondary {
+      opacity: 1;
+    }
+
+    .product-card__button:hover:not(:disabled) {
+      color: var(--stf-scheme-bg);
+      background-color: var(--stf-scheme-text);
+    }
+  }
+
+  @media (hover: none) {
+    .product-card .product-card__action,
+    .product-card .product-card__media .carousel__controls {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .product-card {
+      --stf-product-card-inset: var(--stf-space-16);
+    }
+
+    .product-card__info {
+      padding-inline: var(--stf-space-24);
+    }
+  }
+{%- endstylesheet -%}

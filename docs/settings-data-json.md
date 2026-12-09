@@ -51,6 +51,9 @@ Khai báo setting: [settings-schema-json.md](settings-schema-json.md). Chỉ kh�
 **Ưu.** Khớp thiết kế bằng giá trị dữ liệu, không đổi code của setting. **Nhược.** Là giá trị toàn cục, không phải mặc định schema: **theme editor ghi đè file này khi merchant lưu**, và tắt checkbox thì cả header lẫn drawer về chữ thường. Cửa hàng mới cài theme (mặc định schema `false`) sẽ KHÔNG hoa nếu không nhập `settings_data`.
 **Cách khác đã cân nhắc.** Đổi `default` trong `settings_schema.json`: Lý do chưa được ghi nhận (Biên bản chỉ nêu sửa `settings_data.json`), cần hỏi chủ dự án. Viết cứng `uppercase` trong CSS: loại (Biên bản).
 
+## 6. PRD-08: `card_swatch_position` và `card_image_ratio` (2026-12-09)
+`settings_data.json` thêm `"card_swatch_position": "image_top_right"` và `"card_image_ratio": "portrait_4_5"` (Biên bản PRD-08 chốt hai giá trị này; default của schema vẫn `top` và `adapt`. Lý do chọn riêng `portrait_4_5` ngoài "ok" của người dùng: chưa được ghi nhận). Đổi hai giá trị này đổi mọi thẻ sản phẩm. Xem [product-card-liquid.md](product-card-liquid.md) mục 4.
+
 ## Câu hỏi mở
 1. **Designer:** hex #785c43 / #352323 là bản cuối (Q8)? Giá trị `background_secondary`, `input_bg` hợp tông nâu?
 2. **Chủ dự án:** thêm scheme-3/4 vào `theme-settings.csv`.

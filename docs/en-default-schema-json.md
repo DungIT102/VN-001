@@ -134,6 +134,19 @@ Nguồn: Grep `locales/en.default.schema.json` (chèn sau `predictive_search`, t
 | `collection_card.settings.overlay_opacity.label` / `.info` | `Image overlay`; "Darkens the image so the name stays readable…" | `info` nói "Shown when the name is on the image" khớp `visible_if` |
 **Bẫy.** Tên option là `small/medium/large` còn `value` trong schema là `3xl/4xl/5xl`: đổi value không đổi khóa dịch. Editor chưa kiểm khóa thô (AC-T05-N2, CHỜ NGƯỜI). Chi tiết [main-list-collections-liquid.md](main-list-collections-liquid.md), [_collection-card-liquid.md](_collection-card-liquid.md).
 
+## 1h. Khóa setting Theme của thẻ sản phẩm (PRD-08, 2026-12-09)
+Nguồn: Grep `locales/en.default.schema.json`. Dùng trong `config/settings_schema.json` (nhóm Product cards).
+| Khóa | Giá trị | Setting |
+|---|---|---|
+| `settings.show_second_image_on_hover` | `Show second image on hover` | `card_secondary_image_hover` |
+| `settings.show_vendor` | `Show vendor` | `card_show_vendor` |
+| `settings.title_maximum_lines` | `Title maximum lines` | `card_title_max_lines` |
+| `settings.show_product_rating` | `Show product rating` | `card_show_rating` |
+| `options.on_image_top_right` | `On image, top right` | option của `card_swatch_position` |
+| `info.zero_means_no_limit` | `0 means no limit. Longer titles are cut with an ellipsis.` | `info` của `card_title_max_lines` |
+| `info.rating_only_when_product_has_reviews` | `Shown only for products that have a review rating.` | `info` của `card_show_rating` |
+Xem [product-card-liquid.md](product-card-liquid.md) mục 4. Ngôn ngữ khác: chỉ có `en.default.schema.json`.
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.

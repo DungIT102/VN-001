@@ -275,3 +275,15 @@ html {
 }
 ```
 - **Block dùng:** trust-icons, header-text. Sau khi áp: markup đổi sang class preset, xóa luật modifier ở hai file.
+
+## PRD-08 product-card: setting toàn cục không dùng (chủ dự án quyết 2026-12-09)
+- **Trạng thái:** KHÔNG DÙNG trong `snippets/product-card.liquid`; giữ nguyên trong `config/settings_schema.json`.
+- `card_quick_add_icon`: thẻ dùng nút chữ ("Add to cart", "Choose options"), không icon (spec §10, kế hoạch Q3).
+- `card_image_hover_zones`: khác nghĩa với `card_secondary_image_hover` (đổi ảnh khi hover cả thẻ; mũi tên carousel cho từ 3 ảnh); chưa nối.
+- `card_quick_view_*`: giữ cho PRD-14 (quick view).
+- **Đề xuất cho chủ dự án:** ẩn hoặc xóa hai setting đầu khỏi editor nếu không có kế hoạch dùng, để merchant không chỉnh một setting vô tác dụng.
+
+## PRD-08 product-card (T02): các hệ số bo góc đang RỖNG
+- **Tầng đích:** 2a `snippets/css-variables.liquid` (:268–272). **Lý do:** `--stf-card-radius-factor`, `--stf-badge-radius-factor`, `--stf-input-radius-factor` (:269) và `--stf-block-radius-factor` (:270) in ra rỗng (K1, không có assign), nên `calc(var(--stf-card-radius-factor, 0) * …)` trong thẻ sản phẩm vô hiệu: ảnh và badge luôn vuông dù merchant chọn bo góc.
+- **Đề xuất:** gán giá trị như `button_radius_factor` (:47–51). Card: chỉ 0/1 theo `settings.radius_product_cards` (square/rounded, schema:105–117). Badge: 0/1/9999 theo `settings.radius_product_badges` (schema:121–133). Sửa luôn `input_radius_factor` và `block_radius_factor` để chủ dự án làm một lần. Không cần sửa CSS thẻ: đã đọc sẵn hai biến.
+- **Block dùng:** product-card (media, badge); input/block factor: các block sau.

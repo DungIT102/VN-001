@@ -6,6 +6,7 @@
   <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: forloop.index, count: count }}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>...</div>
   Hero with vertical controls (end/start) needs a height: the caller sets --stf-carousel-height on the carousel-slider element (for example in its own {% style %} on "#<id>").
   With controls it also renders an empty status region (role="status", data-carousel-status, visually hidden) that the script fills with the slide label; data-label-slide on the root holds the "[i] of N" template.
+  The focusable track (tabindex="0") has role="group" and its accessible name is the same label as the carousel root.
   With count <= 1 no controls, no autoplay and no script are rendered.
 
   @param {string} id - Required. Unique carousel id on the page; the track id is "<id>-track".
@@ -18,6 +19,7 @@
   @param {number} [interval] - Seconds between slides; defaults to 5 (blank or <= 0 also gives 5)
   @param {boolean} [show_dots] - Show dots; defaults to true for 'hero', false for 'bar'
   @param {string} [class] - Extra CSS classes on the carousel
+  @param {boolean} [landmark] - Root role: true (default) gives role="region"; false gives role="group" (use when many carousels repeat on one page, for example inside product cards, to avoid duplicate landmarks)
 
   @example
   {%- capture carousel_slides -%}
@@ -69,7 +71,7 @@
 <carousel-slider
   id="{{ carousel_id }}"
   class="carousel carousel--{{ carousel_variant }}{% if carousel_variant == 'hero' %} carousel--controls-{{ carousel_pos }}{% endif %}{% if class != blank %} {{ class | escape }}{% endif %}"
-  role="region"
+  role="{% if landmark == false %}group{% else %}region{% endif %}"
   aria-roledescription="carousel"
   aria-label="{{ label | escape }}"
   {%- if has_controls %}
@@ -106,7 +108,7 @@
     </div>
     <div class="visually-hidden" role="status" data-carousel-status></div>
   {%- endif -%}
-  <div class="carousel__track" id="{{ carousel_id }}-track" tabindex="0" aria-live="{{ live_mode }}">{{ slides }}</div>
+  <div class="carousel__track" id="{{ carousel_id }}-track" role="group" aria-label="{{ label | escape }}" tabindex="0" aria-live="{{ live_mode }}">{{ slides }}</div>
 </carousel-slider>
 {%- if has_controls -%}
   <script src="{{ 'carousel-slider.js' | asset_url }}" type="module"></script>

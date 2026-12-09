@@ -18,6 +18,8 @@
     "type_subheading_font_source": "other",
     "type_subheading_font": "azeret_mono_n4",
     "type_card_title_font": "body",
+    "card_swatch_position": "image_top_right",
+    "card_image_ratio": "portrait_4_5",
     "button_input_height": "lg",
     "theme_style": "1",
     "content_for_index": [],

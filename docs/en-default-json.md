@@ -157,6 +157,20 @@ Nguồn: Grep `locales/en.default.json`. Chèn trước `main_search`.
 | `list_collections.empty` | `No collections` | câu khi 0 collection |
 **Bẫy.** `pagination.*` tách khỏi `main_search.*` (main-search có phân trang riêng). Khóa lệch tên: Liquid chỉ in chuỗi thiếu dịch, không lỗi. Chi tiết [pagination-liquid.md](pagination-liquid.md), [main-list-collections-liquid.md](main-list-collections-liquid.md). Ngôn ngữ khác: chỉ có `en.default*`.
 
+## 1m. Khối `product_card` (PRD-08, 18 khóa, 2026-12-09)
+Nguồn: Grep `locales/en.default.json` (chèn trước `blocks`). Dùng ở `snippets/product-card.liquid` ([product-card-liquid.md](product-card-liquid.md)).
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `add_to_cart`, `add_to_cart_named` | `Add to cart`, `Add to cart: {{ product }}` | chữ nút và `aria-label` |
+| `choose_options`, `choose_options_named` | `Choose options`, `Choose options: {{ product }}` | link tới `product.url` |
+| `sold_out` | `Sold out` | nút disabled và badge |
+| `adding`, `added`, `add_error` | `Adding to cart…`, `Added to cart`, `Could not add to cart. Please try again.` | `data-adding`/`data-added`/`data-failed` của `.product-card__status` (đọc bởi `assets/product-card.js`) |
+| `badge_sale`, `badge_percent_off`, `badge_amount_off` | `Sale`, `-{{ percent }}%`, `Save {{ amount }}` | badge giảm giá theo `badge_sale_type` |
+| `from_price`, `sale_price`, `regular_price` | `From {{ price }}`, `Sale price`, `Regular price` | giá (hai khóa sau là chữ ẩn) |
+| `swatch_more`, `swatch_more_label` | `+{{ count }}`; `one`/`other`: `{{ count }} more color(s)` | "+N" (số hiện, nhãn ẩn đa số) |
+| `rating`, `rating_with_count` | `Rated {{ rating }} out of {{ max }}`; `one`/`other` kèm `from {{ count }} review(s)` | chữ ẩn của rating |
+**Bẫy.** `swatch_more_label` và `rating_with_count` là số nhiều (`one`/`other`): truyền `count`. Cùng lượt dùng khóa có sẵn `carousel.slide_label`. Locale ngôn ngữ khác: Glob `locales/` chỉ có `en.default*.json`, không có gì cần dịch.
+
 ## 2. Tự kiểm tra
 0g. (PRD-13) `theme check --path .` không báo `TranslationKeyExists` cho `pagination.*`, `list_collections.*`; `/collections` nhiều trang: nav đọc "Pagination", nút "Previous page"/"Next page".
 0f. (PRD-10) `theme check --path .` không báo `TranslationKeyExists` cho `newsletter_popup.*`.

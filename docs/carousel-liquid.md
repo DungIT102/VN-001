@@ -25,7 +25,7 @@ Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, n
 | B: slide xếp chồng + JS | Không vuốt sẵn, thêm ~0,8 KB JS để vuốt; không JS chỉ thấy slide 1 |
 | CSS thuần `::scroll-marker`/`::scroll-button` | Chỉ Chromium; autoplay vẫn cần JS |
 
-## 2. Tham số `render` (10 tham số)
+## 2. Tham số `render` (11 tham số)
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
 | `id` | string | Có | — | Id duy nhất trong trang; id track là `<id>-track` (cho `aria-controls`) |
@@ -38,8 +38,11 @@ Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, n
 | `interval` | number (giây) | Không | 5 | Trống hoặc ≤ 0 → 5; in ra `data-interval` dạng ms |
 | `show_dots` | **boolean** | Không | true với `hero`, false với `bar` | `bar` chỉ hiện chấm khi `show_dots == true`; `hero` chỉ ẩn khi `show_dots == false` |
 | `class` | string | Không | — | Class thêm vào `<carousel-slider>` (đã `escape`) |
+| `landmark` | **boolean** | Không | true | Thêm 2026-12-09 (PRD-08). Chỉ `false` (boolean) đổi root từ `role="region"` sang `role="group"` (code: `landmark == false`). Dùng khi nhiều carousel lặp trên một trang (thẻ sản phẩm) để tránh axe `landmark-unique`. **Bẫy:** chuỗi `'false'` không tắt, như `autoplay` |
 
 Quy tắc suy ra (trong khối `liquid` đầu file): `count <= 1` → không điều khiển, không autoplay, không thẻ script. Autoplay cần `count > 1`. `aria-live` của track: `off` nếu có autoplay, `polite` nếu không (JS đổi lại lúc chạy).
+
+**Cập nhật 2026-12-09 (Grep `render 'carousel'`):** 3 nơi gọi production: `sections/announcement-bar.liquid` (`bar`), `sections/slideshow.liquid` (`hero`), `snippets/product-card.liquid` (`hero`, `controls_position: 'end'`, `autoplay: false`, `show_dots: false`, `landmark: false`; xem [product-card-liquid.md](product-card-liquid.md)). Hai nơi đầu không truyền `landmark` nên giữ `region`; cả ba nhận thay đổi ở track.
 
 Nơi gọi (Grep 2026-11-29): chỉ fixture `sections/qa-carousel.liquid` (gitignored). Nơi dùng sau: PRD-03 (`bar`), PRD-11 (`hero`).
 **Cập nhật 2026-12-05 (Grep `render 'carousel'`):** `sections/announcement-bar.liquid` (`bar`) và `sections/slideshow.liquid` (`hero`, [slideshow-liquid.md](slideshow-liquid.md)). Slideshow giả định thêm hai điều ở carousel và vá ngoài snippet: (1) `content_for 'blocks'` bọc slide trong `div.shopify-block` nên section đặt `.slideshow .carousel__track > .shopify-block { display: contents }` (carousel giả định slide là con trực tiếp của track); (2) slide có media/overlay/content định vị che `.carousel__controls` (absolute, đứng trước track trong DOM) nên section đặt `z-index: var(--stf-z-raised)` cho điều khiển. Đổi cấu trúc DOM hay vị trí điều khiển ở đây thì kiểm lại slideshow. `assets/slide-video.js` đọc `data-paused` trên `carousel-slider` ([slide-video-js.md](slide-video-js.md)).
@@ -55,8 +58,9 @@ carousel-slider#id.carousel.carousel--{variant}[.carousel--controls-{pos}]  role
     [button.carousel__button.carousel__pause > icon pause + icon play]
     button.carousel__button.carousel__next
   .visually-hidden[role=status][data-carousel-status]            ← vùng status rỗng, JS ghi "x of y"
-  .carousel__track#id-track[tabindex=0][aria-live]
+  .carousel__track#id-track[role=group][aria-label=label][tabindex=0][aria-live]
 ```
+(Root là `role=region`, hoặc `role=group` khi `landmark: false`.)
 Thứ tự DOM cố định (trước → chấm → tạm dừng → sau → status → track); CSS sắp vị trí. Nút tạm dừng đến sớm trong thứ tự Tab (APG).
 
 **Slide do nơi gọi dựng** (snippet không bọc):
@@ -71,6 +75,7 @@ Thứ tự DOM cố định (trước → chấm → tạm dừng → sau → st
 | `role=status` + `data-label-slide` | Sau a11y-auditor T04: `aria-live` trên track không đọc khi nhấn Next vì DOM không đổi; JS ghi chữ "x of y" vào status. Không thêm khóa locale |
 | `data-block-id` trên slide | Kế hoạch §5 ghi hợp đồng này. Lệch: JS thật không đọc `data-block-id`, nó tìm slide chứa `event.target` (xem [carousel-slider-js.md](carousel-slider-js.md)). Thuộc tính vô hại, giữ theo kế hoạch |
 | Điều khiển trước track | Thứ tự Tab theo APG |
+| Track `role="group"` + `aria-label` = đúng `label` của root (C1-FIX1, 2026-12-09, commit 08af97f) | Track `tabindex="0"` không tên bị a11y-auditor bắt (T07); Biên bản PRD-08: file chung nên dùng nhánh `fix/`, kiểm lại slideshow/announcement-bar. **`label` không được rỗng:** nơi gọi truyền chuỗi rỗng thì track mất tên. **Lưu ý:** tên track lặp tên carousel (ở thẻ sản phẩm là tên sản phẩm); P2 chờ NVDA/VoiceOver (AC-T07-A2, CHỜ NGƯỜI) |
 
 ## 4. Chiều cao: `--stf-carousel-height`
 Track đọc `block-size: var(--stf-carousel-height, auto)`. **Nơi gọi tự khai biến** trên phần tử `carousel-slider` (ví dụ trong `{% style %}` của section, neo `#<id>`). Hero có điều khiển dọc (end/start) **cần** chiều cao này để track dọc có chỗ cuộn; fixture đặt sẵn. Quy tắc CLS chung: slide phải giữ chỗ bằng `aspect-ratio` hoặc chiều cao.
@@ -155,9 +160,11 @@ Gọi `snippets/icon.liquid` với `arrow-left`, `arrow-right`, `pause`, `play` 
 6. CLS từ phần tử `.carousel*` qua 5 tick autoplay = 0.
 7. CSS minified ≤ 3482 B (vượt thì báo người dùng).
 8. Chấm thường vẫn ≥ 3:1 (đo hiện tại 3.53).
+9. `landmark: false` → root `role="group"`; không truyền → `role="region"`; track luôn `role="group"` và `aria-label` bằng `label`. Kiểm slideshow, announcement-bar, product-card: axe 0 vi phạm về track.
 
 Cập nhật tài liệu này khi: đổi tham số/mặc định, đổi class hoặc `data-*`, đổi tên token FR-CAR-1/2 (đã áp 2026-11-29), đổi trần byte, hoặc PRD-03/PRD-11 có nơi gọi thật.
 
 ## Câu hỏi mở
 - Nội dung các kiểu nút a, b, c2 (mục 5.2): chưa đọc được bản ghi; hỏi lead hoặc người dùng.
+- Tên track lặp tên carousel: NVDA/VoiceOver có đọc thừa không (CHỜ NGƯỜI, AC-T07-A2).
 - Setting tên gì ở PRD-03/PRD-11 để truyền `controls_position`/`autoplay` (mục 8 chỉ là ví dụ).
