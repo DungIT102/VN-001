@@ -71,12 +71,13 @@ Lỗ hổng: không.
 - **File được phép sửa:** 3 file theme của T01 (chỉ `{% stylesheet %}`, `{% style %}`), `docs/foundation-requests.md` (nếu thiếu token).
 - **LƯU Ý riêng:**
   0. (dời từ review T01, 2026-12-09) a) nút Sau dùng `chevron-left` + `.pagination__icon--next`: PHẢI có luật lật (`scaleX(-1)`), xét `:dir(rtl)` hoặc ghi nợ RTL; b) static block lặp sinh `<div class="shopify-block">` giữa `li` và `a` → selector không dùng `li > a`.
+  0c. (2026-12-09, người dùng "ok" theo a11y A1) overlay Inside: min/default 45% (range 45–80), fallback CSS 0.45; 40% trượt 2,85:1 trên ảnh trắng.
   1. Chữ Inside `--stf-color-on-media`, overlay `--stf-color-overlay` (base.css:273–275).
   2. Gạch chân trên span `inline` (chạy qua 2 dòng); hover trong `@media (hover: hover)`.
   3. Reduced-motion có sẵn base.css:474 → không viết lại.
   4. Ring focus trên `a`, không bị `overflow: hidden` của `__media` cắt.
   5. Inside cỡ tên < 24 px cần 4,5:1.
-  6. Ngân sách CSS (§14, trần ước tính, chốt sau lần đo đầu): section 0,6 + card 1,5 + pagination 0,8 = 2,9 KB min.
+  6. Ngân sách CSS (§14, trần ước tính, chốt sau lần đo đầu): section 0,6 + card 1,5 + pagination 0,8 = 2,9 KB min. **Đổi 2026-12-09 (người dùng "ok", đo lần đầu 3372 B, +16%): trần mới section 0,6 · card 1,8 · pagination 1,05 = 3,45 KB min.**
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | 1440 so `Collection-list-03` (Outside) và `-01` (`?view=qa`) 0 lệch P0/P1; cột bằng nhau ±1 px, gap = computed `--stf-product-grid-gap`; 375: 1 cột (qa-dense 2); ratio = setting; khung không ảnh cùng ratio; ô phân trang 40×40, cách 8; tên 1,5× ở 320 không tràn | rect/computed, ảnh | design-fidelity-qa | bảng, ảnh | B1, B2 |

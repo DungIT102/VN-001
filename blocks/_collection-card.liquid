@@ -72,6 +72,119 @@
   <span class="collection-card__title {{ card_title_class }}"><span class="collection-card__title-text">{{ card_collection.title | escape }}</span></span>
 </a>
 
+{%- if index == 1 and position == 'inside' and block.settings.overlay_opacity != 45 -%}
+  {%- style -%}
+    #shopify-section-{{ section.id }} {
+      --stf-lc-overlay: {{ block.settings.overlay_opacity | divided_by: 100.0 }};
+    }
+  {%- endstyle -%}
+{%- endif -%}
+
+{%- stylesheet -%}
+  .collection-card {
+    display: block;
+    color: inherit; /* overrides base.css a color */
+    text-decoration: none; /* a: base.css has no link reset */
+  }
+
+  .collection-card__media {
+    position: relative;
+    display: block;
+    overflow: hidden;
+  }
+
+  .collection-card__media--square {
+    aspect-ratio: 1;
+  }
+
+  .collection-card__media--portrait_3_4 {
+    aspect-ratio: 3 / 4;
+  }
+
+  .collection-card__media--portrait_2_3 {
+    aspect-ratio: 2 / 3;
+  }
+
+  .collection-card__media--landscape_4_3 {
+    aspect-ratio: 4 / 3;
+  }
+
+  .collection-card__image {
+    width: 100%;
+    height: 100%; /* overrides base.css img { height: auto } to fill the ratio box */
+    object-fit: cover;
+    transform: scale(var(--stf-lc-zoom, 1));
+    transition: transform var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .collection-card__placeholder {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .collection-card__title {
+    display: block;
+    text-align: center;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  .collection-card__title-text {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: var(--stf-lc-line, 0%) var(--stf-border-thin);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .collection-card--outside .collection-card__title {
+    margin-block-start: var(--stf-space-20);
+  }
+
+  .collection-card--inside {
+    display: grid;
+  }
+
+  .collection-card--inside > * {
+    grid-area: 1/1;
+  }
+
+  .collection-card--inside .collection-card__media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--stf-color-overlay);
+    opacity: var(--stf-lc-overlay, 0.45);
+  }
+
+  .collection-card--inside .collection-card__title {
+    position: relative;
+    align-self: center;
+    padding-inline: var(--stf-space-16);
+    color: var(--stf-color-on-media);
+  }
+
+  .collection-card:focus-visible {
+    --stf-lc-zoom: 1.05;
+    --stf-lc-line: 100%;
+  }
+
+  @media (hover: hover) {
+    .collection-card:hover {
+      --stf-lc-zoom: 1.05;
+      --stf-lc-line: 100%;
+    }
+  }
+
+  :dir(rtl) .collection-card__title-text {
+    background-position: 100% 100%;
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:collection_card.name",
@@ -82,22 +195,22 @@
       "label": "t:collection_card.settings.heading_size.label",
       "info": "t:collection_card.settings.heading_size.info",
       "options": [
-        { "value": "2xl", "label": "t:collection_card.settings.heading_size.options.small" },
-        { "value": "3xl", "label": "t:collection_card.settings.heading_size.options.medium" },
-        { "value": "4xl", "label": "t:collection_card.settings.heading_size.options.large" }
+        { "value": "3xl", "label": "t:collection_card.settings.heading_size.options.small" },
+        { "value": "4xl", "label": "t:collection_card.settings.heading_size.options.medium" },
+        { "value": "5xl", "label": "t:collection_card.settings.heading_size.options.large" }
       ],
-      "default": "3xl"
+      "default": "5xl"
     },
     {
       "type": "range",
       "id": "overlay_opacity",
       "label": "t:collection_card.settings.overlay_opacity.label",
       "info": "t:collection_card.settings.overlay_opacity.info",
-      "min": 40,
+      "min": 45,
       "max": 80,
       "step": 5,
       "unit": "%",
-      "default": 40,
+      "default": 45,
       "visible_if": "{{ section.settings.content_position == 'inside' }}"
     }
   ],
