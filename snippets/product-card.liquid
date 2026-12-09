@@ -331,6 +331,7 @@
           <button type="submit" class="product-card__button product-card__button--add color-{{ action_scheme }}" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">{{ 'product_card.add_to_cart' | t }}</button>
         </form>
         <div class="product-card__status" role="status" aria-live="polite"></div>
+        <script src="{{ 'product-card.js' | asset_url }}" defer></script>
       </div>
     {%- when 'options' -%}
       <div class="product-card__action">

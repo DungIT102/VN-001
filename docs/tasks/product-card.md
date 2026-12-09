@@ -109,6 +109,7 @@ Lỗ hổng: không.
   2. `aria-disabled` không chặn submit: JS phải tự bỏ qua.
   3. Chữ trạng thái không đổi cỡ nút (chỗ giữ sẵn / vùng tuyệt đối).
   4. (P2 dời từ T02 code-reviewer #10) `.product-card__action` ẩn bằng opacity 0 + pointer-events none khi không hover/focus → chữ lỗi trong `.product-card__status` bị ẩn khi con trỏ rời thẻ; T04 phải giữ status hiển thị khi có lỗi. Cũng xét: badge top_right + swatch image_top_right chồng nhau (T02 #9). Thêm chú thích lý do cho overflow-wrap:anywhere ở .product-card__title-text (T02 review vòng 2, P2). Luật ring gộp title + media:has() (T02 vòng 3, P2): trình duyệt không có :has bỏ cả luật → title mất ring; gợi ý bọc :is(title:focus-visible, media:has(...))::after (danh sách forgiving, ~+6 B).
+  5. (P2 dời từ T03 code-reviewer) product-card.js:24-25 gọi onSuccess SAU drawer.open → đổi thành onSuccess rồi open (ghi status trước showModal). :21-27 lỗi trong open/onSuccess bị .catch coi là lỗi thêm giỏ → tách .then(ok, fail) + try/catch nhỏ quanh phần sau thêm (~30 B).
 - **AC:**
 
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
