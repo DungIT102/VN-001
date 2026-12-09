@@ -4,7 +4,9 @@
   Reads the global product card settings (settings.card_*, settings.badge_*); it has no settings of its own.
   Place it inside a list item: <li>{% render 'product-card', product: product %}</li>.
   The title link covers the whole card (CSS pseudo-element); the card has no heading, the caller owns the page outline.
-  Behavior: carousel-slider.js (3+ images, loaded by the carousel snippet) and product-card.js (quick add, added in Task.03).
+  Behavior: carousel-slider.js (3+ images, loaded by the carousel snippet) and product-card.js (quick add, and filling carousel slides 3..5; the script tag is printed when the action is quick add or the card has a carousel).
+  Carousel slides 3 to 5 keep their <img> inside a <template> within the slide (slide element and aria-label are printed), so those images are not requested on load.
+  On the first pointerenter or focusin of a card, assets/product-card.js clones each slide template into its slide and sets data-slides-ready on [data-product-card].
   Styles live in the stylesheet tag at the end of this file.
 
   @param {product} product - Required. The product to show.
@@ -107,6 +109,12 @@
     endif
   endif
   assign action_scheme = settings.card_quick_add_color_scheme.id
+
+  # product-card.js: quick add, and filling carousel slides 3..5 (they exist only as <template>)
+  assign needs_card_js = false
+  if card_action == 'add' or has_carousel
+    assign needs_card_js = true
+  endif
 
   # Rating (review app metafield); hidden when there is no rating
   assign rating_number = 0
@@ -246,7 +254,7 @@
         <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: 1, count: carousel_count }}">{{ card_main_images }}</div>
         {%- for slide_image in card_images limit: 4 offset: 1 -%}
           {%- assign slide_index = forloop.index | plus: 1 -%}
-          <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: slide_index, count: carousel_count }}">
+          {%- capture slide_img -%}
             {{-
               slide_image
               | image_url: width: 1066
@@ -257,6 +265,13 @@
                 loading: 'lazy',
                 alt: ''
             -}}
+          {%- endcapture -%}
+          <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: slide_index, count: carousel_count }}">
+            {%- if slide_index > 2 -%}
+              <template>{{ slide_img }}</template>
+            {%- else -%}
+              {{ slide_img }}
+            {%- endif -%}
           </div>
         {%- endfor -%}
       {%- endcapture -%}
@@ -331,7 +346,6 @@
           <button type="submit" class="product-card__button product-card__button--add color-{{ action_scheme }}" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">{{ 'product_card.add_to_cart' | t }}</button>
         </form>
         <div class="product-card__status" role="status" aria-live="polite" data-adding="{{ 'product_card.adding' | t }}" data-added="{{ 'product_card.added' | t }}" data-failed="{{ 'product_card.add_error' | t }}"></div>
-        <script src="{{ 'product-card.js' | asset_url }}" defer></script>
       </div>
     {%- when 'options' -%}
       <div class="product-card__action">
@@ -342,6 +356,9 @@
         <button type="button" class="product-card__button product-card__button--sold-out color-{{ action_scheme }}" disabled>{{ 'product_card.sold_out' | t }}</button>
       </div>
   {%- endcase -%}
+  {%- if needs_card_js -%}
+    <script src="{{ 'product-card.js' | asset_url }}" defer></script>
+  {%- endif -%}
 </div>
 
 {%- stylesheet -%}

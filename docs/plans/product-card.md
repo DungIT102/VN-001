@@ -17,6 +17,7 @@ Spec `docs/specs/product-card.md` · bản đồ @b3871d1 mục 12 · Đường 
 - 12-09 "ok A": trần CSS 3,5 → 8,5 KB min (đo 8.295 B; giữ đủ setting); thừa → P2.
 - 12-09 "A": chữ tiêu đề/giá `--stf-fs-md`/`--stf-lh-md` (13/20).
 - 12-09 "A" (T04): trần CSS 8,5 KB → 9.100 B min (đo 8.973 B sau CSS trạng thái đang thêm/lỗi + status có nền; B cắt nền/chỉ báo bị loại vì hại a11y).
+- 12-09 "ok" (T06 P1 trượt: LCP = ảnh lazy thẻ cùng hàng; 57/57 ảnh slide tải lúc load vì track dọc nằm trong ngưỡng lazy): **A** nơi gọi truyền `loading: eager` cho hàng đầu (4 thẻ đầu), `fetchpriority: high` chỉ thẻ 1 (như PRD-13; PRD-16 theo quy ước này); **C** slide 3..5 nằm trong `<template>`, `product-card.js` chèn vào track ở lần đầu `pointerenter`/`focusin` của thẻ; ảnh 2 (hover/slide 2) vẫn in sẵn, lazy. MẤT: không JS carousel chỉ 2 ảnh; lần hover đầu slide 3..5 trễ một nhịp; JS +150–250 B gzip. Không sửa `carousel-slider.js`.
 
 ## 1. AC của block
 - AC-B1: Cho trước sản phẩm 1 biến thể còn hàng, `card_quick_add_show` bật; khi hover/focus-within thẻ thì nút "Add to cart" trượt lên (chỉ transform/opacity); khi bấm thì thêm 1 vào giỏ, cart drawer mở với giỏ đã cập nhật, đóng drawer focus về nút. Không JS: form POST `/cart/add` vẫn hoạt động.

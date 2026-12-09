@@ -6,6 +6,21 @@
 if (!window.productCardQuickAdd) {
   window.productCardQuickAdd = true;
 
+  /* Task.06a: slides 3..5 ship as <template> inside their .carousel__slide; materialise them on the first
+     pointer/focus interaction with a card (one DOM write pass, no layout reads), then flag the card. */
+  const fillSlides = (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const card = target.closest('[data-product-card]');
+    if (!card || card.hasAttribute('data-slides-ready')) return;
+    card.setAttribute('data-slides-ready', '');
+    card.querySelectorAll('.carousel__slide > template').forEach((template) => {
+      template.replaceWith(template.content.cloneNode(true));
+    });
+  };
+  document.addEventListener('pointerenter', fillSlides, { capture: true, passive: true });
+  document.addEventListener('focusin', fillSlides, { passive: true });
+
   document.addEventListener('submit', (event) => {
     const form = event.target;
     if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.hasAttribute('data-product-card-form')) return;

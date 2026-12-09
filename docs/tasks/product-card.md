@@ -3,7 +3,8 @@ Nguồn: `docs/specs/product-card.md`, `docs/plans/product-card.md` (ĐÃ CHỐT
 
 ## 0. Tóm tắt
 **Đường:** đầy đủ (xác nhận). Vi phạm cả 5 tiêu chí 12.2: (1) có `assets/product-card.js`; (2) sửa file dùng chung (`config/*`, `carousel.liquid`); (3) > 3 trạng thái hiển thị (hover ảnh 2, carousel, đang thêm, lỗi, hết hàng, nhiều biến thể); (4) ảnh thẻ đầu là ứng viên LCP (spec §7); (5) đọc variant/giá/tồn kho.
-**Rủi ro perf (quy tắc 4 AC):** (a) CÓ: ảnh 1 thẻ đầu có thể là LCP (spec §7) · (b) CÓ: `product-card.js` defer + `carousel-slider.js` module khi ≥ 3 ảnh, nhiều thẻ trên trang · (c) CÓ: nút trượt, đổi ảnh hover, đang thêm/lỗi, đổi slide · (d) không: không sửa `base.css`/`css-variables`/`layout`; CSS tầng 3 chỉ vào bundle trang có snippet → perf-auditor cấp block: **có** (T04-P1, T06).
+**Rủi ro perf (quy tắc 4 AC):** (a) CÓ: ảnh 1 thẻ đầu có thể là LCP (spec §7) · (b) CÓ: `product-card.js` defer + `carousel-slider.js` module khi ≥ 3 ảnh, nhiều thẻ trên trang · (c) CÓ: nút trượt, đổi ảnh hover, đang thêm/lỗi, đổi slide, chèn slide 3..5 (T06a) · (d) không: không sửa `base.css`/`css-variables`/`layout`; CSS tầng 3 chỉ vào bundle trang có snippet → perf-auditor cấp block: **có** (T04-P1, T06, T06a).
+**Bài học T06 vòng 1:** thẻ cùng hàng có ảnh cùng cỡ nên cạnh tranh LCP (eager một thẻ không đủ → eager cả hàng đầu); `loading=lazy` vô tác dụng với slide trong track bị cắt overflow (nằm trong ngưỡng lazy) → ảnh ẩn phải ra khỏi DOM (`<template>`).
 Ước tính 4–4,75 ngày, chưa hiệu chỉnh.
 
 | Task | Áp dụng | Agent | File (chủ) | Ước tính | Phụ thuộc | Nhánh |
@@ -13,7 +14,8 @@ Nguồn: `docs/specs/product-card.md`, `docs/plans/product-card.md` (ĐÃ CHỐT
 | 03 Hành vi | có | js-builder | `assets/product-card.js` (+1 dòng script, Câu 6) | 0,5 | 02 | `…-t03-behavior` |
 | 04 Trạng thái | có | js-builder + css-builder | JS, snippet (status, CSS trạng thái) | 0,5 | 03 | `…-t04-states` |
 | 05 i18n | có | liquid-builder | locale, chuỗi | 0,25 | 04 | `…-t05-i18n` |
-| 06 Perf | cấp block (a, b, c) | perf-auditor | — | 0,25 | 05 | `perf/PRD-08-product-card-t06` nếu đổi file |
+| 06 Perf | cấp block (a, b, c) | perf-auditor | — | 0,25 | 05 | — (rà soát) |
+| 06a Sửa perf | có (T06 vòng 1 trượt) | liquid-builder → js-builder | snippet (slide 3..5), JS, fixture | 0,5 | 05 @5bd53a5 | `perf/PRD-08-product-card-t06-lcp-lazy-slides` |
 | 07 A11y | cấp block | a11y-auditor | — | 0,25 | 05 | `a11y/PRD-08-product-card-t07` nếu đổi file |
 
 ## 1. AC của block → AC task
@@ -22,14 +24,14 @@ Nguồn: `docs/specs/product-card.md`, `docs/plans/product-card.md` (ĐÃ CHỐT
 | B1 quick add, drawer, focus, không JS | T01-N1, T02-N1, T03-N1, T03-A1 | N/A |
 | B2 Choose options, Sold out, badge | T01-N2 | N |
 | B3 ảnh 2 hover, lazy, reduced-motion | T01-N2, T01-P1, T02-N1 | N/P |
-| B4 carousel ≥ 3 ảnh, trần 5, bàn phím, 0 JS mới | T01-N2, T01-R1, T02-N1, T02-A2 | N/A/R |
-| B5 perf ảnh, CLS, JS | T01-P1, T02-P1, T02-P2, T03-P1, T04-P1, T06-P1, T06-P2 | P |
-| B6 a11y | T01-A1, T02-A1, T02-A2, T04-A1, T05-A1, T07-A1, T07-A2 | A |
+| B4 carousel ≥ 3 ảnh, trần 5, bàn phím, 0 JS mới | T01-N2, T01-R1, T02-N1, T02-A2, T06a-N1 | N/A/R |
+| B5 perf ảnh, CLS, JS | T01-P1, T02-P1, T02-P2, T03-P1, T04-P1, T06-P1, T06-P2, T06a-P1..P3 | P |
+| B6 a11y | T01-A1, T02-A1, T02-A2, T04-A1, T05-A1, T06a-A1, T07-A1, T07-A2 | A |
 | B7 setting mới + nối setting, theme check | T01-N3, T01-R1, T01-R2 | N/R |
 Lỗ hổng: không.
 
 ## 2. Thứ tự và phụ thuộc
-01 → 02 → 03 → 04 → 05 → 06 ∥ 07. Không phụ thuộc block chưa merge. `snippets/carousel.liquid` CHỈ được sửa ở Task.01: thêm tham số `landmark` (false → `role=group`; mặc định region, nơi gọi cũ không đổi; quyết định 2026-12-09 sau khi AC-T01-A1 trượt axe `landmark-unique`). KHÔNG sửa: `assets/carousel-slider.js`, `assets/cart-drawer.js`, `base.css`, `css-variables`, `text-style-presets`, `layout/*`, `search-result-card`. KHÔNG tạo `arrow-up/down.svg`: carousel xoay `arrow-left/right` 90° (`carousel.liquid:284`).
+01 → 02 → 03 → 04 → 05 → 06 (vòng 1 trượt) → 06a → đo lại T06 ∥ 07 (T07 chạy trên markup 06a). Không phụ thuộc block chưa merge. `snippets/carousel.liquid` CHỈ được sửa ở Task.01: thêm tham số `landmark` (false → `role=group`; mặc định region, nơi gọi cũ không đổi; quyết định 2026-12-09 sau khi AC-T01-A1 trượt axe `landmark-unique`). KHÔNG sửa: `assets/carousel-slider.js`, `assets/cart-drawer.js`, `base.css`, `css-variables`, `text-style-presets`, `layout/*`, `search-result-card`. KHÔNG tạo `arrow-up/down.svg`: carousel xoay `arrow-left/right` 90° (`carousel.liquid:284`).
 **Fixture** `templates/index.qa-product-card.json` + `sections/qa-product-card.liquid` (gitignored, không stage) → `http://127.0.0.1:9239/?view=qa-product-card`: `<ul>` 4 cột ≥ 768 / 2 cột, thẻ: 1 biến thể còn hàng, nhiều biến thể, hết hàng, sale, 1/2/≥ 6 ảnh, tiêu đề dài, không ảnh, cùng sản phẩm 2 lần (`id_prefix` khác); thẻ 1 `loading: 'eager', fetchpriority: 'high'`. Mở qua `tools/qa/preview.cjs`. Store thiếu dữ liệu: Câu 8.
 **Lượt storefront** (§13): ≤ 2 AC/lượt; sau `git switch` chạy `qa/theme-dev-resync.cjs` với `--urls "/?view=qa-product-card"`.
 **Tra MCP 2026-12-09:** Ajax API dùng URL theo locale (`/{locale}/cart/add.js`); rating `product.metafields.reviews.rating.value`, số lượt `reviews.rating_count`.
@@ -108,8 +110,8 @@ Lỗ hổng: không.
   1. `showModal()` làm phần ngoài drawer inert: chữ thành công trong thẻ có thể không được đọc → Câu 7.
   2. `aria-disabled` không chặn submit: JS phải tự bỏ qua.
   3. Chữ trạng thái không đổi cỡ nút (chỗ giữ sẵn / vùng tuyệt đối).
-  4. (P2 dời từ T02 code-reviewer #10) `.product-card__action` ẩn bằng opacity 0 + pointer-events none khi không hover/focus → chữ lỗi trong `.product-card__status` bị ẩn khi con trỏ rời thẻ; T04 phải giữ status hiển thị khi có lỗi. Cũng xét: badge top_right + swatch image_top_right chồng nhau (T02 #9). Thêm chú thích lý do cho overflow-wrap:anywhere ở .product-card__title-text (T02 review vòng 2, P2). Luật ring gộp title + media:has() (T02 vòng 3, P2): trình duyệt không có :has bỏ cả luật → title mất ring; gợi ý bọc :is(title:focus-visible, media:has(...))::after (danh sách forgiving, ~+6 B).
-  5. (P2 dời từ T03 code-reviewer) product-card.js:24-25 gọi onSuccess SAU drawer.open → đổi thành onSuccess rồi open (ghi status trước showModal). :21-27 lỗi trong open/onSuccess bị .catch coi là lỗi thêm giỏ → tách .then(ok, fail) + try/catch nhỏ quanh phần sau thêm (~30 B).
+  4. (P2 từ T02) status lỗi phải hiện khi con trỏ rời thẻ; badge top_right vs swatch image_top_right; chú thích `overflow-wrap:anywhere`; ring title + `media:has()` bọc `:is()` forgiving.
+  5. (P2 từ T03) ghi status rồi mới `open()`; tách `.then(ok, fail)` + try/catch quanh phần sau thêm.
 - **AC:**
 
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
@@ -139,12 +141,38 @@ Nhóm P: không áp dụng vì không đổi tài nguyên lúc chạy. **Lượt
 perf-auditor · 0,25 · fixture mobile + desktop. Lighthouse thật ở mốc template (PRD-16).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T06-P1 | P | Ảnh 1 thẻ đầu eager + `fetchpriority=high`, là LCP; ảnh 2..5 0 request trước tương tác; 0 request ngoài ảnh/JS | `img-requests.cjs`, trace | perf-auditor | JSON | B5 |
-| AC-T06-P2 | P | 0 long task > 50 ms do `product-card.js`/`carousel-slider.js` lúc tải; CLS trang fixture ≤ 0,01 | trace 375/1440 | perf-auditor | JSON | B5 |
+| AC-T06-P1 | P | Trên markup T06a, 375 và 1440: (b) phần tử LCP là ảnh chính của một trong 4 thẻ đầu và ảnh đó eager; thẻ 1 eager + `fetchpriority=high`, thẻ 2..4 eager không `fetchpriority`, thẻ ≥ 5 lazy; (c) trước tương tác mỗi thẻ chỉ ảnh 2 (hover/slide 2) được request ngoài ảnh 1, ảnh slide 3..5 = 0 request; (d) 0 request ngoài ảnh/JS | `img-requests.cjs` + trace, fixture `?view=qa-product-card` (quy ước A ở fixture) | perf-auditor | JSON (`docs/perf/product-card-t06-perf.json` vòng 2) | B5 |
+| AC-T06-P2 | P | 0 long task > 50 ms do `product-card.js`/`carousel-slider.js` lúc tải; CLS trang fixture ≤ 0,01. Vòng 1 ĐẠT; vòng 2 chỉ đo lại trên markup T06a | trace 375/1440 | perf-auditor | JSON | B5 |
+**Đầu ra bàn giao PRD-16 (collection):** nơi gọi truyền `loading: 'eager'` cho 4 thẻ đầu (hàng đầu desktop), `fetchpriority: 'high'` CHỈ thẻ 1, còn lại lazy (cùng quy ước PRD-13); quyết định ở nơi gọi (`forloop` ở section), snippet vẫn 0 `forloop`. Lighthouse thật ở mốc template.
+
+### Task.06a — Sửa perf (T06 vòng 1 trượt; Biên bản 12-09 "ok" A + C)
+- **Mục tiêu:** ảnh slide 3..5 ra khỏi tải ban đầu; fixture theo quy ước A. **Agent:** liquid-builder (snippet, fixture) → js-builder (JS) · 0,5. **Đầu vào:** t05 @5bd53a5, `docs/perf/product-card-t06-perf.json`, Biên bản.
+- **Làm:** (liquid) trong vòng slide, `<img>` của slide 3..5 bọc `<template>` bên trong `.carousel__slide` (slide 2 giữ in sẵn lazy); fixture: `loading: 'eager'` khi `forloop.index <= 4`, `fetchpriority: 'high'` chỉ `forloop.first`. (js) lần đầu `pointerenter`/`focusin` của `[data-product-card]`: clone mọi `template` trong slide vào chính slide đó, đặt cờ trên thẻ.
+- **KHÔNG làm:** sửa `assets/carousel-slider.js`, `snippets/carousel.liquid`, CSS, locale, config; đổi slide 1–2, `widths`/`sizes`, luồng quick add.
+- **File được phép sửa:** `snippets/product-card.liquid` (vòng slide + `{% doc %}`), `assets/product-card.js`, `docs/tasks/product-card.md`, `docs/plans/product-card.md`; fixture `sections/qa-product-card.liquid` (gitignored, KHÔNG stage).
+- **LƯU Ý riêng:**
+  1. `carousel-slider.js:10` lấy `this.slides` MỘT lần lúc connect và observe từng slide → 5 `.carousel__slide` (kèm `aria-label`) phải có sẵn lúc tải; chỉ `<img>` nằm trong `<template>`; JS chèn vào slide có sẵn, không tạo/thay slide (giữ số slide, mũi tên, aspect-ratio → 0 CLS).
+  2. `pointerenter` không nổi bọt: listener ủy quyền trên `document` phải `capture: true` (hoặc `pointerover` + `closest`); `focusin` nổi bọt. Cờ `data-*` trên thẻ → chèn đúng một lần; nhiều instance độc lập.
+  3. `product-card.js` là script guard ủy quyền (T03), không phải custom element: 1 listener cả trang, không gắn theo thẻ → không cần AbortController/`disconnectedCallback`; editor nạp lại = DOM mới chưa cờ, vẫn chạy. Chỉ dẫn lead về AbortController: Câu 9.
+  4. Ảnh chèn vào track bị cắt vẫn tải ngay (lazy vô tác dụng, T06 vòng 1) — chủ đích. Ảnh hover và slide 2 cùng `image_url`/`widths`/`sizes` → cùng URL; không đổi để không tải đôi.
+  5. Chèn = một lượt ghi DOM, 0 đọc layout (CLAUDE §7); không chèn gì ngoài slide.
+  6. Không JS: mũi tên đã ẩn bởi `.carousel:not(:defined) .carousel__controls` (`carousel.liquid:143`) → 0 B thêm; slide 3..5 rỗng giữ khung (Biên bản). Không thêm CSS ẩn slide rỗng (+~80 B, cần css-builder, trần CSS còn 127 B); MẤT: không JS vuốt được tới khung trống.
+
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-T06a-N1 | N | Fixture 1440 (chuột) và 375 (Tab): trước tương tác thẻ ≥ 6 ảnh có 5 `.carousel__slide`, slide 3..5 có 0 `img` + 1 `template`; sau hover/focus lần đầu mỗi slide 3..5 đúng 1 `img alt=""`; bấm "next" 4 lần tới slide 5, ảnh `naturalWidth > 0`; hover lần 2 không nhân đôi; 2 thẻ cùng sản phẩm (`id_prefix` khác): hover thẻ A không chèn thẻ B; thay section qua Section Rendering API rồi hover → vẫn chèn, 1 listener (CDP `getEventListeners(document)`); JS tắt: slide 1–2 có ảnh, 0 mũi tên hiện | Playwright qua `preview.cjs` | functional-qa | log + JSON | B4 |
+| AC-T06a-N2 | N | Ở lần hover đầu, ảnh 2 (hover) opacity 1 và `naturalWidth > 0` trong ≤ 400 ms (ảnh 2 vẫn in sẵn, không qua `<template>`) | Playwright 1440 | functional-qa | log | B3 |
+| AC-T06a-P1 | P | 375 và 1440: trước tương tác 0 request tới URL ảnh slide 3..5 (dùng chung JSON AC-T06-P1c); sau hover lần đầu ≤ 3 request ảnh mới/thẻ, hover lần 2: 0 | `img-requests.cjs` | perf-auditor | JSON | B5 |
+| AC-T06a-P2 | P | CLS ≤ 0,01 lúc tải và trong cửa sổ 1 s quanh lần chèn (hover 4 thẻ), chặn font, 375/1440 | PerformanceObserver (`product-card-t04-cls.cjs` mở rộng) | perf-auditor | JSON | B5 |
+| AC-T06a-P3 | P | `product-card.js` ≤ 1 KB gzip (nay 580 B, dự kiến +150–250 B); JS toàn theme ≤ 16 KB gzip | `node qa/js-size.cjs ../assets/*.js` | code-reviewer | số | B5 |
+| AC-T06a-A1 | A | Sau chèn (hover và Tab): axe 0 vi phạm mọi mức 375/1440; thứ tự và số điểm Tab mỗi thẻ y hệt t05 (≤ 5); ảnh chèn `alt=""` như t05 (1.1.1, 2.4.3) | axe + Tab log so t05 | a11y-auditor | JSON | B6 |
+| AC-T06a-R1 | R | Diff ⊆ danh sách; 0 diff `carousel-slider.js`, `carousel.liquid`, `locales/*`, `config/*`; diff snippet chỉ vòng slide + `{% doc %}`, vẫn 0 `forloop`/`index` cho `loading`/`fetchpriority`; không `{% javascript %}`; `theme check --path .` 0 error; `validate_theme` sạch (lỗi MCP = nợ) | git diff + grep + lệnh | code-reviewer | log | DoD |
+Nhóm R schema (6b/6c): không áp dụng, snippet không có `{% schema %}`, 0 setting mới. **Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng (CLAUDE.md §9; JS theo Task.03, ngân sách T03-P1) đạt, cổng lead qua. **Lượt:** code-reviewer, functional-qa, perf-auditor (cùng lượt đo lại AC-T06-P1/P2), a11y-auditor; storefront ≤ 2 AC/lượt (§13). **Đầu ra:** `<template>` trong slide 3..5, cờ chèn trên `[data-product-card]` (tên ghi ở `{% doc %}`), quy ước eager cho PRD-16.
 
 ### Task.07 — A11y (cấp block)
 a11y-auditor · 0,25.
 - **LƯU Ý (P2 từ T04 code-reviewer #3):** lỗi thêm giỏ nằm lì (action + status hiện, pointer-events auto đè ảnh) đến lần bấm kế; chấp nhận (4.1.3), xét lại khi nghiệm thu. Câu 7: chữ "Added" ghi trước showModal (đã đo T04-A1) — nghe thật ở T07-A2.
+- **LƯU Ý (P2 từ T06a, 2026-12-09):** (a) trên cảm ứng, trước lần chạm đầu vào thẻ, slide 3..5 là nhóm "3 of 5" rỗng (a11y-auditor; rủi ro thấp vì chạm/focus chèn ngay) → nghe ở T07-A2 (VoiceOver iOS/TalkBack nếu có). (b) code-reviewer: mỗi thẻ in một `<script src=product-card.js defer>` (có từ trước; trình duyệt tải một lần) → xét gom ở C1, không chặn.
 - **LƯU Ý (P2 từ T02 a11y vòng 3):** `.carousel__track` tabindex=0 không có tên/role (ariaSnapshot name rỗng; file chung carousel.liquid:110) → xác minh, rỗng thì đề xuất role=group + aria-label (lead bàn vì sửa file chung). Header dính có thể chồng ring khi Tab cuộn hàng cuối (chỉ báo, chưa xác thực 2.4.11).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
@@ -164,9 +192,11 @@ a11y-auditor · 0,25.
 6. ĐÃ QUYẾT (theo MĐ): T03 được thêm đúng một dòng `<script>` vào snippet.
 7. ĐÃ QUYẾT (theo MĐ): ghi status trước `open()`, xác nhận ở T07-A2.
 8. ĐÃ QUYẾT (2026-12-09): store thiếu dữ liệu mẫu → AC liên quan CHƯA KIỂM, ghi nợ kiểm; không chặn snapshot.
+9. (lead) T06a: một listener ủy quyền + cờ thẻ thay cho AbortController/`disconnectedCallback` (file không phải custom element)? Mặc định: có; muốn custom element thì đổi kế hoạch.
 
 ## 6. Lịch sử thay đổi
 - 2026-12-09: duyệt G2a; chốt 8 câu hỏi mở; AC-T01-R2 thêm `card_image_ratio`; AC-T01-N2, AC-T02-A2 và T01 "Làm" theo `show_dots: false`.
 - 2026-12-09 (sau G2a): AC-T01-A1 trượt axe `landmark-unique` → người dùng quyết sửa `snippets/carousel.liquid` ở Task.01, chỉ thêm tham số `landmark` (false → `role=group`; mặc định region). Đổi: T01 file, AC-T01-R1, AC-T02-A2 (≤ 4 → ≤ 5 điểm Tab), mục 2, R1, Câu 2–3, bàn giao T05/C2.
 - 2026-12-09 (T02): AC-T02-P1 trần CSS 3,5 → 8,5 KB min (người dùng "ok A", đo 8.295 B).
 - 2026-12-09 (T04): AC-T02-P1 trần 8,5 KB → 9.100 B min (người dùng "A", đo 8.973 B).
+- 2026-12-09 (T06 vòng 1): AC-T06-P1 KHÔNG ĐẠT (LCP = ảnh lazy thẻ 2/3 hàng đầu; 57/57 ảnh slide tải lúc load) → Biên bản `docs/plans/product-card.md` §0 dòng cuối ("ok": A eager 4 thẻ đầu/high thẻ 1; C slide 3..5 trong `<template>`). Thêm Task.06a + nhánh; sửa AC-T06-P1 (b)(c), ghi chú AC-T06-P2; mục 0 (Rủi ro perf, bài học, bảng), 1, 2, Câu 9; bàn giao PRD-16. Rút gọn LƯU Ý 4–5 T04 (đã xong) để giữ cỡ file.
