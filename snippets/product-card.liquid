@@ -330,7 +330,7 @@
           <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
           <button type="submit" class="product-card__button product-card__button--add color-{{ action_scheme }}" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">{{ 'product_card.add_to_cart' | t }}</button>
         </form>
-        <div class="product-card__status" role="status" aria-live="polite"></div>
+        <div class="product-card__status" role="status" aria-live="polite" data-adding="{{ 'product_card.adding' | t }}" data-added="{{ 'product_card.added' | t }}" data-failed="{{ 'product_card.add_error' | t }}"></div>
         <script src="{{ 'product-card.js' | asset_url }}" defer></script>
       </div>
     {%- when 'options' -%}
@@ -513,7 +513,7 @@
     -webkit-line-clamp: var(--stf-product-card-lines, none);
     line-clamp: var(--stf-product-card-lines, none);
     overflow: hidden;
-    overflow-wrap: anywhere;
+    overflow-wrap: anywhere; /* long unbroken words (translations, SKUs) must wrap, not widen the card */
   }
 
   /* The link covers the whole card; controls and action sit above it with z-index */
@@ -537,8 +537,8 @@
     pointer-events: none;
   }
 
-  .product-card__title:focus-visible::after,
-  .product-card__media:has(.carousel__track:focus-visible)::after {
+  /* :is() is forgiving: a browser without :has() drops only the media selector, not the title ring */
+  :is(.product-card__title:focus-visible, .product-card__media:has(.carousel__track:focus-visible))::after {
     outline: var(--stf-border-bold) solid transparent; /* forced-colors: becomes a system color */
     outline-offset: calc(var(--stf-border-bold) * -1);
     box-shadow:
@@ -604,6 +604,7 @@
   .product-card__action {
     grid-area: 1 / 1;
     align-self: end;
+    position: relative; /* anchors the status */
     z-index: var(--stf-z-raised);
     margin: var(--stf-product-card-inset);
     opacity: 0;
@@ -633,6 +634,37 @@
 
   .product-card__button:disabled {
     color: var(--stf-scheme-text-secondary);
+  }
+
+  /* Adding: dimmed + progress cursor + status text (not color alone); size unchanged */
+  .product-card__button[data-loading] {
+    opacity: var(--stf-opacity-50);
+    cursor: progress;
+  }
+
+  /* Status: out of flow above the button, so text never moves the button or the layout */
+  .product-card__status {
+    position: absolute;
+    inset: 0 0 auto; /* top edge fixed; grows upward via translate so multi-line text causes no layout shift */
+    translate: 0 calc(-100% - var(--stf-space-8));
+    overflow-wrap: anywhere;
+    text-align: center;
+    opacity: 0; /* visually hidden but still announced; shown only while adding or on error */
+  }
+
+  /* Adding or error: action stays visible after the pointer leaves, status shown */
+  .product-card__action:is([data-error], :has([data-loading])) {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .product-card__action:is([data-error], :has([data-loading])) .product-card__status:not(:empty) {
+    opacity: 1;
+    padding: var(--stf-space-8);
+    border: var(--stf-border-thin) solid transparent; /* system color in forced-colors */
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
   }
 
   /* two-layer ring: text-colored outline + background-colored halo, readable on any image */

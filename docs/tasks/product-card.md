@@ -72,7 +72,7 @@ Lỗ hổng: không.
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | Hover/focus-within: ảnh 2 opacity 0→1, nút transform none + opacity 1, transition chỉ `transform`/`opacity`; `hover: none` 375: nút + mũi tên luôn hiện; reduced-motion: 0s; thẻ ≥ 6 ảnh: điều khiển ⊂ media, giao nút add = 0, track cao = media ±1 px | computed + rect 1440/375 | design-fidelity-qa | JSON | B1, B3, B4 |
 | AC-T02-N2 | N | So PNG 00/01/02/04 ở 1440, scheme-1: 0 lệch P0/P1 (±2 px); max lines 2 → ≤ 2 dòng, 0 → không cắt; từ dài không tràn; thẻ cùng hàng cao bằng nhau | ảnh chồng | design-fidelity-qa | ảnh, bảng | B7 |
-| AC-T02-P1 | P | CSS ≤ 8,5 KB min (đã chốt 2026-12-09 sau lần đo đầu); 0 `{% style %}`; 0 transition thuộc tính layout | `node qa/css-size.cjs ../snippets/product-card.liquid` | code-reviewer | số | B5 |
+| AC-T02-P1 | P | CSS ≤ 9.100 B min (8,5 KB → 9.100 B, người dùng "A" 2026-12-09 ở T04); 0 `{% style %}`; 0 transition thuộc tính layout | `node qa/css-size.cjs ../snippets/product-card.liquid` | code-reviewer | số | B5 |
 | AC-T02-P2 | P | CLS do thẻ ≤ 0,01 lúc tải (chặn font) + hover 4 thẻ, 1440/375 | PerformanceObserver | design-fidelity-qa | JSON | B5 |
 | AC-T02-A1 | A | Scheme-1/2: giá, tiêu đề, chữ nút ≥ 4,5:1; viền nút, điều khiển, swatch trên ảnh, ring ≥ 3:1 (1.4.3, 1.4.11); nút add cao ≥ 44, điều khiển ≥ 24×24 (2.5.8) | công thức + rect | a11y-auditor | bảng số | B6 |
 | AC-T02-A2 | A | Tab qua thẻ: mỗi điểm dừng hiện + ring không bị cắt/che (2.4.7, 2.4.11); thẻ có carousel ≤ 5 điểm Tab (khung ảnh/track focusable, 2 mũi tên, link tiêu đề, nút hành động), 0 chấm chỉ báo; forced-colors thấy nút/điều khiển; 320 px/400% 0 cuộn ngang (1.4.10) | Tab thật + ảnh | a11y-auditor | ảnh, log | B4, B6 |
@@ -144,6 +144,7 @@ perf-auditor · 0,25 · fixture mobile + desktop. Lighthouse thật ở mốc te
 
 ### Task.07 — A11y (cấp block)
 a11y-auditor · 0,25.
+- **LƯU Ý (P2 từ T04 code-reviewer #3):** lỗi thêm giỏ nằm lì (action + status hiện, pointer-events auto đè ảnh) đến lần bấm kế; chấp nhận (4.1.3), xét lại khi nghiệm thu. Câu 7: chữ "Added" ghi trước showModal (đã đo T04-A1) — nghe thật ở T07-A2.
 - **LƯU Ý (P2 từ T02 a11y vòng 3):** `.carousel__track` tabindex=0 không có tên/role (ariaSnapshot name rỗng; file chung carousel.liquid:110) → xác minh, rỗng thì đề xuất role=group + aria-label (lead bàn vì sửa file chung). Header dính có thể chồng ring khi Tab cuộn hàng cuối (chỉ báo, chưa xác thực 2.4.11).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
@@ -168,3 +169,4 @@ a11y-auditor · 0,25.
 - 2026-12-09: duyệt G2a; chốt 8 câu hỏi mở; AC-T01-R2 thêm `card_image_ratio`; AC-T01-N2, AC-T02-A2 và T01 "Làm" theo `show_dots: false`.
 - 2026-12-09 (sau G2a): AC-T01-A1 trượt axe `landmark-unique` → người dùng quyết sửa `snippets/carousel.liquid` ở Task.01, chỉ thêm tham số `landmark` (false → `role=group`; mặc định region). Đổi: T01 file, AC-T01-R1, AC-T02-A2 (≤ 4 → ≤ 5 điểm Tab), mục 2, R1, Câu 2–3, bàn giao T05/C2.
 - 2026-12-09 (T02): AC-T02-P1 trần CSS 3,5 → 8,5 KB min (người dùng "ok A", đo 8.295 B).
+- 2026-12-09 (T04): AC-T02-P1 trần 8,5 KB → 9.100 B min (người dùng "A", đo 8.973 B).

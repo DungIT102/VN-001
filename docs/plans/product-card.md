@@ -16,6 +16,7 @@ Spec `docs/specs/product-card.md` · bản đồ @b3871d1 mục 12 · Đường 
 - 12-09 "ok" (A1 trượt landmark-unique): `carousel.liquid` thêm tham số `landmark` (false → role=group; mặc định region); AC-T02-A2 ≤ 5 Tab/thẻ.
 - 12-09 "ok A": trần CSS 3,5 → 8,5 KB min (đo 8.295 B; giữ đủ setting); thừa → P2.
 - 12-09 "A": chữ tiêu đề/giá `--stf-fs-md`/`--stf-lh-md` (13/20).
+- 12-09 "A" (T04): trần CSS 8,5 KB → 9.100 B min (đo 8.973 B sau CSS trạng thái đang thêm/lỗi + status có nền; B cắt nền/chỉ báo bị loại vì hại a11y).
 
 ## 1. AC của block
 - AC-B1: Cho trước sản phẩm 1 biến thể còn hàng, `card_quick_add_show` bật; khi hover/focus-within thẻ thì nút "Add to cart" trượt lên (chỉ transform/opacity); khi bấm thì thêm 1 vào giỏ, cart drawer mở với giỏ đã cập nhật, đóng drawer focus về nút. Không JS: form POST `/cart/add` vẫn hoạt động.
@@ -71,7 +72,7 @@ Listener `submit` ủy quyền trên `document` cho `form[data-product-card-form
 `image_tag` widths `165,250,360,533,720,940,1066`; `sizes` nơi gọi truyền (mặc định `(min-width: 768px) 25vw, 50vw`); ảnh 2..5 luôn lazy, không fetchpriority. Không có ảnh: placeholder SVG giữ tỉ lệ.
 
 ## 9. Ngân sách (trần ước tính, chốt sau lần đo đầu)
-CSS ≤ 8,5 KB min (Biên bản 12-09) · JS ≤ 1 KB gzip · DOM ≤ 45/thẻ (≤ 60 carousel) · CLS ≤ 0,01.
+CSS ≤ 9.100 B min (Biên bản 12-09 T04) · JS ≤ 1 KB gzip · DOM ≤ 45/thẻ (≤ 60 carousel) · CLS ≤ 0,01.
 
 ## 10. Ảnh hưởng
 Config `card_*`; carousel (tham số mới, kiểm slideshow/announcement); cart-drawer chỉ gọi.
