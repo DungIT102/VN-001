@@ -168,6 +168,9 @@
     }
   },
   "facets": {
+    "title": "Filters",
+    "show_results": "Show results",
+    "clear_all": "Clear all",
     "sort_by": "Sort by",
     "price_from": "From",
     "price_to": "To",

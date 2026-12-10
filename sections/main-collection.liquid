@@ -64,13 +64,116 @@
       </div>
 
       {%- if collection.products.size > 0 -%}
+        {%- comment -%}
+          Card image sizes, Large size. Image width = (viewport - 2 x page padding) / columns; gaps ignored (slight over-request, safe).
+          Page padding tokens (base.css): mobile 20px (space-20), tablet 24px (space-24, from 48em), desktop 32px (space-32, from 75em).
+          sizes cannot read var(): keep these px in step with the tokens and with the grid breakpoint 48em.
+        {%- endcomment -%}
+        {%- liquid
+          assign mc_cols_d = section.settings.columns_desktop
+          assign mc_cols_m = section.settings.columns_mobile
+          capture mc_sizes
+            echo '(min-width: 75em) calc((100vw - 64px) / ' | append: mc_cols_d | append: '), '
+            echo '(min-width: 48em) calc((100vw - 48px) / ' | append: mc_cols_d | append: '), '
+            echo 'calc((100vw - 40px) / ' | append: mc_cols_m | append: ')'
+          endcapture
+        -%}
         <ul class="main-collection__grid" role="list">
           {%- for product in collection.products -%}
+            {%- liquid
+              assign mc_loading = 'lazy'
+              assign mc_priority = ''
+              if forloop.index <= 4
+                assign mc_loading = 'eager'
+              endif
+              if forloop.first
+                assign mc_priority = 'high'
+              endif
+            -%}
             <li class="main-collection__item">
-              {%- render 'product-card', product: product, id_prefix: section.id -%}
+              {%- render 'product-card',
+                product: product,
+                id_prefix: section.id,
+                loading: mc_loading,
+                fetchpriority: mc_priority,
+                sizes: mc_sizes
+              -%}
             </li>
           {%- endfor -%}
         </ul>
+      {%- endif -%}
+
+      {%- render 'pagination', paginate: paginate -%}
+
+      {%- if mc_show_toolbar_button -%}
+        {%- liquid
+          assign mc_drawer_id = 'FacetDrawer-' | append: section.id
+          assign mc_form_id = 'FacetForm-' | append: section.id
+          comment
+            Dialog name: "Filters" when the filter groups are shown; with only the sort select it is "Sort by".
+          endcomment
+          if mc_has_facets
+            assign mc_drawer_title = 'facets.title' | t
+          else
+            assign mc_drawer_title = 'facets.sort_by' | t
+          endif
+
+          assign mc_is_filtered = false
+          if mc_has_facets
+            for mc_filter in collection.filters
+              if mc_filter.active_values.size > 0
+                assign mc_is_filtered = true
+              endif
+              if mc_filter.type == 'price_range'
+                if mc_filter.min_value.value != blank or mc_filter.max_value.value != blank
+                  assign mc_is_filtered = true
+                endif
+              endif
+            endfor
+          endif
+
+          assign mc_clear_url = collection.url
+          if collection.sort_by != blank
+            assign mc_sort_escaped = collection.sort_by | escape
+            assign mc_clear_url = collection.url | append: '?sort_by=' | append: mc_sort_escaped
+          endif
+        -%}
+
+        {%- capture mc_drawer_content -%}
+          {%- if mc_has_facets -%}
+            {%- render 'facet-filters',
+              results: collection,
+              form_id: mc_form_id,
+              show_count: section.settings.show_filter_count,
+              show_sort: section.settings.show_sort,
+              swatch_size: section.settings.filter_swatch_size,
+              open_default: section.settings.filters_open_default
+            -%}
+          {%- else -%}
+            {%- render 'facet-filters',
+              results: collection,
+              form_id: mc_form_id,
+              show_sort: section.settings.show_sort
+            -%}
+          {%- endif -%}
+        {%- endcapture -%}
+
+        {%- capture mc_drawer_footer -%}
+          <button type="submit" form="{{ mc_form_id }}" class="main-collection__apply">
+            {{- 'facets.show_results' | t -}}
+          </button>
+          {%- if mc_is_filtered -%}
+            <a href="{{ mc_clear_url }}" class="main-collection__clear">{{ 'facets.clear_all' | t }}</a>
+          {%- endif -%}
+        {%- endcapture -%}
+
+        {%- render 'overlay-dialog',
+          id: mc_drawer_id,
+          title: mc_drawer_title,
+          variant: 'drawer-end',
+          content: mc_drawer_content,
+          footer: mc_drawer_footer
+        -%}
       {%- endif -%}
     {%- endif -%}
   {%- endpaginate -%}

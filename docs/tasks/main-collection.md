@@ -85,7 +85,7 @@ Lỗ hổng: không (B2/B7 cần dữ liệu, §5 câu 4).
 - **Mục tiêu:** tham số ảnh thẻ, phân trang, drawer. **Agent:** liquid-builder · 0,5. **Đầu vào:** T01a/b; doc `product-card:12–16`, `overlay-dialog:6–14`.
 - **Làm:** `loading`, `fetchpriority`, `sizes` cho thẻ; `render 'pagination'`; `capture` content (`facet-filters`) + footer (submit, Clear all khi có lọc); `render 'overlay-dialog'` id `FacetDrawer-{{ section.id }}`.
 - **KHÔNG làm:** CSS, sửa 3 snippet dùng lại, chip/rỗng.
-- **File được phép sửa:** `sections/main-collection.liquid` (ngoài thẻ CSS).
+- **File được phép sửa:** `sections/main-collection.liquid` (ngoài thẻ CSS), `locales/en.default.json` (khóa `facets.title`, `facets.show_results`, `facets.clear_all`; lead thêm 2026-12-10 vì T01b chuyển 3 khóa này sang 02a).
 - **LƯU Ý riêng:**
   1. LCP theo vị trí thẻ, KHÔNG theo `section.index` (CLAUDE §7); thẻ không tự có quy tắc 4 eager (codebase-map 0b).
   2. `sizes` không đọc `var()`: ghi px token padding kèm chú thích; breakpoint khớp CSS (§5 câu 1); theo Large.
@@ -95,7 +95,7 @@ Lỗ hổng: không (B2/B7 cần dữ liệu, §5 câu 4).
 | AC-T02a-N1 | N | Tick 1 giá trị → "Show results": URL có `filter.*`, count và lưới đổi; đổi sort → URL có `sort_by` | Playwright 1440/375, fixture | functional-qa | log URL, ảnh | B2, B3 |
 | AC-T02a-N2 | N | Có `pagination`; link trang 2 giữ `sort_by` | Playwright, fixture | functional-qa | HTML | B1 |
 | AC-T02a-P1 | P | Đúng 1 `fetchpriority="high"` (thẻ 1); thẻ 1–4 eager, ≥ 5 lazy | đếm HTML | code-reviewer | số | B5 |
-| AC-T02a-P2 | P | DOM all-dresses (24 thẻ + drawer) ≤ 1.200 | `querySelectorAll('*')` sau tải, 1440 | perf-auditor | số | B5 |
+| AC-T02a-P2 | P | DOM all-dresses (24 thẻ + drawer): section ≤ 1.200, cả trang ≤ 1.900 (Biên bản 2026-12-10) | `querySelectorAll('*')` sau tải, 1440 | perf-auditor | số | B5 |
 | AC-T02a-P3 | P | `sizes` khớp §8 cho 4/2, 3/1, 5/2 | đọc + HTML | code-reviewer | bảng | B5 |
 | AC-T02a-A1 | A | Dialog có tên = `facets.title`; Esc/nút X → focus về nút mở (2.4.3) | Playwright Chromium | a11y-auditor | `activeElement` | B6 |
 | AC-T02a-R1 | R | Diff chỉ section ngoài CSS; 0 dòng đổi ở 3 snippet dùng lại; theme check 0 error | `git diff --stat` | code-reviewer | log | B8 |
@@ -108,6 +108,7 @@ Lỗ hổng: không (B2/B7 cần dữ liệu, §5 câu 4).
 - **File được phép sửa:** `sections/main-collection.liquid` (CHỈ `{% stylesheet %}`, `{% style %}`), `snippets/facet-filters.liquid` (CHỈ `{% stylesheet %}`), `docs/foundation-requests.md` (chỉ FR mới của PRD-16).
 - **LƯU Ý riêng:**
   1. `:has()` neo trong `.main-collection`, không `body:has()`; Large mặc định → 0 CLS.
+  0b. (a11y-auditor T02a P1, 2026-12-10) axe target-size ở 375 trên `.facet-filters__summary` (chưa có CSS): summary min-height ≥ 2.75rem (44px), cả hàng bấm được; đo lại axe 375 trong drawer mở.
   0. (dời từ code-reviewer T01a P2, 2026-12-10) radio cỡ lưới bị ẩn: mỗi `label.main-collection__size-option` ≥ 24×24 px (D14); selector dùng `.main-collection__size`, vì thẻ có fieldset swatch riêng.
   2. `{% style %}` chỉ khi khác 4/2, neo `#MainCollection-{{ section.id }}`, 0 `:root`.
   3. Giữ input gốc; forced-colors: viền switch/swatch `CanvasText`; swatch trắng cần viền `1px`.
@@ -133,6 +134,8 @@ Lỗ hổng: không (B2/B7 cần dữ liệu, §5 câu 4).
 - **KHÔNG làm:** JS, đổi setting id, sửa snippet dùng lại.
 - **File được phép sửa:** `sections/main-collection.liquid`, `snippets/facet-filters.liquid`, `locales/en.default.json`.
 - **LƯU Ý riêng:**
+  000. (functional-qa T02a P1, lead 2026-12-10) form lọc làm mất `?view=` khi submit (alternate template rơi về mặc định): thêm `<input type="hidden" name="view" value="{{ template.suffix }}">` khi `template.suffix` khác rỗng (Liquid không đọc được query). AC kiểm: submit trên `?view=qa-main-collection` giữ view. Làm ĐẦU task vì T04 kiểm trên fixture.
+  00. (dời từ T02a, lead 2026-12-10) facet-filters chưa có tham số `show_filters`: section tắt show_filters thì drawer vẫn in nhóm lọc. Thêm tham số `show_filters` (mặc định true) vào snippet và truyền từ section; AC kiểm: tắt show_filters → 0 `details.facet-filters__group`.
   0. (dời từ code-reviewer T01b P2, 2026-12-10) facet-filters.liquid:84,101,138 thêm `| escape` cho `param_name` (metafield do merchant đặt); :149 màu swatch thêm `| escape`; :91,108 giá trị ô giá hiện "13.0" (tùy chọn bỏ ".0", nợ P2). Giữ `step=any`.
   1. `disabled` CHỈ khi `count == 0` và chưa chọn: input đã chọn mà disabled thì không được gửi, lọc mất. Kế hoạch thắng spec D14 (`aria-disabled`).
   2. Tên chip luôn "Remove filter: Color: Red" qua `t`, kể cả khi tắt tên nhóm; `t` tự escape (CLAUDE §13).
@@ -191,4 +194,5 @@ a11y-auditor · 0,5; mỗi lượt 1 trình duyệt (Chromium, Firefox). T06/T07
 ## Lịch sử thay đổi
 - 2026-12-10: tạo mới, DỰ THẢO (task-planner).
 - 2026-12-10: lead duyệt G2a; trả lời câu hỏi mở 1–5 (mục 5).
+- 2026-12-10: AC-T02a-P2 đổi trần DOM (người dùng "ok"): section ≤ 1.200, trang ≤ 1.900; T06 < 91 thì mặc định 16/trang. Lead sửa trực tiếp (thay task-planner, thay đổi 1 dòng).
 - 2026-12-10: T01b lệch được lead duyệt: (a) ô giá chia 100.0 thay money_without_currency (LƯU Ý 1 sửa); (b) loại mọi sort chứa "relevan" (store trả most-relevant), sort trống/relevance → selected = default_sort_by hoặc option đầu; (c) availability nhận diện qua param_name filter.v.availability, chỉ giá trị 1.
