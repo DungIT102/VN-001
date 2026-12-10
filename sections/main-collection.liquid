@@ -1,0 +1,178 @@
+{%- liquid
+  assign mc_scheme = section.settings.color_scheme.id
+  if mc_scheme == blank
+    assign mc_scheme = 'scheme-1'
+  endif
+
+  assign mc_has_facets = false
+  if section.settings.show_filters and collection.filters.size > 0
+    assign mc_has_facets = true
+  endif
+  assign mc_show_toolbar_button = false
+  if mc_has_facets or section.settings.show_sort
+    assign mc_show_toolbar_button = true
+  endif
+-%}
+
+<div id="MainCollection-{{ section.id }}" class="main-collection color-{{ mc_scheme }}">
+  {%- paginate collection.products by section.settings.products_per_page -%}
+    {%- if collection.all_products_count > 0 -%}
+      <div class="main-collection__toolbar">
+        <p class="main-collection__count body-md">
+          {{- 'main_collection.products_count' | t: count: collection.products_count -}}
+        </p>
+
+        {%- if section.settings.show_card_size_selector -%}
+          <fieldset class="main-collection__size">
+            <legend class="visually-hidden">{{ 'main_collection.grid_size.legend' | t }}</legend>
+            <label class="main-collection__size-option">
+              <input
+                type="radio"
+                class="main-collection__size-input"
+                name="grid-size-{{ section.id }}"
+                value="large"
+                checked
+              >
+              {%- render 'icon', name: 'grid-2', class: 'main-collection__size-icon' -%}
+              <span class="visually-hidden">{{ 'main_collection.grid_size.large' | t }}</span>
+            </label>
+            <label class="main-collection__size-option">
+              <input
+                type="radio"
+                class="main-collection__size-input"
+                name="grid-size-{{ section.id }}"
+                value="small"
+              >
+              {%- render 'icon', name: 'grid-3', class: 'main-collection__size-icon' -%}
+              <span class="visually-hidden">{{ 'main_collection.grid_size.small' | t }}</span>
+            </label>
+          </fieldset>
+        {%- endif -%}
+
+        {%- if mc_show_toolbar_button -%}
+          <button
+            type="button"
+            class="main-collection__filter-button"
+            command="show-modal"
+            commandfor="FacetDrawer-{{ section.id }}"
+            aria-haspopup="dialog"
+          >
+            {%- render 'icon', name: 'filter', class: 'main-collection__filter-icon' -%}
+            <span>{{ 'main_collection.filter_and_sort' | t }}</span>
+          </button>
+        {%- endif -%}
+      </div>
+
+      {%- if collection.products.size > 0 -%}
+        <ul class="main-collection__grid" role="list">
+          {%- for product in collection.products -%}
+            <li class="main-collection__item">
+              {%- render 'product-card', product: product, id_prefix: section.id -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    {%- endif -%}
+  {%- endpaginate -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:main_collection.name",
+  "enabled_on": {
+    "templates": ["collection"]
+  },
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:main_collection.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:main_collection.settings.header_grid.content"
+    },
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "label": "t:main_collection.settings.products_per_page.label",
+      "min": 8,
+      "max": 48,
+      "step": 4,
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "label": "t:main_collection.settings.columns_desktop.label",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "label": "t:main_collection.settings.columns_mobile.label",
+      "options": [
+        { "value": "1", "label": "t:main_collection.settings.columns_mobile.options.one" },
+        { "value": "2", "label": "t:main_collection.settings.columns_mobile.options.two" }
+      ],
+      "default": "2"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_card_size_selector",
+      "label": "t:main_collection.settings.show_card_size_selector.label",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:main_collection.settings.header_filters.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_filters",
+      "label": "t:main_collection.settings.show_filters.label",
+      "info": "t:main_collection.settings.show_filters.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_sort",
+      "label": "t:main_collection.settings.show_sort.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_filter_count",
+      "label": "t:main_collection.settings.show_filter_count.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_filter_group_name",
+      "label": "t:main_collection.settings.show_filter_group_name.label",
+      "info": "t:main_collection.settings.show_filter_group_name.info",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "filters_open_default",
+      "label": "t:main_collection.settings.filters_open_default.label",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "filter_swatch_size",
+      "label": "t:main_collection.settings.filter_swatch_size.label",
+      "options": [
+        { "value": "small", "label": "t:main_collection.settings.filter_swatch_size.options.small" },
+        { "value": "large", "label": "t:main_collection.settings.filter_swatch_size.options.large" }
+      ],
+      "default": "large"
+    }
+  ]
+}
+{% endschema %}

@@ -155,6 +155,18 @@
     "default_heading": "All collections",
     "empty": "No collections"
   },
+  "main_collection": {
+    "products_count": {
+      "one": "{{ count }} product",
+      "other": "{{ count }} products"
+    },
+    "filter_and_sort": "Filter & sort",
+    "grid_size": {
+      "legend": "Product grid size",
+      "large": "Large",
+      "small": "Small"
+    }
+  },
   "main_search": {
     "results_count": {
       "one": "{{ count }} result for “{{ terms }}”",

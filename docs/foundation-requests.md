@@ -294,3 +294,9 @@ html {
 - **Tầng đích:** 2a `snippets/css-variables.liquid` (:268–272). **Lý do:** `--stf-card-radius-factor`, `--stf-badge-radius-factor`, `--stf-input-radius-factor` (:269) và `--stf-block-radius-factor` (:270) in ra rỗng (K1, không có assign), nên `calc(var(--stf-card-radius-factor, 0) * …)` trong thẻ sản phẩm vô hiệu: ảnh và badge luôn vuông dù merchant chọn bo góc.
 - **Đề xuất:** gán giá trị như `button_radius_factor` (:47–51). Card: chỉ 0/1 theo `settings.radius_product_cards` (square/rounded, schema:105–117). Badge: 0/1/9999 theo `settings.radius_product_badges` (schema:121–133). Sửa luôn `input_radius_factor` và `block_radius_factor` để chủ dự án làm một lần. Không cần sửa CSS thẻ: đã đọc sẵn hai biến.
 - **Block dùng:** product-card (media, badge); input/block factor: các block sau.
+
+## FR-MC-1: Viền và nền ô nhập trượt tương phản ở scheme 3–4 (main-collection, PRD-16)
+- **Trạng thái:** CHỜ CHỦ DỰ ÁN. **Tầng đích:** `config/settings_data.json` (màu `input_border`/`input_bg` của scheme-3, scheme-4) hoặc 2a `snippets/css-variables.liquid`.
+- **Số đo (spec main-collection §11):** viền ô nhập / nền trang s3 = 1,24:1, s4 = 2,99:1 (cần ≥ 3:1, WCAG 1.4.11); nền ô nhập #111 / nền trang s4 = 1,27:1. Scheme 3–4 đang dùng `input_bg` #111 và `input_border` #FFFFFF66 như scheme-2.
+- **Đề xuất:** scheme-3/4 đặt `input_border` ≥ 3:1 so với cả nền trang và nền ô (ví dụ trắng đặc, hoặc `input_bg` trùng nền scheme + viền trắng ≥ 60%). Chủ dự án chọn giá trị theo design system.
+- **Block dùng:** facet-filters (ô giá, checkbox), mọi form dùng token input. Trong lúc chờ: main-collection mặc định scheme-1 (đạt 3,32:1).

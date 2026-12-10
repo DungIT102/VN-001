@@ -119,6 +119,36 @@
   "main_search": {
     "name": "Search page"
   },
+  "main_collection": {
+    "name": "Collection products",
+    "settings": {
+      "color_scheme": { "label": "Color scheme" },
+      "header_grid": { "content": "Product grid" },
+      "products_per_page": { "label": "Products per page" },
+      "columns_desktop": { "label": "Columns on large screens" },
+      "columns_mobile": {
+        "label": "Columns on small screens",
+        "options": { "one": "1 column", "two": "2 columns" }
+      },
+      "show_card_size_selector": { "label": "Let shoppers choose the grid size" },
+      "header_filters": { "content": "Filter and sort" },
+      "show_filters": {
+        "label": "Show filters",
+        "info": "Filters are set up in the Shopify Search & Discovery app."
+      },
+      "show_sort": { "label": "Show sorting" },
+      "show_filter_count": { "label": "Show number of products next to each filter value" },
+      "show_filter_group_name": {
+        "label": "Show filter name in active filters",
+        "info": "Shows \"Color: Red\" instead of \"Red\"."
+      },
+      "filters_open_default": { "label": "Open filter groups by default" },
+      "filter_swatch_size": {
+        "label": "Color swatch size",
+        "options": { "small": "Small", "large": "Large" }
+      }
+    }
+  },
   "collection_banner": {
     "name": "Collection banner",
     "settings": {
