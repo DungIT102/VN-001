@@ -22,6 +22,24 @@ if (!window.productCardQuickAdd) {
   document.addEventListener('pointerenter', fillSlides, { capture: true, passive: true });
   document.addEventListener('focusin', fillSlides, { passive: true });
 
+  /* PRD-08b Task.03: color swatch radios. Delegated; nothing is queried at load. The chosen color's <template> (at most 2
+     images, in .product-card__media) replaces the previous swatch images and flags the card with data-swatch-selected;
+     the title and "Choose options" links follow the radio's variant URL. No template: previous swatch images are removed and the flag dropped, so the card falls back to its own images; only links change. */
+  document.addEventListener('change', (event) => {
+    const radio = event.target;
+    if (!(radio instanceof HTMLInputElement) || !radio.hasAttribute('data-swatch-url')) return;
+    const card = radio.closest('[data-product-card]');
+    if (!card) return;
+    const url = radio.dataset.swatchUrl;
+    card.querySelectorAll('.product-card__title, .product-card__button--options').forEach((link) => link.setAttribute('href', url));
+    const template = card.querySelector('template[data-swatch-images="' + radio.id + '"]');
+    const media = card.querySelector('.product-card__media');
+    if (!media) return;
+    media.querySelectorAll('.product-card__image--swatch').forEach((image) => image.remove());
+    card.toggleAttribute('data-swatch-selected', !!template);
+    if (template) media.prepend(template.content.cloneNode(true));
+  });
+
   document.addEventListener('submit', (event) => {
     const form = event.target;
     if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.hasAttribute('data-product-card-form')) return;

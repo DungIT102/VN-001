@@ -4,7 +4,7 @@
   Reads the global product card settings (settings.card_*, settings.badge_*); it has no settings of its own.
   Place it inside a list item: <li>{% render 'product-card', product: product %}</li>.
   The title link covers the whole card (CSS pseudo-element); the card has no heading, the caller owns the page outline.
-  Behavior: carousel-slider.js (3+ images, loaded by the carousel snippet) and product-card.js (quick add, and filling carousel slides 3..5; the script tag is printed when the action is quick add or the card has a carousel).
+  Behavior: carousel-slider.js (3+ images, loaded by the carousel snippet) and product-card.js (quick add, and filling carousel slides 3..5; the script tag is printed when the action is quick add, the card has a carousel or the card has color swatches).
   Carousel slides 3 to 5 keep their <img> inside a <template> within the slide (slide element and aria-label are printed), so those images are not requested on load.
   On the first pointerenter or focusin of a card, assets/product-card.js clones each slide template into its slide and sets data-slides-ready on [data-product-card].
   Styles live in the stylesheet tag at the end of this file.
@@ -110,7 +110,7 @@
   endif
   assign action_scheme = settings.card_quick_add_color_scheme.id
 
-  # product-card.js: quick add, and filling carousel slides 3..5 (they exist only as <template>)
+  # product-card.js: quick add, filling carousel slides 3..5 (they exist only as <template>), and color swatches (set after the swatch option is found)
   assign needs_card_js = false
   if card_action == 'add' or has_carousel
     assign needs_card_js = true
@@ -149,6 +149,9 @@
       endunless
     endfor
   endif
+  if swatch_option
+    assign needs_card_js = true
+  endif
   assign root_class = 'product-card color-' | append: card_scheme
   if settings.card_title_max_lines > 0
     assign root_class = root_class | append: ' product-card--lines-' | append: settings.card_title_max_lines
@@ -161,19 +164,116 @@
   endif
 -%}
 
+{%- comment -%}
+  Swatches: a fieldset of radios (none checked on load). Per color: the URL of one variant (data-swatch-url) and, in the media box,
+  a <template data-swatch-images="<radio id>"> with at most 2 product images whose alt text or file name contains the color name
+  as a whole word (handleize, wrapped in "-"). An alt equal to the product title is ignored (it may be returned when alt is empty).
+{%- endcomment -%}
+{%- assign swatch_templates = '' -%}
 {%- capture card_swatches -%}
   {%- if swatch_option -%}
     {%- assign swatch_shown = 0 -%}
     {%- assign swatch_hidden = 0 -%}
+    {%- assign swatch_index = swatch_option.position | minus: 1 -%}
+    {%- assign swatch_first_map = '' -%}
+    {%- assign swatch_avail_map = '' -%}
+    {%- for variant in product.variants -%}
+      {%- assign variant_key = variant.options[swatch_index] | handleize -%}
+      {%- assign variant_token = '~' | append: variant_key | append: '=' -%}
+      {%- unless swatch_first_map contains variant_token -%}
+        {%- assign swatch_first_map = swatch_first_map | append: variant_token | append: variant.id -%}
+      {%- endunless -%}
+      {%- if variant.available -%}
+        {%- unless swatch_avail_map contains variant_token -%}
+          {%- assign swatch_avail_map = swatch_avail_map | append: variant_token | append: variant.id -%}
+        {%- endunless -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {%- capture swatch_hays -%}
+      {%- for card_media in card_images limit: 50 -%}
+        {%- assign hay_alt = '' -%}
+        {%- if card_media.alt != blank and card_media.alt != product.title -%}
+          {%- assign hay_alt = card_media.alt | handleize -%}
+        {%- endif -%}
+        {%- assign hay_file = card_media | image_url: width: 100 | split: '?' | first | split: '/' | last | handleize -%}
+        -{{ hay_alt }}--{{ hay_file }}-||
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- assign swatch_hay_list = swatch_hays | split: '||' -%}
     {%- capture swatch_items -%}
       {%- for option_value in swatch_option.values -%}
         {%- if option_value.swatch != blank -%}
           {%- if swatch_shown < settings.card_swatches_max -%}
             {%- assign swatch_shown = swatch_shown | plus: 1 -%}
-            {%- if option_value.swatch.image != blank -%}
-              <li class="product-card__swatch" style="--stf-product-card-swatch-image: url('{{ option_value.swatch.image | image_url: width: 64 | escape }}')"><span class="visually-hidden">{{ option_value.name | escape }}</span></li>
+            {%- assign swatch_input_id = 'swatch-' | append: card_uid | append: '-' | append: swatch_shown -%}
+            {%- assign color_handle = option_value.name | handleize -%}
+            {%- assign color_token = '~' | append: color_handle | append: '=' -%}
+            {%- assign swatch_url = product.url -%}
+            {%- assign swatch_variant_id = '' -%}
+            {%- if swatch_avail_map contains color_token -%}
+              {%- assign swatch_variant_id = swatch_avail_map | split: color_token | last | split: '~' | first -%}
+            {%- elsif swatch_first_map contains color_token -%}
+              {%- assign swatch_variant_id = swatch_first_map | split: color_token | last | split: '~' | first -%}
+            {%- endif -%}
+            {%- if swatch_variant_id != blank -%}
+              {%- assign swatch_url = product.url | append: '?variant=' | append: swatch_variant_id -%}
+            {%- endif -%}
+            {%- assign swatch_needle = '-' | append: color_handle | append: '-' -%}
+            {%- assign swatch_match = 0 -%}
+            {%- assign swatch_tpl_imgs = '' -%}
+            {%- if color_handle == blank -%}
+              {%- assign swatch_hay_list_use = '' | split: '' -%}
             {%- else -%}
-              <li class="product-card__swatch" style="--stf-product-card-swatch-color: {{ option_value.swatch.color | color_to_rgb }}"><span class="visually-hidden">{{ option_value.name | escape }}</span></li>
+              {%- assign swatch_hay_list_use = swatch_hay_list -%}
+            {%- endif -%}
+            {%- for swatch_hay in swatch_hay_list_use -%}
+              {%- if swatch_hay contains swatch_needle -%}
+                {%- assign swatch_match = swatch_match | plus: 1 -%}
+                {%- assign swatch_media = card_images[forloop.index0] -%}
+                {%- if swatch_match == 1 -%}
+                  {%- capture swatch_tpl_img -%}
+                    {{-
+                      swatch_media
+                      | image_url: width: 1066
+                      | image_tag:
+                        class: 'product-card__image product-card__image--primary product-card__image--swatch',
+                        widths: card_widths,
+                        sizes: card_sizes,
+                        loading: 'lazy',
+                        alt: ''
+                    -}}
+                  {%- endcapture -%}
+                {%- else -%}
+                  {%- capture swatch_tpl_img -%}
+                    {{-
+                      swatch_media
+                      | image_url: width: 1066
+                      | image_tag:
+                        class: 'product-card__image product-card__image--secondary product-card__image--swatch',
+                        widths: card_widths,
+                        sizes: card_sizes,
+                        loading: 'lazy',
+                        alt: ''
+                    -}}
+                  {%- endcapture -%}
+                {%- endif -%}
+                {%- assign swatch_tpl_imgs = swatch_tpl_imgs | append: swatch_tpl_img -%}
+                {%- if swatch_match == 2 or has_secondary == false -%}
+                  {%- break -%}
+                {%- endif -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {%- if swatch_tpl_imgs != blank -%}
+              {%- capture swatch_template -%}
+                <template data-swatch-images="{{ swatch_input_id }}">{{ swatch_tpl_imgs }}</template>
+              {%- endcapture -%}
+              {%- assign swatch_templates = swatch_templates | append: swatch_template -%}
+            {%- endif -%}
+            <input type="radio" class="product-card__swatch-input" id="{{ swatch_input_id }}" name="swatch-{{ card_uid }}" value="{{ option_value.name | escape }}" data-swatch-url="{{ swatch_url }}">
+            {%- if option_value.swatch.image != blank -%}
+              <label class="product-card__swatch" for="{{ swatch_input_id }}" style="--stf-product-card-swatch-image: url('{{ option_value.swatch.image | image_url: width: 64 | escape }}')"><span class="visually-hidden">{{ option_value.name | escape }}</span></label>
+            {%- else -%}
+              <label class="product-card__swatch" for="{{ swatch_input_id }}" style="--stf-product-card-swatch-color: {{ option_value.swatch.color | color_to_rgb }}"><span class="visually-hidden">{{ option_value.name | escape }}</span></label>
             {%- endif -%}
           {%- else -%}
             {%- assign swatch_hidden = swatch_hidden | plus: 1 -%}
@@ -182,12 +282,13 @@
       {%- endfor -%}
     {%- endcapture -%}
     {%- if swatch_shown > 0 -%}
-      <ul class="product-card__swatches product-card__swatches--{{ swatch_where | replace: '_', '-' }}" role="list" aria-label="{{ swatch_option.name | escape }}">
+      <fieldset class="product-card__swatches product-card__swatches--{{ swatch_where | replace: '_', '-' }}" data-product-card-swatches>
+        <legend class="visually-hidden">{{ swatch_option.name | escape }}</legend>
         {{- swatch_items -}}
         {%- if swatch_hidden > 0 -%}
-          <li class="product-card__swatch-more"><span class="visually-hidden">{{ 'product_card.swatch_more_label' | t: count: swatch_hidden }}</span><span aria-hidden="true">{{ 'product_card.swatch_more' | t: count: swatch_hidden }}</span></li>
+          <span class="product-card__swatch-more"><span class="visually-hidden">{{ 'product_card.swatch_more_label' | t: count: swatch_hidden }}</span><span aria-hidden="true">{{ 'product_card.swatch_more' | t: count: swatch_hidden }}</span></span>
         {%- endif -%}
-      </ul>
+      </fieldset>
     {%- endif -%}
   {%- endif -%}
 {%- endcapture -%}
@@ -294,6 +395,7 @@
     {%- if swatch_where == 'image_top_right' -%}
       {{- card_swatches -}}
     {%- endif -%}
+    {{- swatch_templates -}}
   </div>
 
   <div class="product-card__info">
@@ -453,22 +555,36 @@
     background-color: var(--stf-badge-soldout-bg);
   }
 
-  /* Swatches (display only): white ring + dark outer ring keeps 3:1 on any image */
+  /* Swatches: radios. White border + dark ring keeps 3:1 on any image or scheme */
   .product-card__swatches {
+    position: relative; /* anchors the hidden radios */
+    z-index: var(--stf-z-raised); /* above the title link overlay, so a click reaches the label */
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--stf-space-4);
+    /* step (size + gap) >= 24px for cells under 24px (WCAG 2.5.8); also leaves room for the rings */
+    gap: max(var(--stf-space-8), calc(var(--stf-size-24) - var(--stf-card-swatch-height))) max(var(--stf-space-8), calc(var(--stf-size-24) - var(--stf-card-swatch-width)));
   }
 
-  .product-card__swatches--image-top-right {
-    position: absolute;
+  .product-card .product-card__swatches--image-top-right { /* 2 classes: beats the content-align group below */
+    position: absolute; /* overrides relative above */
     inset: var(--stf-product-card-inset) var(--stf-product-card-inset) auto auto;
     justify-content: flex-end;
     max-width: calc(100% - var(--stf-product-card-inset) * 2);
   }
 
+  /* Hidden but focusable (no display:none); not .visually-hidden because that class is for text and clips differently */
+  .product-card__swatch-input {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .product-card__swatch {
+    position: relative;
     width: var(--stf-card-swatch-width);
     height: var(--stf-card-swatch-height);
     border: var(--stf-border-bold) solid var(--stf-color-on-media);
@@ -477,7 +593,44 @@
     background-color: var(--stf-product-card-swatch-color, transparent);
     background-image: var(--stf-product-card-swatch-image, none);
     background-size: cover;
+    cursor: pointer;
     forced-color-adjust: none; /* keeps the real color; the on-media border stays as the outline */
+  }
+
+  /* Hit area: at least 24 x 24 around the center */
+  .product-card__swatch::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, var(--stf-size-24));
+    height: max(100%, var(--stf-size-24));
+    translate: -50% -50%;
+  }
+
+  .product-card__swatch-input:checked + .product-card__swatch {
+    box-shadow: 0 0 0 var(--stf-border-bold) var(--stf-color-scrim), 0 0 0 calc(var(--stf-border-bold) + var(--stf-border-thin)) var(--stf-color-on-media);
+  }
+
+  .product-card__swatch-input:focus-visible + .product-card__swatch {
+    z-index: var(--stf-z-raised); /* ring over the next swatch */
+  }
+
+  /* Focus ring overlay, outside the checked rings; only created while focused */
+  .product-card__swatch-input:focus-visible + .product-card__swatch::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--stf-border-bold) * -2);
+    border-radius: inherit;
+    box-shadow: 0 0 0 var(--stf-border-bold) var(--stf-scheme-text), 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-scheme-bg);
+  }
+
+  /* forced-color-adjust: none on the swatch is inherited by ::after, so system colors are set explicitly here;
+     the swatch fill keeps its real color. Unchecked cells get no outline. */
+  @media (forced-colors: active) {
+    .product-card__swatch-input:checked + .product-card__swatch,
+    .product-card__swatch-input:focus-visible + .product-card__swatch::after {
+      outline: var(--stf-border-bold) solid CanvasText;
+    }
   }
 
   .product-card__swatch-more {
@@ -510,6 +663,7 @@
   }
 
   .product-card__title {
+    min-height: var(--stf-size-24); /* WCAG 2.5.8: keeps the link box >= 24px; it is a flex item of .product-card__info, so min-height applies */
     color: var(--stf-scheme-text); /* a { color: accent } of base.css */
     text-decoration: none;
     font-family: var(--stf-ff-product-name);
@@ -757,6 +911,11 @@
     opacity: 1;
   }
 
+  /* Color selected (flag set by product-card.js): the swatch images, prepended to the media, replace the product images and the carousel */
+  .product-card[data-swatch-selected] :is(.product-card__carousel, .product-card__image:not(.product-card__image--swatch)) {
+    display: none; /* carousel arrows leave the Tab order too */
+  }
+
   @media (hover: hover) {
     /* second image on hover only with a real pointer: touch :hover sticks after a tap */
     .product-card:hover .product-card__image--secondary {
@@ -770,6 +929,10 @@
   }
 
   @media (hover: none) {
+    .product-card .product-card__image--swatch.product-card__image--secondary {
+      opacity: 0; /* a tap leaves focus-within on the card: keep image 1 */
+    }
+
     .product-card .product-card__action,
     .product-card .product-card__media .carousel__controls {
       opacity: 1;
