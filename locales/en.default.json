@@ -23,6 +23,9 @@
     "go_to_slide": "Go to slide {{ index }} of {{ count }}",
     "slide_label": "{{ index }} of {{ count }}"
   },
+  "collection_banner": {
+    "nav_label": "Collection navigation"
+  },
   "slideshow": {
     "label": "Slideshow",
     "slide_link": "Slide {{ index }} link",

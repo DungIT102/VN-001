@@ -119,6 +119,61 @@
   "main_search": {
     "name": "Search page"
   },
+  "collection_banner": {
+    "name": "Collection banner",
+    "settings": {
+      "layout_header": { "content": "Banner" },
+      "layout": {
+        "label": "Layout",
+        "options": {
+          "background_image": "Background image",
+          "plain": "Plain background"
+        }
+      },
+      "image": {
+        "label": "Image",
+        "info": "Leave empty to use the collection's own image. Without any image, the banner has a plain background."
+      },
+      "image_ratio": {
+        "label": "Image shape",
+        "info": "Adapt follows the shape of the image.",
+        "options": {
+          "adapt": "Adapt to image",
+          "landscape_16_9": "Landscape 16:9",
+          "wide_21_9": "Wide 21:9"
+        }
+      },
+      "image_priority": {
+        "label": "Load image with high priority",
+        "info": "Turn on only when this is the first section on the page."
+      },
+      "transparent_header": {
+        "label": "Transparent header",
+        "info": "Only works with an image, and when this is the first section on the page."
+      },
+      "content_header": { "content": "Text" },
+      "show_description": { "label": "Show collection description" },
+      "heading_size": {
+        "label": "Heading size",
+        "options": {
+          "medium": "Medium",
+          "large": "Large",
+          "x_large": "Extra large"
+        }
+      },
+      "content_position": { "label": "Text position" },
+      "overlay_header": { "content": "Colors" },
+      "color_scheme": {
+        "label": "Background image scheme",
+        "info": "Sets the text color. With an image, the scheme's background color is laid over it so the text stays readable."
+      },
+      "nav_header": { "content": "Quick navigation" },
+      "menu": {
+        "label": "Menu",
+        "info": "Shows the menu's links as a row under the text. Sub-menus are not shown."
+      }
+    }
+  },
   "slideshow": {
     "name": "Slideshow",
     "settings": {
