@@ -24,7 +24,7 @@
     "slide_label": "{{ index }} of {{ count }}"
   },
   "collection_banner": {
-    "nav_label": "Collection navigation"
+    "nav_label": "Quick links"
   },
   "slideshow": {
     "label": "Slideshow",

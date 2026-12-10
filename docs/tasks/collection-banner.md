@@ -96,7 +96,8 @@ Lỗ hổng: không.
 |---|---|---|---|---|---|---|
 | AC-T05-N1 | N | Mọi khóa `t:` và filter `t` có trong 2 file locale: thiếu 0; editor 0 khóa thô | script đối chiếu khóa | code-reviewer | log | B7 |
 | AC-T05-A1 | A | aria-label nav qua `t`; 0 chuỗi hiển thị cứng (4.1.2) | grep markup | code-reviewer | grep | B4 |
-| AC-T05-R1 | R | Diff ⊆ 3 file, section chỉ đổi chuỗi; JSON hợp lệ; `theme check --path .` 0 error | `git diff` + lệnh | code-reviewer | diff, log | DoD tầng |
+| AC-T05-N2 | N | (lead thêm 2026-12-10, P2 dời từ T01) `cb_alt` không còn `\| escape`; `qa-collection-banner` (all-dresses, alt admin rỗng) ra `alt=""`; ảnh có alt riêng khác tên collection thì giữ alt đó | HTML + đọc code | code-reviewer | HTML trích | B4 |
+| AC-T05-R1 | R | Diff ⊆ 3 file, section chỉ đổi chuỗi và logic `alt` (LƯU Ý 4–5); JSON hợp lệ; `theme check --path .` 0 error | `git diff` + lệnh | code-reviewer | diff, log | DoD tầng |
 Nhóm P: không áp dụng (chỉ chuỗi). **Lượt:** code-reviewer. **Đầu ra:** danh sách khóa.
 
 ### Task.06 — Perf (cấp block)

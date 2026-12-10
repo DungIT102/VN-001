@@ -136,7 +136,7 @@
       },
       "image_ratio": {
         "label": "Image shape",
-        "info": "Adapt follows the shape of the image.",
+        "info": "Choose \"Adapt to image\" to avoid cropping the image. The banner is never taller than the screen, and grows if the text needs more room.",
         "options": {
           "adapt": "Adapt to image",
           "landscape_16_9": "Landscape 16:9",
@@ -165,7 +165,7 @@
       "overlay_header": { "content": "Colors" },
       "color_scheme": {
         "label": "Background image scheme",
-        "info": "Sets the text color. With an image, the scheme's background color is laid over it so the text stays readable."
+        "info": "Sets text color. On images, a dark or light overlay keeps text readable."
       },
       "nav_header": { "content": "Quick navigation" },
       "menu": {

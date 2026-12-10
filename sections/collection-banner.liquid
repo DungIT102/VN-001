@@ -42,7 +42,10 @@
   {%- if cb_layout == 'background_image' -%}
     <div class="collection-banner__media">
       {%- liquid
-        assign cb_alt = cb_image.alt | escape
+        assign cb_alt = cb_image.alt
+        if cb_alt == collection.title
+          assign cb_alt = ''
+        endif
         if section.settings.image_priority
           echo cb_image | image_url: width: 2500 | image_tag: class: 'collection-banner__image', alt: cb_alt, widths: '375, 550, 750, 1100, 1500, 1800, 2200, 2500', sizes: '100vw', loading: 'eager', fetchpriority: 'high'
         else
