@@ -105,8 +105,8 @@ Tuần tự theo bảng mục 0; 06 ∥ 07. Không cần block chưa merge; FR-Q
 - **Mục tiêu:** loader ủy quyền; `quick-view.js` mở, chèn, focus, đóng. js-builder · 0,75–1. **Đầu vào:** T02b; kế hoạch §7.
 - **Làm:** hợp đồng JS kế hoạch §7 phần loader và `open()`; `aria-labelledby` theo §5; đóng → trả tên vỏ, focus nút mở.
 - **KHÔNG làm:** biến thể, giỏ, đang tải/lỗi.
-- **File được phép sửa:** `assets/product-card.js`, `assets/quick-view.js` (mới).
-- **LƯU Ý:** (1) `href` có thể có `?variant=` (PRD-08b): dựng bằng `URL`, giữ tiền tố locale. (2) `overlay-dialog.js` chỉ nhớ nút mở qua `commandfor`: tự trả focus. (3) Script chèn không chạy: URL `carousel-slider.js` lấy từ `script[src]` phản hồi. (4) Truy vấn lại root mỗi lần mở (editor thay section); cache prefetch theo URL.
+- **File được phép sửa:** `assets/product-card.js`, `assets/quick-view.js` (mới), `snippets/quick-view-dialog.liquid` (CHỈ thêm thuộc tính `data-quick-view-src="{{ 'quick-view.js' | asset_url }}"` trên root, dời từ T01b; lead 2026-12-10).
+- **LƯU Ý:** (1) `href` có thể có `?variant=` (PRD-08b): dựng bằng `URL`, giữ tiền tố locale. (2) `overlay-dialog.js` chỉ nhớ nút mở qua `commandfor`: tự trả focus. (3) Script chèn không chạy: URL `carousel-slider.js` lấy từ `script[src]` phản hồi. (4) Truy vấn lại root mỗi lần mở (editor thay section); cache prefetch theo URL. (5) [P2 review T01b] LiquidDoc `snippets/quick-view-dialog.liquid:3` nhắc "Task.03a": khi thêm `data-quick-view-src` đổi thành mô tả hành vi, bỏ tên task. Ánh xạ `card_quick_view_action` → variant giữ ở main-collection (lead chọn A: một caller).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T03a-N1 | N | 1440/375: click/Enter → dialog có tiêu đề, giá, form; URL không đổi; 3 vòng Esc/X/nền 0 lỗi console; href có `?variant=` mở đúng biến thể | Playwright | functional-qa | log, ảnh | B1 |
@@ -137,7 +137,7 @@ Tuần tự theo bảng mục 0; 06 ∥ 07. Không cần block chưa merge; FR-Q
 - **Làm:** nút mở và nội dung `aria-busy` + chữ status; Add `aria-disabled` + `data-loading` (mẫu product-card); 422/mạng → status; CSS giữ chỗ.
 - **KHÔNG làm:** markup section, đổi luồng 03b.
 - **File được phép sửa:** `assets/quick-view.js`, `snippets/quick-view-dialog.liquid` (CHỈ `{% stylesheet %}`).
-- **LƯU Ý:** (1) Đang tải đổi biến thể giữ kích thước khối. (2) `aria-disabled` để giữ focus. (3) Fetch mở hỏng: điều hướng `href`, không mở dialog rỗng.
+- **LƯU Ý:** (1) Đang tải đổi biến thể giữ kích thước khối. (2) `aria-disabled` để giữ focus. (3) Fetch mở hỏng: điều hướng `href`, không mở dialog rỗng. (4) [lead, T01b] vùng `[data-quick-view-status]` nằm TRONG dialog (đọc được khi mở, kể cả lỗi thêm giỏ); trạng thái đang tải TRƯỚC khi mở không được đọc qua vùng này (dialog đóng = ẩn): dùng `aria-busy`/trạng thái trên nút mở.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T04-N1 | N | Trễ 2 s: có trạng thái đang tải, 3 lần bấm = 1 request; fetch mở hỏng → điều hướng `href` | Playwright `page.route` | functional-qa | log, ảnh | B2 |
@@ -186,4 +186,5 @@ a11y-auditor · 0,5; 1 trình duyệt/lượt. Không đổi file thì không nh
 
 ## Lịch sử thay đổi
 - 2026-12-10: tạo mới, DỰ THẢO (task-planner).
+- 2026-12-10: lead: `data-quick-view-src` dời từ T01b sang T03a (asset_url tới file chưa có = MissingAsset, theme check error); status đặt trong body dialog (lệch nhỏ T01b, chấp nhận).
 - 2026-12-10: lead duyệt G2a; câu 1, 4 theo MĐ; câu 2, 3 người dùng "ok" theo MĐ (mô phỏng DOM, kiểm thật qua editor ở mốc template; thiếu dữ liệu hết hàng → nợ kiểm).

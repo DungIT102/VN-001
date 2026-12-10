@@ -1,0 +1,35 @@
+{%- doc -%}
+  Renders the Quick view shell once per page: a root element holding an empty overlay dialog.
+  The quick view script (added in Task.03a, which also adds the loader attribute to the root) fills [data-quick-view-content] with the product HTML and writes loading/error messages to [data-quick-view-status].
+  Product cards open it through links marked with data-quick-view.
+
+  @param {string} [variant] - 'modal' (default) or 'drawer-end'
+  @param {string} [scheme] - Color scheme id, e.g. 'scheme-2'; blank uses the dialog default
+
+  @example
+  {%- render 'quick-view-dialog', variant: 'modal', scheme: settings.card_quick_view_color_scheme.id -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign qv_variant = 'modal'
+  if variant == 'drawer-end'
+    assign qv_variant = 'drawer-end'
+  endif
+-%}
+
+<div data-quick-view-root>
+  {%- capture qv_body -%}
+    <div data-quick-view-content></div>
+    <div data-quick-view-status role="status" aria-live="polite"></div>
+  {%- endcapture -%}
+  {%- assign qv_title = 'quick_view.title' | t -%}
+  {%- render 'overlay-dialog',
+    id: 'quick-view-dialog',
+    title: qv_title,
+    title_hidden: true,
+    variant: qv_variant,
+    scheme: scheme,
+    content: qv_body,
+    class: 'quick-view-dialog'
+  -%}
+</div>

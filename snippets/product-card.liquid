@@ -13,6 +13,7 @@
   @param {string} [id_prefix] - Prefix for the carousel id (for example section.id); a "-" and the product id follow. Needed when the same product can appear twice on the page.
   @param {string} [sizes] - Image sizes attribute; defaults to "(min-width: 768px) 25vw, 50vw".
   @param {string} [loading] - 'lazy' (default) or 'eager'. Applies to the first image only; the other images are always lazy.
+  @param {boolean} [quick_view] - True when the page prints the Quick view shell (quick-view-dialog); the "Choose options" link then gets data-quick-view and loads product-card.js. Blank leaves the markup unchanged.
   @param {string} [fetchpriority] - 'high' for the likely LCP image; any other value prints nothing.
 
   @example
@@ -113,6 +114,9 @@
   # product-card.js: quick add, filling carousel slides 3..5 (they exist only as <template>), and color swatches (set after the swatch option is found)
   assign needs_card_js = false
   if card_action == 'add' or has_carousel
+    assign needs_card_js = true
+  endif
+  if card_action == 'options' and quick_view
     assign needs_card_js = true
   endif
 
@@ -451,7 +455,7 @@
       </div>
     {%- when 'options' -%}
       <div class="product-card__action">
-        <a class="product-card__button product-card__button--options color-{{ action_scheme }}" href="{{ product.url }}" aria-label="{{ 'product_card.choose_options_named' | t: product: product.title }}">{{ 'product_card.choose_options' | t }}</a>
+        <a class="product-card__button product-card__button--options color-{{ action_scheme }}" href="{{ product.url }}"{% if quick_view %} data-quick-view{% endif %} aria-label="{{ 'product_card.choose_options_named' | t: product: product.title }}">{{ 'product_card.choose_options' | t }}</a>
       </div>
     {%- when 'sold_out' -%}
       <div class="product-card__action">

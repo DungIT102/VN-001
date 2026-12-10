@@ -199,11 +199,21 @@
                 id_prefix: section.id,
                 loading: mc_loading,
                 fetchpriority: mc_priority,
-                sizes: mc_sizes
+                sizes: mc_sizes,
+                quick_view: settings.card_quick_view_show
               -%}
             </li>
           {%- endfor -%}
         </ul>
+        {%- if settings.card_quick_view_show -%}
+          {%- liquid
+            assign mc_qv_variant = 'modal'
+            if settings.card_quick_view_action == 'drawer'
+              assign mc_qv_variant = 'drawer-end'
+            endif
+          -%}
+          {%- render 'quick-view-dialog', variant: mc_qv_variant, scheme: settings.card_quick_view_color_scheme.id -%}
+        {%- endif -%}
       {%- endif -%}
 
       {%- if collection.products.size > 0 -%}
