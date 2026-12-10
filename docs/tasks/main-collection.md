@@ -67,7 +67,7 @@ Lỗ hổng: không (B2/B7 cần dữ liệu, §5 câu 4).
 - **KHÔNG làm:** gọi từ section (02a), `disabled`/`open` (04), CSS.
 - **File được phép sửa:** `snippets/facet-filters.liquid` (ngoài `{% stylesheet %}`), `locales/en.default.json`. `sections/qa-facet-filters.liquid`: tạo, không stage.
 - **LƯU Ý riêng:**
-  1. Ô giá: `money_without_currency | replace: ',', ''` (Shopify docs "Support storefront filtering"); thiếu `replace` thì 1,000.00 làm ô number rỗng (§5 câu 2).
+  1. Ô giá: `range_max`, `min_value.value`, `max_value.value` | `divided_by: 100.0` (lead duyệt 2026-12-10: store VND định dạng 2.800.000 làm `money_without_currency | replace` trượt regex; chia cent không phụ thuộc định dạng tiền).
   2. Swatch: `value.swatch.color`/`.image`, nil → chỉ nhãn; màu qua custom property inline.
   3. Id có tiền tố `form_id` + `param_name | handleize` (`main-search` dùng lại); escape `value`; không đọc `section.settings`.
   4. Sort: lặp `results.sort_options`, `selected` = `sort_by | default: default_sort_by` (Shopify docs); không "Most relevant".
@@ -133,6 +133,7 @@ Lỗ hổng: không (B2/B7 cần dữ liệu, §5 câu 4).
 - **KHÔNG làm:** JS, đổi setting id, sửa snippet dùng lại.
 - **File được phép sửa:** `sections/main-collection.liquid`, `snippets/facet-filters.liquid`, `locales/en.default.json`.
 - **LƯU Ý riêng:**
+  0. (dời từ code-reviewer T01b P2, 2026-12-10) facet-filters.liquid:84,101,138 thêm `| escape` cho `param_name` (metafield do merchant đặt); :149 màu swatch thêm `| escape`; :91,108 giá trị ô giá hiện "13.0" (tùy chọn bỏ ".0", nợ P2). Giữ `step=any`.
   1. `disabled` CHỈ khi `count == 0` và chưa chọn: input đã chọn mà disabled thì không được gửi, lọc mất. Kế hoạch thắng spec D14 (`aria-disabled`).
   2. Tên chip luôn "Remove filter: Color: Red" qua `t`, kể cả khi tắt tên nhóm; `t` tự escape (CLAUDE §13).
   3. Chip giá: `min | default: 0`, `max | default: range_max` (Shopify docs). `all_products_count == 0` → không toolbar lọc; `products_count == 0` sau lọc → thông báo + Clear all (B7). Nhóm đang có lọc tự mở: §5 câu 5.
@@ -190,3 +191,4 @@ a11y-auditor · 0,5; mỗi lượt 1 trình duyệt (Chromium, Firefox). T06/T07
 ## Lịch sử thay đổi
 - 2026-12-10: tạo mới, DỰ THẢO (task-planner).
 - 2026-12-10: lead duyệt G2a; trả lời câu hỏi mở 1–5 (mục 5).
+- 2026-12-10: T01b lệch được lead duyệt: (a) ô giá chia 100.0 thay money_without_currency (LƯU Ý 1 sửa); (b) loại mọi sort chứa "relevan" (store trả most-relevant), sort trống/relevance → selected = default_sort_by hoặc option đầu; (c) availability nhận diện qua param_name filter.v.availability, chỉ giá trị 1.

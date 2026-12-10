@@ -1,0 +1,168 @@
+{%- doc -%}
+  Renders the storefront filtering and sorting form (GET): a sort select plus one collapsible group per filter.
+  Group kinds: list (checkbox), swatch (color or image tile with a text label), availability (switch, "In stock" only),
+  price range (two number inputs). The form has no script; submit it with the form's own button or with a button
+  elsewhere on the page that uses form="<form_id>".
+
+  @param {collection} results - Required. Collection (or search results) whose filters and sort options are shown.
+  @param {string} form_id - Required. Unique id of the form on the page, e.g. 'FacetForm-main'; also the prefix of every input id.
+  @param {boolean} [show_count] - Print the product count after each filter value
+  @param {boolean} [open_default] - Reserved: open every group by default (the open attribute is added in the states task)
+  @param {string} [swatch_size] - 'small' (default) or 'large'; sets the modifier class on swatch tiles
+  @param {boolean} [show_sort] - Print the sort select
+
+  @example
+  {%- render 'facet-filters', results: collection, form_id: 'FacetForm-main', show_count: true, show_sort: true -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign ff_swatch_size = swatch_size | default: 'small'
+  assign ff_sort_current = results.sort_by | default: results.default_sort_by
+  comment
+    Relevance sorts ("relevance", "most-relevant") are not offered on collections; when the current sort is one of
+    them, the first remaining option is marked selected so exactly one option always is.
+  endcomment
+  assign ff_first_option = ''
+  for option in results.sort_options
+    unless option.value contains 'relevan'
+      assign ff_first_option = option.value
+      break
+    endunless
+  endfor
+  assign ff_sort_selected = ff_sort_current
+  if ff_sort_current contains 'relevan' or ff_sort_current == blank
+    assign ff_sort_selected = ff_first_option
+  endif
+-%}
+
+<form id="{{ form_id }}" class="facet-filters" method="get" action="{{ results.url }}">
+  {%- if show_sort and results.sort_options.size > 0 -%}
+    <div class="facet-filters__sort">
+      <label class="facet-filters__sort-label" for="{{ form_id }}-sort_by">{{ 'facets.sort_by' | t }}</label>
+      <select class="facet-filters__select" id="{{ form_id }}-sort_by" name="sort_by">
+        {%- for option in results.sort_options -%}
+          {%- unless option.value contains 'relevan' -%}
+            <option value="{{ option.value | escape }}"{% if option.value == ff_sort_selected %} selected{% endif %}>
+              {{- option.name | escape -}}
+            </option>
+          {%- endunless -%}
+        {%- endfor -%}
+      </select>
+    </div>
+  {%- endif -%}
+
+  {%- for filter in results.filters -%}
+    {%- liquid
+      assign ff_param_handle = filter.param_name | handleize
+      assign ff_group_id = form_id | append: '-' | append: ff_param_handle
+    -%}
+    <details class="facet-filters__group" data-filter="{{ filter.param_name | escape }}">
+      <summary class="facet-filters__summary">{{ filter.label | escape }}</summary>
+      <fieldset class="facet-filters__fieldset">
+        <legend class="visually-hidden">{{ filter.label | escape }}</legend>
+
+        {%- case filter.type -%}
+          {%- when 'price_range' -%}
+            {%- liquid
+              assign ff_min_handle = filter.min_value.param_name | handleize
+              assign ff_max_handle = filter.max_value.param_name | handleize
+              assign ff_min_id = form_id | append: '-' | append: ff_min_handle
+              assign ff_max_id = form_id | append: '-' | append: ff_max_handle
+              comment
+                Plain number in major units (e.g. 2800000.0). money_without_currency | replace: ',' breaks for stores whose
+                format uses "." as the thousands separator (e.g. 2.800.000), so divide the minor-unit amount instead.
+              endcomment
+              assign ff_range_max = filter.range_max | divided_by: 100.0
+            -%}
+            <div class="facet-filters__price">
+              <div class="facet-filters__price-field">
+                <label class="facet-filters__price-label" for="{{ ff_min_id }}">{{ 'facets.price_from' | t }}</label>
+                <input
+                  class="facet-filters__price-input"
+                  type="number"
+                  id="{{ ff_min_id }}"
+                  name="{{ filter.min_value.param_name }}"
+                  inputmode="decimal"
+                  min="0"
+                  max="{{ ff_range_max }}"
+                  step="any"
+                  placeholder="0"
+                  {% if filter.min_value.value != blank %}
+                    value="{{ filter.min_value.value | divided_by: 100.0 }}"
+                  {% endif %}
+                >
+              </div>
+              <div class="facet-filters__price-field">
+                <label class="facet-filters__price-label" for="{{ ff_max_id }}">{{ 'facets.price_to' | t }}</label>
+                <input
+                  class="facet-filters__price-input"
+                  type="number"
+                  id="{{ ff_max_id }}"
+                  name="{{ filter.max_value.param_name }}"
+                  inputmode="decimal"
+                  min="0"
+                  max="{{ ff_range_max }}"
+                  step="any"
+                  placeholder="{{ ff_range_max }}"
+                  {% if filter.max_value.value != blank %}
+                    value="{{ filter.max_value.value | divided_by: 100.0 }}"
+                  {% endif %}
+                >
+              </div>
+            </div>
+            {%- assign ff_highest = filter.range_max | money -%}
+            <p class="facet-filters__price-hint">{{ 'facets.price_highest' | t: price: ff_highest }}</p>
+
+          {%- else -%}
+            {%- liquid
+              assign ff_is_availability = false
+              if filter.param_name == 'filter.v.availability'
+                assign ff_is_availability = true
+              endif
+            -%}
+            <ul class="facet-filters__list" role="list">
+              {%- for value in filter.values -%}
+                {%- liquid
+                  assign ff_skip = false
+                  if ff_is_availability and value.value != '1'
+                    assign ff_skip = true
+                  endif
+                  assign ff_input_id = ff_group_id | append: '-' | append: forloop.index
+                -%}
+                {%- unless ff_skip -%}
+                  <li class="facet-filters__item">
+                    <input
+                      class="facet-filters__input{% if ff_is_availability %} facet-filters__input--switch{% endif %}"
+                      type="checkbox"
+                      id="{{ ff_input_id }}"
+                      name="{{ value.param_name }}"
+                      value="{{ value.value | escape }}"
+                      {% if value.active %}
+                        checked
+                      {% endif %}
+                    >
+                    <label class="facet-filters__label" for="{{ ff_input_id }}">
+                      {%- if filter.presentation == 'swatch' and value.swatch != blank -%}
+                        <span
+                          class="facet-filters__swatch facet-filters__swatch--{{ ff_swatch_size }}"
+                          {% if value.swatch.color %}
+                            style="--swatch: {{ value.swatch.color }}"
+                          {% endif %}
+                        >
+                          {%- if value.swatch.image -%}
+                            {{- value.swatch.image | image_url: width: 72 | image_tag: width: 36, height: 36, alt: '', loading: 'lazy', class: 'facet-filters__swatch-image' -}}
+                          {%- endif -%}
+                        </span>
+                      {%- endif -%}
+                      {{- value.label | escape -}}
+                      {%- if show_count %} ({{ value.count }}){% endif -%}
+                    </label>
+                  </li>
+                {%- endunless -%}
+              {%- endfor -%}
+            </ul>
+        {%- endcase -%}
+      </fieldset>
+    </details>
+  {%- endfor -%}
+</form>

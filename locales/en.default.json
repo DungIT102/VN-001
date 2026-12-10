@@ -167,6 +167,12 @@
       "small": "Small"
     }
   },
+  "facets": {
+    "sort_by": "Sort by",
+    "price_from": "From",
+    "price_to": "To",
+    "price_highest": "The highest price is {{ price }}"
+  },
   "main_search": {
     "results_count": {
       "one": "{{ count }} result for “{{ terms }}”",
