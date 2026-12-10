@@ -132,12 +132,14 @@ File: không (có tối ưu thì nhánh `perf/PRD-08b-product-card-swatch-t06`).
 Lighthouse trang: mốc template.
 
 ### Task.07 — A11y (cấp block)
-File: không (sửa a11y thì nhánh t07). S4 kiểm cả trước/sau chọn. LƯU Ý (lead 12-10, dời từ T04-A1, P2): axe fixture 375 báo `target-size` (serious) ở `.product-card__title` thẻ s1, s2 (ngoài S4); xác định có từ PRD-08 hay do swatch, rồi giao css-builder nếu thuộc block (AC-T07-A1 đòi 0 vi phạm). N/P/R: không áp dụng. DoD §9. Đầu ra: báo cáo + kịch bản NVDA/VO.
+File: có đổi file, nhánh `a11y/PRD-08b-product-card-swatch-t07`; được sửa `snippets/product-card.liquid` (chỉ luật `.product-card__title` trong `{% stylesheet %}`). S4 kiểm cả trước/sau chọn. LƯU Ý (lead 12-10, dời từ T04-A1, P2): axe fixture 375 báo `target-size` (serious) ở `.product-card__title` thẻ s1, s2 (ngoài S4); target-size tiêu đề đã xử lý bằng fix A (AC-T07-A4); AC-T07-A3 (designer) xác nhận luôn chênh +4/+6 px chiều cao thẻ. AC-T07-A1 trượt 2 lần do artifact đo (header dính, script chèn/gỡ phần tử phụ sau focus): người dùng chốt phương án 1, đo ở vị trí nghỉ (CLAUDE.md §13). N/P: không áp dụng. DoD §9. Đầu ra: báo cáo + kịch bản NVDA/VO.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T07-A1 | A | S1–S6 × chưa chọn/đã chọn × 1440/375 × Chromium/Firefox: axe 0 vi phạm mọi mức; luồng Tab + mũi tên trọn thẻ | mở rộng `product-card-t07.cjs` | a11y-auditor | JSON | B3 |
+| AC-T07-A1 | A | S1–S6 × chưa chọn/đã chọn × 1440/375 × Chromium/Firefox: axe 0 vi phạm mọi mức (kể cả minor), đo ở VỊ TRÍ NGHỈ (ô cuộn về giữa viewport, không bị header dính che, phần tử đang focus nằm trong viewport, sau `settle()`); vi phạm "partially obscured" do header dính hoặc do script chèn/gỡ phần tử phụ sau focus là artifact đo, đo lại một lần ở vị trí nghỉ (CLAUDE.md §13); luồng Tab + mũi tên trọn thẻ | `tools/qa/product-card-swatch-t07.cjs` | a11y-auditor | JSON | B3 |
 | AC-T07-A2 | A | NVDA/VoiceOver đọc tên nhóm, tên màu, "đã chọn" | người dùng theo kịch bản | người dùng | ghi chú | B3 (CHỜ NGƯỜI) |
-| AC-T07-A3 | A | Kiểu đã chọn được designer xác nhận | ảnh so | người dùng | xác nhận | B3 (CHỜ NGƯỜI, Câu 3) |
+| AC-T07-A3 | A | Kiểu đã chọn được designer xác nhận | ảnh so | người dùng | xác nhận (gồm chênh +4/+6 px chiều cao thẻ do fix A) | B3 (CHỜ NGƯỜI, Câu 3) |
+| AC-T07-A4 | A | Mọi `a.product-card__title` cao ≥ 24 px (WCAG 2.5.8) ở 1440 và 375; chiều cao thẻ tăng ≤ 6 px so với trước fix | `getBoundingClientRect` trên mọi thẻ fixture S1–S6, 1440/375, so với số đo trước fix; ngưỡng ≥ 24 px, Δ thẻ ≤ 6 px | a11y-auditor | JSON | B3 |
+| AC-T07-R1 | R | Fix chỉ trong luật `.product-card__title`: 0 khai báo lặp base.css, 0 `!important`, chỉ token, không thêm `position` lên link, CSS snippet ≤ 10.650 B min, `theme check --path .` 0 error | bảng đối chiếu khai báo với dòng base.css, grep `!important`/`position`, `wc -c` CSS min, `shopify theme check --path .` | code-reviewer (lead cho `theme check`) | bảng, số B, log | DoD tầng |
 
 ## 4. Rủi ro và điểm cần người quyết
 JS còn ~546 B tới trần 1.280 B (Câu 1, đã nâng); HTML phình do template ảnh (24 thẻ × 5 màu × 2 ảnh srcset), đo ở T06-P2 (Câu 7); gap swatch tăng: kiểm 375 px không tràn (T02-A2).
@@ -156,3 +158,4 @@ JS còn ~546 B tới trần 1.280 B (Câu 1, đã nâng); HTML phình do templat
 - 2026-12-09: G2a, DỰ THẢO → ĐÃ DUYỆT; trần JS 1.280 B; T02 bước ≥ 24 px; T01 khớp theo từ (AC-T01-N2b); §5 đã trả lời.
 - 2026-12-10: trần CSS 10.250 → 10.400 B (Biên bản 12-10, đo T02 10.363 B)
 - 2026-12-10: trần CSS 10.400 → 10.650 B (người dùng "A", đo T04 10.616 B)
+- 2026-12-10: Task.07: AC-T07-A1 trượt 2 lần do artifact đo, người dùng chốt phương án 1: đo ở vị trí nghỉ (CLAUDE.md §13); thêm AC-T07-A4, AC-T07-R1; T07 có đổi file `snippets/product-card.liquid` (nhánh `a11y/…-t07`); A3 xác nhận chênh +4/+6 px.

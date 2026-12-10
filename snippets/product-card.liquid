@@ -663,6 +663,7 @@
   }
 
   .product-card__title {
+    min-height: var(--stf-size-24); /* WCAG 2.5.8: keeps the link box >= 24px; it is a flex item of .product-card__info, so min-height applies */
     color: var(--stf-scheme-text); /* a { color: accent } of base.css */
     text-decoration: none;
     font-family: var(--stf-ff-product-name);
