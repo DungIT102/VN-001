@@ -128,6 +128,7 @@ a11y-auditor · 0,25; 1 trình duyệt/lượt. Không đổi file thì không n
 3. Cho ghi nợ kiểm AC storefront nếu theme dev hỏng? (người dùng) Mặc định: hỏi một lần cho cả block.
 
 ## Lịch sử thay đổi
+- 2026-12-10 (lead, người dùng "đồng ý"): FIX sau T07-A3 (P0): nhánh `fix/PRD-15-collection-banner-transparent-header` trên t05, liquid-builder. AC-FX-N1: `data-transparent-header-ready` chỉ khi ảnh + bật + `color_brightness` chữ scheme > 125 (scheme 2/3/4 có, scheme 1 không). AC-FX-N2: `info` của `transparent_header` nêu điều kiện, khóa locale có. AC-FX-R1: diff chỉ section (Liquid điều kiện) + `locales/en.default.schema.json`; theme check 0 error; upload 0 Failed. Kiểm lại: code-reviewer + a11y-auditor AC-T07-A3.
 - 2026-12-10 (lead, người dùng "Đồng ý"): AC-T02-N2 đổi "khung đúng ratio" → "cao = max(ratio, nội dung)" (Biên bản dòng đổi thứ 2); số đo dfqa lượt 1 đã đủ để chấm lại.
 - 2026-12-10 (lead, Biên bản dòng "đổi"): T02 vòng 2: lớp phủ trung tính theo màu chữ scheme (`--stf-color-overlay` đen khi chữ sáng; `--stf-color-on-media` trắng khi chữ tối; opacity 0,6) qua biến tầng 5 `--stf-collection-banner-overlay`; banner có ảnh `max-height: 100svh` + ảnh `object-fit: cover`. AC-T02-A1 giữ nguyên ngưỡng. T05 thêm: `info` của `image_ratio` nói ảnh cao hơn màn hình sẽ bị cắt; `info` scheme bỏ câu nhắc tự chọn ảnh tương phản nếu đã có.
 - 2026-12-10 (lead): T01 thêm class `collection-banner--ratio-{adapt|landscape_16_9|wide_21_9}` (chỉ khi có ảnh) vào hợp đồng DOM §5 để CSS chọn tỉ lệ; lead duyệt.

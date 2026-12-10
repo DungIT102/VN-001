@@ -149,7 +149,7 @@
       },
       "transparent_header": {
         "label": "Transparent header",
-        "info": "Only works with an image, and when this is the first section on the page."
+        "info": "Applies with an image, when this section is first on the page and uses a color scheme with light text. Dark-text schemes keep a solid header so it stays readable."
       },
       "content_header": { "content": "Text" },
       "show_description": { "label": "Show collection description" },
