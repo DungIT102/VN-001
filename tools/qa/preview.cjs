@@ -13,7 +13,8 @@
  *
  * Phiên lưu ở tools/qa/.auth/storefront-<host>.json (chỉ POST /password khi bị đẩy về /password);
  * cầu dao 429: tools/qa/.state/blocked.json (15 phút/origin, ném 'BLOCKED_429 ...'); giãn cách >= 1,5 s giữa điều hướng cùng origin.
- * Helper export: safeGoto(page,url,opts), safeRequest(ctx.request,'get',url,opts), check429(status,url).
+ * Helper export: safeGoto(page,url,opts), safeRequest(ctx.request,'get',url,opts), check429(status,url),
+ *   settle(page, scope?) — chờ hết transition/animation trước khi chạy axe/đo computed/chụp ảnh SAU tương tác.
  *
  * Dòng lệnh (kiểm nhanh, in số dialog/section):
  *   STORE_PASSWORD=... node qa/preview.cjs "/?view=qa-overlay-dialog" [chromium|firefox|webkit]
@@ -109,7 +110,28 @@ async function openPreview({ path = '/', browserName = 'chromium', viewport, lau
   return { browser, context, page, status: res ? res.status() : null, reusedAuth: hasAuth };
 }
 
-module.exports = { openPreview, STORE, THEME_ID, QA_BASE, safeGoto, safeRequest, guardRequest, assertNotBlocked, markBlocked, check429, authFile };
+/**
+ * settle(page, scope?, { timeout = 1500, extra = 50 }) — chờ mọi CSS transition/animation trong `scope`
+ * (selector, mặc định 'body') chạy xong rồi mới đo (axe color-contrast, computed style, ảnh chụp).
+ * Lý do (lỗi lặp PRD-08b T01/T03): axe chạy ngay sau Tab/hover đo trúng phần tử đang fade opacity → color-contrast giả.
+ * Dùng: await settle(page); hoặc await settle(page, '[data-qa-case="s4"]'); trả số animation đã chờ.
+ */
+async function settle(page, scope = 'body', { timeout = 1500, extra = 50 } = {}) {
+  const n = await page.evaluate(async ({ scope, timeout }) => {
+    const root = document.querySelector(scope) || document.body;
+    const anims = document.getAnimations().filter((a) => {
+      const t = a.effect && a.effect.target;
+      const el = t && (t.nodeType === 1 ? t : t.parentElement);
+      return el && (root.contains(el) || el.contains(root)) && a.playState === 'running';
+    });
+    await Promise.race([Promise.all(anims.map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, timeout))]);
+    return anims.length;
+  }, { scope, timeout });
+  await page.waitForTimeout(extra);
+  return n;
+}
+
+module.exports = { openPreview, settle, STORE, THEME_ID, QA_BASE, safeGoto, safeRequest, guardRequest, assertNotBlocked, markBlocked, check429, authFile };
 
 if (require.main === module) {
   (async () => {
