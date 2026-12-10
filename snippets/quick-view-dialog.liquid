@@ -3,19 +3,11 @@
   On hover, focus or click of a product card link marked data-quick-view, the loader in product-card.js imports the script named by data-quick-view-src on the root. The script fetches the product section, fills [data-quick-view-content], names the dialog after the product and gives focus back to the link on close. Loading/error messages go to [data-quick-view-status].
   Product cards open it through links marked with data-quick-view.
 
-  @param {string} [variant] - 'modal' (default) or 'drawer-end'
   @param {string} [scheme] - Color scheme id, e.g. 'scheme-2'; blank uses the dialog default
 
   @example
-  {%- render 'quick-view-dialog', variant: 'modal', scheme: settings.card_quick_view_color_scheme.id -%}
+  {%- render 'quick-view-dialog', scheme: settings.card_quick_view_color_scheme.id -%}
 {%- enddoc -%}
-
-{%- liquid
-  assign qv_variant = 'modal'
-  if variant == 'drawer-end'
-    assign qv_variant = 'drawer-end'
-  endif
--%}
 
 <div data-quick-view-root data-quick-view-src="{{ 'quick-view.js' | asset_url }}">
   {%- capture qv_body -%}
@@ -27,7 +19,7 @@
     id: 'quick-view-dialog',
     title: qv_title,
     title_hidden: true,
-    variant: qv_variant,
+    variant: 'modal',
     scheme: scheme,
     content: qv_body,
     class: 'quick-view-dialog'

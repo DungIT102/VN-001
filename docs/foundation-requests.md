@@ -301,7 +301,7 @@ html {
 - **Đề xuất:** scheme-3/4 đặt `input_border` ≥ 3:1 so với cả nền trang và nền ô (ví dụ trắng đặc, hoặc `input_bg` trùng nền scheme + viền trắng ≥ 60%). Chủ dự án chọn giá trị theo design system.
 - **Block dùng:** facet-filters (ô giá, checkbox), mọi form dùng token input. Trong lúc chờ: main-collection mặc định scheme-1 (đạt 3,32:1).
 
-## FR-QV-1: Mặc định card_quick_view_action = modal (quick-view, PRD-14)
+## FR-QV-1: Mặc định card_quick_view_action = modal (quick-view, PRD-14) — THAY THẾ 2026-12-11: người dùng bỏ hẳn setting, quick view luôn modal (Task.03c); chủ dự án cập nhật dòng 125 `docs/design-system/theme-settings.csv`
 - **Trạng thái:** CHỜ CHỦ DỰ ÁN. **Tầng đích:** `config/settings_schema.json:1597` (default) và `config/settings_data.json`.
 - **Lý do:** ảnh thiết kế quick view là modal; mặc định hiện là `drawer` (theme-settings.csv dòng 125). Người dùng chốt 2026-12-10: hỗ trợ cả hai, đề xuất đổi mặc định sang `modal`.
 - **Block dùng:** quick-view. Trong lúc chờ: quick view theo giá trị setting hiện có (drawer).

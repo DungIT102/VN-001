@@ -206,13 +206,7 @@
           {%- endfor -%}
         </ul>
         {%- if settings.card_quick_view_show -%}
-          {%- liquid
-            assign mc_qv_variant = 'modal'
-            if settings.card_quick_view_action == 'drawer'
-              assign mc_qv_variant = 'drawer-end'
-            endif
-          -%}
-          {%- render 'quick-view-dialog', variant: mc_qv_variant, scheme: settings.card_quick_view_color_scheme.id -%}
+          {%- render 'quick-view-dialog', scheme: settings.card_quick_view_color_scheme.id -%}
         {%- endif -%}
       {%- endif -%}
 
