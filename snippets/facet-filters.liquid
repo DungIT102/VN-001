@@ -6,8 +6,9 @@
 
   @param {collection} results - Required. Collection (or search results) whose filters and sort options are shown.
   @param {string} form_id - Required. Unique id of the form on the page, e.g. 'FacetForm-main'; also the prefix of every input id.
+  @param {boolean} [show_filters] - Print the filter groups (default true); false leaves only the sort select
   @param {boolean} [show_count] - Print the product count after each filter value
-  @param {boolean} [open_default] - Reserved: open every group by default (the open attribute is added in the states task)
+  @param {boolean} [open_default] - Open every group by default; a group with an active filter is always open
   @param {string} [swatch_size] - 'small' (default) or 'large'; sets the modifier class on swatch tiles
   @param {boolean} [show_sort] - Print the sort select
 
@@ -35,7 +36,10 @@
   endif
 -%}
 
-<form id="{{ form_id }}" class="facet-filters" method="get" action="{{ results.url }}">
+<form id="{{ form_id }}" class="facet-filters body-md" method="get" action="{{ results.url }}">
+  {%- if template.suffix != blank -%}
+    <input type="hidden" name="view" value="{{ template.suffix | escape }}">
+  {%- endif -%}
   {%- if show_sort and results.sort_options.size > 0 -%}
     <div class="facet-filters__sort">
       <label class="facet-filters__sort-label" for="{{ form_id }}-sort_by">{{ 'facets.sort_by' | t }}</label>
@@ -51,12 +55,33 @@
     </div>
   {%- endif -%}
 
-  {%- for filter in results.filters -%}
+  {%- liquid
+    assign ff_groups = results.filters
+    if show_filters == false
+      assign ff_groups = blank
+    endif
+  -%}
+  {%- for filter in ff_groups -%}
     {%- liquid
       assign ff_param_handle = filter.param_name | handleize
       assign ff_group_id = form_id | append: '-' | append: ff_param_handle
+      comment
+        A group opens when the merchant asks for it or when it holds an active filter (so the choice is visible).
+      endcomment
+      assign ff_open = false
+      if open_default
+        assign ff_open = true
+      endif
+      if filter.active_values.size > 0
+        assign ff_open = true
+      endif
+      if filter.type == 'price_range'
+        if filter.min_value.value != blank or filter.max_value.value != blank
+          assign ff_open = true
+        endif
+      endif
     -%}
-    <details class="facet-filters__group" data-filter="{{ filter.param_name | escape }}">
+    <details class="facet-filters__group" data-filter="{{ filter.param_name | escape }}"{% if ff_open %} open{% endif %}>
       <summary class="facet-filters__summary">{{ filter.label | escape }}</summary>
       <fieldset class="facet-filters__fieldset">
         <legend class="visually-hidden">{{ filter.label | escape }}</legend>
@@ -81,7 +106,7 @@
                   class="facet-filters__price-input"
                   type="number"
                   id="{{ ff_min_id }}"
-                  name="{{ filter.min_value.param_name }}"
+                  name="{{ filter.min_value.param_name | escape }}"
                   inputmode="decimal"
                   min="0"
                   max="{{ ff_range_max }}"
@@ -98,7 +123,7 @@
                   class="facet-filters__price-input"
                   type="number"
                   id="{{ ff_max_id }}"
-                  name="{{ filter.max_value.param_name }}"
+                  name="{{ filter.max_value.param_name | escape }}"
                   inputmode="decimal"
                   min="0"
                   max="{{ ff_range_max }}"
@@ -135,10 +160,12 @@
                       class="facet-filters__input{% if ff_is_availability %} facet-filters__input--switch{% endif %}"
                       type="checkbox"
                       id="{{ ff_input_id }}"
-                      name="{{ value.param_name }}"
+                      name="{{ value.param_name | escape }}"
                       value="{{ value.value | escape }}"
                       {% if value.active %}
                         checked
+                      {% elsif value.count == 0 %}
+                        disabled
                       {% endif %}
                     >
                     <label class="facet-filters__label" for="{{ ff_input_id }}">
@@ -146,7 +173,7 @@
                         <span
                           class="facet-filters__swatch facet-filters__swatch--{{ ff_swatch_size }}"
                           {% if value.swatch.color %}
-                            style="--swatch: {{ value.swatch.color }}"
+                            style="--swatch: {{ value.swatch.color | escape }}"
                           {% endif %}
                         >
                           {%- if value.swatch.image -%}
@@ -168,11 +195,6 @@
 </form>
 
 {%- stylesheet -%}
-  .facet-filters {
-    font-size: var(--stf-fs-md);
-    line-height: var(--stf-lh-md);
-  }
-
   .facet-filters__sort {
     display: grid;
     gap: var(--stf-space-8);
@@ -193,7 +215,38 @@
   }
 
   .facet-filters__summary {
+    position: relative;
+    display: flex;
+    align-items: center;
     min-height: var(--stf-size-44);
+    padding-inline-end: var(--stf-size-24); /* room for the minus/plus mark */
+    list-style: none;
+  }
+
+  .facet-filters__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* minus/plus: two bars; the vertical one (::before) rotates flat when open, leaving a minus. transform only */
+  .facet-filters__summary::before,
+  .facet-filters__summary::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: var(--stf-space-4);
+    top: 50%;
+    width: var(--stf-size-12);
+    height: var(--stf-size-2);
+    background-color: currentColor;
+    translate: 0 -50%;
+  }
+
+  .facet-filters__summary::before {
+    transform: rotate(90deg);
+    transition: transform var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .facet-filters__group[open] > .facet-filters__summary::before {
+    transform: none;
   }
 
   .facet-filters__fieldset {
@@ -242,6 +295,16 @@
 
   .facet-filters__input:checked::before {
     transform: scale(1);
+  }
+
+  .facet-filters__input:disabled,
+  .facet-filters__input:disabled + .facet-filters__label {
+    color: var(--stf-scheme-text-secondary);
+    cursor: not-allowed;
+  }
+
+  .facet-filters__input:disabled {
+    border-color: var(--stf-scheme-border);
   }
 
   .facet-filters__input--switch {
@@ -308,6 +371,17 @@
   }
 
   @media (forced-colors: active) {
+    .facet-filters__summary::before,
+    .facet-filters__summary::after {
+      background-color: CanvasText; /* forced colours drop currentColor backgrounds */
+    }
+
+    .facet-filters__input:disabled,
+    .facet-filters__input:disabled + .facet-filters__label {
+      color: GrayText;
+      border-color: GrayText;
+    }
+
     .facet-filters__input,
     .facet-filters__swatch {
       border-color: CanvasText;

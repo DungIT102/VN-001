@@ -12,6 +12,37 @@
   if mc_has_facets or section.settings.show_sort
     assign mc_show_toolbar_button = true
   endif
+
+  comment
+    Filtered state (any active value or price bound) and the "Clear all" URL: only non-filter params survive
+    (sort_by, and view when an alternate template is in use; Liquid cannot read the query string).
+  endcomment
+  assign mc_is_filtered = false
+  if mc_has_facets
+    for mc_filter in collection.filters
+      if mc_filter.active_values.size > 0
+        assign mc_is_filtered = true
+      endif
+      if mc_filter.type == 'price_range'
+        if mc_filter.min_value.value != blank or mc_filter.max_value.value != blank
+          assign mc_is_filtered = true
+        endif
+      endif
+    endfor
+  endif
+
+  assign mc_clear_url = collection.url
+  assign mc_clear_sep = '?'
+  if collection.sort_by != blank
+    assign mc_sort_encoded = collection.sort_by | url_encode
+    assign mc_clear_url = mc_clear_url | append: mc_clear_sep | append: 'sort_by=' | append: mc_sort_encoded
+    assign mc_clear_sep = '&'
+  endif
+  assign mc_view_encoded = ''
+  if template.suffix != blank
+    assign mc_view_encoded = template.suffix | url_encode
+    assign mc_clear_url = mc_clear_url | append: mc_clear_sep | append: 'view=' | append: mc_view_encoded
+  endif
 -%}
 
 <div id="MainCollection-{{ section.id }}" class="main-collection color-{{ mc_scheme }}">
@@ -52,7 +83,7 @@
         {%- if mc_show_toolbar_button -%}
           <button
             type="button"
-            class="main-collection__filter-button"
+            class="main-collection__filter-button body-md"
             command="show-modal"
             commandfor="FacetDrawer-{{ section.id }}"
             aria-haspopup="dialog"
@@ -62,6 +93,78 @@
           </button>
         {%- endif -%}
       </div>
+
+      {%- if mc_is_filtered -%}
+        <ul class="main-collection__active" role="list" aria-label="{{ 'facets.active_filters' | t }}">
+          {%- for filter in collection.filters -%}
+            {%- if filter.type == 'price_range' -%}
+              {%- if filter.min_value.value != blank or filter.max_value.value != blank -%}
+                {%- liquid
+                  assign mc_price_min = filter.min_value.value | default: 0 | money
+                  assign mc_price_max = filter.max_value.value | default: filter.range_max | money
+                  assign mc_price_text = 'facets.price_chip' | t: min: mc_price_min, max: mc_price_max
+                  assign mc_chip_url = filter.url_to_remove
+                  unless mc_chip_url contains 'view='
+                    if template.suffix != blank
+                      assign mc_chip_sep = '?'
+                      if mc_chip_url contains '?'
+                        assign mc_chip_sep = '&'
+                      endif
+                      assign mc_chip_url = mc_chip_url | append: mc_chip_sep | append: 'view=' | append: mc_view_encoded
+                    endif
+                  endunless
+                -%}
+                <li class="main-collection__chip-item">
+                  <a
+                    class="main-collection__chip body-md"
+                    href="{{ mc_chip_url }}"
+                    aria-label="{{ 'facets.remove_filter' | t: filter: filter.label, value: mc_price_text }}"
+                  >
+                    {%- if section.settings.show_filter_group_name -%}
+                      <span>{{ filter.label | escape }}: {{ mc_price_text }}</span>
+                    {%- else -%}
+                      <span>{{ mc_price_text }}</span>
+                    {%- endif -%}
+                    {%- render 'icon', name: 'close-small', class: 'main-collection__chip-icon' -%}
+                  </a>
+                </li>
+              {%- endif -%}
+            {%- else -%}
+              {%- for value in filter.active_values -%}
+                {%- liquid
+                  assign mc_chip_url = value.url_to_remove
+                  unless mc_chip_url contains 'view='
+                    if template.suffix != blank
+                      assign mc_chip_sep = '?'
+                      if mc_chip_url contains '?'
+                        assign mc_chip_sep = '&'
+                      endif
+                      assign mc_chip_url = mc_chip_url | append: mc_chip_sep | append: 'view=' | append: mc_view_encoded
+                    endif
+                  endunless
+                -%}
+                <li class="main-collection__chip-item">
+                  <a
+                    class="main-collection__chip body-md"
+                    href="{{ mc_chip_url }}"
+                    aria-label="{{ 'facets.remove_filter' | t: filter: filter.label, value: value.label }}"
+                  >
+                    {%- if section.settings.show_filter_group_name -%}
+                      <span>{{ filter.label | escape }}: {{ value.label | escape }}</span>
+                    {%- else -%}
+                      <span>{{ value.label | escape }}</span>
+                    {%- endif -%}
+                    {%- render 'icon', name: 'close-small', class: 'main-collection__chip-icon' -%}
+                  </a>
+                </li>
+              {%- endfor -%}
+            {%- endif -%}
+          {%- endfor -%}
+          <li class="main-collection__chip-item">
+            <a class="main-collection__active-clear body-md" href="{{ mc_clear_url }}">{{ 'facets.clear_all' | t }}</a>
+          </li>
+        </ul>
+      {%- endif -%}
 
       {%- if collection.products.size > 0 -%}
         {%- comment -%}
@@ -103,7 +206,16 @@
         </ul>
       {%- endif -%}
 
-      {%- render 'pagination', paginate: paginate -%}
+      {%- if collection.products.size > 0 -%}
+        {%- render 'pagination', paginate: paginate -%}
+      {%- else -%}
+        <div class="main-collection__empty">
+          <p class="main-collection__empty-text">{{ 'main_collection.empty_filtered' | t }}</p>
+          {%- if mc_is_filtered -%}
+            <a class="main-collection__empty-clear" href="{{ mc_clear_url }}">{{ 'facets.clear_all' | t }}</a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
 
       {%- if mc_show_toolbar_button -%}
         {%- liquid
@@ -118,44 +230,18 @@
             assign mc_drawer_title = 'facets.sort_by' | t
           endif
 
-          assign mc_is_filtered = false
-          if mc_has_facets
-            for mc_filter in collection.filters
-              if mc_filter.active_values.size > 0
-                assign mc_is_filtered = true
-              endif
-              if mc_filter.type == 'price_range'
-                if mc_filter.min_value.value != blank or mc_filter.max_value.value != blank
-                  assign mc_is_filtered = true
-                endif
-              endif
-            endfor
-          endif
-
-          assign mc_clear_url = collection.url
-          if collection.sort_by != blank
-            assign mc_sort_escaped = collection.sort_by | escape
-            assign mc_clear_url = collection.url | append: '?sort_by=' | append: mc_sort_escaped
-          endif
         -%}
 
         {%- capture mc_drawer_content -%}
-          {%- if mc_has_facets -%}
-            {%- render 'facet-filters',
-              results: collection,
-              form_id: mc_form_id,
-              show_count: section.settings.show_filter_count,
-              show_sort: section.settings.show_sort,
-              swatch_size: section.settings.filter_swatch_size,
-              open_default: section.settings.filters_open_default
-            -%}
-          {%- else -%}
-            {%- render 'facet-filters',
-              results: collection,
-              form_id: mc_form_id,
-              show_sort: section.settings.show_sort
-            -%}
-          {%- endif -%}
+          {%- render 'facet-filters',
+            results: collection,
+            form_id: mc_form_id,
+            show_filters: section.settings.show_filters,
+            show_count: section.settings.show_filter_count,
+            show_sort: section.settings.show_sort,
+            swatch_size: section.settings.filter_swatch_size,
+            open_default: section.settings.filters_open_default
+          -%}
         {%- endcapture -%}
 
         {%- capture mc_drawer_footer -%}
@@ -175,6 +261,10 @@
           footer: mc_drawer_footer
         -%}
       {%- endif -%}
+    {%- else -%}
+      <div class="main-collection__empty">
+        <p class="main-collection__empty-text">{{ 'main_collection.empty' | t }}</p>
+      </div>
     {%- endif -%}
   {%- endpaginate -%}
 </div>
@@ -263,8 +353,6 @@
     gap: var(--stf-space-8);
     min-height: var(--stf-size-44);
     padding-inline: var(--stf-space-8);
-    font-size: var(--stf-fs-md);
-    line-height: var(--stf-lh-md);
     text-transform: var(--stf-tt-menu, none);
     letter-spacing: var(--stf-ls-menu, normal);
   }
@@ -300,7 +388,53 @@
   .main-collection__clear {
     margin-block-start: var(--stf-space-8);
     color: inherit; /* overrides base.css a colour */
-    text-decoration: underline;
+  }
+
+  .main-collection__active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--stf-space-8);
+    margin: 0 var(--stf-space-16) var(--stf-space-16); /* margin, not padding: base.css ul[role='list'] resets padding */
+  }
+
+  .main-collection__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-16);
+    color: inherit; /* overrides base.css a colour */
+    text-decoration: none; /* overrides UA link underline: the chip is a bordered pill */
+    border: var(--stf-border-thin) solid var(--stf-scheme-border);
+    border-radius: var(--stf-radius-full);
+    overflow-wrap: anywhere;
+    transition: border-color var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .main-collection__chip:hover {
+    border-color: var(--stf-scheme-text);
+  }
+
+  .main-collection__chip-icon {
+    --stf-icon-size: var(--stf-size-16);
+  }
+
+  .main-collection__active-clear,
+  .main-collection__empty-clear {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-8);
+    color: inherit; /* overrides base.css a colour; underline stays from the UA link style */
+  }
+
+  .main-collection__empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--stf-space-16);
+    padding: var(--stf-space-64) var(--stf-space-16);
+    text-align: center;
   }
 
   @media (min-width: 48em) {
@@ -335,6 +469,10 @@
 
     .main-collection__apply {
       border: var(--stf-border-thin) solid ButtonText;
+    }
+
+    .main-collection__chip {
+      border-color: ButtonText;
     }
   }
 {%- endstylesheet -%}

@@ -150,7 +150,7 @@ Lỗ hổng: không (B2/B7 cần dữ liệu, §5 câu 4).
 | AC-T04-N3 | N | count 0 chưa chọn → `disabled`; count 0 đã chọn → checked, không disabled; `filters_open_default` bật → mọi `details[open]` | HTML 3 tổ hợp | code-reviewer | HTML | B2 |
 | AC-T04-P1 | P | CLS section ≤ 0,02 lúc tải với 3 chip và với rỗng, 375/1440, chặn font | PerformanceObserver | perf-auditor | JSON | B5 |
 | AC-T04-A1 | A | Tên chip đúng khi tên nhóm bật/tắt (4.1.2); chip ≥ 24×24 (2.5.8); axe 0 vi phạm: chip, rỗng, drawer có disabled | `getByRole` + axe | a11y-auditor | JSON | B6 |
-| AC-T04-R1 | R | Lặp tầng thấp: CSS mới 0 khai báo lặp base.css (§7, §8) hoặc snippet tầng 3, trừ có chú thích; tổng ≤ 3,2/4,2 KB | bảng + `css-size.cjs` | code-reviewer | bảng, byte | DoD tầng |
+| AC-T04-R1 | R | Lặp tầng thấp: CSS mới 0 khai báo lặp base.css (§7, §8) hoặc snippet tầng 3, trừ có chú thích; tổng ≤ 3,7/4,2 KB (section nâng 2026-12-10, Biên bản) | bảng + `css-size.cjs` | code-reviewer | bảng, byte | DoD tầng |
 | AC-T04-R2 | R | Diff ⊆ 3 file; theme check 0 error; `validate_theme` sạch | lệnh | code-reviewer | log | B8 |
 **Lượt kiểm:** code-reviewer; functional-qa; perf-auditor; a11y-auditor. **Đầu ra:** class trạng thái, khóa chip.
 
@@ -199,3 +199,4 @@ a11y-auditor · 0,5; mỗi lượt 1 trình duyệt (Chromium, Firefox). T06/T07
 - 2026-12-10: lead duyệt G2a; trả lời câu hỏi mở 1–5 (mục 5).
 - 2026-12-10: AC-T02a-P2 đổi trần DOM (người dùng "ok"): section ≤ 1.200, trang ≤ 1.900; T06 < 91 thì mặc định 16/trang. Lead sửa trực tiếp (thay task-planner, thay đổi 1 dòng).
 - 2026-12-10: T01b lệch được lead duyệt: (a) ô giá chia 100.0 thay money_without_currency (LƯU Ý 1 sửa); (b) loại mọi sort chứa "relevan" (store trả most-relevant), sort trống/relevance → selected = default_sort_by hoặc option đầu; (c) availability nhận diện qua param_name filter.v.availability, chỉ giá trị 1.
+- 2026-12-10: AC-T04-R1 trần section 3,2 → 3,7 KB (người dùng "Đồng ý"; lead sửa trực tiếp, 1 dòng).
