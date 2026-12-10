@@ -1,0 +1,30 @@
+// PRD-08b T01 AC-N3 phan bo sung: JS tat, check radio bang ban phim + force label, kiem trang san pham (JS bat/tat). Chay: node qa/product-card-swatch-t01-func2.cjs <outDir>
+const { openPreview } = require('./preview.cjs');
+const fs = require('fs'), path = require('path');
+(async () => {
+  const out = process.argv[2];
+  const res = { errors: [], pageerrors: [] };
+  const { browser, page } = await openPreview({ path: '/?view=qa-product-card', viewport: { width: 1440, height: 900 }, contextOptions: { javaScriptEnabled: false } });
+  page.on('console', m => { if (['error', 'warning'].includes(m.type())) res.errors.push(m.text()); });
+  page.on('pageerror', e => res.pageerrors.push(String(e)));
+  const li = page.locator('li[data-qa-case="s1"]').first();
+  const inp = li.locator('.product-card__swatch-input').nth(1);
+  const label = li.locator('.product-card__swatches label').nth(1);
+  await li.locator('.product-card__swatch-input').first().focus();
+  await page.keyboard.press('ArrowRight');
+  res.afterArrow = { checked: await inp.isChecked(), url: page.url() };
+  await li.screenshot({ path: path.join(out, 'S1-after-keyboard.png') });
+  const r = await page.goto('http://127.0.0.1:9239/products/ruched-short-dress-black');
+  res.productNoJs = { status: r.status(), url: page.url() };
+  const r2 = await page.goto('http://127.0.0.1:9239/products/short-studded-halter-dress');
+  res.product2NoJs = { status: r2.status() };
+  const ctx = await browser.newContext({ storageState: await page.context().storageState() });
+  const p2 = await ctx.newPage();
+  const r3 = await p2.goto('http://127.0.0.1:9239/products/ruched-short-dress-black');
+  res.productWithJs = { status: r3.status(), url: p2.url() };
+  const r4 = await p2.goto('http://127.0.0.1:9239/collections/all');
+  res.collectionsAll = { status: r4.status() };
+  fs.writeFileSync(path.join(out, 'result2.json'), JSON.stringify(res, null, 2));
+  console.log(JSON.stringify(res, null, 2));
+  await browser.close();
+})().catch(e => { console.error(e.message); process.exit(1); });
