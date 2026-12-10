@@ -155,6 +155,32 @@
     "default_heading": "All collections",
     "empty": "No collections"
   },
+  "main_collection": {
+    "products_count": {
+      "one": "{{ count }} product",
+      "other": "{{ count }} products"
+    },
+    "filter_and_sort": "Filter & sort",
+    "empty": "There are no products in this collection yet.",
+    "empty_filtered": "No products match your filters.",
+    "grid_size": {
+      "legend": "Product grid size",
+      "large": "Large",
+      "small": "Small"
+    }
+  },
+  "facets": {
+    "title": "Filters",
+    "show_results": "Show results",
+    "clear_all": "Clear all",
+    "active_filters": "Active filters",
+    "remove_filter": "Remove filter: {{ filter }}: {{ value }}",
+    "price_chip": "{{ min }} - {{ max }}",
+    "sort_by": "Sort by",
+    "price_from": "From",
+    "price_to": "To",
+    "price_highest": "The highest price is {{ price }}"
+  },
   "main_search": {
     "results_count": {
       "one": "{{ count }} result for “{{ terms }}”",

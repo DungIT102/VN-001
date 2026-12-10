@@ -1,9 +1,9 @@
 # en.default.json — lý do, giải pháp, ưu nhược điểm
 
 File: `locales/en.default.json`
-Liên quan: [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [carousel-liquid.md](carousel-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md)
+Liên quan: [main-collection-liquid.md](main-collection-liquid.md) · [facet-filters-liquid.md](facet-filters-liquid.md) · [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [carousel-liquid.md](carousel-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md)
 
-Chuỗi giao diện khách, ngôn ngữ mặc định. Viết tay. Tài liệu này mới ghi phần PRD-01 đến PRD-04, PRD-05c, PRD-06 và PRD-07 (mục 1g) thêm; các khóa khác chưa được tài liệu hóa.
+Chuỗi giao diện khách, ngôn ngữ mặc định. Viết tay. Tài liệu này mới ghi phần PRD-01 đến PRD-04, PRD-05c, PRD-06, PRD-07 (mục 1g) và PRD-16 (mục 1o) thêm; các khóa khác chưa được tài liệu hóa.
 
 ## 0. Trước khi sửa tay
 Nguồn sự thật: file. Các locale ngôn ngữ khác (nếu có) cần khóa cùng cấu trúc: chưa xác minh có file nào; Grep `locales/` trước khi kết luận.
@@ -177,7 +177,28 @@ Nguồn: Grep `locales/en.default.json` (chèn trước `blocks`). Dùng ở `sn
 | `collection_banner.nav_label` | `Quick links` | `aria-label` của `<nav>` trong `sections/collection-banner.liquid`. Xem [collection-banner-liquid.md](collection-banner-liquid.md) |
 **Bẫy:** đổi tên khóa không báo lỗi, chỉ hiện chuỗi thiếu dịch.
 
+## 1o. Khối `main_collection`, `facets` (PRD-16, 2026-12-10)
+Nguồn: Grep `locales/en.default.json` (chèn sau `list_collections`, trước `main_search`). Dùng ở `sections/main-collection.liquid` ([main-collection-liquid.md](main-collection-liquid.md)) và `snippets/facet-filters.liquid` ([facet-filters-liquid.md](facet-filters-liquid.md)).
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `main_collection.products_count` (`one`/`other`) | `{{ count }} product` / `{{ count }} products` | dòng đếm; `count: collection.products_count` |
+| `main_collection.filter_and_sort` | `Filter & sort` | chữ nút mở ngăn kéo |
+| `main_collection.empty` | `There are no products in this collection yet.` | collection rỗng thật |
+| `main_collection.empty_filtered` | `No products match your filters.` | 0 kết quả sau lọc |
+| `main_collection.grid_size.legend` / `large` / `small` | `Product grid size` / `Large` / `Small` | legend ẩn và chữ ẩn của 2 radio cỡ lưới |
+| `facets.title` | `Filters` | tên ngăn kéo (khi có nhóm lọc) |
+| `facets.show_results` | `Show results` | nút Apply ở chân ngăn kéo |
+| `facets.clear_all` | `Clear all` | nút/chip/link gỡ mọi lọc |
+| `facets.active_filters` | `Active filters` | `aria-label` danh sách chip |
+| `facets.remove_filter` | `Remove filter: {{ filter }}: {{ value }}` | `aria-label` chip; `filter:`, `value:` |
+| `facets.price_chip` | `{{ min }} - {{ max }}` | chữ chip giá; `min:`, `max:` (đã qua `money`) |
+| `facets.sort_by` | `Sort by` | nhãn select; tên ngăn kéo khi chỉ có sort |
+| `facets.price_from` / `price_to` | `From` / `To` | nhãn 2 ô giá |
+| `facets.price_highest` | `The highest price is {{ price }}` | dòng gợi ý dưới ô giá; `price:` |
+**Bẫy.** (1) `products_count` là số nhiều: bỏ `count:` thì không chọn được dạng. (2) Giá trị nội suy đã được `t` escape: không thêm `| escape` sau (escape kép). (3) Chip nối "nhãn: giá trị" và "(count)" bằng chuỗi ngay trong markup, không qua khóa; chưa dịch được cho ngôn ngữ khác (báo cáo PRD-16, P2). (4) `facets.*` dùng chung `main-collection` và `facet-filters`: đổi tên khóa không báo lỗi, chỉ hiện chuỗi thiếu dịch. Chỉ có `en.default*` (không có việc "cần dịch"). Báo cáo nghiệm thu ghi 41 khóa locale đủ cho cả block (gồm schema).
+
 ## 2. Tự kiểm tra
+0h. (PRD-16) `theme check --path .` không báo `TranslationKeyExists` cho `main_collection.*`, `facets.*`; `/collections/best-sellers` đọc "56 products" (store dev, báo cáo), nút "Filter & sort", nút trong ngăn kéo "Show results".
 0g. (PRD-13) `theme check --path .` không báo `TranslationKeyExists` cho `pagination.*`, `list_collections.*`; `/collections` nhiều trang: nav đọc "Pagination", nút "Previous page"/"Next page".
 0f. (PRD-10) `theme check --path .` không báo `TranslationKeyExists` cho `newsletter_popup.*`.
 0e. (PRD-09) `theme check --path .` không báo `TranslationKeyExists` cho `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`; truy vấn "a" đọc "7 results" (dev store, T05); "zzzzqx" → `No results for “zzzzqx”`.

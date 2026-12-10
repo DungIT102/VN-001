@@ -1,0 +1,579 @@
+{%- liquid
+  assign mc_scheme = section.settings.color_scheme.id
+  if mc_scheme == blank
+    assign mc_scheme = 'scheme-1'
+  endif
+
+  assign mc_has_facets = false
+  if section.settings.show_filters and collection.filters.size > 0
+    assign mc_has_facets = true
+  endif
+  assign mc_show_toolbar_button = false
+  if mc_has_facets or section.settings.show_sort
+    assign mc_show_toolbar_button = true
+  endif
+
+  comment
+    Filtered state (any active value or price bound) and the "Clear all" URL: only non-filter params survive
+    (sort_by, and view when an alternate template is in use; Liquid cannot read the query string).
+  endcomment
+  assign mc_is_filtered = false
+  if mc_has_facets
+    for mc_filter in collection.filters
+      if mc_filter.active_values.size > 0
+        assign mc_is_filtered = true
+      endif
+      if mc_filter.type == 'price_range'
+        if mc_filter.min_value.value != blank or mc_filter.max_value.value != blank
+          assign mc_is_filtered = true
+        endif
+      endif
+    endfor
+  endif
+
+  assign mc_clear_url = collection.url
+  assign mc_clear_sep = '?'
+  if collection.sort_by != blank
+    assign mc_sort_encoded = collection.sort_by | url_encode
+    assign mc_clear_url = mc_clear_url | append: mc_clear_sep | append: 'sort_by=' | append: mc_sort_encoded
+    assign mc_clear_sep = '&'
+  endif
+  assign mc_view_encoded = ''
+  if template.suffix != blank
+    assign mc_view_encoded = template.suffix | url_encode
+    assign mc_clear_url = mc_clear_url | append: mc_clear_sep | append: 'view=' | append: mc_view_encoded
+  endif
+-%}
+
+<div id="MainCollection-{{ section.id }}" class="main-collection color-{{ mc_scheme }}">
+  {%- paginate collection.products by section.settings.products_per_page -%}
+    {%- if collection.all_products_count > 0 -%}
+      <div class="main-collection__toolbar">
+        <p class="main-collection__count body-md">
+          {{- 'main_collection.products_count' | t: count: collection.products_count -}}
+        </p>
+
+        {%- if section.settings.show_card_size_selector -%}
+          <fieldset class="main-collection__size">
+            <legend class="visually-hidden">{{ 'main_collection.grid_size.legend' | t }}</legend>
+            <label class="main-collection__size-option">
+              <input
+                type="radio"
+                class="main-collection__size-input"
+                name="grid-size-{{ section.id }}"
+                value="large"
+                checked
+              >
+              {%- render 'icon', name: 'grid-2', class: 'main-collection__size-icon' -%}
+              <span class="visually-hidden">{{ 'main_collection.grid_size.large' | t }}</span>
+            </label>
+            <label class="main-collection__size-option">
+              <input
+                type="radio"
+                class="main-collection__size-input"
+                name="grid-size-{{ section.id }}"
+                value="small"
+              >
+              {%- render 'icon', name: 'grid-3', class: 'main-collection__size-icon' -%}
+              <span class="visually-hidden">{{ 'main_collection.grid_size.small' | t }}</span>
+            </label>
+          </fieldset>
+        {%- endif -%}
+
+        {%- if mc_show_toolbar_button -%}
+          <button
+            type="button"
+            class="main-collection__filter-button body-md"
+            command="show-modal"
+            commandfor="FacetDrawer-{{ section.id }}"
+            aria-haspopup="dialog"
+          >
+            {%- render 'icon', name: 'filter', class: 'main-collection__filter-icon' -%}
+            <span>{{ 'main_collection.filter_and_sort' | t }}</span>
+          </button>
+        {%- endif -%}
+      </div>
+
+      {%- if mc_is_filtered -%}
+        <ul class="main-collection__active" role="list" aria-label="{{ 'facets.active_filters' | t }}">
+          {%- for filter in collection.filters -%}
+            {%- if filter.type == 'price_range' -%}
+              {%- if filter.min_value.value != blank or filter.max_value.value != blank -%}
+                {%- liquid
+                  assign mc_price_min = filter.min_value.value | default: 0 | money
+                  assign mc_price_max = filter.max_value.value | default: filter.range_max | money
+                  assign mc_price_text = 'facets.price_chip' | t: min: mc_price_min, max: mc_price_max
+                  assign mc_chip_url = filter.url_to_remove
+                  unless mc_chip_url contains 'view='
+                    if template.suffix != blank
+                      assign mc_chip_sep = '?'
+                      if mc_chip_url contains '?'
+                        assign mc_chip_sep = '&'
+                      endif
+                      assign mc_chip_url = mc_chip_url | append: mc_chip_sep | append: 'view=' | append: mc_view_encoded
+                    endif
+                  endunless
+                -%}
+                <li class="main-collection__chip-item">
+                  <a
+                    class="main-collection__chip body-md"
+                    href="{{ mc_chip_url }}"
+                    aria-label="{{ 'facets.remove_filter' | t: filter: filter.label, value: mc_price_text }}"
+                  >
+                    {%- if section.settings.show_filter_group_name -%}
+                      <span>{{ filter.label | escape }}: {{ mc_price_text }}</span>
+                    {%- else -%}
+                      <span>{{ mc_price_text }}</span>
+                    {%- endif -%}
+                    {%- render 'icon', name: 'close-small', class: 'main-collection__chip-icon' -%}
+                  </a>
+                </li>
+              {%- endif -%}
+            {%- else -%}
+              {%- for value in filter.active_values -%}
+                {%- liquid
+                  assign mc_chip_url = value.url_to_remove
+                  unless mc_chip_url contains 'view='
+                    if template.suffix != blank
+                      assign mc_chip_sep = '?'
+                      if mc_chip_url contains '?'
+                        assign mc_chip_sep = '&'
+                      endif
+                      assign mc_chip_url = mc_chip_url | append: mc_chip_sep | append: 'view=' | append: mc_view_encoded
+                    endif
+                  endunless
+                -%}
+                <li class="main-collection__chip-item">
+                  <a
+                    class="main-collection__chip body-md"
+                    href="{{ mc_chip_url }}"
+                    aria-label="{{ 'facets.remove_filter' | t: filter: filter.label, value: value.label }}"
+                  >
+                    {%- if section.settings.show_filter_group_name -%}
+                      <span>{{ filter.label | escape }}: {{ value.label | escape }}</span>
+                    {%- else -%}
+                      <span>{{ value.label | escape }}</span>
+                    {%- endif -%}
+                    {%- render 'icon', name: 'close-small', class: 'main-collection__chip-icon' -%}
+                  </a>
+                </li>
+              {%- endfor -%}
+            {%- endif -%}
+          {%- endfor -%}
+          <li class="main-collection__chip-item">
+            <a class="main-collection__active-clear body-md" href="{{ mc_clear_url }}">{{ 'facets.clear_all' | t }}</a>
+          </li>
+        </ul>
+      {%- endif -%}
+
+      {%- if collection.products.size > 0 -%}
+        {%- comment -%}
+          Card image sizes, Large size. Image width = (viewport - 2 x page padding) / columns; gaps ignored (slight over-request, safe).
+          Page padding tokens (base.css): mobile 20px (space-20), tablet 24px (space-24, from 48em), desktop 32px (space-32, from 75em).
+          sizes cannot read var(): keep these px in step with the tokens and with the grid breakpoint 48em.
+        {%- endcomment -%}
+        {%- liquid
+          assign mc_cols_d = section.settings.columns_desktop
+          assign mc_cols_m = section.settings.columns_mobile
+          capture mc_sizes
+            echo '(min-width: 75em) calc((100vw - 64px) / ' | append: mc_cols_d | append: '), '
+            echo '(min-width: 48em) calc((100vw - 48px) / ' | append: mc_cols_d | append: '), '
+            echo 'calc((100vw - 40px) / ' | append: mc_cols_m | append: ')'
+          endcapture
+        -%}
+        <ul class="main-collection__grid" role="list">
+          {%- for product in collection.products -%}
+            {%- liquid
+              assign mc_loading = 'lazy'
+              assign mc_priority = ''
+              if forloop.index <= 4
+                assign mc_loading = 'eager'
+              endif
+              if forloop.first
+                assign mc_priority = 'high'
+              endif
+            -%}
+            <li class="main-collection__item">
+              {%- render 'product-card',
+                product: product,
+                id_prefix: section.id,
+                loading: mc_loading,
+                fetchpriority: mc_priority,
+                sizes: mc_sizes
+              -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+
+      {%- if collection.products.size > 0 -%}
+        {%- render 'pagination', paginate: paginate -%}
+      {%- else -%}
+        <div class="main-collection__empty">
+          <p class="main-collection__empty-text">{{ 'main_collection.empty_filtered' | t }}</p>
+          {%- if mc_is_filtered -%}
+            <a class="main-collection__empty-clear" href="{{ mc_clear_url }}">{{ 'facets.clear_all' | t }}</a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+
+      {%- if mc_show_toolbar_button -%}
+        {%- liquid
+          assign mc_drawer_id = 'FacetDrawer-' | append: section.id
+          assign mc_form_id = 'FacetForm-' | append: section.id
+          comment
+            Dialog name: "Filters" when the filter groups are shown; with only the sort select it is "Sort by".
+          endcomment
+          if mc_has_facets
+            assign mc_drawer_title = 'facets.title' | t
+          else
+            assign mc_drawer_title = 'facets.sort_by' | t
+          endif
+
+        -%}
+
+        {%- capture mc_drawer_content -%}
+          {%- render 'facet-filters',
+            results: collection,
+            form_id: mc_form_id,
+            show_filters: section.settings.show_filters,
+            show_count: section.settings.show_filter_count,
+            show_sort: section.settings.show_sort,
+            swatch_size: section.settings.filter_swatch_size,
+            open_default: section.settings.filters_open_default
+          -%}
+        {%- endcapture -%}
+
+        {%- capture mc_drawer_footer -%}
+          <button type="submit" form="{{ mc_form_id }}" class="main-collection__apply">
+            {{- 'facets.show_results' | t -}}
+          </button>
+          {%- if mc_is_filtered -%}
+            <a href="{{ mc_clear_url }}" class="main-collection__clear">{{ 'facets.clear_all' | t }}</a>
+          {%- endif -%}
+        {%- endcapture -%}
+
+        {%- render 'overlay-dialog',
+          id: mc_drawer_id,
+          title: mc_drawer_title,
+          variant: 'drawer-end',
+          content: mc_drawer_content,
+          footer: mc_drawer_footer
+        -%}
+      {%- endif -%}
+    {%- else -%}
+      <div class="main-collection__empty">
+        <p class="main-collection__empty-text">{{ 'main_collection.empty' | t }}</p>
+      </div>
+    {%- endif -%}
+  {%- endpaginate -%}
+</div>
+
+{%- liquid
+  assign mc_cols_d_value = section.settings.columns_desktop
+  assign mc_cols_m_value = section.settings.columns_mobile
+  assign mc_emit_cols = false
+  if mc_cols_d_value != 4 or mc_cols_m_value != '2'
+    assign mc_emit_cols = true
+  endif
+-%}
+{%- if mc_emit_cols -%}
+  {%- style -%}
+    #MainCollection-{{ section.id }} {
+      {%- if mc_cols_d_value != 4 %}
+      --stf-main-collection-cols-desktop: {{ mc_cols_d_value }};
+      {%- endif -%}
+      {%- if mc_cols_m_value != '2' %}
+      --stf-main-collection-cols-mobile: {{ mc_cols_m_value }};
+      {%- endif %}
+    }
+  {%- endstyle -%}
+{%- endif -%}
+
+{%- stylesheet -%}
+  .main-collection {
+    padding: 0 var(--stf-layout-padding) var(--stf-space-64);
+  }
+
+  .main-collection__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--stf-space-16);
+    padding: var(--stf-space-16); /* block 16 + 44 button = 76 (design ~73); inline 16 = design inset (26) minus grid margin (10): unmapped #5 */
+  }
+
+  .main-collection__count {
+    margin-inline-end: auto;
+    text-transform: var(--stf-tt-menu, none);
+    letter-spacing: var(--stf-ls-menu, normal);
+  }
+
+  /* Small only changes columns from 48em: below it the control would do nothing, so it is hidden */
+  .main-collection__size {
+    display: none;
+  }
+
+  .main-collection__size-option {
+    --stf-icon-size: var(--stf-size-16);
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-32);
+    height: var(--stf-size-32);
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  /* not selected = outline glyph in secondary text colour; selected = solid glyph (shape change, not colour alone) */
+  .main-collection__size-icon path {
+    fill: none;
+    stroke: currentColor;
+  }
+
+  .main-collection__size-option:has(:checked) {
+    color: var(--stf-scheme-text);
+  }
+
+  .main-collection__size-option:has(:checked) .main-collection__size-icon path {
+    fill: currentColor;
+  }
+
+  /* radio stays native and covers the label (click, focus ring); transparent so the icon shows through */
+  .main-collection__size-input {
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .main-collection__filter-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-8);
+    text-transform: var(--stf-tt-menu, none);
+    letter-spacing: var(--stf-ls-menu, normal);
+  }
+
+  .main-collection__grid {
+    --stf-mc-cols: var(--stf-main-collection-cols-mobile, 2);
+    display: grid;
+    grid-template-columns: repeat(var(--stf-mc-cols), minmax(0, 1fr));
+    gap: var(--stf-product-grid-gap);
+  }
+
+  .main-collection__apply,
+  .main-collection__clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--stf-bh-md);
+    padding-inline: var(--stf-space-24);
+  }
+
+  .main-collection__apply {
+    color: var(--stf-button-primary-text);
+    background-color: var(--stf-button-primary-bg);
+    transition: background-color var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .main-collection__apply:hover {
+    color: var(--stf-button-primary-text-hover);
+    background-color: var(--stf-button-primary-bg-hover);
+  }
+
+  .main-collection__clear {
+    margin-block-start: var(--stf-space-8);
+    color: inherit; /* overrides base.css a colour */
+  }
+
+  .main-collection__active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--stf-space-8);
+    margin: 0 var(--stf-space-16) var(--stf-space-16); /* margin, not padding: base.css ul[role='list'] resets padding */
+  }
+
+  .main-collection__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-16);
+    color: inherit; /* overrides base.css a colour */
+    text-decoration: none; /* overrides UA link underline: the chip is a bordered pill */
+    border: var(--stf-border-thin) solid var(--stf-scheme-border);
+    border-radius: var(--stf-radius-full);
+    overflow-wrap: anywhere;
+    transition: border-color var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .main-collection__chip:hover {
+    border-color: var(--stf-scheme-text);
+  }
+
+  .main-collection__chip-icon {
+    --stf-icon-size: var(--stf-size-16);
+  }
+
+  .main-collection__active-clear,
+  .main-collection__empty-clear {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-8);
+    color: inherit; /* overrides base.css a colour; underline stays from the UA link style */
+  }
+
+  .main-collection__empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--stf-space-16);
+    padding: var(--stf-space-64) var(--stf-space-16);
+    text-align: center;
+  }
+
+  @media (min-width: 48em) {
+    .main-collection__size {
+      display: flex;
+      gap: var(--stf-space-4);
+    }
+
+    /* divider between size selector and Filter button; only when the selector is visible */
+    .main-collection__size + .main-collection__filter-button {
+      padding-inline-start: var(--stf-space-16);
+      border-inline-start: var(--stf-border-thin) solid var(--stf-scheme-border);
+    }
+
+    .main-collection__grid {
+      --stf-mc-cols: var(--stf-main-collection-cols-desktop, 4);
+    }
+
+    .main-collection:has(.main-collection__size-input[value='small']:checked) .main-collection__grid {
+      --stf-mc-cols: calc(var(--stf-main-collection-cols-desktop, 4) + 1);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .main-collection__size-option {
+      color: CanvasText;
+    }
+
+    .main-collection__size-option:has(:checked) {
+      color: Highlight;
+    }
+
+    .main-collection__apply {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+
+    .main-collection__chip {
+      border-color: ButtonText;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:main_collection.name",
+  "enabled_on": {
+    "templates": ["collection"]
+  },
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:main_collection.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:main_collection.settings.header_grid.content"
+    },
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "label": "t:main_collection.settings.products_per_page.label",
+      "min": 8,
+      "max": 48,
+      "step": 4,
+      "default": 24
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "label": "t:main_collection.settings.columns_desktop.label",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "label": "t:main_collection.settings.columns_mobile.label",
+      "options": [
+        { "value": "1", "label": "t:main_collection.settings.columns_mobile.options.one" },
+        { "value": "2", "label": "t:main_collection.settings.columns_mobile.options.two" }
+      ],
+      "default": "2"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_card_size_selector",
+      "label": "t:main_collection.settings.show_card_size_selector.label",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:main_collection.settings.header_filters.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_filters",
+      "label": "t:main_collection.settings.show_filters.label",
+      "info": "t:main_collection.settings.show_filters.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_sort",
+      "label": "t:main_collection.settings.show_sort.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_filter_count",
+      "label": "t:main_collection.settings.show_filter_count.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_filter_group_name",
+      "label": "t:main_collection.settings.show_filter_group_name.label",
+      "info": "t:main_collection.settings.show_filter_group_name.info",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "filters_open_default",
+      "label": "t:main_collection.settings.filters_open_default.label",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "filter_swatch_size",
+      "label": "t:main_collection.settings.filter_swatch_size.label",
+      "options": [
+        { "value": "small", "label": "t:main_collection.settings.filter_swatch_size.options.small" },
+        { "value": "large", "label": "t:main_collection.settings.filter_swatch_size.options.large" }
+      ],
+      "default": "large"
+    }
+  ]
+}
+{% endschema %}

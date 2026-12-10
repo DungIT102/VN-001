@@ -1,0 +1,407 @@
+{%- doc -%}
+  Renders the storefront filtering and sorting form (GET): a sort select plus one collapsible group per filter.
+  Group kinds: list (checkbox), swatch (color or image tile with a text label), availability (switch, "In stock" only),
+  price range (two number inputs). The form has no script; submit it with the form's own button or with a button
+  elsewhere on the page that uses form="<form_id>".
+
+  @param {collection} results - Required. Collection (or search results) whose filters and sort options are shown.
+  @param {string} form_id - Required. Unique id of the form on the page, e.g. 'FacetForm-main'; also the prefix of every input id.
+  @param {boolean} [show_filters] - Print the filter groups (default true); false leaves only the sort select
+  @param {boolean} [show_count] - Print the product count after each filter value
+  @param {boolean} [open_default] - Open every group by default; a group with an active filter is always open
+  @param {string} [swatch_size] - 'small' (default) or 'large'; sets the modifier class on swatch tiles
+  @param {boolean} [show_sort] - Print the sort select
+
+  @example
+  {%- render 'facet-filters', results: collection, form_id: 'FacetForm-main', show_count: true, show_sort: true -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign ff_swatch_size = swatch_size | default: 'small'
+  assign ff_sort_current = results.sort_by | default: results.default_sort_by
+  comment
+    Relevance sorts ("relevance", "most-relevant") are not offered on collections; when the current sort is one of
+    them, the first remaining option is marked selected so exactly one option always is.
+  endcomment
+  assign ff_first_option = ''
+  for option in results.sort_options
+    unless option.value contains 'relevan'
+      assign ff_first_option = option.value
+      break
+    endunless
+  endfor
+  assign ff_sort_selected = ff_sort_current
+  if ff_sort_current contains 'relevan' or ff_sort_current == blank
+    assign ff_sort_selected = ff_first_option
+  endif
+-%}
+
+<form id="{{ form_id }}" class="facet-filters body-md" method="get" action="{{ results.url }}">
+  {%- if template.suffix != blank -%}
+    <input type="hidden" name="view" value="{{ template.suffix | escape }}">
+  {%- endif -%}
+  {%- if show_sort and results.sort_options.size > 0 -%}
+    <div class="facet-filters__sort">
+      <label class="facet-filters__sort-label" for="{{ form_id }}-sort_by">{{ 'facets.sort_by' | t }}</label>
+      <select class="facet-filters__select" id="{{ form_id }}-sort_by" name="sort_by">
+        {%- for option in results.sort_options -%}
+          {%- unless option.value contains 'relevan' -%}
+            <option value="{{ option.value | escape }}"{% if option.value == ff_sort_selected %} selected{% endif %}>
+              {{- option.name | escape -}}
+            </option>
+          {%- endunless -%}
+        {%- endfor -%}
+      </select>
+    </div>
+  {%- endif -%}
+
+  {%- liquid
+    assign ff_groups = results.filters
+    if show_filters == false
+      assign ff_groups = blank
+    endif
+  -%}
+  {%- for filter in ff_groups -%}
+    {%- liquid
+      assign ff_param_handle = filter.param_name | handleize
+      assign ff_group_id = form_id | append: '-' | append: ff_param_handle
+      comment
+        A group opens when the merchant asks for it or when it holds an active filter (so the choice is visible).
+      endcomment
+      assign ff_open = false
+      if open_default
+        assign ff_open = true
+      endif
+      if filter.active_values.size > 0
+        assign ff_open = true
+      endif
+      if filter.type == 'price_range'
+        if filter.min_value.value != blank or filter.max_value.value != blank
+          assign ff_open = true
+        endif
+      endif
+    -%}
+    <details class="facet-filters__group" data-filter="{{ filter.param_name | escape }}"{% if ff_open %} open{% endif %}>
+      <summary class="facet-filters__summary">{{ filter.label | escape }}</summary>
+      <fieldset class="facet-filters__fieldset">
+        <legend class="visually-hidden">{{ filter.label | escape }}</legend>
+
+        {%- case filter.type -%}
+          {%- when 'price_range' -%}
+            {%- liquid
+              assign ff_min_handle = filter.min_value.param_name | handleize
+              assign ff_max_handle = filter.max_value.param_name | handleize
+              assign ff_min_id = form_id | append: '-' | append: ff_min_handle
+              assign ff_max_id = form_id | append: '-' | append: ff_max_handle
+              comment
+                Plain number in major units (e.g. 2800000.0). money_without_currency | replace: ',' breaks for stores whose
+                format uses "." as the thousands separator (e.g. 2.800.000), so divide the minor-unit amount instead.
+              endcomment
+              assign ff_range_max = filter.range_max | divided_by: 100.0
+            -%}
+            <div class="facet-filters__price">
+              <div class="facet-filters__price-field">
+                <label class="facet-filters__price-label" for="{{ ff_min_id }}">{{ 'facets.price_from' | t }}</label>
+                <input
+                  class="facet-filters__price-input"
+                  type="number"
+                  id="{{ ff_min_id }}"
+                  name="{{ filter.min_value.param_name | escape }}"
+                  inputmode="decimal"
+                  min="0"
+                  max="{{ ff_range_max }}"
+                  step="any"
+                  placeholder="0"
+                  {% if filter.min_value.value != blank %}
+                    value="{{ filter.min_value.value | divided_by: 100.0 }}"
+                  {% endif %}
+                >
+              </div>
+              <div class="facet-filters__price-field">
+                <label class="facet-filters__price-label" for="{{ ff_max_id }}">{{ 'facets.price_to' | t }}</label>
+                <input
+                  class="facet-filters__price-input"
+                  type="number"
+                  id="{{ ff_max_id }}"
+                  name="{{ filter.max_value.param_name | escape }}"
+                  inputmode="decimal"
+                  min="0"
+                  max="{{ ff_range_max }}"
+                  step="any"
+                  placeholder="{{ ff_range_max }}"
+                  {% if filter.max_value.value != blank %}
+                    value="{{ filter.max_value.value | divided_by: 100.0 }}"
+                  {% endif %}
+                >
+              </div>
+            </div>
+            {%- assign ff_highest = filter.range_max | money -%}
+            <p class="facet-filters__price-hint">{{ 'facets.price_highest' | t: price: ff_highest }}</p>
+
+          {%- else -%}
+            {%- liquid
+              assign ff_is_availability = false
+              if filter.param_name == 'filter.v.availability'
+                assign ff_is_availability = true
+              endif
+            -%}
+            <ul class="facet-filters__list" role="list">
+              {%- for value in filter.values -%}
+                {%- liquid
+                  assign ff_skip = false
+                  if ff_is_availability and value.value != '1'
+                    assign ff_skip = true
+                  endif
+                  assign ff_input_id = ff_group_id | append: '-' | append: forloop.index
+                -%}
+                {%- unless ff_skip -%}
+                  <li class="facet-filters__item">
+                    <input
+                      class="facet-filters__input{% if ff_is_availability %} facet-filters__input--switch{% endif %}"
+                      type="checkbox"
+                      id="{{ ff_input_id }}"
+                      name="{{ value.param_name | escape }}"
+                      value="{{ value.value | escape }}"
+                      {% if value.active %}
+                        checked
+                      {% elsif value.count == 0 %}
+                        disabled
+                      {% endif %}
+                    >
+                    <label class="facet-filters__label" for="{{ ff_input_id }}">
+                      {%- if filter.presentation == 'swatch' and value.swatch != blank -%}
+                        <span
+                          class="facet-filters__swatch facet-filters__swatch--{{ ff_swatch_size }}"
+                          {% if value.swatch.color %}
+                            style="--swatch: {{ value.swatch.color | escape }}"
+                          {% endif %}
+                        >
+                          {%- if value.swatch.image -%}
+                            {{- value.swatch.image | image_url: width: 72 | image_tag: width: 36, height: 36, alt: '', loading: 'lazy', class: 'facet-filters__swatch-image' -}}
+                          {%- endif -%}
+                        </span>
+                      {%- endif -%}
+                      {{- value.label | escape -}}
+                      {%- if show_count %} ({{ value.count }}){% endif -%}
+                    </label>
+                  </li>
+                {%- endunless -%}
+              {%- endfor -%}
+            </ul>
+        {%- endcase -%}
+      </fieldset>
+    </details>
+  {%- endfor -%}
+</form>
+
+{%- stylesheet -%}
+  .facet-filters__sort {
+    display: grid;
+    gap: var(--stf-space-8);
+    padding-block-end: var(--stf-space-24);
+  }
+
+  .facet-filters__select,
+  .facet-filters__price-input {
+    width: 100%;
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
+  .facet-filters__group {
+    padding-block: var(--stf-space-16);
+    border-bottom: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .facet-filters__summary {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: var(--stf-size-44);
+    padding-inline-end: var(--stf-size-24); /* room for the minus/plus mark */
+    list-style: none;
+  }
+
+  .facet-filters__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* minus/plus: two bars; the vertical one (::before) rotates flat when open, leaving a minus. transform only */
+  .facet-filters__summary::before,
+  .facet-filters__summary::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: var(--stf-space-4);
+    top: 50%;
+    width: var(--stf-size-12);
+    height: var(--stf-size-2);
+    background-color: currentColor;
+    translate: 0 -50%;
+  }
+
+  .facet-filters__summary::before {
+    transform: rotate(90deg);
+    transition: transform var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .facet-filters__group[open] > .facet-filters__summary::before {
+    transform: none;
+  }
+
+  .facet-filters__fieldset {
+    padding-block-start: var(--stf-space-16);
+  }
+
+  .facet-filters__item {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-12);
+  }
+
+  .facet-filters__label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--stf-space-12);
+    min-height: var(--stf-size-32);
+    cursor: pointer;
+  }
+
+  .facet-filters__input {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: var(--stf-size-24);
+    height: var(--stf-size-24);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+    cursor: pointer;
+  }
+
+  .facet-filters__input:checked {
+    background-color: var(--stf-scheme-accent);
+    border-color: var(--stf-scheme-accent);
+  }
+
+  .facet-filters__input::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--stf-scheme-bg);
+    clip-path: polygon(18% 52%, 40% 74%, 84% 26%, 76% 18%, 40% 58%, 26% 44%);
+    transform: scale(0);
+    transition: transform var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .facet-filters__input:checked::before {
+    transform: scale(1);
+  }
+
+  .facet-filters__input:disabled,
+  .facet-filters__input:disabled + .facet-filters__label {
+    color: var(--stf-scheme-text-secondary);
+    cursor: not-allowed;
+  }
+
+  .facet-filters__input:disabled {
+    border-color: var(--stf-scheme-border);
+  }
+
+  .facet-filters__input--switch {
+    width: var(--stf-size-32); /* height stays 24: the input is its own touch target (WCAG 2.5.8) */
+    border-radius: var(--stf-radius-full);
+  }
+
+  .facet-filters__input--switch::before {
+    inset: auto;
+    top: 50%;
+    inset-inline-start: var(--stf-size-2);
+    width: var(--stf-size-16);
+    height: var(--stf-size-16);
+    background-color: var(--stf-input-border);
+    border-radius: var(--stf-radius-full);
+    clip-path: none;
+    translate: 0 -50%;
+    transform: none;
+  }
+
+  .facet-filters__input--switch:checked::before {
+    background-color: var(--stf-scheme-bg);
+    transform: translateX(var(--stf-size-10));
+  }
+
+  .facet-filters__input--switch:checked:dir(rtl)::before {
+    transform: translateX(calc(-1 * var(--stf-size-10)));
+  }
+
+  .facet-filters__swatch {
+    flex-shrink: 0;
+    width: var(--stf-size-24);
+    height: var(--stf-size-24);
+    background-color: var(--swatch, transparent);
+    border: var(--stf-border-thin) solid var(--stf-input-border); /* white swatch needs an edge */
+    overflow: hidden;
+  }
+
+  .facet-filters__swatch--large {
+    width: var(--stf-size-32);
+    height: var(--stf-size-32);
+  }
+
+  .facet-filters__swatch-image {
+    width: 100%;
+    height: 100%; /* overrides base.css img height:auto */
+    object-fit: cover;
+  }
+
+  .facet-filters__price {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--stf-space-12);
+  }
+
+  .facet-filters__price-field {
+    display: grid;
+    gap: var(--stf-space-4);
+  }
+
+  .facet-filters__price-hint {
+    margin-block-start: var(--stf-space-8);
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  @media (forced-colors: active) {
+    .facet-filters__summary::before,
+    .facet-filters__summary::after {
+      background-color: CanvasText; /* forced colours drop currentColor backgrounds */
+    }
+
+    .facet-filters__input:disabled,
+    .facet-filters__input:disabled + .facet-filters__label {
+      color: GrayText;
+      border-color: GrayText;
+    }
+
+    .facet-filters__input,
+    .facet-filters__swatch {
+      border-color: CanvasText;
+    }
+
+    .facet-filters__input:checked {
+      background-color: Highlight;
+      border-color: Highlight;
+    }
+
+    .facet-filters__input::before {
+      background-color: HighlightText;
+    }
+
+    .facet-filters__input--switch::before {
+      background-color: CanvasText;
+    }
+
+    .facet-filters__input--switch:checked::before {
+      background-color: HighlightText;
+    }
+  }
+{%- endstylesheet -%}

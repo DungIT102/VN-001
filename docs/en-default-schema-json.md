@@ -1,7 +1,7 @@
 # en.default.schema.json — lý do, giải pháp, ưu nhược điểm
 
 File: `locales/en.default.schema.json`
-Liên quan: [site-header-liquid.md](site-header-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [header-group-json.md](header-group-json.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
+Liên quan: [main-collection-liquid.md](main-collection-liquid.md) · [site-header-liquid.md](site-header-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [header-group-json.md](header-group-json.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
 
 Chuỗi dùng TRONG schema (tên setting, `info`, tên block, giá trị `default`), tham chiếu bằng tiền tố `t:` (ví dụ `t:announcement_bar.name`). Khác `en.default.json` (chuỗi khách hàng thấy, dùng bằng filter `t`). Tên file theo CLAUDE.md mục 2: `<ngôn-ngữ>.default.schema.json`. Tài liệu này mới ghi khối `announcement_bar` (PRD-03) và `site_header` (PRD-04); các khối khác (`names`, `content`, `settings`, `options`, `info`) chưa được tài liệu hóa.
 
@@ -163,6 +163,25 @@ Nguồn: Grep `locales/en.default.schema.json` (chèn sau `main_search`, trướ
 | `…color_scheme.label` / `.info` | `Background image scheme` | |
 | `…menu.label` / `.info` | `Menu` | |
 **Bẫy.** Option vị trí không có khóa riêng: đổi `slide.positions.*` ảnh hưởng cả slideshow. Editor chưa kiểm khóa thô (nợ).
+
+## 1j. Khối `main_collection` (PRD-16, 2026-12-10)
+Nguồn: Grep `locales/en.default.schema.json` (chèn sau `main_search`, trước `collection_banner`). Khớp 11 setting của [main-collection-liquid.md](main-collection-liquid.md) mục 2.
+| Khóa | Giá trị | Ghi chú |
+|---|---|---|
+| `main_collection.name` | `Collection products` | tên section trong editor |
+| `…settings.color_scheme.label` | `Color scheme` | |
+| `…header_grid.content` / `header_filters.content` | `Product grid` / `Filter and sort` | `header` ngăn nhóm |
+| `…products_per_page.label` | `Products per page` | |
+| `…columns_desktop.label` | `Columns on large screens` | |
+| `…columns_mobile.label` + `options.one` / `two` | `Columns on small screens`; `1 column` / `2 columns` | |
+| `…show_card_size_selector.label` | `Let shoppers choose the grid size` | |
+| `…show_filters.label` / `.info` | `Show filters`; `Filters are set up in the Shopify Search & Discovery app.` | `info` nhắc app: khớp thực tế (filter không cấu hình trong theme) |
+| `…show_sort.label` | `Show sorting` | |
+| `…show_filter_count.label` | `Show number of products next to each filter value` | |
+| `…show_filter_group_name.label` / `.info` | `Show filter name in active filters`; `Shows "Color: Red" instead of "Red".` | `info` nhúng ví dụ; phải khớp chip |
+| `…filters_open_default.label` | `Open filter groups by default` | |
+| `…filter_swatch_size.label` + `options.small` / `large` | `Color swatch size`; `Small` / `Large` | |
+**Bẫy.** Tên option `one`/`two` ứng với `value` `"1"`/`"2"` trong schema; đổi value không đổi khóa. Editor chưa kiểm khóa thô (nợ, chưa có AC kiểm trong báo cáo).
 
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
