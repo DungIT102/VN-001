@@ -75,7 +75,7 @@ Lỗ hổng: không.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | Plain 1440, scheme-1, không ảnh: padding dọc 48 ±2, h1→mô tả 40 ±2, mô tả ≤ 576 px căn giữa; so spec ảnh 01: 0 lệch P0/P1 | fixture, computed + ảnh | design-fidelity-qa | bảng số + ảnh | B1, B2 |
-| AC-T02-N2 | N | Có ảnh: khung đúng ratio (adapt/16:9/21:9, lệch ≤ 1%), chữ trên lớp phủ; plain cao = nội dung; mô tả rỗng: padding dưới h1 = 48 ±2 | 375 + 1440, `getBoundingClientRect` | design-fidelity-qa | bảng số + ảnh | B1, B2 |
+| AC-T02-N2 | N | Có ảnh: cao = max(ratio, nội dung), tức khung ≥ ratio (adapt/16:9/21:9, lệch ≤ 1% khi nội dung thấp hơn khung; adapt chặn 100svh), ảnh phủ kín khung, chữ không bị cắt, chữ trên lớp phủ; plain cao = nội dung; mô tả rỗng: padding dưới h1 = 48 ±2 | 375 + 1440, `getBoundingClientRect` | design-fidelity-qa | bảng số + ảnh | B1, B2 |
 | AC-T02-N3 | N | `top_left`/`middle_center`/`bottom_right` đúng góc (lệch ≤ 2 px); header trong suốt bật: header đè ảnh, giao hộp header ∩ chữ `top_left` = 0 px ở 375, 1440 | đo hộp (lượt 2) | design-fidelity-qa | bảng + ảnh | B5, B6 |
 | AC-T02-P1 | P | CSS section ≤ 2,9 KB minified (trần ước tính, chốt sau lần đo đầu); 0 transition/animation thuộc tính layout | `node qa/css-size.cjs` + đọc | code-reviewer | byte, file:dòng | B3 |
 | AC-T02-A1 | A | Plain scheme 1–4 ≥ 4.5:1; ảnh scheme 1–4 trên #FFF và #000: mô tả + link ≥ 4.5:1, tiêu đề ≥ 3:1 (1.4.3); focus ≥ 3:1 (1.4.11) | computed + công thức (Node) | a11y-auditor | bảng 16 cặp | B4 |
@@ -127,5 +127,7 @@ a11y-auditor · 0,25; 1 trình duyệt/lượt. Không đổi file thì không n
 3. Cho ghi nợ kiểm AC storefront nếu theme dev hỏng? (người dùng) Mặc định: hỏi một lần cho cả block.
 
 ## Lịch sử thay đổi
+- 2026-12-10 (lead, người dùng "Đồng ý"): AC-T02-N2 đổi "khung đúng ratio" → "cao = max(ratio, nội dung)" (Biên bản dòng đổi thứ 2); số đo dfqa lượt 1 đã đủ để chấm lại.
+- 2026-12-10 (lead, Biên bản dòng "đổi"): T02 vòng 2: lớp phủ trung tính theo màu chữ scheme (`--stf-color-overlay` đen khi chữ sáng; `--stf-color-on-media` trắng khi chữ tối; opacity 0,6) qua biến tầng 5 `--stf-collection-banner-overlay`; banner có ảnh `max-height: 100svh` + ảnh `object-fit: cover`. AC-T02-A1 giữ nguyên ngưỡng. T05 thêm: `info` của `image_ratio` nói ảnh cao hơn màn hình sẽ bị cắt; `info` scheme bỏ câu nhắc tự chọn ảnh tương phản nếu đã có.
 - 2026-12-10 (lead): T01 thêm class `collection-banner--ratio-{adapt|landscape_16_9|wide_21_9}` (chỉ khi có ảnh) vào hợp đồng DOM §5 để CSS chọn tỉ lệ; lead duyệt.
 - 2026-12-10: DỰ THẢO (lượt 2).

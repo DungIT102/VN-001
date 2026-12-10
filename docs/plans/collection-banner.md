@@ -11,6 +11,8 @@ Spec: `docs/specs/collection-banner.md` · Bản đồ: `docs/codebase-map.md` @
   - Q3: mobile xếp dọc, căn giữa, token mobile sẵn có (fs-7xl mobile 42). Heading size: Medium = `.heading-5xl`, Large = `.heading-6xl`, X-Large = `.display-7xl` (mặc định). Content position 9 vị trí (như slide). Chữ hoa theo `type_heading_uppercase` (`--stf-tt-heading`, base.css:725 đã phủ `.display-7xl`).
 - Quyết định của lead theo CLAUDE §7 (ảnh LCP quyết bằng setting): thêm `image_priority` (checkbox, mặc định bật), giống `slideshow.liquid:132`. Đây là setting thứ 10.
 - Còn mở: designer D1–D7 (spec §14), không chặn.
+- 2026-12-10 đổi (người dùng "Đồng ý", sau đo T02): (a) Q1 sai với scheme-3/4 (chữ trắng trên nền nâu: ảnh trắng 2,62 / 4,09:1) → lớp phủ TRUNG TÍNH theo màu chữ scheme: chữ sáng → `--stf-color-overlay` (đen), chữ tối → trắng, độ mờ 0,6; Liquid chọn bằng `color_brightness` của `scheme.settings.text` trong `{% style %}` (tầng 5, một biến `--stf-collection-banner-overlay`); đạt ≥ 5,7:1 mọi scheme/ảnh; mất ánh màu scheme. (b) `adapt` với ảnh dọc cao 2137 px → banner có ảnh `max-height: 100svh`, ảnh `object-fit: cover`; `info` của `image_ratio` nói rõ (T05).
+- 2026-12-10 đổi (người dùng "Đồng ý", sau dfqa T02-N2): tỉ lệ ảnh là chiều cao TỐI THIỂU; nội dung dài hơn (mobile 16:9/21:9) thì banner cao lên, ảnh cover. Lý do: giữ tỉ lệ phải cắt chữ (1.4.10).
 
 ## 1. AC của block
 - AC-B1: Collection có ảnh, layout = Background image → ảnh `collection.image` (hoặc ảnh merchant chọn) phủ banner, tiêu đề h1 = `collection.title`, mô tả = `collection.description` khi bật, lớp phủ màu nền scheme ~60%.

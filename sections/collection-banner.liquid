@@ -75,6 +75,151 @@
   </div>
 </div>
 
+{% stylesheet %}
+  .collection-banner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 100%; /* aspect-ratio + content min height would otherwise widen the box past the viewport at 320px */
+    padding: var(--stf-space-48) var(--stf-layout-padding);
+  }
+
+  .collection-banner--ratio-landscape_16_9 {
+    aspect-ratio: 16 / 9;
+  }
+
+  .collection-banner--ratio-wide_21_9 {
+    aspect-ratio: 21 / 9;
+  }
+
+  .collection-banner--ratio-adapt {
+    aspect-ratio: var(--stf-collection-banner-ratio);
+  }
+
+  /* header floats over the banner: keep top content clear of it; applies to all positions: header overlays the top of short banners */
+  .collection-banner[data-transparent-header-ready] {
+    padding-block-start: calc(var(--stf-sh-height, 0px) + var(--stf-space-48));
+  }
+
+  .collection-banner--background_image {
+    position: relative;
+    isolation: isolate;
+    width: 100%; /* definite width stops max-height from shrinking the width through aspect-ratio */
+    max-height: 100svh; /* banner never taller than one screen; aspect-ratio height is known before the image loads, so no CLS */
+  }
+
+  .collection-banner--pos-top_left,
+  .collection-banner--pos-top_center,
+  .collection-banner--pos-top_right {
+    --stf-collection-banner-v: start;
+  }
+
+  .collection-banner--pos-bottom_left,
+  .collection-banner--pos-bottom_center,
+  .collection-banner--pos-bottom_right {
+    --stf-collection-banner-v: end;
+  }
+
+  .collection-banner--pos-top_left,
+  .collection-banner--pos-middle_left,
+  .collection-banner--pos-bottom_left {
+    --stf-collection-banner-h: start;
+  }
+
+  .collection-banner--pos-top_right,
+  .collection-banner--pos-middle_right,
+  .collection-banner--pos-bottom_right {
+    --stf-collection-banner-h: end;
+  }
+
+  .collection-banner__media {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .collection-banner__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .collection-banner__overlay {
+    position: absolute;
+    inset: 0;
+    background-color: var(--stf-collection-banner-overlay, var(--stf-color-overlay));
+    opacity: 0.6; /* MOVE→base.css: --stf-opacity-60 (FR-CB-1) */
+  }
+
+  .collection-banner__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-space-40);
+    align-self: var(--stf-collection-banner-v, center);
+    justify-self: var(--stf-collection-banner-h, center);
+    align-items: var(--stf-collection-banner-h, center);
+    text-align: var(--stf-collection-banner-h, center);
+    max-width: 100%;
+  }
+
+  .collection-banner__heading {
+    overflow-wrap: anywhere; /* beats base.css break-word: long words must not widen the shrink-to-fit column at 320px */
+  }
+
+  .collection-banner__description {
+    max-width: 36rem; /* MOVE→base.css: --stf-measure-narrow (FR-CB-1) */
+  }
+
+  .collection-banner__description > * + * {
+    margin-block-start: var(--stf-space-16);
+  }
+
+  .collection-banner__description a,
+  .collection-banner__link {
+    color: inherit; /* beats base.css a accent: contrast is measured against scheme text */
+  }
+
+  .collection-banner__link[aria-current] {
+    text-decoration-thickness: var(--stf-border-bold);
+  }
+
+  .collection-banner__list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: var(--stf-collection-banner-h, center);
+    gap: var(--stf-space-8) var(--stf-space-24);
+    padding: 0;
+    list-style: none;
+  }
+
+  .collection-banner__link {
+    display: inline-block;
+    padding: var(--stf-space-8) var(--stf-space-4);
+  }
+{% endstylesheet %}
+
+{%- if cb_layout == 'background_image' -%}
+  {%- liquid
+    comment
+      Neutral overlay follows scheme text: light text (brightness > 125, Shopify's own light/dark cut-off) keeps the default black overlay, dark text emits a white one.
+    endcomment
+    assign cb_scheme_obj = section.settings.color_scheme
+    if cb_scheme_obj == blank
+      assign cb_scheme_obj = settings.color_schemes['scheme-1']
+    endif
+    assign cb_text_brightness = cb_scheme_obj.settings.text | color_brightness
+  -%}
+  {% style %}
+    #{{ cb_banner_id }} {
+      {%- if cb_text_brightness <= 125 %}
+      --stf-collection-banner-overlay: var(--stf-color-on-media);
+      {%- endif %}
+      {%- if section.settings.image_ratio == 'adapt' %}
+      --stf-collection-banner-ratio: {{ cb_image.aspect_ratio | round: 4 }};
+      {%- endif %}
+    }
+  {% endstyle %}
+{%- endif -%}
+
 {% schema %}
 {
   "name": "t:collection_banner.name",
