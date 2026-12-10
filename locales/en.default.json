@@ -208,7 +208,8 @@
     "view_details": "View details",
     "sold_out": "Sold out",
     "sale_price": "Sale price",
-    "regular_price": "Regular price"
+    "regular_price": "Regular price",
+    "option_label": "{{ name }}: {{ value }}"
   },
   "product_card": {
     "add_to_cart": "Add to cart",

@@ -23,7 +23,7 @@ Tổng 6–7 ngày (ban đầu, chưa hiệu chỉnh).
 ## 1. AC block → AC task
 | AC block | AC task |
 |---|---|
-| B1 | T01a-N1, T01b-N1, T02b-N1, T02b-N2, T03a-N1 |
+| B1 | T01a-N1, T01b-N1, T02b-N1, T02b-N2, T03a-N1, T03a-N3 |
 | B2 | T02a-N1, T03b-N1, T04-N1 |
 | B3 | T02a-N2, T03b-N2, T03b-N3, T04-N2 |
 | B4 | mọi AC nhóm P (T01a…T06) |
@@ -86,31 +86,33 @@ Tuần tự theo bảng mục 0; 06 ∥ 07. Không cần block chưa merge; FR-Q
 **Đầu ra:** class disabled/sold out, cỡ ảnh.
 
 ### Task.02b — Style
-- **Mục tiêu:** CSS kế hoạch §6. css-builder · 1. **Đầu vào:** T02a; spec §3–4, §10.
-- **Làm:** modal ≥ 48em 2 cột, cột phải cuộn; drawer/mobile 1 cột ảnh trên; ô màu/size, stepper, nút, View details ≥ 24 px.
-- **KHÔNG làm:** markup, `{% style %}`, sửa snippet dùng lại/base.css.
-- **File được phép sửa:** `snippets/quick-view-dialog.liquid` (CHỈ `{% stylesheet %}`), `docs/foundation-requests.md` (FR mới PRD-14).
-- **LƯU Ý:** (1) Bundle chỉ gồm file trong cây render (Shopify "stylesheet subsetting"): CSS `quantity-input`/`carousel` có thể vắng khi giỏ rỗng. Đo ĐẦU task; vắng → báo lead (§4.1), không chép CSS. (2) Rộng 965: token `--stf-size-*` gần nhất (FR-QV-2 chưa chốt). (3) Chữ phụ `--stf-scheme-text-secondary`; (3b) [dời từ AC-T02a-A1] gạch ngang trực quan cho `.quick-view__radio-label--sold-out` (người kiểm a11y/fidelity xác nhận ở 02b); viền ô size nhạt giữ (Biên bản); chữ theo preset.
+- **Mục tiêu:** CSS quick view trong `{% stylesheet %}` của section (tầng 4), kế hoạch §6 mới (Biên bản 2026-12-11). css-builder · 1. **Đầu vào:** T02a; spec §3–4, §10.
+- **Làm:** modal ≥ 48em 2 cột, cột phải cuộn; drawer/mobile 1 cột ảnh trên; ô màu/size, stepper, nút, View details ≥ 24 px; selector bề rộng/khung dialog dùng class `quick-view-dialog` (có sẵn trên overlay-dialog).
+- **KHÔNG làm:** markup, `{% style %}`, sửa snippet dùng lại/base.css/vỏ.
+- **File được phép sửa:** `sections/quick-view.liquid` (`{% stylesheet %}`; markup CHỈ cho vòng sửa 2026-12-11: class preset `body-*`, `visually-hidden` trên radio, swatch + legend giá trị chọn — liquid-builder), `locales/en.default.json` (khóa legend, liquid-builder), `docs/foundation-requests.md` (FR mới PRD-14).
+- **LƯU Ý:** (1) Theo "stylesheet subsetting" của Shopify, phản hồi SRA `?section_id=quick-view` mang `<style data-section-stylesheet>` gồm CSS section + snippet nó render (carousel, quantity-input). Theme dev local KHÔNG cắt bundle (bundle chứa mọi CSS) nên local KHÔNG chứng minh được subsetting; không đo bundle ở đầu task, kiểm thẻ style dời sang T03a (AC-T03a-N3). (2) Rộng 965: token `--stf-size-*` gần nhất (FR-QV-2 chưa chốt). (3) Chữ phụ `--stf-scheme-text-secondary`; (3b) [dời từ AC-T02a-A1] gạch ngang trực quan cho `.quick-view__radio-label--sold-out` (người kiểm a11y/fidelity xác nhận ở 02b); viền ô size nhạt giữ (Biên bản); chữ theo preset.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T02b-N1 | N | So `product-card-03.png` (modal 1440): 0 lệch P0/P1; 375 + drawer 1 cột ảnh trên | chèn HTML endpoint vào dialog + `showModal()` | design-fidelity-qa | ảnh, bảng | B1 |
-| AC-T02b-N2 | N | Giỏ rỗng: `.quantity-input`, `.carousel` trong dialog có style của snippet | computed, fixture | design-fidelity-qa | bảng | B1 |
-| AC-T02b-P1 | P | Stylesheet vỏ ≤ 6 KB raw (trần ước tính, chốt sau lần đo đầu); 0 animate thuộc tính layout | `node qa/css-size.cjs` + đọc | code-reviewer | byte | B4 |
+| AC-T02b-N2 | N | Local, fixture: `.quantity-input`, `.carousel` trong dialog có style (computed khác mặc định trình duyệt). Lưu ý: KHÔNG chứng minh subsetting online (do AC-T03a-N3) | computed, fixture | design-fidelity-qa | bảng | B1 |
+| AC-T02b-P1 | P | Stylesheet section ≤ 7 KB raw (người dùng nâng 2026-12-11) (trần ước tính, chốt sau lần đo đầu); 0 animate thuộc tính layout | `node qa/css-size.cjs` + đọc | code-reviewer | byte | B4 |
 | AC-T02b-A1 | A | Chữ ≥ 4.5:1 (1.4.3); ô chọn/stepper/focus ≥ 3:1 (1.4.11); ô, link, nút ≥ 24×24 (2.5.8); 320 px 0 cuộn ngang (1.4.10); axe 0 mọi mức 375/1440 | công thức, axe | a11y-auditor | bảng, JSON | B5 |
 | AC-T02b-R1 | R | Lặp tầng thấp: 0 khai báo lặp base.css (§7 Reset, §8 Kiểu chữ) hoặc snippet tầng 3 được render, trừ có chú thích; 0 hard-code | bảng ↔ dòng; grep | code-reviewer | bảng | DoD |
-| AC-T02b-R2 | R | Diff chỉ trong stylesheet vỏ (+FR); theme check 0 error | `git diff` | code-reviewer | log | DoD |
-**Đầu ra:** class bố cục, byte CSS, kết quả LƯU Ý 1.
+| AC-T02b-N3 | N | Option có swatch: ô màu hiện màu/ảnh swatch (không có swatch → ô chữ); legend mỗi option = "Tên: giá trị đang chọn" qua `t`; tên giá trị không chỉ truyền bằng màu (nhãn truy cập của ô màu = tên giá trị) | fixture + đọc markup | design-fidelity-qa, code-reviewer | ảnh, file:dòng | B1, B5 |
+| AC-T02b-R2 | R | Diff chỉ trong `sections/quick-view.liquid` (stylesheet + markup vòng sửa 2026-12-11) + `locales/en.default.json` (+FR); theme check 0 error | `git diff` | code-reviewer | log | DoD |
+**Đầu ra:** class bố cục, byte CSS (stylesheet section).
 
 ### Task.03a — Loader + mở/đóng
 - **Mục tiêu:** loader ủy quyền; `quick-view.js` mở, chèn, focus, đóng. js-builder · 0,75–1. **Đầu vào:** T02b; kế hoạch §7.
-- **Làm:** hợp đồng JS kế hoạch §7 phần loader và `open()`; `aria-labelledby` theo §5; đóng → trả tên vỏ, focus nút mở.
+- **Làm:** hợp đồng JS kế hoạch §7 phần loader và `open()`; `aria-labelledby` theo §5; đóng → trả tên vỏ, focus nút mở; lấy `style[data-section-stylesheet]` từ phản hồi, chèn/thay MỘT thẻ trong `[data-quick-view-root]` trước `showModal()` (không có thẻ, như local: bỏ qua, không lỗi).
 - **KHÔNG làm:** biến thể, giỏ, đang tải/lỗi.
 - **File được phép sửa:** `assets/product-card.js`, `assets/quick-view.js` (mới), `snippets/quick-view-dialog.liquid` (CHỈ thêm thuộc tính `data-quick-view-src="{{ 'quick-view.js' | asset_url }}"` trên root, dời từ T01b; lead 2026-12-10).
-- **LƯU Ý:** (1) `href` có thể có `?variant=` (PRD-08b): dựng bằng `URL`, giữ tiền tố locale. (2) `overlay-dialog.js` chỉ nhớ nút mở qua `commandfor`: tự trả focus. (3) Script chèn không chạy: URL `carousel-slider.js` lấy từ `script[src]` phản hồi. (4) Truy vấn lại root mỗi lần mở (editor thay section); cache prefetch theo URL. (6) [P2 review T02a] thay TOÀN BỘ nội dung `[data-quick-view-content]` (không append) vì id `quick-view-carousel` và id radio `QuickView-<product.id>-…` cố định. (5) [P2 review T01b] LiquidDoc `snippets/quick-view-dialog.liquid:3` nhắc "Task.03a": khi thêm `data-quick-view-src` đổi thành mô tả hành vi, bỏ tên task. Ánh xạ `card_quick_view_action` → variant giữ ở main-collection (lead chọn A: một caller).
+- **LƯU Ý:** (1) `href` có thể có `?variant=` (PRD-08b): dựng bằng `URL`, giữ tiền tố locale. (2) `overlay-dialog.js` chỉ nhớ nút mở qua `commandfor`: tự trả focus. (3) Script chèn không chạy: URL `carousel-slider.js` lấy từ `script[src]` phản hồi. (4) Truy vấn lại root mỗi lần mở (editor thay section); cache prefetch theo URL. (8) [P2 a11y T02b] modal ≥48em: `.overlay-dialog__body` (tabindex 0) vẫn là điểm dừng Tab dù `overflow:hidden`, vùng cuộn thật là `.quick-view__info` (có phần tử focus được): xem có cần bỏ điểm dừng thừa không (không sửa overlay-dialog dùng chung trong task này; báo lead nếu cần). (6) [P2 review T02a] thay TOÀN BỘ nội dung `[data-quick-view-content]` (không append) vì id `quick-view-carousel` và id radio `QuickView-<product.id>-…` cố định. (5) [P2 review T01b] LiquidDoc `snippets/quick-view-dialog.liquid:3` nhắc "Task.03a": khi thêm `data-quick-view-src` đổi thành mô tả hành vi, bỏ tên task. Ánh xạ `card_quick_view_action` → variant giữ ở main-collection (lead chọn A: một caller). (7) Thẻ style: thay thẻ cũ, không nhân bản qua nhiều lần mở; CSS section chỉ có trong phản hồi SRA nên thiếu thẻ thì dialog mất style. Chỉ preview online chứng minh được (`https://dev-somehow.myshopify.com/?preview_theme_id=192303628584`, đăng nhập qua `tools/qa/preview.cjs`, `STORE_PASSWORD`). Nếu (a) của N3 thất bại: DỪNG, báo lead (quay về đặt CSS ở vỏ, chỉ dời khối CSS), không tự đổi.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T03a-N1 | N | 1440/375: click/Enter → dialog có tiêu đề, giá, form; URL không đổi; 3 vòng Esc/X/nền 0 lỗi console; href có `?variant=` mở đúng biến thể | Playwright | functional-qa | log, ảnh | B1 |
 | AC-T03a-N2 | N | Gỡ root (không vỏ) hoặc Ctrl/Meta/giữa: hành vi link, 0 lỗi console | Playwright | functional-qa | log | B6 |
+| AC-T03a-N3 | N | Preview online, trang collection quick view: (a) phản hồi `?section_id=quick-view` có `style[data-section-stylesheet]` chứa selector `.quick-view` và `.quantity-input`; (b) sau mở 3 lần, trong `[data-quick-view-root]` có đúng 1 thẻ đó; (c) computed style `.quick-view__info`/`.quantity-input` khác mặc định trình duyệt. (a) thất bại → báo lead (quay về CSS ở vỏ). 429 sau 1 lần thử lại → CHƯA KIỂM (nợ kiểm được phép), không thăm dò | Playwright qua `tools/qa/preview.cjs`, `STORE_PASSWORD`; ≤ 1 trình duyệt | functional-qa | JSON, ảnh | B1, B4 |
 | AC-T03a-P1 | P | `product-card.js` +≤ 0,5 KB min so `dev` @05137d7; `quick-view.js` ≤ 4 KB min / 1,8 KB gzip (đo lại ở 03b, 04) | `node qa/js-size.cjs` | code-reviewer | byte | B4 |
 | AC-T03a-P2 | P | Trước ý định: 0 request `quick-view.js`/`section_id=quick-view`; hover 1 nút ≤ 1 module + 1 HTML, lại 0; 0 long task > 50 ms do loader (CPU ×4) | network + PerformanceObserver | perf-auditor | JSON | B4 |
 | AC-T03a-A1 | A | Tên dialog = tiêu đề sản phẩm (4.1.2); focus vào dialog; Tab không thoát (2.1.2); Esc → focus đúng nút mở (2.4.3) | CDP AX, `activeElement` | a11y-auditor | JSON | B5 |
@@ -136,8 +138,8 @@ Tuần tự theo bảng mục 0; 06 ∥ 07. Không cần block chưa merge; FR-Q
 - **Mục tiêu:** đang tải, lỗi, không xê dịch. js → css-builder (cùng nhánh) · 0,5–0,75. **Đầu vào:** T03b.
 - **Làm:** nút mở và nội dung `aria-busy` + chữ status; Add `aria-disabled` + `data-loading` (mẫu product-card); 422/mạng → status; CSS giữ chỗ.
 - **KHÔNG làm:** markup section, đổi luồng 03b.
-- **File được phép sửa:** `assets/quick-view.js`, `snippets/quick-view-dialog.liquid` (CHỈ `{% stylesheet %}`).
-- **LƯU Ý:** (1) Đang tải đổi biến thể giữ kích thước khối. (2) `aria-disabled` để giữ focus. (3) Fetch mở hỏng: điều hướng `href`, không mở dialog rỗng. (4) [lead, T01b] vùng `[data-quick-view-status]` nằm TRONG dialog (đọc được khi mở, kể cả lỗi thêm giỏ); trạng thái đang tải TRƯỚC khi mở không được đọc qua vùng này (dialog đóng = ẩn): dùng `aria-busy`/trạng thái trên nút mở.
+- **File được phép sửa:** `assets/quick-view.js`, `sections/quick-view.liquid` (CHỈ `{% stylesheet %}`; css-builder).
+- **LƯU Ý:** (0) [P2 review T02b, dời] `.quick-view__price-compare` tự đặt `font-size: var(--stf-fs-md)`: liquid-builder gắn `body-md` cho span (markup section), css-builder bỏ font-size; stylesheet chỉ còn ~48 B dưới trần 7 KB ở cuối T02b, đo lại byte mỗi lần chạm CSS. (0b) [review T02b] legend "Tên: giá trị" render từ `option.selected_value`: đổi option phải fetch lại section (T03b) để legend khớp. (1) Đang tải đổi biến thể giữ kích thước khối. (2) `aria-disabled` để giữ focus. (3) Fetch mở hỏng: điều hướng `href`, không mở dialog rỗng. (4) [lead, T01b] vùng `[data-quick-view-status]` nằm TRONG dialog (đọc được khi mở, kể cả lỗi thêm giỏ); trạng thái đang tải TRƯỚC khi mở không được đọc qua vùng này (dialog đóng = ẩn): dùng `aria-busy`/trạng thái trên nút mở.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T04-N1 | N | Trễ 2 s: có trạng thái đang tải, 3 lần bấm = 1 request; fetch mở hỏng → điều hướng `href` | Playwright `page.route` | functional-qa | log, ảnh | B2 |
@@ -174,7 +176,7 @@ a11y-auditor · 0,5; 1 trình duyệt/lượt. Không đổi file thì không nh
 | AC-T07-A2 | A | NVDA/VoiceOver đọc tên dialog, legend, hết hàng, đang tải, lỗi | nghe | người dùng | ghi chú | B5 (CHỜ NGƯỜI) |
 
 ## 4. Rủi ro (kèm mặc định)
-1. **Đề xuất đổi kế hoạch (có điều kiện):** CSS `quantity-input`/`carousel` vắng khi giỏ rỗng (T02b LƯU Ý 1). MĐ: đo đầu T02b; vắng thì lead bàn với người dùng (vỏ render sẵn `quantity-input` ẩn: +DOM; hay stepper riêng: lặp CSS).
+1. **Đã quyết 2026-12-11:** CSS quick view ở stylesheet section, JS chèn thẻ `data-section-stylesheet` (T03a). Rủi ro: local không chứng minh được, preview online hay 429. MĐ: AC-T03a-N3 (a) thất bại → lead quay về CSS ở vỏ; 429 → nợ kiểm.
 2. JS > 4 KB hoặc CSS > trần 20%: lead chốt lại (CLAUDE §14).
 3. `option_values` hỏng cùng `section_id`: dùng `?variant=` (§5), báo lead.
 
@@ -185,7 +187,9 @@ a11y-auditor · 0,5; 1 trình duyệt/lượt. Không đổi file thì không nh
 4. (lead, ĐÃ QUYẾT 2026-12-10: có) Thẻ nhận tham số `quick_view` từ main-collection (nơi khác giữ nguyên)? MĐ: có (codebase-map 0b; tránh thêm JS ở trang không vỏ).
 
 ## Lịch sử thay đổi
+- 2026-12-11 (vòng sửa T02b, người dùng "ok"): T02b mở markup section cho class preset/visually-hidden/swatch + legend giá trị chọn, thêm AC-T02b-N3, P1 trần 7 KB, R2 theo file mới; rộng 1024 chấp nhận tới FR-QV-2; lệch chấp nhận ghi Biên bản.
 - 2026-12-10: tạo mới, DỰ THẢO (task-planner).
+- 2026-12-11: theo Biên bản (CSS sang stylesheet section): T02b (file, Mục tiêu/Làm, LƯU Ý 1, AC N2/P1/R2), T03a (Làm, LƯU Ý 7, AC mới N3), T04 (file css), bảng §1 (B1), rủi ro 1. AC khác giữ nguyên.
 - 2026-12-11: T02a GT: lead chấp nhận giới hạn slide 1 = ảnh biến thể chỉ trong 8 ảnh đầu (P2, phương án B của review). AC-T02a-N1 ca 3 nợ kiểm (store không có tổ hợp thiếu biến thể; nhánh nil đã đọc code).
 - 2026-12-10: lead sửa AC-T02a-N1 ca "không tồn tại" (builder thử thật: id rác → Shopify trả biến thể mặc định, không nil). Chấp nhận lệch T02a: ẩn fieldset khi `has_only_default_variant or variants.size == 1`; carousel tối đa 8 ảnh, slide 1 = ảnh biến thể chọn. Không có sản phẩm hết hẳn trong store → ca đó nợ kiểm.
 - 2026-12-10: lead: `data-quick-view-src` dời từ T01b sang T03a (asset_url tới file chưa có = MissingAsset, theme check error); status đặt trong body dialog (lệch nhỏ T01b, chấp nhận).
