@@ -1,25 +1,98 @@
 {%- comment -%}
   Quick view content. Not placed in templates: fetched by script as
   <product url>?section_id=quick-view (optionally &option_values=<ids>) and inserted into the quick view dialog.
-  Media, price and sold-out states are added in Task.02a.
+  Media order: the selected variant's image first, then the rest (max 8).
 {%- endcomment -%}
 
 {%- liquid
   assign current_variant = product.selected_or_first_available_variant
+  assign is_available = false
+  if current_variant and current_variant.available
+    assign is_available = true
+  endif
   if current_variant
     assign details_url = current_variant.url
   else
     assign details_url = product.url
   endif
   assign checkout_url = routes.root_url | append: 'checkout'
+  assign has_choice = true
+  if product.has_only_default_variant or product.variants.size == 1
+    assign has_choice = false
+  endif
+  assign media_count = product.images.size
+  if media_count > 8
+    assign media_count = 8
+  endif
+  assign first_image_id = current_variant.featured_image.id
+  if first_image_id == blank
+    assign first_image_id = product.images.first.id
+  endif
 -%}
 
 <div class="quick-view" data-quick-view-content>
+  {%- if media_count > 0 -%}
+    {%- liquid
+      assign slide_index = 0
+      capture carousel_slides
+        for pass in (1..2)
+          for image in product.images limit: 8
+            assign is_first = false
+            if image.id == first_image_id
+              assign is_first = true
+            endif
+            if pass == 1 and is_first == false
+              continue
+            endif
+            if pass == 2 and is_first
+              continue
+            endif
+            assign slide_index = slide_index | plus: 1
+            assign slide_label = 'carousel.slide_label' | t: index: slide_index, count: media_count
+            assign image_alt = image.alt | default: product.title
+            assign image_loading = 'lazy'
+            if slide_index == 1
+              assign image_loading = 'eager'
+            endif
+            echo '<div class="carousel__slide quick-view__slide" role="group" aria-roledescription="slide" aria-label="' | append: slide_label | append: '">'
+            echo image | image_url: width: 960 | image_tag: width: 480, height: 600, widths: '320, 480, 720, 960', sizes: '(min-width: 768px) 480px, 100vw', alt: image_alt, loading: image_loading, class: 'quick-view__image'
+            echo '</div>'
+          endfor
+        endfor
+      endcapture
+    -%}
+    <div class="quick-view__media">
+      {%- render 'carousel',
+        id: 'quick-view-carousel',
+        label: product.title,
+        slides: carousel_slides,
+        count: media_count,
+        variant: 'hero',
+        controls_position: 'bottom',
+        autoplay: false,
+        landmark: false
+      -%}
+    </div>
+  {%- endif -%}
+
   <div class="quick-view__info">
     {%- if product.vendor != blank -%}
       <p class="quick-view__vendor">{{ product.vendor | escape }}</p>
     {%- endif -%}
     <h2 class="quick-view__title" id="QuickViewTitle-{{ product.id }}">{{ product.title | escape }}</h2>
+
+    {%- if current_variant -%}
+      <p class="quick-view__price">
+        {%- if current_variant.compare_at_price > current_variant.price -%}
+          <span class="visually-hidden">{{ 'quick_view.sale_price' | t }}</span>
+          <span class="quick-view__price-current">{{ current_variant.price | money }}</span>
+          <span class="visually-hidden">{{ 'quick_view.regular_price' | t }}</span>
+          <s class="quick-view__price-compare">{{ current_variant.compare_at_price | money }}</s>
+        {%- else -%}
+          <span class="quick-view__price-current">{{ current_variant.price | money }}</span>
+        {%- endif -%}
+      </p>
+    {%- endif -%}
 
     <form
       class="quick-view__form"
@@ -27,40 +100,57 @@
       method="post"
       data-quick-view-form
     >
-      {%- for option in product.options_with_values -%}
-        <fieldset class="quick-view__option">
-          <legend class="quick-view__legend">{{ option.name | escape }}</legend>
-          {%- for value in option.values -%}
-            {%- assign radio_id = 'QuickView-' | append: product.id | append: '-' | append: option.position | append: '-' | append: forloop.index -%}
-            <input
-              class="quick-view__radio"
-              type="radio"
-              id="{{ radio_id }}"
-              name="quick-view-option-{{ option.position }}"
-              value="{{ value.id }}"
-              {% if value.selected %}checked{% endif %}
-            >
-            <label class="quick-view__radio-label" for="{{ radio_id }}">{{ value | escape }}</label>
-          {%- endfor -%}
-        </fieldset>
-      {%- endfor -%}
+      {%- if has_choice -%}
+        {%- for option in product.options_with_values -%}
+          <fieldset class="quick-view__option">
+            <legend class="quick-view__legend">{{ option.name | escape }}</legend>
+            {%- for value in option.values -%}
+              {%- assign radio_id = 'QuickView-' | append: product.id | append: '-' | append: option.position | append: '-' | append: forloop.index -%}
+              <input
+                class="quick-view__radio"
+                type="radio"
+                id="{{ radio_id }}"
+                name="quick-view-option-{{ option.position }}"
+                value="{{ value.id }}"
+                {% if value.selected %}checked{% endif %}
+                {% unless value.available %}disabled{% endunless %}
+              >
+              <label
+                class="quick-view__radio-label{% unless value.available %} quick-view__radio-label--sold-out{% endunless %}"
+                for="{{ radio_id }}"
+              >
+                {{- value | escape -}}
+                {%- unless value.available -%}
+                  <span class="visually-hidden"> ({{ 'quick_view.sold_out' | t }})</span>
+                {%- endunless -%}
+              </label>
+            {%- endfor -%}
+          </fieldset>
+        {%- endfor -%}
+      {%- endif -%}
 
-      <input type="hidden" name="id" value="{{ current_variant.id }}">
+      {%- if is_available -%}
+        <input type="hidden" name="id" value="{{ current_variant.id }}">
 
-      {%- render 'quantity-input',
-        quantity: 1,
-        product_title: product.title,
-        key: product.id,
-        id_prefix: 'QuickView',
-        name: 'quantity',
-        min: 1,
-        stepper: true
-      -%}
+        {%- render 'quantity-input',
+          quantity: 1,
+          product_title: product.title,
+          key: product.id,
+          id_prefix: 'QuickView',
+          name: 'quantity',
+          min: 1,
+          stepper: true
+        -%}
 
-      <div class="quick-view__actions">
-        <button type="submit" class="quick-view__submit" name="add">{{ 'quick_view.add_to_cart' | t }}</button>
-        <button type="submit" class="quick-view__buy" name="return_to" value="{{ checkout_url }}">{{ 'quick_view.buy_it_now' | t }}</button>
-      </div>
+        <div class="quick-view__actions">
+          <button type="submit" class="quick-view__submit" name="add">{{ 'quick_view.add_to_cart' | t }}</button>
+          <button type="submit" class="quick-view__buy" name="return_to" value="{{ checkout_url }}">{{ 'quick_view.buy_it_now' | t }}</button>
+        </div>
+      {%- else -%}
+        <div class="quick-view__actions">
+          <button type="submit" class="quick-view__submit quick-view__submit--sold-out" name="add" disabled>{{ 'quick_view.sold_out' | t }}</button>
+        </div>
+      {%- endif -%}
     </form>
 
     <a class="quick-view__details" href="{{ details_url }}">{{ 'quick_view.view_details' | t }}</a>

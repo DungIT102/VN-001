@@ -78,7 +78,7 @@ Tuần tự theo bảng mục 0; 06 ∥ 07. Không cần block chưa merge; FR-Q
 - **LƯU Ý:** (1) `product_option_value.available` tính theo option trước (Shopify docs). (2) Radio chọn mà disabled vẫn `checked`. (3) Không lặp `product.variants` (CLAUDE §7). (4) [P2 từ review T01a] `sections/quick-view.liquid:48` `input[name=id]` chưa guard `current_variant` nil: bọc trong `if` cùng nhánh Sold out.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T02a-N1 | N | `?option_values=` có hàng/hết/không tồn tại: giá, `[name=id]`, nút, View details khớp; 2 ca sau → Sold out disabled, 0 Buy it now. Thiếu dữ liệu: nợ | 3 URL | functional-qa | HTML | B2 |
+| AC-T02a-N1 | N | `?option_values=` có hàng/hết/không tồn tại (tổ hợp id hợp lệ không có biến thể; id rác thì Shopify rơi về biến thể mặc định — không tính): giá, `[name=id]`, nút, View details khớp; 2 ca sau → Sold out disabled, 0 Buy it now. Thiếu dữ liệu ca 3: nợ, nhánh nil kiểm bằng đọc code | 3 URL | functional-qa | HTML | B2 |
 | AC-T02a-N2 | N | Endpoint thô, JS tắt: Buy it now → `/checkout`; 1 biến thể: 0 fieldset | Playwright `javaScriptEnabled:false` | functional-qa | URL | B3 |
 | AC-T02a-P1 | P | HTML ≤ 30 KB; 1 ảnh eager; mọi `img` có `width`/`height`/`sizes` | đếm HTML | code-reviewer | số | B4 |
 | AC-T02a-A1 | A | Mọi `img` có `alt`; radio disabled có gạch ngang + nhãn (1.1.1, 1.4.1) | HTML | code-reviewer | log | B5 |
@@ -90,7 +90,7 @@ Tuần tự theo bảng mục 0; 06 ∥ 07. Không cần block chưa merge; FR-Q
 - **Làm:** modal ≥ 48em 2 cột, cột phải cuộn; drawer/mobile 1 cột ảnh trên; ô màu/size, stepper, nút, View details ≥ 24 px.
 - **KHÔNG làm:** markup, `{% style %}`, sửa snippet dùng lại/base.css.
 - **File được phép sửa:** `snippets/quick-view-dialog.liquid` (CHỈ `{% stylesheet %}`), `docs/foundation-requests.md` (FR mới PRD-14).
-- **LƯU Ý:** (1) Bundle chỉ gồm file trong cây render (Shopify "stylesheet subsetting"): CSS `quantity-input`/`carousel` có thể vắng khi giỏ rỗng. Đo ĐẦU task; vắng → báo lead (§4.1), không chép CSS. (2) Rộng 965: token `--stf-size-*` gần nhất (FR-QV-2 chưa chốt). (3) Chữ phụ `--stf-scheme-text-secondary`; viền ô size nhạt giữ (Biên bản); chữ theo preset.
+- **LƯU Ý:** (1) Bundle chỉ gồm file trong cây render (Shopify "stylesheet subsetting"): CSS `quantity-input`/`carousel` có thể vắng khi giỏ rỗng. Đo ĐẦU task; vắng → báo lead (§4.1), không chép CSS. (2) Rộng 965: token `--stf-size-*` gần nhất (FR-QV-2 chưa chốt). (3) Chữ phụ `--stf-scheme-text-secondary`; (3b) [dời từ AC-T02a-A1] gạch ngang trực quan cho `.quick-view__radio-label--sold-out` (người kiểm a11y/fidelity xác nhận ở 02b); viền ô size nhạt giữ (Biên bản); chữ theo preset.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T02b-N1 | N | So `product-card-03.png` (modal 1440): 0 lệch P0/P1; 375 + drawer 1 cột ảnh trên | chèn HTML endpoint vào dialog + `showModal()` | design-fidelity-qa | ảnh, bảng | B1 |
@@ -106,7 +106,7 @@ Tuần tự theo bảng mục 0; 06 ∥ 07. Không cần block chưa merge; FR-Q
 - **Làm:** hợp đồng JS kế hoạch §7 phần loader và `open()`; `aria-labelledby` theo §5; đóng → trả tên vỏ, focus nút mở.
 - **KHÔNG làm:** biến thể, giỏ, đang tải/lỗi.
 - **File được phép sửa:** `assets/product-card.js`, `assets/quick-view.js` (mới), `snippets/quick-view-dialog.liquid` (CHỈ thêm thuộc tính `data-quick-view-src="{{ 'quick-view.js' | asset_url }}"` trên root, dời từ T01b; lead 2026-12-10).
-- **LƯU Ý:** (1) `href` có thể có `?variant=` (PRD-08b): dựng bằng `URL`, giữ tiền tố locale. (2) `overlay-dialog.js` chỉ nhớ nút mở qua `commandfor`: tự trả focus. (3) Script chèn không chạy: URL `carousel-slider.js` lấy từ `script[src]` phản hồi. (4) Truy vấn lại root mỗi lần mở (editor thay section); cache prefetch theo URL. (5) [P2 review T01b] LiquidDoc `snippets/quick-view-dialog.liquid:3` nhắc "Task.03a": khi thêm `data-quick-view-src` đổi thành mô tả hành vi, bỏ tên task. Ánh xạ `card_quick_view_action` → variant giữ ở main-collection (lead chọn A: một caller).
+- **LƯU Ý:** (1) `href` có thể có `?variant=` (PRD-08b): dựng bằng `URL`, giữ tiền tố locale. (2) `overlay-dialog.js` chỉ nhớ nút mở qua `commandfor`: tự trả focus. (3) Script chèn không chạy: URL `carousel-slider.js` lấy từ `script[src]` phản hồi. (4) Truy vấn lại root mỗi lần mở (editor thay section); cache prefetch theo URL. (6) [P2 review T02a] thay TOÀN BỘ nội dung `[data-quick-view-content]` (không append) vì id `quick-view-carousel` và id radio `QuickView-<product.id>-…` cố định. (5) [P2 review T01b] LiquidDoc `snippets/quick-view-dialog.liquid:3` nhắc "Task.03a": khi thêm `data-quick-view-src` đổi thành mô tả hành vi, bỏ tên task. Ánh xạ `card_quick_view_action` → variant giữ ở main-collection (lead chọn A: một caller).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T03a-N1 | N | 1440/375: click/Enter → dialog có tiêu đề, giá, form; URL không đổi; 3 vòng Esc/X/nền 0 lỗi console; href có `?variant=` mở đúng biến thể | Playwright | functional-qa | log, ảnh | B1 |
@@ -186,5 +186,7 @@ a11y-auditor · 0,5; 1 trình duyệt/lượt. Không đổi file thì không nh
 
 ## Lịch sử thay đổi
 - 2026-12-10: tạo mới, DỰ THẢO (task-planner).
+- 2026-12-11: T02a GT: lead chấp nhận giới hạn slide 1 = ảnh biến thể chỉ trong 8 ảnh đầu (P2, phương án B của review). AC-T02a-N1 ca 3 nợ kiểm (store không có tổ hợp thiếu biến thể; nhánh nil đã đọc code).
+- 2026-12-10: lead sửa AC-T02a-N1 ca "không tồn tại" (builder thử thật: id rác → Shopify trả biến thể mặc định, không nil). Chấp nhận lệch T02a: ẩn fieldset khi `has_only_default_variant or variants.size == 1`; carousel tối đa 8 ảnh, slide 1 = ảnh biến thể chọn. Không có sản phẩm hết hẳn trong store → ca đó nợ kiểm.
 - 2026-12-10: lead: `data-quick-view-src` dời từ T01b sang T03a (asset_url tới file chưa có = MissingAsset, theme check error); status đặt trong body dialog (lệch nhỏ T01b, chấp nhận).
 - 2026-12-10: lead duyệt G2a; câu 1, 4 theo MĐ; câu 2, 3 người dùng "ok" theo MĐ (mô phỏng DOM, kiểm thật qua editor ở mốc template; thiếu dữ liệu hết hàng → nợ kiểm).

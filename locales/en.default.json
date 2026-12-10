@@ -205,7 +205,10 @@
     "title": "Quick view",
     "add_to_cart": "Add to cart",
     "buy_it_now": "Buy it now",
-    "view_details": "View details"
+    "view_details": "View details",
+    "sold_out": "Sold out",
+    "sale_price": "Sale price",
+    "regular_price": "Regular price"
   },
   "product_card": {
     "add_to_cart": "Add to cart",
