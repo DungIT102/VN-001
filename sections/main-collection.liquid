@@ -179,6 +179,166 @@
   {%- endpaginate -%}
 </div>
 
+{%- liquid
+  assign mc_cols_d_value = section.settings.columns_desktop
+  assign mc_cols_m_value = section.settings.columns_mobile
+  assign mc_emit_cols = false
+  if mc_cols_d_value != 4 or mc_cols_m_value != '2'
+    assign mc_emit_cols = true
+  endif
+-%}
+{%- if mc_emit_cols -%}
+  {%- style -%}
+    #MainCollection-{{ section.id }} {
+      {%- if mc_cols_d_value != 4 %}
+      --stf-main-collection-cols-desktop: {{ mc_cols_d_value }};
+      {%- endif -%}
+      {%- if mc_cols_m_value != '2' %}
+      --stf-main-collection-cols-mobile: {{ mc_cols_m_value }};
+      {%- endif %}
+    }
+  {%- endstyle -%}
+{%- endif -%}
+
+{%- stylesheet -%}
+  .main-collection {
+    padding: 0 var(--stf-layout-padding) var(--stf-space-64);
+  }
+
+  .main-collection__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--stf-space-16);
+    padding: var(--stf-space-16); /* block 16 + 44 button = 76 (design ~73); inline 16 = design inset (26) minus grid margin (10): unmapped #5 */
+  }
+
+  .main-collection__count {
+    margin-inline-end: auto;
+    text-transform: var(--stf-tt-menu, none);
+    letter-spacing: var(--stf-ls-menu, normal);
+  }
+
+  /* Small only changes columns from 48em: below it the control would do nothing, so it is hidden */
+  .main-collection__size {
+    display: none;
+  }
+
+  .main-collection__size-option {
+    --stf-icon-size: var(--stf-size-16);
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-32);
+    height: var(--stf-size-32);
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  /* not selected = outline glyph in secondary text colour; selected = solid glyph (shape change, not colour alone) */
+  .main-collection__size-icon path {
+    fill: none;
+    stroke: currentColor;
+  }
+
+  .main-collection__size-option:has(:checked) {
+    color: var(--stf-scheme-text);
+  }
+
+  .main-collection__size-option:has(:checked) .main-collection__size-icon path {
+    fill: currentColor;
+  }
+
+  /* radio stays native and covers the label (click, focus ring); transparent so the icon shows through */
+  .main-collection__size-input {
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .main-collection__filter-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-8);
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+    text-transform: var(--stf-tt-menu, none);
+    letter-spacing: var(--stf-ls-menu, normal);
+  }
+
+  .main-collection__grid {
+    --stf-mc-cols: var(--stf-main-collection-cols-mobile, 2);
+    display: grid;
+    grid-template-columns: repeat(var(--stf-mc-cols), minmax(0, 1fr));
+    gap: var(--stf-product-grid-gap);
+  }
+
+  .main-collection__apply,
+  .main-collection__clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--stf-bh-md);
+    padding-inline: var(--stf-space-24);
+  }
+
+  .main-collection__apply {
+    color: var(--stf-button-primary-text);
+    background-color: var(--stf-button-primary-bg);
+    transition: background-color var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .main-collection__apply:hover {
+    color: var(--stf-button-primary-text-hover);
+    background-color: var(--stf-button-primary-bg-hover);
+  }
+
+  .main-collection__clear {
+    margin-block-start: var(--stf-space-8);
+    color: inherit; /* overrides base.css a colour */
+    text-decoration: underline;
+  }
+
+  @media (min-width: 48em) {
+    .main-collection__size {
+      display: flex;
+      gap: var(--stf-space-4);
+    }
+
+    /* divider between size selector and Filter button; only when the selector is visible */
+    .main-collection__size + .main-collection__filter-button {
+      padding-inline-start: var(--stf-space-16);
+      border-inline-start: var(--stf-border-thin) solid var(--stf-scheme-border);
+    }
+
+    .main-collection__grid {
+      --stf-mc-cols: var(--stf-main-collection-cols-desktop, 4);
+    }
+
+    .main-collection:has(.main-collection__size-input[value='small']:checked) .main-collection__grid {
+      --stf-mc-cols: calc(var(--stf-main-collection-cols-desktop, 4) + 1);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .main-collection__size-option {
+      color: CanvasText;
+    }
+
+    .main-collection__size-option:has(:checked) {
+      color: Highlight;
+    }
+
+    .main-collection__apply {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:main_collection.name",

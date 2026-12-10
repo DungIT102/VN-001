@@ -13,6 +13,7 @@ Spec `docs/specs/main-collection.md` · bản đồ @8e3e01c §0b · lead ghi 20
 | B | lọc tức thì qua Section Rendering API | +1,5–2 KB gzip JS (55–75% phần còn lại, trần 16 KB còn ~2,7 KB), tranh ngân sách với PRD-14 quick-view; thêm T03/T04 |
 
 - **Cái MẤT được chấp nhận:** phải tải lại trang khi áp dụng lọc. Phương án B có thể thêm sau thành task riêng mà không đổi markup.
+- **2026-12-10 (tối), người dùng "ok"** sau khi N2 trượt lần 2: (T1) bộ chọn cỡ lưới theo ảnh: glyph trần, đang chọn đặc, không chọn chấm, bỏ khung; glyph phải ≥ 3:1. (D1) dấu −/+ ở summary dời sang T04 (trạng thái mở/đóng). (D2) giữ summary cao 44 px, giảm padding nhóm còn khoảng 16 px (a11y thắng trung thực). P2 (icon lọc, toolbar 76 vs 73, viền ô giá FR-MC-1) ghi nợ, không sửa ở T02b.
 - **Đã loại:** lọc kiểu Dawn (`facets.js` ~6 KB, dropdown sort tùy biến, thanh trượt 2 tay cầm), vì vượt trần JS.
 - **2026-12-10 đổi (người dùng "ok", sau T02a-P2):** trần DOM 1.200 là ước tính sai (áp cho cả trang; thẻ product-card ~46 node, khung trang ~660). Mới: section ≤ 1.200, cả trang ≤ 1.900 (24 thẻ). T06 Performance < 91 thì hạ products_per_page mặc định xuống 16. Được: giữ 24/trang, quyết bằng số Lighthouse thật; Mất: trang nặng hơn, rủi ro dồn T06.
 - **Còn mở (designer, không chặn):** D1–D14 của spec, dùng mặc định trong spec §14. Tương phản viền/nền ô nhập scheme 3–4 là lỗi ở token toàn cục, đã ghi FR-MC-1. Block dùng scheme-1 mặc định.
