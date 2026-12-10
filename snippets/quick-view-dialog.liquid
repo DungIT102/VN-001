@@ -1,6 +1,6 @@
 {%- doc -%}
   Renders the Quick view shell once per page: a root element holding an empty overlay dialog.
-  The quick view script (added in Task.03a, which also adds the loader attribute to the root) fills [data-quick-view-content] with the product HTML and writes loading/error messages to [data-quick-view-status].
+  On hover, focus or click of a product card link marked data-quick-view, the loader in product-card.js imports the script named by data-quick-view-src on the root. The script fetches the product section, fills [data-quick-view-content], names the dialog after the product and gives focus back to the link on close. Loading/error messages go to [data-quick-view-status].
   Product cards open it through links marked with data-quick-view.
 
   @param {string} [variant] - 'modal' (default) or 'drawer-end'
@@ -17,7 +17,7 @@
   endif
 -%}
 
-<div data-quick-view-root>
+<div data-quick-view-root data-quick-view-src="{{ 'quick-view.js' | asset_url }}">
   {%- capture qv_body -%}
     <div data-quick-view-content></div>
     <div data-quick-view-status role="status" aria-live="polite"></div>

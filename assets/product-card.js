@@ -40,6 +40,19 @@ if (!window.productCardQuickAdd) {
     if (template) media.prepend(template.content.cloneNode(true));
   });
 
+  /* Quick view loader (no shell on the page: links behave normally). Intent (hover/focus) prefetches; click opens. */
+  const qv = (e) => {
+    const go = e.type === 'click';
+    const link = e.target.closest?.('a[data-quick-view]');
+    const src = link && document.querySelector('[data-quick-view-root]')?.dataset.quickViewSrc;
+    if (!src || (go && (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey))) return;
+    if (go) e.preventDefault();
+    import(src).then((m) => m[go ? 'open' : 'prefetch'](link, e.detail)).catch(() => go && location.assign(link.href));
+  };
+  document.addEventListener('pointerenter', qv, { capture: true, passive: true });
+  document.addEventListener('focusin', qv, { passive: true });
+  document.addEventListener('click', qv);
+
   document.addEventListener('submit', (event) => {
     const form = event.target;
     if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.hasAttribute('data-product-card-form')) return;

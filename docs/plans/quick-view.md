@@ -10,6 +10,7 @@ Spec `docs/specs/quick-view.md` (ảnh PNG). Đường ĐẦY ĐỦ (có JS, s�
 - Mặc định spec áp luôn: thêm giỏ xong đóng quick view, mở cart drawer (U2); mobile 1 cột ảnh trên (D1); desktop chỉ cột phải cuộn (D2); scheme thật `card_quick_view_color_scheme` (D3, sửa trượt vendor); nút đóng overlay-dialog giữ nguyên (D4); ô size hết hàng disabled + gạch ngang (D6); 1 biến thể ẩn Color/Size, hết hàng hoàn toàn: "Sold out" disabled, ẩn Buy it now (D11); chọn màu đổi ảnh (D9, máy chủ render); viền ô size nhạt giữ (chữ trong ô nhận diện; ô chọn viền đậm 16:1).
 - 2026-12-11, người dùng "ok" (đổi §6): CSS quick view chuyển từ stylesheet vỏ sang `{% stylesheet %}` của `sections/quick-view.liquid`; JS chèn thẻ `<style data-section-stylesheet>` của phản hồi SRA (tài liệu Shopify stylesheet subsetting). Được: 0 B CSS quick view lúc tải collection; CSS `quantity-input`/`carousel` đi kèm phản hồi. Mất (chấp nhận): theme dev local không cắt bundle, chỉ preview online chứng minh được (AC T03a); thẻ style không có → quay về vỏ (chỉ dời khối CSS).
 - 2026-12-11 (T02b, người dùng "ok" 3 MĐ): (1) thêm swatch màu (`product_option_value.swatch`, không có thì ô chữ) + legend "Tên: giá trị đang chọn" vào markup section (máy chủ render, 0 JS); (2) rộng modal giữ `--stf-size-1024` đến khi FR-QV-2 có token ~965; (3) trần CSS section 7 KB raw. Lệch chấp nhận (lead, theo Biên bản/§3, vào câu hỏi designer): nút đóng tròn (D4), font tiêu đề = heading theme, nút theo token nút toàn cục, viền ô size theo `--stf-input-border` (≈3,3:1, đạt 1.4.11); vendor/tiêu đề/legend/View details in hoa cố định theo ảnh (ghi đè `--stf-tt-*` của merchant).
+- 2026-12-11, người dùng "ok": (a) áp CLAUDE §0.5 từ T03b (mục 6b; T03a không kiểm lại); (b) luồng thêm giỏ dùng chung: `product-card.js` lộ một hàm, `quick-view.js` gọi lại (không chép); trần `product-card.js` lúc tải nới +0,5 → +0,6 KB min nếu đo vượt. Mất chấp nhận: vài chục byte JS lúc tải.
 - Còn mở (designer, không chặn): D1–D11 spec §13.
 
 ## 1. AC của block
@@ -49,6 +50,15 @@ Dùng lại `card_quick_view_show`, `card_quick_view_color_scheme`, `card_quick_
 
 ## 6. Hợp đồng CSS
 Tầng 4, `{% stylesheet %}` của `sections/quick-view.liquid` (Biên bản 12-11; phản hồi SRA mang thẻ `<style data-section-stylesheet>`, JS chèn/thay một thẻ trong root TRƯỚC `showModal()`; selector dialog dùng class `quick-view-dialog`): modal ≥ 768 px 2 cột ~50/50 (cột phải cuộn), drawer và mobile 1 cột, ô màu/size, stepper, nút, trạng thái chọn/hết hàng/đang tải. Bề rộng modal 965 px: token `--stf-size-*` gần nhất, thiếu thì FR. Màu qua class scheme của overlay-dialog. Chữ theo preset có sẵn. Không `{% style %}`.
+
+## 6b. Module và trách nhiệm (CLAUDE §0.5, thêm 2026-12-11, người dùng "ok": áp từ T03b; T03a không kiểm lại)
+| File | Một trách nhiệm | Giao diện công khai | Ai gọi |
+|---|---|---|---|
+| `sections/quick-view.liquid` | render nội dung + CSS của nội dung một sản phẩm | `?section_id=quick-view`, `?variant=`/`option_values`; `.quick-view[data-quick-view-content]`, `QuickViewTitle-<id>`, `[data-quick-view-form]` | `quick-view.js` |
+| `snippets/quick-view-dialog.liquid` | vỏ rỗng (dùng lại `overlay-dialog`) | `[data-quick-view-root][data-quick-view-src]`, `#quick-view-dialog`, `[role=status]` | `main-collection` |
+| `assets/product-card.js` (phần loader) | nhận ý định, nạp lười, chuyển tiếp | `import(src)` → `prefetch(link)`, `open(link)` | sự kiện trên `a[data-quick-view]` |
+| `assets/quick-view.js` | điều khiển một phiên quick view: tải/chèn, đổi biến thể, thêm giỏ, trạng thái | export `prefetch`, `open`; nghe `overlay:close`; gọi cart drawer CHỈ qua API công khai `load()`/`refresh()`/`open()` | loader |
+Dùng lại: `overlay-dialog`, `carousel`, `quantity-input`, mẫu mở drawer của `product-card.js`. Không tách `quick-view.js` thêm file (mỗi file là một request lúc khách bấm); trong file chia hàm theo việc (tải, biến thể, giỏ, trạng thái), mỗi hàm ≤ ~40 dòng. Không truy vấn class nội bộ của `cart-drawer`/`overlay-dialog`/`carousel`.
 
 ## 7. Hợp đồng JS
 - `product-card.js`: chỉ khi có `[data-quick-view-root]`: ủy quyền `pointerenter`/`focusin` (prefetch HTML + `import()` module) và `click` trên `[data-quick-view]` (bỏ qua Ctrl/Meta/Shift/chuột giữa) → `preventDefault`, gọi `open(link)`. Không vỏ: không can thiệp.

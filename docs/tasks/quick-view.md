@@ -29,6 +29,7 @@ Tổng 6–7 ngày (ban đầu, chưa hiệu chỉnh).
 | B4 | mọi AC nhóm P (T01a…T06) |
 | B5 | mọi AC nhóm A (T01a…T07) |
 | B6 | T01b-N2, T03a-N2 |
+| DoD (CLAUDE §0.5, từ T03b) | T03b-R2, T04-R3, T05-R2 |
 Lỗ hổng: không (phần hết hàng B2 cần dữ liệu, §5 câu 3).
 
 ## 2. Thứ tự và phụ thuộc
@@ -60,7 +61,7 @@ Tuần tự theo bảng mục 0; 06 ∥ 07. Không cần block chưa merge; FR-Q
 - **Làm:** vỏ theo kế hoạch §2, §5 (variant theo `card_quick_view_action`, scheme `card_quick_view_color_scheme`); main-collection render vỏ khi `card_quick_view_show`; nhánh `options` thêm `data-quick-view` + in `product-card.js`.
 - **KHÔNG làm:** CSS, JS, đổi nhãn/href nút.
 - **File được phép sửa:** `snippets/quick-view-dialog.liquid` (mới, ngoài `{% stylesheet %}`), `snippets/product-card.liquid`, `sections/main-collection.liquid` (ngoài CSS), `locales/en.default.json`.
-- **LƯU Ý:** (1) Vỏ ngoài vòng lặp thẻ. (2) Điều kiện in `data-quick-view`/script: §5 câu 4. (3) Script lặp mỗi thẻ (N49) không sửa ở đây. (4) [P2 từ review T01a] khóa `quick_view.title` đã có, chưa dùng: dùng làm tiêu đề tạm của vỏ; Task.05 bỏ nếu vẫn thừa.
+- **LƯU Ý:** (1) Vỏ ngoài vòng lặp thẻ. (2) Điều kiện in `data-quick-view`/script: §5 câu 4. (3) Script lặp mỗi thẻ (N49) không sửa ở đây. (5) [P2 review T03a] `quick-view.js:75` `.finally` gỡ `aria-busy` cả khi phiên đã bị thay: chỉ gỡ khi `!controller.signal.aborted`. (6) [P2 review T03a] cache prefetch không hết hạn: xóa cache sau khi thêm giỏ thành công. (7) [P2 review T03a] `quick-view.js:41,56-57` chú thích "scripts never run": xác minh bằng số request `carousel-slider.js` (kết quả functional-qa T03a) rồi bỏ dòng thừa hoặc sửa chú thích. (8) [P2 review T03a] prefetch focusin/pointerenter không trễ: chờ kết quả perf-auditor T03a-P2. (4) [P2 từ review T01a] khóa `quick_view.title` đã có, chưa dùng: dùng làm tiêu đề tạm của vỏ; Task.05 bỏ nếu vẫn thừa.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T01b-N1 | N | Fixture: 1 root, 1 `#quick-view-dialog`; mọi `--options` có `data-quick-view`, `href` = URL sản phẩm | đếm HTML | code-reviewer | HTML | B1 |
@@ -123,15 +124,16 @@ Tuần tự theo bảng mục 0; 06 ∥ 07. Không cần block chưa merge; FR-Q
 - **Mục tiêu:** đổi option, stepper, Add → cart drawer. js-builder · 0,75–1. **Đầu vào:** T03a.
 - **Làm:** kế hoạch §5 (fetch `option_values`, dự phòng `?variant=`, giữ focus) và §7 (stepper, Add → cart drawer, Buy it now không chặn, không drawer → submit thường).
 - **KHÔNG làm:** đang tải/lỗi, sửa `cart-drawer*.js`.
-- **File được phép sửa:** `assets/quick-view.js`.
-- **LƯU Ý:** (1) Đổi nhanh: abort request cũ. (2) Phân biệt nút bằng `event.submitter`. (3) Mẫu mở drawer: `product-card.js:46–80`. (4) [P2 từ review T01a] radio `quick-view-option-N` nằm trong form `/cart/add` nên gửi tham số thừa: tách khỏi form (thuộc tính `form` trỏ id khác, hoặc đọc qua `data-*`) khi thêm `data-product-url`/`data-option-value-id` (liquid-builder sửa markup nếu cần).
+- **File được phép sửa:** `assets/quick-view.js`; (Câu hỏi mở #5 đã chọn A) thêm `assets/product-card.js` (chỉ phần tách hàm dùng chung).
+- **LƯU Ý:** (5) [§0.5, kế hoạch §6b] Cart drawer chỉ gọi qua `load()`/`refresh()`/`open()`; không truy vấn class nội bộ của `cart-drawer`/`overlay-dialog`/`carousel`. `quick-view.js` chia hàm theo việc (tải, biến thể, giỏ), mỗi hàm ≤ ~40 dòng, lồng ≤ 3 cấp, không tách thêm file. (6) [§0.5.4 không lặp] Luồng "POST add.js → drawer.load() → api.refresh() → drawer.open(trigger)" đã có ở `assets/product-card.js:46–95`: không chép; xử lý theo Câu hỏi mở #5. (1) Đổi nhanh: abort request cũ. (2) Phân biệt nút bằng `event.submitter`. (3) Mẫu mở drawer: `product-card.js:46–80`. (4) [P2 từ review T01a] radio `quick-view-option-N` nằm trong form `/cart/add` nên gửi tham số thừa: tách khỏi form (thuộc tính `form` trỏ id khác, hoặc đọc qua `data-*`) khi thêm `data-product-url`/`data-option-value-id` (liquid-builder sửa markup nếu cần).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T03b-N1 | N | Chọn màu/size (chuột, mũi tên): giá, ảnh đầu, `[name=id]`, View details khớp `/products/<h>.js`; đổi nhanh 3 lần (trễ 1 s) → chỉ phản hồi cuối áp | Playwright `page.route` | functional-qa | log | B2 |
 | AC-T03b-N2 | N | Add qty 2 → 1 POST `add.js`, dialog đóng, drawer mở khớp `/cart.js`; Esc drawer → focus nút mở thẻ | Playwright, giỏ seed | functional-qa | log | B3 |
 | AC-T03b-N3 | N | Buy it now → `/checkout`, 0 POST `add.js`; gỡ `cart-drawer` → Add tới `/cart` | Playwright | functional-qa | URL | B3 |
 | AC-T03b-A1 | A | Sau đổi biến thể focus ở radio vừa chọn; stepper Enter/Space (2.1.1) | `activeElement` | a11y-auditor | log | B5 |
-| AC-T03b-R1 | R | Diff ⊆ `quick-view.js`; không đọc-ghi layout xen kẽ | `git diff --stat` + đọc | code-reviewer | log | DoD |
+| AC-T03b-R1 | R | Diff ⊆ `quick-view.js` (+ `product-card.js` nếu #5 chọn A); không đọc-ghi layout xen kẽ | `git diff --stat` + đọc | code-reviewer | log | DoD |
+| AC-T03b-R2 | R | Code sạch: §0.5 luật 1–5 không còn phát hiện P1 (mỗi file một trách nhiệm; tách lớp Liquid/CSS/JS; chỉ giao tiếp qua hợp đồng DOM/JS kế hoạch §6b; 0 bản sao logic/markup đã có, gồm luồng thêm giỏ của `product-card.js:46–95`; hàm ≤ ~40 dòng, lồng ≤ 3 cấp) | đọc code, bảng "Luật §0.5 → kết quả" | code-reviewer | bảng | DoD (§0.5) |
 **Đầu ra:** điểm đầu/cuối fetch, nhánh lỗi cho 04.
 
 ### Task.04 — Trạng thái
@@ -148,6 +150,7 @@ Tuần tự theo bảng mục 0; 06 ∥ 07. Không cần block chưa merge; FR-Q
 | AC-T04-A1 | A | Status báo tải/lỗi (4.1.3); không chỉ màu (1.4.1); reduced-motion 0 animation > 0,01 s; axe 0 mọi mức ở 2 trạng thái | MutationObserver + axe | a11y-auditor | JSON | B5 |
 | AC-T04-R1 | R | Lặp tầng thấp: CSS mới 0 khai báo lặp base.css (§7, §8) hoặc snippet tầng 3, trừ có chú thích; CSS ≤ 6 KB, JS trong trần T03a-P1 | bảng, `css-size`/`js-size.cjs` | code-reviewer | bảng, byte | DoD |
 | AC-T04-R2 | R | Diff ⊆ 2 file; theme check 0 error | lệnh | code-reviewer | log | DoD |
+| AC-T04-R3 | R | Code sạch: §0.5 luật 1–5 không còn phát hiện P1, áp cho cả `assets/quick-view.js` và `{% stylesheet %}` của `sections/quick-view.liquid` (một trách nhiệm; tách lớp; chỉ giao tiếp qua hợp đồng §6b; 0 bản sao logic/CSS đã có; hàm ≤ ~40 dòng, lồng ≤ 3 cấp) | đọc code, bảng "Luật §0.5 → kết quả" | code-reviewer | bảng | DoD (§0.5) |
 **Đầu ra:** thuộc tính trạng thái, khóa status.
 
 ### Task.05 — i18n
@@ -159,6 +162,7 @@ Tuần tự theo bảng mục 0; 06 ∥ 07. Không cần block chưa merge; FR-Q
 | AC-T05-N1 | N | Thiếu khóa: 0; 0 chuỗi cứng trong 3 file Liquid + `quick-view.js` | đối chiếu khóa + grep | code-reviewer | log | DoD |
 | AC-T05-A1 | A | Chuỗi 1,5× ở 320: 0 cuộn ngang, nút không cắt (1.4.10) | DOM tạm | a11y-auditor | ảnh | B5 |
 | AC-T05-R1 | R | Diff ⊆ 4 file; JSON hợp lệ; theme check 0 error | `git diff` | code-reviewer | log | DoD |
+| AC-T05-R2 | R | Code sạch: §0.5 luật 1–5 không còn phát hiện P1 trên phần chuỗi `t` và khóa locale thêm (0 khóa trùng nghĩa khóa có sẵn; không đổi hợp đồng §6b) | đọc diff, bảng "Luật §0.5 → kết quả" | code-reviewer | bảng | DoD (§0.5) |
 Nhóm P: N/A (chỉ chuỗi).
 
 ### Task.06 — Perf (cấp block)
@@ -185,8 +189,15 @@ a11y-auditor · 0,5; 1 trình duyệt/lượt. Không đổi file thì không nh
 2. (người dùng) Kiểm drawer/modal, setting tắt cần đổi `settings_data.json` (vùng nền tảng)? MĐ: mô phỏng trong DOM (đổi class, gỡ vỏ); kiểm thật qua editor ở mốc template.
 3. (người dùng) Store có sản phẩm hết một phần/hết hẳn/1 biến thể? MĐ: thiếu → phần đó của T02a-N1, T03b-N1 CHƯA KIỂM, nợ (quyền 2026-11-29).
 4. (lead, ĐÃ QUYẾT 2026-12-10: có) Thẻ nhận tham số `quick_view` từ main-collection (nơi khác giữ nguyên)? MĐ: có (codebase-map 0b; tránh thêm JS ở trang không vỏ).
+5. [ĐÃ QUYẾT 2026-12-11, người dùng "ok": A + nới trần product-card.js lên +0,6 KB nếu đo vượt] (người dùng) Dùng chung luồng thêm giỏ giữa `product-card.js:46–95` và `quick-view.js` (§0.5.4)? MĐ: A, nới trần `product-card.js` lên +0,6 KB nếu đo vượt.
+| Lựa chọn | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| A: `product-card.js` lộ hàm dùng chung (vd. gắn vào `window.productCardQuickAdd`, đối tượng đang làm cờ) cho `quick-view.js` gọi | một nơi duy nhất cho luồng thêm giỏ; hợp §0.5.4 | thêm vài chục byte vào file lúc tải đã sát trần (+503 B/512 B): cần nới trần hoặc gọn chỗ khác; T03b thêm `product-card.js` vào file được phép | có, nếu nới trần được duyệt |
+| B: chép luồng vào `quick-view.js` | không đụng file lúc tải | vi phạm §0.5.4 (P1/P2); sửa luồng phải làm hai nơi | không (trái §0.5) |
+Đề xuất: A; chấp nhận mất thêm ≤ ~0,1 KB lúc tải để có một nguồn duy nhất.
 
 ## Lịch sử thay đổi
+- 2026-12-11, task-planner: §0.5 áp từ T03b (người dùng ok) — thêm AC R §0.5 T03b/T04/T05, LƯU Ý T03b, Câu hỏi mở dùng chung luồng thêm giỏ.
 - 2026-12-11 (vòng sửa T02b, người dùng "ok"): T02b mở markup section cho class preset/visually-hidden/swatch + legend giá trị chọn, thêm AC-T02b-N3, P1 trần 7 KB, R2 theo file mới; rộng 1024 chấp nhận tới FR-QV-2; lệch chấp nhận ghi Biên bản.
 - 2026-12-10: tạo mới, DỰ THẢO (task-planner).
 - 2026-12-11: theo Biên bản (CSS sang stylesheet section): T02b (file, Mục tiêu/Làm, LƯU Ý 1, AC N2/P1/R2), T03a (Làm, LƯU Ý 7, AC mới N3), T04 (file css), bảng §1 (B1), rủi ro 1. AC khác giữ nguyên.
