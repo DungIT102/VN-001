@@ -5,7 +5,31 @@
    States (Task.04): button gets aria-disabled + data-loading while adding; .product-card__action gets data-error after a failure;
    texts come from data-adding / data-added / data-failed on .product-card__status (Liquid `t`). */
 if (!window.productCardQuickAdd) {
-  window.productCardQuickAdd = true;
+  /* Shared with quick-view.js: drawer() = the usable cart-drawer or null; add(url, body, opener, beforeOpen) POSTs the line,
+     refreshes the drawer, runs beforeOpen() and opens the drawer from `opener`. Rejects with the cart error payload when the POST fails. */
+  const quickAdd = (window.productCardQuickAdd = {
+    drawer: () => {
+      const drawer = document.querySelector('cart-drawer');
+      return drawer && typeof drawer.open === 'function' ? drawer : null;
+    },
+    add: (url, body, opener, beforeOpen) =>
+      fetch(url, { method: 'POST', body, headers: { Accept: 'application/json' } })
+        .then((res) => (res.ok ? res : res.json().catch(() => ({})).then((data) => { throw data; })))
+        .then(() => {
+          const drawer = quickAdd.drawer();
+          // refresh the drawer first (cart-drawer-update refresh() returns a Promise); a failed refresh still opens it
+          return Promise.resolve()
+            .then(() => drawer.load())
+            .then((api) => api?.refresh())
+            .catch(() => {})
+            .then(() => {
+              beforeOpen();
+              try {
+                drawer.open(opener);
+              } catch {}
+            });
+        }),
+  });
 
   /* Task.06a: slides 3..5 ship as <template> inside their .carousel__slide; materialise them on the first
      pointer/focus interaction with a card (one DOM write pass, no layout reads), then flag the card. */
@@ -56,8 +80,7 @@ if (!window.productCardQuickAdd) {
   document.addEventListener('submit', (event) => {
     const form = event.target;
     if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.hasAttribute('data-product-card-form')) return;
-    const drawer = document.querySelector('cart-drawer');
-    if (!drawer || typeof drawer.open !== 'function') return;
+    if (!quickAdd.drawer()) return;
     const button = form.querySelector('[type="submit"]');
     if (!button) return;
     event.preventDefault();
@@ -77,26 +100,14 @@ if (!window.productCardQuickAdd) {
     button.setAttribute('data-loading', '');
     button.setAttribute('aria-disabled', 'true');
     if (status) say(status.dataset.adding);
-    fetch(form.action + '.js', { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } })
-      .then((res) => (res.ok ? res : res.json().catch(() => ({})).then((data) => { throw data; })))
-      .then(
-        () =>
-          // refresh the drawer first (cart-drawer-update refresh() returns a Promise); a failed refresh still opens it
-          Promise.resolve()
-            .then(() => drawer.load())
-            .then((api) => api && api.refresh())
-            .catch(() => {})
-            .then(() => {
-              end();
-              if (status) say(status.dataset.added);
-              try {
-                drawer.open(button);
-              } catch (e) {}
-            }),
-        (error) => {
-          end();
-          if (status) say((error && error.description) || status.dataset.failed, true);
-        }
-      );
+    quickAdd
+      .add(form.action + '.js', new FormData(form), button, () => {
+        end();
+        if (status) say(status.dataset.added);
+      })
+      .catch((error) => {
+        end();
+        if (status) say((error && error.description) || status.dataset.failed, true);
+      });
   });
 }
