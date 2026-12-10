@@ -8,6 +8,7 @@
   @param {boolean} [stepper] - Print the minus and plus buttons (type="button", no function without script). Default false.
   @param {number} [min] - Minimum value; defaults to 0 (0 removes the line).
   @param {number} [max] - Maximum value; printed only when set.
+  @param {string} [name] - Name of the number input; defaults to 'updates[]' (cart line update). Use 'quantity' for an add-to-cart form.
   @param {string} [error_id] - Id of the line error paragraph; linked with aria-describedby.
 
   @example
@@ -17,6 +18,7 @@
 {%- liquid
   assign q_prefix = id_prefix | default: 'CartLine'
   assign q_min = min | default: 0
+  assign q_name = name | default: 'updates[]'
   assign q_id = q_prefix | append: '-Quantity-' | append: key
 -%}
 
@@ -36,7 +38,7 @@
     id="{{ q_id | escape }}"
     class="quantity-input__field body-sm"
     type="number"
-    name="updates[]"
+    name="{{ q_name | escape }}"
     value="{{ quantity }}"
     min="{{ q_min }}"
     {%- if max != blank %} max="{{ max }}"{% endif %}

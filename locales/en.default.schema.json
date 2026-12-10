@@ -8,6 +8,9 @@
  * ------------------------------------------------------------
  */
 {
+  "quick_view": {
+    "name": "Quick view"
+  },
   "cart_drawer": {
     "name": "Cart drawer"
   },

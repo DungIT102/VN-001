@@ -201,6 +201,12 @@
     "country_heading": "Country/region",
     "language_heading": "Language"
   },
+  "quick_view": {
+    "title": "Quick view",
+    "add_to_cart": "Add to cart",
+    "buy_it_now": "Buy it now",
+    "view_details": "View details"
+  },
   "product_card": {
     "add_to_cart": "Add to cart",
     "add_to_cart_named": "Add to cart: {{ product }}",

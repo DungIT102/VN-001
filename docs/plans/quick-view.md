@@ -1,0 +1,62 @@
+# Kế hoạch: quick-view (PRD-14), ĐÃ CHỐT
+
+Spec `docs/specs/quick-view.md` (ảnh PNG). Đường ĐẦY ĐỦ (có JS, sửa file dùng chung).
+
+## 0. Biên bản chốt
+- 2026-12-10, người dùng: "A + 3 mặc định".
+- **A (chọn):** Section Rendering API + JS nạp lười. Được: 0 B JS lúc tải trang; máy chủ giữ đúng giá/tồn kho/tiền tệ Markets; không trần 250 biến thể. Mất (chấp nhận): mỗi lần đổi option chờ 1 request (~150–300 ms, có trạng thái đang tải).
+- **B (loại):** JSON biến thể phía client (+~2 KB JS, trần 250). Loại cứng: markup sẵn mỗi thẻ (DOM × 24); dựng DOM từ `/products/x.js`.
+- Mặc định chốt: (1) "Choose options" mở quick view khi `card_quick_view_show` bật, vẫn là `<a href>` khi chưa có JS/mở tab mới; nút icon (`card_quick_view_icon`) ĐỂ SAU (mất: sản phẩm 1 biến thể chưa mở được quick view). (2) Cả modal và drawer theo `card_quick_view_action`, cùng nội dung, drawer 1 cột; FR-QV-1 đề xuất mặc định `modal`. (3) "Buy it now" = submit thường `/cart/add` + `return_to` checkout, không `payment_button`.
+- Mặc định spec áp luôn: thêm giỏ xong đóng quick view, mở cart drawer (U2); mobile 1 cột ảnh trên (D1); desktop chỉ cột phải cuộn (D2); scheme thật `card_quick_view_color_scheme` (D3, sửa trượt vendor); nút đóng overlay-dialog giữ nguyên (D4); ô size hết hàng disabled + gạch ngang (D6); 1 biến thể ẩn Color/Size, hết hàng hoàn toàn: "Sold out" disabled, ẩn Buy it now (D11); chọn màu đổi ảnh (D9, máy chủ render); viền ô size nhạt giữ (chữ trong ô nhận diện; ô chọn viền đậm 16:1).
+- Còn mở (designer, không chặn): D1–D11 spec §13.
+
+## 1. AC của block
+- B1 Cho trước collection có sản phẩm nhiều biến thể, setting bật, Khi bấm "Choose options", Thì quick view mở (modal/drawer theo setting) với ảnh, vendor, tiêu đề, giá, Color/Size, số lượng, Add to cart, Buy it now, View details; không chuyển trang.
+- B2 Khi đổi Color/Size, Thì giá, ảnh, hết hàng, nút, URL View details khớp biến thể (máy chủ render), có thông báo đang tải; biến thể không có/hết hàng: nút "Sold out" disabled.
+- B3 Add to cart thành công: quick view đóng, cart drawer mở với giỏ mới; lỗi: thông báo trong dialog qua live region. Buy it now tới checkout (cả khi không có JS quick view).
+- B4 (perf) Trang collection: JS lúc tải tăng ≤ 0,5 KB min so với `dev` @05137d7; `quick-view.js` chỉ tải khi có ý định mở, ≤ 4 KB min; mở dialog CLS trang = 0; Lighthouse collection mobile vẫn ≥ 91 ở mốc template.
+- B5 (a11y) Tên dialog = tiêu đề sản phẩm khi đã nạp; focus vào dialog, nhốt focus, Esc đóng, trả focus về nút mở; Color/Size là fieldset+legend radio; axe 0 vi phạm khi mở (modal, drawer × 375/1440); vùng chạm ≥ 24 px; 100% bàn phím; reduced-motion.
+- B6 Tắt setting hoặc trang không có vỏ: "Choose options" là link thường, không lỗi console.
+
+Issue 5W1H: khách xem nhanh, chọn biến thể, thêm giỏ trên lưới collection khi bấm Choose options, để bớt chuyển trang, bằng SRA + JS nạp lười.
+
+## 2. File (chủ · task)
+- MỚI `sections/quick-view.liquid`: endpoint `?section_id=quick-view`, nội dung, không preset, không CSS · liquid-builder · 01/02/05.
+- MỚI `snippets/quick-view-dialog.liquid`: vỏ, render `overlay-dialog` (variant `modal`/`drawer-end` theo setting, scheme `card_quick_view_color_scheme`), giữ TOÀN BỘ `{% stylesheet %}` quick view, `data-quick-view-src` = URL `quick-view.js` · liquid-builder (markup) + css-builder (stylesheet) · 01/02/04.
+- MỚI `assets/quick-view.js` (module, nạp lười) · js-builder · 03/04.
+- SỬA `snippets/product-card.liquid`: nhánh `options` thêm `data-quick-view` khi bật; điều kiện in `product-card.js` · liquid-builder · 01.
+- SỬA `assets/product-card.js`: loader ủy quyền · js-builder · 03.
+- SỬA `sections/main-collection.liquid`: render vỏ một lần khi setting bật · liquid-builder · 01.
+- SỬA `snippets/quantity-input.liquid`: tham số tùy chọn `name` (mặc định `updates[]`); không truyền thì đầu ra giữ nguyên byte · liquid-builder · 01.
+- SỬA `locales/en.default.json`, `en.default.schema.json` · liquid-builder · 01/05.
+- Fixture `templates/collection.qa-quick-view.json` (gitignored) · liquid-builder · 01.
+- `docs/foundation-requests.md` FR-QV-1/2 (lead đã ghi). Tài liệu C2: doc-writer (`quick-view-liquid.md`, `quick-view-dialog-liquid.md`, `quick-view-js.md`, impact-map).
+
+## 3. Cây block
+Không theme block mới, không block con; section `quick-view` không preset (không thêm được trong editor).
+
+## 4. Schema
+Dùng lại `card_quick_view_show`, `card_quick_view_color_scheme`, `card_quick_view_action`, `overlay_backdrop_opacity`, `overlay_backdrop_blur`. KHÔNG setting mới. `card_quick_view_icon` chưa nối (nợ). Schema section chỉ `name` (t:).
+
+## 5. Hợp đồng DOM
+- Vỏ: `<div data-quick-view-root data-quick-view-src>` chứa `overlay-dialog` id `quick-view-dialog`, `title_hidden`, tiêu đề tạm "Quick view" (t), body rỗng, vùng `role="status"` (đang tải/lỗi).
+- Nút mở: `<a class="product-card__button--options" href data-quick-view>` giữ aria-label hiện có.
+- Nội dung: gốc `.quick-view[data-quick-view-content]`; media dùng `snippets/carousel.liquid` (`landmark: false`; ảnh 1 eager, còn lại lazy; `widths`, `sizes="(min-width: 768px) 480px, 100vw"`, tỉ lệ cố định); info: vendor `<p>`, `<h2 id="QuickViewTitle-{{ product.id }}">`, giá, `<form action="{{ routes.cart_add_url }}" data-quick-view-form>`: mỗi option một `fieldset`+`legend` radio (value `product_option_value.id`, hết hàng disabled + gạch ngang), `input name="id"`, `quantity-input` name `quantity` stepper, submit Add to cart, submit Buy it now (`name="return_to"` → checkout), link View details (vùng chạm ≥ 24 px).
+- JS đặt `aria-labelledby` dialog → id tiêu đề sản phẩm sau khi chèn, trả về tiêu đề vỏ khi đóng.
+- Đổi option: fetch `<url>?option_values=<ids>&section_id=quick-view` (xác minh bằng Shopify Dev MCP; dự phòng `?variant=`), giữ focus trên radio vừa chọn.
+
+## 6. Hợp đồng CSS
+Tầng 3, `{% stylesheet %}` của `snippets/quick-view-dialog.liquid`: modal ≥ 768 px 2 cột ~50/50 (cột phải cuộn), drawer và mobile 1 cột, ô màu/size, stepper, nút, trạng thái chọn/hết hàng/đang tải. Không đặt trong section: stylesheet subsetting bỏ CSS của section chỉ fetch qua SRA. Bề rộng modal 965 px: token `--stf-size-*` gần nhất, thiếu thì FR. Màu qua class scheme của overlay-dialog. Chữ theo preset có sẵn. Không `{% style %}`.
+
+## 7. Hợp đồng JS
+- `product-card.js`: chỉ khi có `[data-quick-view-root]`: ủy quyền `pointerenter`/`focusin` (prefetch HTML + `import()` module) và `click` trên `[data-quick-view]` (bỏ qua Ctrl/Meta/Shift/chuột giữa) → `preventDefault`, gọi `open(link)`. Không vỏ: không can thiệp.
+- `quick-view.js`: `open(trigger)` fetch → chèn → `showModal()` SAU khi có nội dung (không CLS); nút mở `aria-busy` + trạng thái đang tải. `carousel-slider` chưa định nghĩa thì `import` URL của nó (script trong HTML chèn không chạy). `change` radio → fetch lại; stepper ±; Add to cart → POST `/cart/add.js`, đóng dialog, `drawer.load()` → `api.refresh()` → `drawer.open(trigger)` (mẫu `product-card.js`); lỗi → live region; Buy it now không chặn. AbortController cho fetch chồng; chịu `shopify:section:load`. Không cart drawer → submit thường.
+
+## 8. Ngân sách
+JS lúc tải +≤ 0,5 KB min. `quick-view.js` ≤ 4 KB min / ≤ 1,8 KB gzip, lười. CSS vỏ trần ước tính 6 KB raw, chốt sau lần đo đầu. DOM vỏ ≤ 20 node. HTML fetch ≤ 30 KB. CLS khi mở 0. Không ảnh LCP.
+
+## 9. Phạm vi ảnh hưởng
+`product-card.*`: main-collection, qa-product-card (N49 script mỗi thẻ, cờ window chặn lặp). `quantity-input`: cart-drawer, main-cart, cart-line-item (đầu ra giữ nguyên). `main-collection`: trang collection.
+
+## 10. Kiểm thử
+`?view=qa-quick-view`: Color+Size có biến thể hết hàng; 1 biến thể; hết hàng hẳn. Modal/drawer × 375/1440, bàn phím, reduced-motion, nhiều thẻ, editor nạp lại.

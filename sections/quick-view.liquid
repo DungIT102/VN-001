@@ -1,0 +1,74 @@
+{%- comment -%}
+  Quick view content. Not placed in templates: fetched by script as
+  <product url>?section_id=quick-view (optionally &option_values=<ids>) and inserted into the quick view dialog.
+  Media, price and sold-out states are added in Task.02a.
+{%- endcomment -%}
+
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  if current_variant
+    assign details_url = current_variant.url
+  else
+    assign details_url = product.url
+  endif
+  assign checkout_url = routes.root_url | append: 'checkout'
+-%}
+
+<div class="quick-view" data-quick-view-content>
+  <div class="quick-view__info">
+    {%- if product.vendor != blank -%}
+      <p class="quick-view__vendor">{{ product.vendor | escape }}</p>
+    {%- endif -%}
+    <h2 class="quick-view__title" id="QuickViewTitle-{{ product.id }}">{{ product.title | escape }}</h2>
+
+    <form
+      class="quick-view__form"
+      action="{{ routes.cart_add_url }}"
+      method="post"
+      data-quick-view-form
+    >
+      {%- for option in product.options_with_values -%}
+        <fieldset class="quick-view__option">
+          <legend class="quick-view__legend">{{ option.name | escape }}</legend>
+          {%- for value in option.values -%}
+            {%- assign radio_id = 'QuickView-' | append: product.id | append: '-' | append: option.position | append: '-' | append: forloop.index -%}
+            <input
+              class="quick-view__radio"
+              type="radio"
+              id="{{ radio_id }}"
+              name="quick-view-option-{{ option.position }}"
+              value="{{ value.id }}"
+              {% if value.selected %}checked{% endif %}
+            >
+            <label class="quick-view__radio-label" for="{{ radio_id }}">{{ value | escape }}</label>
+          {%- endfor -%}
+        </fieldset>
+      {%- endfor -%}
+
+      <input type="hidden" name="id" value="{{ current_variant.id }}">
+
+      {%- render 'quantity-input',
+        quantity: 1,
+        product_title: product.title,
+        key: product.id,
+        id_prefix: 'QuickView',
+        name: 'quantity',
+        min: 1,
+        stepper: true
+      -%}
+
+      <div class="quick-view__actions">
+        <button type="submit" class="quick-view__submit" name="add">{{ 'quick_view.add_to_cart' | t }}</button>
+        <button type="submit" class="quick-view__buy" name="return_to" value="{{ checkout_url }}">{{ 'quick_view.buy_it_now' | t }}</button>
+      </div>
+    </form>
+
+    <a class="quick-view__details" href="{{ details_url }}">{{ 'quick_view.view_details' | t }}</a>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:quick_view.name"
+}
+{% endschema %}
