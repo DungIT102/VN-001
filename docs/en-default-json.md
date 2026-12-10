@@ -171,6 +171,12 @@ Nguồn: Grep `locales/en.default.json` (chèn trước `blocks`). Dùng ở `sn
 | `rating`, `rating_with_count` | `Rated {{ rating }} out of {{ max }}`; `one`/`other` kèm `from {{ count }} review(s)` | chữ ẩn của rating |
 **Bẫy.** `swatch_more_label` và `rating_with_count` là số nhiều (`one`/`other`): truyền `count`. Cùng lượt dùng khóa có sẵn `carousel.slide_label`. Locale ngôn ngữ khác: Glob `locales/` chỉ có `en.default*.json`, không có gì cần dịch.
 
+## 1n. Khối `collection_banner` (PRD-15, 1 khóa, 2026-12-10)
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `collection_banner.nav_label` | `Quick links` | `aria-label` của `<nav>` trong `sections/collection-banner.liquid`. Xem [collection-banner-liquid.md](collection-banner-liquid.md) |
+**Bẫy:** đổi tên khóa không báo lỗi, chỉ hiện chuỗi thiếu dịch.
+
 ## 2. Tự kiểm tra
 0g. (PRD-13) `theme check --path .` không báo `TranslationKeyExists` cho `pagination.*`, `list_collections.*`; `/collections` nhiều trang: nav đọc "Pagination", nút "Previous page"/"Next page".
 0f. (PRD-10) `theme check --path .` không báo `TranslationKeyExists` cho `newsletter_popup.*`.

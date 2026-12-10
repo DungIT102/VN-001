@@ -147,6 +147,23 @@ Nguồn: Grep `locales/en.default.schema.json`. Dùng trong `config/settings_sch
 | `info.rating_only_when_product_has_reviews` | `Shown only for products that have a review rating.` | `info` của `card_show_rating` |
 Xem [product-card-liquid.md](product-card-liquid.md) mục 4. Ngôn ngữ khác: chỉ có `en.default.schema.json`.
 
+## 1i. Khối `collection_banner` (PRD-15, 2026-12-10)
+Nguồn: Grep `locales/en.default.schema.json` (chèn sau `main_search`, trước `slideshow`). Khớp 10 setting của [collection-banner-liquid.md](collection-banner-liquid.md) mục 2.
+| Khóa | Giá trị | Ghi chú |
+|---|---|---|
+| `collection_banner.name` | `Collection banner` | tên section và preset |
+| `…layout_header`, `content_header`, `overlay_header`, `nav_header` (`.content`) | `Banner`, `Text`, `Colors`, `Quick navigation` | `header` |
+| `…layout.label` + `options.background_image` / `plain` | `Layout`; `Background image` / `Plain background` | |
+| `…image.label` / `.info` | `Image`; trống thì dùng ảnh collection | |
+| `…image_ratio.label` / `.info` + `options.adapt` / `landscape_16_9` / `wide_21_9` | `Image shape`; `Adapt to image` / `Landscape 16:9` / `Wide 21:9` | P2: dễ nhầm với "Adapt to first image" của slideshow |
+| `…image_priority.label` / `.info` | `Load image with high priority` | |
+| `…transparent_header.label` / `.info` | `Transparent header`; `info` nêu điều kiện chữ sáng | khớp điều kiện code |
+| `…show_description.label`, `…heading_size.label` + `options.medium` / `large` / `x_large` | `Show collection description`; `Heading size`; `Medium` / `Large` / `Extra large` | |
+| `…content_position.label` | `Text position` | 9 option dùng khóa `slide.positions.*` của slideshow |
+| `…color_scheme.label` / `.info` | `Background image scheme` | |
+| `…menu.label` / `.info` | `Menu` | |
+**Bẫy.** Option vị trí không có khóa riêng: đổi `slide.positions.*` ảnh hưởng cả slideshow. Editor chưa kiểm khóa thô (nợ).
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.

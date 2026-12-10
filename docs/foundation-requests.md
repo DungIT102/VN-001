@@ -259,6 +259,13 @@ html {
 - **Block dùng:** slideshow; các component có lớp điều khiển phủ trên media.
 - **Cập nhật 2026-12-05:** `_slide` đã xóa; `.slide__video-toggle` nay ở `blocks/_slide-video.liquid`.
 
+## FR-CB-1: Token độ mờ 60% và bề rộng đoạn văn hẹp (collection-banner, PRD-15)
+- **Trạng thái:** CHỜ chủ dự án (2026-12-10). Trong lúc chờ: tầng 4 trong `sections/collection-banner.liquid` kèm `/* MOVE→base.css */`.
+- **Tầng đích:** `assets/base.css` (cạnh `--stf-opacity-50`, dòng ~65; nhóm khoảng cách/bề rộng).
+- **Vấn đề:** lớp phủ banner = màu nền scheme × độ mờ. 50% cho chữ trắng trên ảnh trắng (scheme tối) chỉ 3.55:1 (trượt 4.5:1); 60% đạt ~4.95:1 (scheme tối) và ~6.6:1 (scheme sáng trên ảnh đen). Không có token 60%. Mô tả banner rộng ~570 px (~36rem): không có token bề rộng đoạn văn.
+- **Đề xuất (dán):** `--stf-opacity-60: 0.6;` và `--stf-measure-narrow: 36rem;` (tên chờ chủ dự án đặt theo token-map).
+- **Block dùng:** collection-banner; banner/hero có chữ trên ảnh sau này.
+
 ## FR-TI-1: Class preset .subheading (trust-icons, header-text lặp 6 thuộc tính)
 - **Trạng thái:** CHỜ CHỦ DỰ ÁN. Tạm giữ ở tầng 4 kèm `/* MOVE→text-style-presets: FR-TI-1 */`.
 - **Tầng đích:** 2b `snippets/text-style-presets.liquid` (theo khuôn preset hiện có).

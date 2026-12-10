@@ -210,4 +210,15 @@ Ghi chú PRD-08b (2026-12-10): Grep `render 'product-card'` vẫn chỉ ra fixtu
 
 Ghi chú PRD-08: Grep thật ngày này; khớp mục "Cần cập nhật impact-map" của báo cáo nghiệm thu (không lệch). Mức R do doc-writer tự gán.
 
+### PRD-15 collection-banner (2026-12-10, Grep lại ngày này)
+| File | Nơi gọi (Grep) | Mức | Trang/trạng thái cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `templates/collection.json` (mới) | Template `collection`: thay template mặc định của MỌI `/collections/<handle>` | **R3** | Header (kể cả header trong suốt: `assets/site-header.js` dòng `main > .shopify-section:first-child [data-transparent-header-ready]`, CSS `body:has(...)` ở `sections/site-header.liquid`), skip link, footer. Hiện chỉ có banner; PRD-16 thêm `main-collection`. Xem [collection-json.md](collection-json.md) | PRD-15 · 2026-12-10 |
+| `sections/collection-banner.liquid` (mới) | Chỉ `templates/collection.json` (`enabled_on.templates = ["collection"]`) | **R1** | Collection có ảnh / không ảnh / `layout = plain`; scheme 1–4; 375/768/1440; menu 0/3/12 link. CSS 2298 B min, 0 JS. Xem [collection-banner-liquid.md](collection-banner-liquid.md) | PRD-15 · 2026-12-10 |
+| Khóa `t:slide.positions.*` (`locales/en.default.schema.json`) | `sections/collection-banner.liquid` (`content_position`, 9 option) và `blocks/_slide-image.liquid`, `blocks/_slide-video.liquid` (slideshow); Grep `slide.positions` | R2 (dùng chung 2 nơi) | Đổi hoặc xóa khóa: gãy nhãn Text position ở collection-banner và Content position ở slideshow, không báo lỗi (chỉ hiện chuỗi thiếu dịch). Nhóm khóa `collection_banner.*` riêng, xem [en-default-schema-json.md](en-default-schema-json.md) 1i | PRD-15 · 2026-12-10 |
+| `[data-transparent-header-ready]` (nơi đặt mới, bổ sung dòng PRD-11 ở trên) | `sections/slideshow.liquid`, `sections/collection-banner.liquid` | R3 | Collection-banner phát thuộc tính **chỉ khi** có ảnh, `transparent_header` bật VÀ chữ scheme sáng (`color_brightness > 125`, lớp phủ đen); scheme chữ tối giữ header đặc (T07-A3: chữ trắng trên lớp phủ trắng = 1,00/2,85:1). Đổi điều kiện hoặc selector `main > .shopify-section:first-child`: kiểm header trên `/` và `/collections/*` | PRD-15 · 2026-12-10 |
+| `locales/en.default.json` + `en.default.schema.json` (khóa `collection_banner.*`) | `sections/collection-banner.liquid` | R1 | Xem [en-default-json.md](en-default-json.md) 1n, [en-default-schema-json.md](en-default-schema-json.md) 1i. Editor chưa kiểm khóa thô (nợ) | PRD-15 · 2026-12-10 |
+
+Ghi chú PRD-15: Grep code thật ngày này; 4 dòng đầu khớp mục "Cần cập nhật impact-map" lead chuyển từ code-reviewer, không lệch. Dòng locale do doc-writer thêm. Mức R do doc-writer tự gán cho dòng locale.
+
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).
