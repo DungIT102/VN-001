@@ -209,7 +209,7 @@
 -%}
 
 {%- comment -%}
-  Swatches: a fieldset of radios (none checked on load). Per color: the URL of one variant (data-swatch-url) and, in the media box,
+  Swatches: a fieldset of radios (on load only the default variant's color is checked, and only when the card's first image matches it; otherwise none). Per color: the URL of one variant (data-swatch-url) and, in the media box,
   a <template data-swatch-images="<radio id>"> with product images (at most 5 when the card has hover zones, else at most 2) whose alt text or file name contains the color name
   as a whole word (handleize, wrapped in "-"). An alt equal to the product title is ignored (it may be returned when alt is empty).
 {%- endcomment -%}
@@ -249,6 +249,19 @@
     {%- endcapture -%}
     {%- assign swatch_hay_list = swatch_hays | split: '||' -%}
     {%- assign swatch_no_hays = '' | split: '' -%}
+    {%- comment -%} Color to check on load: the default variant's color, only when the card's first image shows that color (its featured image is the first image, or the first image's name contains the color). '~' means nothing is checked. {%- endcomment -%}
+    {%- liquid
+      assign swatch_default_variant = product.selected_or_first_available_variant
+      assign swatch_first_image = card_images[0]
+      assign swatch_default_handle = swatch_default_variant.options[swatch_index] | handleize
+      assign swatch_default_needle = '-' | append: swatch_default_handle | append: '-'
+      unless swatch_default_variant.featured_image.id == swatch_first_image.id or swatch_hay_list[0] contains swatch_default_needle
+        assign swatch_default_handle = '~'
+      endunless
+      if swatch_first_image == blank or swatch_default_handle == blank
+        assign swatch_default_handle = '~'
+      endif
+    -%}
     {%- capture swatch_items -%}
       {%- for option_value in swatch_option.values -%}
         {%- if option_value.swatch != blank -%}
@@ -299,7 +312,7 @@
               {%- endcapture -%}
               {%- assign swatch_templates = swatch_templates | append: swatch_template -%}
             {%- endif -%}
-            <input type="radio" class="product-card__swatch-input" id="{{ swatch_input_id }}" name="swatch-{{ card_uid }}" value="{{ option_value.name | escape }}" data-swatch-url="{{ swatch_url }}">
+            <input type="radio" class="product-card__swatch-input" id="{{ swatch_input_id }}" name="swatch-{{ card_uid }}" value="{{ option_value.name | escape }}" data-swatch-url="{{ swatch_url }}"{% if color_handle == swatch_default_handle %} checked{% endif %}>
             {%- if option_value.swatch.image != blank -%}
               <label class="product-card__swatch" for="{{ swatch_input_id }}" style="--stf-product-card-swatch-image: url('{{ option_value.swatch.image | image_url: width: 64 | escape }}')"><span class="visually-hidden">{{ option_value.name | escape }}</span></label>
             {%- else -%}
