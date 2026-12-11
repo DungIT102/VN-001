@@ -1,134 +1,143 @@
 # product-card.js — lý do, giải pháp, ưu nhược điểm
 
 File: `assets/product-card.js`
-Liên quan: [product-card-liquid.md](product-card-liquid.md) · [cart-drawer-js.md](cart-drawer-js.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [carousel-slider-js.md](carousel-slider-js.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/product-card.md` · báo cáo `docs/reports/product-card.md`
+Liên quan: [product-card-liquid.md](product-card-liquid.md) · [product-card-sizes-liquid.md](product-card-sizes-liquid.md) · [quick-view-js.md](quick-view-js.md) · [cart-drawer-js.md](cart-drawer-js.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/product-card.md`, `docs/plans/product-card-hover.md` · báo cáo `docs/reports/product-card.md`, `docs/reports/product-card-hover.md`
 
-JS cổ điển (không phải custom element) cho thẻ sản phẩm (PRD-08), làm hai việc: (1) quick add: gửi form thêm giỏ bằng `fetch` rồi mở cart drawer; (2) đổ slide 3..5 của carousel từ `<template>` ở lần tương tác đầu với thẻ. PRD-14 thêm hai phần (mục 2.5, 2.6): lộ luồng thêm giỏ qua `window.productCardQuickAdd` cho `quick-view.js`, và loader nạp lười `quick-view.js` theo ý định. **Lưu ý §0.5:** file nay có hơn một nhóm việc (thẻ + loader quick view); kế hoạch §6b ghi loader là "phần nạp sớm" của file này và chưa nêu việc tách (xem Câu hỏi mở). Viết tay. Người nạp: chính `snippets/product-card.liquid` in `<script src defer>` khi thẻ có nút Add hoặc có carousel ([product-card-liquid.md](product-card-liquid.md) mục 3).
+JS cổ điển (không phải custom element) cho thẻ sản phẩm. Viết tay. Người nạp: `snippets/product-card.liquid` in `<script src defer>` khi thẻ có kính lúp, "+", vùng ảnh, nhóm màu hoặc lưới size ([product-card-liquid.md](product-card-liquid.md) mục 3). Từ PRD-08c (code ở f74f514) file làm các việc sau, TẤT CẢ bằng listener ủy quyền trên `document`:
+1. thêm giỏ từ form thẻ (`+` hoặc ô size) rồi mở cart drawer;
+2. nạp ảnh vùng 2..5 từ `<template>` ở lần rê chuột đầu vào thẻ;
+3. chọn màu: đổi link, ảnh và lưới size;
+4. loader quick view theo ý định (PRD-14);
+5. lộ `window.productCardQuickAdd` cho `quick-view.js` (PRD-14).
+**Đã BỎ ở PRD-08c:** `fillSlides` cho carousel (`.carousel__slide > template`), phụ thuộc vào `carousel-slider.js`, `focusin` để đổ slide. Nhóm việc 1–3 + 5 là "thẻ", 4 là "loader": xem Câu hỏi mở (CLAUDE §0.5 luật 1).
 
 ## 0. Trước khi sửa tay
-- Nguồn sự thật: file thật. Không generator; không có bản minified trong repo.
-- Phụ thuộc ngầm (đổi là gãy mà không báo lỗi): `form[data-product-card-form]`, `[type="submit"]`, `.product-card__action`, `.product-card__status` và `data-adding`/`data-added`/`data-failed`, `[data-product-card]`, `.carousel__slide > template`, PRD-08b: `input[data-swatch-url]`, `template[data-swatch-images="<id radio>"]`, `.product-card__media`, `.product-card__image--swatch`, `data-swatch-selected`, `cart-drawer.open/load`, `api.refresh()` (xem [cart-drawer-update-js.md](cart-drawer-update-js.md)); PRD-14: `window.productCardQuickAdd.drawer/add` (người gọi: [quick-view-js.md](quick-view-js.md)), `a[data-quick-view]`, `[data-quick-view-root][data-quick-view-src]`.
-- Chú thích đầu file mô tả đúng luồng hiện tại; không có chú thích mâu thuẫn code.
+- Nguồn sự thật: file thật. Không generator; không có bản minified trong repo (số byte min lấy từ báo cáo).
+- **Trách nhiệm:** hành vi phía trình duyệt của một thẻ sản phẩm (không dựng markup lớn, không đặt style inline; chuyển trạng thái bằng thuộc tính `data-*`/`aria-*`).
+- **Phụ thuộc ngầm (đổi là gãy mà không báo lỗi):** `[data-product-card]`, `form[data-product-card-form]`, `[type="submit"]` / `event.submitter`, `.product-card__action`, `.product-card__status` + `data-adding`/`data-added`/`data-failed`, `.product-card__zone-image > template`, `.product-card__media`, `.product-card__zone`, `.product-card__title`, `.product-card__image--swatch`, `input[data-swatch-url]`, `template[data-swatch-images="<id radio>"]`, `template[data-swatch-sizes="<id radio>"]`, `.product-card__sizes`, `data-swatch-selected`, `cart-drawer.open/load`, `api.refresh()` (xem [cart-drawer-update-js.md](cart-drawer-update-js.md)); `a[data-quick-view]`, `[data-quick-view-root][data-quick-view-src]`; `window.productCardQuickAdd.drawer/add` (người gọi: [quick-view-js.md](quick-view-js.md)).
+- **Tên cũ → mới (PRD-08c):** `.carousel__slide > template` → `.product-card__zone-image > template`; `.product-card__button--options` (JS đặt `href`) → `a[data-quick-view]` + `.product-card__zone`; `focusin` đổ slide → không còn (chỉ `pointerenter` của chuột). Code theo tên cũ không báo lỗi.
+- Chú thích đầu file mô tả đúng luồng hiện tại (đối chiếu 2026-12-11).
 
-## 1. Hợp đồng
+## 1. Giao diện công khai
 | Mục | Giá trị | Ghi chú |
 |---|---|---|
-| Cách nạp | `<script src defer>` (classic), mỗi thẻ in một thẻ | Trình duyệt tải một lần; guard `window.productCardQuickAdd` chặn gắn listener lần hai |
-| Sự kiện nhận (trên `document`) | `submit` (form quick add), `pointerenter` (capture, passive), `focusin` (passive), `change` (radio màu, PRD-08b), `click` (chỉ `a[data-quick-view]`, PRD-14) | Ủy quyền: không cần listener theo thẻ. `pointerenter`/`focusin` dùng chung cho đổ slide và prefetch quick view |
-| API công khai (PRD-14) | `window.productCardQuickAdd = { drawer(), add(url, body, opener, beforeOpen) }` | Đối tượng truthy nên vẫn là guard chạy lặp; `quick-view.js` gọi (mục 2.5) |
-| Thuộc tính đọc thêm (PRD-14) | `a[data-quick-view]`, `[data-quick-view-root]` + `data-quick-view-src` | Do `snippets/product-card.liquid` (`quick_view`) và [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) in |
-| Sự kiện phát | **không** | Đã bỏ `cart:refresh` (xem 2.2) |
-| Thuộc tính ghi | `data-swatch-selected` trên `[data-product-card]` (PRD-08b, bật/tắt theo có template); `href` của `.product-card__title` và `.product-card__button--options`; `data-slides-ready` trên `[data-product-card]`; `aria-disabled` + `data-loading` trên nút; `data-error` trên `.product-card__action` | CSS đọc `data-loading`/`data-error` |
-| Chữ trạng thái | `data-adding`, `data-added`, `data-failed` trên `.product-card__status` (từ khóa `product_card.adding/added/add_error`) | JS không chứa chuỗi cứng |
+| Cách nạp | `<script src defer>` (classic), mỗi thẻ in một thẻ | Trình duyệt tải một lần; guard `if (!window.productCardQuickAdd)` chặn gắn listener lần hai |
+| Sự kiện nhận (trên `document`) | `pointerenter` (capture, passive; hai listener: nạp ảnh vùng và prefetch quick view), `focusin` (passive, prefetch quick view), `change` (radio màu), `click` (chỉ `a[data-quick-view]`), `submit` (form thẻ) | Ủy quyền: không cần listener theo thẻ |
+| API (PRD-14) | `window.productCardQuickAdd = { drawer(), add(url, body, opener, beforeOpen) }` | Truthy nên vẫn là guard; `quick-view.js` gọi (mục 2.5) |
+| Sự kiện phát | **không** | Không phát `cart:refresh` (mục 2.2) |
+| Thuộc tính đọc | `data-product-card`, `data-product-card-form`, `data-adding/added/failed`, `data-swatch-url`, `data-quick-view`, `data-quick-view-root`, `data-quick-view-src`, `template[data-swatch-images]`, `template[data-swatch-sizes]` | Do Liquid in |
+| Thuộc tính ghi | `data-slides-ready` và `data-swatch-selected` trên `[data-product-card]`; `href` của `.product-card__title`, `.product-card__zone`, `a[data-quick-view]`; `data-loading` + `aria-disabled="true"` trên nút bấm; `data-error` trên `.product-card__action`; `hidden` trên lưới size cũ | CSS đọc `data-loading`, `data-error`, `data-swatch-selected` |
+| Chữ trạng thái | từ `data-adding/added/failed` của `.product-card__status` (khóa `product_card.adding/added/add_error`) hoặc `error.description` của `/cart/add.js` | JS không chứa chuỗi cứng |
 
 ## 2. Quyết định
 
-### 2.1 Đổ slide 3..5 khi tương tác đầu (T06a)
-- **Vấn đề:** ảnh slide 3..5 tải lúc load, kéo LCP và 57/57 ảnh slide (xem [product-card-liquid.md](product-card-liquid.md) mục 1.3).
-- **Giải pháp:** `fillSlides` lắng nghe `pointerenter` (capture, vì `pointerenter` không nổi bọt) và `focusin`; tìm `closest('[data-product-card]')`, bỏ qua nếu đã có `data-slides-ready`; đặt thuộc tính, rồi `template.replaceWith(template.content.cloneNode(true))` cho từng `.carousel__slide > template`. Một lượt ghi DOM, không đọc layout.
-- **Ưu:** JS chỉ 734 B gzip; không sửa `carousel-slider.js`.
-- **Nhược (Biên bản):** không có JS → carousel chỉ 2 ảnh; lần hover đầu slide 3..5 trễ một nhịp.
-- **Cách khác:** Biên bản chọn C trên nền A (eager hàng đầu). Phương án còn lại không được chép trong Biên bản mà tôi đọc: chưa xác minh, xem Câu hỏi mở.
+### 2.1 Nạp ảnh vùng 2..5 khi chuột vào thẻ (PRD-08c; thay `fillSlides` của PRD-08)
+- **Vấn đề:** ảnh vùng 2..5 không được tải lúc load (hại LCP/băng thông), nhưng phải có khi người dùng rê chuột vào vùng.
+- **Giải pháp:** ảnh 2..5 ship trong `<template>` ở `.product-card__zone-image`. Listener `pointerenter` (capture, vì `pointerenter` không nổi bọt), chỉ xử lý `event.pointerType === 'mouse'`, tìm `closest('[data-product-card]')`, bỏ qua nếu đã có `data-slides-ready`; đặt thuộc tính, rồi `template.replaceWith(template.content.cloneNode(true))` cho từng `.product-card__zone-image > template`. Một lượt ghi DOM, không đọc layout. Cảm ứng và bàn phím **không** nạp (vùng chỉ có ở `hover: hover`; cảm ứng chỉ ảnh 1).
+- **Ưu:** 0 request ảnh 2..5 lúc tải; C1-INT2 đo hover tải đúng 4 ảnh 2..5; thêm rất ít JS.
+- **Nhược:** (a) không có JS thì ảnh 2..n không bao giờ nạp; (b) lần hover đầu trễ một nhịp; (c) chèn 4 ảnh trong một lượt gây long task ở CPU ×4 (50–65 ms, JS ~6 ms, còn lại render — AC-T03-P2 vế 5 trượt 2 lần; hiện còn nợ AC-T06-P3, mục 8).
+- **Cách khác đã cân nhắc (Biên bản 2026-12-11 T03, người dùng "ok"):** A: `contain` trên khung ảnh vùng (0 B JS), đo lại ×3; vẫn trượt thì D: AC đo ở CPU ×1, ngưỡng ×4 thành nợ đo lại ở T06 cùng INP. Phương án cuối cùng được áp: báo cáo không ghi (Câu hỏi mở). Không có phương án JS khác (ví dụ `IntersectionObserver`) trong Biên bản.
 
-### 2.2 Thêm giỏ: `load()` → `refresh()` → `open()`, không phát `cart:refresh` (C1-FIX2)
-- **Vấn đề:** luồng cũ phát `cart:refresh` rồi mở drawer ngay: drawer mở với nội dung cũ (C1-I1 trượt: số lượng không khớp `/cart.js` lúc mở).
-- **Giải pháp** (Biên bản 12-09 "A", chỉ sửa `product-card.js`): sau POST `form.action + '.js'` thành công: `drawer.load()` → `api.refresh()` (trả Promise) → `end()` (gỡ trạng thái nút), ghi `data-added`, rồi `drawer.open(button)`. Lỗi của `load`/`refresh` bị nuốt (`.catch(() => {})`) và drawer vẫn mở. Không phát `cart:refresh` vì cart-drawer cũng nghe sự kiện đó và sẽ tải đôi.
-- **Đo:** Chromium 4/4 và Firefox 2/2 khớp `/cart.js` lúc mở (`product-card-c1-fix2-func.json`); trễ click → mở 1,4–1,9 s trên theme dev local (báo cáo nghiệm thu).
-- **Ưu:** drawer luôn đúng giỏ; Esc trả focus về nút Add.
-- **Nhược (Biên bản):** mở chậm khoảng 0,2–0,4 s (đo local lớn hơn, nêu ở trên); thẻ gọi `load()` của cart-drawer, tức phụ thuộc API nội bộ của drawer. **Nút giữ "đang thêm" đến khi mở: nếu `load()`/`refresh()` treo (mạng chết) thì nút kẹt** (P2, người dùng giữ).
-- **Cách khác đã cân nhắc:** B, sửa `cart-drawer.js` (ví dụ `open` tự chờ refresh) — Biên bản: "xét lại ở PRD-14". Lý do loại B ở lượt này: chưa ghi nhận thêm ngoài việc để dành cho PRD-14.
+### 2.2 Thêm giỏ: `load()` → `refresh()` → `open()`, không phát `cart:refresh` (PRD-08, C1-FIX2)
+- **Vấn đề:** luồng cũ phát `cart:refresh` rồi mở drawer ngay: drawer mở với nội dung cũ (C1-I1 trượt: số lượng không khớp `/cart.js`).
+- **Giải pháp** (Biên bản 12-09 "A", chỉ sửa `product-card.js`): sau POST `form.action + '.js'` thành công: `drawer.load()` → `api.refresh()` (Promise) → `beforeOpen()` (gỡ trạng thái nút, ghi `data-added`), rồi `drawer.open(button)`. Lỗi của `load`/`refresh` bị nuốt và drawer vẫn mở. Không phát `cart:refresh` vì cart-drawer cũng nghe sự kiện đó và sẽ tải đôi.
+- **Đo:** Chromium 4/4, Firefox 2/2 khớp `/cart.js` lúc mở; click → mở 1,4–1,9 s trên theme dev local.
+- **Ưu:** drawer luôn đúng giỏ; Esc trả focus về nút bấm (PRD-08c: về đúng ô size, T07-A1).
+- **Nhược (Biên bản):** mở chậm ~0,2–0,4 s; phụ thuộc API nội bộ cart-drawer. **Nếu `load()`/`refresh()` treo (mạng chết) thì nút kẹt "đang thêm"** (P2, người dùng giữ).
+- **Cách khác đã cân nhắc:** B, sửa `cart-drawer.js` (ví dụ `open` tự chờ refresh) — Biên bản: "xét lại ở PRD-14". Lý do loại ngoài việc để dành cho PRD-14: chưa ghi nhận.
 
 ### 2.3 Không có drawer → form submit thường
-`document.querySelector('cart-drawer')` không có hoặc không có `open` → listener thoát, form POST `/cart/add` bình thường (AC-B1, T03 n2).
+`document.querySelector('cart-drawer')` không có hoặc không có `open` → listener thoát trước `preventDefault`, form POST `/cart/add` bình thường (AC-B1).
 
-### 2.4 PRD-08b: chọn màu (listener `change`, ủy quyền trên `document`)
-Nguồn: `docs/plans/product-card-swatch.md` §0; markup và lý do kiến trúc ở [product-card-liquid.md](product-card-liquid.md) mục 1.4.
-- **Vấn đề:** ô màu radio chỉ đổi `:checked`; muốn đổi ảnh và link phải có JS, mà không được in sẵn ảnh mọi màu (≈ 240 `<img>`, hại perf).
-- **Giải pháp:** khi `change` từ `input[data-swatch-url]`: (1) đặt `href` của `.product-card__title` và `.product-card__button--options` = `radio.dataset.swatchUrl`; (2) tìm `template[data-swatch-images="<radio.id>"]` và `.product-card__media`; (3) xóa mọi `.product-card__image--swatch` cũ; (4) `card.toggleAttribute('data-swatch-selected', !!template)`; (5) có template thì `media.prepend(template.content.cloneNode(true))`.
-- **Hợp đồng:** cờ `data-swatch-selected` **chỉ bật khi màu có template**. Chọn màu không có ảnh khớp: ảnh swatch cũ bị xóa, cờ tắt, thẻ về ảnh gốc, chỉ link đổi (Biên bản 2026-12-10, làm rõ T03; mặc định nếu không phản đối). CSS dựa vào cờ để `display:none` carousel và ảnh gốc.
-- **Ưu:** +154 B gzip (888 − 734); không đọc layout; không sửa `carousel-slider.js`; ảnh màu chưa chọn không tải (0 ảnh template bị request, T06-P1).
-- **Nhược:** (a) phụ thuộc id radio = giá trị `data-swatch-images`: đổi một phía là gãy mà không báo lỗi; (b) không có JS thì radio vẫn bấm được nhưng ảnh/link không đổi (AC-B5 mới đạt một phần, còn nợ); (c) trần JS đã nâng lên 1.280 B gzip (Biên bản G2a 2026-12-09, từ 1.024; MẤT: bớt chỗ cho PRD-14).
-- **Cách khác:** CSS `:has(:checked)` (loại, mục 1.4 của liquid doc). Cặp ảnh trong `<template>` để tái dùng cơ chế đổ slide 2.1.
+### 2.4 Chọn màu (listener `change`; PRD-08b, mở rộng PRD-08c)
+Nguồn: `docs/plans/product-card-swatch.md` §0; markup ở [product-card-liquid.md](product-card-liquid.md) mục 1.4.
+- **Vấn đề:** radio màu chỉ đổi `:checked`; đổi ảnh/link/lưới size cần JS, mà không được in sẵn ảnh mọi màu (≈ 240 `<img>`).
+- **Giải pháp:** khi `change` từ `input[data-swatch-url]`: (1) đặt `href` của `.product-card__title`, `.product-card__zone`, `a[data-quick-view]` = `radio.dataset.swatchUrl`; (2) `placeSwatchImages(card, template[data-swatch-images="<radio.id>"])`: xóa mọi `.product-card__image--swatch` cũ, `toggleAttribute('data-swatch-selected', !!template)`, rồi đặt ảnh vào `.product-card__zone-image` thứ k theo thứ tự (hover vùng k ra ảnh k), hoặc `prepend` vào `.product-card__media` khi thẻ không có vùng; (3) lưới size: có `template[data-swatch-sizes="<radio.id>"]` thì thay lưới `[data-product-card-form]` trong `.product-card__action` bằng bản của màu; không có template thì ẩn lưới cũ nếu nó là `.product-card__sizes` (`hidden = true`; form "+" đơn không bị ẩn); (4) gỡ `data-error` và xóa chữ `.product-card__status`.
+- **Hợp đồng:** cờ `data-swatch-selected` **chỉ bật khi màu có template ảnh**. Không template: ảnh swatch cũ bị xóa, cờ tắt, thẻ về ảnh gốc, chỉ link đổi (Biên bản 2026-12-10).
+- **Ưu:** không đọc layout; ảnh màu chưa chọn không tải; không cần restore lưới (màu có ≥ 2 size luôn có template riêng).
+- **Nhược:** (a) phụ thuộc id radio = giá trị `data-swatch-images`/`data-swatch-sizes` (đổi một phía là gãy mà không báo lỗi); (b) không JS thì radio vẫn bấm được nhưng ảnh/link không đổi (AC-B5 mới đạt một phần); (c) >250 biến thể: không có template lưới theo màu, lưới cũ bị ẩn khi đổi màu (thẻ không có thêm giỏ theo màu đó, chỉ kính lúp) — chưa kiểm thật.
+- **Cách khác:** CSS `:has(:checked)` (loại, liquid doc mục 1.4).
 
-### 2.5 PRD-14: luồng thêm giỏ dùng chung, `window.productCardQuickAdd` thành đối tượng
-Nguồn: Biên bản `docs/plans/quick-view.md` 2026-12-11 (b) và §7. Code: `const quickAdd = (window.productCardQuickAdd = { drawer, add })` ở đầu file.
-- **Vấn đề:** quick view cũng phải "POST `/cart/add.js` → `drawer.load()` → `api.refresh()` → đóng quick view → `drawer.open(opener)`". Chép luồng sang `quick-view.js` là lặp lần hai (CLAUDE §0.5 luật 4) và hai bản sẽ lệch khi sửa 2.2.
-- **Giải pháp:** trước đây `window.productCardQuickAdd = true` chỉ làm cờ chống chạy lặp. Nay nó là đối tượng (vẫn truthy nên guard `if (!window.productCardQuickAdd)` giữ nguyên) với hai hàm:
+### 2.5 PRD-14: luồng thêm giỏ dùng chung, `window.productCardQuickAdd`
+Nguồn: Biên bản `docs/plans/quick-view.md` 2026-12-11 (b), §7. Code: `const quickAdd = (window.productCardQuickAdd = { drawer, add })`.
+- **Vấn đề:** quick view cũng phải "POST `/cart/add.js` → `drawer.load()` → `api.refresh()` → đóng quick view → `drawer.open(opener)`"; chép sang `quick-view.js` là lặp lần hai (CLAUDE §0.5 luật 4).
+- **Giải pháp:** đối tượng (vẫn truthy, guard giữ nguyên) với hai hàm:
 | Hàm | Tham số | Trả về | Ghi chú |
 |---|---|---|---|
-| `drawer()` | không | phần tử `cart-drawer` có `open` là hàm, hoặc `null` | thay hai dòng kiểm tra cũ trong listener `submit` |
+| `drawer()` | không | phần tử `cart-drawer` có `open` là hàm, hoặc `null` | |
 | `add(url, body, opener, beforeOpen)` | URL `.js`, `FormData`, phần tử mở lại focus, hàm chạy ngay trước khi mở drawer | `Promise`; **reject với payload lỗi của `/cart/add.js`** (đọc `description`) khi POST không ok | refresh drawer lỗi vẫn mở drawer |
-Thẻ gọi `add` với `beforeOpen` = `end()` + `say(added)`; `quick-view.js` gọi với `beforeOpen` = xóa cache + `dialog.close()` ([quick-view-js.md](quick-view-js.md) mục 2.4).
-- **Ưu:** một luồng cho hai nơi; người dùng chấp nhận mất vài chục byte JS lúc tải; hành vi thẻ giữ nguyên (T03b).
-- **Nhược:** `quick-view.js` phụ thuộc đối tượng toàn cục này và thứ tự: `product-card.js` phải đã nạp (vỏ chỉ có khi `quick_view` bật, khi đó thẻ in `<script>` của `product-card.js`). **Bẫy:** đổi tên `drawer`/`add` hoặc đổi thứ tự tham số làm quick view thành submit thường (rơi về `!quickAdd`) mà không báo lỗi.
-- **Cách khác:** (a) để `quick-view.js` tự gọi `cart-drawer`: lặp luồng (loại); (b) tách file `cart-add.js` dùng chung: thêm một request lúc tải (loại theo §0.5 luật 6). Biên bản chỉ ghi quyết định "lộ một hàm"; lý do loại (a)/(b) là suy luận theo CLAUDE §0.5, chưa có ghi riêng trong Biên bản (xem Câu hỏi mở).
+Thẻ gọi `add` với `body` = `new FormData(form, button)` (PRD-08c: `button` = ô size hoặc "+" bấm), `beforeOpen` = `end()` + `say(added)`; `quick-view.js` gọi với `beforeOpen` = xóa cache + `dialog.close()`.
+- **Ưu:** một luồng cho hai nơi; hành vi thẻ giữ nguyên.
+- **Nhược:** `quick-view.js` phụ thuộc đối tượng toàn cục và thứ tự nạp. **Bẫy:** đổi tên `drawer`/`add` hoặc thứ tự tham số làm quick view thành submit thường mà không báo lỗi.
+- **Cách khác:** (a) `quick-view.js` tự gọi `cart-drawer`: lặp luồng; (b) tách `cart-add.js`: thêm một request lúc tải (§0.5 luật 6). Biên bản chỉ ghi "lộ một hàm"; lý do loại là suy theo CLAUDE §0.5, chưa có ghi riêng (Câu hỏi mở).
 
-### 2.6 PRD-14: loader quick view theo ý định
-Code: hàm `qv` và ba `addEventListener` (`pointerenter` capture passive, `focusin` passive, `click`) ngay trước listener `submit`.
-- **Vấn đề:** `quick-view.js` (~5 KB min) không được nằm trong JS lúc tải; nhưng click phải mở nhanh.
-- **Giải pháp:** `qv(e)` tìm `a[data-quick-view]` từ `e.target`, đọc `data-quick-view-src` của `[data-quick-view-root]`; không có vỏ hoặc không có link thì không làm gì (trang không bật quick view không đổi hành vi). `pointerenter`/`focusin` gọi `import(src)` rồi `prefetch(link)`; `click` (bỏ qua `defaultPrevented`, nút khác trái, Ctrl/Meta/Shift) gọi `preventDefault()` và `open(link, e.detail)`. Import lỗi khi click: `location.assign(link.href)`.
-- **Ưu:** 0 B quick view lúc tải; link vẫn là `<a href>` thật (mở tab mới, không JS vẫn đi tới trang sản phẩm). Đo: `product-card.js` +240 B gzip so với `dev` (báo cáo T06), trần kế hoạch +0,5 KB (nới +0,6 KB nếu vượt, Biên bản 12-11).
-- **Nhược:** ý định tính theo NÚT: Tab qua N nút = N request HTML (đã biết). Loader chạy trong file mà thẻ nào cũng nạp, nên thêm hành vi cho thẻ không bật quick view là 0 (thoát sớm) nhưng vẫn 3 listener trên `document`.
-- **Cách khác:** nạp `quick-view.js` bằng `<script type="module">` ở vỏ (loại, Biên bản: 0 B JS lúc tải). PRD-08c sẽ đổi điểm mở từ "Choose options" sang icon (loader sẽ cần đổi bộ chọn `a[data-quick-view]`).
+### 2.6 PRD-14: loader quick view theo ý định (PRD-08c đổi đích sang icon)
+Code: hàm `qv` và ba `addEventListener` (`pointerenter` capture passive, `focusin` passive, `click`).
+- **Vấn đề:** `quick-view.js` (~5 KB min) không được nằm trong JS lúc tải, nhưng click phải mở nhanh.
+- **Giải pháp:** `qv(e)` tìm `a[data-quick-view]` từ `e.target` (PRD-08c: đó là icon kính lúp `a.product-card__icon--quick-view`, không còn nút "Choose options"), đọc `data-quick-view-src` của `[data-quick-view-root]`; không có vỏ hoặc link thì không làm gì. `pointerenter`/`focusin` gọi `import(src)` rồi `prefetch(link)`; `click` (bỏ qua `defaultPrevented`, nút khác trái, Ctrl/Meta/Shift) `preventDefault()` rồi `open(link, e.detail)`; import lỗi: `location.assign(link.href)`.
+- **Ưu:** 0 B quick view lúc tải; link vẫn là `<a href>` thật.
+- **Nhược:** ý định tính theo link: Tab qua N icon = N request HTML. Loader nằm trong file mọi thẻ đều nạp.
+- **Cách khác:** nạp `quick-view.js` bằng `<script type="module">` ở vỏ (loại, Biên bản PRD-14: 0 B JS lúc tải).
+
+### 2.7 PRD-08c: ô size là nút submit, trạng thái gắn trên nút bấm
+- **Vấn đề:** một form có nhiều ô size; cần biết ô nào được bấm và chỉ ô đó hiện "đang thêm".
+- **Giải pháp:** `const button = event.submitter || form.querySelector('[type="submit"]')`; `new FormData(form, button)` đưa `name=id value=<variant>` của ô vào body; `data-loading` + `aria-disabled="true"` đặt trên đúng nút đó (không dùng `disabled` để giữ focus); `data-loading` đã có thì `return` sau `preventDefault` (bấm lặp bị bỏ, ô khác không bị ảnh hưởng). Kết quả `say(text, isError)`: ghi `status.textContent` và `toggleAttribute('data-error')` trên `.product-card__action`.
+- **Ưu:** form của "+" và lưới dùng chung một đường code; không JS vẫn thêm được.
+- **Nhược:** `FormData(form, submitter)` là API tương đối mới (trình duyệt quá cũ: chưa xác minh); `aria-disabled` không chặn click, việc chặn là ở dòng `if (button.hasAttribute('data-loading')) return`.
+- **Cách khác:** Biên bản không ghi riêng cho điểm này (ràng buộc người dùng: bấm ô là thêm luôn).
 
 ## 3. Luồng
 ```
 submit form[data-product-card-form]
-  ├─ không có cart-drawer.open  → trình duyệt submit bình thường
-  └─ preventDefault; nút data-loading + aria-disabled; status = data-adding
-       fetch POST <action>.js (FormData, Accept: json)
-        ├─ lỗi  → end(); status = error.description || data-failed; data-error trên .product-card__action
-        └─ ok   → drawer.load() → api.refresh() → end(); status = data-added; drawer.open(button)
-pointerenter | focusin  (lần đầu trên thẻ) → data-slides-ready, template → slide
-change  input[data-swatch-url]  → href title + options; xóa .product-card__image--swatch cũ;
-        toggle data-swatch-selected (= có template); prepend template.content vào .product-card__media
+  ├─ không có cart-drawer.open  → trình duyệt submit bình thường (/cart/add)
+  └─ preventDefault; button = submitter; nút data-loading + aria-disabled; status = data-adding
+       quickAdd.add(action+'.js', FormData(form, button), button, beforeOpen)
+        ├─ lỗi → end(); status = error.description || data-failed; data-error trên .product-card__action
+        └─ ok  → drawer.load() → api.refresh() → end(); status = data-added; drawer.open(button)
+pointerenter (chuột, lần đầu trên thẻ) → data-slides-ready; template → ảnh vùng 2..n
+change  input[data-swatch-url]        → href title/zone/kính lúp; ảnh swatch vào .product-card__zone-image;
+                                        thay/ẩn lưới size; gỡ data-error
 pointerenter | focusin  a[data-quick-view] (cần [data-quick-view-root]) → import(src).prefetch(link)
-click                   a[data-quick-view] → preventDefault → import(src).open(link)   (lỗi → location.assign)
-window.productCardQuickAdd.add(...)  ← gọi từ submit của thẻ VÀ từ quick-view.js
+click                   a[data-quick-view] → preventDefault → import(src).open(link)  (lỗi → location.assign)
+window.productCardQuickAdd.add(...)   ← gọi từ submit của thẻ VÀ từ quick-view.js
 ```
-Sơ đồ submit ở trên: "fetch POST … drawer.load() → api.refresh() → end(); drawer.open(button)" nay nằm trong `quickAdd.add`, thẻ truyền `end()` + status vào `beforeOpen`.
-Bấm lần hai khi `data-loading` còn: bị chặn (return sau `preventDefault`).
 
 ## 4. Vòng đời, dọn dẹp, editor
-Không custom element: không `connectedCallback`/`disconnectedCallback`, không `AbortController`; listener gắn một lần trên `document` và sống cùng trang. Ủy quyền nên thẻ mới (Section Rendering API, editor nạp lại section) hoạt động không cần gắn lại. Thẻ đã chèn slide rồi bị thay markup mới: thẻ mới chưa có `data-slides-ready` nên đổ lại đúng. Hành vi trong theme editor: chưa xác minh bằng kiểm thật (AC-T01-N3 CHỜ NGƯỜI).
+Không custom element: không `connectedCallback`/`disconnectedCallback`/`AbortController`; listener gắn một lần trên `document`, sống cùng trang. Ủy quyền nên thẻ mới (Section Rendering API, editor nạp lại section) hoạt động không cần gắn lại; thẻ mới chưa có `data-slides-ready` nên nạp ảnh đúng. Hành vi trong theme editor thật: chưa kiểm (nợ, báo cáo PRD-08c).
 
 ## 5. Byte
 | Đo | Giá trị | Điều kiện |
 |---|---|---|
-| Raw | 4.889 B | `wc -c assets/product-card.js`, 2026-12-10 (PRD-08: 3.509 B) |
-| Raw gzip | 1.807 B | `gzip -c`, có chú thích, 2026-12-10 (PRD-08: 1.389 B) |
-| Minified + gzip | **888 B** | T06-P3 báo cáo `docs/reports/product-card-swatch.md` (PRD-08: 734 B); tài liệu này chưa tự chạy lại minify. **Số này là TRƯỚC PRD-14.** |
-| PRD-14 (loader + `productCardQuickAdd`) | **+240 B gzip** so với `dev` | báo cáo `docs/reports/quick-view.md` (T06-P1 / B4); tuyệt đối chưa đo lại |
-| Sau PRD-14: raw / raw gzip | 6.218 B / 2.236 B | `wc -c`, `gzip -c`, có chú thích, 2026-12-11 |
-Trần kế hoạch **≤ 1.280 B gzip** (Biên bản 2026-12-09, từ 1.024); JS toàn theme 13.308 B (13 file) ≤ 16 KB (T06-P3).
+| Raw | 7.285 B | `wc -c assets/product-card.js`, 2026-12-11 |
+| Raw gzip (có chú thích) | 2.614 B | `gzip -c`, 2026-12-11 |
+| Minified | **3.193 B** | báo cáo nghiệm thu PRD-08c; trần **3.300 B** (Biên bản T04: nới từ 3.151, +149 B ≈ +60 B gzip, người dùng "có nới trần nhé") |
+| Minified + gzip | chưa đo tuyệt đối | Số cũ 888 B (PRD-08b) là TRƯỚC PRD-14 và PRD-08c |
+| JS lúc tải so `dev` | −4.306 B min | T06-P2: thẻ không còn kéo `carousel-slider.js` |
+| JS toàn theme | 15.630 B gzip ≤ 16.384 B | báo cáo nghiệm thu |
+Mục tiêu kế hoạch C4: JS lúc tải ≤ `dev` + 0,4 KB min (đạt, nhờ trừ carousel).
 
 ## 6. Rủi ro
-Xem [product-card-liquid.md](product-card-liquid.md) mục 9. Riêng JS: (1) refresh treo → nút kẹt (P2, người dùng giữ); (2) phụ thuộc `load()`/`refresh()` của cart-drawer: đổi chữ ký ở [cart-drawer-js.md](cart-drawer-js.md) hay [cart-drawer-update-js.md](cart-drawer-update-js.md) làm gãy mà không báo lỗi (lỗi bị nuốt, drawer vẫn mở nhưng có thể nội dung cũ); (3) WebKit chưa kiểm chức năng.
+Xem [product-card-liquid.md](product-card-liquid.md) mục 9. Riêng JS: (1) refresh treo → nút kẹt (P2); (2) phụ thuộc `load()`/`refresh()` của cart-drawer: đổi chữ ký là gãy không báo lỗi (lỗi bị nuốt, drawer mở với nội dung có thể cũ); (3) WebKit và Firefox cảm ứng thật chưa kiểm chức năng; (4) INP click "+" CPU ×4 = 32–208 ms chưa phân rã; (5) console `shop_events_listener … findProductAndVariantInCollection` khi form submit là script analytics của Shopify, chưa đối chiếu trên `dev`.
 
 ## 7. Tự kiểm tra / Checklist khi sửa
-1. Trang không có `cart-drawer` hoặc tắt JS: Add → form POST `/cart/add`, không lỗi console.
-2. Có drawer: bấm Add → trong Network đúng 1 POST `/cart/add.js`, rồi 1 request section của drawer; **không** có hai lần tải section.
-3. Lúc drawer mở, số lượng/dòng khớp `/cart.js`; Esc trả focus về nút Add.
-4. Nút `aria-disabled="true"` + `data-loading` khi đang thêm; bấm thêm lần nữa không gửi POST thứ hai.
-5. Biến thể hết hàng (POST lỗi): `data-error` hiện, status = `error.description` hoặc `data-failed`; nút dùng lại được.
-6. Thẻ ≥ 3 ảnh: trước hover có 3 `<template>`, sau `pointerenter` đầu: 0 `<template>` và `data-slides-ready` có mặt; hover lần hai không đổi DOM.
-7. `gzip` minified ≤ 1.280 B (hiện 888 B); `wc -c` raw ≈ 4.889 B.
-8. (PRD-08b) Fixture `?view=qa-product-card`, thẻ có màu có ảnh khớp: chọn radio → `data-swatch-selected` có mặt, đúng 1–2 `img.product-card__image--swatch` ở đầu `.product-card__media`, `href` của tiêu đề và "Choose options" chứa `?variant=`.
-9. (PRD-08b) Chọn màu khác có ảnh: ảnh swatch cũ bị thay (không cộng dồn, tối đa 2). Chọn màu không có template: 0 ảnh swatch, cờ tắt, ảnh gốc hiện, link đổi, không lỗi console.
-10. (PRD-08b) Lúc tải: 0 request ảnh từ `template[data-swatch-images]`; sau chọn: chỉ ảnh của màu đó được tải.
-11. (PRD-08b, cảm ứng `hover: none`): sau chạm chọn màu, ảnh 1 vẫn hiện (ảnh phụ opacity 0); xem P2 thứ tự nguồn ở [product-card-liquid.md](product-card-liquid.md) mục 9.
-12. (PRD-14) Trang không có `[data-quick-view-root]` (setting tắt): hover/click "Choose options" không import gì, link đi tới trang sản phẩm, 0 lỗi console.
-13. (PRD-14) Trang có vỏ: hover MỘT nút → 1 request `quick-view.js` + 1 request `?section_id=quick-view`; click → dialog modal; Ctrl+click mở tab mới, không dialog.
-14. (PRD-14) Trong Console: `typeof window.productCardQuickAdd.add === 'function'` và `window.productCardQuickAdd.drawer()` trả `cart-drawer` (hoặc `null` khi trang không có drawer).
-15. (PRD-14) Thẻ 1 biến thể "Add to cart" vẫn đúng sau refactor: 1 POST `/cart/add.js`, drawer mở (C1-I2: Seashell clutch bag, `/cart.js` đúng).
+1. Tắt JS hoặc trang không có `cart-drawer`: bấm ô size/"+" → POST `/cart/add` (trang giỏ), có đúng variant, không lỗi console.
+2. Có drawer: bấm ô size → đúng 1 POST `/cart/add.js` với `id` của ô, rồi 1 request section của drawer (không tải đôi); số lượng khớp `/cart.js`; Esc trả focus về ô đã bấm.
+3. Khi đang thêm: ô có `data-loading` + `aria-disabled="true"`; bấm lần hai không gửi POST thứ hai; ô khác không đổi. Lỗi (variant hết hàng, 422): `data-error` trên `.product-card__action`, `.product-card__status` = `error.description` hoặc `data-failed`.
+4. Thẻ ≥ 2 ảnh, chuột: trước hover có (n−1) `<template>` trong `.product-card__zone-image` và chưa có `data-slides-ready`; sau `pointerenter` đầu: 0 `<template>`, có `data-slides-ready`, Network +(n−1) ảnh; hover lần hai không đổi DOM. Cảm ứng/Tab: không nạp.
+5. Chọn màu có ảnh khớp: `data-swatch-selected`, `.product-card__image--swatch` nằm trong `.product-card__zone-image` thứ k, `href` title/zone/kính lúp chứa `?variant=`, lưới size đổi sang lưới của màu. Chọn màu không có ảnh: cờ tắt, ảnh gốc hiện, link đổi, không lỗi console.
+6. Trang không có `[data-quick-view-root]`: hover/click kính lúp không import gì, link đi tới trang sản phẩm. Trang có vỏ: hover MỘT icon → 1 request `quick-view.js` + 1 request `?section_id=quick-view`; click → dialog; Ctrl+click mở tab mới.
+7. Console: `typeof window.productCardQuickAdd.add === 'function'` và `.drawer()` trả `cart-drawer` hoặc `null`.
+8. `wc -c` raw ≈ 7.285 B; minified ≤ 3.300 B (đo 3.193); tổng JS theme ≤ 16.384 B gzip (đo 15.630).
 
-Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*` hoặc `data-swatch-selected`, đổi luồng quick add, đổi tên thuộc tính/class ở mục 0, đổi chữ ký `load()`/`refresh()` của cart-drawer, đổi trần byte, đổi chữ ký `productCardQuickAdd.drawer/add` hoặc bộ chọn `a[data-quick-view]` (PRD-08c đổi điểm mở sang icon), hoặc PRD-16 dùng chung thẻ.
+Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-slides-ready`, `data-swatch-selected`, `data-product-card-form`, đổi luồng thêm giỏ, đổi chữ ký `load()`/`refresh()` của cart-drawer hoặc `productCardQuickAdd.drawer/add`, đổi bộ chọn `a[data-quick-view]`, đổi trần byte, hoặc PRD-16 dùng chung thẻ.
+
+## 8. Nợ kiểm
+AC-T06-P3 (long task CPU ×4 khi nạp ảnh vùng: lượt 2 = 9 long task 50–70 ms, lượt 3 = 0 trong 6 lần; đo lại ≥ 5 lần), INP click "+" CPU ×4, Firefox/WebKit cảm ứng thật, theme editor thật.
 
 ## Câu hỏi mở
-- Phương án khác cho 2.1 (ngoài C) và lý do loại B ở 2.2: Biên bản không nêu chi tiết; hỏi lead/chủ dự án.
-- Có nên thêm timeout cho `load()`/`refresh()` để nút không kẹt: người dùng đang giữ P2; cần chủ dự án quyết.
-- (PRD-08b) Hành vi chọn màu trong theme editor (section nạp lại) và Firefox/WebKit đầy đủ chưa kiểm (nợ T01–T04); không JS thì ảnh/link không đổi (AC-B5 nợ). Ai trả: lead ở mốc template.
-- (PRD-08b) Số 888 B gzip do báo cáo ghi; tài liệu chưa tự minify.
-- (PRD-14, §0.5 luật 1) File có hai nhóm việc: hành vi thẻ và loader quick view. Kế hoạch §6b xếp loader vào "phần loader" của file này; có tách `quick-view-loader` hay không chưa được quyết. Cần lead/chủ dự án.
-- (PRD-14) Lý do loại hai phương án khác ở 2.5 (tự gọi cart-drawer; file `cart-add.js` riêng) chỉ suy ra từ CLAUDE §0.5, Biên bản không ghi riêng; hỏi lead. Số tuyệt đối gzip sau PRD-14 chưa đo (chỉ có +240 B).
-- Số minified + gzip 734 B (PRD-08) do báo cáo ghi; cần perf-auditor hoặc lượt sau chạy lại để xác nhận.
+- Phương án cuối cho AC-T03-P2 vế 5 (A `contain` hay D đo CPU ×1): báo cáo chỉ ghi nợ AC-T06-P3. Hỏi lead.
+- Có nên thêm timeout cho `load()`/`refresh()` để nút không kẹt: người dùng đang giữ P2; chủ dự án quyết.
+- Lý do loại B ở 2.2 và hai phương án khác ở 2.5 chỉ suy theo CLAUDE §0.5, Biên bản không ghi riêng; hỏi lead. Số gzip tuyệt đối sau PRD-14/08c chưa đo.
+- (§0.5 luật 1) File có hai nhóm việc: hành vi thẻ và loader quick view; kế hoạch PRD-14 §6b xếp loader vào "phần loader" của file này, chưa quyết có tách `quick-view-loader` không. Lead/chủ dự án.
+- Hành vi >250 biến thể khi đổi màu (lưới cũ bị ẩn): xác nhận đây là ý muốn hay giới hạn chấp nhận. Chủ dự án.
+- Số 3.193 B min lấy từ báo cáo; tài liệu chưa tự minify.
