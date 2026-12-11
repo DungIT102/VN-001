@@ -1,6 +1,7 @@
 # Kế hoạch: product-card-hover (PRD-08c, mã tạm) — thẻ sản phẩm mới
 
 ## 0. Biên bản chốt
+- 2026-12-11 (sau T01b, người dùng "ok"): (1) tách lưới size ra `snippets/product-card-sizes.liquid` (LiquidComplexity 132>120 ở product-card; §0.5 luật 1); snippet mới sở hữu CSS lưới (`{% stylesheet %}` riêng, tầng 3) → T02b viết ở đó. (2) Icon cố định `plus`/`zoom-in`; `card_quick_add_icon`/`card_quick_view_icon` chưa đọc, chờ SVG (FR-PCH-1).
 - 2026-12-11, người dùng "A + 3 mặc định". Spec: `docs/specs/product-card-hover.md` (nguồn ảnh `Desktop/Sources/product-card-new-*` + trang mẫu, không Figma).
 - **A (chọn): HTML/CSS là chính, dùng lại JS có sẵn.** Vùng hover ≤ 5 bằng CSS `:has(:hover)`; ảnh 2..5 trong `<template>`, nạp theo ý định bằng `fillSlides` có sẵn của `product-card.js`; lưới size là form thật do máy chủ render; thêm giỏ qua `window.productCardQuickAdd`; 3 chấm bằng CSS. Được: JS +0,2–0,4 KB, chạy được không JS / cảm ứng / bàn phím. **Mất (chấp nhận):** DOM +~13 node mỗi thẻ có lưới (~300/trang 24 thẻ) — chốt sau lần đo đầu; nếu A/B Perf mobile tụt có ý nghĩa so `dev` → chuyển lưới sang `<template>` (B) không làm lại phần khác.
 - **B (dự phòng):** lưới trong `<template>` nạp theo ý định: DOM lúc tải +0 nhưng cảm ứng cần IntersectionObserver (+~0,5 KB JS), mất thêm giỏ khi không JS.
@@ -22,6 +23,7 @@
 | File | Việc | Chủ | Tầng |
 |---|---|---|---|
 | `snippets/product-card.liquid` | SỬA markup: vùng ảnh, ảnh 2..5 `<template>`, icon quick view / "+", form lưới size, bỏ nút chữ + mũi tên carousel; swatch template mang ảnh ≤ 5 + lưới của màu | liquid-builder | 01, 02 |
+| `snippets/product-card-sizes.liquid` (mới 12-11) | markup lưới size (form/fieldset/legend/nút) dùng cho lưới chính + template swatch; `{% stylesheet %}` lưới, 3 chấm | liquid-builder (01b), css-builder (02b, 04) | 01, 02, 04 |
 | `snippets/product-card.liquid` `{% stylesheet %}` | vùng, vạch, icon, lưới, 3 chấm, trạng thái | css-builder | 02, 04 |
 | `assets/product-card.js` | `fillSlides` cho ảnh vùng; lưới gọi `productCardQuickAdd`; đổi màu thay lưới; trạng thái ô | js-builder | 03, 04 |
 | `sections/main-collection.liquid` | chỉ nếu tham số render đổi | liquid-builder | 01 |

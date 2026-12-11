@@ -61,7 +61,7 @@ Tuần tự; 06 ∥ 07. Không cần block chưa merge. Không chạm file "Khô
 - **Mục tiêu:** lưới size là form thật; template swatch mang ảnh ≤ 5 + lưới của màu. liquid-builder · 1. **Đầu vào:** T01a; kế hoạch §5; spec §1.1 mục 4, 7.
 - **Làm:** `form.product-card__sizes` > `fieldset` > `legend.visually-hidden` + `button[name=id][value]` × ≤ 10 (thay "+"); hết size `disabled` + `--sold-out`; > 10 / không Size → không lưới; hết toàn bộ → không "+"/lưới, giữ badge; `role=status` dùng cho lưới.
 - **KHÔNG làm:** CSS, JS, đổi hợp đồng `data-swatch-*` PRD-08b.
-- **File được phép sửa:** `snippets/product-card.liquid` (ngoài `{% stylesheet %}`), `locales/en.default.json`.
+- **File được phép sửa:** `snippets/product-card.liquid` (ngoài `{% stylesheet %}`), `snippets/product-card-sizes.liquid` (mới 12-11, chưa có `{% stylesheet %}`), `locales/en.default.json`.
 - **LƯU Ý:** (1) "Size" = `option.name | downcase == 'size'` (Liquid không ngoặc). (2) `product_option_value.variant` = biến thể ghép lựa chọn HIỆN TẠI của option khác; `.available` tính top-down theo thứ tự option (Shopify docs "Support high-variant products", tra 2026-12-11) → hết hàng theo `variant.available`; `variant` nil → bỏ ô. (3) Lưới màu khác (swatch) phải lọc `product.variants` (cắt 250, CLAUDE §7) → §5 câu 3. (4) Id theo `card_uid` (24 thẻ/trang).
 | ID | Nh | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | CM |
 |---|---|---|---|---|---|---|
@@ -93,7 +93,7 @@ Tuần tự; 06 ∥ 07. Không cần block chưa merge. Không chạm file "Khô
 ### Task.02b — Style lưới size
 - **Mục tiêu:** ô 24 px, ≤ 2 dòng, hover đảo màu, hết size gạch. css-builder · 0,75. **Đầu vào:** T01b, T02a; spec §2.3.
 - **Làm:** lưới đáy ảnh rộng đủ, gap `--stf-space-4`, ≤ 5 cột (spec Q3 mặc định); ô `--stf-size-24`, chữ preset; hover đảo scheme `card_quick_add_color_scheme`; `--sold-out` gạch ngang; forced-colors.
-- **KHÔNG làm:** 3 chấm (04), markup. **File được phép sửa:** `snippets/product-card.liquid` (`{% stylesheet %}`).
+- **KHÔNG làm:** 3 chấm (04), markup. **File được phép sửa:** `snippets/product-card-sizes.liquid` (`{% stylesheet %}`, CSS lưới), `snippets/product-card.liquid` (`{% stylesheet %}`, chỉ dọn/định vị `.product-card__action`).
 - **LƯU Ý:** (1) Không trạng thái "đã chọn" (Biên bản mặc định 1). (2) Giữ viền 1px khi hover để không chỉ dựa màu nền (spec §8). (3) Size dài ("One size", spec Q3): không vỡ ô; MĐ ellipsis, tên đủ ở nhãn truy cập.
 | ID | Nh | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | CM |
 |---|---|---|---|---|---|---|
@@ -124,7 +124,7 @@ Tuần tự; 06 ∥ 07. Không cần block chưa merge. Không chạm file "Khô
 ### Task.04 — Trạng thái
 - **Mục tiêu:** đang thêm (3 chấm), thành công, lỗi, không xê dịch. js-builder → css-builder, cùng nhánh · 0,75. **Đầu vào:** T03; Biên bản mặc định 1.
 - **Làm:** ô `data-loading` + `aria-disabled`; thành công: chữ size + drawer; lỗi: `role=status` (chữ từ `data-*` sẵn có); 3 chấm keyframes `transform`, reduced-motion đứng yên.
-- **KHÔNG làm:** markup; đổi luồng T03. **File được phép sửa:** `assets/product-card.js`, `snippets/product-card.liquid` (`{% stylesheet %}`).
+- **KHÔNG làm:** markup; đổi luồng T03. **File được phép sửa:** `assets/product-card.js`, `snippets/product-card.liquid` (`{% stylesheet %}`), `snippets/product-card-sizes.liquid` (`{% stylesheet %}`).
 - **LƯU Ý:** (1) `aria-disabled` (không `disabled`) để giữ focus. (2) Dòng lỗi phủ tuyệt đối, không đẩy vùng thông tin. (3) Chu kỳ 3 chấm chưa có (spec Q5): token thời lượng có sẵn.
 | ID | Nh | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | CM |
 |---|---|---|---|---|---|---|
@@ -159,7 +159,7 @@ a11y-auditor · 0,5; 1 trình duyệt/lượt.
 | AC-T07-A1 | A | `/collections/all` + fixture, 375/1440, Chromium + Firefox: axe 0 mọi mức; bàn phím thẻ → icon → ô → drawer → Esc về ô (2.1.1, 2.4.3, 2.4.7, 2.4.11); 400% 0 cuộn ngang | Playwright + axe | a11y-auditor | JSON, ảnh | C5 |
 | AC-T07-A2 | A | NVDA/VoiceOver đọc legend, tên ô, hết hàng, đang thêm, lỗi | nghe | người dùng | ghi chú | C5 (CHỜ NGƯỜI) |
 
-- **Dời từ T01a (lead 12-11):** (a) T03: handler đổi màu swatch (`assets/product-card.js:58`) còn cập nhật href `.product-card__button--options` (đã bỏ) → đổi sang `a[data-quick-view]`; `fillSlides` chưa khớp `.product-card__zone-image > template`. (b) T05: dọn khóa `add_to_cart`, `choose_options`, `choose_options_named` không còn dùng. (c) Icon cố định `plus`/`zoom-in`; `card_quick_add_icon`/`card_quick_view_icon` chưa được đọc (thiếu SVG expand/magnifier/eye) → chờ người dùng quyết. (e) CR T01a P2-1 → T04/T05: sản phẩm 1 biến thể hết hàng không còn nút "Sold out", chỉ badge (`show_soldout_badge`); khóa `product_card.sold_out` mồ côi → T05 dọn hoặc T04 dùng lại. (f) CR T01a P2-2 → T03: swatch handler phải cập nhật href của `a[data-quick-view]` và các `.product-card__zone` theo URL biến thể; fillSlides đổi selector sang `.product-card__zone-image > template`. (g) CR T01a P2-3 → T02a: `.product-card__status[role=status]` nằm trong `.product-card__media`: không đè ảnh, không bị cắt bởi overflow, không che link tiêu đề (pseudo phủ thẻ). (d) Wrapper `.product-card__zones`, `.product-card__icons` thêm ngoài kế hoạch (+2 node/thẻ, trong trần +15).
+- **Dời từ T01a (lead 12-11):** (a) T03: handler đổi màu swatch (`assets/product-card.js:58`) còn cập nhật href `.product-card__button--options` (đã bỏ) → đổi sang `a[data-quick-view]`; `fillSlides` chưa khớp `.product-card__zone-image > template`. (b) T05: dọn khóa `add_to_cart`, `choose_options`, `choose_options_named` không còn dùng. (c) Icon cố định `plus`/`zoom-in`; `card_quick_add_icon`/`card_quick_view_icon` chưa được đọc (thiếu SVG expand/magnifier/eye) → chờ người dùng quyết. (e) CR T01a P2-1 → T04/T05: sản phẩm 1 biến thể hết hàng không còn nút "Sold out", chỉ badge (`show_soldout_badge`); khóa `product_card.sold_out` mồ côi → T05 dọn hoặc T04 dùng lại. (f) CR T01a P2-2 → T03: swatch handler phải cập nhật href của `a[data-quick-view]` và các `.product-card__zone` theo URL biến thể; fillSlides đổi selector sang `.product-card__zone-image > template`. (g) CR T01a P2-3 → T02a: `.product-card__status[role=status]` nằm trong `.product-card__media`: không đè ảnh, không bị cắt bởi overflow, không che link tiêu đề (pseudo phủ thẻ). (h) Từ T01b (lead 12-11) → T03: nâng ảnh template swatch lên ≤ 5 cùng lúc đổi JS (`product-card.js:64` đang prepend trọn template); thay form lưới trong `.product-card__action` bằng `template[data-swatch-sizes=<radio id>]` khi đổi màu; CR T01b P2-4: `new FormData(form, event.submitter)` (`product-card.js:104`) vì lưới không còn hidden input id; CR T01b P2-3: template của màu hiện tại trùng lưới chính → T03 chốt bỏ template đó hoặc giữ bản gốc để khôi phục. Hợp đồng DOM thêm `template[data-swatch-sizes]`. (i) Từ functional-qa T01b-N2 → T02b: Playwright phải dùng force click ô size (không qua actionability, chưa có CSS) → sau T02b ô size phải bấm được không cần force. (j) CR T01b-fix1 P2-A → T05: viết lại chú thích `snippets/product-card.liquid:258` thành "Jobs for colors with no map entries render nothing and are skipped below."; P2-B nợ: nếu thẻ còn phình, tách khối dựng map size ra snippet. (d) Wrapper `.product-card__zones`, `.product-card__icons` thêm ngoài kế hoạch (+2 node/thẻ, trong trần +15).
 
 ## 4. Rủi ro (kèm mặc định)
 1. Perf mobile collection đang 89–91 (kế hoạch §12): đo A/B ở T06; điều kiện B ở mục 0.
@@ -175,6 +175,7 @@ a11y-auditor · 0,5; 1 trình duyệt/lượt.
 7. (lead) PRD-08c là mã tạm: MĐ dùng trong tên nhánh; đổi trước T01a nếu có Issue thật.
 
 ## Lịch sử thay đổi
+- 2026-12-11 (lead, người dùng "ok" sau CR T01b): thêm `snippets/product-card-sizes.liquid` vào T01b/T02b/T04; icon cố định + FR-PCH-1.
 - 2026-12-11 (người dùng "ok"): câu hỏi mở 2/3/5 nhận mặc định (không sửa settings_data, mô phỏng + editor ở mốc template; >250 biến thể thì template màu khác không có lưới; size + option khác/3 option chỉ icon quick view).
 - 2026-12-11 (lead, G2a): AC-T01a-P1 nới phần carousel-slider.js vì announcement-bar (header group) cũng render carousel trên mọi trang; câu hỏi mở lead 1/4/6/7 nhận mặc định.
 - 2026-12-11: tạo mới, DỰ THẢO (task-planner).

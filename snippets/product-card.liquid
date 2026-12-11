@@ -8,6 +8,9 @@
   their <img> inside <template> in .product-card__zone-image, so those images are not requested on load.
   Icons: a[data-quick-view] (needs the quick_view parameter and settings.card_quick_view_show) and, for a product with one available
   variant and settings.card_quick_add_show, a "+" submit button in form[data-product-card-form] (works without JS: posts to /cart/add).
+  Size grid: a product whose option "Size" has 2 to 10 values (alone, or with one color option) shows form.product-card__sizes
+  (data-product-card-form) instead of the "+": a fieldset of button[name=id] per size, sold out sizes disabled. Each swatch
+  color also ships its own grid in <template data-swatch-sizes="<radio id>"> (not when the product has more than 250 variants).
   Behavior: product-card.js (the script tag is printed when the card has an icon, hover zones or color swatches).
   Styles live in the stylesheet tag at the end of this file.
 
@@ -33,9 +36,9 @@
   endif
   assign card_sizes = sizes | default: '(min-width: 768px) 25vw, 50vw'
   assign card_loading = loading | default: 'lazy'
-  assign card_priority = false
+  assign card_fetchpriority = nil
   if fetchpriority == 'high'
-    assign card_priority = true
+    assign card_fetchpriority = 'high'
   endif
   assign card_widths = '165, 250, 360, 533, 720, 940, 1066'
 
@@ -45,10 +48,7 @@
   assign images_count = card_images.size
 
   # Images: hover zones (one per image, at most 5, needs 2+ images); with zones off, the second image shows on hover
-  assign zone_count = images_count
-  if zone_count > 5
-    assign zone_count = 5
-  endif
+  assign zone_count = images_count | at_most: 5
   assign has_zones = false
   if settings.card_image_hover_zones and zone_count > 1
     assign has_zones = true
@@ -61,11 +61,7 @@
   # Media ratio: global token; "adapt" takes the ratio of the first image
   assign media_style = ''
   if settings.card_image_ratio == 'adapt'
-    if card_image != blank
-      assign adapt_ratio = card_image.aspect_ratio
-    else
-      assign adapt_ratio = 0.8
-    endif
+    assign adapt_ratio = card_image.aspect_ratio | default: 0.8
     assign media_style = '--stf-product-card-ratio: ' | append: adapt_ratio
   endif
 
@@ -100,8 +96,12 @@
   endif
 
   # Actions: "+" quick add (one available variant) and the quick view icon (only when the page prints the quick view shell)
+  assign can_add_to_cart = false
+  if settings.card_quick_add_show and is_available and product.requires_selling_plan == false
+    assign can_add_to_cart = true
+  endif
   assign has_quick_add = false
-  if settings.card_quick_add_show and is_available and product.variants.size == 1 and product.requires_selling_plan == false
+  if can_add_to_cart and product.variants.size == 1
     assign has_quick_add = true
   endif
   assign has_quick_view = false
@@ -111,12 +111,6 @@
   assign quick_add_scheme = settings.card_quick_add_color_scheme.id
   assign quick_view_scheme = settings.card_quick_view_color_scheme.id
 
-  # product-card.js: quick add, quick view, filling zone images 2..5 (they exist only as <template>), and color swatches (set after the swatch option is found)
-  assign needs_card_js = false
-  if has_quick_add or has_quick_view or has_zones
-    assign needs_card_js = true
-  endif
-
   # Rating (review app metafield); hidden when there is no rating
   assign rating_number = 0
   assign rating_max = 5
@@ -124,9 +118,7 @@
   assign rating_value = product.metafields.reviews.rating.value
   if settings.card_show_rating and rating_value != blank
     assign rating_number = rating_value.rating | plus: 0
-    if rating_value.scale_max != blank
-      assign rating_max = rating_value.scale_max | plus: 0
-    endif
+    assign rating_max = rating_value.scale_max | default: 5 | plus: 0
     assign rating_count = product.metafields.reviews.rating_count.value | plus: 0
   endif
   assign show_rating = false
@@ -135,24 +127,68 @@
     assign rating_fill = rating_number | times: 100.0 | divided_by: rating_max | at_most: 100 | round: 1
   endif
 
-  # Swatches: first option that has swatches
+  # Color option: first option that has swatches (also used by the size grid, even when the swatch row is off)
+  assign color_option = false
+  for option in product.options_with_values
+    unless color_option
+      for option_value in option.values
+        if option_value.swatch != blank
+          assign color_option = option
+          break
+        endif
+      endfor
+    endunless
+  endfor
   assign swatch_option = false
   assign swatch_where = settings.card_swatch_position
-  if settings.card_swatches_show
-    for option in product.options_with_values
-      unless swatch_option
-        for option_value in option.values
-          if option_value.swatch != blank
-            assign swatch_option = option
-            break
-          endif
-        endfor
-      endunless
-    endfor
+  if settings.card_swatches_show and color_option
+    assign swatch_option = color_option
   endif
-  if swatch_option
+
+  # Size grid (replaces the "+" icon): option named "Size" with 2 to 10 values, alone or with one color option; any other
+  # shape keeps only the quick view icon. size_grid_map holds "~<color handle>=<size>^<variant id>^<available>" entries:
+  # first the current color (token ~#main=), then (swatch templates) every variant, from product.variants (cut at 250).
+  assign size_option = false
+  for option in product.options_with_values
+    assign option_key = option.name | downcase
+    if option_key == 'size'
+      assign size_option = option
+      break
+    endif
+  endfor
+  assign has_size_grid = false
+  assign other_options_count = product.options_with_values.size | minus: 1
+  assign size_value_count = size_option.values.size
+  if size_option and can_add_to_cart and size_value_count >= 2 and size_value_count <= 10
+    # Liquid reads and/or right to left: this is "no other option, or (one other option that is the color)"
+    if other_options_count == 0 or other_options_count == 1 and color_option and color_option.position != size_option.position
+      assign has_size_grid = true
+    endif
+  endif
+  assign size_grid_map = ''
+  if has_size_grid
+    for size_value in size_option.values
+      assign size_variant = size_value.variant
+      if size_variant
+        assign size_name_encoded = size_value.name | url_encode | replace: '~', '%7E'
+        assign size_grid_map = size_grid_map | append: '~#main=' | append: size_name_encoded | append: '^' | append: size_variant.id | append: '^' | append: size_variant.available
+      endif
+    endfor
+    if size_grid_map == blank
+      assign has_size_grid = false
+    endif
+  endif
+  # product-card.js: quick add, quick view, size grid, color swatches, and filling zone images 2..5 (they exist only as <template>)
+  assign needs_card_js = false
+  if has_quick_add or has_quick_view or has_zones or swatch_option or has_size_grid
     assign needs_card_js = true
   endif
+  assign has_size_templates = false
+  if has_size_grid and swatch_option and other_options_count == 1 and product.variants_count <= 250
+    assign has_size_templates = true
+    assign size_index = size_option.position | minus: 1
+  endif
+  assign size_grid_jobs = ''
   assign root_class = 'product-card color-' | append: card_scheme
   if settings.card_title_max_lines > 0
     assign root_class = root_class | append: ' product-card--lines-' | append: settings.card_title_max_lines
@@ -178,6 +214,10 @@
     {%- for variant in product.variants -%}
       {%- assign variant_key = variant.options[swatch_index] | handleize -%}
       {%- assign variant_token = '~' | append: variant_key | append: '=' -%}
+      {%- if has_size_templates -%}
+        {%- assign size_name_encoded = variant.options[size_index] | url_encode | replace: '~', '%7E' -%}
+        {%- assign size_grid_map = size_grid_map | append: variant_token | append: size_name_encoded | append: '^' | append: variant.id | append: '^' | append: variant.available -%}
+      {%- endif -%}
       {%- unless swatch_first_map contains variant_token -%}
         {%- assign swatch_first_map = swatch_first_map | append: variant_token | append: variant.id -%}
       {%- endunless -%}
@@ -198,6 +238,8 @@
       {%- endfor -%}
     {%- endcapture -%}
     {%- assign swatch_hay_list = swatch_hays | split: '||' -%}
+    {%- assign swatch_image_roles = 'primary,secondary' | split: ',' -%}
+    {%- assign swatch_no_hays = '' | split: '' -%}
     {%- capture swatch_items -%}
       {%- for option_value in swatch_option.values -%}
         {%- if option_value.swatch != blank -%}
@@ -207,54 +249,38 @@
             {%- assign color_handle = option_value.name | handleize -%}
             {%- assign color_token = '~' | append: color_handle | append: '=' -%}
             {%- assign swatch_url = product.url -%}
-            {%- assign swatch_variant_id = '' -%}
-            {%- if swatch_avail_map contains color_token -%}
-              {%- assign swatch_variant_id = swatch_avail_map | split: color_token | last | split: '~' | first -%}
-            {%- elsif swatch_first_map contains color_token -%}
-              {%- assign swatch_variant_id = swatch_first_map | split: color_token | last | split: '~' | first -%}
-            {%- endif -%}
-            {%- if swatch_variant_id != blank -%}
+            {%- assign swatch_id_source = swatch_first_map -%}
+            {%- if swatch_avail_map contains color_token -%}{%- assign swatch_id_source = swatch_avail_map -%}{%- endif -%}
+            {%- if swatch_id_source contains color_token -%}
+              {%- assign swatch_variant_id = swatch_id_source | split: color_token | last | split: '~' | first -%}
               {%- assign swatch_url = product.url | append: '?variant=' | append: swatch_variant_id -%}
             {%- endif -%}
+            {%- comment -%} Jobs without matching map entries print nothing (size grids loop below); a size grid exists only with has_size_templates data {%- endcomment -%}
+            {%- assign size_grid_jobs = size_grid_jobs | append: swatch_input_id | append: '||' | append: color_token | append: '@@' -%}
             {%- assign swatch_needle = '-' | append: color_handle | append: '-' -%}
             {%- assign swatch_match = 0 -%}
             {%- assign swatch_tpl_imgs = '' -%}
-            {%- if color_handle == blank -%}
-              {%- assign swatch_hay_list_use = '' | split: '' -%}
-            {%- else -%}
-              {%- assign swatch_hay_list_use = swatch_hay_list -%}
-            {%- endif -%}
+            {%- assign swatch_hay_list_use = swatch_hay_list -%}
+            {%- if color_handle == blank -%}{%- assign swatch_hay_list_use = swatch_no_hays -%}{%- endif -%}
             {%- for swatch_hay in swatch_hay_list_use -%}
               {%- if swatch_hay contains swatch_needle -%}
                 {%- assign swatch_match = swatch_match | plus: 1 -%}
                 {%- assign swatch_media = card_images[forloop.index0] -%}
-                {%- if swatch_match == 1 -%}
-                  {%- capture swatch_tpl_img -%}
-                    {{-
-                      swatch_media
-                      | image_url: width: 1066
-                      | image_tag:
-                        class: 'product-card__image product-card__image--primary product-card__image--swatch',
-                        widths: card_widths,
-                        sizes: card_sizes,
-                        loading: 'lazy',
-                        alt: ''
-                    -}}
-                  {%- endcapture -%}
-                {%- else -%}
-                  {%- capture swatch_tpl_img -%}
-                    {{-
-                      swatch_media
-                      | image_url: width: 1066
-                      | image_tag:
-                        class: 'product-card__image product-card__image--secondary product-card__image--swatch',
-                        widths: card_widths,
-                        sizes: card_sizes,
-                        loading: 'lazy',
-                        alt: ''
-                    -}}
-                  {%- endcapture -%}
-                {%- endif -%}
+                {%- assign swatch_role_index = swatch_match | minus: 1 -%}
+                {%- assign swatch_image_role = swatch_image_roles[swatch_role_index] -%}
+                {%- assign swatch_image_class = 'product-card__image product-card__image--' | append: swatch_image_role | append: ' product-card__image--swatch' -%}
+                {%- capture swatch_tpl_img -%}
+                  {{-
+                    swatch_media
+                    | image_url: width: 1066
+                    | image_tag:
+                      class: swatch_image_class,
+                      widths: card_widths,
+                      sizes: card_sizes,
+                      loading: 'lazy',
+                      alt: ''
+                  -}}
+                {%- endcapture -%}
                 {%- assign swatch_tpl_imgs = swatch_tpl_imgs | append: swatch_tpl_img -%}
                 {%- if swatch_match == 2 or has_secondary == false -%}
                   {%- break -%}
@@ -291,6 +317,35 @@
   {%- endif -%}
 {%- endcapture -%}
 
+{%- comment -%}
+  Size grids: one form per job, same markup for the current color (target "main", printed in the action area) and for each
+  swatch color (a <template data-swatch-sizes="<radio id>">, printed in the media box). Job: "<target>||<map token>@@".
+  Size names are url-encoded in the map, so ~ ^ | @ in a name cannot break it (decoded in product-card-sizes).
+{%- endcomment -%}
+{%- liquid
+  assign size_grid_main_html = ''
+  assign size_grid_templates = ''
+  assign size_grid_job_list = '' | split: ''
+  if has_size_grid
+    assign size_grid_job_list = 'main||~#main=@@' | append: size_grid_jobs | split: '@@'
+  endif
+-%}
+{%- for size_grid_job in size_grid_job_list -%}
+  {%- assign job_parts = size_grid_job | split: '||' -%}
+  {%- capture size_grid_html -%}
+    {%- render 'product-card-sizes', size_map: size_grid_map, map_token: job_parts[1], option_name: size_option.name -%}
+  {%- endcapture -%}
+  {%- if size_grid_html == blank -%}{%- continue -%}{%- endif -%}
+  {%- if job_parts[0] == 'main' -%}
+    {%- assign size_grid_main_html = size_grid_html -%}
+  {%- else -%}
+    {%- capture size_grid_template -%}
+      <template data-swatch-sizes="{{ job_parts[0] }}">{{ size_grid_html }}</template>
+    {%- endcapture -%}
+    {%- assign size_grid_templates = size_grid_templates | append: size_grid_template -%}
+  {%- endif -%}
+{%- endfor -%}
+
 {%- capture card_badges -%}
   {%- if sale_badge_text != blank or show_soldout_badge -%}
     <div class="product-card__badges product-card__badges--{{ settings.badge_card_position | replace: '_', '-' }} product-card__badges--{{ settings.badge_card_direction }} product-card__badges--{{ settings.badge_card_size }}">
@@ -305,30 +360,17 @@
 
 {%- capture card_main_images -%}
   {%- if card_image != blank -%}
-    {%- if card_priority -%}
-      {{
-        card_image
-        | image_url: width: 1066
-        | image_tag:
-          class: 'product-card__image product-card__image--primary',
-          widths: card_widths,
-          sizes: card_sizes,
-          loading: card_loading,
-          fetchpriority: 'high',
-          alt: ''
-      }}
-    {%- else -%}
-      {{
-        card_image
-        | image_url: width: 1066
-        | image_tag:
-          class: 'product-card__image product-card__image--primary',
-          widths: card_widths,
-          sizes: card_sizes,
-          loading: card_loading,
-          alt: ''
-      }}
-    {%- endif -%}
+    {{
+      card_image
+      | image_url: width: 1066
+      | image_tag:
+        class: 'product-card__image product-card__image--primary',
+        widths: card_widths,
+        sizes: card_sizes,
+        loading: card_loading,
+        fetchpriority: card_fetchpriority,
+        alt: ''
+    }}
     {%- if has_secondary -%}
       {{
         card_images[1]
@@ -350,39 +392,33 @@
   Hover zones: one decorative link per image (aria-hidden, out of the Tab order). Zone 1 holds the first image (loading and
   fetchpriority follow the parameters); zones 2..n keep their <img> in a <template>, so they are not requested on load.
 {%- endcomment -%}
-{%- capture card_zones -%}
-  {%- if has_zones -%}
-    <div class="product-card__zones">
-      {%- for zone_image in card_images limit: zone_count -%}
-        <a class="product-card__zone" href="{{ product.url }}" aria-hidden="true" tabindex="-1">
-          <span class="product-card__zone-image">
-            {%- if forloop.first -%}
-              {{- card_main_images -}}
-            {%- else -%}
-              <template>
-                {{-
-                  zone_image
-                  | image_url: width: 1066
-                  | image_tag:
-                    class: 'product-card__image',
-                    widths: card_widths,
-                    sizes: card_sizes,
-                    loading: 'lazy',
-                    alt: ''
-                -}}
-              </template>
-            {%- endif -%}
-          </span>
-        </a>
-      {%- endfor -%}
-    </div>
-  {%- endif -%}
-{%- endcapture -%}
-
 <div class="{{ root_class }}" data-product-card>
   <div class="product-card__media"{% if media_style != blank %} style="{{ media_style }}"{% endif %}>
     {%- if has_zones -%}
-      {{- card_zones -}}
+      <div class="product-card__zones">
+        {%- for zone_image in card_images limit: zone_count -%}
+          <a class="product-card__zone" href="{{ product.url }}" aria-hidden="true" tabindex="-1">
+            <span class="product-card__zone-image">
+              {%- if forloop.first -%}
+                {{- card_main_images -}}
+              {%- else -%}
+                <template>
+                  {{-
+                    zone_image
+                    | image_url: width: 1066
+                    | image_tag:
+                      class: 'product-card__image',
+                      widths: card_widths,
+                      sizes: card_sizes,
+                      loading: 'lazy',
+                      alt: ''
+                  -}}
+                </template>
+              {%- endif -%}
+            </span>
+          </a>
+        {%- endfor -%}
+      </div>
     {%- else -%}
       {{- card_main_images -}}
     {%- endif -%}
@@ -391,21 +427,26 @@
       {{- card_swatches -}}
     {%- endif -%}
     {{- swatch_templates -}}
-    {%- if has_quick_view or has_quick_add -%}
+    {{- size_grid_templates -}}
+    {%- if has_quick_view or has_quick_add or has_size_grid -%}
       <div class="product-card__icons">
         {%- if has_quick_view -%}
           <a class="product-card__icon product-card__icon--quick-view color-{{ quick_view_scheme }}" href="{{ product.url }}" data-quick-view aria-label="{{ 'product_card.quick_view_named' | t: product: product.title }}">
             {%- render 'icon', name: 'zoom-in' -%}
           </a>
         {%- endif -%}
-        {%- if has_quick_add -%}
+        {%- if has_quick_add or has_size_grid -%}
           <div class="product-card__action">
-            <form class="product-card__form" action="{{ routes.cart_add_url }}" method="post" data-product-card-form>
-              <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
-              <button type="submit" class="product-card__icon product-card__icon--add color-{{ quick_add_scheme }}" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">
-                {%- render 'icon', name: 'plus' -%}
-              </button>
-            </form>
+            {%- if has_size_grid -%}
+              {{- size_grid_main_html -}}
+            {%- else -%}
+              <form class="product-card__form" action="{{ routes.cart_add_url }}" method="post" data-product-card-form>
+                <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+                <button type="submit" class="product-card__icon product-card__icon--add color-{{ quick_add_scheme }}" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">
+                  {%- render 'icon', name: 'plus' -%}
+                </button>
+              </form>
+            {%- endif -%}
             <div class="product-card__status" role="status" aria-live="polite" data-adding="{{ 'product_card.adding' | t }}" data-added="{{ 'product_card.added' | t }}" data-failed="{{ 'product_card.add_error' | t }}"></div>
           </div>
         {%- endif -%}

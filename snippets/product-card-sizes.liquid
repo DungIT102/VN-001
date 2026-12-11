@@ -1,0 +1,31 @@
+{%- doc -%}
+  Renders the size grid of a product card: form[data-product-card-form] posting to /cart/add, with a fieldset (legend + one
+  button[name=id] per size). A sold out size is a disabled button with its own label for screen readers. Prints nothing when
+  the map holds fewer than 2 sizes. Used by product-card for the current color and for each swatch color (inside a template).
+  Size names in the map are url-encoded (so ~ ^ | @ in a name cannot break the map); they are decoded here.
+
+  @param {string} size_map - Required. Entries "<token><url-encoded size name>^<variant id>^<available true|false>", one per size, back to back.
+  @param {string} map_token - Required. The token that starts each entry of the wanted color, for example "~#main=" or "~red=". Entries of other colors are skipped.
+  @param {string} option_name - Required. Name of the size option (legend and button labels), for example "Size".
+
+  @example
+  {%- render 'product-card-sizes', size_map: size_grid_map, map_token: '~#main=', option_name: size_option.name -%}
+{%- enddoc -%}
+
+{%- assign size_pieces = size_map | split: map_token -%}
+{%- if size_pieces.size > 1 -%}
+  <form class="product-card__sizes" action="{{ routes.cart_add_url }}" method="post" data-product-card-form>
+    <fieldset class="product-card__sizes-set">
+      <legend class="visually-hidden">{{ option_name | escape }}</legend>
+      {%- for size_piece in size_pieces offset: 1 -%}
+        {%- assign size_fields = size_piece | split: '~' | first | split: '^' -%}
+        {%- assign size_name = size_fields[0] | url_decode -%}
+        {%- if size_fields[2] == 'true' -%}
+          <button type="submit" class="product-card__size" name="id" value="{{ size_fields[1] }}" aria-label="{{ 'product_card.size_add_named' | t: option: option_name, size: size_name }}">{{ size_name | escape }}</button>
+        {%- else -%}
+          <button type="submit" class="product-card__size product-card__size--sold-out" name="id" value="{{ size_fields[1] }}" aria-label="{{ 'product_card.size_sold_out_named' | t: option: option_name, size: size_name }}" disabled>{{ size_name | escape }}</button>
+        {%- endif -%}
+      {%- endfor -%}
+    </fieldset>
+  </form>
+{%- endif -%}
