@@ -49,13 +49,21 @@
 
   # Images: hover zones (one per image, at most 5, needs 2+ images); with zones off, the second image shows on hover
   assign zone_count = images_count | at_most: 5
+  # Swatch template images: how many per color and their class by position (zone cards have no primary/secondary roles)
+  assign swatch_match_limit = 1
+  assign swatch_image_classes = 'product-card__image product-card__image--primary product-card__image--swatch' | split: '|'
   assign has_zones = false
   if settings.card_image_hover_zones and zone_count > 1
     assign has_zones = true
+    assign swatch_match_limit = 5
+    assign swatch_zone_class = 'product-card__image product-card__image--swatch'
+    assign swatch_image_classes = swatch_zone_class | append: '|' | append: swatch_zone_class | append: '|' | append: swatch_zone_class | append: '|' | append: swatch_zone_class | append: '|' | append: swatch_zone_class | split: '|'
   endif
   assign has_secondary = false
   if settings.card_secondary_image_hover and images_count > 1 and has_zones == false
     assign has_secondary = true
+    assign swatch_match_limit = 2
+    assign swatch_image_classes = 'product-card__image product-card__image--primary product-card__image--swatch|product-card__image product-card__image--secondary product-card__image--swatch' | split: '|'
   endif
 
   # Media ratio: global token; "adapt" takes the ratio of the first image
@@ -200,7 +208,7 @@
 
 {%- comment -%}
   Swatches: a fieldset of radios (none checked on load). Per color: the URL of one variant (data-swatch-url) and, in the media box,
-  a <template data-swatch-images="<radio id>"> with at most 2 product images whose alt text or file name contains the color name
+  a <template data-swatch-images="<radio id>"> with product images (at most 5 when the card has hover zones, else at most 2) whose alt text or file name contains the color name
   as a whole word (handleize, wrapped in "-"). An alt equal to the product title is ignored (it may be returned when alt is empty).
 {%- endcomment -%}
 {%- assign swatch_templates = '' -%}
@@ -238,7 +246,6 @@
       {%- endfor -%}
     {%- endcapture -%}
     {%- assign swatch_hay_list = swatch_hays | split: '||' -%}
-    {%- assign swatch_image_roles = 'primary,secondary' | split: ',' -%}
     {%- assign swatch_no_hays = '' | split: '' -%}
     {%- capture swatch_items -%}
       {%- for option_value in swatch_option.values -%}
@@ -263,12 +270,11 @@
             {%- assign swatch_hay_list_use = swatch_hay_list -%}
             {%- if color_handle == blank -%}{%- assign swatch_hay_list_use = swatch_no_hays -%}{%- endif -%}
             {%- for swatch_hay in swatch_hay_list_use -%}
-              {%- if swatch_hay contains swatch_needle -%}
+              {%- if swatch_hay contains swatch_needle and swatch_match < swatch_match_limit -%}
                 {%- assign swatch_match = swatch_match | plus: 1 -%}
                 {%- assign swatch_media = card_images[forloop.index0] -%}
                 {%- assign swatch_role_index = swatch_match | minus: 1 -%}
-                {%- assign swatch_image_role = swatch_image_roles[swatch_role_index] -%}
-                {%- assign swatch_image_class = 'product-card__image product-card__image--' | append: swatch_image_role | append: ' product-card__image--swatch' -%}
+                {%- assign swatch_image_class = swatch_image_classes[swatch_role_index] -%}
                 {%- capture swatch_tpl_img -%}
                   {{-
                     swatch_media
@@ -278,13 +284,11 @@
                       widths: card_widths,
                       sizes: card_sizes,
                       loading: 'lazy',
+                      decoding: 'async',
                       alt: ''
                   -}}
                 {%- endcapture -%}
                 {%- assign swatch_tpl_imgs = swatch_tpl_imgs | append: swatch_tpl_img -%}
-                {%- if swatch_match == 2 or has_secondary == false -%}
-                  {%- break -%}
-                {%- endif -%}
               {%- endif -%}
             {%- endfor -%}
             {%- if swatch_tpl_imgs != blank -%}
@@ -411,6 +415,7 @@
                       widths: card_widths,
                       sizes: card_sizes,
                       loading: 'lazy',
+                      decoding: 'async',
                       alt: ''
                   -}}
                 </template>
@@ -935,6 +940,13 @@
 
   /* Color selected (flag set by product-card.js): the swatch images, prepended to the media, replace the product images */
   .product-card[data-swatch-selected] .product-card__image:not(.product-card__image--swatch) {
+    display: none;
+  }
+
+  /* A color with k images (k < zones): zones without a swatch image leave the grid, so the k left share the width; one left = no bar.
+     Swatch images fill the zones in order, so k = 1 exactly when zone 2 holds none */
+  .product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch)),
+  .product-card[data-swatch-selected] .product-card__zones:not(:has(.product-card__zone:nth-child(2) .product-card__image--swatch)) .product-card__zone::after {
     display: none;
   }
 

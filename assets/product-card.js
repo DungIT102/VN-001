@@ -31,37 +31,45 @@ if (!window.productCardQuickAdd) {
         }),
   });
 
-  /* Task.06a: slides 3..5 ship as <template> inside their .carousel__slide; materialise them on the first
-     pointer/focus interaction with a card (one DOM write pass, no layout reads), then flag the card. */
-  const fillSlides = (event) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const card = target.closest('[data-product-card]');
-    if (!card || card.hasAttribute('data-slides-ready')) return;
-    card.setAttribute('data-slides-ready', '');
-    card.querySelectorAll('.carousel__slide > template').forEach((template) => {
-      template.replaceWith(template.content.cloneNode(true));
-    });
-  };
-  document.addEventListener('pointerenter', fillSlides, { capture: true, passive: true });
-  document.addEventListener('focusin', fillSlides, { passive: true });
+  /* Zone images 2..n ship as <template> in .product-card__zone-image (not requested on load). A real mouse entering
+     the card materialises them once (one DOM write pass, no layout reads); touch and keyboard never load them. */
+  document.addEventListener(
+    'pointerenter',
+    (event) => {
+      const card = event.pointerType === 'mouse' && event.target instanceof Element && event.target.closest('[data-product-card]');
+      if (!card || card.hasAttribute('data-slides-ready')) return;
+      card.setAttribute('data-slides-ready', '');
+      card.querySelectorAll('.product-card__zone-image > template').forEach((template) => template.replaceWith(template.content.cloneNode(true)));
+    },
+    { capture: true, passive: true },
+  );
 
-  /* PRD-08b Task.03: color swatch radios. Delegated; nothing is queried at load. The chosen color's <template> (at most 2
-     images, in .product-card__media) replaces the previous swatch images and flags the card with data-swatch-selected;
-     the title and "Choose options" links follow the radio's variant URL. No template: previous swatch images are removed and the flag dropped, so the card falls back to its own images; only links change. */
+  /* Swatch images (<= 2) go into the zone images in order (so hovering zone n shows image n), or before the media content
+     when the card has no zones. The flag makes CSS hide the product's own images. */
+  const placeSwatchImages = (card, template) => {
+    const media = card.querySelector('.product-card__media');
+    media.querySelectorAll('.product-card__image--swatch').forEach((image) => image.remove());
+    card.toggleAttribute('data-swatch-selected', !!template);
+    if (!template) return;
+    const images = [...template.content.children];
+    const slots = card.querySelectorAll('.product-card__zone-image');
+    if (!slots.length) return media.prepend(...images.map((image) => image.cloneNode(true)));
+    images.forEach((image, index) => slots[index]?.append(image.cloneNode(true)));
+  };
+
+  /* Color swatch radios (delegated). Links follow the radio's variant URL; the images and the size grid come from the
+     color's templates. Every color ships its own grid template, so the main grid is simply replaced (no restore needed).
+     No template: images fall back to the card's own, the grid stays. */
   document.addEventListener('change', (event) => {
     const radio = event.target;
     if (!(radio instanceof HTMLInputElement) || !radio.hasAttribute('data-swatch-url')) return;
     const card = radio.closest('[data-product-card]');
-    if (!card) return;
-    const url = radio.dataset.swatchUrl;
-    card.querySelectorAll('.product-card__title, .product-card__button--options').forEach((link) => link.setAttribute('href', url));
-    const template = card.querySelector('template[data-swatch-images="' + radio.id + '"]');
-    const media = card.querySelector('.product-card__media');
-    if (!media) return;
-    media.querySelectorAll('.product-card__image--swatch').forEach((image) => image.remove());
-    card.toggleAttribute('data-swatch-selected', !!template);
-    if (template) media.prepend(template.content.cloneNode(true));
+    if (!card || !card.querySelector('.product-card__media')) return;
+    card.querySelectorAll('.product-card__title, .product-card__zone, a[data-quick-view]').forEach((link) => link.setAttribute('href', radio.dataset.swatchUrl));
+    placeSwatchImages(card, card.querySelector('template[data-swatch-images="' + radio.id + '"]'));
+    const sizes = card.querySelector('template[data-swatch-sizes="' + radio.id + '"]');
+    const grid = card.querySelector('.product-card__action [data-product-card-form]');
+    if (sizes && grid) grid.replaceWith(sizes.content.cloneNode(true));
   });
 
   /* Quick view loader (no shell on the page: links behave normally). Intent (hover/focus) prefetches; click opens. */
@@ -81,7 +89,7 @@ if (!window.productCardQuickAdd) {
     const form = event.target;
     if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.hasAttribute('data-product-card-form')) return;
     if (!quickAdd.drawer()) return;
-    const button = form.querySelector('[type="submit"]');
+    const button = event.submitter || form.querySelector('[type="submit"]');
     if (!button) return;
     event.preventDefault();
     if (button.hasAttribute('data-loading')) return;
@@ -101,7 +109,7 @@ if (!window.productCardQuickAdd) {
     button.setAttribute('aria-disabled', 'true');
     if (status) say(status.dataset.adding);
     quickAdd
-      .add(form.action + '.js', new FormData(form), button, () => {
+      .add(form.action + '.js', new FormData(form, button), button, () => {
         end();
         if (status) say(status.dataset.added);
       })

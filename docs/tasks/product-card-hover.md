@@ -116,7 +116,7 @@ Tuần tự; 06 ∥ 07. Không cần block chưa merge. Không chạm file "Khô
 | AC-T03-N3 | N | Bấm ô M → 1 POST `add.js` đúng biến thể, drawer mở; chọn màu 2 → lưới màu 2, bấm ô → biến thể màu 2 | Playwright | functional-qa | log | C3 |
 | AC-T03-N4 | N | Gỡ vùng/icon/lưới khỏi DOM (mô phỏng setting tắt): hover, Tab, submit → 0 lỗi console | Playwright | functional-qa | log | C6 |
 | AC-T03-P1 | P | `product-card.js` ≤ 3.151 B min (dev 2.751 + 0,4 KB) | `js-size.cjs` | code-reviewer | byte | C4 |
-| AC-T03-P2 | P | 375 + 1440: 0 request ảnh 2..5 tới load + 2 s; Tab qua 6 thẻ: 0; hover 1 thẻ ≤ n−1; 0 long task > 50 ms do listener (CPU ×4) | `img-requests.cjs` + PerformanceObserver | perf-auditor | JSON | C4 |
+| AC-T03-P2 | P | 375 + 1440: 0 request ảnh 2..5 tới load + 2 s; Tab qua 6 thẻ: 0; hover 1 thẻ ≤ n−1; 0 long task > 50 ms do listener (CPU ×1; CPU ×4 đo lại ở T06 — xem AC-T06-P3) | `img-requests.cjs` + PerformanceObserver | perf-auditor | JSON | C4 |
 | AC-T03-R1 | R | Diff ⊆ 1 file; `shopify:section:load` ×3 không nhân listener; không đọc-ghi layout xen kẽ | CDP `getEventListeners`, đọc | code-reviewer | log | DoD |
 | AC-T03-R2 | R | Code sạch §0.5: 0 P1 (0 bản sao luồng thêm giỏ; hàm ≤ ~40 dòng) | bảng | code-reviewer | bảng | DoD |
 **Đầu ra:** điểm đầu/cuối thêm giỏ cho 04.
@@ -151,6 +151,7 @@ perf-auditor · 0,5. Trước T06 lead đẩy `dev` @9bfb29d lên theme A 192388
 |---|---|---|---|---|---|---|
 | AC-T06-P1 | P | `/collections/all` mobile, xen kẽ ≥ 10 lần/chân: KHÔNG (chênh trung vị Perf > 2 điểm VÀ p < 0,05); A11y = 100; CLS ≤ 0,1. Trượt → B (mục 0) | `lighthouse-ab.mjs` | perf-auditor | JSON | C4 |
 | AC-T06-P2 | P | Collection thật: JS lúc tải ≤ `dev` + 0,4 KB min (ghi phần giảm do bỏ `carousel-slider.js`); DOM ≤ +15 node/thẻ có lưới; 0 ảnh 2..5 trước tương tác; `theme profile` thẻ ≤ `dev` + 20% | network, đếm, profile | perf-auditor | số | C4 |
+| AC-T06-P3 | P | Hover lần đầu thẻ có vùng ở CPU ×4 (`/collections/all` 1440, 6 thẻ, ×3 lần): long task > 50 ms trùng hover — ghi số và INP; mục tiêu 0, nếu > 0 thì so với thẻ `dev` (đổi ảnh hover cũ) và lead quyết (nợ từ AC-T03-P2) | `tools/qa/pch-t03-perf2.cjs` + PerformanceObserver/INP | perf-auditor | JSON | C4 |
 
 ### Task.07 — A11y (cấp block)
 a11y-auditor · 0,5; 1 trình duyệt/lượt.
@@ -163,6 +164,7 @@ a11y-auditor · 0,5; 1 trình duyệt/lượt.
 - **Dời từ T02a (lead 12-11, CR T02a):** (k) T03: khi đổi swatch cập nhật cả href của mọi `.product-card__zone` (đang chỉ đổi title, `product-card.js:58`); selector `.product-card__button--options` chết → xóa. (l) T04: thay khối ẩn trực quan `.product-card__status` (tạm, lặp một phần .visually-hidden) bằng style hiện của trạng thái; ghi rõ hợp đồng `data-error` trên `.product-card__action` (`product-card.js:5,88`) trong Hợp đồng JS. (n) T02b (CR T02a vòng 1, P2): `.product-card__zone::after` đổi `z-index: 1` → `var(--stf-z-raised)` và `content: ""` → `content: ''`. (m) Glyph icon: lead chốt `--stf-size-12` (token có sẵn; spec A02c ~10–11px, TM 13px) ở vòng sửa 1 T02a.
 - **Dời từ T02b (lead 12-11, CR T02b, P2):** (o) css-builder (vòng sửa T02b nếu có, không thì T04): chú thích đầu khối CSS `product-card-sizes.liquid` lỗi thời → "colors come from the .color-* class of the ancestor (.product-card__action)"; thêm chú thích "đồng bộ với .product-card__icon" ở khối halo/focus còn thiếu; bỏ `text-align: center` thừa. (p) T05 liquid-builder: `{% doc %}` của `product-card-sizes` ghi màu phụ thuộc tổ tiên có class `color-*`; cân nhắc class preset `body-xs` trên ô size thay font-size/line-height khai tay (rồi css-builder bỏ 2 dòng); `uppercase` thô → FR token nếu cần. (r) Câu hỏi designer (fidelity/a11y T02b): chữ ô size 11px token fs-xs vs ảnh ~12px; ô sold-out chỉ khác bằng gạch ngang (cân nhắc làm mờ/viền đứt). (q) Nút "+" còn class scheme riêng thừa (kế thừa từ action) — giữ, cân nhắc ở T05.
 
+- **Dời từ T03 (lead 12-11, CR T03, P2):** (s) T04 js-builder: khi đổi swatch mà màu không có `template[data-swatch-sizes]` (>250 biến thể, câu hỏi mở 3) thì ẩn/gỡ lưới thay vì giữ lưới màu cũ (`product-card.js:70-72`); xóa `data-error` trên `.product-card__action` khi đổi swatch; nút size trong lưới cần luật CSS `[data-loading]` (css-builder T04); sửa chú thích lỗi thời `product-card.js:6,47` "Swatch images (<= 2)". (t) T05 liquid-builder: `product-card.liquid:51-66` đặt hằng tên `max_zones` thay số 5/2 lặp; mảng class swatch dựng bằng literal thay 5 lần append. (u) Ghi chú: template swatch có thể dư ảnh khi thẻ ít vùng hơn (byte HTML) — đo ở T06.
 ## 4. Rủi ro (kèm mặc định)
 1. Perf mobile collection đang 89–91 (kế hoạch §12): đo A/B ở T06; điều kiện B ở mục 0.
 2. CSS vượt trần ≤ 20%: lead chốt lại một câu (CLAUDE §14).
@@ -177,6 +179,8 @@ a11y-auditor · 0,5; 1 trình duyệt/lượt.
 7. (lead) PRD-08c là mã tạm: MĐ dùng trong tên nhánh; đổi trước T01a nếu có Issue thật.
 
 ## Lịch sử thay đổi
+- 2026-12-11 (lead, người dùng "ok" A→D): AC-T03-P2 vế 5 đo ở CPU ×1; ngưỡng CPU ×4 chuyển thành AC mới của T06 (nợ).
+- 2026-12-11 (lead, sau js-builder T03): template swatch Liquid chỉ ≤ 2 ảnh (lệch kế hoạch §2/§5: ≤ 5) → T03 vòng sửa 1 thêm file `snippets/product-card.liquid` (liquid-builder: template ≤ 5 ảnh khi có vùng, class ảnh hợp vùng) và CSS trong cùng file (css-builder: vùng không có ảnh màu ẩn khi đã chọn màu, còn 1 vùng thì không vạch). AC thêm: AC-T03-FX1/FX2 (ghi ở sổ).
 - 2026-12-11 (lead, người dùng "ok" sau CR T01b): thêm `snippets/product-card-sizes.liquid` vào T01b/T02b/T04; icon cố định + FR-PCH-1.
 - 2026-12-11 (người dùng "ok"): câu hỏi mở 2/3/5 nhận mặc định (không sửa settings_data, mô phỏng + editor ở mốc template; >250 biến thể thì template màu khác không có lưới; size + option khác/3 option chỉ icon quick view).
 - 2026-12-11 (lead, G2a): AC-T01a-P1 nới phần carousel-slider.js vì announcement-bar (header group) cũng render carousel trên mọi trang; câu hỏi mở lead 1/4/6/7 nhận mặc định.
