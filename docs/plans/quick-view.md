@@ -12,6 +12,7 @@ Spec `docs/specs/quick-view.md` (ảnh PNG). Đường ĐẦY ĐỦ (có JS, s�
 - 2026-12-11 (T02b, người dùng "ok" 3 MĐ): (1) thêm swatch màu (`product_option_value.swatch`, không có thì ô chữ) + legend "Tên: giá trị đang chọn" vào markup section (máy chủ render, 0 JS); (2) rộng modal giữ `--stf-size-1024` đến khi FR-QV-2 có token ~965; (3) trần CSS section 7 KB raw. Lệch chấp nhận (lead, theo Biên bản/§3, vào câu hỏi designer): nút đóng tròn (D4), font tiêu đề = heading theme, nút theo token nút toàn cục, viền ô size theo `--stf-input-border` (≈3,3:1, đạt 1.4.11); vendor/tiêu đề/legend/View details in hoa cố định theo ảnh (ghi đè `--stf-tt-*` của merchant).
 - 2026-12-11, người dùng "ok": (a) áp CLAUDE §0.5 từ T03b (mục 6b; T03a không kiểm lại); (b) luồng thêm giỏ dùng chung: `product-card.js` lộ một hàm, `quick-view.js` gọi lại (không chép); trần `product-card.js` lúc tải nới +0,5 → +0,6 KB min nếu đo vượt. Mất chấp nhận: vài chục byte JS lúc tải.
 - 2026-12-11, người dùng yêu cầu: quick view LUÔN là modal; BỎ setting `card_quick_view_action` (xóa khỏi settings_schema + khóa locale schema `settings.quick_view_action`, `options.open_quick_view_drawer`, `options.open_modal`; người dùng cho phép sửa đúng phần này của vùng nền tảng). `quick-view-dialog` bỏ tham số `variant`; main-collection bỏ nhánh drawer. Thay FR-QV-1. Kiểm drawer ở T02b/T07 thành N/A. Làm ở Task.03c.
+- 2026-12-11 (T04), người dùng "ok, có thể nới trần": trần `quick-view.js` nâng **5 KB min / 2 KB gzip** (từ 4.096/1.843; đo T04b = 4.914/1.982, do trạng thái tải/lỗi). MẤT: tổng JS theme ~15,5/16 KB gzip, còn ~0,9 KB cho PRD-08c (lead ưu tiên phương án ít JS; thiếu thì hỏi lại cách tính ngân sách theo trang).
 - Còn mở (designer, không chặn): D1–D11 spec §13.
 
 ## 1. AC của block
@@ -63,7 +64,7 @@ Dùng lại: `overlay-dialog`, `carousel`, `quantity-input`, mẫu mở drawer c
 
 ## 7. Hợp đồng JS
 - `product-card.js`: chỉ khi có `[data-quick-view-root]`: ủy quyền `pointerenter`/`focusin` (prefetch HTML + `import()` module) và `click` trên `[data-quick-view]` (bỏ qua Ctrl/Meta/Shift/chuột giữa) → `preventDefault`, gọi `open(link)`. Không vỏ: không can thiệp.
-- `product-card.js` (T03b, quyết định A): `window.productCardQuickAdd` là đối tượng (vẫn làm cờ chặn chạy lặp) `{ drawer(), add(url, body, opener, beforeOpen) }`; thẻ và `quick-view.js` cùng gọi `add`.
+- `product-card.js` (T03b, quyết định A): `window.productCardQuickAdd` là đối tượng (vẫn làm cờ chặn chạy lặp) `{ drawer(), add(url, body, opener, beforeOpen) }`; thẻ và `quick-view.js` cùng gọi `add`. `add` reject với payload lỗi của /cart/add.js (đọc `description`) khi thất bại (review T04 #5).
 - `quick-view.js`: `open(trigger)` fetch → chèn → `showModal()` SAU khi có nội dung (không CLS); nút mở `aria-busy` + trạng thái đang tải. `carousel-slider` chưa định nghĩa thì `import` URL của nó (script trong HTML chèn không chạy). `change` radio → fetch lại; stepper ±; Add to cart → POST `/cart/add.js`, đóng dialog, `drawer.load()` → `api.refresh()` → `drawer.open(trigger)` (mẫu `product-card.js`); lỗi → live region; Buy it now không chặn. AbortController cho fetch chồng; chịu `shopify:section:load`. Không cart drawer → submit thường.
 
 ## 8. Ngân sách

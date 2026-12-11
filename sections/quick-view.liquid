@@ -87,7 +87,7 @@
           <span class="visually-hidden">{{ 'quick_view.sale_price' | t }}</span>
           <span class="quick-view__price-current">{{ current_variant.price | money }}</span>
           <span class="visually-hidden">{{ 'quick_view.regular_price' | t }}</span>
-          <s class="quick-view__price-compare">{{ current_variant.compare_at_price | money }}</s>
+          <s class="quick-view__price-compare body-md">{{ current_variant.compare_at_price | money }}</s>
         {%- else -%}
           <span class="quick-view__price-current">{{ current_variant.price | money }}</span>
         {%- endif -%}
@@ -192,7 +192,6 @@
     inset: 0 0 auto auto;
     z-index: 1;
     padding: var(--stf-space-16);
-    --stf-od-line: 0; /* drawer sets a rule: drop it */
   }
 
   .quick-view-dialog .overlay-dialog__body {
@@ -222,9 +221,21 @@
     padding: var(--stf-space-24);
   }
 
+  /* Status floats over the image top (out of flow: CLS 0). No control there: it stops before the close button (right 16 + 36 wide);
+     from 48em it stays in the image half, clear of the info column */
+  .quick-view-dialog [data-quick-view-status] {
+    position: absolute;
+    inset: var(--stf-space-16) var(--stf-size-64) auto; /* symmetric: clears the close button */
+    pointer-events: none;
+  }
+
   @media (min-width: 48em) {
+    .quick-view-dialog [data-quick-view-status] {
+      inset-inline-end: calc(50% + var(--stf-space-16));
+    }
+
     /* modal: only the info column scrolls */
-    .quick-view-dialog.overlay-dialog--modal {
+    .quick-view-dialog {
       & .overlay-dialog__body {
         overflow: hidden;
       }
@@ -284,7 +295,6 @@
 
   .quick-view__price-compare {
     color: var(--stf-scheme-text-secondary);
-    font-size: var(--stf-fs-md);
   }
 
   .quick-view__form {
@@ -401,8 +411,33 @@
     background-color: var(--stf-scheme-bg-secondary);
   }
 
+  /* Adding: dimmed + progress cursor + status text (not color alone); size unchanged, focus kept */
+  .quick-view__submit[data-loading] {
+    opacity: var(--stf-opacity-50);
+    cursor: progress;
+  }
+
+  /* Variant switch in flight: same size, only the images dim (text keeps full contrast) */
+  [data-quick-view-content][aria-busy='true'] .quick-view__media {
+    cursor: progress;
+    opacity: var(--stf-opacity-50);
+  }
+
+
+  .quick-view-dialog [data-quick-view-status]:not(:empty) {
+    padding: var(--stf-space-8) var(--stf-space-16);
+    border: var(--stf-border-thin) solid var(--stf-scheme-text);
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
+  }
+
+  /* error: thicker edge besides the words */
+  .quick-view-dialog [data-quick-view-status]:is([data-state='error'], [data-state='failed']) {
+    border-width: var(--stf-border-bold);
+  }
+
   @media (hover: hover) {
-    .quick-view__submit:enabled:hover,
+    .quick-view__submit:enabled:not([aria-disabled='true']):hover,
     .quick-view__buy:hover {
       border-color: var(--stf-button-primary-bg-hover);
       color: var(--stf-button-primary-text-hover);

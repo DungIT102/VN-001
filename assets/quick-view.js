@@ -22,6 +22,15 @@ const sectionUrl = (href, optionValues) => {
   return url.href;
 };
 
+// status text and its state flag; no key clears both. Texts come from data-* rendered by the server
+const say = (ctx, key, text) => {
+  const { status } = ctx;
+  if (!status) return;
+  status.textContent = key ? text || status.dataset[key] || '' : '';
+  if (key) status.setAttribute('data-state', key);
+  else status.removeAttribute('data-state');
+};
+
 const fetchHtml = (url, signal) =>
   fetch(url, { credentials: 'same-origin', signal }).then((res) => (res.ok ? res.text() : Promise.reject(new Error(res.status))));
 
@@ -77,23 +86,41 @@ const render = (ctx, html) => {
 
 const selectedOptionValues = (content) => Array.from(content.querySelectorAll(OPTION_INPUTS + ':checked'), (radio) => radio.value).join(',');
 
+const checkedIds = (content) => Array.from(content.querySelectorAll(OPTION_INPUTS + ':checked'), (radio) => radio.id);
+
+const restoreChecked = (ctx) => ctx.committedIds.forEach((id) => {
+  const radio = document.getElementById(id);
+  if (radio) radio.checked = true;
+});
+
 const changeVariant = (ctx, radio) => {
   if (ctx.pending) ctx.pending.abort(); // quick changes: only the last response is applied
   const pending = (ctx.pending = new AbortController());
   const settle = () => {
-    if (ctx.pending === pending) ctx.pending = null; // submit is blocked only while a response is awaited
+    if (ctx.pending !== pending) return; // a newer change owns the busy state
+    ctx.pending = null; // submit is blocked only while a response is awaited
+    ctx.content.removeAttribute('aria-busy');
   };
+  ctx.content.setAttribute('aria-busy', 'true');
+  say(ctx, 'loading');
   fetchHtml(sectionUrl(ctx.link.href, selectedOptionValues(ctx.content)), pending.signal)
     .then((html) => {
       if (pending.signal.aborted) return;
       const keptQuantity = ctx.content.querySelector(QUANTITY_FIELD)?.value; // read late: the stepper may have moved meanwhile
       render(ctx, html);
+      ctx.committedIds = checkedIds(ctx.content);
       restoreQuantity(ctx.content.querySelector(QUANTITY_FIELD), keptQuantity);
       const same = document.getElementById(radio.id); // ids are positional, so the same radio exists in the new markup
       if (same) same.focus();
+      say(ctx);
       settle();
     })
-    .catch(settle); // Task.04: error status; the previous content stays usable
+    .catch(() => {
+      if (pending.signal.aborted) return;
+      restoreChecked(ctx); // the previous content stays usable and shows the last good choice
+      say(ctx, 'error');
+      settle();
+    });
 };
 
 const restoreQuantity = (field, value) => {
@@ -121,21 +148,31 @@ const submitForm = (ctx, event) => {
   const quickAdd = window.productCardQuickAdd;
   if (!form.matches('[data-quick-view-form]')) return;
   if (ctx.pending || ctx.adding) { // the variant id is stale, or a POST is running (also stops Buy it now)
-    event.preventDefault(); // Task.04: tell the user why nothing happened
+    event.preventDefault();
+    say(ctx, ctx.adding ? 'adding' : 'loading'); // the user hears why nothing happened
     return;
   }
   if ((event.submitter && event.submitter.name === BUY_NOW_BUTTON_NAME) || !quickAdd || !quickAdd.drawer()) return; // normal submit
   event.preventDefault();
-  ctx.adding = true;
+  const button = form.querySelector('[type="submit"]:not([name="' + BUY_NOW_BUTTON_NAME + '"])');
+  const setAdding = (isAdding) => {
+    ctx.adding = isAdding;
+    if (!button) return;
+    button.toggleAttribute('data-loading', isAdding);
+    if (isAdding) button.setAttribute('aria-disabled', 'true'); // aria-disabled keeps focus on the button
+    else button.removeAttribute('aria-disabled');
+  };
+  setAdding(true);
+  say(ctx, 'adding');
   quickAdd
     .add(form.action + '.js', new FormData(form), ctx.link, () => {
       cache.clear(); // stock changed: prefetched markup is stale
       ctx.dialog.close();
     })
-    .catch(() => {}) // Task.04: error status in [data-quick-view-status]
-    .finally(() => {
-      ctx.adding = false;
-    });
+    .catch((error) => {
+      if (ctx.dialog.open) say(ctx, 'failed', error && error.description); // dialog stays open, Add stays usable
+    })
+    .finally(() => setAdding(false));
 };
 
 // the option radios sit inside the cart form; keep them out of every submission
@@ -158,31 +195,39 @@ const bindContent = (ctx, signal) => {
 
 /* ---- open / close ---- */
 
-let session = null; // { controller } of the open dialog: one at a time
+let session = null; // { controller, link, ctx } of the open dialog: one at a time
+
+const endSession = (current) => {
+  current.controller.abort();
+  if (current.ctx.pending) current.ctx.pending.abort();
+  current.link.removeAttribute('aria-busy'); // its finally no longer does, once aborted
+};
 
 export const open = (link, detail) => {
   const root = document.querySelector('[data-quick-view-root]');
   const dialog = root && root.querySelector('dialog');
   const content = root && root.querySelector('[data-quick-view-content]');
   if (!dialog || !content) return location.assign(link.href);
-  if (session) {
-    session.controller.abort();
-    session.link.removeAttribute('aria-busy'); // its finally no longer does, once aborted
-  }
+  if (link.hasAttribute('aria-busy')) return; // repeated clicks while loading: one request, one opening
+  if (session) endSession(session);
   const controller = new AbortController();
-  const ctx = { root, dialog, content, link, pending: null, adding: false };
-  session = { controller, link };
-  link.setAttribute('aria-busy', 'true');
+  const ctx = { root, dialog, content, link, status: root.querySelector('[data-quick-view-status]'), pending: null, adding: false, committedIds: [] };
+  session = { controller, link, ctx };
+  say(ctx);
+  link.setAttribute('aria-busy', 'true'); // the dialog is still closed: its status region is not announced yet
   return prefetch(link)
     .then((html) => {
       if (controller.signal.aborted) return;
       dialog.setAttribute('aria-labelledby', render(ctx, html));
+      ctx.committedIds = checkedIds(content);
       bindContent(ctx, controller.signal);
       dialog.addEventListener(
         'overlay:close',
         () => {
           controller.abort();
           if (ctx.pending) ctx.pending.abort();
+          say(ctx);
+          content.removeAttribute('aria-busy');
           if (session && session.controller === controller) session = null;
           dialog.setAttribute('aria-labelledby', dialog.id + '-title');
           if (link.isConnected) link.focus(detail > 0 ? { focusVisible: false } : undefined);

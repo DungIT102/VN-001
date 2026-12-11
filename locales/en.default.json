@@ -203,6 +203,8 @@
   },
   "quick_view": {
     "title": "Quick view",
+    "loading": "Loading…",
+    "error": "Couldn't load this product. Please try again.",
     "add_to_cart": "Add to cart",
     "buy_it_now": "Buy it now",
     "view_details": "View details",

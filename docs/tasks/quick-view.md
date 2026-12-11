@@ -155,10 +155,12 @@ Nhóm P, A: không áp dụng (xóa setting/nhánh, 0 JS, 0 markup mới; markup
 **Đầu ra:** vỏ luôn modal, 0 setting `card_quick_view_action`; cho T04: danh sách CSS drawer chết (nếu có).
 
 ### Task.04 — Trạng thái
-- **Mục tiêu:** đang tải, lỗi, không xê dịch. js → css-builder (cùng nhánh) · 0,5–0,75. **Đầu vào:** T03b.
-- **Làm:** nút mở và nội dung `aria-busy` + chữ status; Add `aria-disabled` + `data-loading` (mẫu product-card); 422/mạng → status; CSS giữ chỗ.
-- **KHÔNG làm:** markup section, đổi luồng 03b.
-- **File được phép sửa:** `assets/quick-view.js`, `sections/quick-view.liquid` (CHỈ `{% stylesheet %}`; css-builder).
+- **Mục tiêu:** đang tải, lỗi, không xê dịch. liquid-builder (a: khóa + `data-*` chữ) → js-builder (b) → css-builder (c), cùng nhánh `…-t04-states` · 0,5–0,75. **Đầu vào:** T03b.
+- **Làm:** (a) chữ trạng thái (đang tải/lỗi/đang thêm/đã thêm) là khóa locale, máy chủ render vào `data-*` của `[data-quick-view-status]`; (b) nút mở và nội dung `aria-busy` + status đọc chữ từ `data-*`; Add `aria-disabled` + `data-loading` (mẫu product-card); 422/mạng → status; (c) CSS giữ chỗ.
+- **KHÔNG làm:** markup section ngoài LƯU Ý (0); đổi luồng 03b.
+- **File được phép sửa:** `assets/quick-view.js`, `sections/quick-view.liquid` (`{% stylesheet %}` do css-builder; markup CHỈ LƯU Ý (0): class `body-md` cho span `.quick-view__price-compare`), `snippets/quick-view-dialog.liquid` (CHỈ thêm `data-*` chữ lên phần tử `[data-quick-view-status]`), `locales/en.default.json` (thêm `quick_view.loading`, `quick_view.error`; dùng lại `product_card.adding`, `product_card.added`, `product_card.add_error`, không tạo trùng).
+- **LƯU Ý (lead 2026-12-11, trần JS):** người dùng nới trần `quick-view.js` = 5 KB min / 2 KB gzip (Biên bản 12-11 T04); AC-T04-R1 vế JS đo theo trần mới.
+- **LƯU Ý (lead 2026-12-11):** JS không tự chứa chuỗi hiển thị (§0.5 luật 2, CLAUDE §7): mọi chữ trạng thái đi từ `data-*` do máy chủ render.
 - **LƯU Ý:** (T03c-a) [P2 review T03c, css-builder] `sections/quick-view.liquid:195` `--stf-od-line: 0` là code chết (modal không đặt biến; fallback = 0): xóa. (T03c-b) [P2 nhẹ] qualifier `.overlay-dialog--modal` trong `@media (min-width: 48em)` ~227 nay luôn đúng: bỏ khi dọn; GIỮ dòng ~181 (cần 2 class thắng width overlay-dialog:124). (T03b-a) [P2 #6 review T03b] `quick-view.js` `changeVariant`/`submitForm` đang `.catch(() => {})`: hiển thị lỗi (`error.description`) vào `[role=status]`, hoàn lại radio nếu đổi biến thể lỗi; phản hồi khi submit bị chặn lúc đang tải biến thể/đang thêm (`aria-disabled`/`aria-busy`). (T03b-d) [P2 #2 review lại T03b] `open()` thay phiên không abort `ctx.pending` của phiên cũ (`quick-view.js:168-171`): lưu ctx trong session và abort cùng lúc (~30 B; rủi ro lý thuyết vì modal làm phần còn lại inert). (T03b-e) [P2 a11y T03b] đổi số lượng không được đọc tự động (ô có label, đọc khi focus): cân nhắc, không bắt buộc. (T03b-b) `product-card.js` chỉ còn dư 10 B dưới trần: T04 KHÔNG thêm byte vào file này. (T03b-c) [P2 #4 review T03b, đề xuất lead] stepper ±1 trong `quick-view.js` trùng mỏng với `cart-drawer-update.js:235–243`; tách custom element `quantity-input` dùng chung để sau (ngoài phạm vi block). (0) [P2 review T02b, dời] `.quick-view__price-compare` tự đặt `font-size: var(--stf-fs-md)`: liquid-builder gắn `body-md` cho span (markup section), css-builder bỏ font-size; stylesheet chỉ còn ~48 B dưới trần 7 KB ở cuối T02b, đo lại byte mỗi lần chạm CSS. (0b) [review T02b] legend "Tên: giá trị" render từ `option.selected_value`: đổi option phải fetch lại section (T03b) để legend khớp. (1) Đang tải đổi biến thể giữ kích thước khối. (2) `aria-disabled` để giữ focus. (3) Fetch mở hỏng: điều hướng `href`, không mở dialog rỗng. (4) [lead, T01b] vùng `[data-quick-view-status]` nằm TRONG dialog (đọc được khi mở, kể cả lỗi thêm giỏ); trạng thái đang tải TRƯỚC khi mở không được đọc qua vùng này (dialog đóng = ẩn): dùng `aria-busy`/trạng thái trên nút mở.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
@@ -167,11 +169,13 @@ Nhóm P, A: không áp dụng (xóa setting/nhánh, 0 JS, 0 markup mới; markup
 | AC-T04-P1 | P | CLS trang = 0: mở/đóng ×3, đổi biến thể ×3, 1440/375, chặn font, tách `hadRecentInput` | PerformanceObserver (mẫu `cart-drawer-t04-cls.cjs`) | perf-auditor | JSON | B4 |
 | AC-T04-A1 | A | Status báo tải/lỗi (4.1.3); không chỉ màu (1.4.1); reduced-motion 0 animation > 0,01 s; axe 0 mọi mức ở 2 trạng thái | MutationObserver + axe | a11y-auditor | JSON | B5 |
 | AC-T04-R1 | R | Lặp tầng thấp: CSS mới 0 khai báo lặp base.css (§7, §8) hoặc snippet tầng 3, trừ có chú thích; CSS ≤ 6 KB, JS trong trần T03a-P1 | bảng, `css-size`/`js-size.cjs` | code-reviewer | bảng, byte | DoD |
-| AC-T04-R2 | R | Diff ⊆ 2 file; theme check 0 error | lệnh | code-reviewer | log | DoD |
+| AC-T04-R2 | R | Diff ⊆ 4 file của danh sách; theme check 0 error | lệnh | code-reviewer | log | DoD |
+| AC-T04-R4 | R | 0 chuỗi tiếng Anh cứng trong `quick-view.js`; khóa locale mới có trong `en.default.json`, không trùng nghĩa khóa có sẵn | grep chữ cái trong literal chuỗi hiển thị của `quick-view.js`; đối chiếu khóa | code-reviewer | log grep, bảng khóa | DoD (§0.5, CLAUDE §7) |
 | AC-T04-R3 | R | Code sạch: §0.5 luật 1–5 không còn phát hiện P1, áp cho cả `assets/quick-view.js` và `{% stylesheet %}` của `sections/quick-view.liquid` (một trách nhiệm; tách lớp; chỉ giao tiếp qua hợp đồng §6b; 0 bản sao logic/CSS đã có; hàm ≤ ~40 dòng, lồng ≤ 3 cấp) | đọc code, bảng "Luật §0.5 → kết quả" | code-reviewer | bảng | DoD (§0.5) |
 **Đầu ra:** thuộc tính trạng thái, khóa status.
 
 ### Task.05 — i18n
+- **LƯU Ý (dời từ review T04 #5, P2):** `data-added` trên `[data-quick-view-status]` render nhưng JS không đọc (dialog đóng ngay khi thêm thành công): ghi "dự phòng" trong `{% doc %}` của `snippets/quick-view-dialog.liquid` hoặc bỏ. Hợp đồng `window.productCardQuickAdd.add` reject với object có `description` đã ghi kế hoạch §7.
 - **Mục tiêu:** đủ khóa, 0 chuỗi cứng (JS lấy qua `data-*`). liquid-builder · 0,25. **Đầu vào:** khóa T01a–T04.
 - **File được phép sửa:** `locales/en.default.json`, `locales/en.default.schema.json`, `sections/quick-view.liquid`, `snippets/quick-view-dialog.liquid` (chỉ chuỗi `t`).
 - **LƯU Ý:** chỉ locale `en`; không đổi khóa đã dùng.
@@ -191,6 +195,8 @@ perf-auditor · 0,5.
 | AC-T06-P2 | P | `/`, `/cart` giỏ 2 dòng: `quantity-input` 0 byte khác `dev`, CLS không đổi | diff, PerformanceObserver | perf-auditor | số | B4 |
 
 ### Task.07 — A11y (cấp block)
+- **LƯU Ý (dời từ re-review T04, P2, css-builder nếu T07 chạm CSS):** #7 hai dòng trống liên tiếp ~424 `sections/quick-view.liquid`; #8 status lớp phủ chưa khai `z-index` (rủi ro thấp; thêm `z-index: 1` như dòng ~193 nếu ảnh có position/transform).
+- **LƯU Ý (dời từ a11y T04, P2):** ở 375 khi status lỗi hiện (lớp phủ đầu cột ảnh, `sections/quick-view.liquid` ~427–437) che 215×64 px (12%) của `#quick-view-carousel-track` (vùng cuộn có tabindex); nút không bị che. Xét đẩy status khỏi vùng track hoặc `scroll-margin`. Việc chỉ người làm: NVDA/VoiceOver nghe status (Loading, Adding, lỗi 422) đọc một lần, đúng thứ tự.
 a11y-auditor · 0,5; 1 trình duyệt/lượt. Không đổi file thì không nhánh.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
@@ -215,6 +221,7 @@ a11y-auditor · 0,5; 1 trình duyệt/lượt. Không đổi file thì không nh
 Đề xuất: A; chấp nhận mất thêm ≤ ~0,1 KB lúc tải để có một nguồn duy nhất.
 
 ## Lịch sử thay đổi
+- 2026-12-11, task-planner (lead quyết, lệch nhỏ, không đổi hợp đồng): T04 thêm bước liquid-builder (chữ trạng thái = khóa locale render vào `data-*` của `[data-quick-view-status]`), file được phép 2 → 4, KHÔNG làm sửa lại, AC-T04-R2 sửa, thêm AC-T04-R4.
 - 2026-12-11, task-planner (người dùng yêu cầu bỏ drawer): thêm Task.03c + 4 AC, bảng mục 0/1; T01b "Làm", T02b Làm/AC-N1 (vế drawer N/A, kết quả ĐẠT giữ), T07-A1 chỉ modal, mục 2, Câu hỏi mở #2 ĐÃ QUYẾT. T04 phụ thuộc 03c.
 - 2026-12-11, task-planner: §0.5 áp từ T03b (người dùng ok) — thêm AC R §0.5 T03b/T04/T05, LƯU Ý T03b, Câu hỏi mở dùng chung luồng thêm giỏ.
 - 2026-12-11 (vòng sửa T02b, người dùng "ok"): T02b mở markup section cho class preset/visually-hidden/swatch + legend giá trị chọn, thêm AC-T02b-N3, P1 trần 7 KB, R2 theo file mới; rộng 1024 chấp nhận tới FR-QV-2; lệch chấp nhận ghi Biên bản.
