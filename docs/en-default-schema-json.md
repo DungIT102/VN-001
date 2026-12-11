@@ -183,6 +183,16 @@ Nguồn: Grep `locales/en.default.schema.json` (chèn sau `main_search`, trướ
 | `…filter_swatch_size.label` + `options.small` / `large` | `Color swatch size`; `Small` / `Large` | |
 **Bẫy.** Tên option `one`/`two` ứng với `value` `"1"`/`"2"` trong schema; đổi value không đổi khóa. Editor chưa kiểm khóa thô (nợ, chưa có AC kiểm trong báo cáo).
 
+## 1k. Khối `quick_view`, và 3 khóa Theme bị xóa (PRD-14, 2026-12-11)
+Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json`.
+| Thay đổi | Khóa | Giá trị | Ghi chú |
+|---|---|---|---|
+| Thêm | `quick_view.name` | `Quick view` | `"name": "t:quick_view.name"` của `sections/quick-view.liquid`; chèn đầu file, trước `cart_drawer` |
+| Xóa | `settings.quick_view_action` | `Quick view action` | nhãn của `card_quick_view_action` (đã xóa, xem [settings-schema-json.md](settings-schema-json.md) mục 3c) |
+| Xóa | `options.open_quick_view_drawer` | `Open quick view drawer` | option của setting trên |
+| Xóa | `options.open_modal` | `Open modal` | option của setting trên |
+**Bẫy.** Khóa còn dùng ở chỗ khác vẫn phải giữ: Grep xác nhận không file nào ngoài tài liệu nhắc ba khóa đã xóa (2026-12-11). Giữ `settings.show_quick_view`, `settings.quick_view_color`, `settings.quick_view_icon` (setting còn lại).
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.
@@ -194,6 +204,7 @@ Nguồn: Grep `locales/en.default.schema.json` (chèn sau `main_search`, trướ
 3. Thêm block mới: heading hiện "Hassle-free returns", text hiện "30-day postage paid returns".
 4b. Editor: mở section "Header": ba nhóm "Logo", "Icons", "Transparent header" hiện đủ nhãn, không có khóa thô; `info` của "Overlay opacity" nói 80%.
 4. Đổi giá trị `announcement_bar.shop_now` (nếu cần) và `info` của `link_label` cùng lượt.
+7. (PRD-14) Grep `quick_view_action\|open_quick_view_drawer\|open_modal` trong `locales/` và `config/`: 0 kết quả; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `quick_view.name`.
 6. (PRD-09) Editor: nhóm "Overlay" có "Search drawer" với 4 setting (menu, 2 tiêu đề, sản phẩm nổi bật), template Search có "Search page"; không khóa thô.
 5. (PRD-07) Editor: nhóm "Overlay" có "Cart drawer"; template Cart có "Cart page"; không khóa thô.
 

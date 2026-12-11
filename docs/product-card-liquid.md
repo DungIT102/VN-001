@@ -65,8 +65,13 @@ Nguồn: `docs/plans/product-card-swatch.md` §0 (Biên bản chốt 2026-12-09 
 | `sizes` | string | Không | `(min-width: 768px) 25vw, 50vw` | Thuộc tính `sizes` của ảnh |
 | `loading` | string | Không | `lazy` | `lazy` hoặc `eager`; chỉ áp cho ảnh đầu, ảnh khác luôn lazy |
 | `fetchpriority` | string | Không | — | Chỉ `high` mới in `fetchpriority="high"`; giá trị khác in không gì |
+| `quick_view` | boolean | Không | trống (falsy) | PRD-14. `true` khi trang đã in vỏ quick view ([quick-view-dialog-liquid.md](quick-view-dialog-liquid.md)): link "Choose options" thêm `data-quick-view` và thẻ in `<script>` của `product-card.js` (`needs_card_js`). Trống: markup giữ y nguyên |
+
+**PRD-14 `quick_view`.** Điều kiện: chỉ ảnh hưởng nhánh `card_action == 'options'` (sản phẩm nhiều biến thể, còn hàng). Nhánh `add` và `sold_out` không đổi. **Bẫy:** truyền `quick_view` mà trang KHÔNG in vỏ thì link có `data-quick-view` nhưng loader không tìm thấy `[data-quick-view-root]`, nên click vẫn là link thường (không lỗi). Ngược lại in vỏ mà không truyền `quick_view` thì không link nào mở được quick view. Nơi gọi duy nhất truyền cả hai từ cùng một setting `card_quick_view_show` ([main-collection-liquid.md](main-collection-liquid.md)).
 
 **Quy ước nơi gọi (Biên bản T06):** hàng đầu (4 thẻ đầu) truyền `loading: 'eager'`, thẻ 1 thêm `fetchpriority: 'high'`; PRD-16 theo quy ước này. **Bẫy:** `loading`/`fetchpriority` là do nơi gọi quyết; không dựa vào `section.index`.
+
+Nơi gọi cập nhật 2026-12-11 (Grep `render 'product-card'`): `sections/main-collection.liquid` (production, truyền `quick_view: settings.card_quick_view_show`) và fixture `sections/qa-product-card.liquid` (không truyền `quick_view`). Đoạn dưới là nơi gọi lúc viết PRD-08:
 
 Nơi gọi (Grep `render 'product-card'` ngày 2026-12-09): chỉ fixture `sections/qa-product-card.liquid` (gitignored; dòng đầu hàng truyền `loading: 'eager', fetchpriority: 'high'`, các thẻ còn lại `eager` hoặc mặc định). Chưa có section production nào gọi (ví dụ `{% doc %}` trong chính snippet không tính). Chưa thay `search-result-card` (ngoài phạm vi PRD-08).
 
@@ -113,7 +118,7 @@ Hợp đồng DOM/JS PRD-08b (đổi là gãy mà không báo lỗi):
 | Ảnh `alt=""` | Tên sản phẩm ở link ngay cạnh (ảnh trang trí) |
 | `landmark: false` khi gọi carousel | Lượt A1 trượt `landmark-unique` (nhiều carousel trên trang); Biên bản 12-09: thêm tham số `landmark` vào [carousel-liquid.md](carousel-liquid.md), root thành `role=group` |
 | ~~Swatch chỉ hiển thị (`<li>`), không bấm~~ (PRD-08) → PRD-08b: radio + label | Xem mục 1.4 |
-| "Choose options" là `<a href=product.url>` | PRD-14 sẽ nâng thành quick view |
+| "Choose options" là `<a href=product.url>`; PRD-14: khi `quick_view` truyền vào thêm `data-quick-view` (Biên bản `docs/plans/quick-view.md`: vẫn là link thật khi chưa có JS/mở tab mới; icon `card_quick_view_icon` để sau, PRD-08c sẽ đổi điểm mở sang icon) | Xem [quick-view-js.md](quick-view-js.md) |
 | `needs_card_js` = (`card_action == 'add'` hoặc `has_carousel`; PRD-08b: cả khi thẻ có nhóm màu — `if swatch_option` gán `true`, `snippets/product-card.liquid:152`, lead đối chiếu 2026-12-10) | Chỉ in `<script>` khi cần; mỗi thẻ in một thẻ script (giữ, Biên bản T07; JS tự chặn chạy hai lần). Ghi chú cho PRD-16 |
 
 Biến Liquid chính: `card_action` ∈ `none | add | options | sold_out` (add khi 1 biến thể và không `requires_selling_plan`); `has_carousel` = `images_count > 2` (tối đa `carousel_count` 5).
@@ -134,7 +139,9 @@ Hiệu lực: **Ngay** = snippet này đọc và đổi là thấy. Xác định
 | `card_show_price`, `card_show_compare_price`, `card_show_price_range` | có sẵn | giá, giá gạch, "From …" | Ngay |
 | `card_quick_add_show`, `card_quick_add_color_scheme` | có sẵn | nút hành động; class `color-<id>` | Ngay |
 | `badge_sale_show`, `badge_sale_type`, `badge_soldout_show`, `badge_card_position`, `badge_card_direction`, `badge_card_size` | có sẵn | badge sale (percentage/amount/chữ) và hết hàng | Ngay |
-| `card_image_hover_zones`, `card_quick_add_icon`, `card_quick_view_*` | có sẵn | Thẻ KHÔNG dùng (Q3 và [foundation-requests.md](foundation-requests.md)) | **Chưa nối** |
+| `card_image_hover_zones`, `card_quick_add_icon`, `card_quick_view_icon` | có sẵn | Thẻ KHÔNG dùng (Q3 và [foundation-requests.md](foundation-requests.md)) | **Chưa nối** |
+| `card_quick_view_show`, `card_quick_view_color_scheme` | có sẵn | Snippet KHÔNG đọc trực tiếp (Grep `settings.card_quick_view` trong file: 0). Nơi gọi đọc và truyền `quick_view` + `scheme` cho vỏ | **Ngay** nhưng ở `sections/main-collection.liquid` ([main-collection-liquid.md](main-collection-liquid.md)) |
+| `card_quick_view_action` | **ĐÃ XÓA** (2026-12-11) | Quick view luôn modal | — |
 
 Khóa dịch: `product_card.*` (18 khóa, xem [en-default-json.md](en-default-json.md) mục 1m) và `carousel.slide_label`. Khóa schema mới: 4 nhãn setting, 1 option, 2 `info` ([en-default-schema-json.md](en-default-schema-json.md) mục 1h).
 
@@ -184,6 +191,7 @@ axe 0 vi phạm, 16 ô × 2 trình duyệt (T07 A1). PRD-08b: A1 ĐẠT S1–S4,
 | Một `<script>` mỗi thẻ | Trình duyệt tải một lần; HTML lặp | Giữ, ghi chú PRD-16 |
 | P2 thứ tự nguồn (PRD-08b) | Luật `@media (hover: none)` giữ ảnh phụ của màu ở `opacity: 0` (gần cuối CSS) **thắng** luật `.product-card:focus-within .product-card__image--secondary { opacity: 1 }` (phía trên) chỉ nhờ THỨ TỰ NGUỒN: cùng độ đặc hiệu (3 class/pseudo-class). Code chưa có chú thích nhắc điều này. Đảo hai khối làm mất việc giữ ảnh 1 trên cảm ứng, không báo lỗi | P2, mở |
 | Nợ kiểm PRD-08b | T01-N1 (S5 hết hàng), T01-N2 (alt trống), T01-N3 (không JS top/bottom; trang sản phẩm 404 vì chưa có product.json), T02-N1 (cỡ md/xl), profile Liquid T06-P2, Firefox/WebKit T01–T04, thẻ ≥ 3 màu; trả ở mốc template | XONG-NỢ-KIỂM |
+| PRD-14: `quick_view` phụ thuộc `product-card.js` | Thêm một điều kiện `needs_card_js` ở nhánh `options`; đổi tên `data-quick-view` thì loader không bắt được link | Ghi, kiểm ở [product-card-js.md](product-card-js.md) mục 7 bước 12–13 |
 | Locale ngôn ngữ khác | `locales/` chỉ có `en.default.json` và `en.default.schema.json` (Glob 2026-12-09): không có gì cần dịch | — |
 
 ## 10. Tự kiểm tra / Checklist khi sửa
@@ -197,6 +205,7 @@ axe 0 vi phạm, 16 ô × 2 trình duyệt (T07 A1). PRD-08b: A1 ĐẠT S1–S4,
 8. (PRD-08b) Thẻ có nhóm màu: có `fieldset[data-product-card-swatches]`, không radio nào `checked`; mỗi màu có ảnh khớp có đúng 1 `template[data-swatch-images]` với ≤ 2 `img.product-card__image--swatch`; Network lúc tải: 0 request ảnh template (fixture 19 thẻ = 35 request ảnh).
 9. (PRD-08b) Chọn màu có template: `.product-card` có `data-swatch-selected`, carousel và ảnh gốc `display:none`; tiêu đề và "Choose options" có `href` chứa `?variant=`. Chọn màu không template: cờ tắt, ảnh gốc hiện lại, link vẫn đổi.
 10. (PRD-08b) `.product-card__title` cao ≥ 24 px (computed height).
+11. (PRD-14) `/collections/all` có `card_quick_view_show` bật: mỗi thẻ nhiều biến thể có `a.product-card__button--options[data-quick-view]` (báo cáo: 14 nút trên trang thật); tắt setting: 0 `data-quick-view`, link vẫn dẫn tới `product.url`. Thẻ `add` và `sold_out` không có `data-quick-view`.
 
 Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`/`product-card__image--swatch`, đổi tham số `{% doc %}`, class hoặc `data-*`, thêm/đổi setting `card_*`, đổi cách đổ slide, đổi trần byte, có nơi gọi production (PRD-16), hoặc foundation áp hệ số bo góc.
 

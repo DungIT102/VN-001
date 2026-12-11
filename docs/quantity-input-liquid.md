@@ -3,7 +3,7 @@
 File: `snippets/quantity-input.liquid`
 Liên quan: [cart-line-item-liquid.md](cart-line-item-liquid.md) · [cart-drawer-liquid.md](cart-drawer-liquid.md) · [main-cart-liquid.md](main-cart-liquid.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
 
-Snippet render ô số lượng của một dòng giỏ: ô `<input type="number" name="updates[]">` và, tùy chọn, hai nút −/+. Viết tay, tầng 3. Được thiết kế để PRD-08 (trang sản phẩm) dùng lại (kế hoạch §2); hiện chỉ `cart-line-item` gọi.
+Snippet render ô số lượng: ô `<input type="number" name="updates[]">` (hoặc tên khác qua tham số `name`, PRD-14) và, tùy chọn, hai nút −/+. Viết tay, tầng 3. Được thiết kế để PRD-08 (trang sản phẩm) dùng lại (kế hoạch §2); nay `cart-line-item` và `sections/quick-view.liquid` gọi.
 
 ## 0. Trước khi sửa tay
 Nguồn sự thật: file thật. `data-quantity-input`, `data-quantity-field`, `data-quantity-action` là hợp đồng với [cart-drawer-update-js.md](cart-drawer-update-js.md).
@@ -19,9 +19,15 @@ Nguồn sự thật: file thật. `data-quantity-input`, `data-quantity-field`, 
 | `min` | number | không | `0` | `min` của ô; 0 nghĩa là xóa dòng |
 | `max` | number | không | không in | In `max` chỉ khi có giá trị |
 | `error_id` | string | không | — | Id đoạn lỗi; in `aria-describedby` |
+| `name` | string | không | `'updates[]'` | PRD-14. `name` của ô số (`q_name`, được `escape`). Giữ mặc định cho form cập nhật giỏ; truyền `'quantity'` cho form thêm giỏ (`/cart/add`) |
 
-## 2. Nơi gọi (Grep 2026-12-03)
-Chỉ `snippets/cart-line-item.liquid` (truyền `quantity, product_title, key, id_prefix, stepper, error_id`; không truyền `min`, `max`). Ví dụ:
+**Cùng đầu ra khi không truyền `name`:** `assign q_name = name | default: 'updates[]'` nên cart-drawer, `/cart` và cart-line-item in byte-giống bản trước (AC T06-P2: quantity-input giống byte `dev`, CLS 0).
+**Bẫy.** Quên truyền `name: 'quantity'` ở form thêm giỏ: ô gửi `updates[]` thay vì `quantity` tới `/cart/add`, nên số lượng người dùng chọn không tới được giỏ và không có lỗi (hành vi của `/cart/add` với `updates[]` chưa xác minh bằng thử; đây là suy ra từ tên trường).
+
+## 2. Nơi gọi (Grep 2026-12-11)
+- `snippets/cart-line-item.liquid` (truyền `quantity, product_title, key, id_prefix, stepper, error_id`; không truyền `min`, `max`, `name`) — dùng cho drawer và `/cart`.
+- `sections/quick-view.liquid` (PRD-14): `quantity: 1, product_title, key: product.id, id_prefix: 'QuickView', name: 'quantity', min: 1, stepper: true`. Nút −/+ do `quick-view.js` điều khiển (`stepQuantity`), không phải `cart-drawer-update.js`.
+Ví dụ (cart-line-item):
 ```liquid
 {% render 'quantity-input', quantity: item.quantity, product_title: item.product.title, key: item.key, stepper: true %}
 ```
@@ -68,6 +74,8 @@ Tên nút có tên sản phẩm (`t`), ô có nhãn ẩn, lỗi liên kết bằ
 4. Gõ 0 + Enter ở drawer: dòng bị xóa, 1 request.
 5. Không JS ở `/cart`: đổi số + "Update cart" → đúng.
 6. CSS 3 file đường drawer ≤ 3.994 B min.
+
+7. (PRD-14) Quick view: ô số có `name="quantity"`, `min="1"`, id `QuickView-Quantity-<product.id>`; sau Add, `/cart.js` có đúng số lượng đã chọn. Drawer/`/cart` vẫn `name="updates[]"`.
 
 Cập nhật tài liệu này khi: PRD-08 gọi snippet, đổi `data-quantity-*`, thêm tham số, hoặc FR-CD-2 áp (106 → 105).
 

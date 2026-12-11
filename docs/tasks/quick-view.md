@@ -188,6 +188,7 @@ Nhóm P, A: không áp dụng (xóa setting/nhánh, 0 JS, 0 markup mới; markup
 Nhóm P: N/A (chỉ chuỗi).
 
 ### Task.06 — Perf (cấp block)
+- **Quyết định 2026-12-11 (người dùng "ok"):** AC-T06-P1 vế mobile tính theo tiêu chí không hồi quy so với dev (A/B xen kẽ, p > 0,05), vì dev không quick view cũng chỉ trung vị 89; ngưỡng ≥ 91 trang collection mobile chuyển thành nợ dự án ở mốc template (sau PRD-08c).
 perf-auditor · 0,5.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
