@@ -1,6 +1,6 @@
 // lighthouse-store.mjs — Lighthouse qua storefront có mật khẩu (cookie đăng nhập từ Chromium Playwright).
 // Chạy (từ tools/): STORE_PASSWORD=… node qa/lighthouse-store.mjs "<path>" <mobile|desktop> <runs> <outDir> [fileMatch=overlay-dialog.js]
-// Env (12-11, lỗi lặp 403/429): PACE_MS nghỉ giữa lượt (mặc định 30000), ABORT_AFTER số lượt lỗi liền thì dừng (mặc định 2). Ghi summary-<form>.json (trung vị). BLOCK="*wpm*,*perf-kit*" chặn URL (blockedUrlPatterns) để chẩn đoán.
+// Env (12-11, lỗi lặp 403/429): PACE_MS nghỉ giữa lượt (mặc định 30000), ABORT_AFTER số lượt lỗi liền thì dừng (mặc định 2). Ghi summary-<form>.json (trung vị). BLOCK="*wpm*,*perf-kit*" chặn URL (blockedUrlPatterns) để chẩn đoán. KEEP_STORAGE=1 bật disableStorageReset (giữ cookie mật khẩu; lỗi lặp ERRORED_DOCUMENT_REQUEST desktop 12-11); lượt lỗi thì đăng nhập lại trước lượt kế.
 // Cách làm: mở Chromium có --remote-debugging-port, đăng nhập /password, cho Lighthouse dùng port đó
 // (mỗi lần chạy lạnh: Lighthouse xóa cache HTTP, không xóa cookie). URL thêm preview_theme_id + pb=0. Ghi mỗi lần chạy 1 JSON vào outDir và in tóm tắt.
 import { createRequire } from 'module';
@@ -29,13 +29,19 @@ const url = `${STORE}${p}${p.includes('?') ? '&' : '?'}preview_theme_id=${THEME}
 const BLOCK = (process.env.BLOCK || '').split(',').map((x) => x.trim()).filter(Boolean);
 const PACE_MS = +(process.env.PACE_MS ?? 30000);
 const ABORT_AFTER = +(process.env.ABORT_AFTER ?? 2);
+const KEEP_STORAGE = process.env.KEEP_STORAGE === '1';
+async function login() {
+  await page.goto(`${STORE}/password`);
+  const field = await page.$('input[type=password]');
+  if (field) { await field.fill(pass); await Promise.all([page.waitForNavigation(), field.press('Enter')]); }
+}
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const res = [];
 let errStreak = 0;
 let aborted = null;
 for (let i = 0; i < +runsArg; i++) {
   if (i > 0 && PACE_MS > 0) await sleep(PACE_MS);
-  const flags = { port: PORT, output: 'json', onlyCategories: ['performance', 'accessibility'], logLevel: 'error', ...(BLOCK.length ? { blockedUrlPatterns: BLOCK } : {}) };
+  const flags = { port: PORT, output: 'json', onlyCategories: ['performance', 'accessibility'], logLevel: 'error', ...(KEEP_STORAGE ? { disableStorageReset: true } : {}), ...(BLOCK.length ? { blockedUrlPatterns: BLOCK } : {}) };
   let lhr = null;
   try {
     lhr = (await lighthouse(url, flags, form === 'desktop' ? desktopConfig : undefined)).lhr;
@@ -46,6 +52,7 @@ for (let i = 0; i < +runsArg; i++) {
   if (failed) {
     if (lhr) res.push({ run: i + 1, error: lhr.runtimeError?.code || 'no-score', finalUrl: lhr.finalDisplayedUrl });
     errStreak++;
+    await login();
     if (errStreak >= ABORT_AFTER) { aborted = { run: i + 1, at: new Date().toISOString() }; break; }
     continue;
   }
