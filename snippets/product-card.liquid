@@ -209,7 +209,7 @@
 -%}
 
 {%- comment -%}
-  Swatches: a fieldset of radios (on load only the default variant's color is checked, and only when the card's first image matches it; otherwise none). Per color: the URL of one variant (data-swatch-url) and, in the media box,
+  Swatches: a fieldset of radios (on load, with 2+ colors, the default variant's color is checked; with 1 color or when that color is hidden behind "+n", none). Per color: the URL of one variant (data-swatch-url) and, in the media box,
   a <template data-swatch-images="<radio id>"> with product images (at most 5 when the card has hover zones, else at most 2) whose alt text or file name contains the color name
   as a whole word (handleize, wrapped in "-"). An alt equal to the product title is ignored (it may be returned when alt is empty).
 {%- endcomment -%}
@@ -248,20 +248,7 @@
       {%- endfor -%}
     {%- endcapture -%}
     {%- assign swatch_hay_list = swatch_hays | split: '||' -%}
-    {%- assign swatch_no_hays = '' | split: '' -%}
-    {%- comment -%} Color to check on load: the default variant's color, only when the card's first image shows that color (its featured image is the first image, or the first image's name contains the color). '~' means nothing is checked. {%- endcomment -%}
-    {%- liquid
-      assign swatch_default_variant = product.selected_or_first_available_variant
-      assign swatch_first_image = card_images[0]
-      assign swatch_default_handle = swatch_default_variant.options[swatch_index] | handleize
-      assign swatch_default_needle = '-' | append: swatch_default_handle | append: '-'
-      unless swatch_default_variant.featured_image.id == swatch_first_image.id or swatch_hay_list[0] contains swatch_default_needle
-        assign swatch_default_handle = '~'
-      endunless
-      if swatch_first_image == blank or swatch_default_handle == blank
-        assign swatch_default_handle = '~'
-      endif
-    -%}
+    {%- assign swatch_default_handle = product.selected_or_first_available_variant.options[swatch_index] | handleize | default: '~' -%}
     {%- capture swatch_items -%}
       {%- for option_value in swatch_option.values -%}
         {%- if option_value.swatch != blank -%}
@@ -279,17 +266,14 @@
             {%- endif -%}
             {%- comment -%} Jobs for colors with no map entries render nothing and are skipped below. {%- endcomment -%}
             {%- assign size_grid_jobs = size_grid_jobs | append: swatch_input_id | append: '||' | append: color_token | append: '@@' -%}
-            {%- assign swatch_needle = '-' | append: color_handle | append: '-' -%}
+            {%- assign swatch_needle = color_handle | default: '~' | prepend: '-' | append: '-' -%}
             {%- assign swatch_match = 0 -%}
             {%- assign swatch_tpl_imgs = '' -%}
-            {%- assign swatch_hay_list_use = swatch_hay_list -%}
-            {%- if color_handle == blank -%}{%- assign swatch_hay_list_use = swatch_no_hays -%}{%- endif -%}
-            {%- for swatch_hay in swatch_hay_list_use -%}
+            {%- for swatch_hay in swatch_hay_list -%}
               {%- if swatch_hay contains swatch_needle and swatch_match < swatch_match_limit -%}
-                {%- assign swatch_match = swatch_match | plus: 1 -%}
                 {%- assign swatch_media = card_images[forloop.index0] -%}
-                {%- assign swatch_role_index = swatch_match | minus: 1 -%}
-                {%- assign swatch_image_class = swatch_image_classes[swatch_role_index] -%}
+                {%- assign swatch_image_class = swatch_image_classes[swatch_match] -%}
+                {%- assign swatch_match = swatch_match | plus: 1 -%}
                 {%- capture swatch_tpl_img -%}
                   {{-
                     swatch_media
@@ -307,12 +291,9 @@
               {%- endif -%}
             {%- endfor -%}
             {%- if swatch_tpl_imgs != blank -%}
-              {%- capture swatch_template -%}
-                <template data-swatch-images="{{ swatch_input_id }}">{{ swatch_tpl_imgs }}</template>
-              {%- endcapture -%}
-              {%- assign swatch_templates = swatch_templates | append: swatch_template -%}
+              {%- assign swatch_templates = swatch_templates | append: '<template data-swatch-images="' | append: swatch_input_id | append: '">' | append: swatch_tpl_imgs | append: '</template>' -%}
             {%- endif -%}
-            <input type="radio" class="product-card__swatch-input" id="{{ swatch_input_id }}" name="swatch-{{ card_uid }}" value="{{ option_value.name | escape }}" data-swatch-url="{{ swatch_url }}"{% if color_handle == swatch_default_handle %} checked{% endif %}>
+            <input type="radio" class="product-card__swatch-input" id="{{ swatch_input_id }}" name="swatch-{{ card_uid }}" value="{{ option_value.name | escape }}" data-swatch-url="{{ swatch_url }}"{% if color_handle == swatch_default_handle %} data-swatch-default-marker{% endif %}>
             {%- if option_value.swatch.image != blank -%}
               <label class="product-card__swatch" for="{{ swatch_input_id }}" style="--stf-product-card-swatch-image: url('{{ option_value.swatch.image | image_url: width: 64 | escape }}')"><span class="visually-hidden">{{ option_value.name | escape }}</span></label>
             {%- else -%}
@@ -324,6 +305,8 @@
         {%- endif -%}
       {%- endfor -%}
     {%- endcapture -%}
+    {%- comment -%} swatch_shown is only known after the loop; the marker becomes checked only when 2+ colors are shown (one color: no border). {%- endcomment -%}
+    {%- if swatch_shown > 1 -%}{%- assign swatch_items = swatch_items | replace: ' data-swatch-default-marker', ' checked' -%}{%- endif -%}
     {%- if swatch_shown > 0 -%}
       <fieldset class="product-card__swatches product-card__swatches--{{ swatch_where | replace: '_', '-' }}" data-product-card-swatches>
         <legend class="visually-hidden">{{ swatch_option.name | escape }}</legend>
