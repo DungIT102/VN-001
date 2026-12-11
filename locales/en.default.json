@@ -216,6 +216,7 @@
   "product_card": {
     "add_to_cart": "Add to cart",
     "add_to_cart_named": "Add to cart: {{ product }}",
+    "quick_view_named": "Quick view: {{ product }}",
     "choose_options": "Choose options",
     "choose_options_named": "Choose options: {{ product }}",
     "sold_out": "Sold out",

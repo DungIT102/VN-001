@@ -1,19 +1,21 @@
 {%- doc -%}
-  Renders one product card: image (second image on hover, or a vertical carousel with 3+ images), badges, color swatches,
-  vendor, title link, price, rating and the add to cart action.
+  Renders one product card: image, hover zones (2 to 5 images, setting card_image_hover_zones; otherwise the second image on
+  hover), badges, color swatches, vendor, title link, price, rating, a quick view icon and a "+" quick add icon.
   Reads the global product card settings (settings.card_*, settings.badge_*); it has no settings of its own.
   Place it inside a list item: <li>{% render 'product-card', product: product %}</li>.
   The title link covers the whole card (CSS pseudo-element); the card has no heading, the caller owns the page outline.
-  Behavior: carousel-slider.js (3+ images, loaded by the carousel snippet) and product-card.js (quick add, and filling carousel slides 3..5; the script tag is printed when the action is quick add, the card has a carousel or the card has color swatches).
-  Carousel slides 3 to 5 keep their <img> inside a <template> within the slide (slide element and aria-label are printed), so those images are not requested on load.
-  On the first pointerenter or focusin of a card, assets/product-card.js clones each slide template into its slide and sets data-slides-ready on [data-product-card].
+  Zones: a.product-card__zone per image (at most 5, decorative: aria-hidden, tabindex -1). Zone 1 holds the first image; zones 2..n keep
+  their <img> inside <template> in .product-card__zone-image, so those images are not requested on load.
+  Icons: a[data-quick-view] (needs the quick_view parameter and settings.card_quick_view_show) and, for a product with one available
+  variant and settings.card_quick_add_show, a "+" submit button in form[data-product-card-form] (works without JS: posts to /cart/add).
+  Behavior: product-card.js (the script tag is printed when the card has an icon, hover zones or color swatches).
   Styles live in the stylesheet tag at the end of this file.
 
   @param {product} product - Required. The product to show.
-  @param {string} [id_prefix] - Prefix for the carousel id (for example section.id); a "-" and the product id follow. Needed when the same product can appear twice on the page.
+  @param {string} [id_prefix] - Prefix for element ids (for example section.id); a "-" and the product id follow. Needed when the same product can appear twice on the page.
   @param {string} [sizes] - Image sizes attribute; defaults to "(min-width: 768px) 25vw, 50vw".
   @param {string} [loading] - 'lazy' (default) or 'eager'. Applies to the first image only; the other images are always lazy.
-  @param {boolean} [quick_view] - True when the page prints the Quick view shell (quick-view-dialog); the "Choose options" link then gets data-quick-view and loads product-card.js. Blank leaves the markup unchanged.
+  @param {boolean} [quick_view] - True when the page prints the Quick view shell (quick-view-dialog); the quick view icon (data-quick-view) is then printed. Blank prints no icon.
   @param {string} [fetchpriority] - 'high' for the likely LCP image; any other value prints nothing.
 
   @example
@@ -29,7 +31,6 @@
   if id_prefix != blank
     assign card_uid = id_prefix | append: '-' | append: product.id
   endif
-  assign carousel_id = 'product-card-carousel-' | append: card_uid
   assign card_sizes = sizes | default: '(min-width: 768px) 25vw, 50vw'
   assign card_loading = loading | default: 'lazy'
   assign card_priority = false
@@ -43,18 +44,18 @@
   assign card_images = product.images
   assign images_count = card_images.size
 
-  # Images: second image on hover, carousel from 3 images (at most 5 slides)
+  # Images: hover zones (one per image, at most 5, needs 2+ images); with zones off, the second image shows on hover
+  assign zone_count = images_count
+  if zone_count > 5
+    assign zone_count = 5
+  endif
+  assign has_zones = false
+  if settings.card_image_hover_zones and zone_count > 1
+    assign has_zones = true
+  endif
   assign has_secondary = false
-  if settings.card_secondary_image_hover and images_count > 1
+  if settings.card_secondary_image_hover and images_count > 1 and has_zones == false
     assign has_secondary = true
-  endif
-  assign carousel_count = images_count
-  if carousel_count > 5
-    assign carousel_count = 5
-  endif
-  assign has_carousel = false
-  if carousel_count > 2
-    assign has_carousel = true
   endif
 
   # Media ratio: global token; "adapt" takes the ratio of the first image
@@ -98,25 +99,21 @@
     assign show_soldout_badge = true
   endif
 
-  # Action: add (one variant), options (several variants), sold_out, none
-  assign card_action = 'none'
-  if settings.card_quick_add_show
-    if is_available == false
-      assign card_action = 'sold_out'
-    elsif product.variants.size == 1 and product.requires_selling_plan == false
-      assign card_action = 'add'
-    else
-      assign card_action = 'options'
-    endif
+  # Actions: "+" quick add (one available variant) and the quick view icon (only when the page prints the quick view shell)
+  assign has_quick_add = false
+  if settings.card_quick_add_show and is_available and product.variants.size == 1 and product.requires_selling_plan == false
+    assign has_quick_add = true
   endif
-  assign action_scheme = settings.card_quick_add_color_scheme.id
+  assign has_quick_view = false
+  if quick_view and settings.card_quick_view_show
+    assign has_quick_view = true
+  endif
+  assign quick_add_scheme = settings.card_quick_add_color_scheme.id
+  assign quick_view_scheme = settings.card_quick_view_color_scheme.id
 
-  # product-card.js: quick add, filling carousel slides 3..5 (they exist only as <template>), and color swatches (set after the swatch option is found)
+  # product-card.js: quick add, quick view, filling zone images 2..5 (they exist only as <template>), and color swatches (set after the swatch option is found)
   assign needs_card_js = false
-  if card_action == 'add' or has_carousel
-    assign needs_card_js = true
-  endif
-  if card_action == 'options' and quick_view
+  if has_quick_add or has_quick_view or has_zones
     assign needs_card_js = true
   endif
 
@@ -162,9 +159,6 @@
   endif
   if is_available == false
     assign root_class = root_class | append: ' product-card--sold-out'
-  endif
-  if has_carousel
-    assign root_class = root_class | append: ' product-card--carousel'
   endif
 -%}
 
@@ -352,46 +346,43 @@
   {%- endif -%}
 {%- endcapture -%}
 
+{%- comment -%}
+  Hover zones: one decorative link per image (aria-hidden, out of the Tab order). Zone 1 holds the first image (loading and
+  fetchpriority follow the parameters); zones 2..n keep their <img> in a <template>, so they are not requested on load.
+{%- endcomment -%}
+{%- capture card_zones -%}
+  {%- if has_zones -%}
+    <div class="product-card__zones">
+      {%- for zone_image in card_images limit: zone_count -%}
+        <a class="product-card__zone" href="{{ product.url }}" aria-hidden="true" tabindex="-1">
+          <span class="product-card__zone-image">
+            {%- if forloop.first -%}
+              {{- card_main_images -}}
+            {%- else -%}
+              <template>
+                {{-
+                  zone_image
+                  | image_url: width: 1066
+                  | image_tag:
+                    class: 'product-card__image',
+                    widths: card_widths,
+                    sizes: card_sizes,
+                    loading: 'lazy',
+                    alt: ''
+                -}}
+              </template>
+            {%- endif -%}
+          </span>
+        </a>
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+{%- endcapture -%}
+
 <div class="{{ root_class }}" data-product-card>
   <div class="product-card__media"{% if media_style != blank %} style="{{ media_style }}"{% endif %}>
-    {%- if has_carousel -%}
-      {%- capture card_slides -%}
-        <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: 1, count: carousel_count }}">{{ card_main_images }}</div>
-        {%- for slide_image in card_images limit: 4 offset: 1 -%}
-          {%- assign slide_index = forloop.index | plus: 1 -%}
-          {%- capture slide_img -%}
-            {{-
-              slide_image
-              | image_url: width: 1066
-              | image_tag:
-                class: 'product-card__image',
-                widths: card_widths,
-                sizes: card_sizes,
-                loading: 'lazy',
-                alt: ''
-            -}}
-          {%- endcapture -%}
-          <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: slide_index, count: carousel_count }}">
-            {%- if slide_index > 2 -%}
-              <template>{{ slide_img }}</template>
-            {%- else -%}
-              {{ slide_img }}
-            {%- endif -%}
-          </div>
-        {%- endfor -%}
-      {%- endcapture -%}
-      {%- render 'carousel',
-        id: carousel_id,
-        label: product.title,
-        slides: card_slides,
-        count: carousel_count,
-        variant: 'hero',
-        controls_position: 'end',
-        autoplay: false,
-        show_dots: false,
-        class: 'product-card__carousel',
-        landmark: false
-      -%}
+    {%- if has_zones -%}
+      {{- card_zones -}}
     {%- else -%}
       {{- card_main_images -}}
     {%- endif -%}
@@ -400,6 +391,26 @@
       {{- card_swatches -}}
     {%- endif -%}
     {{- swatch_templates -}}
+    {%- if has_quick_view or has_quick_add -%}
+      <div class="product-card__icons">
+        {%- if has_quick_view -%}
+          <a class="product-card__icon product-card__icon--quick-view color-{{ quick_view_scheme }}" href="{{ product.url }}" data-quick-view aria-label="{{ 'product_card.quick_view_named' | t: product: product.title }}">
+            {%- render 'icon', name: 'zoom-in' -%}
+          </a>
+        {%- endif -%}
+        {%- if has_quick_add -%}
+          <div class="product-card__action">
+            <form class="product-card__form" action="{{ routes.cart_add_url }}" method="post" data-product-card-form>
+              <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+              <button type="submit" class="product-card__icon product-card__icon--add color-{{ quick_add_scheme }}" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">
+                {%- render 'icon', name: 'plus' -%}
+              </button>
+            </form>
+            <div class="product-card__status" role="status" aria-live="polite" data-adding="{{ 'product_card.adding' | t }}" data-added="{{ 'product_card.added' | t }}" data-failed="{{ 'product_card.add_error' | t }}"></div>
+          </div>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
   </div>
 
   <div class="product-card__info">
@@ -444,24 +455,6 @@
     {%- endif -%}
   </div>
 
-  {%- case card_action -%}
-    {%- when 'add' -%}
-      <div class="product-card__action">
-        <form class="product-card__form" action="{{ routes.cart_add_url }}" method="post" data-product-card-form>
-          <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
-          <button type="submit" class="product-card__button product-card__button--add color-{{ action_scheme }}" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">{{ 'product_card.add_to_cart' | t }}</button>
-        </form>
-        <div class="product-card__status" role="status" aria-live="polite" data-adding="{{ 'product_card.adding' | t }}" data-added="{{ 'product_card.added' | t }}" data-failed="{{ 'product_card.add_error' | t }}"></div>
-      </div>
-    {%- when 'options' -%}
-      <div class="product-card__action">
-        <a class="product-card__button product-card__button--options color-{{ action_scheme }}" href="{{ product.url }}"{% if quick_view %} data-quick-view{% endif %} aria-label="{{ 'product_card.choose_options_named' | t: product: product.title }}">{{ 'product_card.choose_options' | t }}</a>
-      </div>
-    {%- when 'sold_out' -%}
-      <div class="product-card__action">
-        <button type="button" class="product-card__button product-card__button--sold-out color-{{ action_scheme }}" disabled>{{ 'product_card.sold_out' | t }}</button>
-      </div>
-  {%- endcase -%}
   {%- if needs_card_js -%}
     <script src="{{ 'product-card.js' | asset_url }}" defer></script>
   {%- endif -%}
