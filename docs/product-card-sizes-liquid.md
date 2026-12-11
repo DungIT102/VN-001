@@ -32,6 +32,33 @@ Xem bảng Được/Mất/Hợp A vs B ở [product-card-liquid.md](product-card
 ### 1.4 Chữ ô dùng preset `body-xs`, in hoa bằng CSS (commit f74f514)
 Ô dùng class `body-xs` của `base.css` và `text-transform: uppercase` đặt trong `.product-card__size` (cùng độ đặc hiệu với `.body-xs`; bundle nạp sau `base.css` nên thắng). Cỡ chữ lấy từ preset (theo tên: không tự định nghĩa font-size, CLAUDE §3). **Mất:** chữ 11 px vs ~12 px của thiết kế còn là câu hỏi designer (báo cáo nghiệm thu, câu (r)).
 
+### 1.5 FIX-13: lưới thẳng icon, ô bằng nhau, căn theo setting có sẵn (Biên bản 2026-12-11, người dùng "ok"; code fabfb68)
+- **Vấn đề:** lưới phủ sát hai mép media, còn icon kính lúp cách mép 12 px nên hai cạnh phải lệch nhau; ô `flex: 1 1` giãn nên hàng cuối thiếu ô to hơn các hàng trên.
+- **Giải pháp:** cột `.product-card__icons:has(.product-card__sizes)` chỉ đặt `inset-inline-start: var(--stf-space-12)` (mép cuối 12 px lấy từ luật gốc của cột), nên lưới cách mép 12 px hai bên, thẳng với icon (đo 375: `edgeDiffRight` 0, inset 12/12/12). Ô `flex: 0 0 calc((100% - gap*4) / 5)` không giãn; `.product-card__sizes-set` đặt `justify-content: var(--stf-card-content-align, left)`, nên hàng thiếu ô căn trái hoặc giữa theo setting có sẵn `card_content_alignment`. Bỏ `padding-inline` của ô (để bớt cắt "XXS" ở 375) và bỏ `margin-inline-end` bù của icon.
+- **Ưu:** không thêm setting; ô đều nhau ở mọi hàng; icon và lưới thẳng cạnh.
+- **Nhược (P2 còn mở):** (1) `justify-content: left` là giá trị vật lý, **không theo RTL**; (2) không còn padding nên nhãn dài bị cắt sớm bằng `text-overflow: ellipsis`; (3) ô ở 375 rộng **24,69 px**, sát ngưỡng 24 của WCAG 2.5.8: chỗ hẹp hơn (cột thẻ hẹp, 320) sẽ dưới 24 (đã có P2 "2XL" 23 px ở 320); (4) 2 hàng + icon che ~120 px ảnh trên mobile khi lưới hiện (Biên bản: mất chấp nhận).
+- **Cách khác đã cân nhắc (Biên bản):**
+
+| Lựa chọn | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| **Căn theo `card_content_alignment` (chọn)** | Dùng setting có sẵn, không setting mới | Chỉ left/center; không căn phải | Có (CLAUDE §0.2 mục 1) |
+| Căn đều (giãn ô) | Hàng đầy | Mâu thuẫn "ô bằng nhau" | Loại |
+| Setting mới riêng cho lưới | Căn phải được | Thêm setting, trùng nghĩa setting toàn cục | Loại; căn phải để sau, phương án B là setting toàn cục |
+
+### 1.6 FIX-14: ô size 32 px, bóng thay viền, ô hết hàng chữ mờ (Biên bản 2026-12-11, người dùng "ok chốt theo mặc định"; code 945d5d2)
+- **Vấn đề:** viền đen + quầng trắng làm ô nặng và dày; ô 36 px (FIX-13) cao.
+- **Giải pháp:** `min-height: var(--stf-size-32)` (đo 375 và 1440: cao 32 px). Viền `var(--stf-border-thin) solid transparent` (giữ độ dày 1 px) + `box-shadow: var(--stf-shadow-sm)`. `@media (forced-colors: active)`: `border-color: ButtonText`; ô hết hàng `color: GrayText; border-color: GrayText`. Ô hết hàng: `color: color-mix(in srgb, var(--stf-scheme-text) 40%, var(--stf-scheme-bg))` (đo: mỗi kênh ≈ 0,627 trên nền trắng), giữ `line-through`; `cursor: not-allowed` đến từ `button:disabled` của `base.css`, snippet không viết lại.
+- **Ưu:** nhẹ hơn; forced-colors vẫn có ranh giới vì viền trong suốt được hệ thống vẽ lại.
+- **Nhược:** (1) **ô size chỉ còn bóng trên ảnh trắng** (nền ô trắng, ảnh trắng: ranh giới yếu; P2 còn mở, tương phản chưa đo bằng công thức); (2) chữ hết hàng mờ khó đọc hơn trên ảnh tối (Biên bản: mất chấp nhận; WCAG 1.4.3 miễn phần tử vô hiệu); (3) `.product-card__status` trong `product-card.liquid` còn tính offset theo size-36, dư 4 px (P2).
+- **Cách khác đã cân nhắc (Biên bản):**
+
+| Lựa chọn | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| **Bóng `--stf-shadow-sm` + viền trong suốt (chọn)** | Nhẹ, forced-colors tự vẽ | Nút trắng chìm trên ảnh trắng | Có |
+| Không bóng | Phẳng nhất | Nút trắng chìm hẳn vào ảnh nền trắng | Loại (loại B) |
+| Hết hàng: nền xám | Rõ | Thêm màu ngoài scheme | Loại |
+| Hết hàng: gạch chéo | Rõ | Thêm hình, khó với ô nhỏ | Loại |
+
 ## 2. Giao diện công khai (tham số `{% doc %}`)
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
@@ -63,21 +90,22 @@ form.product-card__sizes[action=routes.cart_add_url][method=post][data-product-c
 `{% stylesheet %}` riêng (tầng 3). KHÔNG `{% style %}`. Gộp CSS thẻ 13.536 B / trần 13.600 B min (báo cáo; riêng file này chưa đo).
 | Quy tắc | Lý do (comment trong code) |
 |---|---|
-| `.product-card__sizes-set` flex wrap; ô `flex: 1 1 calc((100% - gap*4) / 5)` | Hàng 5 ô; 10 size = 2 dòng, dòng cuối ngắn giãn hết hàng |
-| Viền = màu chữ scheme, halo `box-shadow` = nền scheme | Biên giữ ≥ 3:1 trên ảnh sáng và tối |
-| `min-height: var(--stf-size-24)` | Vùng chạm ≥ 24 px (WCAG 2.5.8) |
+| `.product-card__sizes-set` flex wrap + `justify-content: var(--stf-card-content-align, left)`; ô `flex: 0 0 calc((100% - gap*4) / 5)` | Hàng 5 ô bằng nhau, không giãn; 10 size = 2 dòng; hàng thiếu căn theo setting (FIX-13) |
+| Viền `transparent` (1 px) + `box-shadow: var(--stf-shadow-sm)` | Không còn viền đen/quầng trắng (FIX-14); viền trong suốt giữ độ dày để forced-colors vẽ lại |
+| `min-height: var(--stf-size-32)`, `padding-inline: 0` | Ô cao 32 px; vùng chạm ≥ 24 px (WCAG 2.5.8): cao 32, rộng 24,69 ở 375 |
+| `--sold-out`: `color-mix(... 40% ...)` + `line-through` | Ô hết hàng chữ mờ, vẫn gạch ngang |
 | `text-overflow: ellipsis` | Tên dài ("One size"): tên đầy đủ nằm ở `aria-label` |
 | `:focus-visible`: halo rộng `--stf-border-bold * 3`, `z-index: var(--stf-z-raised)` | Vòng focus 2 px của `base.css` đọc được trên mọi ảnh; không bị ô kế cận che |
 | `[data-loading]`: nền = chữ scheme, chữ `transparent`, `::before`/`::after` là 3 chấm (`::before` là chấm ngoài + bản sao `box-shadow`, `::after` là chấm giữa lệch pha nửa chu kỳ), chỉ `transform` | Ô giữ kích thước khi thêm giỏ; chu kỳ = `--stf-duration-base * 3` (Q5 designer chưa xác nhận) |
 | `@media (prefers-reduced-motion: reduce)` tắt `animation` | Chấm đứng yên |
 | `@media (hover: hover)` đảo màu khi hover (trừ `:disabled`, `[data-loading]`) | `:hover` dính trên cảm ứng |
-| `@media (forced-colors: active)`: `outline` Highlight khi hover; `[data-loading]` dùng `ButtonText`/`ButtonFace` | Chấm thứ ba (box-shadow) bị forced colors bỏ (đo: computed `none`); còn 2 chấm vẫn thấy trạng thái |
+| `@media (forced-colors: active)`: `border-color: ButtonText` (hết hàng: `GrayText` cả chữ và viền); `outline` Highlight khi hover; `[data-loading]` dùng `ButtonText`/`ButtonFace` | Chấm thứ ba (box-shadow) bị forced colors bỏ (đo: computed `none`); còn 2 chấm vẫn thấy trạng thái |
 
 ## 5. JavaScript
 Không có JS riêng. Hành vi do [product-card-js.md](product-card-js.md) (listener `submit`, đặt `data-loading` + `aria-disabled` trên nút bấm; thay lưới khi đổi màu). **Hợp đồng:** class `.product-card__sizes`, `[data-product-card-form]`, `[data-loading]` là điểm JS/CSS gặp nhau.
 
 ## 6. Khả năng truy cập
-Báo cáo T07-A1 (Chromium + Firefox, 375/1440): axe 0; Tab → kính lúp → ô → drawer → Esc về đúng ô; trạng thái qua `role=status` của thẻ. P2: ô "2XL" 23 px ở 320 trên Chromium, qua 2.5.8 nhờ khoảng cách. Nợ: forced-colors 375 (AC-T02b-A1); lưới đủ 10 size chưa có dữ liệu (AC-T02b-N2); CHỜ NGƯỜI: NVDA/VoiceOver. Tương phản biên theo scheme khác ngoài scheme-1: chưa kiểm.
+Báo cáo T07-A1 (Chromium + Firefox, 375/1440): axe 0; Tab → kính lúp → ô → drawer → Esc về đúng ô; trạng thái qua `role=status` của thẻ. P2: ô "2XL" 23 px ở 320 trên Chromium, qua 2.5.8 nhờ khoảng cách. Nợ: forced-colors 375 (AC-T02b-A1); lưới đủ 10 size chưa có dữ liệu (AC-T02b-N2); CHỜ NGƯỜI: NVDA/VoiceOver. FIX-13/14 (375 và 1440): axe 0 vi phạm lúc nghỉ và Tab, `targetSizePasses` 13, focus ring `solid 2px`, `z-index` 1. Tương phản biên theo scheme khác ngoài scheme-1: chưa kiểm.
 
 ## 7. Phạm vi ảnh hưởng
 | Đổi | Ảnh hưởng |
@@ -91,7 +119,7 @@ Xem [impact-map.md](impact-map.md).
 1. `shopify theme check --path .` → 0 error.
 2. Thẻ có option Size 2–10 giá trị: đúng `n` `button[name=id]` (n = số size có variant), thứ tự theo option; size hết hàng `disabled` + `--sold-out`; tên có ký tự đặc biệt (ví dụ `S/M`, `2XL`) hiện đúng.
 3. Map < 2 size → không in `<form>` (thẻ về chỉ kính lúp).
-4. Ô cao ≥ 24 px; viền 1 px; ở 375 hàng 5 ô, 10 size = 2 dòng.
+4. Ô cao 32 px (computed); viền 1 px `rgba(0,0,0,0)`, bóng `--stf-shadow-sm`; ở 375 hàng 5 ô rộng 24,69 px, 10 size = 2 dòng; mép phải lưới = mép phải icon (lệch 0), cách mép media 12 px; hàng thiếu ô giữ cùng độ rộng và căn theo `card_content_alignment`; ô hết hàng: chữ mờ, gạch ngang, con trỏ `not-allowed`; forced-colors: viền ButtonText (hết hàng GrayText).
 5. Bấm một ô còn hàng: ô có `data-loading` + `aria-disabled="true"`, chữ ẩn, 3 chấm; ô khác không đổi; POST `/cart/add.js` gồm đúng `id` của ô.
 6. `prefers-reduced-motion: reduce`: 3 chấm đứng yên.
 7. Tắt JS: bấm ô → trang `/cart` có đúng variant.
@@ -101,6 +129,7 @@ Cập nhật tài liệu này khi: đổi tham số `{% doc %}`, định dạng 
 
 ## Câu hỏi mở
 - Cách khác cho việc tách snippet (1.1) và cho ô là nút submit (1.3): Biên bản không ghi; hỏi lead.
+- (FIX-13/14, P2) `justify-content: left` không theo RTL; nhãn dài cắt sớm; ô 24,69 px ở 375 sát ngưỡng 24; ô size chỉ còn bóng trên ảnh trắng (tương phản chưa đo bằng công thức): hỏi lead/designer.
 - Chữ ô 11 px vs ~12 px, ô hết hàng chỉ gạch ngang, chu kỳ 3 chấm (Q5): designer xác nhận.
 - Kích thước byte riêng của file này (raw/min/gzip): chưa đo (báo cáo chỉ có tổng CSS thẻ).
 - Snippet phụ thuộc `.color-*` của tổ tiên mà `{% doc %}` không khai; có nên thêm tham số scheme hay giữ phụ thuộc ngầm? Hỏi lead (CLAUDE §0.5 luật 3).
