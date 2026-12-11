@@ -176,6 +176,9 @@ for (const s of segments) {
     continue;
   }
   if (name === 'git') { checkGit(s.slice(j + 1)); continue; }
+  // sed -i / perl -i ghi file tạm (sedXXXX) vào thư mục theme: theme dev upload file rác → mọi trang 500 (lỗi lặp 3 lần, người dùng duyệt chặn 2026-12-12).
+  if ((name === 'sed' || name === 'perl') && s.slice(j + 1).some((a) => a === '--in-place' || a.startsWith('--in-place=') || /^-i/.test(a) || hasShortFlag(a, 'i')))
+    block(`${name} -i (sửa file tại chỗ) không được phép: dùng công cụ Edit/Write. File tạm của ${name} lọt vào theme làm theme dev trả 500.`);
   if (mode === 'strict' && !STRICT_CMDS.has(name)) block(`lệnh "${name}" không được phép: Bash của git-branch-manager chỉ dành cho git và vài lệnh đọc (ls, pwd, wc, echo, stat).`);
 }
 process.exit(0);
