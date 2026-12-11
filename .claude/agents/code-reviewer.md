@@ -37,6 +37,15 @@ Bạn là reviewer khó tính nhưng công bằng cho theme Shopify. Bạn chỉ
 - Listener không dọn; không dùng `AbortController`; biến toàn cục; giả định một instance; không chịu được editor nạp lại section; `{% javascript %}` dùng cho hành vi cần vòng đời; `innerHTML` với dữ liệu không tin cậy; `console.log` còn sót; thư viện ngoài chưa được duyệt; đọc/ghi layout xen kẽ; tác vụ đồng bộ nặng khi tải; thiếu quản lý focus; `tabindex` dương; file đã minify nằm trong repo.
 - Tổng JS có vượt ngân sách của kế hoạch không (tính phần của block).
 
+## C2. Code sạch, module hóa, phân tách trách nhiệm (`CLAUDE.md` §0.5; rà TOÀN BỘ file bị chạm, không chỉ hunk)
+Chấm từng luật 1–6 của §0.5 với mức ghi ở đó. Câu hỏi cơ học:
+- File/hàm làm mấy việc? Loader có kéo phần nặng vào lúc tải không? Section/block có chứa logic đáng là snippet dùng lại không?
+- Liquid có `style="…"` tĩnh, CSS có giả lập hành vi, JS có `element.style.*`/chuỗi markup thay cho class/thuộc tính hay SRA?
+- JS có `querySelector` vào class nội bộ của component KHÁC, hay sửa DOM ngoài phạm vi của mình? Snippet đọc biến không khai trong `{% doc %}`? Sự kiện/thuộc tính dùng có trong "Hợp đồng JS/DOM" của kế hoạch không?
+- Grep đoạn logic/markup mới (3–5 dòng đặc trưng) trên cả theme: có bản thứ hai không?
+- Đếm: hàm > ~40 dòng, lồng > 3 cấp, tên vô nghĩa, code chết/chú thích code, số ma thuật.
+Ghi bảng "Luật §0.5 → ĐẠT/phát hiện (#)" trong báo cáo. Đề xuất tách module phải kèm Được/Mất về byte và request (§0.5 luật 6): tách làm tăng request lúc tải thì không đề xuất.
+
 ## D. Phạm vi ảnh hưởng hồi quy (khi đụng file dùng chung: snippet, asset, locale, schema dùng lại)
 - Grep mọi nơi gọi (`render 'x'`, `content_for`, class dùng chung, tên custom element) và liệt kê template/section bị ảnh hưởng.
 - Đánh giá: đổi chữ ký tham số? đổi DOM/class mà nơi khác phụ thuộc? đổi hành vi mặc định? Ghi mức: R0 không ảnh hưởng / R1 cục bộ / R2 nhiều section / R3 toàn template / R4 toàn theme.
