@@ -48,21 +48,23 @@
   assign images_count = card_images.size
 
   # Images: hover zones (one per image, at most 5, needs 2+ images); with zones off, the second image shows on hover
-  assign zone_count = images_count | at_most: 5
+  assign max_zones = 5
+  assign max_secondary_swatch_images = 2
+  assign zone_count = images_count | at_most: max_zones
   # Swatch template images: how many per color and their class by position (zone cards have no primary/secondary roles)
   assign swatch_match_limit = 1
   assign swatch_image_classes = 'product-card__image product-card__image--primary product-card__image--swatch' | split: '|'
   assign has_zones = false
   if settings.card_image_hover_zones and zone_count > 1
     assign has_zones = true
-    assign swatch_match_limit = 5
-    assign swatch_zone_class = 'product-card__image product-card__image--swatch'
-    assign swatch_image_classes = swatch_zone_class | append: '|' | append: swatch_zone_class | append: '|' | append: swatch_zone_class | append: '|' | append: swatch_zone_class | append: '|' | append: swatch_zone_class | split: '|'
+    assign swatch_match_limit = max_zones
+    # One entry per zone: keep exactly max_zones entries.
+    assign swatch_image_classes = 'product-card__image product-card__image--swatch|product-card__image product-card__image--swatch|product-card__image product-card__image--swatch|product-card__image product-card__image--swatch|product-card__image product-card__image--swatch' | split: '|'
   endif
   assign has_secondary = false
   if settings.card_secondary_image_hover and images_count > 1 and has_zones == false
     assign has_secondary = true
-    assign swatch_match_limit = 2
+    assign swatch_match_limit = max_secondary_swatch_images
     assign swatch_image_classes = 'product-card__image product-card__image--primary product-card__image--swatch|product-card__image product-card__image--secondary product-card__image--swatch' | split: '|'
   endif
 
@@ -262,7 +264,7 @@
               {%- assign swatch_variant_id = swatch_id_source | split: color_token | last | split: '~' | first -%}
               {%- assign swatch_url = product.url | append: '?variant=' | append: swatch_variant_id -%}
             {%- endif -%}
-            {%- comment -%} Jobs without matching map entries print nothing (size grids loop below); a size grid exists only with has_size_templates data {%- endcomment -%}
+            {%- comment -%} Jobs for colors with no map entries render nothing and are skipped below. {%- endcomment -%}
             {%- assign size_grid_jobs = size_grid_jobs | append: swatch_input_id | append: '||' | append: color_token | append: '@@' -%}
             {%- assign swatch_needle = '-' | append: color_handle | append: '-' -%}
             {%- assign swatch_match = 0 -%}
@@ -447,7 +449,7 @@
             {%- else -%}
               <form class="product-card__form" action="{{ routes.cart_add_url }}" method="post" data-product-card-form>
                 <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
-                <button type="submit" class="product-card__icon product-card__icon--add color-{{ quick_add_scheme }}" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">
+                <button type="submit" class="product-card__icon product-card__icon--add" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">
                   {%- render 'icon', name: 'plus' -%}
                 </button>
               </form>
@@ -891,7 +893,7 @@
     align-self: stretch; /* the size grid fills the column; the lone "+" form stays at the end through align-items */
   }
 
-  /* Colors come from the scheme class on the element (card_quick_view / card_quick_add scheme).
+  /* Colors come from the scheme class on the element (quick view) or on its .product-card__action ancestor (quick add).
      Border = text color, halo = background color: the edge keeps 3:1 on a light and on a dark image */
   .product-card__icon {
     --stf-icon-size: var(--stf-size-12);

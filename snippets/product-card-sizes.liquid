@@ -3,6 +3,8 @@
   button[name=id] per size). A sold out size is a disabled button with its own label for screen readers. Prints nothing when
   the map holds fewer than 2 sizes. Used by product-card for the current color and for each swatch color (inside a template).
   Size names in the map are url-encoded (so ~ ^ | @ in a name cannot break the map); they are decoded here.
+  Colors: the cells read --stf-scheme-text and --stf-scheme-bg from the nearest ancestor with a color-* class; the caller
+  must place the grid inside one (product-card uses .product-card__action). Without it the cells have no colors.
 
   @param {string} size_map - Required. Entries "<token><url-encoded size name>^<variant id>^<available true|false>", one per size, back to back.
   @param {string} map_token - Required. The token that starts each entry of the wanted color, for example "~#main=" or "~red=". Entries of other colors are skipped.
@@ -21,9 +23,9 @@
         {%- assign size_fields = size_piece | split: '~' | first | split: '^' -%}
         {%- assign size_name = size_fields[0] | url_decode -%}
         {%- if size_fields[2] == 'true' -%}
-          <button type="submit" class="product-card__size" name="id" value="{{ size_fields[1] }}" aria-label="{{ 'product_card.size_add_named' | t: option: option_name, size: size_name }}">{{ size_name | escape }}</button>
+          <button type="submit" class="product-card__size body-xs" name="id" value="{{ size_fields[1] }}" aria-label="{{ 'product_card.size_add_named' | t: option: option_name, size: size_name }}">{{ size_name | escape }}</button>
         {%- else -%}
-          <button type="submit" class="product-card__size product-card__size--sold-out" name="id" value="{{ size_fields[1] }}" aria-label="{{ 'product_card.size_sold_out_named' | t: option: option_name, size: size_name }}" disabled>{{ size_name | escape }}</button>
+          <button type="submit" class="product-card__size product-card__size--sold-out body-xs" name="id" value="{{ size_fields[1] }}" aria-label="{{ 'product_card.size_sold_out_named' | t: option: option_name, size: size_name }}" disabled>{{ size_name | escape }}</button>
         {%- endif -%}
       {%- endfor -%}
     </fieldset>
@@ -51,9 +53,7 @@
     box-shadow: 0 0 0 var(--stf-border-thin) var(--stf-scheme-bg);
     color: var(--stf-scheme-text);
     background-color: var(--stf-scheme-bg);
-    font-size: var(--stf-fs-xs);
-    line-height: var(--stf-lh-xs);
-    text-transform: uppercase;
+    text-transform: uppercase; /* beats .body-xs text-transform (same specificity, bundle loads after base.css) */
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis; /* long names ("One size"): the full name is in aria-label */

@@ -214,13 +214,10 @@
     "option_label": "{{ name }}: {{ value }}"
   },
   "product_card": {
-    "add_to_cart": "Add to cart",
     "add_to_cart_named": "Add to cart: {{ product }}",
     "quick_view_named": "Quick view: {{ product }}",
     "size_add_named": "{{ option }}: {{ size }}, add to cart",
     "size_sold_out_named": "{{ option }}: {{ size }}, sold out",
-    "choose_options": "Choose options",
-    "choose_options_named": "Choose options: {{ product }}",
     "sold_out": "Sold out",
     "adding": "Adding to cart…",
     "added": "Added to cart",
