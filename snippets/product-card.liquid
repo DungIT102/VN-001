@@ -886,6 +886,7 @@
   }
 
   .product-card__action {
+    position: relative; /* anchor of the error line (.product-card__status) */
     background-color: transparent; /* its color-scheme class (base.css paints the scheme bg) only passes the scheme variables to the size cells and "+"; it must not tint the image */
     align-self: stretch; /* the size grid fills the column; the lone "+" form stays at the end through align-items */
   }
@@ -917,8 +918,8 @@
     cursor: progress;
   }
 
-  /* Status text for screen readers only; its visible form belongs to Task.04. Own rule instead of .visually-hidden:
-     this task may not touch the markup, and Task.04 replaces this rule with the visible style. Out of flow, so it never moves the icons */
+  /* Status text (adding / added / error). Normally for screen readers only. Own rule instead of .visually-hidden:
+     the error state below undoes the hiding on the same element, and the markup carries no second class. Out of flow, so it never moves the icons */
   .product-card__status {
     position: absolute;
     width: 1px;
@@ -926,6 +927,25 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* Error: one small line laid over the media, above the lens icon that sits over the size grid / "+" (scheme bg + text, never bare on the image) */
+  .product-card__action[data-error] .product-card__status {
+    inset-block-end: calc(100% + var(--stf-size-36) + var(--stf-space-8) * 2);
+    inset-inline-end: 0;
+    width: max-content;
+    max-width: var(--stf-size-120); /* fits the 156 px card next to the 12 px end inset of the lone "+" */
+    height: auto;
+    padding: var(--stf-space-4) var(--stf-space-8);
+    overflow: visible;
+    clip-path: none;
+    border: var(--stf-border-thin) solid var(--stf-scheme-text);
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
+    font-size: var(--stf-fs-xs);
+    line-height: var(--stf-lh-xs);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   /* Second image on hover (zones off) */

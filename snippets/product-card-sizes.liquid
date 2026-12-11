@@ -38,9 +38,10 @@
     gap: var(--stf-space-4);
   }
 
-  /* Colors: the card scheme until product-card puts color-<card_quick_add_color_scheme> on .product-card__action.
+  /* Colors come from the .color-* class of the ancestor (.product-card__action).
      Border = text color, halo = background color: the edge keeps 3:1 on a light and on a dark image */
   .product-card__size {
+    --stf-product-card-dot: var(--stf-size-4);
     position: relative; /* focus ring above the next cell */
     flex: 1 1 calc((100% - var(--stf-space-4) * 4) / 5);
     min-width: 0;
@@ -52,7 +53,6 @@
     background-color: var(--stf-scheme-bg);
     font-size: var(--stf-fs-xs);
     line-height: var(--stf-lh-xs);
-    text-align: center;
     text-transform: uppercase;
     white-space: nowrap;
     overflow: hidden;
@@ -62,7 +62,7 @@
     transition-timing-function: var(--stf-ease-out);
   }
 
-  /* Wide halo: the 2px focus outline of base.css stays readable on any image */
+  /* Wide halo: the 2px focus outline of base.css stays readable on any image (in step with .product-card__icon) */
   .product-card__size:focus-visible {
     z-index: var(--stf-z-raised);
     box-shadow: 0 0 0 calc(var(--stf-border-bold) * 3) var(--stf-scheme-bg);
@@ -72,16 +72,72 @@
     text-decoration: line-through; /* the disabled state is also named in aria-label, not by color alone */
   }
 
+  /* Adding (data-loading set by product-card.js): dark cell, size text hidden, 3 dots; the cell keeps its size.
+     ::before = outer dots (box-shadow clone), ::after = middle dot, out of phase: only transform moves */
+  .product-card__size[data-loading] {
+    --stf-product-card-dot-cycle: calc(var(--stf-duration-base) * 3); /* one bounce cycle = 3 base durations */
+    color: transparent;
+    background-color: var(--stf-scheme-text);
+    cursor: progress;
+  }
+
+  .product-card__size[data-loading]::before,
+  .product-card__size[data-loading]::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    width: var(--stf-product-card-dot);
+    height: var(--stf-product-card-dot);
+    margin-block-start: calc(var(--stf-product-card-dot) / -2);
+    border-radius: 50%;
+    background-color: var(--stf-scheme-bg);
+    animation: product-card-dot var(--stf-product-card-dot-cycle) var(--stf-ease-out) infinite;
+  }
+
+  .product-card__size[data-loading]::before {
+    margin-inline-start: calc(var(--stf-size-8) * -1 - var(--stf-product-card-dot) / 2);
+    box-shadow: var(--stf-size-16) 0 0 var(--stf-scheme-bg);
+  }
+
+  .product-card__size[data-loading]::after {
+    margin-inline-start: calc(var(--stf-product-card-dot) / -2);
+    animation-delay: calc(var(--stf-product-card-dot-cycle) / -2); /* half a cycle out of phase */
+  }
+
+  @keyframes product-card-dot {
+    50% {
+      transform: translateY(calc(var(--stf-product-card-dot) * -1));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .product-card__size[data-loading]::before,
+    .product-card__size[data-loading]::after {
+      animation: none; /* dots stand still */
+    }
+  }
+
   @media (hover: hover) {
-    .product-card__size:hover:not(:disabled) {
+    .product-card__size:hover:not(:disabled, [data-loading]) {
       color: var(--stf-scheme-bg);
       background-color: var(--stf-scheme-text);
     }
   }
 
   @media (forced-colors: active) {
-    .product-card__size:hover:not(:disabled) {
+    .product-card__size:hover:not(:disabled, [data-loading]) {
       outline: var(--stf-border-bold) solid Highlight;
     }
+
+    .product-card__size[data-loading] {
+      color: ButtonText; /* same as the fill: the size text disappears */
+      background-color: ButtonText;
+    }
+
+    .product-card__size[data-loading]::before,
+    .product-card__size[data-loading]::after {
+      background-color: ButtonFace;
+    } /* box-shadow is dropped by forced colors (checked: computed "none"): the third dot is gone, 2 dots still show the adding state */
   }
 {%- endstylesheet -%}

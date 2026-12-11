@@ -132,7 +132,7 @@ Tuần tự; 06 ∥ 07. Không cần block chưa merge. Không chạm file "Khô
 | AC-T04-N2 | N | 422 giả: status có lỗi, ô bấm lại được | `page.route` | functional-qa | log | C3 |
 | AC-T04-P1 | P | CLS = 0: hover 6 thẻ, thêm ×3, lỗi ×1, 1440/375, chặn font | mẫu `product-card-t04-cls.cjs` | perf-auditor | JSON | C4 |
 | AC-T04-A1 | A | Status đọc đang thêm/lỗi (4.1.3); reduced-motion 0 animation > 0,01 s; axe 0 mọi mức 375/1440 ở đang thêm, lỗi | MutationObserver, axe + `settle()` | a11y-auditor | JSON | C5 |
-| AC-T04-R1 | R | Lặp tầng thấp: 0; CSS ≤ 13.150 B, JS ≤ 3.151 B min; 0 chuỗi hiển thị cứng trong JS | bảng, `css-size`/`js-size.cjs`, grep | code-reviewer | bảng, byte | DoD, C4 |
+| AC-T04-R1 | R | Lặp tầng thấp: 0; CSS ≤ 13.600 B (nới 12-11), JS ≤ 3.300 B min (nới 12-11, người dùng ok); 0 chuỗi hiển thị cứng trong JS | bảng, `css-size`/`js-size.cjs`, grep | code-reviewer | bảng, byte | DoD, C4 |
 | AC-T04-R2 | R | Code sạch §0.5: 0 P1 (trạng thái qua `data-*`/`aria-*`, 0 style inline); diff ⊆ 2 file | bảng, `git diff` | code-reviewer | bảng | DoD |
 
 ### Task.05 — i18n
@@ -179,6 +179,8 @@ a11y-auditor · 0,5; 1 trình duyệt/lượt.
 7. (lead) PRD-08c là mã tạm: MĐ dùng trong tên nhánh; đổi trước T01a nếu có Issue thật.
 
 ## Lịch sử thay đổi
+- 2026-12-11 lead: AC-T04-R1 trần CSS 13.150 → 13.600 B min (người dùng "ok").
+- 2026-12-11 lead: AC-T04-R1 trần JS 3.151 → 3.300 B min (người dùng "có nới trần nhé").
 - 2026-12-11 (lead, người dùng "ok" A→D): AC-T03-P2 vế 5 đo ở CPU ×1; ngưỡng CPU ×4 chuyển thành AC mới của T06 (nợ).
 - 2026-12-11 (lead, sau js-builder T03): template swatch Liquid chỉ ≤ 2 ảnh (lệch kế hoạch §2/§5: ≤ 5) → T03 vòng sửa 1 thêm file `snippets/product-card.liquid` (liquid-builder: template ≤ 5 ảnh khi có vùng, class ảnh hợp vùng) và CSS trong cùng file (css-builder: vùng không có ảnh màu ẩn khi đã chọn màu, còn 1 vùng thì không vạch). AC thêm: AC-T03-FX1/FX2 (ghi ở sổ).
 - 2026-12-11 (lead, người dùng "ok" sau CR T01b): thêm `snippets/product-card-sizes.liquid` vào T01b/T02b/T04; icon cố định + FR-PCH-1.

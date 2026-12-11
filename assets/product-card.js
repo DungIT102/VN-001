@@ -2,15 +2,16 @@
    No cart-drawer on the page: the form submits normally (to /cart). Otherwise POST to form.action + '.js',
    then await drawer.load() -> api.refresh() (no cart:refresh event: cart-drawer would refresh twice) and only then open the
    drawer from the submit button so it shows the new cart and Esc restores focus to the button.
-   States (Task.04): button gets aria-disabled + data-loading while adding; .product-card__action gets data-error after a failure;
-   texts come from data-adding / data-added / data-failed on .product-card__status (Liquid `t`). */
+   State contract for CSS (Task.04): the pressed button gets data-loading + aria-disabled="true" while adding (repeat presses
+   ignored, other buttons untouched); .product-card__action gets data-error after a failure, removed on success, on the next
+   add and on swatch change; texts come from data-adding / data-added / data-failed on .product-card__status (role=status, Liquid `t`). */
 if (!window.productCardQuickAdd) {
   /* Shared with quick-view.js: drawer() = the usable cart-drawer or null; add(url, body, opener, beforeOpen) POSTs the line,
      refreshes the drawer, runs beforeOpen() and opens the drawer from `opener`. Rejects with the cart error payload when the POST fails. */
   const quickAdd = (window.productCardQuickAdd = {
     drawer: () => {
       const drawer = document.querySelector('cart-drawer');
-      return drawer && typeof drawer.open === 'function' ? drawer : null;
+      return typeof drawer?.open === 'function' ? drawer : null;
     },
     add: (url, body, opener, beforeOpen) =>
       fetch(url, { method: 'POST', body, headers: { Accept: 'application/json' } })
@@ -44,8 +45,8 @@ if (!window.productCardQuickAdd) {
     { capture: true, passive: true },
   );
 
-  /* Swatch images (<= 2) go into the zone images in order (so hovering zone n shows image n), or before the media content
-     when the card has no zones. The flag makes CSS hide the product's own images. */
+  /* Swatch images (up to 5 when the card has zones, up to 2 without) go into the zone images in order (so hovering zone n
+     shows image n), or before the media content when the card has no zones. The flag makes CSS hide the product's own images. */
   const placeSwatchImages = (card, template) => {
     const media = card.querySelector('.product-card__media');
     media.querySelectorAll('.product-card__image--swatch').forEach((image) => image.remove());
@@ -58,18 +59,24 @@ if (!window.productCardQuickAdd) {
   };
 
   /* Color swatch radios (delegated). Links follow the radio's variant URL; the images and the size grid come from the
-     color's templates. Every color ships its own grid template, so the main grid is simply replaced (no restore needed).
-     No template: images fall back to the card's own, the grid stays. */
+     color's templates. Every color with 2+ sizes ships its own grid template, so the main grid is simply replaced (no restore
+     needed); otherwise the old size grid is hidden (a lone "+" form is never hidden). No images template: images fall back
+     to the card's own. A later color with a template replaces the hidden grid. A swatch change also clears a previous add
+     error. */
   document.addEventListener('change', (event) => {
     const radio = event.target;
-    if (!(radio instanceof HTMLInputElement) || !radio.hasAttribute('data-swatch-url')) return;
+    if (!radio.hasAttribute?.('data-swatch-url')) return;
     const card = radio.closest('[data-product-card]');
     if (!card || !card.querySelector('.product-card__media')) return;
     card.querySelectorAll('.product-card__title, .product-card__zone, a[data-quick-view]').forEach((link) => link.setAttribute('href', radio.dataset.swatchUrl));
     placeSwatchImages(card, card.querySelector('template[data-swatch-images="' + radio.id + '"]'));
     const sizes = card.querySelector('template[data-swatch-sizes="' + radio.id + '"]');
-    const grid = card.querySelector('.product-card__action [data-product-card-form]');
-    if (sizes && grid) grid.replaceWith(sizes.content.cloneNode(true));
+    const action = card.querySelector('.product-card__action');
+    const grid = action?.querySelector('[data-product-card-form]');
+    if (sizes) grid?.replaceWith(sizes.content.cloneNode(true));
+    else if (grid?.classList.contains('product-card__sizes')) grid.hidden = true;
+    action?.removeAttribute('data-error');
+    action?.querySelector('.product-card__status')?.replaceChildren();
   });
 
   /* Quick view loader (no shell on the page: links behave normally). Intent (hover/focus) prefetches; click opens. */
@@ -87,19 +94,18 @@ if (!window.productCardQuickAdd) {
 
   document.addEventListener('submit', (event) => {
     const form = event.target;
-    if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.hasAttribute('data-product-card-form')) return;
+    if (event.defaultPrevented || !form.hasAttribute('data-product-card-form')) return;
     if (!quickAdd.drawer()) return;
     const button = event.submitter || form.querySelector('[type="submit"]');
     if (!button) return;
     event.preventDefault();
     if (button.hasAttribute('data-loading')) return;
     const action = form.closest('.product-card__action');
-    const status = action && action.querySelector('.product-card__status');
+    const status = action?.querySelector('.product-card__status');
     const say = (text, isError) => {
       if (!status) return;
       status.textContent = text;
-      if (isError) action.setAttribute('data-error', '');
-      else action.removeAttribute('data-error');
+      action.toggleAttribute('data-error', !!isError);
     };
     const end = () => {
       button.removeAttribute('data-loading');
@@ -107,15 +113,15 @@ if (!window.productCardQuickAdd) {
     };
     button.setAttribute('data-loading', '');
     button.setAttribute('aria-disabled', 'true');
-    if (status) say(status.dataset.adding);
+    say(status?.dataset.adding);
     quickAdd
       .add(form.action + '.js', new FormData(form, button), button, () => {
         end();
-        if (status) say(status.dataset.added);
+        say(status?.dataset.added);
       })
       .catch((error) => {
         end();
-        if (status) say((error && error.description) || status.dataset.failed, true);
+        say(error?.description || status?.dataset.failed, true);
       });
   });
 }
