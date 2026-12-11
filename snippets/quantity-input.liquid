@@ -58,8 +58,13 @@
   {%- endif -%}
 </div>
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .quantity-input: FR-CD-2: design 105 x 32; 32 + 40 + 32 + 2 border = 106
+  - .quantity-input__field: base.css gives input an opaque bg
+  - .quantity-input__button, .quantity-input__field: 2.4.7: keep the focus ring uncropped when the overlay-dialog body scrolls the target into view.
+{% endcomment %}
 {%- stylesheet -%}
-  /* FR-CD-2: design 105 x 32; 32 + 40 + 32 + 2 border = 106 */
   .quantity-input {
     display: inline-flex;
     height: var(--stf-size-32);
@@ -77,12 +82,11 @@
     width: var(--stf-size-40);
     padding: 0;
     border: 0;
-    background: transparent; /* base.css gives input an opaque bg */
+    background: transparent;
     text-align: center;
     appearance: textfield;
   }
 
-  /* 2.4.7: keep the focus ring uncropped when the overlay-dialog body scrolls the target into view. */
   .quantity-input__button,
   .quantity-input__field {
     scroll-margin-block: var(--stf-space-8);

@@ -35,6 +35,10 @@
   </ul>
 {%- endif -%}
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .social-icons__link: 2.5.8 target size
+{% endcomment %}
 {%- stylesheet -%}
   .social-icons {
     display: flex;
@@ -47,6 +51,6 @@
     align-items: center;
     justify-content: center;
     min-inline-size: var(--stf-size-32);
-    min-block-size: var(--stf-size-32); /* 2.5.8 target size */
+    min-block-size: var(--stf-size-32);
   }
 {%- endstylesheet -%}

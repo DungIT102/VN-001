@@ -70,6 +70,10 @@
   </a>
 {%- endif -%}
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - @media (hover: hover): Hiệu ứng tạm sau chỉnh lại bằng animation khác
+{% endcomment %}
 {%- stylesheet -%}
   .text-link {
     display: inline-flex;
@@ -102,7 +106,6 @@
     overflow-wrap: anywhere;
   }
 
-  /* Hiệu ứng tạm sau chỉnh lại bằng animation khác */
   @media (hover: hover) {
     .text-link:hover:not(.text-link--underline) .text-link__label {
       text-decoration: underline;

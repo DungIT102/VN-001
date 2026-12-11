@@ -177,14 +177,37 @@
   </div>
 </div>
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .quick-view-dialog.overlay-dialog--modal: FR-QV-2
+  - .quick-view-dialog .overlay-dialog__panel: header floats over the content
+  - .quick-view-dialog [data-quick-view-status]: Status floats over the image top (out of flow: CLS 0). No control there: it stops before the close button (right 16 + 36 wide);
+      from 48em it stays in the image half, clear of the info column
+  - .quick-view-dialog [data-quick-view-status]: same as the close button; the token form would push CSS over the 6144 B cap
+  - .quick-view-dialog [data-quick-view-status]: symmetric: clears the close button
+  - .quick-view-dialog: modal: only the info column scrolls
+  - .quick-view__info:only-child: no images
+  - .quick-view__price: + gap 16 = 28
+  - .quick-view__option: anchors hidden radios
+  - .quick-view__option: + gap 8 = 28
+  - .quick-view__radio:checked + .quick-view__radio-label: selected: ring, same size
+  - .quick-view__radio-label--swatch: swatch: painted by inline --stf-qv-swatch(-image)
+  - .quick-view__radio-label--swatch: light swatches need an edge
+  - .quick-view__radio-label--swatch.quick-view__radio-label--sold-out: sold out: diagonal bar
+  - .quick-view__actions: buttons join the form grid
+  - .quick-view__submit[data-loading]: Adding: dimmed + progress cursor + status text (not color alone); size unchanged, focus kept
+  - [data-quick-view-content][aria-busy='true'] .quick-view__media: Variant switch in flight: same size, only the images dim (text keeps full contrast)
+  - .quick-view-dialog [data-quick-view-status]:is([data-state='error'], [data-state='failed']): error: thicker edge besides the words
+  - .quick-view__radio-label--swatch: keep the swatch color
+{% endcomment %}
 {%- stylesheet -%}
   .quick-view-dialog.overlay-dialog--modal {
-    width: min(var(--stf-size-1024), 100% - var(--stf-od-inset)); /* FR-QV-2 */
+    width: min(var(--stf-size-1024), 100% - var(--stf-od-inset));
   }
 
   .quick-view-dialog .overlay-dialog__panel {
     position: relative;
-    grid-template-rows: minmax(0, 1fr); /* header floats over the content */
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .quick-view-dialog .overlay-dialog__header {
@@ -221,12 +244,10 @@
     padding: var(--stf-space-24);
   }
 
-  /* Status floats over the image top (out of flow: CLS 0). No control there: it stops before the close button (right 16 + 36 wide);
-     from 48em it stays in the image half, clear of the info column */
   .quick-view-dialog [data-quick-view-status] {
     position: absolute;
-    z-index: 1; /* same as the close button; the token form would push CSS over the 6144 B cap */
-    inset: var(--stf-space-16) var(--stf-size-64) auto; /* symmetric: clears the close button */
+    z-index: 1;
+    inset: var(--stf-space-16) var(--stf-size-64) auto;
     pointer-events: none;
   }
 
@@ -235,7 +256,6 @@
       inset-inline-end: calc(50% + var(--stf-space-16));
     }
 
-    /* modal: only the info column scrolls */
     .quick-view-dialog {
       & .overlay-dialog__body {
         overflow: hidden;
@@ -270,7 +290,7 @@
     }
 
     .quick-view__info:only-child {
-      grid-column: 1 / -1; /* no images */
+      grid-column: 1 / -1;
     }
   }
 
@@ -291,7 +311,7 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--stf-space-8);
-    margin-block-end: var(--stf-space-12); /* + gap 16 = 28 */
+    margin-block-end: var(--stf-space-12);
   }
 
   .quick-view__price-compare {
@@ -307,12 +327,12 @@
   }
 
   .quick-view__option {
-    position: relative; /* anchors hidden radios */
+    position: relative;
     grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     gap: var(--stf-space-12);
-    margin-block-end: var(--stf-space-20); /* + gap 8 = 28 */
+    margin-block-end: var(--stf-space-20);
   }
 
   .quick-view__legend {
@@ -331,7 +351,6 @@
     cursor: pointer;
   }
 
-  /* selected: ring, same size */
   .quick-view__radio:checked + .quick-view__radio-label {
     border-color: var(--stf-scheme-text);
     box-shadow: inset 0 0 0 calc(var(--stf-border-bold) - var(--stf-border-thin)) var(--stf-scheme-text);
@@ -349,11 +368,10 @@
     cursor: not-allowed;
   }
 
-  /* swatch: painted by inline --stf-qv-swatch(-image) */
   .quick-view__radio-label--swatch {
     min-height: var(--stf-size-24);
     padding: 0;
-    border-color: var(--stf-scheme-text-secondary); /* light swatches need an edge */
+    border-color: var(--stf-scheme-text-secondary);
     background-color: var(--stf-qv-swatch, transparent);
     background-image: var(--stf-qv-swatch-image, none);
     background-size: cover;
@@ -363,7 +381,6 @@
     box-shadow: 0 var(--stf-border-bold) 0 var(--stf-scheme-text);
   }
 
-  /* sold out: diagonal bar */
   .quick-view__radio-label--swatch.quick-view__radio-label--sold-out {
     background-image: linear-gradient(to top right, transparent calc(50% - var(--stf-border-bold)), var(--stf-scheme-text) 0 calc(50% - var(--stf-border-thin)), var(--stf-scheme-bg) 0 calc(50% + var(--stf-border-thin)), var(--stf-scheme-text) 0 calc(50% + var(--stf-border-bold)), transparent 0), var(--stf-qv-swatch-image, none);
   }
@@ -378,7 +395,7 @@
   }
 
   .quick-view__actions {
-    display: contents; /* buttons join the form grid */
+    display: contents;
   }
 
   .quick-view__submit,
@@ -412,13 +429,11 @@
     background-color: var(--stf-scheme-bg-secondary);
   }
 
-  /* Adding: dimmed + progress cursor + status text (not color alone); size unchanged, focus kept */
   .quick-view__submit[data-loading] {
     opacity: var(--stf-opacity-50);
     cursor: progress;
   }
 
-  /* Variant switch in flight: same size, only the images dim (text keeps full contrast) */
   [data-quick-view-content][aria-busy='true'] .quick-view__media {
     cursor: progress;
     opacity: var(--stf-opacity-50);
@@ -431,7 +446,6 @@
     background-color: var(--stf-scheme-bg);
   }
 
-  /* error: thicker edge besides the words */
   .quick-view-dialog [data-quick-view-status]:is([data-state='error'], [data-state='failed']) {
     border-width: var(--stf-border-bold);
   }
@@ -456,7 +470,7 @@
 
   @media (forced-colors: active) {
     .quick-view__radio-label--swatch {
-      forced-color-adjust: none; /* keep the swatch color */
+      forced-color-adjust: none;
       border-color: ButtonText;
     }
 

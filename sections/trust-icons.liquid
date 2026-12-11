@@ -63,6 +63,10 @@
   </div>
 {%- endif -%}
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - MOVE→text-style-presets: .trust-icons__heading--subheading — FR-TI-1
+{% endcomment %}
 {%- stylesheet -%}
   .trust-icons {
     border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
@@ -96,7 +100,6 @@
     color: var(--stf-scheme-text-secondary);
   }
 
-  /* MOVE→text-style-presets: FR-TI-1 */
   .trust-icons__heading--subheading {
     font-family: var(--stf-ff-subheading);
     font-size: var(--stf-fs-subheading, var(--stf-fs-md));

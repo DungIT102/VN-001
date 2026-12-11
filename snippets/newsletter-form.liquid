@@ -90,14 +90,27 @@
   {{- nf_markup -}}
 {%- endif -%}
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .newsletter-form--inline: One row, field:button = 2:1, button never narrower than its label (max-content floor).
+      DOM order is field, error, button: explicit areas keep field + button on row 1 and put the error below, full width
+  - .newsletter-form--inline .newsletter-form__error: Error spans both columns under the row. inline-size 0 + min 100% keeps its text out of column sizing,
+      so a long message cannot widen the button column; anywhere breaks long unbroken strings (base.css p only has break-word).
+  - .newsletter-form__input: FR-NP-1
+  - .newsletter-form__input: typed text stays as entered; .body-sm uppercase applies only to the placeholder
+  - .newsletter-form__submit: same height as the input; button.liquid reads var(--stf-bh)
+  - .newsletter-form--inline .newsletter-form__input: Inline (footer) is inverted: field uses scheme text as background, so its edge is field vs footer (FR-NP-1).
+      Beats base.css input / ::placeholder colours by specificity (0,2,0 vs 0,0,1; ::placeholder 0,2,1), not by load order
+  - .newsletter-form--inline .newsletter-form__input::placeholder: base.css placeholder is text-secondary: too faint on the inverted field
+  - .newsletter-form__input[aria-invalid='true']: Error cue beyond colour (1.4.1): thicker border + message text. Fixed height, so no layout shift.
+      Border stays visible in forced-colors (system colours); the 2px vs 1px width still tells error from default there.
+{% endcomment %}
 {% stylesheet %}
   .newsletter-form--popup {
     display: grid;
     gap: var(--stf-space-12);
   }
 
-  /* One row, field:button = 2:1, button never narrower than its label (max-content floor).
-     DOM order is field, error, button: explicit areas keep field + button on row 1 and put the error below, full width */
   .newsletter-form--inline {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(max-content, 1fr);
@@ -112,8 +125,6 @@
     grid-area: 1 / 2;
   }
 
-  /* Error spans both columns under the row. inline-size 0 + min 100% keeps its text out of column sizing,
-     so a long message cannot widen the button column; anywhere breaks long unbroken strings (base.css p only has break-word). */
   .newsletter-form--inline .newsletter-form__error {
     grid-area: 2 / 1 / 3 / -1;
     inline-size: 0;
@@ -126,9 +137,9 @@
     min-width: 0;
     height: var(--stf-bh-md);
     padding: 0 var(--stf-space-16);
-    border: var(--stf-border-thin) solid var(--stf-input-border); /* FR-NP-1 */
+    border: var(--stf-border-thin) solid var(--stf-input-border);
     border-radius: calc(var(--stf-input-radius-factor, 1) * var(--stf-button-r));
-    text-transform: none; /* typed text stays as entered; .body-sm uppercase applies only to the placeholder */
+    text-transform: none;
   }
 
   .newsletter-form__input::placeholder {
@@ -136,15 +147,13 @@
   }
 
   .newsletter-form__submit {
-    --stf-bh: var(--stf-bh-md); /* same height as the input; button.liquid reads var(--stf-bh) */
+    --stf-bh: var(--stf-bh-md);
   }
 
   .newsletter-form--popup .newsletter-form__submit {
     width: 100%;
   }
 
-  /* Inline (footer) is inverted: field uses scheme text as background, so its edge is field vs footer (FR-NP-1).
-     Beats base.css input / ::placeholder colours by specificity (0,2,0 vs 0,0,1; ::placeholder 0,2,1), not by load order */
   .newsletter-form--inline .newsletter-form__input {
     color: var(--stf-scheme-bg);
     background-color: var(--stf-scheme-text);
@@ -152,11 +161,9 @@
   }
 
   .newsletter-form--inline .newsletter-form__input::placeholder {
-    color: var(--stf-scheme-bg); /* base.css placeholder is text-secondary: too faint on the inverted field */
+    color: var(--stf-scheme-bg);
   }
 
-  /* Error cue beyond colour (1.4.1): thicker border + message text. Fixed height, so no layout shift.
-     Border stays visible in forced-colors (system colours); the 2px vs 1px width still tells error from default there. */
   .newsletter-form__input[aria-invalid='true'] {
     border-width: var(--stf-border-bold);
   }

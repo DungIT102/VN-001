@@ -87,20 +87,31 @@
   </template>
 </cart-drawer>
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .cart-drawer__content: Body/footer padding, scroll, sticky footer and close button come from overlay-dialog; only content here.
+  - .cart-drawer__content[aria-busy='true']: Cart update in flight (set by cart-drawer-update.js): keep size and pointer events so rapid clicks still work.
+  - .cart-drawer__content[aria-busy='true'] .cart-line-item__media: Dim product images only (decorative, no text contrast impact); text stays full opacity for axe.
+  - .cart-drawer__items: ul[role=list] in base.css resets padding, so use margin
+  - .cart-drawer__empty-message: a p does not get the balance that base.css gives h1-h6
+  - .cart-drawer__empty .button: FR-CD-2: design button width 210 = 200 + 10 (no token); button snippet is not edited
+  - .cart-drawer__footer: on top of the shared overlay-dialog footer padding: design bottom gap ~31
+  - .cart-drawer__note-summary: FR-CD-2: design 50
+  - .cart-drawer__note-summary: design requires uppercase; overrides preset tt-body
+  - .cart-drawer__total: design requires uppercase; overrides preset tt-body
+  - .cart-drawer__taxes: design requires uppercase; overrides preset tt-body
+{% endcomment %}
 {%- stylesheet -%}
-  /* Body/footer padding, scroll, sticky footer and close button come from overlay-dialog; only content here. */
   .cart-drawer__content {
     display: flex;
     flex-direction: column;
     min-height: 100%;
   }
 
-  /* Cart update in flight (set by cart-drawer-update.js): keep size and pointer events so rapid clicks still work. */
   .cart-drawer__content[aria-busy='true'] {
     cursor: progress;
   }
 
-  /* Dim product images only (decorative, no text contrast impact); text stays full opacity for axe. */
   .cart-drawer__content[aria-busy='true'] .cart-line-item__media {
     opacity: 0.6;
     transition: opacity var(--stf-duration-base) var(--stf-ease-out);
@@ -109,7 +120,7 @@
   .cart-drawer__items {
     display: grid;
     gap: var(--stf-space-16);
-    margin-block-start: var(--stf-space-16); /* ul[role=list] in base.css resets padding, so use margin */
+    margin-block-start: var(--stf-space-16);
   }
 
   .cart-drawer__empty {
@@ -121,10 +132,9 @@
   }
 
   .cart-drawer__empty-message {
-    text-wrap: balance; /* a p does not get the balance that base.css gives h1-h6 */
+    text-wrap: balance;
   }
 
-  /* FR-CD-2: design button width 210 = 200 + 10 (no token); button snippet is not edited */
   .cart-drawer__empty .button {
     min-inline-size: calc(var(--stf-size-200) + var(--stf-size-10));
   }
@@ -132,7 +142,7 @@
   .cart-drawer__footer {
     display: grid;
     gap: var(--stf-space-16);
-    padding-block-end: var(--stf-space-16); /* on top of the shared overlay-dialog footer padding: design bottom gap ~31 */
+    padding-block-end: var(--stf-space-16);
   }
 
   .cart-drawer__note {
@@ -143,8 +153,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: var(--stf-size-48); /* FR-CD-2: design 50 */
-    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+    min-height: var(--stf-size-48);
+    text-transform: uppercase;
     list-style: none;
   }
 
@@ -163,7 +173,7 @@
     display: flex;
     justify-content: space-between;
     gap: var(--stf-space-16);
-    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+    text-transform: uppercase;
   }
 
   .cart-drawer__checkout {
@@ -173,7 +183,7 @@
   .cart-drawer__taxes {
     color: var(--stf-scheme-text-secondary);
     text-align: center;
-    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+    text-transform: uppercase;
   }
 {%- endstylesheet -%}
 

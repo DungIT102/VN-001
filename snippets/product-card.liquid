@@ -508,14 +508,72 @@
   {%- endif -%}
 </div>
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .product-card: z-index of controls and action stays inside the card, above the title link overlay
+  - .product-card: info row grows: cards in one grid row get the same height
+  - .product-card__image: overrides img { height: auto } of base.css
+  - .product-card__badges: Badges
+  - .product-card__badges: above the hover zones
+  - .product-card__badges: the pointer passes to the zones below
+  - .product-card__badge: shows as a system color in forced-colors
+  - .product-card__swatches: Swatches: radios. White border + dark ring keeps 3:1 on any image or scheme
+  - .product-card__swatches: anchors the hidden radios
+  - .product-card__swatches: above the title link overlay, so a click reaches the label
+  - .product-card__swatches: step (size + gap) >= 24px for cells under 24px (WCAG 2.5.8); also leaves room for the rings
+  - .product-card .product-card__swatches--image-top-right: 2 classes: beats the content-align group below
+  - .product-card .product-card__swatches--image-top-right: overrides relative above
+  - .product-card__swatch-input: Hidden but focusable (no display:none); not .visually-hidden because that class is for text and clips differently
+  - .product-card__swatch: keeps the real color; the on-media border stays as the outline
+  - .product-card__swatch::before: Hit area: at least 24 x 24 around the center
+  - .product-card__swatch-input:focus-visible + .product-card__swatch: ring over the next swatch
+  - .product-card__swatch-input:focus-visible + .product-card__swatch::after: Focus ring overlay, outside the checked rings; only created while focused
+  - @media (forced-colors: active): forced-color-adjust: none on the swatch is inherited by ::after, so system colors are set explicitly here;
+      the swatch fill keeps its real color. Unchecked cells get no outline.
+  - .product-card__info: Info
+  - .product-card__title: WCAG 2.5.8: keeps the link box >= 24px; it is a flex item of .product-card__info, so min-height applies
+  - .product-card__title: a { color: accent } of base.css
+  - .product-card__title-text: long unbroken words (translations, SKUs) must wrap, not widen the card
+  - .product-card__title::after: The link covers the whole card; controls and action sit above it with z-index
+  - .product-card__title:focus-visible: Ring on the overlay (not on the text): two tones for any background, inset so nothing clips it
+  - .product-card__title:focus-visible::after: forced-colors: becomes a system color
+  - .product-card__swatches, .product-card__price, .product-card__rating: Stars: outline glyphs, a filled copy clipped to the rating width
+  - .product-card__zones: Zones (2 to 5 images): decorative strips over the media. z-index lifts them above the title link overlay so the pointer reaches them
+  - .product-card__zones: share of text color in the resting bar (spec 2.2)
+  - .product-card__zone: Bar under each zone: an in-flow ::after pushed to the bottom by flex, lifted with position + z-index above the
+      absolute images. The zone itself stays static so the image keeps filling the whole media, not 1/n of it
+  - .product-card__zone-image: Image of the zone fills the whole media (the zones box), not just its strip; the strip alone takes the pointer
+  - .product-card__icons: Icons: bottom end corner, hidden with opacity + transform only so Tab still reaches them
+  - .product-card__icons: the column may span the media (size grid): only its children take the pointer, so the zones below keep theirs
+  - .product-card:is(:hover, :focus-within) .product-card__icons, .product-card__icons:has([data-loading], [data-error]): stays while adding or after an error
+  - .product-card__icons:has(.product-card__sizes): Size grid: the column spans the whole media width; the lens icon keeps its end inset
+  - .product-card__action: anchor of the error line (.product-card__status)
+  - .product-card__action: its color-scheme class (base.css paints the scheme bg) only passes the scheme variables to the size cells and "+"; it must not tint the image
+  - .product-card__action: the size grid fills the column; the lone "+" form stays at the end through align-items
+  - .product-card__icon: Colors come from the scheme class on the element (quick view) or on its .product-card__action ancestor (quick add).
+      Border = text color, halo = background color: the edge keeps 3:1 on a light and on a dark image
+  - .product-card__icon: a { color: accent } of base.css; a button only inherits color from its parent, not from its own scheme class
+  - .product-card__icon:focus-visible: Wide halo: the 2px focus outline of base.css stays readable on any image
+  - .product-card__status: Status text (adding / added / error). Normally for screen readers only. Own rule instead of .visually-hidden:
+      the error state below undoes the hiding on the same element, and the markup carries no second class. Out of flow, so it never moves the icons
+  - .product-card__action[data-error] .product-card__status: Error: one small line laid over the media, above the lens icon that sits over the size grid / "+" (scheme bg + text, never bare on the image)
+  - .product-card__action[data-error] .product-card__status: fits the 156 px card next to the 12 px end inset of the lone "+"
+  - .product-card__image--secondary: Second image on hover (zones off)
+  - .product-card[data-swatch-selected] .product-card__image:not(.product-card__image--swatch): Color selected (flag set by product-card.js): the swatch images, prepended to the media, replace the product images
+  - .product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch)), .product-card[data-swatch-selected] .product-card__zones:not(:has(.product-card__zone:nth-child(2) .product-card__image--swatch)) .product-card__zone::after: A color with k images (k < zones): zones without a swatch image leave the grid, so the k left share the width; one left = no bar.
+      Swatch images fill the zones in order, so k = 1 exactly when zone 2 holds none
+  - .product-card:hover .product-card__image--secondary, .product-card__zone:hover .product-card__zone-image: only with a real pointer: touch :hover sticks after a tap
+  - .product-card .product-card__image--swatch.product-card__image--secondary: a tap leaves focus-within on the card: keep image 1
+  - .product-card__zone:not(:first-child): image 1 only, no zones
+{% endcomment %}
 {%- stylesheet -%}
   .product-card {
     --stf-product-card-inset: var(--stf-space-8);
     position: relative;
-    isolation: isolate; /* z-index of controls and action stays inside the card, above the title link overlay */
+    isolation: isolate;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr; /* info row grows: cards in one grid row get the same height */
+    grid-template-rows: auto 1fr;
     height: 100%;
   }
 
@@ -532,7 +590,7 @@
     position: absolute;
     inset: 0;
     width: 100%;
-    height: 100%; /* overrides img { height: auto } of base.css */
+    height: 100%;
     object-fit: cover;
   }
 
@@ -548,12 +606,11 @@
     fill: currentColor;
   }
 
-  /* Badges */
   .product-card__badges {
     position: absolute;
     inset-block-start: var(--stf-product-card-inset);
-    z-index: var(--stf-z-raised); /* above the hover zones */
-    pointer-events: none; /* the pointer passes to the zones below */
+    z-index: var(--stf-z-raised);
+    pointer-events: none;
     display: flex;
     flex-wrap: wrap;
     gap: var(--stf-space-4);
@@ -576,7 +633,7 @@
 
   .product-card__badge {
     padding: var(--stf-space-4) var(--stf-space-8);
-    border: var(--stf-border-thin) solid transparent; /* shows as a system color in forced-colors */
+    border: var(--stf-border-thin) solid transparent;
     border-radius: calc(var(--stf-badge-radius-factor, 0) * var(--stf-radius-xs));
     font-family: var(--stf-ff-badge);
     font-size: var(--stf-fs-xs);
@@ -602,25 +659,22 @@
     background-color: var(--stf-badge-soldout-bg);
   }
 
-  /* Swatches: radios. White border + dark ring keeps 3:1 on any image or scheme */
   .product-card__swatches {
-    position: relative; /* anchors the hidden radios */
-    z-index: var(--stf-z-raised); /* above the title link overlay, so a click reaches the label */
+    position: relative;
+    z-index: var(--stf-z-raised);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    /* step (size + gap) >= 24px for cells under 24px (WCAG 2.5.8); also leaves room for the rings */
     gap: max(var(--stf-space-8), calc(var(--stf-size-24) - var(--stf-card-swatch-height))) max(var(--stf-space-8), calc(var(--stf-size-24) - var(--stf-card-swatch-width)));
   }
 
-  .product-card .product-card__swatches--image-top-right { /* 2 classes: beats the content-align group below */
-    position: absolute; /* overrides relative above */
+  .product-card .product-card__swatches--image-top-right {
+    position: absolute;
     inset: var(--stf-product-card-inset) var(--stf-product-card-inset) auto auto;
     justify-content: flex-end;
     max-width: calc(100% - var(--stf-product-card-inset) * 2);
   }
 
-  /* Hidden but focusable (no display:none); not .visually-hidden because that class is for text and clips differently */
   .product-card__swatch-input {
     position: absolute;
     inset: 0 auto auto 0;
@@ -641,10 +695,9 @@
     background-image: var(--stf-product-card-swatch-image, none);
     background-size: cover;
     cursor: pointer;
-    forced-color-adjust: none; /* keeps the real color; the on-media border stays as the outline */
+    forced-color-adjust: none;
   }
 
-  /* Hit area: at least 24 x 24 around the center */
   .product-card__swatch::before {
     content: '';
     position: absolute;
@@ -659,10 +712,9 @@
   }
 
   .product-card__swatch-input:focus-visible + .product-card__swatch {
-    z-index: var(--stf-z-raised); /* ring over the next swatch */
+    z-index: var(--stf-z-raised);
   }
 
-  /* Focus ring overlay, outside the checked rings; only created while focused */
   .product-card__swatch-input:focus-visible + .product-card__swatch::after {
     content: '';
     position: absolute;
@@ -671,8 +723,6 @@
     box-shadow: 0 0 0 var(--stf-border-bold) var(--stf-scheme-text), 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-scheme-bg);
   }
 
-  /* forced-color-adjust: none on the swatch is inherited by ::after, so system colors are set explicitly here;
-     the swatch fill keeps its real color. Unchecked cells get no outline. */
   @media (forced-colors: active) {
     .product-card__swatch-input:checked + .product-card__swatch,
     .product-card__swatch-input:focus-visible + .product-card__swatch::after {
@@ -692,7 +742,6 @@
     line-height: var(--stf-lh-xs);
   }
 
-  /* Info */
   .product-card__info {
     grid-area: 2 / 1;
     min-width: 0;
@@ -710,8 +759,8 @@
   }
 
   .product-card__title {
-    min-height: var(--stf-size-24); /* WCAG 2.5.8: keeps the link box >= 24px; it is a flex item of .product-card__info, so min-height applies */
-    color: var(--stf-scheme-text); /* a { color: accent } of base.css */
+    min-height: var(--stf-size-24);
+    color: var(--stf-scheme-text);
     text-decoration: none;
     font-family: var(--stf-ff-product-name);
     font-size: var(--stf-fs-md);
@@ -731,23 +780,21 @@
     -webkit-line-clamp: var(--stf-product-card-lines, none);
     line-clamp: var(--stf-product-card-lines, none);
     overflow: hidden;
-    overflow-wrap: anywhere; /* long unbroken words (translations, SKUs) must wrap, not widen the card */
+    overflow-wrap: anywhere;
   }
 
-  /* The link covers the whole card; controls and action sit above it with z-index */
   .product-card__title::after {
     content: '';
     position: absolute;
     inset: 0;
   }
 
-  /* Ring on the overlay (not on the text): two tones for any background, inset so nothing clips it */
   .product-card__title:focus-visible {
     outline: none;
   }
 
   .product-card__title:focus-visible::after {
-    outline: var(--stf-border-bold) solid transparent; /* forced-colors: becomes a system color */
+    outline: var(--stf-border-bold) solid transparent;
     outline-offset: calc(var(--stf-border-bold) * -1);
     box-shadow:
       inset 0 0 0 var(--stf-border-bold) var(--stf-scheme-text),
@@ -770,7 +817,6 @@
     color: var(--stf-scheme-text-secondary);
   }
 
-  /* Stars: outline glyphs, a filled copy clipped to the rating width */
   .product-card__swatches,
   .product-card__price,
   .product-card__rating {
@@ -808,9 +854,8 @@
     color: var(--stf-scheme-text-secondary);
   }
 
-  /* Zones (2 to 5 images): decorative strips over the media. z-index lifts them above the title link overlay so the pointer reaches them */
   .product-card__zones {
-    --stf-product-card-zone-rest: 20%; /* share of text color in the resting bar (spec 2.2) */
+    --stf-product-card-zone-rest: 20%;
     position: absolute;
     inset: 0;
     z-index: var(--stf-z-raised);
@@ -819,8 +864,6 @@
     grid-auto-columns: minmax(0, 1fr);
   }
 
-  /* Bar under each zone: an in-flow ::after pushed to the bottom by flex, lifted with position + z-index above the
-     absolute images. The zone itself stays static so the image keeps filling the whole media, not 1/n of it */
   .product-card__zone {
     display: flex;
     align-items: end;
@@ -836,7 +879,6 @@
     transition: background-color var(--stf-duration-base) var(--stf-ease-out);
   }
 
-  /* Image of the zone fills the whole media (the zones box), not just its strip; the strip alone takes the pointer */
   .product-card__zone-image {
     position: absolute;
     inset: 0;
@@ -848,7 +890,6 @@
     transition: opacity var(--stf-duration-base) var(--stf-ease-out);
   }
 
-  /* Icons: bottom end corner, hidden with opacity + transform only so Tab still reaches them */
   .product-card__icons {
     position: absolute;
     inset-block-end: var(--stf-space-12);
@@ -860,7 +901,7 @@
     gap: var(--stf-space-8);
     opacity: 0;
     transform: translateY(var(--stf-space-8));
-    pointer-events: none; /* the column may span the media (size grid): only its children take the pointer, so the zones below keep theirs */
+    pointer-events: none;
     transition-property: transform, opacity;
     transition-duration: var(--stf-duration-base);
     transition-timing-function: var(--stf-ease-out);
@@ -871,13 +912,12 @@
   }
 
   .product-card:is(:hover, :focus-within) .product-card__icons,
-  .product-card__icons:has([data-loading], [data-error]) { /* stays while adding or after an error */
+  .product-card__icons:has([data-loading], [data-error]) {
     --stf-product-card-icons-pointer: auto;
     opacity: 1;
     transform: none;
   }
 
-  /* Size grid: the column spans the whole media width; the lens icon keeps its end inset */
   .product-card__icons:has(.product-card__sizes) {
     inset-inline-start: 0;
     inset-inline-end: 0;
@@ -888,13 +928,11 @@
   }
 
   .product-card__action {
-    position: relative; /* anchor of the error line (.product-card__status) */
-    background-color: transparent; /* its color-scheme class (base.css paints the scheme bg) only passes the scheme variables to the size cells and "+"; it must not tint the image */
-    align-self: stretch; /* the size grid fills the column; the lone "+" form stays at the end through align-items */
+    position: relative;
+    background-color: transparent;
+    align-self: stretch;
   }
 
-  /* Colors come from the scheme class on the element (quick view) or on its .product-card__action ancestor (quick add).
-     Border = text color, halo = background color: the edge keeps 3:1 on a light and on a dark image */
   .product-card__icon {
     --stf-icon-size: var(--stf-size-12);
     display: grid;
@@ -903,14 +941,13 @@
     height: var(--stf-size-36);
     border: var(--stf-border-thin) solid var(--stf-scheme-text);
     box-shadow: 0 0 0 var(--stf-border-thin) var(--stf-scheme-bg);
-    color: var(--stf-scheme-text); /* a { color: accent } of base.css; a button only inherits color from its parent, not from its own scheme class */
+    color: var(--stf-scheme-text);
     background-color: var(--stf-scheme-bg);
     transition-property: color, background-color;
     transition-duration: var(--stf-duration-base);
     transition-timing-function: var(--stf-ease-out);
   }
 
-  /* Wide halo: the 2px focus outline of base.css stays readable on any image */
   .product-card__icon:focus-visible {
     box-shadow: 0 0 0 calc(var(--stf-border-bold) * 3) var(--stf-scheme-bg);
   }
@@ -920,8 +957,6 @@
     cursor: progress;
   }
 
-  /* Status text (adding / added / error). Normally for screen readers only. Own rule instead of .visually-hidden:
-     the error state below undoes the hiding on the same element, and the markup carries no second class. Out of flow, so it never moves the icons */
   .product-card__status {
     position: absolute;
     width: 1px;
@@ -931,12 +966,11 @@
     white-space: nowrap;
   }
 
-  /* Error: one small line laid over the media, above the lens icon that sits over the size grid / "+" (scheme bg + text, never bare on the image) */
   .product-card__action[data-error] .product-card__status {
     inset-block-end: calc(100% + var(--stf-size-36) + var(--stf-space-8) * 2);
     inset-inline-end: 0;
     width: max-content;
-    max-width: var(--stf-size-120); /* fits the 156 px card next to the 12 px end inset of the lone "+" */
+    max-width: var(--stf-size-120);
     height: auto;
     padding: var(--stf-space-4) var(--stf-space-8);
     overflow: visible;
@@ -950,7 +984,6 @@
     overflow-wrap: anywhere;
   }
 
-  /* Second image on hover (zones off) */
   .product-card__image--secondary {
     opacity: 0;
     transition: opacity var(--stf-duration-base) var(--stf-ease-out);
@@ -960,20 +993,16 @@
     opacity: 1;
   }
 
-  /* Color selected (flag set by product-card.js): the swatch images, prepended to the media, replace the product images */
   .product-card[data-swatch-selected] .product-card__image:not(.product-card__image--swatch) {
     display: none;
   }
 
-  /* A color with k images (k < zones): zones without a swatch image leave the grid, so the k left share the width; one left = no bar.
-     Swatch images fill the zones in order, so k = 1 exactly when zone 2 holds none */
   .product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch)),
   .product-card[data-swatch-selected] .product-card__zones:not(:has(.product-card__zone:nth-child(2) .product-card__image--swatch)) .product-card__zone::after {
     display: none;
   }
 
   @media (hover: hover) {
-    /* only with a real pointer: touch :hover sticks after a tap */
     .product-card:hover .product-card__image--secondary,
     .product-card__zone:hover .product-card__zone-image {
       opacity: 1;
@@ -991,7 +1020,7 @@
 
   @media (hover: none) {
     .product-card .product-card__image--swatch.product-card__image--secondary {
-      opacity: 0; /* a tap leaves focus-within on the card: keep image 1 */
+      opacity: 0;
     }
 
     .product-card__icons {
@@ -1001,7 +1030,7 @@
     }
 
     .product-card__zone:not(:first-child) {
-      display: none; /* image 1 only, no zones */
+      display: none;
     }
 
     .product-card__zone::after {
