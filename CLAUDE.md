@@ -44,6 +44,7 @@ Mục tiêu: mỗi đơn vị code làm MỘT việc, có giao diện rõ, thay 
 | Resource hint mỗi template | ≤ 2 (best practice) | — |
 | CLS / LCP (lab) | ≤ 0.1 / ≤ 2.5 s | — |
 
+- **Cách đo mục tiêu Perf (người dùng chốt 2026-12-11, sau chẩn đoán `docs/reports/template-diag-20261211.md`):** mục tiêu > 90 tính trên phần THEME kiểm soát: Lighthouse chặn script nền tảng Shopify (`tools/qa/lighthouse-store.mjs` env `BLOCK`: theme-hot-reload, `/cdn/wpm/`, web-pixels, perf-kit, shop-js, checkouts preloads, privacy-banner, webmcp, standard-actions, shop_events_listener, load_feature, origin_trials). Điểm "gần store thật" (chỉ chặn theme-hot-reload) ghi kèm làm số THAM KHẢO, không phải cổng; script Shopify ngoài tầm theme (đo 12-11: mất ~5–10 điểm mobile). Sàn Theme Store vẫn đo như thường.
 - Điểm Lighthouse là điểm của CẢ TRANG. Ở cấp block ta kiểm bằng ngân sách (byte, DOM, CLS, ứng viên LCP); đo điểm thật ở mốc template.
 - Lighthouse a11y 100 KHÔNG chứng minh tuân thủ WCAG: công cụ tự động chỉ bắt một phần. Vẫn phải kiểm bàn phím, zoom, tương phản, trình đọc màn hình.
 
@@ -107,6 +108,7 @@ Một file `.liquid` được có song song một `{% stylesheet %}` (tối đa 
 - Cầu nối: `{% style %}` khai `--stf-<scope>-<thuộc tính>`; `{% stylesheet %}` đọc bằng `var(--stf-<scope>-<thuộc tính>, <mặc định token>)`.
 - Không đặt cài đặt cấp block/section vào `css-variables.liquid` (làm phình mọi trang). Không đặt luật tĩnh vào `{% style %}`.
 - Không lặp luật đã có ở tầng thấp hơn (đã có trong base.css thì không viết lại ở block).
+- **Không chú thích trong `{% stylesheet %}`** (người dùng chốt 2026-12-11, FIX-12): Shopify gộp nguyên văn mọi khối vào `compiled_assets/styles.css` (không minify; preview đo được KHÔNG subsetting theo trang), nên chú thích thành byte chặn render ở mọi trang (đo: ~46% byte nén). Chú thích "vì sao" và dấu `MOVE→base.css` đặt trong `{% comment %}` NGAY TRÊN thẻ `{% stylesheet %}`, mỗi dòng mở đầu bằng selector liên quan. Kiểm: `node tools/qa/stylesheet-comments.cjs` (0 chú thích).
 - Chữ: dùng class/biến của preset có sẵn; block không tự định nghĩa lại font-size, line-height, weight.
 - Thứ tự cascade: `base.css` và các snippet inline nằm TRÊN `{{ content_for_header }}`; bundle `{% stylesheet %}` đến từ `content_for_header` nên nạp SAU và thắng khi cùng độ đặc hiệu. Vì vậy không dựa vào thứ tự để thắng cascade: dùng selector một class, không `!important`. `TODO(xác nhận)`: dùng `@layer` hay không (nếu có thì khai thứ tự layer ở đầu base.css).
 - Snippet render trong `<head>` (css-variables, text-style-presets) phải RẺ: không vòng lặp qua catalog. Phía trên `content_for_header` không có đối tượng `Shopify` của JS.
@@ -115,7 +117,7 @@ Một file `.liquid` được có song song một `{% stylesheet %}` (tối đa 
 1. meta, title → 2. `base.css` (`stylesheet_tag`, có thể `preload: true`) → 3. render `css-variables`, `text-style-presets` → 4. font (`font_face`, preload tối đa một font quan trọng) → 5. `{{ content_for_header }}` (giữ nguyên, không filter/capture/bọc điều kiện/đưa vào snippet).
 
 ### Khi cần CSS mà không phải của file mình
-Nếu rule thuộc tầng 1/2a/2b, agent KHÔNG tự sửa file đó (xem mục 4). Ghi vào `docs/foundation-requests.md`: đoạn CSS sẵn để dán, tầng đích, lý do, các block dùng nó. Trong lúc chờ, dùng tạm tầng 4 kèm chú thích `/* MOVE→base.css */`.
+Nếu rule thuộc tầng 1/2a/2b, agent KHÔNG tự sửa file đó (xem mục 4). Ghi vào `docs/foundation-requests.md`: đoạn CSS sẵn để dán, tầng đích, lý do, các block dùng nó. Trong lúc chờ, dùng tạm tầng 4 kèm dòng `MOVE→base.css: <selector>` trong `{% comment %}` trên thẻ stylesheet (CLAUDE §3, FIX-12).
 
 ## 4. Vùng nền tảng (mặc định: chỉ ĐỀ XUẤT, không tự sửa)
 
@@ -256,7 +258,7 @@ Nguyên tắc: sửa ở TẦNG GÂY RA LỖI, không vá bù ở tầng sau (ma
 | Hành vi | js-builder | như trên, cộng functional-qa và a11y-auditor |
 | Hợp đồng DOM/JS thiếu, ngân sách sai | theme-lead bàn lại với người dùng (thêm dòng vào Biên bản chốt) → task-planner (sửa AC, ghi lịch sử thay đổi) | builder của task bị đổi |
 | Spec sai, thiếu trạng thái, tương phản trượt từ thiết kế | figma-spec-analyst và designer (người) → theme-lead bàn lại với người dùng → task-planner | như trên |
-| Thiếu token, lỗi ở file nền tảng | `docs/foundation-requests.md`, chủ dự án tự sửa; trong lúc chờ dùng tạm tầng 4 kèm `/* MOVE→base.css */` | block cần nó |
+| Thiếu token, lỗi ở file nền tảng | `docs/foundation-requests.md`, chủ dự án tự sửa; trong lúc chờ dùng tạm tầng 4, ghi `MOVE→base.css: <selector>` trong `{% comment %}` trên thẻ stylesheet | block cần nó |
 | Perf rớt ở mốc template do nhiều block cộng lại | perf-auditor chỉ ra block vượt ngân sách | builder của block đó, không làm lại cả trang |
 | Công cụ hay môi trường (URL, Lighthouse, axe) | lead và người dùng, không phải builder | AC đang CHƯA KIỂM |
 

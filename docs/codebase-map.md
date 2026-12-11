@@ -180,6 +180,7 @@ Spec: `docs/specs/quick-view.md` (untracked, 11,870 B; bảng quyết định �
 - Không lệch khóa giữa ngôn ngữ (một ngôn ngữ).
 
 ## 10. Bất thường phát hiện
+- (lead, 2026-12-11) `compiled_assets/styles.css` trên preview (theme dev 192303628584 và theme A 192388989224) chứa CSS của MỌI `{% stylesheet %}` (138.665 B raw ≈ tổng 37 file), KHÔNG subsetting theo trang như tài liệu Shopify mô tả; Shopify không minify. Hệ quả: CSS mỗi block nạp chặn render ở mọi trang; chú thích trong stylesheet là byte thừa (FIX-12). Chưa kiểm được trên theme xuất bản.
 Mức: P1 phải sửa/quyết trước merge · P2 nên sửa/ghi nợ.
 
 **Mới ở 05137d7 (PRD-16 main-collection, facet-filters):**

@@ -1,5 +1,6 @@
 // lighthouse-store.mjs — Lighthouse qua storefront có mật khẩu (cookie đăng nhập từ Chromium Playwright).
 // Chạy (từ tools/): STORE_PASSWORD=… node qa/lighthouse-store.mjs "<path>" <mobile|desktop> <runs> <outDir> [fileMatch=overlay-dialog.js]
+// Env (12-11, lỗi lặp 403/429): PACE_MS nghỉ giữa lượt (mặc định 30000), ABORT_AFTER số lượt lỗi liền thì dừng (mặc định 2). Ghi summary-<form>.json (trung vị). BLOCK="*wpm*,*perf-kit*" chặn URL (blockedUrlPatterns) để chẩn đoán.
 // Cách làm: mở Chromium có --remote-debugging-port, đăng nhập /password, cho Lighthouse dùng port đó
 // (mỗi lần chạy lạnh: Lighthouse xóa cache HTTP, không xóa cookie). URL thêm preview_theme_id + pb=0. Ghi mỗi lần chạy 1 JSON vào outDir và in tóm tắt.
 import { createRequire } from 'module';
@@ -25,11 +26,30 @@ await page.goto(`${STORE}/password`);
 const inp = await page.$('input[type=password]');
 if (inp) { await inp.fill(pass); await Promise.all([page.waitForNavigation(), inp.press('Enter')]); }
 const url = `${STORE}${p}${p.includes('?') ? '&' : '?'}preview_theme_id=${THEME}&pb=0`;
+const BLOCK = (process.env.BLOCK || '').split(',').map((x) => x.trim()).filter(Boolean);
+const PACE_MS = +(process.env.PACE_MS ?? 30000);
+const ABORT_AFTER = +(process.env.ABORT_AFTER ?? 2);
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const res = [];
+let errStreak = 0;
+let aborted = null;
 for (let i = 0; i < +runsArg; i++) {
-  const flags = { port: PORT, output: 'json', onlyCategories: ['performance', 'accessibility'], logLevel: 'error' };
-  const r = await lighthouse(url, flags, form === 'desktop' ? desktopConfig : undefined);
-  const lhr = r.lhr;
+  if (i > 0 && PACE_MS > 0) await sleep(PACE_MS);
+  const flags = { port: PORT, output: 'json', onlyCategories: ['performance', 'accessibility'], logLevel: 'error', ...(BLOCK.length ? { blockedUrlPatterns: BLOCK } : {}) };
+  let lhr = null;
+  try {
+    lhr = (await lighthouse(url, flags, form === 'desktop' ? desktopConfig : undefined)).lhr;
+  } catch (e) {
+    res.push({ run: i + 1, error: String(e.message || e).slice(0, 200) });
+  }
+  const failed = !lhr || lhr.runtimeError || lhr.categories.performance.score == null;
+  if (failed) {
+    if (lhr) res.push({ run: i + 1, error: lhr.runtimeError?.code || 'no-score', finalUrl: lhr.finalDisplayedUrl });
+    errStreak++;
+    if (errStreak >= ABORT_AFTER) { aborted = { run: i + 1, at: new Date().toISOString() }; break; }
+    continue;
+  }
+  errStreak = 0;
   fs.writeFileSync(path.join(outDir, `lh-${form}-${i + 1}.json`), JSON.stringify(lhr));
   const reqs = lhr.audits['network-requests'].details.items.filter((x) => x.url.includes(match));
   const rb = ((lhr.audits['render-blocking-insight'] || lhr.audits['render-blocking-resources'])?.details?.items || []).map((x) => x.url);
@@ -43,5 +63,13 @@ for (let i = 0; i < +runsArg; i++) {
     env: i === 0 ? { ua: lhr.environment.hostUserAgent, form: lhr.configSettings.formFactor, thr: lhr.configSettings.throttling, lh: lhr.lighthouseVersion } : undefined,
   });
 }
-console.log(JSON.stringify(res, null, 1));
+const ok = res.filter((x) => x.perf != null);
+const median = (key) => {
+  const v = ok.map((x) => x[key]).sort((a, b) => a - b);
+  return v.length ? v[Math.floor((v.length - 1) / 2)] : null;
+};
+const summary = { path: p, form, theme: THEME, runs: +runsArg, paceMs: PACE_MS, blocked: BLOCK, aborted, valid: ok.length,
+  median: { perf: median('perf'), a11y: median('a11y'), lcp: median('lcp'), tbt: median('tbt'), cls: median('cls') }, res };
+fs.writeFileSync(path.join(outDir, 'summary-' + form + '.json'), JSON.stringify(summary, null, 1));
+console.log(JSON.stringify(summary, null, 1));
 await browser.close();
