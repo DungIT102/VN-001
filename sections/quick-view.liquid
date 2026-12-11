@@ -1,0 +1,480 @@
+{%- comment -%}
+  Quick view content. Not placed in templates: fetched by script as
+  <product url>?section_id=quick-view (optionally &option_values=<ids>) and inserted into the quick view dialog.
+  Media order: the selected variant's image first, then the rest (max 8).
+{%- endcomment -%}
+
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign is_available = false
+  if current_variant and current_variant.available
+    assign is_available = true
+  endif
+  if current_variant
+    assign details_url = current_variant.url
+  else
+    assign details_url = product.url
+  endif
+  assign checkout_url = routes.root_url | append: 'checkout'
+  assign has_choice = true
+  if product.has_only_default_variant or product.variants.size == 1
+    assign has_choice = false
+  endif
+  assign media_count = product.images.size
+  if media_count > 8
+    assign media_count = 8
+  endif
+  assign first_image_id = current_variant.featured_image.id
+  if first_image_id == blank
+    assign first_image_id = product.images.first.id
+  endif
+-%}
+
+<div class="quick-view" data-quick-view-content>
+  {%- if media_count > 0 -%}
+    {%- liquid
+      assign slide_index = 0
+      capture carousel_slides
+        for pass in (1..2)
+          for image in product.images limit: 8
+            assign is_first = false
+            if image.id == first_image_id
+              assign is_first = true
+            endif
+            if pass == 1 and is_first == false
+              continue
+            endif
+            if pass == 2 and is_first
+              continue
+            endif
+            assign slide_index = slide_index | plus: 1
+            assign slide_label = 'carousel.slide_label' | t: index: slide_index, count: media_count
+            assign image_alt = image.alt | default: product.title
+            assign image_loading = 'lazy'
+            if slide_index == 1
+              assign image_loading = 'eager'
+            endif
+            echo '<div class="carousel__slide quick-view__slide" role="group" aria-roledescription="slide" aria-label="' | append: slide_label | append: '">'
+            echo image | image_url: width: 960 | image_tag: width: 480, height: 600, widths: '320, 480, 720, 960', sizes: '(min-width: 768px) 480px, 100vw', alt: image_alt, loading: image_loading, class: 'quick-view__image'
+            echo '</div>'
+          endfor
+        endfor
+      endcapture
+    -%}
+    <div class="quick-view__media">
+      {%- render 'carousel',
+        id: 'quick-view-carousel',
+        label: product.title,
+        slides: carousel_slides,
+        count: media_count,
+        variant: 'hero',
+        controls_position: 'bottom',
+        autoplay: false,
+        landmark: false
+      -%}
+    </div>
+  {%- endif -%}
+
+  <div class="quick-view__info">
+    {%- if product.vendor != blank -%}
+      <p class="quick-view__vendor body-xs">{{ product.vendor | escape }}</p>
+    {%- endif -%}
+    <h2 class="quick-view__title" id="QuickViewTitle-{{ product.id }}">{{ product.title | escape }}</h2>
+
+    {%- if current_variant -%}
+      <p class="quick-view__price body-2xl">
+        {%- if current_variant.compare_at_price > current_variant.price -%}
+          <span class="visually-hidden">{{ 'quick_view.sale_price' | t }}</span>
+          <span class="quick-view__price-current">{{ current_variant.price | money }}</span>
+          <span class="visually-hidden">{{ 'quick_view.regular_price' | t }}</span>
+          <s class="quick-view__price-compare body-md">{{ current_variant.compare_at_price | money }}</s>
+        {%- else -%}
+          <span class="quick-view__price-current">{{ current_variant.price | money }}</span>
+        {%- endif -%}
+      </p>
+    {%- endif -%}
+
+    <form
+      class="quick-view__form"
+      action="{{ routes.cart_add_url }}"
+      method="post"
+      data-quick-view-form
+    >
+      {%- if has_choice -%}
+        {%- for option in product.options_with_values -%}
+          <fieldset class="quick-view__option">
+            <legend class="quick-view__legend body-xs">{{ 'quick_view.option_label' | t: name: option.name, value: option.selected_value }}</legend>
+            {%- for value in option.values -%}
+              {%- liquid
+                assign radio_id = 'QuickView-' | append: product.id | append: '-' | append: option.position | append: '-' | append: forloop.index
+                assign label_class = 'quick-view__radio-label body-sm'
+                assign swatch_style = ''
+                if value.swatch.color != blank
+                  assign label_class = label_class | append: ' quick-view__radio-label--swatch'
+                  assign swatch_style = '--stf-qv-swatch: ' | append: value.swatch.color
+                elsif value.swatch.image != blank
+                  assign label_class = label_class | append: ' quick-view__radio-label--swatch'
+                  assign swatch_image_url = value.swatch.image | image_url: width: 64
+                  assign swatch_style = '--stf-qv-swatch-image: url(' | append: swatch_image_url | append: ')'
+                endif
+                unless value.available
+                  assign label_class = label_class | append: ' quick-view__radio-label--sold-out'
+                endunless
+              -%}
+              <input
+                class="quick-view__radio visually-hidden"
+                type="radio"
+                id="{{ radio_id }}"
+                name="quick-view-option-{{ option.position }}"
+                value="{{ value.id }}"
+                {% if value.selected %}checked{% endif %}
+                {% unless value.available %}disabled{% endunless %}
+              >
+              <label
+                class="{{ label_class }}"
+                for="{{ radio_id }}"
+                {% if swatch_style != blank %}style="{{ swatch_style | escape }}"{% endif %}
+              >
+                {%- if swatch_style != blank -%}
+                  <span class="visually-hidden">{{ value | escape }}</span>
+                {%- else -%}
+                  {{- value | escape -}}
+                {%- endif -%}
+                {%- unless value.available -%}
+                  <span class="visually-hidden"> ({{ 'quick_view.sold_out' | t }})</span>
+                {%- endunless -%}
+              </label>
+            {%- endfor -%}
+          </fieldset>
+        {%- endfor -%}
+      {%- endif -%}
+
+      {%- if is_available -%}
+        <input type="hidden" name="id" value="{{ current_variant.id }}">
+
+        {%- render 'quantity-input',
+          quantity: 1,
+          product_title: product.title,
+          key: product.id,
+          id_prefix: 'QuickView',
+          name: 'quantity',
+          min: 1,
+          stepper: true
+        -%}
+
+        <div class="quick-view__actions">
+          <button type="submit" class="quick-view__submit" name="add">{{ 'quick_view.add_to_cart' | t }}</button>
+          <button type="submit" class="quick-view__buy" name="return_to" value="{{ checkout_url }}">{{ 'quick_view.buy_it_now' | t }}</button>
+        </div>
+      {%- else -%}
+        <div class="quick-view__actions">
+          <button type="submit" class="quick-view__submit quick-view__submit--sold-out" name="add" disabled>{{ 'quick_view.sold_out' | t }}</button>
+        </div>
+      {%- endif -%}
+    </form>
+
+    <a class="quick-view__details body-xs" href="{{ details_url }}">{{ 'quick_view.view_details' | t }}</a>
+  </div>
+</div>
+
+{%- stylesheet -%}
+  .quick-view-dialog.overlay-dialog--modal {
+    width: min(var(--stf-size-1024), 100% - var(--stf-od-inset)); /* FR-QV-2 */
+  }
+
+  .quick-view-dialog .overlay-dialog__panel {
+    position: relative;
+    grid-template-rows: minmax(0, 1fr); /* header floats over the content */
+  }
+
+  .quick-view-dialog .overlay-dialog__header {
+    position: absolute;
+    inset: 0 0 auto auto;
+    z-index: 1;
+    padding: var(--stf-space-16);
+  }
+
+  .quick-view-dialog .overlay-dialog__body {
+    padding: 0;
+  }
+
+  .quick-view {
+    display: grid;
+  }
+
+  .quick-view__media {
+    min-width: 0;
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .quick-view__image {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+
+  .quick-view__info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-space-16);
+    min-width: 0;
+    padding: var(--stf-space-24);
+  }
+
+  /* Status floats over the image top (out of flow: CLS 0). No control there: it stops before the close button (right 16 + 36 wide);
+     from 48em it stays in the image half, clear of the info column */
+  .quick-view-dialog [data-quick-view-status] {
+    position: absolute;
+    z-index: 1; /* same as the close button; the token form would push CSS over the 6144 B cap */
+    inset: var(--stf-space-16) var(--stf-size-64) auto; /* symmetric: clears the close button */
+    pointer-events: none;
+  }
+
+  @media (min-width: 48em) {
+    .quick-view-dialog [data-quick-view-status] {
+      inset-inline-end: calc(50% + var(--stf-space-16));
+    }
+
+    /* modal: only the info column scrolls */
+    .quick-view-dialog {
+      & .overlay-dialog__body {
+        overflow: hidden;
+      }
+
+      & .quick-view {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: minmax(0, 1fr);
+        height: 100%;
+      }
+
+      & .quick-view__media {
+        --stf-carousel-height: 100%;
+        min-height: 0;
+      }
+
+      & .carousel,
+      & .quick-view__image {
+        height: 100%;
+      }
+
+      & .quick-view__image {
+        aspect-ratio: auto;
+      }
+
+      & .quick-view__info {
+        min-height: 0;
+        padding: var(--stf-space-48);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+    }
+
+    .quick-view__info:only-child {
+      grid-column: 1 / -1; /* no images */
+    }
+  }
+
+  .quick-view__vendor,
+  .quick-view__title,
+  .quick-view__legend,
+  .quick-view__details {
+    text-transform: uppercase;
+  }
+
+  .quick-view__vendor,
+  .quick-view__legend {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .quick-view__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--stf-space-8);
+    margin-block-end: var(--stf-space-12); /* + gap 16 = 28 */
+  }
+
+  .quick-view__price-compare {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .quick-view__form {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--stf-space-8);
+    padding-block-start: var(--stf-space-32);
+    border-top: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .quick-view__option {
+    position: relative; /* anchors hidden radios */
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-12);
+    margin-block-end: var(--stf-space-20); /* + gap 8 = 28 */
+  }
+
+  .quick-view__legend {
+    padding: 0;
+    margin-block-end: var(--stf-space-12);
+  }
+
+  .quick-view__radio-label {
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--stf-size-64);
+    min-height: var(--stf-size-36);
+    padding: var(--stf-space-4) var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+    text-align: center;
+    cursor: pointer;
+  }
+
+  /* selected: ring, same size */
+  .quick-view__radio:checked + .quick-view__radio-label {
+    border-color: var(--stf-scheme-text);
+    box-shadow: inset 0 0 0 calc(var(--stf-border-bold) - var(--stf-border-thin)) var(--stf-scheme-text);
+  }
+
+  .quick-view__radio:focus-visible + .quick-view__radio-label {
+    outline: var(--stf-border-bold) solid var(--stf-scheme-text);
+    outline-offset: var(--stf-border-bold);
+  }
+
+  .quick-view__radio-label--sold-out {
+    border-color: var(--stf-scheme-border);
+    color: var(--stf-scheme-text-secondary);
+    text-decoration: line-through;
+    cursor: not-allowed;
+  }
+
+  /* swatch: painted by inline --stf-qv-swatch(-image) */
+  .quick-view__radio-label--swatch {
+    min-height: var(--stf-size-24);
+    padding: 0;
+    border-color: var(--stf-scheme-text-secondary); /* light swatches need an edge */
+    background-color: var(--stf-qv-swatch, transparent);
+    background-image: var(--stf-qv-swatch-image, none);
+    background-size: cover;
+  }
+
+  .quick-view__radio:checked + .quick-view__radio-label--swatch {
+    box-shadow: 0 var(--stf-border-bold) 0 var(--stf-scheme-text);
+  }
+
+  /* sold out: diagonal bar */
+  .quick-view__radio-label--swatch.quick-view__radio-label--sold-out {
+    background-image: linear-gradient(to top right, transparent calc(50% - var(--stf-border-bold)), var(--stf-scheme-text) 0 calc(50% - var(--stf-border-thin)), var(--stf-scheme-bg) 0 calc(50% + var(--stf-border-thin)), var(--stf-scheme-text) 0 calc(50% + var(--stf-border-bold)), transparent 0), var(--stf-qv-swatch-image, none);
+  }
+
+  .quick-view .quantity-input {
+    grid-column: 1;
+    height: var(--stf-size-44);
+  }
+
+  .quick-view .quantity-input__button {
+    width: var(--stf-size-40);
+  }
+
+  .quick-view__actions {
+    display: contents; /* buttons join the form grid */
+  }
+
+  .quick-view__submit,
+  .quick-view__buy {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--stf-size-44);
+    padding: var(--stf-space-4) var(--stf-space-16);
+    border: var(--stf-border-thin) solid var(--stf-button-primary-bg);
+    border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
+    color: var(--stf-button-primary-text);
+    background-color: var(--stf-button-primary-bg);
+    font-family: var(--stf-ff-button);
+    font-size: var(--stf-button-fs);
+    font-weight: var(--stf-fw-button, var(--stf-fw-regular));
+    line-height: var(--stf-button-lh);
+    letter-spacing: var(--stf-ls-button, var(--stf-button-ls));
+    text-transform: var(--stf-tt-button);
+    transition: background-color var(--stf-duration-base) var(--stf-ease-out), border-color var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .quick-view__buy,
+  .quick-view__submit--sold-out {
+    grid-column: 1 / -1;
+  }
+
+  .quick-view__submit--sold-out:disabled {
+    border-color: var(--stf-scheme-border);
+    color: var(--stf-scheme-text-secondary);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  /* Adding: dimmed + progress cursor + status text (not color alone); size unchanged, focus kept */
+  .quick-view__submit[data-loading] {
+    opacity: var(--stf-opacity-50);
+    cursor: progress;
+  }
+
+  /* Variant switch in flight: same size, only the images dim (text keeps full contrast) */
+  [data-quick-view-content][aria-busy='true'] .quick-view__media {
+    cursor: progress;
+    opacity: var(--stf-opacity-50);
+  }
+
+  .quick-view-dialog [data-quick-view-status]:not(:empty) {
+    padding: var(--stf-space-8) var(--stf-space-16);
+    border: var(--stf-border-thin) solid var(--stf-scheme-text);
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
+  }
+
+  /* error: thicker edge besides the words */
+  .quick-view-dialog [data-quick-view-status]:is([data-state='error'], [data-state='failed']) {
+    border-width: var(--stf-border-bold);
+  }
+
+  @media (hover: hover) {
+    .quick-view__submit:enabled:not([aria-disabled='true']):hover,
+    .quick-view__buy:hover {
+      border-color: var(--stf-button-primary-bg-hover);
+      color: var(--stf-button-primary-text-hover);
+      background-color: var(--stf-button-primary-bg-hover);
+    }
+  }
+
+  .quick-view__details {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: var(--stf-size-36);
+    color: var(--stf-scheme-text);
+    text-decoration: underline;
+  }
+
+  @media (forced-colors: active) {
+    .quick-view__radio-label--swatch {
+      forced-color-adjust: none; /* keep the swatch color */
+      border-color: ButtonText;
+    }
+
+    .quick-view__radio:checked + .quick-view__radio-label {
+      border-color: Highlight;
+      outline: var(--stf-border-bold) solid Highlight;
+      outline-offset: calc(-1 * var(--stf-border-bold));
+    }
+
+    .quick-view__submit,
+    .quick-view__buy {
+      border-color: ButtonText;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:quick_view.name"
+}
+{% endschema %}

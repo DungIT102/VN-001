@@ -8,6 +8,9 @@
  * ------------------------------------------------------------
  */
 {
+  "quick_view": {
+    "name": "Quick view"
+  },
   "cart_drawer": {
     "name": "Cart drawer"
   },
@@ -681,7 +684,6 @@
     "quick_add_icon": "Quick add icon",
     "show_quick_view": "Show quick view",
     "quick_view_color": "Quick view color",
-    "quick_view_action": "Quick view action",
     "quick_view_icon": "Quick view icon",
     "column_gap": "Column gap",
     "allow_note_to_seller": "Allow note to seller",
@@ -809,8 +811,6 @@
     "tote_bag_modern": "Tote bag modern",
     "basket_minimal": "Basket minimal",
     "basket_classic": "Basket classic",
-    "open_quick_view_drawer": "Open quick view drawer",
-    "open_modal": "Open modal",
     "expand_scale": "Expand scale",
     "magnifier": "Magnifier",
     "eye": "Eye",

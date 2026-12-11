@@ -197,7 +197,22 @@ Nguồn: Grep `locales/en.default.json` (chèn sau `list_collections`, trước 
 | `facets.price_highest` | `The highest price is {{ price }}` | dòng gợi ý dưới ô giá; `price:` |
 **Bẫy.** (1) `products_count` là số nhiều: bỏ `count:` thì không chọn được dạng. (2) Giá trị nội suy đã được `t` escape: không thêm `| escape` sau (escape kép). (3) Chip nối "nhãn: giá trị" và "(count)" bằng chuỗi ngay trong markup, không qua khóa; chưa dịch được cho ngôn ngữ khác (báo cáo PRD-16, P2). (4) `facets.*` dùng chung `main-collection` và `facet-filters`: đổi tên khóa không báo lỗi, chỉ hiện chuỗi thiếu dịch. Chỉ có `en.default*` (không có việc "cần dịch"). Báo cáo nghiệm thu ghi 41 khóa locale đủ cho cả block (gồm schema).
 
+## 1p. Khối `quick_view` (PRD-14, 10 khóa, 2026-12-11)
+Nguồn: Grep `locales/en.default.json` (chèn ngay trước `product_card`). Dùng ở `sections/quick-view.liquid` và `snippets/quick-view-dialog.liquid` ([quick-view-liquid.md](quick-view-liquid.md), [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md)).
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `title` | `Quick view` | tên tạm của dialog (cho tới khi JS trỏ tiêu đề sản phẩm) |
+| `loading` | `Loading…` | `data-loading` của vùng status (đang đổi biến thể) |
+| `error` | `Couldn't load this product. Please try again.` | `data-error` (đổi biến thể lỗi) |
+| `add_to_cart`, `buy_it_now`, `view_details` | `Add to cart`, `Buy it now`, `View details` | hai nút submit và link chi tiết |
+| `sold_out` | `Sold out` | nút disabled; chữ ẩn " (Sold out)" ở ô option hết hàng |
+| `sale_price`, `regular_price` | `Sale price`, `Regular price` | chữ ẩn trước giá giảm / giá gạch |
+| `option_label` | `{{ name }}: {{ value }}` | `legend` của mỗi option ("Color: Red") |
+Quick view còn dùng lại `product_card.adding/added/add_error` (qua `data-adding/added/failed`) và `carousel.slide_label`.
+**Bẫy.** (1) `sale_price`, `regular_price`, `sold_out` trùng nghĩa với `product_card.*`: để quick view độc lập (báo cáo P2); đổi chữ ở một nơi không đổi nơi kia. (2) `option_label` có hai biến `name`, `value`; `t` đã escape giá trị nội suy, không thêm `| escape`. (3) `data-added` dùng `product_card.added` nhưng `quick-view.js` không đọc ngày nay (dự phòng). (4) Đã BỎ 3 khóa drawer ở file schema ([en-default-schema-json.md](en-default-schema-json.md) mục 1k), không phải file này. Locale ngôn ngữ khác: Glob `locales/` chỉ có `en.default*.json`.
+
 ## 2. Tự kiểm tra
+0i. (PRD-14) `theme check --path .` không báo `TranslationKeyExists` cho `quick_view.*`; mở quick view: nút "Add to cart", "Buy it now", link "View details", legend dạng "Color: <giá trị>".
 0h. (PRD-16) `theme check --path .` không báo `TranslationKeyExists` cho `main_collection.*`, `facets.*`; `/collections/best-sellers` đọc "56 products" (store dev, báo cáo), nút "Filter & sort", nút trong ngăn kéo "Show results".
 0g. (PRD-13) `theme check --path .` không báo `TranslationKeyExists` cho `pagination.*`, `list_collections.*`; `/collections` nhiều trang: nav đọc "Pagination", nút "Previous page"/"Next page".
 0f. (PRD-10) `theme check --path .` không báo `TranslationKeyExists` cho `newsletter_popup.*`.

@@ -1594,22 +1594,6 @@
       },
       {
         "type": "select",
-        "id": "card_quick_view_action",
-        "label": "t:settings.quick_view_action",
-        "options": [
-          {
-            "value": "drawer",
-            "label": "t:options.open_quick_view_drawer"
-          },
-          {
-            "value": "modal",
-            "label": "t:options.open_modal"
-          }
-        ],
-        "default": "drawer"
-      },
-      {
-        "type": "select",
         "id": "card_quick_view_icon",
         "label": "t:settings.quick_view_icon",
         "options": [

@@ -201,6 +201,18 @@
     "country_heading": "Country/region",
     "language_heading": "Language"
   },
+  "quick_view": {
+    "title": "Quick view",
+    "loading": "Loading…",
+    "error": "Couldn't load this product. Please try again.",
+    "add_to_cart": "Add to cart",
+    "buy_it_now": "Buy it now",
+    "view_details": "View details",
+    "sold_out": "Sold out",
+    "sale_price": "Sale price",
+    "regular_price": "Regular price",
+    "option_label": "{{ name }}: {{ value }}"
+  },
   "product_card": {
     "add_to_cart": "Add to cart",
     "add_to_cart_named": "Add to cart: {{ product }}",

@@ -28,7 +28,16 @@ Nhãn: khóa `settings.header_color_scheme`, `settings.announcement_color_scheme
 ## 3b. Thẻ sản phẩm (PRD-08, 2026-12-09)
 Quyền sửa config CHỈ PRD-08 (Biên bản). Thêm vào nhóm `product_cards`: checkbox `card_secondary_image_hover` (true), checkbox `card_show_vendor` (false), range `card_title_max_lines` (0–3, bước 1, 0 = không giới hạn, đủ 4 bước), checkbox `card_show_rating` (true, `info` "chỉ khi có đánh giá"), và option `image_top_right` cho select `card_swatch_position` (default schema vẫn `top`). Lý do mỗi setting "không có sẵn": xem bảng §4 của `docs/plans/product-card.md`. Trạng thái hiệu lực: cả 4 **Ngay** (đọc trực tiếp ở `snippets/product-card.liquid`); bảng đầy đủ ở [product-card-liquid.md](product-card-liquid.md) mục 4. Khóa dịch: [en-default-schema-json.md](en-default-schema-json.md) mục 1h. `card_image_hover_zones`, `card_quick_add_icon`, `card_quick_view_*` vẫn **Chưa nối**.
 
+## 3c. Xóa `card_quick_view_action` (PRD-14, 2026-12-11)
+- **Vấn đề:** setting select `card_quick_view_action` (`drawer` mặc định / `modal`) buộc quick view hỗ trợ hai dạng; thiết kế chỉ có modal.
+- **Giải pháp:** người dùng yêu cầu quick view LUÔN là modal và cho phép sửa đúng phần này của vùng nền tảng (Biên bản `docs/plans/quick-view.md`, 2026-12-11). Xóa setting khỏi nhóm `product_cards` và 3 khóa schema: `settings.quick_view_action`, `options.open_quick_view_drawer`, `options.open_modal` ([en-default-schema-json.md](en-default-schema-json.md) mục 1k).
+- **Còn lại trong nhóm:** `card_quick_view_show` (**Ngay**: `sections/main-collection.liquid` đọc), `card_quick_view_color_scheme` (**Ngay**: truyền vào vỏ), `card_quick_view_icon` (**Chưa nối**: Grep ngoài schema không thấy; PRD-08c).
+- **Ưu:** bỏ nhánh drawer ở `quick-view-dialog` và `main-collection`; bớt một lựa chọn khó hiểu cho merchant (CLAUDE §0.2).
+- **Nhược:** `config/settings_data.json` trong repo không chứa khóa `card_quick_view_*` nào (Grep 2026-12-11), nên không có dữ liệu repo bị mồ côi; store đã lưu giá trị trong editor thì chưa kiểm. **Bảng nguồn `docs/design-system/theme-settings.csv` (dòng 126, "Quick view action") vẫn còn setting này** và thuộc chủ dự án: cần chủ dự án cập nhật (FR-QV-1 đã ghi "THAY THẾ").
+- **Cách khác:** giữ setting và hỗ trợ cả drawer, đề xuất mặc định `modal` (FR-QV-1 ban đầu): Biên bản 12-11 thay bằng quyết định bỏ hẳn; lý do ngoài yêu cầu người dùng chưa ghi.
+
 ## 3. Tự kiểm tra
+0. (PRD-14) Grep `card_quick_view_action` trong `config/` và `locales/`: 0 kết quả; Grep `card_quick_view` trong `config/settings_schema.json`: đúng 3 id (`_show`, `_color_scheme`, `_icon`). Editor: nhóm Product cards không còn "Quick view action".
 1. Grep `header_color_scheme` và `announcement_color_scheme` trong `config/settings_schema.json`: mỗi id 1 lần; trong `settings_data.json`: `scheme-1` và `scheme-3`.
 2. Trang chủ: `<site-header>` có class `color-scheme-1`, `.announcement-bar` có `color-scheme-3` (nền computed `rgb(120, 92, 67)`).
 3. Editor: nhóm Colors có hai picker, đổi header sang `scheme-2` thì header đổi, thanh không đổi (CHƯA kiểm editor thật).

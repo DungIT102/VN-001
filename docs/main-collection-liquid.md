@@ -127,6 +127,14 @@ div#MainCollection-<id>.main-collection.color-<scheme>
 
 `sizes` lấy theo cỡ **Large** (số cột nhỏ hơn → ảnh lớn hơn) để khi chuyển Small ảnh không bị mờ. Ba nhánh: `(min-width: 75em)`, `(min-width: 48em)`, mặc định (mobile). Quyết định bằng chỉ số vòng lặp trong section, không dùng `section.index` (CLAUDE.md §7).
 
+## 5b. Quick view (PRD-14, 2026-12-11)
+Section làm hai việc thêm, cả hai do MỘT setting toàn cục `card_quick_view_show` (Ngay):
+| Chỗ trong file | Code | Ý nghĩa |
+|---|---|---|
+| Vòng lặp thẻ | `render 'product-card', …, quick_view: settings.card_quick_view_show` | "Choose options" thêm `data-quick-view` ([product-card-liquid.md](product-card-liquid.md) mục 2) |
+| Ngay sau `</ul>` lưới | `{%- if settings.card_quick_view_show -%}{%- render 'quick-view-dialog', scheme: settings.card_quick_view_color_scheme.id -%}{%- endif -%}` | In vỏ quick view MỘT lần mỗi trang ([quick-view-dialog-liquid.md](quick-view-dialog-liquid.md)) |
+Nhánh drawer đã bỏ (Biên bản 2026-12-11): quick view luôn modal, không còn `card_quick_view_action`. Vỏ nằm ngoài `<ul>` nên không thêm `<li>` vào lưới. Vỏ chỉ in khi lưới có sản phẩm (nằm trong nhánh `collection.products.size > 0`); trang rỗng không có vỏ. **Bẫy:** truyền `quick_view` mà quên in vỏ (hoặc ngược lại) làm quick view không mở nhưng không lỗi.
+
 ## 6. JavaScript
 Không có JS riêng. Lý do: xem mục 1. Ngăn kéo do `assets/overlay-dialog.js` (đã nạp ở `layout/theme.liquid`); đóng ngăn kéo trả focus về nút mở (kiểm ở T07, mục 8).
 
@@ -191,6 +199,7 @@ Khóa `facets.price_from`, `price_to`, `price_highest` do snippet dùng. Danh s�
 | `templates/collection.json` (R3, mọi `/collections/*`) | banner vẫn là section đầu của `main` (header trong suốt), skip link, footer |
 | `snippets/facet-filters.liquid` | xem [facet-filters-liquid.md](facet-filters-liquid.md) |
 | `product-card`, `pagination`, `overlay-dialog`, `icon` | chỉ dùng, không sửa; đổi tham số của chúng thì kiểm `/collections/*`. Nhiều thẻ trên một trang: `id_prefix: section.id` giữ id carousel duy nhất |
+| `snippets/quick-view-dialog.liquid`, `sections/quick-view.liquid`, `assets/quick-view.js` (PRD-14) | Section này in vỏ và truyền `quick_view`; đổi tên tham số `scheme`/`quick_view` thì kiểm `/collections/*` mở quick view ([quick-view-dialog-liquid.md](quick-view-dialog-liquid.md)) |
 | `assets/grid-2.svg`, `grid-3.svg`, `filter.svg`, `close-small.svg` | đọc qua `render 'icon'`; đổi tên file thì `icon` rơi về `arrow-right.svg` (xem [impact-map.md](impact-map.md)) |
 
 ## 12. Tự kiểm tra / Checklist khi sửa file này
@@ -204,6 +213,7 @@ Khóa `facets.price_from`, `price_to`, `price_highest` do snippet dùng. Danh s�
 8. Ép 0 kết quả (giá tối thiểu rất cao): thấy "No products match your filters." và link "Clear all"; không có nav phân trang.
 9. Đo CSS min: section ≤ 3,7 KB (hiện 3.622 B). JS mới = 0 B.
 10. axe 0 vi phạm ở vị trí nghỉ (sau `settle()`, xem CLAUDE.md §13).
+11. (PRD-14) `card_quick_view_show` bật: đúng 1 `[data-quick-view-root]` ngoài `<ul>`, và mọi thẻ nhiều biến thể có `a[data-quick-view]`; tắt: 0 vỏ, 0 `data-quick-view`. `/collections/all`: bấm "Choose options" mở modal, Esc trả focus về nút (C1-I1).
 
 ## Câu hỏi mở
 - **Lưu ý:** hai điểm designer đã ghi nợ P2 (icon lọc, toolbar cao 76 px so với 73 px trong thiết kế, viền ô giá, FR-MC-1) và D2 (summary cao 44 px thay vì kích thước thiết kế, giảm padding nhóm còn ~16 px: a11y thắng trung thực) là lựa chọn của người làm đã được người dùng "ok" (Biên bản 2026-12-10 tối). Cần designer xác nhận lại hoặc chấp nhận chính thức.
@@ -211,4 +221,4 @@ Khóa `facets.price_from`, `price_to`, `price_highest` do snippet dùng. Danh s�
 - Dấu −/+ ở summary nhóm lọc: chuyển sang T04 (Biên bản). Code hiện có dấu −/+ trong `facet-filters` (xem tài liệu snippet).
 - Ngôn ngữ khác ngoài `en`: chưa có file `locales/` nào khác, nên chuỗi nối "nhãn: giá trị" và "(count)" chưa được dịch (xem mục 7).
 
-Cập nhật tài liệu này khi: đổi id setting hoặc khóa `main_collection.*`/`facets.*`, thêm Quick view hoặc JS lọc (phương án B), đổi tham số gọi `facet-filters`/`product-card`/`pagination`/`overlay-dialog`, đổi token lề trang (ảnh hưởng `sizes`), hoặc có số đo mốc template mới.
+Cập nhật tài liệu này khi: đổi id setting hoặc khóa `main_collection.*`/`facets.*`, đổi cách in vỏ Quick view (PRD-14, mục 5b; PRD-08c đổi điểm mở sang icon) hoặc thêm JS lọc (phương án B), đổi tham số gọi `facet-filters`/`product-card`/`pagination`/`overlay-dialog`, đổi token lề trang (ảnh hưởng `sizes`), hoặc có số đo mốc template mới.
