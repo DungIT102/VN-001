@@ -1,0 +1,32 @@
+/** PRD-08c T02b A1: hover thật ô size (chờ 800ms) + sold-out + khoảng cách 2.5.8. Chạy: STORE_PASSWORD=… QA_BASE=… MSYS_NO_PATHCONV=1 node qa/pch-t02b-hover.cjs <out.json> */
+const { openPreview, settle } = require('./preview.cjs');
+const fs = require('fs');
+const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return +((x + 0.05) / (y + 0.05)).toFixed(2); };
+const rgb = (s) => String(s).match(/rgba?\(([^)]+)\)/)[1].split(',').slice(0, 3).map(parseFloat);
+(async () => {
+  const { browser, page } = await openPreview({ path: '/collections/all', viewport: { width: 1440, height: 900 } });
+  await page.evaluate(() => document.querySelectorAll('newsletter-popup').forEach((e) => e.remove()));
+  const idx = await page.evaluate(() => [...document.querySelectorAll('[data-product-card]')].findIndex((c) => c.querySelector('.product-card__size--sold-out')));
+  await page.evaluate((i) => document.querySelectorAll('[data-product-card]')[i].scrollIntoView({ block: 'center' }), idx);
+  await settle(page);
+  const card = page.locator('[data-product-card]').nth(idx);
+  const m = () => card.evaluate((c) => [...c.querySelectorAll('.product-card__size')].map((el) => { const s = getComputedStyle(el); return { t: el.textContent, so: el.disabled, color: s.color, bg: s.backgroundColor, border: s.borderTopColor, op: s.opacity, deco: s.textDecorationLine, cursor: s.cursor }; }));
+  const out = {};
+  const cell = card.locator('.product-card__size:not(:disabled)').first();
+  const fb = await cell.boundingBox();
+  await page.mouse.move(fb.x + fb.width / 2, fb.y + fb.height / 2);
+  await page.waitForTimeout(800); await settle(page, '[data-product-card]');
+  const h = await m(); out.hoverFirst = h[0];
+  out.hoverTextVsBg = cr(rgb(h[0].color), rgb(h[0].bg)); out.hoverBorderVsBg = cr(rgb(h[0].border), rgb(h[0].bg));
+  out.hoverBgVsLight = cr(rgb(h[0].bg), [232, 232, 232]); out.hoverBgVsDark = cr(rgb(h[0].bg), [63, 50, 46]);
+  const so = h.find((x) => x.so); out.soldOut = so;
+  out.soldOutTextVsBg = cr(rgb(so.color), rgb(so.bg)); out.soldOutBorderVsBg = cr(rgb(so.border), rgb(so.bg));
+  const sb = await card.locator('.product-card__size:disabled').first().boundingBox();
+  await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await page.waitForTimeout(800);
+  out.hoverSoldOut = (await m()).find((x) => x.so);
+  await page.mouse.move(5, 5);
+  out.gap = await card.evaluate((c) => { const r = [...c.querySelectorAll('.product-card__size')].map((e) => e.getBoundingClientRect()); return r.slice(0, 3).map((b, i, a) => (i ? +(b.x - a[i - 1].right).toFixed(1) : null)); });
+  fs.writeFileSync(process.argv[2], JSON.stringify(out, null, 1)); console.log(JSON.stringify(out, null, 1));
+  await browser.close();
+})().catch((e) => { console.error('ERR', e.message); process.exit(1); });
