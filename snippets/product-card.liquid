@@ -436,7 +436,7 @@
           </a>
         {%- endif -%}
         {%- if has_quick_add or has_size_grid -%}
-          <div class="product-card__action">
+          <div class="product-card__action color-{{ quick_add_scheme }}">
             {%- if has_size_grid -%}
               {{- size_grid_main_html -}}
             {%- else -%}
@@ -820,9 +820,9 @@
   }
 
   .product-card__zone::after {
-    content: "";
+    content: '';
     position: relative;
-    z-index: 1;
+    z-index: var(--stf-z-raised);
     flex: 1;
     height: var(--stf-border-thin);
     background-color: color-mix(in srgb, var(--stf-scheme-text) var(--stf-product-card-zone-rest), transparent);
@@ -849,20 +849,40 @@
     z-index: var(--stf-z-raised);
     display: flex;
     flex-direction: column;
+    align-items: flex-end;
     gap: var(--stf-space-8);
     opacity: 0;
     transform: translateY(var(--stf-space-8));
-    pointer-events: none;
+    pointer-events: none; /* the column may span the media (size grid): only its children take the pointer, so the zones below keep theirs */
     transition-property: transform, opacity;
     transition-duration: var(--stf-duration-base);
     transition-timing-function: var(--stf-ease-out);
   }
 
+  .product-card__icons > * {
+    pointer-events: var(--stf-product-card-icons-pointer, none);
+  }
+
   .product-card:is(:hover, :focus-within) .product-card__icons,
   .product-card__icons:has([data-loading], [data-error]) { /* stays while adding or after an error */
+    --stf-product-card-icons-pointer: auto;
     opacity: 1;
     transform: none;
-    pointer-events: auto;
+  }
+
+  /* Size grid: the column spans the whole media width; the lens icon keeps its end inset */
+  .product-card__icons:has(.product-card__sizes) {
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+  }
+
+  .product-card__icons:has(.product-card__sizes) .product-card__icon {
+    margin-inline-end: var(--stf-space-12);
+  }
+
+  .product-card__action {
+    background-color: transparent; /* its color-scheme class (base.css paints the scheme bg) only passes the scheme variables to the size cells and "+"; it must not tint the image */
+    align-self: stretch; /* the size grid fills the column; the lone "+" form stays at the end through align-items */
   }
 
   /* Colors come from the scheme class on the element (card_quick_view / card_quick_add scheme).
@@ -941,9 +961,9 @@
     }
 
     .product-card__icons {
+      --stf-product-card-icons-pointer: auto;
       opacity: 1;
       transform: none;
-      pointer-events: auto;
     }
 
     .product-card__zone:not(:first-child) {

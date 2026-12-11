@@ -29,3 +29,59 @@
     </fieldset>
   </form>
 {%- endif -%}
+
+{%- stylesheet -%}
+  /* Rows wrap at 5 cells (basis = 1/5 of the row minus gaps): 10 sizes make 2 rows, a short last row stretches to full width */
+  .product-card__sizes-set {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-4);
+  }
+
+  /* Colors: the card scheme until product-card puts color-<card_quick_add_color_scheme> on .product-card__action.
+     Border = text color, halo = background color: the edge keeps 3:1 on a light and on a dark image */
+  .product-card__size {
+    position: relative; /* focus ring above the next cell */
+    flex: 1 1 calc((100% - var(--stf-space-4) * 4) / 5);
+    min-width: 0;
+    min-height: var(--stf-size-24);
+    padding-inline: var(--stf-space-4);
+    border: var(--stf-border-thin) solid var(--stf-scheme-text);
+    box-shadow: 0 0 0 var(--stf-border-thin) var(--stf-scheme-bg);
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
+    font-size: var(--stf-fs-xs);
+    line-height: var(--stf-lh-xs);
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis; /* long names ("One size"): the full name is in aria-label */
+    transition-property: color, background-color;
+    transition-duration: var(--stf-duration-base);
+    transition-timing-function: var(--stf-ease-out);
+  }
+
+  /* Wide halo: the 2px focus outline of base.css stays readable on any image */
+  .product-card__size:focus-visible {
+    z-index: var(--stf-z-raised);
+    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 3) var(--stf-scheme-bg);
+  }
+
+  .product-card__size--sold-out {
+    text-decoration: line-through; /* the disabled state is also named in aria-label, not by color alone */
+  }
+
+  @media (hover: hover) {
+    .product-card__size:hover:not(:disabled) {
+      color: var(--stf-scheme-bg);
+      background-color: var(--stf-scheme-text);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .product-card__size:hover:not(:disabled) {
+      outline: var(--stf-border-bold) solid Highlight;
+    }
+  }
+{%- endstylesheet -%}
