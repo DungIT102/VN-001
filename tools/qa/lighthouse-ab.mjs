@@ -44,12 +44,19 @@ function mw(a, b) {
   return { U: U1, p: Math.min(1, erfc(Math.max(0, z) / Math.SQRT2)) };
 }
 const data = { A: [], B: [] };
+const skipped = [];
 const legs = [['A', idA], ['B', idB]];
 for (let i = 0; i < +runsArg; i++) {
   for (const [leg, id] of legs) {
     const r = await lighthouse(urlOf(id), { port: PORT, output: 'json', onlyCategories: ['performance', 'accessibility'], logLevel: 'error' }, form === 'desktop' ? desktopConfig : undefined);
     const lhr = r.lhr;
     fs.writeFileSync(path.join(outDir, `lh-${leg}-${form}-${i + 1}.json`), JSON.stringify(lhr));
+    // Lượt lỗi (403, ERRORED_DOCUMENT_REQUEST…) không có network-requests: ghi lại và loại khỏi thống kê thay vì làm script chết.
+    if (lhr.runtimeError || !lhr.audits['network-requests']?.details) {
+      skipped.push({ leg, run: i + 1, err: lhr.runtimeError?.code || 'NO_NETWORK_REQUESTS' });
+      console.error(`${leg} #${i + 1} LOẠI: ${skipped.at(-1).err}`);
+      continue;
+    }
     const js = lhr.audits['network-requests'].details.items.filter((x) => x.resourceType === 'Script' && x.url.includes('cdn.shopify.com') && !/\/\/cdn\.shopify\.com\/(shopifycloud|extensions)/.test(x.url));
     data[leg].push({
       run: i + 1, err: lhr.runtimeError?.code, perf: Math.round(lhr.categories.performance.score * 100), a11y: Math.round(lhr.categories.accessibility.score * 100),
@@ -66,7 +73,7 @@ for (const k of ['perf', 'a11y', 'lcp', 'tbt', 'cls', 'jsKB', 'themeJsKB']) {
   const a = data.A.map((x) => x[k]), b = data.B.map((x) => x[k]);
   sum[k] = { medA: med(a), medB: med(b), rangeA: [Math.min(...a), Math.max(...a)], rangeB: [Math.min(...b), Math.max(...b)], ...mw(a, b) };
 }
-const out = { form, path: p, themes: { A: idA, B: idB }, runs: +runsArg, sum, data };
+const out = { form, path: p, themes: { A: idA, B: idB }, runs: +runsArg, skipped, sum, data };
 fs.writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify(out, null, 1));
 console.log(JSON.stringify(sum, null, 1));
 await ctx.close();

@@ -159,3 +159,115 @@ JS còn ~546 B tới trần 1.280 B (Câu 1, đã nâng); HTML phình do templat
 - 2026-12-10: trần CSS 10.250 → 10.400 B (Biên bản 12-10, đo T02 10.363 B)
 - 2026-12-10: trần CSS 10.400 → 10.650 B (người dùng "A", đo T04 10.616 B)
 - 2026-12-10: Task.07: AC-T07-A1 trượt 2 lần do artifact đo, người dùng chốt phương án 1: đo ở vị trí nghỉ (CLAUDE.md §13); thêm AC-T07-A4, AC-T07-R1; T07 có đổi file `snippets/product-card.liquid` (nhánh `a11y/…-t07`); A3 xác nhận chênh +4/+6 px.
+- 2026-12-11 (task-planner): thêm §7 FIX-11 (DỰ THẢO) theo Biên bản dòng FIX-11 + plan mục "FIX-11"; Task.01–07 cũ không đổi.
+
+## 7. FIX-11 (2026-12-11): ảnh theo màu tối đa 5 (carousel) + sửa hover
+Nguồn: plan Biên bản dòng FIX-11, mục "FIX-11: kiến trúc thay đổi" (F1–F6); chẩn đoán lead (Playwright, Chromium 1440, /collections/all). Nền `dev` @05137d7. Trạng thái: DỰ THẢO.
+
+### 7.0 Tóm tắt
+**Đường:** đầy đủ. Trượt 12.2: (1) đổi `product-card.js`; (2) `product-card.liquid` dùng chung (main-collection production); (3) 4 trạng thái (chưa chọn, màu 1–2 ảnh, màu carousel, không khớp); (4) ảnh 1 thẻ hàng đầu là LCP; (5) đọc ảnh/variant động. Gộp 01+02 (+04: trạng thái chỉ là luật ẩn/hiện CSS gắn với lớp gốc mới); T05 N/A (Câu F11-3).
+**Rủi ro perf:** (a) CÓ: sửa nằm trong `.product-card__media` cạnh ảnh LCP · (b) không: `product-card.js` Δ ≤ 0 B; thẻ có ≥ 3 ảnh khớp luôn có carousel mặc định (ảnh khớp ⊂ ảnh sản phẩm) nên `carousel-slider.js` đã nạp, 0 script mới · (c) CÓ: chèn/gỡ carousel màu, ẩn carousel gốc · (d) không: không chạm `base.css`/layout/`css-variables` → perf-auditor: **có** (F11.06).
+**Ngân sách (đo `dev` @05137d7, 2026-12-11, từ `tools/`):** `product-card.js` **2.147 B min / 888 B gzip** (`node qa/js-size.cjs ../assets/product-card.js`); mục tiêu Δ min ≤ 0 (nhánh quick-view còn 10 B tới trần 2.761 B min); gzip ≤ 1.280. CSS **10.646 / 10.650 B min** (`node qa/css-size.cjs ../snippets/product-card.liquid`): còn 4 B. HTML: +≤ 3 KB raw mỗi màu có carousel (Biên bản).
+
+| Task | Áp dụng | Agent | File | Ước tính | Phụ thuộc | Nhánh |
+|---|---|---|---|---|---|---|
+| F11.01-02 Khung+style (+trạng thái) | có | liquid-builder → css-builder | `snippets/product-card.liquid` | 0,75–1 | `dev` @05137d7 | `fix/PRD-08b-swatch-images-t01-02-frame-style` |
+| F11.03 Hành vi | có | js-builder | `assets/product-card.js` | 0,25 | 01-02 | `fix/PRD-08b-swatch-images-t03-behavior` |
+| F11.05 i18n | N/A: khóa có sẵn `carousel.slide_label`, nhãn carousel = `product.title` | — | — | 0 | — | — |
+| F11.06 Perf | cấp block (a, c) | perf-auditor | — | 0,25 | 03 | — |
+| F11.07 A11y | cấp block | a11y-auditor | — | 0,25 | 03 | `a11y/PRD-08b-swatch-images-t07` nếu đổi file |
+Ước tính ban đầu, chưa hiệu chỉnh.
+
+| Luật hiện nút action/mũi tên | Được | Mất | Hợp? |
+|---|---|---|---|
+| A. Chỉ ảnh 2 sang `:has(:focus-visible)`; action/mũi tên giữ `:focus-within` | nút đang có focus luôn hiện (kể cả focus do script trả về sau thao tác chuột, không khớp `:focus-visible`); 0 B CSS | bấm chuột ô màu → nút/mũi tên hiện tới khi focus rời thẻ (không che, không phải lỗi được báo) | có |
+| B. Cả hai sang `:has(:focus-visible)` | đồng nhất | nút có focus có thể vô hình (2.4.7); +~25 B CSS (trần còn 4 B) | không |
+**Đề xuất: A**; MẤT chấp nhận: nút còn hiện sau khi bấm chuột ô màu, vì a11y đứng trước.
+
+| Kiểm màu 1–2 ảnh / 0 ảnh | Được | Mất |
+|---|---|---|
+| Mô phỏng DOM (Playwright thay `template.content`) + đọc code nhánh Liquid | kiểm ngay; lỗi hover là CSS, không phụ thuộc dữ liệu | render Liquid 1–2 ảnh chưa thấy thật |
+| Chờ người dùng sửa alt | thật | chặn F2 không hạn |
+**Đề xuất: mô phỏng**; render thật 1–2/0 ảnh ghi nợ kiểm (đã cho phép cả dự án), trả khi dữ liệu có.
+
+### 7.1 F1–F6 → AC task
+| AC block | AC task |
+|---|---|
+| F1 ≥ 3 ảnh → carousel màu ≤ 5 slide, không còn ảnh/carousel gốc | F11-T0102-N1, F11-T03-N1 |
+| F2 hover 1↔2 sau bấm ô màu | F11-T0102-N2, F11-T03-N2 |
+| F3 Tab vào thẻ thấy ảnh 2/điều khiển | F11-T0102-A1, F11-T07-A2 |
+| F4 axe 0, slide có nhãn, Tab không thừa | F11-T0102-A2, F11-T03-A1, F11-T07-A1, F11-T07-A2 |
+| F5 0 ảnh màu tải trước, CLS 0, JS +0 | F11-T0102-P1, F11-T03-P1, F11-T06-P1, F11-T06-P2 |
+| F6 hồi quy (1 màu, không swatch, quick view) | F11-T0102-N3, F11-T03-N3 (quick view: nợ, kiểm sau merge PRD-14) |
+Lỗ hổng: F6 vế quick view không kiểm được trên `dev` (tham số `quick_view` chỉ có ở nhánh PRD-14).
+
+### 7.2 Thứ tự, fixture, merge
+01-02 → 03 → 06 ∥ 07 → merge `dev` TRƯỚC PRD-14. Không phụ thuộc block chưa merge. `feat/PRD-14-quick-view-t03c-modal-only` đã sửa `product-card.liquid` (tham số `quick_view`, nút Choose options) và `product-card.js` (hàm add): FIX-11 KHÔNG chạm vùng action (:440–460) và listener `submit`; merge PRD-14 sau thì git-branch-manager dừng nếu xung đột (§11). Fixture `?view=qa-product-card` (gitignored): S4 = `short-studded-halter-dress`, màu Black 5–6 ảnh khớp (F1); 1–2/0 ảnh: mô phỏng (7.0). Lead chụp baseline (ảnh + outerHTML thẻ S1–S6, 1440/375) trên `dev` TRƯỚC khi giao builder. Mở qua `tools/qa/preview.cjs`, `settle()`; lượt storefront ≤ 2 AC; sau `git switch` chạy `qa/theme-dev-resync.cjs` (§13).
+
+### F11.01-02 — Khung + style (+ trạng thái)
+- **Mục tiêu:** template màu ≤ 5 ảnh khớp trong MỘT phần tử gốc; ≥ 3 ảnh → carousel như thẻ; sửa hover ảnh 2. **Agent:** liquid-builder (Liquid) rồi css-builder (`{% stylesheet %}`) · 0,75–1.
+- **Đầu vào:** plan FIX-11; `product-card.liquid:168–275` (lọc), `:353–390` (carousel mặc định), `:886–940` (CSS).
+- **Làm:** ngắt ở 5 (giữ 1 khi `has_secondary == false`, Câu F11-1); bọc template trong `.product-card__swatch-media` (ghi hợp đồng vào `{% doc %}`); ≥ 3: `render 'carousel'` id `product-card-carousel-<card_uid>-<n>`, cùng tham số carousel mặc định; CSS: ảnh 2 theo `:has(:focus-visible)`, luật ẩn ~915 chỉ trúng ảnh/carousel GỐC, action/mũi tên giữ `:focus-within` (7.0 A).
+- **KHÔNG làm:** `product-card.js`; `carousel.liquid`, `carousel-slider.js`; vùng action :440–460; setting/file mới.
+- **File được phép sửa:** `snippets/product-card.liquid`, `docs/plans/product-card-swatch.md`, `docs/tasks/product-card-swatch.md`.
+- **LƯU Ý:**
+  1. Không lồng `<template>` slide 3..5 trong template màu: `fillSlides` đặt `data-slides-ready` ngay pointerenter, TRƯỚC khi chọn màu → template lồng không bao giờ được điền (slide rỗng) (`product-card.js:12–20`). Ảnh trong để `lazy`, `sizes` = `card_sizes`.
+  2. Luật :915 hiện ẩn MỌI `.product-card__carousel` và `.product-card__image:not(--swatch)` → carousel màu (dùng lại class để hưởng CSS :848–887) sẽ bị `display:none`; neo luật vào con trực tiếp của `.product-card__media`.
+  3. CSS còn 4 B: bù byte, ví dụ luật `(hover: none)` :932 có thể thừa khi ảnh 2 không theo `:focus-within` nữa (xác nhận ở 375 cảm ứng trước khi gỡ); vẫn vượt → báo lead (Câu F11-4), không tự nới.
+  4. §0.5 luật 4/5: không chép đoạn slide :354–371; dựng danh sách chỉ số ảnh rồi dùng MỘT đoạn tạo slide chung (HTML carousel mặc định giữ nguyên, F6); tách "lọc chỉ số" khỏi "in template" để lồng ≤ 3 cấp.
+  5. Không in thêm `<script>` ngoài template (7.0 b); nhãn carousel màu = `product.title` (không rỗng, impact-map carousel), `count` = số ảnh khớp; ảnh LCP (`card_main_images`) không đổi.
+- **AC:**
+
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-F11-T0102-N1 | N | Template Black của S4 có đúng 1 con gốc `.product-card__swatch-media` chứa `carousel-slider` 5 slide, mỗi slide 1 `<img>` trực tiếp, 0 `template` lồng; 0 id trùng trong trang (S1/S6 cùng sản phẩm) | Playwright 1440 đọc `template.content`; đếm; quét id trùng = 0 | functional-qa | JSON | F1 |
+| AC-F11-T0102-N2 | N | Cho trước thẻ S4 có ảnh 2 mô phỏng (chèn bản sao `.product-card__image--secondary` vào media), Khi bấm chuột ô màu rồi đưa chuột ra/vào thẻ ×3, Thì opacity ảnh 2 = 0 khi ngoài, 1 khi hover | Chromium + Firefox 1440, `settle()` mỗi bước | functional-qa | JSON opacity | F2 |
+| AC-F11-T0102-N3 | N | Thẻ S1–S6 + 4 thẻ đầu lưới trên chưa tương tác và hover không đổi so baseline `dev` | ảnh chụp 1440/375 so baseline, lệch ≤ 0,5% pixel mỗi thẻ; outerHTML ngoài `template[data-swatch-images]` giống hệt | design-fidelity-qa | ảnh + diff | F6 |
+| AC-F11-T0102-P1 | P | CSS ≤ 10.650 B min; ảnh trong template `loading="lazy"` + `sizes` = `card_sizes`; `card_main_images` không đổi; HTML thẻ S4 Δ ≤ 3 KB raw mỗi màu có carousel | `css-size.cjs`; grep; `git diff`; `curl` trang fixture đo thẻ S4 so baseline | code-reviewer | số B, file:dòng | F5 |
+| AC-F11-T0102-A1 | A | Tab (bàn phím) tới ô màu thẻ có ảnh 2 → ảnh 2 opacity 1, action/mũi tên opacity 1 (2.4.7) | Chromium + Firefox 1440, `settle()` | a11y-auditor | JSON | F3 |
+| AC-F11-T0102-A2 | A | Slide carousel màu có `aria-label` "i of N" với N = số slide thật; root `role="group"`; track có tên = tiêu đề (1.3.1, 4.1.2) | đọc Liquid + `template.content` | code-reviewer | file:dòng | F4 |
+| AC-F11-T0102-R1 | R | 0 khai báo lặp base.css §7/§8 hoặc `carousel.liquid` (tầng 3) trừ có chú thích; 0 `!important`; diff chỉ file danh sách, 0 dòng trong :440–460; `theme check --path .` 0 error, log theme dev 0 Failed. Schema/preset/setting: N/A (snippet không có schema) | bảng khai báo ↔ dòng base.css; grep; `git diff --stat`; log | code-reviewer | bảng, log | DoD |
+| AC-F11-T0102-R2 | R | §0.5 luật 1–5 không còn P1 (0 bản sao markup slide, lồng ≤ 3 cấp, hợp đồng `.product-card__swatch-media` ghi trong `{% doc %}`) | bảng "Luật §0.5 → kết quả" | code-reviewer | bảng | DoD |
+
+**Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng (CLAUDE.md §9) đạt, cổng của lead qua. **Lượt kiểm:** code-reviewer; functional-qa (N1, N2); design-fidelity-qa (N3); a11y-auditor (A1). **Bàn giao:** class `.product-card__swatch-media`, id carousel màu, byte CSS mới, luật :915 mới.
+
+### F11.03 — Hành vi
+- **Mục tiêu:** listener `change` gỡ/chèn một `.product-card__swatch-media`; Δ min ≤ 0. **Agent:** js-builder · 0,25.
+- **Đầu vào:** bàn giao F11.01-02; `product-card.js:25–41`.
+- **Làm:** đổi selector gỡ `.product-card__image--swatch` sang phần tử gốc mới; giữ cờ `data-swatch-selected`, đổi link; không listener mới.
+- **KHÔNG làm:** `submit`/quick add, `fillSlides` (xung đột PRD-14); Liquid/CSS.
+- **File được phép sửa:** `assets/product-card.js`.
+- **LƯU Ý:** 1. Gỡ bằng `remove()` để `carousel-slider` tự dọn (`disconnectedCallback`, `carousel-slider.js:65`); đổi màu lặp không cộng dồn wrapper. 2. Không truy vấn `carousel__*` (§0.5 luật 3). 3. Δ min ≤ 0: tên class mới không dài hơn chuỗi cũ.
+- **AC:**
+
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-F11-T03-N1 | N | Chọn Black S4 → 1 `.product-card__swatch-media`, carousel màu `:defined`, 5 slide; Next ×4 tới slide 5; vuốt (375) đổi slide; ảnh/carousel gốc `display:none`; link `?variant=` | Playwright 1440 chuột + 375 `hasTouch`, `settle()` | functional-qa | JSON | F1 |
+| AC-F11-T03-N2 | N | Mô phỏng màu 2 ảnh (thay `template.content` màu thứ 2 S4 bằng wrapper 2 ảnh) → bấm chuột, ra/vào ×3: ảnh 2 opacity 0↔1; màu 0 khớp: 0 wrapper, ảnh gốc hiện, 0 lỗi console | Chromium + Firefox 1440 | functional-qa | JSON | F2, B2 |
+| AC-F11-T03-N3 | N | Đổi màu luân phiên ×10 trên S4: ≤ 1 wrapper, ≤ 2 `carousel-slider` trong thẻ, 0 lỗi console; thẻ 1 màu, không swatch, quick add (`add`) như baseline | Playwright 1440; quick add theo kịch bản `product-card-t03.cjs` | functional-qa | JSON | F6 |
+| AC-F11-T03-P1 | P | `product-card.js` min ≤ 2.147 B, gzip ≤ 1.280 B; số `addEventListener` = 4 | `node qa/js-size.cjs ../assets/product-card.js`; grep | code-reviewer | số B | F5 |
+| AC-F11-T03-A1 | A | Bàn phím: mũi tên chọn Black → focus vẫn ở radio; Tab kế vào track carousel màu, không vào phần tử ẩn (2.1.1, 2.4.3) | Chromium + Firefox 1440 | a11y-auditor | Tab log | F4 |
+| AC-F11-T03-R1 | R | Diff chỉ `assets/product-card.js` :25–41; 0 style inline, 0 dựng chuỗi markup; §0.5 luật 1–5 không P1 | `git diff`; bảng §0.5 | code-reviewer | bảng | DoD |
+
+**Task xong khi:** như F11.01-02. **Lượt kiểm:** code-reviewer; functional-qa (N1+N2, rồi N3); a11y-auditor (A1). **Bàn giao:** số byte JS cho PRD-14.
+
+### F11.06 — Perf (cấp block, perf-auditor)
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-F11-T06-P1 | P | Trước khi chọn: 0 request ảnh có src trong `template[data-swatch-images]` sau tải + cuộn qua mọi thẻ + hover S4 | `/collections/all` và fixture, 1440/375 | perf-auditor | log request | F5 |
+| AC-F11-T06-P2 | P | CLS phần thẻ = 0 khi chọn/đổi màu ×3 (tách `hadRecentInput`, chặn font); phần tử LCP `/collections/all` không lazy, giống baseline | `node qa/product-card-swatch-t04-cls.cjs <out> s4`; Lighthouse LCP element | perf-auditor | JSON | F5 |
+
+### F11.07 — A11y (cấp block, a11y-auditor)
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-F11-T07-A1 | A | axe 0 vi phạm mọi mức trên S4 sau chọn Black, 1440/375 + forced-colors, vị trí nghỉ | axe giới hạn thẻ, `settle()` (§13) | a11y-auditor | JSON | F4 |
+| AC-F11-T07-A2 | A | Sau chọn Black: ≤ 6 điểm Tab/thẻ, 0 phần tử ẩn nhận focus, mỗi phần tử focus nhìn thấy (2.4.7, 2.4.11) | Tab log Chromium + Firefox 1440 | a11y-auditor | log + ảnh | F3, F4 |
+NVDA/VoiceOver đọc "slide i of N" carousel màu: thêm vào kịch bản CHỜ NGƯỜI có sẵn.
+
+### 7.3 Rủi ro và câu hỏi mở
+- Rủi ro: CSS còn 4 B; xung đột merge PRD-14 (7.2); plan §1 AC-B1 và Biên bản "ẩn mũi tên carousel" đã bị dòng FIX-11 thay: lead nên ghi chú ở plan §1.
+1. F11-1 (người dùng): tắt `card_secondary_image_hover` thì màu chỉ 1 ảnh dù khớp ≥ 3 (theo plan). Được: đúng ý "tắt ảnh 2"; Mất: thẻ vẫn có carousel gốc nhưng màu chỉ 1 ảnh. Mặc định: theo plan.
+2. F11-2 (người dùng): render thật màu 1–2/0 ảnh. Mặc định: nợ kiểm tới khi sửa alt trong admin.
+3. F11-3 (lead): nhãn carousel màu = `product.title` (0 khóa mới, T05 N/A) hay "tiêu đề – màu" (khóa mới, thêm T05). Mặc định: `product.title`.
+4. F11-4 (người dùng): CSS vượt 10.650 sau khi bù. Mặc định: báo con số, chốt theo §14 (≤ 20%).
+5. F11-5 (lead): F6 vế quick view. Mặc định: nợ kiểm, chạy lại AC-F11-T03-N3 sau merge PRD-14.
