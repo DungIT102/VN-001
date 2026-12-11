@@ -194,6 +194,15 @@
   {%- endfor -%}
 </form>
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .facet-filters__summary: room for the minus/plus mark
+  - .facet-filters__summary::before, .facet-filters__summary::after: minus/plus: two bars; the vertical one (::before) rotates flat when open, leaving a minus. transform only
+  - .facet-filters__input--switch: height stays 24: the input is its own touch target (WCAG 2.5.8)
+  - .facet-filters__swatch: white swatch needs an edge
+  - .facet-filters__swatch-image: overrides base.css img height:auto
+  - .facet-filters__summary::before, .facet-filters__summary::after: forced colours drop currentColor backgrounds
+{% endcomment %}
 {%- stylesheet -%}
   .facet-filters__sort {
     display: grid;
@@ -219,7 +228,7 @@
     display: flex;
     align-items: center;
     min-height: var(--stf-size-44);
-    padding-inline-end: var(--stf-size-24); /* room for the minus/plus mark */
+    padding-inline-end: var(--stf-size-24);
     list-style: none;
   }
 
@@ -227,7 +236,6 @@
     display: none;
   }
 
-  /* minus/plus: two bars; the vertical one (::before) rotates flat when open, leaving a minus. transform only */
   .facet-filters__summary::before,
   .facet-filters__summary::after {
     content: '';
@@ -308,7 +316,7 @@
   }
 
   .facet-filters__input--switch {
-    width: var(--stf-size-32); /* height stays 24: the input is its own touch target (WCAG 2.5.8) */
+    width: var(--stf-size-32);
     border-radius: var(--stf-radius-full);
   }
 
@@ -339,7 +347,7 @@
     width: var(--stf-size-24);
     height: var(--stf-size-24);
     background-color: var(--swatch, transparent);
-    border: var(--stf-border-thin) solid var(--stf-input-border); /* white swatch needs an edge */
+    border: var(--stf-border-thin) solid var(--stf-input-border);
     overflow: hidden;
   }
 
@@ -350,7 +358,7 @@
 
   .facet-filters__swatch-image {
     width: 100%;
-    height: 100%; /* overrides base.css img height:auto */
+    height: 100%;
     object-fit: cover;
   }
 
@@ -373,7 +381,7 @@
   @media (forced-colors: active) {
     .facet-filters__summary::before,
     .facet-filters__summary::after {
-      background-color: CanvasText; /* forced colours drop currentColor backgrounds */
+      background-color: CanvasText;
     }
 
     .facet-filters__input:disabled,

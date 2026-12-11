@@ -113,6 +113,10 @@
   </{{ tag_name }}>
 {%- endif -%}
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - @media (hover: hover): Sau có hiệu ứng thì làm lại sau
+{% endcomment %}
 {%- stylesheet -%}
   .button {
     --stf-button-pull: var(--stf-size-4);
@@ -185,7 +189,6 @@
     --stf-btn-fg: var(--stf-button-soft-text, var(--stf-button-secondary-text));
   }
 
-  /* Sau có hiệu ứng thì làm lại sau */
   @media (hover: hover) {
     .button--solid:is(:hover, :active):not(:disabled) {
       background: var(--stf-button-primary-bg-hover);

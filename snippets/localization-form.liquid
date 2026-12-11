@@ -176,8 +176,24 @@
   {%- endif -%}
 {%- endif -%}
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .localization-form__trigger: color is set here, not inherited: the transparent header rebinds --stf-scheme-text after body computed its color
+  - .localization-form__flag: 20x15, box kept before the image loads
+  - .localization-form__trigger--header: header: desktop only; mobile gets the drawer footer toggle
+  - .localization-form__trigger--always: header without a drawer: visible at every width (same specificity, placed after the rule above)
+  - .localization-form__trigger--header .localization-form__toggle: hit area wider than the 20px flag + text
+  - .localization-form__divider: no opacity token: 30% of the text colour, matches the design rule
+  - .localization-form__trigger--drawer: drawer footer: full-bleed rule (negative margin cancels the body padding)
+  - .localization-form__trigger--drawer: position (panel bottom) and the 32px gap above the rule are set by menu-drawer (flex column + spacer)
+  - .localization-form__trigger--drawer: cancels the drawer body bottom padding (overlay-dialog --stf-od-pad, first value)
+  - .localization-form__trigger--drawer: keeps the 44px toggle off the panel edge
+  - .localization-form--dialog: dialog
+  - .localization-form__option[aria-current='true'] .localization-form__option-name: current item: thick (2px) underline, hover keeps the thin default one, so the two differ by shape, not colour (WCAG 1.4.1; also in forced-colors)
+  - @media (hover: hover): hover: underline only (no opacity, no size change); fixed offset like site-header
+  - @media (forced-colors: active): forced colors: a background is dropped, so the divider takes a system colour; the toggle gets a frame
+{% endcomment %}
 {%- stylesheet -%}
-  /* color is set here, not inherited: the transparent header rebinds --stf-scheme-text after body computed its color */
   .localization-form__trigger {
     color: var(--stf-scheme-text);
   }
@@ -200,7 +216,7 @@
   .localization-form__flag {
     flex-shrink: 0;
     width: var(--stf-size-20);
-    aspect-ratio: 4 / 3; /* 20x15, box kept before the image loads */
+    aspect-ratio: 4 / 3;
     border-radius: var(--stf-radius-3xs);
   }
 
@@ -212,7 +228,6 @@
     white-space: nowrap;
   }
 
-  /* header: desktop only; mobile gets the drawer footer toggle */
   .localization-form__trigger--header {
     display: none;
   }
@@ -222,13 +237,12 @@
     align-items: center;
   }
 
-  /* header without a drawer: visible at every width (same specificity, placed after the rule above) */
   .localization-form__trigger--always {
     display: flex;
   }
 
   .localization-form__trigger--header .localization-form__toggle {
-    padding-inline: var(--stf-size-8); /* hit area wider than the 20px flag + text */
+    padding-inline: var(--stf-size-8);
   }
 
   .localization-form__trigger--header .localization-form__country-name {
@@ -242,7 +256,7 @@
     width: var(--stf-border-thin);
     height: var(--stf-icon-size, var(--stf-size-20));
     margin-inline: var(--stf-size-12) var(--stf-size-8);
-    background-color: color-mix(in srgb, currentcolor 30%, transparent); /* no opacity token: 30% of the text colour, matches the design rule */
+    background-color: color-mix(in srgb, currentcolor 30%, transparent);
   }
 
   @media (min-width: 48em) {
@@ -251,17 +265,14 @@
     }
   }
 
-  /* drawer footer: full-bleed rule (negative margin cancels the body padding) */
   .localization-form__trigger--drawer {
-    /* position (panel bottom) and the 32px gap above the rule are set by menu-drawer (flex column + spacer) */
     margin-inline: calc(-1 * var(--stf-layout-padding));
-    margin-block-end: calc(-1 * var(--stf-space-16)); /* cancels the drawer body bottom padding (overlay-dialog --stf-od-pad, first value) */
+    margin-block-end: calc(-1 * var(--stf-space-16));
     padding-inline: var(--stf-layout-padding);
-    padding-block-end: var(--stf-size-8); /* keeps the 44px toggle off the panel edge */
+    padding-block-end: var(--stf-size-8);
     border-block-start: var(--stf-border-thin) solid var(--stf-scheme-border);
   }
 
-  /* dialog */
   .localization-form--dialog {
     display: grid;
     gap: var(--stf-size-24);
@@ -295,14 +306,12 @@
     color: var(--stf-scheme-text-secondary);
   }
 
-  /* current item: thick (2px) underline, hover keeps the thin default one, so the two differ by shape, not colour (WCAG 1.4.1; also in forced-colors) */
   .localization-form__option[aria-current='true'] .localization-form__option-name {
     text-decoration: underline;
     text-decoration-thickness: var(--stf-border-bold);
     text-underline-offset: var(--stf-size-4);
   }
 
-  /* hover: underline only (no opacity, no size change); fixed offset like site-header */
   @media (hover: hover) {
     .localization-form__toggle:hover :is(.localization-form__currency, .localization-form__country-name, .localization-form__language-name),
     .localization-form__option:hover .localization-form__option-name {
@@ -311,7 +320,6 @@
     }
   }
 
-  /* forced colors: a background is dropped, so the divider takes a system colour; the toggle gets a frame */
   @media (forced-colors: active) {
     .localization-form__divider {
       background-color: CanvasText;

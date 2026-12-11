@@ -98,9 +98,13 @@
   <script src="{{ 'newsletter-popup.js' | asset_url }}" defer></script>
 {%- endif -%}
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .newsletter-popup: uppercase via preset variables: read by h2, .body-* and .button without a specificity race
+  - .newsletter-popup__secondary: Form field/button rules moved to snippets/newsletter-form.liquid. FR-CD-6: add error colour once a token exists
+{% endcomment %}
 {% stylesheet %}
   .newsletter-popup {
-    /* uppercase via preset variables: read by h2, .body-* and .button without a specificity race */
     --stf-tt-heading: uppercase;
     --stf-tt-body: uppercase;
     --stf-tt-button: uppercase;
@@ -126,8 +130,6 @@
   .newsletter-popup__text {
     margin-block-end: var(--stf-space-24);
   }
-
-  /* Form field/button rules moved to snippets/newsletter-form.liquid. FR-CD-6: add error colour once a token exists */
 
   .newsletter-popup__secondary {
     margin-block-start: var(--stf-space-24);

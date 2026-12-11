@@ -163,6 +163,18 @@
   <script src="{{ 'footer-accordion.js' | asset_url }}" defer></script>
 {%- endif -%}
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .site-footer__block--newsletter: 448: form width in the design (field 2fr : button 1fr)
+  - .site-footer__list: Links
+  - .site-footer__link: 2.5.8 target size (line box is 20px)
+  - .site-footer__summary: base.css does not cover summary
+  - .site-footer__summary::after: currentcolor border: visible in forced-colors; no transition (reduced-motion safe, saves bytes)
+  - @media (hover: hover): Hover: thicker underline (shape, not colour: keeps contrast and works when links are already underlined)
+  - .site-footer__bottom: Bottom row: mobile = stack; the rule spans the full width (padding sits inside the bordered box)
+  - .site-footer__payment-icon: 38x24
+  - .site-footer__summary: Links always open from 48em, even when <details> is closed (footer-accordion keeps [open] too)
+{% endcomment %}
 {%- stylesheet -%}
   .site-footer__blocks {
     display: grid;
@@ -178,7 +190,7 @@
   }
 
   .site-footer__block--newsletter {
-    max-inline-size: calc(var(--stf-size-64) * 7); /* 448: form width in the design (field 2fr : button 1fr) */
+    max-inline-size: calc(var(--stf-size-64) * 7);
   }
 
   .site-footer__text,
@@ -195,7 +207,6 @@
     color: var(--stf-scheme-text-secondary);
   }
 
-  /* Links */
   .site-footer__list {
     display: grid;
     margin-block-start: var(--stf-space-12);
@@ -204,7 +215,7 @@
   .site-footer__link {
     display: inline-flex;
     align-items: center;
-    min-block-size: var(--stf-size-24); /* 2.5.8 target size (line box is 20px) */
+    min-block-size: var(--stf-size-24);
   }
 
   .site-footer__summary {
@@ -213,7 +224,7 @@
     justify-content: space-between;
     gap: var(--stf-space-12);
     min-block-size: var(--stf-size-44);
-    list-style: none; /* base.css does not cover summary */
+    list-style: none;
   }
 
   .site-footer__summary::-webkit-details-marker {
@@ -227,21 +238,19 @@
     block-size: var(--stf-size-8);
     border-inline-end: var(--stf-border-bold) solid currentcolor;
     border-block-end: var(--stf-border-bold) solid currentcolor;
-    transform: translateY(-25%) rotate(45deg); /* currentcolor border: visible in forced-colors; no transition (reduced-motion safe, saves bytes) */
+    transform: translateY(-25%) rotate(45deg);
   }
 
   .site-footer__details[open] > .site-footer__summary::after {
     transform: translateY(25%) rotate(-135deg);
   }
 
-  /* Hover: thicker underline (shape, not colour: keeps contrast and works when links are already underlined) */
   @media (hover: hover) {
     .site-footer__link:hover {
       text-decoration-thickness: var(--stf-border-bold);
     }
   }
 
-  /* Bottom row: mobile = stack; the rule spans the full width (padding sits inside the bordered box) */
   .site-footer__bottom {
     display: grid;
     justify-items: start;
@@ -259,7 +268,7 @@
   .site-footer__payment-icon {
     block-size: var(--stf-size-24);
     inline-size: auto;
-    aspect-ratio: 19 / 12; /* 38x24 */
+    aspect-ratio: 19 / 12;
   }
 
   @media (min-width: 48em) {
@@ -273,7 +282,6 @@
       grid-column: 1 / -1;
     }
 
-    /* Links always open from 48em, even when <details> is closed (footer-accordion keeps [open] too) */
     .site-footer__summary {
       min-block-size: 0;
       cursor: default;

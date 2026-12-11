@@ -58,13 +58,24 @@
   {%- endif -%}
 </div>
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .main-search: implicit auto track grows to min-content of long words
+  - .main-search: inherited by title, count, links, card title and price
+  - .main-search__results: cards keep their own height
+  - .main-search__link: Links keep the UA underline on purpose: /search has no design yet and in-content links should not rely on color alone.
+  - .main-search__link: touch target >= 44
+  - .main-search__link: overrides base.css a accent color
+  - .main-search__link: design requires uppercase; overrides preset tt-body
+  - .main-search__page-link: overrides base.css a accent color
+{% endcomment %}
 {%- stylesheet -%}
   .main-search {
     display: grid;
-    grid-template-columns: minmax(0, 1fr); /* implicit auto track grows to min-content of long words */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--stf-space-24);
     padding: var(--stf-space-40) var(--stf-layout-padding);
-    overflow-wrap: anywhere; /* inherited by title, count, links, card title and price */
+    overflow-wrap: anywhere;
   }
 
   .main-search__form {
@@ -85,15 +96,14 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--stf-size-148)), 1fr));
     gap: var(--stf-size-40) var(--stf-size-12);
-    align-items: start; /* cards keep their own height */
+    align-items: start;
   }
 
-  /* Links keep the UA underline on purpose: /search has no design yet and in-content links should not rely on color alone. */
   .main-search__link {
     display: block;
-    padding-block: var(--stf-space-12); /* touch target >= 44 */
-    color: var(--stf-scheme-text); /* overrides base.css a accent color */
-    text-transform: uppercase; /* design requires uppercase; overrides preset tt-body */
+    padding-block: var(--stf-space-12);
+    color: var(--stf-scheme-text);
+    text-transform: uppercase;
   }
 
   .main-search__pagination {
@@ -108,7 +118,7 @@
     display: inline-flex;
     align-items: center;
     min-height: var(--stf-size-44);
-    color: var(--stf-scheme-text); /* overrides base.css a accent color */
+    color: var(--stf-scheme-text);
   }
 {%- endstylesheet -%}
 

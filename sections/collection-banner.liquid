@@ -87,11 +87,22 @@
   </div>
 </div>
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .collection-banner: aspect-ratio + content min height would otherwise widen the box past the viewport at 320px
+  - .collection-banner[data-transparent-header-ready]: header floats over the banner: keep top content clear of it; applies to all positions: header overlays the top of short banners
+  - .collection-banner--background_image: definite width stops max-height from shrinking the width through aspect-ratio
+  - .collection-banner--background_image: banner never taller than one screen; aspect-ratio height is known before the image loads, so no CLS
+  - MOVE→base.css: .collection-banner__overlay — --stf-opacity-60 (FR-CB-1)
+  - .collection-banner__heading: beats base.css break-word: long words must not widen the shrink-to-fit column at 320px
+  - MOVE→base.css: .collection-banner__description — --stf-measure-narrow (FR-CB-1)
+  - .collection-banner__description a, .collection-banner__link: beats base.css a accent: contrast is measured against scheme text
+{% endcomment %}
 {% stylesheet %}
   .collection-banner {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    max-width: 100%; /* aspect-ratio + content min height would otherwise widen the box past the viewport at 320px */
+    max-width: 100%;
     padding: var(--stf-space-48) var(--stf-layout-padding);
   }
 
@@ -107,7 +118,6 @@
     aspect-ratio: var(--stf-collection-banner-ratio);
   }
 
-  /* header floats over the banner: keep top content clear of it; applies to all positions: header overlays the top of short banners */
   .collection-banner[data-transparent-header-ready] {
     padding-block-start: calc(var(--stf-sh-height, 0px) + var(--stf-space-48));
   }
@@ -115,8 +125,8 @@
   .collection-banner--background_image {
     position: relative;
     isolation: isolate;
-    width: 100%; /* definite width stops max-height from shrinking the width through aspect-ratio */
-    max-height: 100svh; /* banner never taller than one screen; aspect-ratio height is known before the image loads, so no CLS */
+    width: 100%;
+    max-height: 100svh;
   }
 
   .collection-banner--pos-top_left,
@@ -159,7 +169,7 @@
     position: absolute;
     inset: 0;
     background-color: var(--stf-collection-banner-overlay, var(--stf-color-overlay));
-    opacity: 0.6; /* MOVE→base.css: --stf-opacity-60 (FR-CB-1) */
+    opacity: 0.6;
   }
 
   .collection-banner__content {
@@ -174,11 +184,11 @@
   }
 
   .collection-banner__heading {
-    overflow-wrap: anywhere; /* beats base.css break-word: long words must not widen the shrink-to-fit column at 320px */
+    overflow-wrap: anywhere;
   }
 
   .collection-banner__description {
-    max-width: 36rem; /* MOVE→base.css: --stf-measure-narrow (FR-CB-1) */
+    max-width: 36rem;
   }
 
   .collection-banner__description > * + * {
@@ -187,7 +197,7 @@
 
   .collection-banner__description a,
   .collection-banner__link {
-    color: inherit; /* beats base.css a accent: contrast is measured against scheme text */
+    color: inherit;
   }
 
   .collection-banner__link[aria-current] {

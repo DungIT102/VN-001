@@ -114,13 +114,29 @@
   <script src="{{ 'carousel-slider.js' | asset_url }}" type="module"></script>
 {%- endif -%}
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .carousel__track: horizontal by default, also before the element is defined; hidden scrollbar keeps the track clean
+  - .carousel__track:focus-visible: inset outline: the track edge can sit at the viewport edge (overrides the offset of base.css :focus-visible)
+  - .carousel:not(:defined) .carousel__controls: no script yet: buttons would be dead; the box keeps its place (CLS 0)
+  - .carousel[data-paused] .carousel__pause .icon:last-child: restores what display:none above removed; the icon snippet sets display with :where (specificity 0)
+  - .carousel__dot: logical sizes: the vertical column only flips writing-mode on .carousel__dots. The 1.5rem box is the touch target, the dot is ::before
+  - .carousel__dot::before: fixed box: the bar is 20px and the idle dot is the same bar scaled to 4px (transform only, no layout shift on slide change). scale is physical, so the vertical column swaps the axis
+  - .carousel--hero: hero: controls float over the slides, 3 positions
+  - .carousel--hero :is(.carousel__button, .carousel__dots): dim disc / pill behind every hero control: light glyphs stay legible on light and dark slides
+  - .carousel--hero :is(.carousel__button, .carousel__dot):focus-visible: two-layer focus ring: light outline + dark halo, >= 3:1 on light and dark slides (overrides base.css :focus-visible color and offset)
+  - .carousel--bar:has(> .carousel__controls): bar: prev | track | next | pause on one row, controls dissolve into the grid
+  - .carousel--bar:has(> .carousel__controls): :has keeps the single-slide bar (no controls) a plain block without the empty columns
+  - :is(.carousel--controls-end, .carousel--controls-start) .carousel__controls: controls move to a vertical column at the side (does not depend on :defined)
+  - :is(.carousel--controls-end, .carousel--controls-start) :is(.carousel__prev, .carousel__next) .icon: arrow-left / arrow-right turn into up / down
+  - :is(.carousel--controls-end, .carousel--controls-start):defined .carousel__track: vertical track only once the script runs; wheel keeps scrolling the page
+{% endcomment %}
 {%- stylesheet -%}
   .carousel {
     position: relative;
     display: block;
   }
 
-  /* horizontal by default, also before the element is defined; hidden scrollbar keeps the track clean */
   .carousel__track {
     display: flex;
     overflow: auto hidden;
@@ -130,7 +146,6 @@
     block-size: var(--stf-carousel-height, auto);
   }
 
-  /* inset outline: the track edge can sit at the viewport edge (overrides the offset of base.css :focus-visible) */
   .carousel__track:focus-visible {
     outline-offset: calc(var(--stf-border-bold) * -1);
   }
@@ -142,7 +157,7 @@
   }
 
   .carousel:not(:defined) .carousel__controls {
-    visibility: hidden; /* no script yet: buttons would be dead; the box keeps its place (CLS 0) */
+    visibility: hidden;
   }
 
   .carousel__button {
@@ -163,7 +178,6 @@
     display: none;
   }
 
-  /* restores what display:none above removed; the icon snippet sets display with :where (specificity 0) */
   .carousel[data-paused] .carousel__pause .icon:last-child {
     display: inline-flex;
   }
@@ -172,7 +186,6 @@
     display: flex;
   }
 
-  /* logical sizes: the vertical column only flips writing-mode on .carousel__dots. The 1.5rem box is the touch target, the dot is ::before */
   .carousel__dot {
     display: grid;
     place-items: center;
@@ -180,7 +193,6 @@
     block-size: var(--stf-size-24);
   }
 
-  /* fixed box: the bar is 20px and the idle dot is the same bar scaled to 4px (transform only, no layout shift on slide change). scale is physical, so the vertical column swaps the axis */
   .carousel__dot::before {
     content: '';
     inline-size: var(--stf-size-20);
@@ -196,7 +208,6 @@
     scale: 1;
   }
 
-  /* hero: controls float over the slides, 3 positions */
   .carousel--hero {
     --stf-carousel-fg: var(--stf-color-on-media);
     --stf-carousel-dim: var(--stf-color-scrim);
@@ -213,7 +224,6 @@
     margin-inline: auto;
   }
 
-  /* dim disc / pill behind every hero control: light glyphs stay legible on light and dark slides */
   .carousel--hero :is(.carousel__button, .carousel__dots) {
     background-color: var(--stf-carousel-dim);
   }
@@ -222,15 +232,12 @@
     border-radius: var(--stf-radius-full);
   }
 
-  /* two-layer focus ring: light outline + dark halo, >= 3:1 on light and dark slides (overrides base.css :focus-visible color and offset) */
   .carousel--hero :is(.carousel__button, .carousel__dot):focus-visible {
     outline-color: var(--stf-carousel-fg);
     outline-offset: 0;
     box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-carousel-dim);
   }
 
-  /* bar: prev | track | next | pause on one row, controls dissolve into the grid */
-  /* :has keeps the single-slide bar (no controls) a plain block without the empty columns */
   .carousel--bar:has(> .carousel__controls) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -264,7 +271,6 @@
   }
 
   @media (min-width: 48em) {
-    /* controls move to a vertical column at the side (does not depend on :defined) */
     :is(.carousel--controls-end, .carousel--controls-start) .carousel__controls {
       inset-block: 0;
       inset-inline: auto;
@@ -282,7 +288,6 @@
       inset-inline-start: var(--stf-space-32);
     }
 
-    /* arrow-left / arrow-right turn into up / down */
     :is(.carousel--controls-end, .carousel--controls-start) :is(.carousel__prev, .carousel__next) .icon {
       transform: rotate(90deg);
     }
@@ -295,7 +300,6 @@
       scale: 1 0.2;
     }
 
-    /* vertical track only once the script runs; wheel keeps scrolling the page */
     :is(.carousel--controls-end, .carousel--controls-start):defined .carousel__track {
       flex-direction: column;
       overflow: hidden;

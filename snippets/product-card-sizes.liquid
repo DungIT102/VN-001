@@ -32,19 +32,34 @@
   </form>
 {%- endif -%}
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .product-card__sizes-set: Rows wrap at 5 cells (basis = 1/5 of the row minus gaps): 10 sizes make 2 rows, a short last row stretches to full width
+  - .product-card__size: Colors come from the .color-* class of the ancestor (.product-card__action).
+      Border = text color, halo = background color: the edge keeps 3:1 on a light and on a dark image
+  - .product-card__size: focus ring above the next cell
+  - .product-card__size: beats .body-xs text-transform (same specificity, bundle loads after base.css)
+  - .product-card__size: long names ("One size"): the full name is in aria-label
+  - .product-card__size:focus-visible: Wide halo: the 2px focus outline of base.css stays readable on any image (in step with .product-card__icon)
+  - .product-card__size--sold-out: the disabled state is also named in aria-label, not by color alone
+  - .product-card__size[data-loading]: Adding (data-loading set by product-card.js): dark cell, size text hidden, 3 dots; the cell keeps its size.
+      ::before = outer dots (box-shadow clone), ::after = middle dot, out of phase: only transform moves
+  - .product-card__size[data-loading]: one bounce cycle = 3 base durations
+  - .product-card__size[data-loading]::after: half a cycle out of phase
+  - .product-card__size[data-loading]::before, .product-card__size[data-loading]::after: dots stand still
+  - .product-card__size[data-loading]: same as the fill: the size text disappears
+  - @media (forced-colors: active): box-shadow is dropped by forced colors (checked: computed "none"): the third dot is gone, 2 dots still show the adding state
+{% endcomment %}
 {%- stylesheet -%}
-  /* Rows wrap at 5 cells (basis = 1/5 of the row minus gaps): 10 sizes make 2 rows, a short last row stretches to full width */
   .product-card__sizes-set {
     display: flex;
     flex-wrap: wrap;
     gap: var(--stf-space-4);
   }
 
-  /* Colors come from the .color-* class of the ancestor (.product-card__action).
-     Border = text color, halo = background color: the edge keeps 3:1 on a light and on a dark image */
   .product-card__size {
     --stf-product-card-dot: var(--stf-size-4);
-    position: relative; /* focus ring above the next cell */
+    position: relative;
     flex: 1 1 calc((100% - var(--stf-space-4) * 4) / 5);
     min-width: 0;
     min-height: var(--stf-size-24);
@@ -53,29 +68,26 @@
     box-shadow: 0 0 0 var(--stf-border-thin) var(--stf-scheme-bg);
     color: var(--stf-scheme-text);
     background-color: var(--stf-scheme-bg);
-    text-transform: uppercase; /* beats .body-xs text-transform (same specificity, bundle loads after base.css) */
+    text-transform: uppercase;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis; /* long names ("One size"): the full name is in aria-label */
+    text-overflow: ellipsis;
     transition-property: color, background-color;
     transition-duration: var(--stf-duration-base);
     transition-timing-function: var(--stf-ease-out);
   }
 
-  /* Wide halo: the 2px focus outline of base.css stays readable on any image (in step with .product-card__icon) */
   .product-card__size:focus-visible {
     z-index: var(--stf-z-raised);
     box-shadow: 0 0 0 calc(var(--stf-border-bold) * 3) var(--stf-scheme-bg);
   }
 
   .product-card__size--sold-out {
-    text-decoration: line-through; /* the disabled state is also named in aria-label, not by color alone */
+    text-decoration: line-through;
   }
 
-  /* Adding (data-loading set by product-card.js): dark cell, size text hidden, 3 dots; the cell keeps its size.
-     ::before = outer dots (box-shadow clone), ::after = middle dot, out of phase: only transform moves */
   .product-card__size[data-loading] {
-    --stf-product-card-dot-cycle: calc(var(--stf-duration-base) * 3); /* one bounce cycle = 3 base durations */
+    --stf-product-card-dot-cycle: calc(var(--stf-duration-base) * 3);
     color: transparent;
     background-color: var(--stf-scheme-text);
     cursor: progress;
@@ -102,7 +114,7 @@
 
   .product-card__size[data-loading]::after {
     margin-inline-start: calc(var(--stf-product-card-dot) / -2);
-    animation-delay: calc(var(--stf-product-card-dot-cycle) / -2); /* half a cycle out of phase */
+    animation-delay: calc(var(--stf-product-card-dot-cycle) / -2);
   }
 
   @keyframes product-card-dot {
@@ -114,7 +126,7 @@
   @media (prefers-reduced-motion: reduce) {
     .product-card__size[data-loading]::before,
     .product-card__size[data-loading]::after {
-      animation: none; /* dots stand still */
+      animation: none;
     }
   }
 
@@ -131,13 +143,13 @@
     }
 
     .product-card__size[data-loading] {
-      color: ButtonText; /* same as the fill: the size text disappears */
+      color: ButtonText;
       background-color: ButtonText;
     }
 
     .product-card__size[data-loading]::before,
     .product-card__size[data-loading]::after {
       background-color: ButtonFace;
-    } /* box-shadow is dropped by forced colors (checked: computed "none"): the third dot is gone, 2 dots still show the adding state */
+    }
   }
 {%- endstylesheet -%}

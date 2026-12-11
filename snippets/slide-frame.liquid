@@ -181,11 +181,31 @@
   </div>
 </div>
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .slide: Stacking: media, overlay and content share grid cell 1/1. Media fills it absolutely (a % height
+      does not resolve against an aspect-ratio track); overlay and content are positioned so they paint
+      after the positioned media in DOM order. The carousel controls come BEFORE the track in DOM, so the
+      slideshow section lifts them with z-index (slideshow.liquid). No z-index here.
+  - .slide__image, .slide__placeholder: overrides base.css img, video { height: auto }
+  - .slide:has(.slide__link:focus-visible) .slide__overlay: Focus on the image link: the link, picture and img are absolute and paint over their own outline,
+      so the ring is drawn on the overlay (later sibling, paints above the media): light ring + dark halo.
+      :has() scoped to one slide; the overlay is display:none in forced-colors, see below.
+  - :is(.slide__overlay, .slide__content): overlay and content cover the whole slide: let clicks fall through to the link under them
+  - .slide__content :is(a, button): limit: summary, input and select inside the content are not covered (no such block is allowed in a slide)
+  - .slide__content .button:focus-visible: CTA focus: base ring (outline, 2px offset) + dark halo outside it, so the ring holds >= 3:1 on light media
+  - .slide__content .button:focus-visible: 2px = base.css outline-offset
+  - .slide__overlay: 60% = default of the overlay_opacity setting; no opacity: it would make a stacking context that paints over the content
+  - .slide__content: content_width is the text column: side padding sits outside it, and the box never exceeds the slide
+  - .slide__content: bottom band clears the horizontal controls
+  - .slide__content: container holds non-p/h* text; base.css sets break-word only on h
+  - [data-mpos^='top_']: 9 positions = 3 vertical x 3 horizontal values, read from data-mpos (mobile) and data-pos (desktop, inside @media)
+  - .slide: inline band clears the vertical controls column (32 + 36)
+  - @media (forced-colors: active): the overlay is a system-colored fill here and would hide the media; the content gets a system background to stay readable
+  - .slide:has(.slide__link:focus-visible) .slide__overlay: only while the link has focus the overlay comes back, transparent, as the carrier of a system-color ring
+  - .slide:has(.slide__link:focus-visible) .slide__overlay: the dark scrim halo would sit beside the Highlight ring and cut its contrast
+{% endcomment %}
 {%- stylesheet -%}
-  /* Stacking: media, overlay and content share grid cell 1/1. Media fills it absolutely (a % height
-     does not resolve against an aspect-ratio track); overlay and content are positioned so they paint
-     after the positioned media in DOM order. The carousel controls come BEFORE the track in DOM, so the
-     slideshow section lifts them with z-index (slideshow.liquid). No z-index here. */
   .slide {
     --stf-slide-px: var(--stf-space-24);
     display: grid;
@@ -206,36 +226,29 @@
   .slide__image,
   .slide__placeholder {
     width: 100%;
-    height: 100%; /* overrides base.css img, video { height: auto } */
+    height: 100%;
     object-fit: cover;
   }
 
-  /* Focus on the image link: the link, picture and img are absolute and paint over their own outline,
-     so the ring is drawn on the overlay (later sibling, paints above the media): light ring + dark halo.
-     :has() scoped to one slide; the overlay is display:none in forced-colors, see below. */
   .slide:has(.slide__link:focus-visible) .slide__overlay {
     outline: var(--stf-border-bold) solid var(--stf-color-on-media);
     outline-offset: calc(var(--stf-border-bold) * -3);
     box-shadow: inset 0 0 0 calc(var(--stf-border-bold) * 4) var(--stf-color-scrim);
   }
 
-  /* overlay and content cover the whole slide: let clicks fall through to the link under them */
   :is(.slide__overlay, .slide__content) {
     pointer-events: none;
   }
 
-  /* limit: summary, input and select inside the content are not covered (no such block is allowed in a slide) */
   .slide__content :is(a, button) {
     pointer-events: auto;
   }
 
-  /* CTA focus: base ring (outline, 2px offset) + dark halo outside it, so the ring holds >= 3:1 on light media */
   .slide__content .button:focus-visible {
-    box-shadow: 0 0 0 calc(2px + var(--stf-border-bold) * 2) var(--stf-color-scrim); /* 2px = base.css outline-offset */
+    box-shadow: 0 0 0 calc(2px + var(--stf-border-bold) * 2) var(--stf-color-scrim);
   }
 
   .slide__overlay {
-    /* 60% = default of the overlay_opacity setting; no opacity: it would make a stacking context that paints over the content */
     background-color: color-mix(
       in srgb,
       var(--stf-slide-overlay-color, var(--stf-color-overlay)) var(--stf-slide-overlay-opacity, 60%),
@@ -249,11 +262,10 @@
     gap: var(--stf-space-24);
     align-self: var(--stf-slide-y, center);
     justify-self: var(--stf-slide-x, center);
-    /* content_width is the text column: side padding sits outside it, and the box never exceeds the slide */
     width: min(100%, calc(var(--stf-slide-w, var(--stf-size-576)) + 2 * var(--stf-slide-px)));
-    padding: var(--stf-space-64) var(--stf-slide-px); /* bottom band clears the horizontal controls */
+    padding: var(--stf-space-64) var(--stf-slide-px);
     text-align: var(--stf-slide-x, center);
-    overflow-wrap: anywhere; /* container holds non-p/h* text; base.css sets break-word only on h*/p */
+    overflow-wrap: anywhere; p */
     --stf-parent-align: var(--stf-slide-x, center);
   }
 
@@ -273,7 +285,6 @@
     --stf-slide-w: var(--stf-size-1024);
   }
 
-  /* 9 positions = 3 vertical x 3 horizontal values, read from data-mpos (mobile) and data-pos (desktop, inside @media) */
   [data-mpos^='top_'] {
     --stf-slide-y: start;
   }
@@ -291,7 +302,6 @@
   }
 
   @media (min-width: 48em) {
-    /* inline band clears the vertical controls column (32 + 36) */
     .slide {
       --stf-slide-px: var(--stf-space-80);
     }
@@ -320,18 +330,16 @@
     }
   }
 
-  /* the overlay is a system-colored fill here and would hide the media; the content gets a system background to stay readable */
   @media (forced-colors: active) {
     .slide__overlay {
       display: none;
     }
 
-    /* only while the link has focus the overlay comes back, transparent, as the carrier of a system-color ring */
     .slide:has(.slide__link:focus-visible) .slide__overlay {
       display: block;
       forced-color-adjust: none;
       background-color: transparent;
-      box-shadow: none; /* the dark scrim halo would sit beside the Highlight ring and cut its contrast */
+      box-shadow: none;
       outline-color: Highlight;
     }
 
