@@ -98,7 +98,23 @@ Nguồn: `docs/plans/product-card-swatch.md` §0 (Biên bản 2026-12-09, 2026-1
 - **Cách khác cho nới trần (Biên bản 2026-12-11):** (1) T04: trần `product-card.js` 3.151 → 3.300 B min (+149 B, ~+60 B gzip) cho trạng thái T04, người dùng "có nới trần nhé"; tổng JS theme vẫn ≤ 16 KB gzip (đo T06: 15.630 B). (2) T04: trần CSS thẻ 13.150 → 13.600 B min, người dùng "ok" (3 chấm so le, reduced-motion/forced-colors, dòng lỗi phủ tuyệt đối). Biên bản không ghi phương án thay thế cho hai lần nới: chưa xác minh.
 - **Tách snippet (Biên bản 2026-12-11, sau T01b):** `product-card.liquid` vượt `LiquidComplexity` (132 > 120) và vi phạm §0.5 luật 1, nên markup + CSS lưới tách sang [product-card-sizes-liquid.md](product-card-sizes-liquid.md). Icon cố định `plus`/`zoom-in`; `card_quick_add_icon`/`card_quick_view_icon` chưa đọc, chờ SVG (FR-PCH-1).
 - **Lỗi markup lộ ở T02b (lead quyết, mặc định 2):** thêm `color-{{ quick_add_scheme }}` trên `.product-card__action` (nền `transparent`: class scheme chỉ để truyền biến `--stf-scheme-*` cho ô size và "+", không phủ nền lên ảnh) và luật `.product-card__icons` (pointer-events qua biến, cột phủ ngang khi có lưới) để lưới không chặn hover vùng ảnh.
-- **3 mặc định (Biên bản, "ok"):** không có trạng thái "đã chọn"; đang thêm = ô nền đậm + 3 chấm nhảy (reduced-motion: đứng yên), thành công ô về chữ size + drawer mở, lỗi = dòng chữ nhỏ ở `role=status`; size hết hàng gạch ngang + `disabled`; hết hàng toàn bộ ẩn "+" và lưới, giữ badge. Ô size/icon theo scheme `card_quick_add_color_scheme` / `card_quick_view_color_scheme`; ô size cao 24 px. Giá trị còn mở gửi designer: spec §12.2 Q1–3, Q5 (chu kỳ 3 chấm), Q9–11, Q13, Q15–16, Q19.
+- **3 mặc định (Biên bản, "ok"):** không có trạng thái "đã chọn"; đang thêm = ô nền đậm + 3 chấm nhảy (reduced-motion: đứng yên), thành công ô về chữ size + drawer mở, lỗi = dòng chữ nhỏ ở `role=status`; size hết hàng gạch ngang + `disabled`; hết hàng toàn bộ ẩn "+" và lưới, giữ badge. Ô size/icon theo scheme `card_quick_add_color_scheme` / `card_quick_view_color_scheme`; ô size cao 24 px (LỊCH SỬ: FIX-14 đổi thành 32 px). Giá trị còn mở gửi designer: spec §12.2 Q1–3, Q5 (chu kỳ 3 chấm), Q9–11, Q13, Q15–16, Q19.
+
+### 1.7 FIX-13 và FIX-14: lưới thẳng icon, nút nhẹ (Biên bản 2026-12-11, người dùng "ok"; code fabfb68, 945d5d2)
+Chi tiết ô size ở [product-card-sizes-liquid.md](product-card-sizes-liquid.md) mục 1.5, 1.6. Phần thuộc file này:
+- **Cột icon:** `.product-card__icons:has(.product-card__sizes)` chỉ còn `inset-inline-start: var(--stf-space-12)`; luật `margin-inline-end` bù của icon đã xóa. Lưới và icon cùng cách mép 12 px (đo 375: lệch phải 0).
+- **Icon kính lúp và "+" (`.product-card__icon`):** viền `transparent` 1 px + `--stf-shadow-sm`; forced-colors `border-color: ButtonText` (đo: bóng `rgba(0,0,0,.1) 0 1px 3px, rgba(0,0,0,.06) 0 1px 2px`). Hover "+" đảo màu (đo: chữ rgb 212, nền rgb 60).
+- **Swatch:** chưa chọn: viền `transparent` 2 px + vòng 1 px `color-mix(scrim 30%, transparent)` (đo: `color(srgb 0 0 0 / 0.21)`); đang chọn: `border-color: --stf-color-on-media` + vòng scrim + vòng on-media (đo: viền `rgb(255,255,255)`, bóng `rgba(0,0,0,.7) 2px, rgb(255,255,255) 3px`). `background-origin: border-box` để màu/ảnh nền phủ dưới viền trong suốt, nên màu thật thấy đến mép.
+- **Nhược (P2 còn mở):** vòng swatch chưa chọn ≈ **1,3:1** với màu nhạt (dưới 3:1 của WCAG 1.4.11; Biên bản chấp nhận, designer chưa xác nhận); `.product-card__status` còn tính offset theo size-36, dư 4 px.
+- **Cách khác đã cân nhắc (Biên bản):**
+
+| Lựa chọn | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| **Bóng + viền trong suốt (chọn)** | Nhẹ; forced-colors tự có ranh giới | Nút trắng yếu trên ảnh trắng | Có |
+| Không bóng | Phẳng | Nút trắng chìm vào ảnh trắng | Loại |
+| Swatch chưa chọn không vòng | Gọn nhất | Màu nhạt biến mất trên nền trắng (WCAG 1.4.11) | Loại |
+| Ô hết hàng nền xám / gạch chéo | Rõ trạng thái | Thêm màu/hình ngoài scheme | Loại |
+| Căn đều lưới / setting căn mới | — | Xem sizes 1.5 | Loại |
 
 ## 2. Tham số `render` (khớp khối `{% doc %}`)
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
@@ -241,7 +257,7 @@ Tầng 3: một `{% stylesheet %}` cuối file; KHÔNG có `{% style %}` ngoài 
 | `hover: none` | Icon/lưới luôn hiện; không vùng, chỉ ảnh 1 |
 
 ## 8b. Khả năng truy cập
-Kết quả báo cáo nghiệm thu (T07-A1, Chromium + Firefox): axe 0 trên `/collections/all` 375/1440 (nghỉ/hover/Tab); Tab thẻ → kính lúp → ô size → drawer → Esc trả focus về đúng ô; `role=status` đọc Adding/Added/lỗi 422; 320 px không cuộn ngang. Lưới là `fieldset` + `legend`; vùng ảnh `aria-hidden`. P2: ô "2XL" rộng 23 px ở 320 trên Chromium (Firefox 24 px), qua WCAG 2.5.8 nhờ khoảng cách. **CHỜ NGƯỜI:** NVDA/VoiceOver (AC-T07-A2). Nợ: forced-colors 375 (AC-T02b-A1). Tương phản biên ô/icon dựa vào viền = màu chữ scheme, halo = nền scheme (xem CSS); số đo tương phản từng scheme chưa có trong tài liệu này (chỉ scheme-1 đã kiểm, nợ "color scheme ngoài scheme-1").
+Kết quả báo cáo nghiệm thu (T07-A1, Chromium + Firefox): axe 0 trên `/collections/all` 375/1440 (nghỉ/hover/Tab); Tab thẻ → kính lúp → ô size → drawer → Esc trả focus về đúng ô; `role=status` đọc Adding/Added/lỗi 422; 320 px không cuộn ngang. Lưới là `fieldset` + `legend`; vùng ảnh `aria-hidden`. P2: ô "2XL" rộng 23 px ở 320 trên Chromium (Firefox 24 px), qua WCAG 2.5.8 nhờ khoảng cách. **CHỜ NGƯỜI:** NVDA/VoiceOver (AC-T07-A2). Nợ: forced-colors 375 (AC-T02b-A1). Từ FIX-14 biên ô/icon KHÔNG còn là viền màu chữ + quầng nền: là viền trong suốt + `--stf-shadow-sm` (forced-colors: ButtonText); tương phản biên bằng bóng chưa đo bằng công thức; số đo tương phản từng scheme chưa có trong tài liệu này (chỉ scheme-1 đã kiểm, nợ "color scheme ngoài scheme-1").
 
 ## 9. Rủi ro, hạn chế, nợ kiểm
 | Mục | Chi tiết | Trạng thái |
@@ -277,6 +293,7 @@ Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-s
 - (PRD-08c) Phương án cuối cho AC-T03-P2 vế 5: Biên bản chốt thứ tự A (`contain`, đo lại ×3) rồi D (đo ở CPU ×1); báo cáo ghi AC-T06-P3 vẫn nợ nhưng không ghi A có được áp hay D đã dùng. Hỏi lead. Số long task (lượt 2 = 9, lượt 3 = 0 trong 6 lần) cần đo lại ≥ 5 lần.
 - (PRD-08c) Lighthouse Perf mobile 89 (mới) so mục tiêu ≥ 91: chủ dự án quyết có chuyển lưới sang phương án B hay chấp nhận (Biên bản: "nếu A/B Perf mobile tụt có ý nghĩa" mới chuyển; p 0,78 nên không đạt điều kiện chuyển).
 - (PRD-08c) Spec §12.2 Q1–3, Q5 (chu kỳ 3 chấm), Q9–11, Q13, Q15–16, Q19 và câu (r): chữ ô size 11 px vs ~12 px; ô hết hàng chỉ khác bằng gạch ngang. Designer xác nhận. Giá trị mặc định lấy token có sẵn do người làm chọn.
+- (FIX-13/14) P2: `justify-content: left` không theo RTL; nhãn size dài cắt sớm; ô 24,69 px ở 375 sát ngưỡng 24; vòng swatch chưa chọn ≈ 1,3:1 với màu nhạt; ô size chỉ còn bóng trên ảnh trắng; offset `.product-card__status` dư 4 px. Designer xác nhận.
 - (PRD-08c) Số khớp CSS 13.536 B, JS 3.193 B và DOM +5–12 node lấy từ báo cáo; tài liệu chưa tự minify/đếm.
 - (PRD-08c) Số lượng ảnh swatch giữ 5 dù màu có ít vùng hơn (12,5 KB template): có cắt không, hỏi lead.
 - (PRD-08c, §0.5 luật 1) `product-card.liquid` vẫn lớn (≈ 43,7 KB raw, ~500 dòng Liquid trước `{% stylesheet %}`) và làm: tính trạng thái, bản đồ size/màu, ghép ảnh swatch, markup, CSS. Đã tách lưới size; có tách thêm phần "bản đồ biến thể" hay không chưa được quyết. Hỏi lead.
