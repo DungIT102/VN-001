@@ -225,6 +225,7 @@
      from 48em it stays in the image half, clear of the info column */
   .quick-view-dialog [data-quick-view-status] {
     position: absolute;
+    z-index: 1; /* same as the close button; the token form would push CSS over the 6144 B cap */
     inset: var(--stf-space-16) var(--stf-size-64) auto; /* symmetric: clears the close button */
     pointer-events: none;
   }
@@ -422,7 +423,6 @@
     cursor: progress;
     opacity: var(--stf-opacity-50);
   }
-
 
   .quick-view-dialog [data-quick-view-status]:not(:empty) {
     padding: var(--stf-space-8) var(--stf-space-16);
