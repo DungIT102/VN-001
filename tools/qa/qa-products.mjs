@@ -1,0 +1,186 @@
+// Tạo / xóa bộ sản phẩm thử (tag `qa-test`) trên store dev để trả nợ kiểm dữ liệu
+// (PRD-08c, PRD-14). Chạy qua Shopify CLI `shopify store execute` (Admin GraphQL 2026-10).
+//
+// Cách chạy (từ tools/):
+//   node qa/qa-products.mjs plan                 → in danh sách sản phẩm sẽ tạo, KHÔNG gọi store
+//   node qa/qa-products.mjs create --store <x>.myshopify.com
+//   node qa/qa-products.mjs delete --store <x>.myshopify.com   → xóa mọi sản phẩm tag qa-test + collection qa-test
+//   thêm --only qa-ten-sizes,qa-over-250 để chỉ tạo/xóa các handle đó (xóa --only giữ collection)
+// Trước đó người dùng xác thực MỘT lần (mở trình duyệt):
+//   shopify store auth --store <x>.myshopify.com --scopes read_products,write_products,read_locations,read_inventory,write_inventory,read_publications,write_publications,read_markets_home
+// File tạm ghi vào tools/qa/.state/qa-products/ (gitignored). Không ghi bí mật.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const TAG = 'qa-test';
+const PRICE = '50.00';
+const IN_STOCK = 10;
+const CDN = 'https://cdn.shopify.com/s/files/1/0941/6605/7256/files/';
+const DRESS = (color, n) => `${CDN}product-01-0${color}-0${n}-Short_sequinned_strappy_dress.jpg`;
+const BAG = (n) => `${CDN}product-30-0${n}-Beadedhandbag.jpg`;
+const DRESS_CATEGORY = 'gid://shopify/TaxonomyCategory/aa-1-4';
+const SIZES_10 = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
+const WORK = join(dirname(fileURLToPath(import.meta.url)), '.state', 'qa-products');
+
+const image = (url, alt) => ({ originalSource: url, alt, contentType: 'IMAGE' });
+
+// Mỗi mục: nợ kiểm mà sản phẩm phục vụ, option, ảnh, tồn kho theo biến thể.
+const PRODUCTS = [
+  { handle: 'qa-one-image', title: 'QA One image', proves: 'PRD-08c AC-T02a-N1 (1 ảnh, không chia vùng; 1 biến thể → nút "+")',
+    options: [], images: [BAG(1)], stock: () => IN_STOCK },
+  { handle: 'qa-ten-sizes', title: 'QA Ten sizes', proves: 'PRD-08c AC-T01b-N1/AC-T02b-N2 (lưới đủ 10 size); PRD-14 AC-T02a-N1 (hết hàng một phần: Chocolate/M = 0)',
+    linkedColor: true, options: [['Color', ['Chocolate Floral Sequin', 'Black']], ['Size', SIZES_10]],
+    images: [1, 2, 3, 4, 5].map((n) => DRESS(1, n)).concat([1, 2, 3, 4, 5].map((n) => DRESS(2, n))),
+    variantImage: (v) => DRESS(v[0] === 'Black' ? 2 : 1, 1),
+    stock: (v) => (v[0] === 'Chocolate Floral Sequin' && v[1] === 'M' ? 0 : IN_STOCK) },
+  { handle: 'qa-eleven-sizes', title: 'QA Eleven sizes', proves: 'PRD-08c (>10 size → chỉ icon quick view)',
+    options: [['Size', SIZES_10.concat(['6XL'])]], images: [1, 2, 3].map((n) => DRESS(1, n)), stock: () => IN_STOCK },
+  { handle: 'qa-three-options', title: 'QA Three options', proves: 'PRD-08c (3 option → chỉ icon quick view)',
+    options: [['Color', ['Chocolate', 'Black']], ['Size', ['S', 'M']], ['Material', ['Cotton', 'Linen']]],
+    images: [1, 2].map((n) => DRESS(2, n)), stock: () => IN_STOCK },
+  { handle: 'qa-sold-out', title: 'QA Sold out', proves: 'PRD-08c + PRD-14 (hết hàng toàn bộ: ẩn "+"/lưới, giữ badge)',
+    options: [['Size', ['S', 'M', 'L']]], images: [2, 3].map((n) => BAG(n)), stock: () => 0 },
+  { handle: 'qa-over-250', title: 'QA Over 250 variants', proves: 'PRD-08c (>250 biến thể: đổi màu → ẩn lưới, mua qua quick view)',
+    linkedColor: true, options: [['Color', 26], ['Size', SIZES_10]],
+    images: [1, 2].map((n) => DRESS(1, n)), stock: () => IN_STOCK },
+];
+
+const combos = (options) => options.reduce((acc, [, values]) => acc.flatMap((a) => values.map((v) => a.concat([v]))), [[]]);
+
+// Màu có swatch: theme nhận option màu theo swatch (product-card.liquid), nên Color phải gắn metafield
+// shopify.color-pattern. Dùng lại metaobject màu mà sản phẩm thật của store đã dùng (colors: Map tên → gid).
+function resolveOptions(p, colors) {
+  const opts = p.options.length ? p.options : [['Title', ['Default Title']]];
+  if (!p.linkedColor) return opts;
+  const names = [...colors.keys()];
+  return opts.map(([name, values]) => {
+    if (name !== 'Color') return [name, values];
+    const picked = typeof values === 'number' ? names.slice(0, values) : values;
+    if (picked.some((v) => !colors.has(v))) throw new Error(`${p.handle}: thiếu metaobject màu cho ${picked.join(', ')}`);
+    return [name, picked];
+  });
+}
+
+function productInput(p, locationId, colors) {
+  const opts = resolveOptions(p, colors);
+  const linked = (optionName) => p.linkedColor && optionName === 'Color';
+  return {
+    title: p.title, handle: p.handle, tags: [TAG], status: 'ACTIVE',
+    ...(p.linkedColor ? { category: DRESS_CATEGORY } : {}),
+    productOptions: opts.map(([name, values]) => (linked(name)
+      ? { name, linkedMetafield: { namespace: 'shopify', key: 'color-pattern', values: values.map((v) => colors.get(v)) } }
+      : { name, values: values.map((v) => ({ name: v })) })),
+    files: p.images.map((url, i) => image(url, `${p.title} ${i + 1}`)),
+    variants: combos(opts).map((v) => {
+      const variant = {
+        optionValues: v.map((name, i) => (linked(opts[i][0])
+          ? { optionName: opts[i][0], linkedMetafieldValue: colors.get(name) }
+          : { optionName: opts[i][0], name })),
+        price: PRICE, inventoryPolicy: 'DENY', inventoryItem: { tracked: true },
+        inventoryQuantities: [{ locationId, name: 'available', quantity: p.stock(v) }],
+      };
+      if (p.variantImage) variant.file = image(p.variantImage(v), `${p.title} ${v.join(' / ')}`);
+      return variant;
+    }),
+  };
+}
+
+function run(store, query, variables, label) {
+  mkdirSync(WORK, { recursive: true });
+  const qf = join(WORK, `${label}.graphql`);
+  writeFileSync(qf, query);
+  const args = ['store', 'execute', '--store', store, '--query-file', `"${qf}"`, '--json', '--no-input'];
+  if (variables) {
+    const vf = join(WORK, `${label}.vars.json`);
+    writeFileSync(vf, JSON.stringify(variables));
+    args.push('--variable-file', `"${vf}"`);
+  }
+  if (/^\s*mutation/.test(query)) args.push('--allow-mutations');
+  const res = spawnSync('shopify', args, { shell: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const out = (res.stdout || '').trim();
+  let json;
+  try { json = JSON.parse(out.slice(out.indexOf('{'))); } catch { json = null; }
+  if (!json || json.error || !json.data) {
+    throw new Error(`${label}: ${json && json.error ? json.error.message : (res.stderr || out).slice(0, 600)}`);
+  }
+  return json.data;
+}
+
+const Q = {
+  setup: 'query QaSetup { locations(first: 5) { nodes { id name isActive } } publications(first: 10) { nodes { id catalog { title } } } collections(first: 1, query: "handle:qa-test") { nodes { id } } }',
+  productSet: 'mutation QaProductSet($input: ProductSetInput!) { productSet(input: $input, synchronous: true) { product { id handle variantsCount { count } } userErrors { field message code } } }',
+  publish: 'mutation QaPublish($id: ID!, $input: [PublicationInput!]!) { publishablePublish(id: $id, input: $input) { userErrors { field message } } }',
+  collection: 'mutation QaCollection($input: CollectionInput!) { collectionCreate(input: $input) { collection { id handle } userErrors { field message } } }',
+  colors: 'query QaColors { products(first: 100, query: "-tag:qa-test") { nodes { options { linkedMetafield { key } optionValues { name linkedMetafieldValue swatch { color } } } } } }',
+  find: 'query QaFind { products(first: 50, query: "tag:qa-test") { nodes { id handle } } collections(first: 1, query: "handle:qa-test") { nodes { id } } }',
+  productDelete: 'mutation QaDelete($input: ProductDeleteInput!) { productDelete(input: $input) { deletedProductId userErrors { field message } } }',
+  collectionDelete: 'mutation QaCollectionDelete($input: CollectionDeleteInput!) { collectionDelete(input: $input) { deletedCollectionId userErrors { field message } } }',
+};
+
+function assertNoErrors(label, userErrors) {
+  if (userErrors && userErrors.length) throw new Error(`${label}: ${JSON.stringify(userErrors)}`);
+}
+
+function create(store) {
+  const setup = run(store, Q.setup, null, 'setup');
+  const location = setup.locations.nodes.find((l) => l.isActive);
+  const online = setup.publications.nodes.find((p) => p.catalog && /online store/i.test(p.catalog.title));
+  if (!location || !online) throw new Error('Không tìm thấy location đang hoạt động hoặc kênh Online Store');
+  const publish = (id, label) => assertNoErrors(label, run(store, Q.publish, { id, input: [{ publicationId: online.id }] }, label).publishablePublish.userErrors);
+  const colors = new Map();
+  for (const prod of run(store, Q.colors, null, 'colors').products.nodes) {
+    for (const o of prod.options) {
+      if (!o.linkedMetafield || o.linkedMetafield.key !== 'color-pattern') continue;
+      for (const v of o.optionValues) if (v.swatch && !colors.has(v.name)) colors.set(v.name, v.linkedMetafieldValue);
+    }
+  }
+  const existing = new Set(run(store, Q.find, null, 'find').products.nodes.map((n) => n.handle));
+  for (const p of PRODUCTS.filter(selected)) {
+    if (existing.has(p.handle)) { console.log(`SKIP ${p.handle} (đã có)`); continue; }
+    const data = run(store, Q.productSet, { input: productInput(p, location.id, colors) }, p.handle).productSet;
+    assertNoErrors(p.handle, data.userErrors);
+    publish(data.product.id, `${p.handle}-publish`);
+    console.log(`OK ${p.handle} ${data.product.id} variants=${data.product.variantsCount.count}`);
+  }
+  if (!setup.collections.nodes.length) {
+    // Dùng input + ruleSet (deprecated nhưng còn chạy ở 2026-10): CollectionCreateInput không có ruleSet.
+      const rule = { appliedDisjunctively: false, rules: [{ column: 'TAG', relation: 'EQUALS', condition: TAG }] };
+    const c = run(store, Q.collection, { input: { title: 'QA test', handle: 'qa-test', ruleSet: rule } }, 'collection').collectionCreate;
+    assertNoErrors('collection', c.userErrors);
+    publish(c.collection.id, 'collection-publish');
+    console.log(`OK collection /collections/qa-test ${c.collection.id}`);
+  }
+}
+
+function remove(store) {
+  const found = run(store, Q.find, null, 'find');
+  for (const p of found.products.nodes.filter(selected)) {
+    assertNoErrors(p.handle, run(store, Q.productDelete, { input: { id: p.id } }, `del-${p.handle}`).productDelete.userErrors);
+    console.log(`DELETED ${p.handle}`);
+  }
+  for (const c of ONLY ? [] : found.collections.nodes) {
+    assertNoErrors('collection', run(store, Q.collectionDelete, { input: { id: c.id } }, 'del-collection').collectionDelete.userErrors);
+    console.log('DELETED collection qa-test');
+  }
+}
+
+const [mode] = process.argv.slice(2);
+const onlyIdx = process.argv.indexOf('--only');
+const ONLY = onlyIdx > 0 ? new Set(process.argv[onlyIdx + 1].split(',')) : null;
+function selected(p) { return !ONLY || ONLY.has(p.handle); }
+const storeIdx = process.argv.indexOf('--store');
+const store = storeIdx > 0 ? process.argv[storeIdx + 1] : '';
+if (mode === 'plan') {
+  for (const p of PRODUCTS) {
+    const shape = (p.options.length ? p.options : [['Title', ['x']]]).map(([k, v]) => [k, typeof v === 'number' ? Array(v).fill(k) : v]);
+    const n = combos(shape).length;
+    console.log(`${p.handle}: ${n} biến thể, ${p.images.length} ảnh — ${p.proves}`);
+  }
+} else if ((mode === 'create' || mode === 'delete') && /\.myshopify\.com$/.test(store)) {
+  (mode === 'create' ? create : remove)(store);
+} else {
+  console.error('Dùng: node qa/qa-products.mjs plan | create --store <x>.myshopify.com | delete --store <x>.myshopify.com');
+  process.exit(2);
+}
