@@ -34,7 +34,7 @@
 
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
-  - .product-card__sizes-set: Rows wrap at 5 cells (basis = 1/5 of the row minus gaps): 10 sizes make 2 rows, a short last row stretches to full width
+  - .product-card__sizes-set: Rows wrap at 5 cells (width = 1/5 of the row minus gaps): 10 sizes make 2 rows. Cells never grow, so a short row keeps the same cell width and is aligned by the global content alignment (--stf-card-content-align, left or center)
   - .product-card__size: Colors come from the .color-* class of the ancestor (.product-card__action).
       Border = text color, halo = background color: the edge keeps 3:1 on a light and on a dark image
   - .product-card__size: focus ring above the next cell
@@ -54,16 +54,17 @@
   .product-card__sizes-set {
     display: flex;
     flex-wrap: wrap;
+    justify-content: var(--stf-card-content-align, left);
     gap: var(--stf-space-4);
   }
 
   .product-card__size {
     --stf-product-card-dot: var(--stf-size-4);
     position: relative;
-    flex: 1 1 calc((100% - var(--stf-space-4) * 4) / 5);
+    flex: 0 0 calc((100% - var(--stf-space-4) * 4) / 5);
     min-width: 0;
-    min-height: var(--stf-size-24);
-    padding-inline: var(--stf-space-4);
+    min-height: var(--stf-size-36);
+    padding-inline: 0;
     border: var(--stf-border-thin) solid var(--stf-scheme-text);
     box-shadow: 0 0 0 var(--stf-border-thin) var(--stf-scheme-bg);
     color: var(--stf-scheme-text);

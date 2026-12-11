@@ -546,7 +546,7 @@
   - .product-card__icons: Icons: bottom end corner, hidden with opacity + transform only so Tab still reaches them
   - .product-card__icons: the column may span the media (size grid): only its children take the pointer, so the zones below keep theirs
   - .product-card:is(:hover, :focus-within) .product-card__icons, .product-card__icons:has([data-loading], [data-error]): stays while adding or after an error
-  - .product-card__icons:has(.product-card__sizes): Size grid: the column spans the whole media width; the lens icon keeps its end inset
+  - .product-card__icons:has(.product-card__sizes): Size grid: the column spans the media width minus the same 12px inset on both sides (end inset from the base rule), so the grid edge lines up with the lens icon edge
   - .product-card__action: anchor of the error line (.product-card__status)
   - .product-card__action: its color-scheme class (base.css paints the scheme bg) only passes the scheme variables to the size cells and "+"; it must not tint the image
   - .product-card__action: the size grid fills the column; the lone "+" form stays at the end through align-items
@@ -919,12 +919,7 @@
   }
 
   .product-card__icons:has(.product-card__sizes) {
-    inset-inline-start: 0;
-    inset-inline-end: 0;
-  }
-
-  .product-card__icons:has(.product-card__sizes) .product-card__icon {
-    margin-inline-end: var(--stf-space-12);
+    inset-inline-start: var(--stf-space-12);
   }
 
   .product-card__action {
