@@ -310,3 +310,9 @@ html {
 - **Trạng thái:** CHỜ CHỦ DỰ ÁN. **Tầng đích:** `docs/design-system/token-map.csv` dòng 18 hoặc `assets/base.css:57`.
 - **Số đo:** base.css `--stf-size-1200` = 75rem (1200 px), token-map ghi 48. Một trong hai sai.
 - **Block dùng:** overlay-dialog modal (`min(--stf-size-1200, 100% - inset)`), quick-view.
+
+## FR-PCH-1: SVG icon cho card_quick_add_icon / card_quick_view_icon (product-card-hover, PRD-08c)
+- **Trạng thái:** CHỜ CHỦ DỰ ÁN (người dùng "ok" 2026-12-11). **Tầng đích:** `assets/` (SVG icon) + bảng `docs/design-system/theme-settings.csv`.
+- **Vấn đề:** hai setting có sẵn trong `config/settings_schema.json` nhưng chưa file nào đọc; `assets/` thiếu SVG cho các lựa chọn expand, magnifier, eye. Thẻ mới tạm dùng icon cố định `plus` (thêm giỏ) và `zoom-in` (quick view).
+- **Cần:** thêm SVG còn thiếu theo quy ước `snippets/icon.liquid`; khi có, builder nối setting vào `snippets/product-card.liquid` (một task nhỏ). Hoặc chủ dự án gỡ hai setting nếu không cần cho merchant chọn.
+- **Block dùng:** product-card (thẻ sản phẩm, mọi lưới).

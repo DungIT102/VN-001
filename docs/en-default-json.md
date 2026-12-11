@@ -157,19 +157,21 @@ Nguồn: Grep `locales/en.default.json`. Chèn trước `main_search`.
 | `list_collections.empty` | `No collections` | câu khi 0 collection |
 **Bẫy.** `pagination.*` tách khỏi `main_search.*` (main-search có phân trang riêng). Khóa lệch tên: Liquid chỉ in chuỗi thiếu dịch, không lỗi. Chi tiết [pagination-liquid.md](pagination-liquid.md), [main-list-collections-liquid.md](main-list-collections-liquid.md). Ngôn ngữ khác: chỉ có `en.default*`.
 
-## 1m. Khối `product_card` (PRD-08, 18 khóa, 2026-12-09)
-Nguồn: Grep `locales/en.default.json` (chèn trước `blocks`). Dùng ở `snippets/product-card.liquid` ([product-card-liquid.md](product-card-liquid.md)).
+## 1m. Khối `product_card` (PRD-08, PRD-08c; 18 khóa, cập nhật 2026-12-11)
+Nguồn: Grep `locales/en.default.json` (chèn trước `blocks`). Dùng ở `snippets/product-card.liquid` ([product-card-liquid.md](product-card-liquid.md)) và `snippets/product-card-sizes.liquid` ([product-card-sizes-liquid.md](product-card-sizes-liquid.md)).
 | Khóa | Giá trị | Dùng ở |
 |---|---|---|
-| `add_to_cart`, `add_to_cart_named` | `Add to cart`, `Add to cart: {{ product }}` | chữ nút và `aria-label` |
-| `choose_options`, `choose_options_named` | `Choose options`, `Choose options: {{ product }}` | link tới `product.url` |
-| `sold_out` | `Sold out` | nút disabled và badge |
+| `quick_view_named` | `Quick view: {{ product }}` | `aria-label` icon kính lúp (PRD-08c, MỚI) |
+| `add_to_cart_named` | `Add to cart: {{ product }}` | `aria-label` nút "+" |
+| `size_add_named`, `size_sold_out_named` | `{{ option }}: {{ size }}, add to cart` / `{{ option }}: {{ size }}, sold out` | `aria-label` ô size trong snippet sizes; biến `option`, `size` (PRD-08c, MỚI) |
+| `sold_out` | `Sold out` | badge hết hàng |
 | `adding`, `added`, `add_error` | `Adding to cart…`, `Added to cart`, `Could not add to cart. Please try again.` | `data-adding`/`data-added`/`data-failed` của `.product-card__status` (đọc bởi `assets/product-card.js`) |
 | `badge_sale`, `badge_percent_off`, `badge_amount_off` | `Sale`, `-{{ percent }}%`, `Save {{ amount }}` | badge giảm giá theo `badge_sale_type` |
 | `from_price`, `sale_price`, `regular_price` | `From {{ price }}`, `Sale price`, `Regular price` | giá (hai khóa sau là chữ ẩn) |
 | `swatch_more`, `swatch_more_label` | `+{{ count }}`; `one`/`other`: `{{ count }} more color(s)` | "+N" (số hiện, nhãn ẩn đa số) |
 | `rating`, `rating_with_count` | `Rated {{ rating }} out of {{ max }}`; `one`/`other` kèm `from {{ count }} review(s)` | chữ ẩn của rating |
-**Bẫy.** `swatch_more_label` và `rating_with_count` là số nhiều (`one`/`other`): truyền `count`. Cùng lượt dùng khóa có sẵn `carousel.slide_label`. Locale ngôn ngữ khác: Glob `locales/` chỉ có `en.default*.json`, không có gì cần dịch.
+**Đã XÓA ở PRD-08c (2026-12-11, nhánh `feat/PRD-08c-product-card-hover-t05-i18n`):** `add_to_cart`, `choose_options`, `choose_options_named` (nút chữ không còn). Grep 2026-12-11: không còn nơi nào dùng ba khóa này (`quick_view.add_to_cart` là khóa khác). Số khóa vẫn là 18 (−3 +3). **Bẫy:** code viết tay theo khóa cũ không báo lỗi, chỉ in chuỗi thiếu dịch.
+**Bẫy.** `swatch_more_label` và `rating_with_count` là số nhiều (`one`/`other`): truyền `count`. `t` đã escape giá trị nội suy: không thêm `| escape`. Thẻ KHÔNG còn dùng `carousel.slide_label` (PRD-08c bỏ carousel khỏi thẻ; khóa vẫn thuộc `carousel.liquid`). Locale ngôn ngữ khác: Glob `locales/` chỉ có `en.default*.json`, không có gì cần dịch.
 
 ## 1n. Khối `collection_banner` (PRD-15, 1 khóa, 2026-12-10)
 | Khóa | Giá trị | Dùng ở |

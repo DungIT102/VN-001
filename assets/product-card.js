@@ -2,15 +2,16 @@
    No cart-drawer on the page: the form submits normally (to /cart). Otherwise POST to form.action + '.js',
    then await drawer.load() -> api.refresh() (no cart:refresh event: cart-drawer would refresh twice) and only then open the
    drawer from the submit button so it shows the new cart and Esc restores focus to the button.
-   States (Task.04): button gets aria-disabled + data-loading while adding; .product-card__action gets data-error after a failure;
-   texts come from data-adding / data-added / data-failed on .product-card__status (Liquid `t`). */
+   State contract for CSS (Task.04): the pressed button gets data-loading + aria-disabled="true" while adding (repeat presses
+   ignored, other buttons untouched); .product-card__action gets data-error after a failure, removed on success, on the next
+   add and on swatch change; texts come from data-adding / data-added / data-failed on .product-card__status (role=status, Liquid `t`). */
 if (!window.productCardQuickAdd) {
   /* Shared with quick-view.js: drawer() = the usable cart-drawer or null; add(url, body, opener, beforeOpen) POSTs the line,
      refreshes the drawer, runs beforeOpen() and opens the drawer from `opener`. Rejects with the cart error payload when the POST fails. */
   const quickAdd = (window.productCardQuickAdd = {
     drawer: () => {
       const drawer = document.querySelector('cart-drawer');
-      return drawer && typeof drawer.open === 'function' ? drawer : null;
+      return typeof drawer?.open === 'function' ? drawer : null;
     },
     add: (url, body, opener, beforeOpen) =>
       fetch(url, { method: 'POST', body, headers: { Accept: 'application/json' } })
@@ -31,37 +32,51 @@ if (!window.productCardQuickAdd) {
         }),
   });
 
-  /* Task.06a: slides 3..5 ship as <template> inside their .carousel__slide; materialise them on the first
-     pointer/focus interaction with a card (one DOM write pass, no layout reads), then flag the card. */
-  const fillSlides = (event) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const card = target.closest('[data-product-card]');
-    if (!card || card.hasAttribute('data-slides-ready')) return;
-    card.setAttribute('data-slides-ready', '');
-    card.querySelectorAll('.carousel__slide > template').forEach((template) => {
-      template.replaceWith(template.content.cloneNode(true));
-    });
-  };
-  document.addEventListener('pointerenter', fillSlides, { capture: true, passive: true });
-  document.addEventListener('focusin', fillSlides, { passive: true });
+  /* Zone images 2..n ship as <template> in .product-card__zone-image (not requested on load). A real mouse entering
+     the card materialises them once (one DOM write pass, no layout reads); touch and keyboard never load them. */
+  document.addEventListener(
+    'pointerenter',
+    (event) => {
+      const card = event.pointerType === 'mouse' && event.target instanceof Element && event.target.closest('[data-product-card]');
+      if (!card || card.hasAttribute('data-slides-ready')) return;
+      card.setAttribute('data-slides-ready', '');
+      card.querySelectorAll('.product-card__zone-image > template').forEach((template) => template.replaceWith(template.content.cloneNode(true)));
+    },
+    { capture: true, passive: true },
+  );
 
-  /* PRD-08b Task.03: color swatch radios. Delegated; nothing is queried at load. The chosen color's <template> (at most 2
-     images, in .product-card__media) replaces the previous swatch images and flags the card with data-swatch-selected;
-     the title and "Choose options" links follow the radio's variant URL. No template: previous swatch images are removed and the flag dropped, so the card falls back to its own images; only links change. */
-  document.addEventListener('change', (event) => {
-    const radio = event.target;
-    if (!(radio instanceof HTMLInputElement) || !radio.hasAttribute('data-swatch-url')) return;
-    const card = radio.closest('[data-product-card]');
-    if (!card) return;
-    const url = radio.dataset.swatchUrl;
-    card.querySelectorAll('.product-card__title, .product-card__button--options').forEach((link) => link.setAttribute('href', url));
-    const template = card.querySelector('template[data-swatch-images="' + radio.id + '"]');
+  /* Swatch images (up to 5 when the card has zones, up to 2 without) go into the zone images in order (so hovering zone n
+     shows image n), or before the media content when the card has no zones. The flag makes CSS hide the product's own images. */
+  const placeSwatchImages = (card, template) => {
     const media = card.querySelector('.product-card__media');
-    if (!media) return;
     media.querySelectorAll('.product-card__image--swatch').forEach((image) => image.remove());
     card.toggleAttribute('data-swatch-selected', !!template);
-    if (template) media.prepend(template.content.cloneNode(true));
+    if (!template) return;
+    const images = [...template.content.children];
+    const slots = card.querySelectorAll('.product-card__zone-image');
+    if (!slots.length) return media.prepend(...images.map((image) => image.cloneNode(true)));
+    images.forEach((image, index) => slots[index]?.append(image.cloneNode(true)));
+  };
+
+  /* Color swatch radios (delegated). Links follow the radio's variant URL; the images and the size grid come from the
+     color's templates. Every color with 2+ sizes ships its own grid template, so the main grid is simply replaced (no restore
+     needed); otherwise the old size grid is hidden (a lone "+" form is never hidden). No images template: images fall back
+     to the card's own. A later color with a template replaces the hidden grid. A swatch change also clears a previous add
+     error. */
+  document.addEventListener('change', (event) => {
+    const radio = event.target;
+    if (!radio.hasAttribute?.('data-swatch-url')) return;
+    const card = radio.closest('[data-product-card]');
+    if (!card || !card.querySelector('.product-card__media')) return;
+    card.querySelectorAll('.product-card__title, .product-card__zone, a[data-quick-view]').forEach((link) => link.setAttribute('href', radio.dataset.swatchUrl));
+    placeSwatchImages(card, card.querySelector('template[data-swatch-images="' + radio.id + '"]'));
+    const sizes = card.querySelector('template[data-swatch-sizes="' + radio.id + '"]');
+    const action = card.querySelector('.product-card__action');
+    const grid = action?.querySelector('[data-product-card-form]');
+    if (sizes) grid?.replaceWith(sizes.content.cloneNode(true));
+    else if (grid?.classList.contains('product-card__sizes')) grid.hidden = true;
+    action?.removeAttribute('data-error');
+    action?.querySelector('.product-card__status')?.replaceChildren();
   });
 
   /* Quick view loader (no shell on the page: links behave normally). Intent (hover/focus) prefetches; click opens. */
@@ -79,19 +94,18 @@ if (!window.productCardQuickAdd) {
 
   document.addEventListener('submit', (event) => {
     const form = event.target;
-    if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.hasAttribute('data-product-card-form')) return;
+    if (event.defaultPrevented || !form.hasAttribute('data-product-card-form')) return;
     if (!quickAdd.drawer()) return;
-    const button = form.querySelector('[type="submit"]');
+    const button = event.submitter || form.querySelector('[type="submit"]');
     if (!button) return;
     event.preventDefault();
     if (button.hasAttribute('data-loading')) return;
     const action = form.closest('.product-card__action');
-    const status = action && action.querySelector('.product-card__status');
+    const status = action?.querySelector('.product-card__status');
     const say = (text, isError) => {
       if (!status) return;
       status.textContent = text;
-      if (isError) action.setAttribute('data-error', '');
-      else action.removeAttribute('data-error');
+      action.toggleAttribute('data-error', !!isError);
     };
     const end = () => {
       button.removeAttribute('data-loading');
@@ -99,15 +113,15 @@ if (!window.productCardQuickAdd) {
     };
     button.setAttribute('data-loading', '');
     button.setAttribute('aria-disabled', 'true');
-    if (status) say(status.dataset.adding);
+    say(status?.dataset.adding);
     quickAdd
-      .add(form.action + '.js', new FormData(form), button, () => {
+      .add(form.action + '.js', new FormData(form, button), button, () => {
         end();
-        if (status) say(status.dataset.added);
+        say(status?.dataset.added);
       })
       .catch((error) => {
         end();
-        if (status) say((error && error.description) || status.dataset.failed, true);
+        say(error?.description || status?.dataset.failed, true);
       });
   });
 }
