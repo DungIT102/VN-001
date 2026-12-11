@@ -36,12 +36,13 @@
   CSS notes (kept out of the shipped stylesheet):
   - .product-card__sizes-set: Rows wrap at 5 cells (width = 1/5 of the row minus gaps): 10 sizes make 2 rows. Cells never grow, so a short row keeps the same cell width and is aligned by the global content alignment (--stf-card-content-align, left or center)
   - .product-card__size: Colors come from the .color-* class of the ancestor (.product-card__action).
-      Border = text color, halo = background color: the edge keeps 3:1 on a light and on a dark image
+      Resting edge: transparent border (keeps the 1px width) + shadow-sm, no white halo; the filled cell reads on any image
   - .product-card__size: focus ring above the next cell
   - .product-card__size: beats .body-xs text-transform (same specificity, bundle loads after base.css)
   - .product-card__size: long names ("One size"): the full name is in aria-label
   - .product-card__size:focus-visible: Wide halo: the 2px focus outline of base.css stays readable on any image (in step with .product-card__icon)
-  - .product-card__size--sold-out: the disabled state is also named in aria-label, not by color alone
+  - .product-card__size--sold-out: text mixed to 40% of the scheme text over the cell bg, line-through kept; the disabled state is also named in aria-label, not by color alone
+  - @media (forced-colors: active): a transparent border is repainted by the system: set explicitly (ButtonText, GrayText when sold out) so the edge shows
   - .product-card__size[data-loading]: Adding (data-loading set by product-card.js): dark cell, size text hidden, 3 dots; the cell keeps its size.
       ::before = outer dots (box-shadow clone), ::after = middle dot, out of phase: only transform moves
   - .product-card__size[data-loading]: one bounce cycle = 3 base durations
@@ -63,10 +64,10 @@
     position: relative;
     flex: 0 0 calc((100% - var(--stf-space-4) * 4) / 5);
     min-width: 0;
-    min-height: var(--stf-size-36);
+    min-height: var(--stf-size-32);
     padding-inline: 0;
-    border: var(--stf-border-thin) solid var(--stf-scheme-text);
-    box-shadow: 0 0 0 var(--stf-border-thin) var(--stf-scheme-bg);
+    border: var(--stf-border-thin) solid transparent;
+    box-shadow: var(--stf-shadow-sm);
     color: var(--stf-scheme-text);
     background-color: var(--stf-scheme-bg);
     text-transform: uppercase;
@@ -84,6 +85,7 @@
   }
 
   .product-card__size--sold-out {
+    color: color-mix(in srgb, var(--stf-scheme-text) 40%, var(--stf-scheme-bg));
     text-decoration: line-through;
   }
 
@@ -139,6 +141,15 @@
   }
 
   @media (forced-colors: active) {
+    .product-card__size {
+      border-color: ButtonText;
+    }
+
+    .product-card__size--sold-out {
+      color: GrayText;
+      border-color: GrayText;
+    }
+
     .product-card__size:hover:not(:disabled, [data-loading]) {
       outline: var(--stf-border-bold) solid Highlight;
     }

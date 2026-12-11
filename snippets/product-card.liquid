@@ -517,14 +517,14 @@
   - .product-card__badges: above the hover zones
   - .product-card__badges: the pointer passes to the zones below
   - .product-card__badge: shows as a system color in forced-colors
-  - .product-card__swatches: Swatches: radios. White border + dark ring keeps 3:1 on any image or scheme
+  - .product-card__swatches: Swatches: radios. Unchecked: no border, one faint 1px ring (30% scrim); checked: white border + dark ring keeps 3:1 on any image or scheme
   - .product-card__swatches: anchors the hidden radios
   - .product-card__swatches: above the title link overlay, so a click reaches the label
   - .product-card__swatches: step (size + gap) >= 24px for cells under 24px (WCAG 2.5.8); also leaves room for the rings
   - .product-card .product-card__swatches--image-top-right: 2 classes: beats the content-align group below
   - .product-card .product-card__swatches--image-top-right: overrides relative above
   - .product-card__swatch-input: Hidden but focusable (no display:none); not .visually-hidden because that class is for text and clips differently
-  - .product-card__swatch: keeps the real color; the on-media border stays as the outline
+  - .product-card__swatch: keeps the real color; the transparent 2px border keeps the size (the fill paints under it) and turns on-media when checked
   - .product-card__swatch::before: Hit area: at least 24 x 24 around the center
   - .product-card__swatch-input:focus-visible + .product-card__swatch: ring over the next swatch
   - .product-card__swatch-input:focus-visible + .product-card__swatch::after: Focus ring overlay, outside the checked rings; only created while focused
@@ -551,7 +551,8 @@
   - .product-card__action: its color-scheme class (base.css paints the scheme bg) only passes the scheme variables to the size cells and "+"; it must not tint the image
   - .product-card__action: the size grid fills the column; the lone "+" form stays at the end through align-items
   - .product-card__icon: Colors come from the scheme class on the element (quick view) or on its .product-card__action ancestor (quick add).
-      Border = text color, halo = background color: the edge keeps 3:1 on a light and on a dark image
+      Resting edge: transparent border (keeps the 1px width) + shadow-sm, no white halo
+  - .product-card__icon: forced-colors: the transparent border is repainted by the system; ButtonText is set explicitly
   - .product-card__icon: a { color: accent } of base.css; a button only inherits color from its parent, not from its own scheme class
   - .product-card__icon:focus-visible: Wide halo: the 2px focus outline of base.css stays readable on any image
   - .product-card__status: Status text (adding / added / error). Normally for screen readers only. Own rule instead of .visually-hidden:
@@ -688,12 +689,13 @@
     position: relative;
     width: var(--stf-card-swatch-width);
     height: var(--stf-card-swatch-height);
-    border: var(--stf-border-bold) solid var(--stf-color-on-media);
+    border: var(--stf-border-bold) solid transparent;
     border-radius: var(--stf-card-swatch-radius);
-    box-shadow: 0 0 0 var(--stf-border-thin) var(--stf-color-scrim);
+    box-shadow: 0 0 0 var(--stf-border-thin) color-mix(in srgb, var(--stf-color-scrim) 30%, transparent);
     background-color: var(--stf-product-card-swatch-color, transparent);
     background-image: var(--stf-product-card-swatch-image, none);
     background-size: cover;
+    background-origin: border-box;
     cursor: pointer;
     forced-color-adjust: none;
   }
@@ -708,6 +710,7 @@
   }
 
   .product-card__swatch-input:checked + .product-card__swatch {
+    border-color: var(--stf-color-on-media);
     box-shadow: 0 0 0 var(--stf-border-bold) var(--stf-color-scrim), 0 0 0 calc(var(--stf-border-bold) + var(--stf-border-thin)) var(--stf-color-on-media);
   }
 
@@ -934,8 +937,8 @@
     place-items: center;
     width: var(--stf-size-36);
     height: var(--stf-size-36);
-    border: var(--stf-border-thin) solid var(--stf-scheme-text);
-    box-shadow: 0 0 0 var(--stf-border-thin) var(--stf-scheme-bg);
+    border: var(--stf-border-thin) solid transparent;
+    box-shadow: var(--stf-shadow-sm);
     color: var(--stf-scheme-text);
     background-color: var(--stf-scheme-bg);
     transition-property: color, background-color;
@@ -995,6 +998,12 @@
   .product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch)),
   .product-card[data-swatch-selected] .product-card__zones:not(:has(.product-card__zone:nth-child(2) .product-card__image--swatch)) .product-card__zone::after {
     display: none;
+  }
+
+  @media (forced-colors: active) {
+    .product-card__icon {
+      border-color: ButtonText;
+    }
   }
 
   @media (hover: hover) {
