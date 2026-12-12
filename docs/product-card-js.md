@@ -67,6 +67,41 @@ Nguồn: Biên bản `docs/plans/quick-view.md` 2026-12-11 (b), §7. Code: `cons
 | `drawer()` | không | phần tử `cart-drawer` có `open` là hàm, hoặc `null` | |
 | `add(url, body, opener, beforeOpen)` | URL `.js`, `FormData`, phần tử mở lại focus, hàm chạy ngay trước khi mở drawer | `Promise`; **reject với payload lỗi của `/cart/add.js`** (đọc `description`) khi POST không ok | refresh drawer lỗi vẫn mở drawer |
 Thẻ gọi `add` với `body` = `new FormData(form, button)` (PRD-08c: `button` = ô size hoặc "+" bấm), `beforeOpen` = `end()` + `say(added)`; `quick-view.js` gọi với `beforeOpen` = xóa cache + `dialog.close()`.
+**FIX-18 (2026-12-12): hợp đồng `add` hiện hành.** Nguồn: Biên bản `docs/plans/fix-add-cart-drawer-longtask.md`, chẩn đoán `docs/reports/fix-perf-add-cart-drawer.md`. Code: chuỗi `.then` cuối của `add`.
+```js
+.then(() => beforeOpen && (beforeOpen(), new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))))
+.then(() => drawer.open(opener))
+.catch(() => {});
+```
+| Hành vi | Chi tiết |
+|---|---|
+| Nhường | Có `beforeOpen`: chạy nó, rồi chờ 1 frame + 1 task, rồi `drawer.open`. Không có `beforeOpen`: mở ngay. Cả hai nơi gọi hiện tại đều truyền `beforeOpen`: `assets/product-form.js:81` (`onAdded`, quick view đóng dialog) và `assets/product-card.js:118` (`end()` + `say`) |
+| Resolve | Sau khi `drawer.open` chạy xong |
+| Reject | Chỉ khi POST `/cart/add.js` lỗi (payload có `description`) |
+| Lỗi `beforeOpen`/`open` | Bị nuốt bởi `.catch(() => {})` (dòng đã vào giỏ rồi). Đây là P2 đã được chấp nhận; người gọi không biết drawer có mở hay không |
+| Chặn nhấn lặp | Không thêm cờ mới; dựa vào `cart-drawer.open()` và việc quick view đã đóng |
+- **Vấn đề:** đóng quick view và `showModal()` của drawer mỗi cái ép tính lại style ~680 phần tử; chạy trong cùng một task thì vượt 200 ms (long task).
+- **Giải pháp:** tách hai lần tính style bằng một timer xếp trong `requestAnimationFrame`: timer chạy sau frame đã vẽ quick view đóng.
+- **Vì sao rAF + `setTimeout`:** rAF đơn chạy TRƯỚC khi vẽ, nên `open` vẫn có thể dính cùng task với lần tính style của frame đó; `setTimeout` bên trong rAF chạy sau frame. `scheduler.yield` có trong kế hoạch như lựa chọn "nếu có", builder chọn cách nhỏ nhất đo được đạt AC; lý do không dùng nó chưa được ghi riêng (Câu hỏi mở). **Bẫy:** tab ẩn thì rAF bị hoãn đến khi tab hiện: drawer mở trễ, không mất dữ liệu.
+- **Số đo** (Chromium, CPU ×4, trung vị long task, `docs/perf/fix-18-add-trace-*.json`, `fix18-after*-quickadd-*.json`, `fix18-after-repeat.json`):
+| Luồng | Viewport | Trước | Sau |
+|---|---|---|---|
+| Quick view → Add | 1440 | 223 ms | 176 ms |
+| Quick view → Add | 375 | 207 ms | 155 ms |
+| Quick add thẻ | 1440 | 155 ms | 132 ms |
+| Quick add thẻ | 375 | 132 ms | 125 ms |
+| `product-card.js` gzip (theo lead) | | 1.231 B | 1.258 B (+27 B) |
+AC-B1 được nới (người dùng chốt hướng A, 2026-12-12) thành giảm ≥ 20% ở cả 1440 và 375 so với trước sửa; ngưỡng ban đầu 130 ms là ước tính quá lạc quan. Còn lại task lớn nhất ≈ 1 lần tính style ~686 phần tử, JS không chẻ thêm được.
+- **Cách khác đã cân nhắc:**
+| Lựa chọn | Được | Mất | Kết luận |
+|---|---|---|---|
+| Cách 2: cô lập luật `:has()` của `.product-card`, sửa CSS thẻ | Có thể giảm gốc của tính style | Chạm CSS dùng chung, nguyên nhân chưa chứng minh | Loại lúc này; chuyển `docs/refactor-backlog.md` |
+| Mở drawer chồng lên quick view (không đóng trước) | Bỏ một lần tính style | Hai dialog modal chồng nhau: loại vì a11y | Loại |
+| Hoàn tác (C) | Đơn giản | Mất 21–25% cải thiện | Loại |
+- **Ưu:** −21% (1440) và −25% (375) long task quick view, +27 B gzip, không đổi chữ ký.
+- **Nhược:** `open` trễ ≥ 1 frame; lỗi `beforeOpen`/`open` bị nuốt.
+
+**Hợp đồng gốc (PRD-14):**
 - **Ưu:** một luồng cho hai nơi; hành vi thẻ giữ nguyên.
 - **Nhược:** `quick-view.js` phụ thuộc đối tượng toàn cục và thứ tự nạp. **Bẫy:** đổi tên `drawer`/`add` hoặc thứ tự tham số làm quick view thành submit thường mà không báo lỗi.
 - **Cách khác:** (a) `quick-view.js` tự gọi `cart-drawer`: lặp luồng; (b) tách `cart-add.js`: thêm một request lúc tải (§0.5 luật 6). Biên bản chỉ ghi "lộ một hàm"; lý do loại là suy theo CLAUDE §0.5, chưa có ghi riêng (Câu hỏi mở).
@@ -111,7 +146,7 @@ Không custom element: không `connectedCallback`/`disconnectedCallback`/`AbortC
 | Raw | 7.285 B | `wc -c assets/product-card.js`, 2026-12-11 |
 | Raw gzip (có chú thích) | 2.614 B | `gzip -c`, 2026-12-11 |
 | Minified | **3.193 B** | báo cáo nghiệm thu PRD-08c; trần **3.300 B** (Biên bản T04: nới từ 3.151, +149 B ≈ +60 B gzip, người dùng "có nới trần nhé") |
-| Minified + gzip | chưa đo tuyệt đối | Số cũ 888 B (PRD-08b) là TRƯỚC PRD-14 và PRD-08c |
+| Minified + gzip | **1.258 B** (min 3.265 B) | `node qa/js-size.cjs` (code-reviewer FIX-18, 2026-12-12); trước FIX-18 1.231 B / min 3.193 B cùng phương pháp. Số cũ 888 B (PRD-08b) là TRƯỚC PRD-14 và PRD-08c |
 | JS lúc tải so `dev` | −4.306 B min | T06-P2: thẻ không còn kéo `carousel-slider.js` |
 | JS toàn theme | 15.630 B gzip ≤ 16.384 B | báo cáo nghiệm thu |
 Mục tiêu kế hoạch C4: JS lúc tải ≤ `dev` + 0,4 KB min (đạt, nhờ trừ carousel).
@@ -127,6 +162,7 @@ Xem [product-card-liquid.md](product-card-liquid.md) mục 9. Riêng JS: (1) ref
 5. Chọn màu có ảnh khớp: `data-swatch-selected`, `.product-card__image--swatch` nằm trong `.product-card__zone-image` thứ k, `href` title/zone/kính lúp chứa `?variant=`, lưới size đổi sang lưới của màu. Chọn màu không có ảnh: cờ tắt, ảnh gốc hiện, link đổi, không lỗi console.
 6. Trang không có `[data-quick-view-root]`: hover/click kính lúp không import gì, link đi tới trang sản phẩm. Trang có vỏ: hover MỘT icon → 1 request `quick-view.js` + 1 request `?section_id=quick-view`; click → dialog; Ctrl+click mở tab mới.
 7. Console: `typeof window.productCardQuickAdd.add === 'function'` và `.drawer()` trả `cart-drawer` hoặc `null`.
+9. (FIX-18) Long task Add, Chromium CPU ×4: `node tools/qa/fix18-quickadd.cjs` (quick view → Add và quick add thẻ) và `TRACE=1 VW=1440 node tools/qa/product-form-core-t06-longtask.cjs` (lặp `VW=375`). Mong đợi: trung vị quick view ≤ 176 ms @1440 và ≤ 155 ms @375 (giảm ≥ 20% so với 223/207); quick add thẻ ≈ 132/125 ms. Chưa đo lại ở bước viết tài liệu. Kiểm thêm: quick view Add xong thì dialog đóng, drawer mở, Esc trả focus về opener.
 8. `wc -c` raw ≈ 7.285 B; minified ≤ 3.300 B (đo 3.193); tổng JS theme ≤ 16.384 B gzip (đo 15.630).
 
 Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-slides-ready`, `data-swatch-selected`, `data-product-card-form`, đổi luồng thêm giỏ, đổi chữ ký `load()`/`refresh()` của cart-drawer hoặc `productCardQuickAdd.drawer/add`, đổi bộ chọn `a[data-quick-view]`, đổi trần byte, hoặc PRD-16 dùng chung thẻ.
@@ -139,5 +175,6 @@ AC-T06-P3 (long task CPU ×4 khi nạp ảnh vùng: lượt 2 = 9 long task 50�
 - Có nên thêm timeout cho `load()`/`refresh()` để nút không kẹt: người dùng đang giữ P2; chủ dự án quyết.
 - Lý do loại B ở 2.2 và hai phương án khác ở 2.5 chỉ suy theo CLAUDE §0.5, Biên bản không ghi riêng; hỏi lead. Số gzip tuyệt đối sau PRD-14/08c chưa đo.
 - (§0.5 luật 1) File có hai nhóm việc: hành vi thẻ và loader quick view; kế hoạch PRD-14 §6b xếp loader vào "phần loader" của file này, chưa quyết có tách `quick-view-loader` không. Lead/chủ dự án.
+- (FIX-18, lead trả lời 2026-12-12) Không dùng `scheduler.yield`: Safari không có (cần polyfill) và nó không bảo đảm đi qua một lần render, nên không chắc tách được lần tính style của frame (lý do của js-builder vòng 1, lead duyệt). Byte tuyệt đối sau FIX-18 đã ghi ở mục 5.
 - Hành vi >250 biến thể khi đổi màu (lưới cũ bị ẩn): xác nhận đây là ý muốn hay giới hạn chấp nhận. Chủ dự án.
 - Số 3.193 B min lấy từ báo cáo; tài liệu chưa tự minify.
