@@ -1,0 +1,57 @@
+{%- doc -%}
+  Prints the buying form of one variant: hidden variant id, optional quantity control, "Add to cart" and optional "Buy it now". A variant that is missing or unavailable gets a disabled "Sold out" button and no variant id. The form posts to the cart without script.
+
+  @param {product} product - Required. Product being bought.
+  @param {variant} [variant] - Variant to buy; defaults to product.selected_or_first_available_variant.
+  @param {boolean} [show_quantity] - Print the quantity control with stepper buttons. Default false.
+  @param {boolean} [show_dynamic] - Print the "Buy it now" button (goes straight to checkout). Default false.
+  @param {string} form_id - Required. Id of the form; the option radios point to it with the form attribute. Must be unique on the page: include the section id or product id.
+  @param {string} id_prefix - Required. Prefix of the quantity input id. Must be unique on the page: include the section id or product id.
+
+  @example
+  {% render 'product-form', product: product, variant: product.selected_or_first_available_variant, show_quantity: true, show_dynamic: true, form_id: 'ProductForm-123', id_prefix: 'Product' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign form_variant = variant | default: product.selected_or_first_available_variant
+  assign is_available = false
+  if form_variant and form_variant.available
+    assign is_available = true
+  endif
+  assign checkout_url = routes.root_url | append: 'checkout'
+-%}
+
+<form
+  id="{{ form_id }}"
+  class="product-form"
+  action="{{ routes.cart_add_url }}"
+  method="post"
+  data-product-form
+>
+  {%- if is_available -%}
+    <input type="hidden" name="id" value="{{ form_variant.id }}">
+
+    {%- if show_quantity -%}
+      {%- render 'quantity-input',
+        quantity: 1,
+        product_title: product.title,
+        key: product.id,
+        id_prefix: id_prefix,
+        name: 'quantity',
+        min: 1,
+        stepper: true
+      -%}
+    {%- endif -%}
+
+    <div class="product-form__actions">
+      <button type="submit" class="product-form__submit" name="add">{{ 'products.product.add_to_cart' | t }}</button>
+      {%- if show_dynamic -%}
+        <button type="submit" class="product-form__buy" name="return_to" value="{{ checkout_url }}">{{ 'products.product.buy_it_now' | t }}</button>
+      {%- endif -%}
+    </div>
+  {%- else -%}
+    <div class="product-form__actions">
+      <button type="submit" class="product-form__submit product-form__submit--sold-out" name="add" disabled>{{ 'products.product.sold_out' | t }}</button>
+    </div>
+  {%- endif -%}
+</form>

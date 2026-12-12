@@ -1,0 +1,68 @@
+{%- doc -%}
+  Prints one fieldset of radio buttons per product option (text or swatch). The radios belong to the buying form through the form attribute, so the fieldsets can sit outside it. Prints nothing for a product with a single variant.
+
+  @param {product} product - Required. Product whose options are printed.
+  @param {string} form_id - Required. Id of the form the radios belong to (form attribute). Must be unique on the page: include the section id or product id.
+  @param {string} id_prefix - Required. Prefix of the radio ids: "<id_prefix>-<option position>-<value index>". Must be unique on the page: include the section id or product id.
+  @param {string} [name_prefix] - Prefix of the radio names: "<name_prefix><option position>"; defaults to 'option-'.
+
+  @example
+  {% render 'variant-options', product: product, form_id: 'ProductForm-123', id_prefix: 'Product-123' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign options_to_print = product.options_with_values
+  if product.has_only_default_variant or product.variants.size == 1
+    assign options_to_print = options_to_print | slice: 0, 0
+  endif
+  assign radio_name_prefix = name_prefix | default: 'option-'
+-%}
+
+{%- for option in options_to_print -%}
+    <fieldset class="variant-options__option">
+      <legend class="variant-options__legend body-xs">{{ 'products.product.option_label' | t: name: option.name, value: option.selected_value }}</legend>
+      {%- for value in option.values -%}
+        {%- liquid
+          assign radio_id = id_prefix | append: '-' | append: option.position | append: '-' | append: forloop.index
+          assign label_class = 'variant-options__label body-sm'
+          assign swatch_style = ''
+          if value.swatch.color != blank
+            assign label_class = label_class | append: ' variant-options__label--swatch'
+            assign swatch_style = '--stf-variant-options-swatch: ' | append: value.swatch.color
+          elsif value.swatch.image != blank
+            assign label_class = label_class | append: ' variant-options__label--swatch'
+            assign swatch_image_url = value.swatch.image | image_url: width: 64
+            assign swatch_style = '--stf-variant-options-swatch-image: url(' | append: swatch_image_url | append: ')'
+          endif
+          unless value.available
+            assign label_class = label_class | append: ' variant-options__label--sold-out'
+          endunless
+        -%}
+        <input
+          class="variant-options__radio visually-hidden"
+          type="radio"
+          id="{{ radio_id }}"
+          name="{{ radio_name_prefix }}{{ option.position }}"
+          value="{{ value.id }}"
+          form="{{ form_id }}"
+          data-option-input
+          {% if value.selected %}checked{% endif %}
+          {% unless value.available %}disabled{% endunless %}
+        >
+        <label
+          class="{{ label_class }}"
+          for="{{ radio_id }}"
+          {% if swatch_style != blank %}style="{{ swatch_style | escape }}"{% endif %}
+        >
+          {%- if swatch_style != blank -%}
+            <span class="visually-hidden">{{ value | escape }}</span>
+          {%- else -%}
+            {{- value | escape -}}
+          {%- endif -%}
+          {%- unless value.available -%}
+            <span class="visually-hidden"> ({{ 'products.product.sold_out' | t }})</span>
+          {%- endunless -%}
+        </label>
+      {%- endfor -%}
+    </fieldset>
+  {%- endfor -%}
