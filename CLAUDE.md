@@ -40,7 +40,7 @@ Mục tiêu: mỗi đơn vị code làm MỘT việc, có giao diện rõ, thay 
 | Lighthouse Performance (home / collection / product, mobile và desktop) | > 90 (≥ 91; từ 2026-12-06, trước đó ≥ 90) | ≥ 60 (trung bình ba trang, cả hai thiết bị) |
 | Lighthouse Accessibility | = 100 (từ 2026-12-06; block đơn lẻ: 0 vi phạm axe mọi mức) | ≥ 90 (trung bình ba trang, cả hai thiết bị) |
 | WCAG | 2.2 mức AA cho mọi component | — |
-| JS toàn theme (minified, nén) | ≤ 16 KB (best practice) | — |
+| JS nạp lúc tải mỗi template (minified, gzip) | ≤ 16 KB (best practice; từ 2026-12-12 người dùng chốt: chỉ tính JS nạp lúc tải; file nạp lười bằng `import()` theo ý định đo và ghi riêng, không cộng vào trần) | — |
 | Resource hint mỗi template | ≤ 2 (best practice) | — |
 | CLS / LCP (lab) | ≤ 0.1 / ≤ 2.5 s | — |
 

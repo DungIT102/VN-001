@@ -2,12 +2,13 @@
 /*
  * Kiểm chú thích trong khối {% stylesheet %} (FIX-12, CLAUDE.md §3). Chỉ ĐỌC, không sửa file theme.
  *
- * Chạy từ thư mục gốc theme:
+ * Chạy từ thư mục nào cũng được: gốc theme = hai cấp trên file này, hoặc --root <dir>.
+ *   node tools/qa/stylesheet-comments.cjs --root <dir>    quét gốc theme khác
  *   node tools/qa/stylesheet-comments.cjs                 đếm "/*" trong mọi khối stylesheet
  *   node tools/qa/stylesheet-comments.cjs --compare dev   thêm: so CSS chuẩn hóa (bỏ chú thích,
  *                                                         gộp khoảng trắng) với bản git <ref>,
  *                                                         đếm khối comment liền thẻ và dấu MOVE→
- * Mã thoát: 0 = sạch; 1 = còn chú thích, CSS lệch, khối comment sai hoặc mất dấu MOVE→.
+ * Mã thoát: 0 = sạch; 1 = quét 0 file (sai gốc), còn chú thích, CSS lệch, khối comment sai hoặc mất dấu MOVE→.
  * Giới hạn: chỉ kiểm khối {% stylesheet %} ĐẦU TIÊN mỗi file (Shopify cho tối đa MỘT thẻ mỗi file, CLAUDE.md §3).
  * Module cũng xuất findComments/extractStylesheets cho script chuyển đổi dùng lại.
  */
@@ -151,8 +152,13 @@ function main() {
   const args = process.argv.slice(2);
   const at = args.indexOf('--compare');
   const ref = at === -1 ? null : args[at + 1];
-  const root = process.cwd();
+  const rootAt = args.indexOf('--root');
+  const root = rootAt === -1 ? path.resolve(__dirname, '..', '..') : path.resolve(args[rootAt + 1] || '');
   const rows = listThemeFiles(root).map((rel) => inspectFile(root, rel, ref)).filter(Boolean);
+  if (rows.length === 0) {
+    console.error('LOI: quet 0 file stylesheet tai goc "' + root + '" (sai goc theme? dung --root <dir>).');
+    process.exit(1);
+  }
   printTable(rows, ref);
   const total = rows.reduce((sum, r) => sum + r.comments, 0);
   const bad = rows.filter((r) => r.problems.length).length;
