@@ -124,6 +124,33 @@ Biên bản chỉ ghi các kiểu "c" và "c1"; nội dung a, b, c2 trong nguồ
 - `outline-offset` của track âm (`--stf-border-bold`) để viền focus nằm trong, vì mép track có thể sát viewport.
 - Luật hero ghi đè màu/offset của `:focus-visible` trong base.css.
 
+### 5.6 Hàng điều khiển hero tự xuống hàng (FIX-17, 2026-12-12)
+Luật `.carousel--hero .carousel__controls` có thêm 3 khai báo (Grep `snippets/carousel.liquid`): `max-inline-size: 100%`, `flex-wrap: wrap`, `justify-content: center` (cạnh `width: max-content` và `margin-inline: auto` có sẵn).
+
+**Vấn đề.** `width: max-content` = 2 nút 36 px + n chấm 24 px + gap. Quick view ở 320 px, sản phẩm 8 ảnh: 280 px > khung 273 px, nút Next bị cắt, dialog cuộn ngang 7 px (WCAG 1.4.10). Nguồn: PRD-17r AC-T05-A1 / AC-T07-A1; lỗi có từ PRD-02/PRD-14 (Biên bản `docs/plans/fix-carousel-overflow.md` mục 0).
+
+**Giải pháp.** `max-inline-size: 100%` chặn hàng rộng hơn khung; `flex-wrap: wrap` cho phép dải chấm xuống hàng riêng; `justify-content: center` giữ các hàng ở giữa.
+
+| Trường hợp | Kết quả |
+|---|---|
+| Đủ chỗ | Không đổi: Δ 0 px (9 ô đo) |
+| Thiếu chỗ (320 px, 8 ảnh) | 2 hàng: Previous + chấm, rồi Next; cao 36 → 80 px |
+| `carousel--bar` | Không chạm: `.carousel__controls` là `display: contents` |
+| Cột dọc `end`/`start` ≥ 48em | Không wrap: `height: max-content` |
+
+Đo (báo cáo FIX-17, `docs/reports/fix-carousel-overflow/`: baseline.json, after.json, cls.json, a11y.json): `.overlay-dialog__body` 280/273 → 273/273; CSS +59 B min (trần 60 B); CLS 0; axe 0; nút ≥ 36, chấm 24.
+
+**Ưu.** CSS thuần, không mất chức năng, vùng chạm giữ nguyên. **Nhược.** Rất hẹp + nhiều ảnh thì điều khiển 2 hàng, che thêm đáy ảnh.
+
+**Cách khác đã cân nhắc (chép từ Biên bản).**
+| Lựa chọn | Được | Mất | Kết luận |
+|---|---|---|---|
+| A: wrap (chọn) | CSS thuần, đủ chỗ thì không đổi | 2 hàng khi rất hẹp | Chọn |
+| B: ẩn chấm bằng container query | Một hàng | Mất nhảy tới ảnh; thêm `container-type` rủi ro bố cục nơi khác | Loại |
+| Bộ đếm "3 / 8" | Gọn | Cần JS | Loại |
+
+**Đã biết (có sẵn, không do FIX-17).** Cột dọc end/start có thể tràn khi slideshow thấp hơn cột; announcement-bar ở 375 px Tab chỉ tới Pause.
+
 ## 6. Khả năng truy cập (tóm tắt, số đo trong báo cáo)
 axe 0 vi phạm (112 lượt, T07-A1). Nút ≥ 36 px (thiết kế 36, chấm 24). `prefers-reduced-motion`: JS chuyển `instant`, không autoplay. NVDA/VoiceOver: **CHỜ NGƯỜI** (kịch bản 10 bước trong báo cáo).
 
@@ -161,6 +188,7 @@ Gọi `snippets/icon.liquid` với `arrow-left`, `arrow-right`, `pause`, `play` 
 7. CSS minified ≤ 3482 B (vượt thì báo người dùng).
 8. Chấm thường vẫn ≥ 3:1 (đo hiện tại 3.53).
 9. `landmark: false` → root `role="group"`; không truyền → `role="region"`; track luôn `role="group"` và `aria-label` bằng `label`. Kiểm slideshow, announcement-bar, product-card: axe 0 vi phạm về track.
+10. FIX-17: chạy từ `tools/`: `node qa/carousel-controls-rects.cjs <out.json> <imgDir>` (10 ô). Mong đợi: quick view 320 `.overlay-dialog__body` scrollWidth = clientWidth = 273; mọi nút nằm trong khung; các ô đủ chỗ lệch ≤ 1 px so với baseline.
 
 Cập nhật tài liệu này khi: đổi tham số/mặc định, đổi class hoặc `data-*`, đổi tên token FR-CAR-1/2 (đã áp 2026-11-29), đổi trần byte, hoặc PRD-03/PRD-11 có nơi gọi thật.
 
