@@ -102,19 +102,22 @@ Xong/DoD như T01 + trần P1. **Lượt kiểm:** design-fidelity-qa, a11y-audi
 | AC-T05-N1 | N | 0 chuỗi hiển thị cứng trong 3 snippet và `product-form.js`; mọi khóa dùng có trong `en.default.json`; 0 khóa vừa chuyển còn mồ côi | grep literal + đối chiếu khóa; `theme check` 0 lỗi khóa | code-reviewer | log, bảng khóa | DoD tầng |
 | AC-T05-A1 | A | Chữ ẩn (giá sale/regular, "Sold out") qua `t`; chuỗi dài 1,5× (option_label, nút) ở 320 px: 0 cuộn ngang trong dialog (1.4.10) | thay text tạm bằng DOM, `scrollWidth ≤ clientWidth` | a11y-auditor | số, ảnh | B6 |
 | AC-T05-R1 | R | Diff ⊆ danh sách; JSON hợp lệ; theme check 0 error; code sạch §0.5 luật 1–5 không còn P1 | lệnh, đọc | code-reviewer | log, bảng | DoD (§0.5) |
+Ghi chú: tràn ngang 7 px ở 320 px trong dialog do `.carousel--hero .carousel__controls { width: max-content }` (`snippets/carousel.liquid:216`) là lỗi có sẵn từ PRD-14 → block FIX carousel riêng (người dùng "ok" 12-12); AC-T05-A1 chấm phần i18n.
 Nhóm P: không áp dụng (chỉ chuỗi). Xong/DoD như T01. **Lượt kiểm:** a11y-auditor, code-reviewer. **Đầu ra:** bảng khóa cho 17b/17c.
 
 ### Task.06 — Perf (cấp block; Lighthouse ở mốc template)
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T06-P1 | P | Ghi `docs/perf/`: JS lúc tải collection = baseline; 2 file lười ghi riêng | `js-size.cjs` | perf-auditor | JSON | B5 |
-| AC-T06-P2 | P | 0 long task > 50 ms: đổi biến thể ×3, Add; 1440, CPU 4× | PerformanceObserver `longtask` | perf-auditor | JSON | B5 |
+| AC-T06-P2 | P | Không hồi quy: trung vị long task lớn nhất mỗi pha (mở quick view, đổi biến thể ×3, Add) không vượt baseline `dev`@d06b200 quá 20% và không thêm long task mới; tương tác của form (đổi biến thể) ≤ 200 ms; 1440, CPU 4× | A/B hai theme (baseline 192388989224 vs 192303628584), `tools/qa/product-form-core-t06-longtask.cjs` (PerformanceObserver `longtask`), ≥ 2 lượt/theme xen kẽ | perf-auditor | `docs/perf/prd17r-t06-ab.json` | B5 |
+Ghi chú: long task mở quick view (~180–196 ms) và Add/cart-drawer (~200–219 ms @CPU×4) có sẵn trước 17r → block FIX perf riêng (sau FIX carousel, trước 17a), ngoài phạm vi 17r.
 
 ### Task.07 — A11y (cấp block)
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T07-A1 | A | axe 0 vi phạm mọi mức: quick view nghỉ, Tab hết vòng, đổi biến thể, lỗi; 1440/375 + zoom 400% không cuộn ngang; vùng chạm radio/stepper ≥ 24×24 (2.5.8) | axe + `settle`, đo box | a11y-auditor | JSON | B6 |
 | AC-T07-A2 | A | NVDA + VoiceOver: legend đọc "Tên: giá trị", status đọc khi đổi | mốc template | người dùng | ghi chú | B6 |
+Ghi chú: khi kiểm zoom 400%/320 px, tràn 7 px của carousel (xem ghi chú Task.05) là lỗi đã biết, ghi "đã biết → FIX carousel", không tính KHÔNG ĐẠT cho 17r; mọi tràn khác vẫn tính.
 
 ## 4. Rủi ro và điểm cần người quyết
 - `window.productCardQuickAdd` (`product-card.js:8`) chưa có trên PDP: Câu hỏi 1.
@@ -129,4 +132,5 @@ Nhóm P: không áp dụng (chỉ chuỗi). Xong/DoD như T01. **Lượt kiểm:
 
 ## Lịch sử
 - 2026-12-12: bản đầu.
+- 2026-12-12: AC-T06-P2 đổi sang tiêu chí không hồi quy (A/B) + tương tác ≤ 200 ms; ghi chú tràn carousel 7 px → FIX riêng (người dùng chốt).
 - 2026-12-12 (lead): AC-T02-P1 vế gzip đo trên CSS GỘP của 4 khối stylesheet (Shopify gộp thành một styles.css), không cộng gzip từng file: trước 1.619 B → sau 1.692 B (+4,5%, ≤ 1.810). Cộng gzip từng file (2.205 B) đội do header nén, không phản ánh tải thật. Vế min giữ cách đo `css-size.cjs` (6.422 B ≤ 7.050).

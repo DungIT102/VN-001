@@ -1,7 +1,7 @@
 # quantity-input.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `snippets/quantity-input.liquid`
-Liên quan: [cart-line-item-liquid.md](cart-line-item-liquid.md) · [cart-drawer-liquid.md](cart-drawer-liquid.md) · [main-cart-liquid.md](main-cart-liquid.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
+Liên quan: [cart-line-item-liquid.md](cart-line-item-liquid.md) · [cart-drawer-liquid.md](cart-drawer-liquid.md) · [main-cart-liquid.md](main-cart-liquid.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [product-form-liquid.md](product-form-liquid.md) · [product-form-js.md](product-form-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
 
 Snippet render ô số lượng: ô `<input type="number" name="updates[]">` (hoặc tên khác qua tham số `name`, PRD-14) và, tùy chọn, hai nút −/+. Viết tay, tầng 3. Được thiết kế để PRD-08 (trang sản phẩm) dùng lại (kế hoạch §2); nay `cart-line-item` và `sections/quick-view.liquid` gọi.
 
@@ -26,7 +26,7 @@ Nguồn sự thật: file thật. `data-quantity-input`, `data-quantity-field`, 
 
 ## 2. Nơi gọi (Grep 2026-12-11)
 - `snippets/cart-line-item.liquid` (truyền `quantity, product_title, key, id_prefix, stepper, error_id`; không truyền `min`, `max`, `name`) — dùng cho drawer và `/cart`.
-- `sections/quick-view.liquid` (PRD-14): `quantity: 1, product_title, key: product.id, id_prefix: 'QuickView', name: 'quantity', min: 1, stepper: true`. Nút −/+ do `quick-view.js` điều khiển (`stepQuantity`), không phải `cart-drawer-update.js`.
+- `snippets/product-form.liquid` (PRD-17r, Grep 2026-12-12): `quantity: 1, product_title: product.title, key: product.id, id_prefix: id_prefix, name: 'quantity', min: 1, stepper: true`, chỉ khi `show_quantity` bật và biến thể còn hàng. Nơi gọi `product-form`: hiện chỉ `sections/quick-view.liquid` (`id_prefix: 'QuickView'` → id `QuickView-Quantity-<product.id>`); trang product (17a–17d) sẽ thêm sau. Trước PRD-17r section quick view gọi thẳng snippet này (PRD-14). Nút −/+ do `assets/product-form.js` điều khiển (`stepQuantity`, đọc `data-quantity-*`), không phải `cart-drawer-update.js`.
 Ví dụ (cart-line-item):
 ```liquid
 {% render 'quantity-input', quantity: item.quantity, product_title: item.product.title, key: item.key, stepper: true %}
@@ -75,7 +75,7 @@ Tên nút có tên sản phẩm (`t`), ô có nhãn ẩn, lỗi liên kết bằ
 5. Không JS ở `/cart`: đổi số + "Update cart" → đúng.
 6. CSS 3 file đường drawer ≤ 3.994 B min.
 
-7. (PRD-14) Quick view: ô số có `name="quantity"`, `min="1"`, id `QuickView-Quantity-<product.id>`; sau Add, `/cart.js` có đúng số lượng đã chọn. Drawer/`/cart` vẫn `name="updates[]"`.
+7. (PRD-14, PRD-17r: nay qua `product-form`) Quick view: ô số có `name="quantity"`, `min="1"`, id `QuickView-Quantity-<product.id>`; sau Add, `/cart.js` có đúng số lượng đã chọn. Drawer/`/cart` vẫn `name="updates[]"`.
 
 Cập nhật tài liệu này khi: PRD-08 gọi snippet, đổi `data-quantity-*`, thêm tham số, hoặc FR-CD-2 áp (106 → 105).
 
