@@ -108,18 +108,10 @@
   - .quick-view-dialog [data-quick-view-status]: symmetric: clears the close button
   - .quick-view-dialog: modal: only the info column scrolls
   - .quick-view__info:only-child: no images
-  - .quick-view__price: + gap 16 = 28
-  - .quick-view__option: anchors hidden radios
-  - .quick-view__option: + gap 8 = 28
-  - .quick-view__radio:checked + .quick-view__radio-label: selected: ring, same size
-  - .quick-view__radio-label--swatch: swatch: painted by inline --stf-qv-swatch(-image)
-  - .quick-view__radio-label--swatch: light swatches need an edge
-  - .quick-view__radio-label--swatch.quick-view__radio-label--sold-out: sold out: diagonal bar
-  - .quick-view__actions: buttons join the form grid
-  - .quick-view__submit[data-loading]: Adding: dimmed + progress cursor + status text (not color alone); size unchanged, focus kept
+  - .quick-view__info: --stf-product-price-margin-end 12 + gap 16 = 28 below the price
+  - .quick-view__purchase: owns the rule above the option rows and the buying form (they moved to snippets)
   - [data-quick-view-content][aria-busy='true'] .quick-view__media: Variant switch in flight: same size, only the images dim (text keeps full contrast)
   - .quick-view-dialog [data-quick-view-status]:is([data-state='error'], [data-state='failed']): error: thicker edge besides the words
-  - .quick-view__radio-label--swatch: keep the swatch color
 {% endcomment %}
 {%- stylesheet -%}
   .quick-view-dialog.overlay-dialog--modal {
@@ -158,6 +150,7 @@
   }
 
   .quick-view__info {
+    --stf-product-price-margin-end: var(--stf-space-12);
     display: flex;
     flex-direction: column;
     gap: var(--stf-space-16);
@@ -217,142 +210,17 @@
 
   .quick-view__vendor,
   .quick-view__title,
-  .quick-view__legend,
   .quick-view__details {
     text-transform: uppercase;
   }
 
-  .quick-view__vendor,
-  .quick-view__legend {
+  .quick-view__vendor {
     color: var(--stf-scheme-text-secondary);
   }
 
-  .quick-view__price {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--stf-space-8);
-    margin-block-end: var(--stf-space-12);
-  }
-
-  .quick-view__price-compare {
-    color: var(--stf-scheme-text-secondary);
-  }
-
-  .quick-view__form {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--stf-space-8);
+  .quick-view__purchase {
     padding-block-start: var(--stf-space-32);
     border-top: var(--stf-border-thin) solid var(--stf-scheme-border);
-  }
-
-  .quick-view__option {
-    position: relative;
-    grid-column: 1 / -1;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--stf-space-12);
-    margin-block-end: var(--stf-space-20);
-  }
-
-  .quick-view__legend {
-    padding: 0;
-    margin-block-end: var(--stf-space-12);
-  }
-
-  .quick-view__radio-label {
-    display: inline-grid;
-    place-items: center;
-    min-width: var(--stf-size-64);
-    min-height: var(--stf-size-36);
-    padding: var(--stf-space-4) var(--stf-space-12);
-    border: var(--stf-border-thin) solid var(--stf-input-border);
-    text-align: center;
-    cursor: pointer;
-  }
-
-  .quick-view__radio:checked + .quick-view__radio-label {
-    border-color: var(--stf-scheme-text);
-    box-shadow: inset 0 0 0 calc(var(--stf-border-bold) - var(--stf-border-thin)) var(--stf-scheme-text);
-  }
-
-  .quick-view__radio:focus-visible + .quick-view__radio-label {
-    outline: var(--stf-border-bold) solid var(--stf-scheme-text);
-    outline-offset: var(--stf-border-bold);
-  }
-
-  .quick-view__radio-label--sold-out {
-    border-color: var(--stf-scheme-border);
-    color: var(--stf-scheme-text-secondary);
-    text-decoration: line-through;
-    cursor: not-allowed;
-  }
-
-  .quick-view__radio-label--swatch {
-    min-height: var(--stf-size-24);
-    padding: 0;
-    border-color: var(--stf-scheme-text-secondary);
-    background-color: var(--stf-qv-swatch, transparent);
-    background-image: var(--stf-qv-swatch-image, none);
-    background-size: cover;
-  }
-
-  .quick-view__radio:checked + .quick-view__radio-label--swatch {
-    box-shadow: 0 var(--stf-border-bold) 0 var(--stf-scheme-text);
-  }
-
-  .quick-view__radio-label--swatch.quick-view__radio-label--sold-out {
-    background-image: linear-gradient(to top right, transparent calc(50% - var(--stf-border-bold)), var(--stf-scheme-text) 0 calc(50% - var(--stf-border-thin)), var(--stf-scheme-bg) 0 calc(50% + var(--stf-border-thin)), var(--stf-scheme-text) 0 calc(50% + var(--stf-border-bold)), transparent 0), var(--stf-qv-swatch-image, none);
-  }
-
-  .quick-view .quantity-input {
-    grid-column: 1;
-    height: var(--stf-size-44);
-  }
-
-  .quick-view .quantity-input__button {
-    width: var(--stf-size-40);
-  }
-
-  .quick-view__actions {
-    display: contents;
-  }
-
-  .quick-view__submit,
-  .quick-view__buy {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--stf-size-44);
-    padding: var(--stf-space-4) var(--stf-space-16);
-    border: var(--stf-border-thin) solid var(--stf-button-primary-bg);
-    border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
-    color: var(--stf-button-primary-text);
-    background-color: var(--stf-button-primary-bg);
-    font-family: var(--stf-ff-button);
-    font-size: var(--stf-button-fs);
-    font-weight: var(--stf-fw-button, var(--stf-fw-regular));
-    line-height: var(--stf-button-lh);
-    letter-spacing: var(--stf-ls-button, var(--stf-button-ls));
-    text-transform: var(--stf-tt-button);
-    transition: background-color var(--stf-duration-base) var(--stf-ease-out), border-color var(--stf-duration-base) var(--stf-ease-out);
-  }
-
-  .quick-view__buy,
-  .quick-view__submit--sold-out {
-    grid-column: 1 / -1;
-  }
-
-  .quick-view__submit--sold-out:disabled {
-    border-color: var(--stf-scheme-border);
-    color: var(--stf-scheme-text-secondary);
-    background-color: var(--stf-scheme-bg-secondary);
-  }
-
-  .quick-view__submit[data-loading] {
-    opacity: var(--stf-opacity-50);
-    cursor: progress;
   }
 
   [data-quick-view-content][aria-busy='true'] .quick-view__media {
@@ -371,15 +239,6 @@
     border-width: var(--stf-border-bold);
   }
 
-  @media (hover: hover) {
-    .quick-view__submit:enabled:not([aria-disabled='true']):hover,
-    .quick-view__buy:hover {
-      border-color: var(--stf-button-primary-bg-hover);
-      color: var(--stf-button-primary-text-hover);
-      background-color: var(--stf-button-primary-bg-hover);
-    }
-  }
-
   .quick-view__details {
     display: inline-flex;
     align-items: center;
@@ -387,24 +246,6 @@
     min-height: var(--stf-size-36);
     color: var(--stf-scheme-text);
     text-decoration: underline;
-  }
-
-  @media (forced-colors: active) {
-    .quick-view__radio-label--swatch {
-      forced-color-adjust: none;
-      border-color: ButtonText;
-    }
-
-    .quick-view__radio:checked + .quick-view__radio-label {
-      border-color: Highlight;
-      outline: var(--stf-border-bold) solid Highlight;
-      outline-offset: calc(-1 * var(--stf-border-bold));
-    }
-
-    .quick-view__submit,
-    .quick-view__buy {
-      border-color: ButtonText;
-    }
   }
 {%- endstylesheet -%}
 

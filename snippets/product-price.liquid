@@ -28,3 +28,21 @@
     {%- endif -%}
   </p>
 {%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .product-price: --stf-product-price-margin-end: the parent sets the gap to the next block (quick view: 12 + its own 16 = 28)
+{% endcomment %}
+{%- stylesheet -%}
+  .product-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--stf-space-8);
+    margin-block-end: var(--stf-product-price-margin-end, 0);
+  }
+
+  .product-price__compare {
+    color: var(--stf-scheme-text-secondary);
+  }
+{%- endstylesheet -%}

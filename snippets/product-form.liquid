@@ -55,3 +55,82 @@
     </div>
   {%- endif -%}
 </form>
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .product-form .quantity-input: two classes to beat quantity-input's own height/width whatever the bundle order; --stf-product-form-quantity-height / --stf-product-form-quantity-button-width let a context ask for another size
+  - .product-form__actions: buttons join the form grid
+  - .product-form__submit[data-loading]: Adding: dimmed + progress cursor + status text (not color alone); size unchanged, focus kept
+{% endcomment %}
+{%- stylesheet -%}
+  .product-form {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--stf-space-8);
+  }
+
+  .product-form .quantity-input {
+    grid-column: 1;
+    height: var(--stf-product-form-quantity-height, var(--stf-size-44));
+  }
+
+  .product-form .quantity-input__button {
+    width: var(--stf-product-form-quantity-button-width, var(--stf-size-40));
+  }
+
+  .product-form__actions {
+    display: contents;
+  }
+
+  .product-form__submit,
+  .product-form__buy {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--stf-size-44);
+    padding: var(--stf-space-4) var(--stf-space-16);
+    border: var(--stf-border-thin) solid var(--stf-button-primary-bg);
+    border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
+    color: var(--stf-button-primary-text);
+    background-color: var(--stf-button-primary-bg);
+    font-family: var(--stf-ff-button);
+    font-size: var(--stf-button-fs);
+    font-weight: var(--stf-fw-button, var(--stf-fw-regular));
+    line-height: var(--stf-button-lh);
+    letter-spacing: var(--stf-ls-button, var(--stf-button-ls));
+    text-transform: var(--stf-tt-button);
+    transition: background-color var(--stf-duration-base) var(--stf-ease-out), border-color var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .product-form__buy,
+  .product-form__submit--sold-out {
+    grid-column: 1 / -1;
+  }
+
+  .product-form__submit--sold-out:disabled {
+    border-color: var(--stf-scheme-border);
+    color: var(--stf-scheme-text-secondary);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .product-form__submit[data-loading] {
+    opacity: var(--stf-opacity-50);
+    cursor: progress;
+  }
+
+  @media (hover: hover) {
+    .product-form__submit:enabled:not([aria-disabled='true']):hover,
+    .product-form__buy:hover {
+      border-color: var(--stf-button-primary-bg-hover);
+      color: var(--stf-button-primary-text-hover);
+      background-color: var(--stf-button-primary-bg-hover);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .product-form__submit,
+    .product-form__buy {
+      border-color: ButtonText;
+    }
+  }
+{%- endstylesheet -%}

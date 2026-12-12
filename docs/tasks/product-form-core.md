@@ -64,7 +64,7 @@ Schema: không áp dụng AC "Preset trùng default" và 6c (0 schema mới; sch
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | Quick view 1440×900, 375×812, scheme mặc định: lệch so ảnh Task.00 ≤ 2 px (vị trí, kích thước) cho giá, legend, radio, swatch, stepper, Add, Buy, đường kẻ; ở nghỉ, checked, hết, focus-visible; 0 lệch P0/P1 | chụp + `getBoundingClientRect` (`preview.cjs`, `settle`) | design-fidelity-qa | ảnh cặp, bảng số | B7 |
 | AC-T02-N2 | N | 0 selector `.quick-view` hoặc `[data-quick-view` trong `{% stylesheet %}` của 3 snippet; section 0 selector `.product-price__`/`.variant-options__`/`.product-form__` | grep | code-reviewer | log | B7, §0.5 |
-| AC-T02-P1 | P | CSS tổng (section + 3 snippet) ≤ 7,050 B min / 1,810 B gzip (baseline +15%; trần ước tính, chốt sau lần đo đầu); `node qa/stylesheet-comments.cjs` 0 chú thích | `node qa/css-size.cjs ../sections/quick-view.liquid ../snippets/product-price.liquid ../snippets/variant-options.liquid ../snippets/product-form.liquid` (từ `tools/`) | code-reviewer | số | DoD tầng |
+| AC-T02-P1 | P | CSS tổng (section + 3 snippet) ≤ 7,050 B min / 1,810 B gzip (baseline +15%; trần ước tính, chốt sau lần đo đầu); `node tools/qa/stylesheet-comments.cjs` (từ GỐC theme; files > 0) 0 chú thích | `node qa/css-size.cjs ../sections/quick-view.liquid ../snippets/product-price.liquid ../snippets/variant-options.liquid ../snippets/product-form.liquid` (từ `tools/`) | code-reviewer | số | DoD tầng |
 | AC-T02-A1 | A | Dialog mở 1440 và 375: axe 0 vi phạm mọi mức ở nghỉ và khi radio focus; focus ring radio ≥ 3:1 (1.4.11, 2.4.7); forced-colors: swatch có viền, radio chọn có Highlight | axe + `settle`, đo tương phản bằng công thức, ảnh `forcedColors:'active'` | a11y-auditor | JSON, ảnh, số | B6 |
 | AC-T02-R1 | R | 0 khai báo lặp luật base.css (mục 7 Reset, 8 Kiểu chữ) hoặc của snippet tầng 3 được render (`quantity-input`), trừ khai báo có chú thích lý do; 0 giá trị hard-code (CLAUDE §6) | bảng khai báo ↔ dòng base.css; grep màu/px thô | code-reviewer | bảng, log | DoD |
 | AC-T02-R2 | R | Code sạch §0.5 luật 1–5 không còn P1 (CSS ở đúng nhà; 0 luật trùng giữa section và snippet); diff ⊆ 4 file; theme check 0 error | đọc, `git diff --stat` | code-reviewer | bảng | DoD (§0.5) |
@@ -129,3 +129,4 @@ Nhóm P: không áp dụng (chỉ chuỗi). Xong/DoD như T01. **Lượt kiểm:
 
 ## Lịch sử
 - 2026-12-12: bản đầu.
+- 2026-12-12 (lead): AC-T02-P1 vế gzip đo trên CSS GỘP của 4 khối stylesheet (Shopify gộp thành một styles.css), không cộng gzip từng file: trước 1.619 B → sau 1.692 B (+4,5%, ≤ 1.810). Cộng gzip từng file (2.205 B) đội do header nén, không phản ánh tải thật. Vế min giữ cách đo `css-size.cjs` (6.422 B ≤ 7.050).
