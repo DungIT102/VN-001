@@ -14,3 +14,5 @@
 | 2026-12-12 | codebase-mapper N58 | `tools/qa/js-size.cjs` | gắn nhãn "module" nhầm cho classic script có `import()` | sửa regex |
 | 2026-12-12 | code-reviewer PRD-17r T05 P2 | `sections/quick-view.liquid:50` | dựng markup slide bằng `echo '<div …' \| append:` (chuỗi markup trong Liquid) | viết markup trực tiếp hoặc dùng `snippets/carousel` |
 | 2026-12-12 | doc-writer PRD-17r C2 | `docs/quick-view-js.md` mục 2.3–2.6 | còn mô tả tên hàm bản một file (`changeVariant`, `submitForm`), chỉ có ghi chú đầu mục | viết lại mục theo product-form.js |
+| 2026-12-12 | doc-writer FIX-17 C2 | `docs/carousel-liquid.md` mục 8 + "Câu hỏi mở" | còn ghi slideshow/announcement-bar "chưa có nơi gọi thật" (đã gọi từ PRD-03/PRD-11) | sửa mô tả nơi gọi |
+| 2026-12-12 | perf-auditor/lead FIX-17 | `tools/qa/slideshow-cls.cjs` (JSON.parse fixture có chú thích), `tools/qa/quick-view-t04-cls.cjs` (selector cũ `.product-card__button--options`) | script QA hỏng | strip chú thích trước parse; selector `a[data-quick-view]` |
