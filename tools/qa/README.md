@@ -22,6 +22,7 @@ LƯU Ý: README này được dựng lại ngày 2026-11-30 từ phần đầu (
 | `product-form-core-t05-longstr.cjs` | PRD-17r T05: thay chuỗi dài (legend, nút, chữ ẩn) trong quick view rồi đo `scrollWidth/clientWidth` dialog ở 320 px; tham số `<outDir> [path] [handle]` |
 | `product-form-core-t06-longtask.cjs` | PRD-17r T06: long task (PerformanceObserver buffered) theo pha mở quick view / đổi biến thể ×3 / Add, Chromium 1440 CPU ×4; `TRACE=1` thêm tổng kết trace (cách chạy ở đầu file) |
 | `product-form-core-t07-a11y.cjs` | PRD-17r T07: axe (wcag2a…22aa + best-practice) trên dialog quick view ở 4 trạng thái (nghỉ, Tab hết vòng, đổi biến thể, lỗi 500) × 1440/375 + zoom 400% (320×256), thứ tự Tab, reflow, vùng chạm |
+| `carousel-controls-rects.cjs` | FIX-17: rect `.carousel__controls`/nút/chấm/khung + scrollWidth + thứ tự Tab cho 10 ô (quick view, slideshow-6, slideshow, announcement-bar × viewport); `node qa/carousel-controls-rects.cjs <out.json> <imgDir>` hoặc một ô `--url --vw --vh [--qv handle]` |
 | `token-computed.cjs` | FR-TOKENS: chụp computed trước/sau |
 | `minify-stylesheet.cjs`, `fr-ab-colors.cjs` | Minify `{% stylesheet %}` bằng esbuild; so màu FR |
 | `site-header-edgecases.cjs` | PRD-04: ngưỡng ẩn khi announcement-bar đổi cao; gỡ section ready → bỏ data-transparent/solid (Chromium): `STORE_PASSWORD=… MSYS_NO_PATHCONV=1 node qa/site-header-edgecases.cjs` |

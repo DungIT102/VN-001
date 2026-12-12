@@ -5,6 +5,7 @@
 - A (chọn): `.carousel--hero .carousel__controls` thêm `max-inline-size: 100%` + `flex-wrap: wrap` (+ căn giữa) → chỉ khi thiếu chỗ dải chấm xuống hàng riêng. Được: CSS thuần, 0 mất chức năng, vùng chạm giữ ≥ 24; đủ chỗ thì không đổi. Mất: rất hẹp + nhiều ảnh thì điều khiển 2 hàng, che thêm đáy ảnh.
 - B (loại): ẩn dải chấm bằng container query — mất nhảy tới ảnh, thêm `container-type` rủi ro bố cục nơi khác.
 - Loại: bộ đếm "3 / 8" (cần JS).
+- 2026-12-12 (sau G5), người dùng "ok" 2 mặc định: (1) 320 px giữ bố cục hiện tại (nút Next xuống hàng riêng khi rất hẹp + nhiều ảnh), không tinh chỉnh thêm; (2) trần CSS `snippets/carousel.liquid` nâng 3.482 → 3.550 B (thực tế ~3.494 B sau FIX-17, +59 B; trong mức ≤ 20% CLAUDE §14).
 
 ## 1. AC của block
 - AC-B1 (a11y, 1.4.10) Quick view 320×640 (sp 8 ảnh `short-sequinned-strappy-dress`) và slideshow trang chủ 320 (fixture nhiều slide nếu có): `scrollWidth ≤ clientWidth` cho document, dialog, `.overlay-dialog__body`; mọi nút carousel nằm trọn trong khung (rect.right ≤ khung).
