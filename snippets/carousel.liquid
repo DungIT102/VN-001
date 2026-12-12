@@ -123,6 +123,7 @@
   - .carousel__dot: logical sizes: the vertical column only flips writing-mode on .carousel__dots. The 1.5rem box is the touch target, the dot is ::before
   - .carousel__dot::before: fixed box: the bar is 20px and the idle dot is the same bar scaled to 4px (transform only, no layout shift on slide change). scale is physical, so the vertical column swaps the axis
   - .carousel--hero: hero: controls float over the slides, 3 positions
+  - .carousel--hero .carousel__controls: max-inline-size + flex-wrap + justify-content: width max-content overflowed narrow frames (quick view at 320); the row now wraps (dots drop to a second line) and stays centered. Unchanged when it fits. The vertical column (controls-end/start, >= 48em) has height max-content, so it never wraps
   - .carousel--hero :is(.carousel__button, .carousel__dots): dim disc / pill behind every hero control: light glyphs stay legible on light and dark slides
   - .carousel--hero :is(.carousel__button, .carousel__dot):focus-visible: two-layer focus ring: light outline + dark halo, >= 3:1 on light and dark slides (overrides base.css :focus-visible color and offset)
   - .carousel--bar:has(> .carousel__controls): bar: prev | track | next | pause on one row, controls dissolve into the grid
@@ -221,6 +222,9 @@
     align-items: center;
     gap: var(--stf-space-8);
     width: max-content;
+    max-inline-size: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
     margin-inline: auto;
   }
 
