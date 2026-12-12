@@ -205,13 +205,17 @@
     "title": "Quick view",
     "loading": "Loading…",
     "error": "Couldn't load this product. Please try again.",
-    "add_to_cart": "Add to cart",
-    "buy_it_now": "Buy it now",
-    "view_details": "View details",
-    "sold_out": "Sold out",
-    "sale_price": "Sale price",
-    "regular_price": "Regular price",
-    "option_label": "{{ name }}: {{ value }}"
+    "view_details": "View details"
+  },
+  "products": {
+    "product": {
+      "add_to_cart": "Add to cart",
+      "buy_it_now": "Buy it now",
+      "sold_out": "Sold out",
+      "sale_price": "Sale price",
+      "regular_price": "Regular price",
+      "option_label": "{{ name }}: {{ value }}"
+    }
   },
   "product_card": {
     "add_to_cart_named": "Add to cart: {{ product }}",

@@ -1,0 +1,152 @@
+{%- doc -%}
+  Prints one fieldset of radio buttons per product option (text or swatch). The radios belong to the buying form through the form attribute, so the fieldsets can sit outside it. Prints nothing for a product with a single variant.
+
+  @param {product} product - Required. Product whose options are printed.
+  @param {string} form_id - Required. Id of the form the radios belong to (form attribute). Must be unique on the page: include the section id or product id.
+  @param {string} id_prefix - Required. Prefix of the radio ids: "<id_prefix>-<option position>-<value index>". Must be unique on the page: include the section id or product id.
+  @param {string} [name_prefix] - Prefix of the radio names: "<name_prefix><option position>"; defaults to 'option-'.
+
+  @example
+  {% render 'variant-options', product: product, form_id: 'ProductForm-123', id_prefix: 'Product-123' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign options_to_print = product.options_with_values
+  if product.has_only_default_variant or product.variants.size == 1
+    assign options_to_print = options_to_print | slice: 0, 0
+  endif
+  assign radio_name_prefix = name_prefix | default: 'option-'
+-%}
+
+{%- for option in options_to_print -%}
+    <fieldset class="variant-options__option">
+      <legend class="variant-options__legend body-xs">{{ 'products.product.option_label' | t: name: option.name, value: option.selected_value }}</legend>
+      {%- for value in option.values -%}
+        {%- liquid
+          assign radio_id = id_prefix | append: '-' | append: option.position | append: '-' | append: forloop.index
+          assign label_class = 'variant-options__label body-sm'
+          assign swatch_style = ''
+          if value.swatch.color != blank
+            assign label_class = label_class | append: ' variant-options__label--swatch'
+            assign swatch_style = '--stf-variant-options-swatch: ' | append: value.swatch.color
+          elsif value.swatch.image != blank
+            assign label_class = label_class | append: ' variant-options__label--swatch'
+            assign swatch_image_url = value.swatch.image | image_url: width: 64
+            assign swatch_style = '--stf-variant-options-swatch-image: url(' | append: swatch_image_url | append: ')'
+          endif
+          unless value.available
+            assign label_class = label_class | append: ' variant-options__label--sold-out'
+          endunless
+        -%}
+        <input
+          class="variant-options__radio visually-hidden"
+          type="radio"
+          id="{{ radio_id }}"
+          name="{{ radio_name_prefix }}{{ option.position }}"
+          value="{{ value.id }}"
+          form="{{ form_id }}"
+          data-option-input
+          {% if value.selected %}checked{% endif %}
+          {% unless value.available %}disabled{% endunless %}
+        >
+        <label
+          class="{{ label_class }}"
+          for="{{ radio_id }}"
+          {% if swatch_style != blank %}style="{{ swatch_style | escape }}"{% endif %}
+        >
+          {%- if swatch_style != blank -%}
+            <span class="visually-hidden">{{ value | escape }}</span>
+          {%- else -%}
+            {{- value | escape -}}
+          {%- endif -%}
+          {%- unless value.available -%}
+            <span class="visually-hidden"> ({{ 'products.product.sold_out' | t }})</span>
+          {%- endunless -%}
+        </label>
+      {%- endfor -%}
+    </fieldset>
+  {%- endfor -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .variant-options__option: anchors the visually hidden radios; 20 + the 8 gap of the buying form below = 28 between rows (token 28 used directly)
+  - .variant-options__radio:checked + .variant-options__label: selected: ring, same size
+  - .variant-options__label--swatch: swatch: painted by inline --stf-variant-options-swatch(-image); light swatches need an edge
+  - .variant-options__label--swatch.variant-options__label--sold-out: sold out: diagonal bar over the swatch
+  - .variant-options__legend: fieldset reset (base.css:442) does not cover legend; the UA adds inline padding
+  - .variant-options__label--swatch (forced-colors): forced-color-adjust none keeps the swatch color visible
+{% endcomment %}
+{%- stylesheet -%}
+  .variant-options__option {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-12);
+    margin-block-end: var(--stf-space-28);
+  }
+
+  .variant-options__legend {
+    padding: 0;
+    margin-block-end: var(--stf-space-12);
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase;
+  }
+
+  .variant-options__label {
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--stf-size-64);
+    min-height: var(--stf-size-36);
+    padding: var(--stf-space-4) var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .variant-options__radio:checked + .variant-options__label {
+    border-color: var(--stf-scheme-text);
+    box-shadow: inset 0 0 0 calc(var(--stf-border-bold) - var(--stf-border-thin)) var(--stf-scheme-text);
+  }
+
+  .variant-options__radio:focus-visible + .variant-options__label {
+    outline: var(--stf-border-bold) solid var(--stf-scheme-text);
+    outline-offset: var(--stf-border-bold);
+  }
+
+  .variant-options__label--sold-out {
+    border-color: var(--stf-scheme-border);
+    color: var(--stf-scheme-text-secondary);
+    text-decoration: line-through;
+    cursor: not-allowed;
+  }
+
+  .variant-options__label--swatch {
+    min-height: var(--stf-size-24);
+    padding: 0;
+    border-color: var(--stf-scheme-text-secondary);
+    background-color: var(--stf-variant-options-swatch, transparent);
+    background-image: var(--stf-variant-options-swatch-image, none);
+    background-size: cover;
+  }
+
+  .variant-options__radio:checked + .variant-options__label--swatch {
+    box-shadow: 0 var(--stf-border-bold) 0 var(--stf-scheme-text);
+  }
+
+  .variant-options__label--swatch.variant-options__label--sold-out {
+    background-image: linear-gradient(to top right, transparent calc(50% - var(--stf-border-bold)), var(--stf-scheme-text) 0 calc(50% - var(--stf-border-thin)), var(--stf-scheme-bg) 0 calc(50% + var(--stf-border-thin)), var(--stf-scheme-text) 0 calc(50% + var(--stf-border-bold)), transparent 0), var(--stf-variant-options-swatch-image, none);
+  }
+
+  @media (forced-colors: active) {
+    .variant-options__label--swatch {
+      forced-color-adjust: none;
+      border-color: ButtonText;
+    }
+
+    .variant-options__radio:checked + .variant-options__label {
+      border-color: Highlight;
+      outline: var(--stf-border-bold) solid Highlight;
+      outline-offset: calc(-1 * var(--stf-border-bold));
+    }
+  }
+{%- endstylesheet -%}
