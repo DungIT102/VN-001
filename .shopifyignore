@@ -1,0 +1,8 @@
+assets/*.tmp.*
+blocks/*.tmp.*
+config/*.tmp.*
+layout/*.tmp.*
+locales/*.tmp.*
+sections/*.tmp.*
+snippets/*.tmp.*
+templates/*.tmp.*

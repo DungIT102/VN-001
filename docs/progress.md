@@ -10,7 +10,7 @@
 | tools/qa/ | CÓ (lập 2026-11-29): preview, axe/a11y/focus/behavior/CLS/longtask/lighthouse cho dialog — xem tools/qa/README.md |
 | MCP figma | Connected, `whoami` OK (dự án hiện dùng ảnh Sources/, không Figma) |
 | MCP shopify-dev-mcp | Connected; `learn_shopify_api` OK; `validate_theme` chạy được (2026-11-29, phiên 2) |
-| Preview | 2026-12-10: theme dev chạy nền `--theme 192303628584 --port 9239 --store-password "$STORE_PASSWORD"` (`export STORE_PASSWORD=…` TRƯỚC, không `VAR=x cmd "$VAR"`); /, /collections/* = 200 sau resync merge PRD-16. Proxy hay rơi /password → dùng `tools/qa/preview.cjs`. Editor: https://dev-somehow.myshopify.com/admin/themes/192303628584/editor?hr=9239 |
+| Preview | 2026-12-13: theme dev chạy nền (lead) `--theme 192303628584 --port 9239 --store-password "$STORE_PASSWORD"` (export trước; không redirect log vì hook chặn `>`: log = output tác vụ nền); /, /cart.js, /collections/all 200. Proxy rơi /password → tools/qa/preview.cjs. MCP 12-13 Connected (shopify-dev-mcp, figma). Editor: https://dev-somehow.myshopify.com/admin/themes/192303628584/editor?hr=9239 |
 | theme check | `.theme-check.yml` bỏ qua Sources/, tools/, docs/ → 22 file 0 offense |
 
 ## Quyền đã cấp
@@ -29,7 +29,7 @@
 | Đẩy bản `dev` mới lên theme A/B UNPUBLISHED 192388989224 (chỉ theme này, để đo A/B Lighthouse T06) | cả dự án | 2026-12-02 |
 
 ## Trạng thái repo (2026-12-06)
-- `dev` @ad0b087 (2026-12-12: merge FIX-17; trước đó e1e0461 handoff 12-12b, c1e6337 PRD-17r). theme check 0 error (6 warning cũ). Điểm dừng chung: FIX-17 XONG → FIX perf quick-view mở + cart-drawer Add (CHỜ BÀN LUẬN/CHỐT) → 17a · chưa commit: progress, handoff, refactor-backlog, tools/qa README + carousel-controls-rects.cjs (gom handoff sau). Worktree baseline: KHÔNG mở trên `dev` (chặn switch dev, 12-12). Theme dev 192303628584 cổng 9239. Resync: MSYS_NO_PATHCONV=1 (Git Bash đổi "/,/cart" thành C:).
+- `dev` @74b836b (2026-12-13: merge FIX-19; trước đó b2f37ee FIX-18, 1c2f503 handoff 12-12c). theme check 0 error (6 warning cũ). Điểm dừng chung: FIX-19 XONG → KẾ 17a (PRD-17 gallery/zoom: lập task theo kế hoạch đã chốt) · chưa commit: sổ + tools/qa (gom chore/handoff). Worktree baseline: KHÔNG mở trên `dev`. Theme dev 192303628584 cổng 9239. Resync: MSYS_NO_PATHCONV=1.
 - Luật storefront: mỗi lúc MỘT agent; proxy QA_BASE; seed giỏ bằng variant id cố định; tiền tệ/múi giờ theo Shopify Markets.
 - Lịch sử: docs/reports/progress-history-*.md.
 - **Yêu cầu dài hạn của người dùng (2026-12-12): ĐỢT REFACTOR TOÀN BỘ.** Khi code đã ổn VÀ người dùng đã tự test thực tế, yêu cầu chỉnh sửa và xác nhận ổn hết, người dùng sẽ yêu cầu lead đọc lại toàn bộ code + logic và refactor tối ưu toàn theme. Lead CHỜ người dùng ra lệnh (không tự mở đợt này). Trong lúc làm, ghi ứng viên refactor (lặp code, P2 dời, module nên gộp/tách, setting thừa) vào `docs/refactor-backlog.md` ngay khi phát hiện, để đợt refactor có sẵn danh sách.
@@ -37,8 +37,8 @@
 ## Lỗi lặp (theme-lead.md: từ lần thứ 2 → phân tích, đề xuất, khắc phục)
 | Dấu hiệu | Số lần | Nơi gặp | Nguyên nhân gốc | Giải pháp | Trạng thái |
 |---|---|---|---|---|---|
-| Theme dev log "Failed to delete file assets/<x>.js.tmp.<pid>.<hash> from remote theme" (file tạm của công cụ ghi atomic bị upload lên theme dev rồi xóa hụt) | 1 (≈10 file tạm, PRD-17r T03 js-builder, 09:03) | theme dev 192303628584 | công cụ Write/Edit ghi file tạm cạnh file đích; theme dev đồng bộ cả file tạm | chưa: local 0 file tạm, trang 200; file rác có thể còn trên theme dev (không được tham chiếu) | theo dõi; lần 2 → đề xuất `.shopifyignore` mẫu `*.tmp.*` |
-| `stylesheet-comments.cjs` in `files=0 … loi=0` (ĐẠT giả) khi chạy từ `tools/` | 2 | PRD-17r T02 (code-reviewer, css-builder) | script quét theo thư mục hiện tại; AC task ghi "node qa/stylesheet-comments.cjs" cạnh lệnh css-size chạy từ tools/; script không báo lỗi khi 0 file | lead chạy lại từ gốc: 40 file 0 chú thích (ĐẠT thật); đề xuất: script tự định vị gốc theme theo vị trí file + exit 1 khi files=0; sửa câu AC trong task | người dùng "ok" 12-12: câu AC T02-P1 đã sửa (lead, ghi chú lịch sử); script đã sửa 12-12 (SC1–SC4 ĐẠT: tự định vị gốc / `--root`, 0 file → exit 1) | ĐÃ KHẮC PHỤC, theo dõi |
+| Theme dev "Failed to delete file assets/<x>.js.tmp.*" | 2 | PRD-17r T03, FIX-18 T03 | file tạm ghi atomic bị đồng bộ | .shopifyignore (*.tmp.*) | ĐÃ KHẮC PHỤC 12-12, theo dõi · chi tiết progress-history-2026-12-13.md |
+| stylesheet-comments.cjs ĐẠT giả (files=0) khi chạy từ tools/ | 2 | PRD-17r T02 | script quét thư mục hiện tại | tự định vị gốc + exit 1 khi 0 file | ĐÃ KHẮC PHỤC 12-12 · chi tiết progress-history-2026-12-13.md |
 | Axe báo vi phạm giả do kịch bản đo (fade chưa xong; phần tử dưới header dính/ngoài viewport) | 3 | PRD-08b T01, T03, T07 | script đo ngay sau tương tác / chèn-gỡ phần tử phụ sau focus | settle() (12-10) + luật đo lại ở vị trí nghỉ CLAUDE §13 (12-10) | đã khắc phục, theo dõi |
 | Agent kiểm hết 30 lượt KHÔNG báo cáo dù môi trường tốt (functional-qa PRD-11 T03, 2026-12-… | — | — | — | — | đã khắc phục, theo dõi · chi tiết: progress-history-2026-12-06.md |
 | tools/qa/preset-dupes.cjs không tồn tại (MODULE_NOT_FOUND) dù code-reviewer.md:23 và liqui… | — | — | — | — | đã khắc phục, theo dõi · chi tiết: progress-history-2026-12-06.md |
@@ -60,8 +60,10 @@
 ## Bảng block
 | id | PRD | loại | đường | T01 | T02 | T03 | T04 | T05 | T06 | T07 | vòng sửa | nợ kiểm | ngày | ghi chú |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| fix-carousel-overflow | FIX-17 | XONG 12-12 · đầy đủ gọn, 1 task T02 (css) 9/9 AC ĐẠT, 0 vòng sửa, không nợ · code 56af291 · docs 4873f1e · merge dev @ad0b087 (theme check 0 error, trang 200) · controls hero `max-inline-size:100%; flex-wrap:wrap; justify-content:center` (+59 B) · người dùng "ok" 12-12: giữ bố cục 320 (Next hàng riêng), trần CSS carousel 3.550 B (Biên bản) · đã biết: cột dọc end/start có thể tràn khi slideshow thấp; annbar 375 Tab chỉ Pause · chi tiết progress-history-2026-12-12.md |
-| pre-order-product (cụm) | PRD-17 | DỪNG-CÓ-CHỦ-ĐÍCH (FIX-17 XONG; chờ FIX perf quick-view/cart-drawer — chưa bàn luận) · 17r product-form-core XONG-NỢ-KIỂM (merge dev @c1e6337) → FIX carousel-controls-overflow → FIX perf quick-view/cart-drawer → 17a → 17b → 17c → 17d · kế hoạch docs/plans/pre-order-product.md, lộ trình docs/tasks/_roadmap.md (ghi chú lead a–g) · chi tiết: progress-history-2026-12-12.md (Grep "pre-order-product") |
+| fix-cart-added-announce | FIX-19 | XONG 12-13 · đầy đủ gọn, 1 task t01-03 10/10 AC, 1 vòng sửa (P1 refresh không reject → sửa) · code b1f24aa · docs 6cbc5d4 · merge dev @74b836b (theme check 0 error, trang 200) · CHỜ NGƯỜI: NVDA/VO (3 bước trong docs/reports/fix-cart-added-announce.md) · P2 → refactor-backlog · chi tiết progress-history-2026-12-13.md |
+| fix-add-cart-drawer-longtask | FIX-18 | XONG 12-13 · T03 a7cfc10 · docs 263dba4 · merge dev @b2f37ee · 9/9 AC, không nợ · chi tiết dòng pre-order-product |
+| fix-carousel-overflow | FIX-17 | XONG 12-12 · merge dev @ad0b087 · không nợ · chi tiết progress-history-2026-12-12.md |
+| pre-order-product (cụm) | PRD-17 | DỪNG-CÓ-CHỦ-ĐÍCH → KẾ 17a (gallery/zoom) · 17r XONG-NỢ-KIỂM @c1e6337; FIX-17 @ad0b087, FIX-18 @b2f37ee, FIX-19 @74b836b XONG · thứ tự 17a → 17b → 17c → 17d · kế hoạch docs/plans/pre-order-product.md, lộ trình docs/tasks/_roadmap.md · chi tiết FIX-18/19 và lịch sử: progress-history-2026-12-13.md (Grep "pre-order-product") |
 | product-form-core | PRD-17r | XONG-NỢ-KIỂM 12-12 · đầy đủ · T01 a61b867 · T02 6a6b81c · T03 1874f9b · T04 N/A · T05 1af179c · T06/T07 không đổi file (AC ĐẠT) · docs 5249c6d · merge dev @c1e6337 · vòng sửa: T01 1 (P2), T02 1 (P2 chú thích), T06-P2 đổi AC (người dùng) · nợ: AC-T07-A2 NVDA/VoiceOver CHỜ NGƯỜI (mốc template) · báo cáo docs/reports/product-form-core.md |
 | overlay-dialog | PRD-01 | XONG-NỢ-KIỂM · chi tiết: docs/reports/progress-history-2026-12-06.md (Grep "overlay-dialog") |
 | carousel | PRD-02 | XONG-NỢ-KIỂM · chi tiết: docs/reports/progress-history-2026-12-06.md (Grep "carousel") |
@@ -90,7 +92,7 @@
 | product-card-hover | PRD-08c (mã tạm) | XONG-NỢ-KIỂM 12-11 · merge dev @fa51f81 · nợ dữ liệu đã trả 12-11 (AC-T06-P3 đóng có ghi chú, người dùng A) · chờ người dùng: FR-PCH-1, NVDA/VO, designer · số đo mốc template: docs/reports/template-baseline-20261211.md, template-diag-20261211.md · sửa tiếp: FIX-13, FIX-14 · chi tiết: progress-history-2026-12-11.md |
 | fix-swatch-first | FIX-16 | XONG 12-12 · chi tiết: progress-history-2026-12-12.md (Grep "fix-swatch-first") |
 | fix-swatch-default | FIX-15 | XONG 12-12 · chi tiết: progress-history-2026-12-12.md (Grep "fix-swatch-default") |
-| fix-card-buttons | FIX-14 | XONG 12-11 · merge dev @fd0e0d7 (code 945d5d2) · ô size 32px, nút bỏ viền → shadow-sm, swatch chỉ viền khi chọn, size hết hàng mờ · 7/7 AC ĐẠT, 1 vòng sửa, không nợ · P2 + số đo: docs/reports/fix-card-buttons/, progress-history-2026-12-11.md · tài liệu XONG (nhánh docs/fix-13-14-card-docs, merge dev; câu hỏi designer: vòng swatch chưa chọn, ô size chỉ bóng trên ảnh trắng) · Điểm dừng: XONG, đã commit handoff → product page phiên sau |
+| fix-card-buttons | FIX-14 | XONG 12-11 · merge dev @fd0e0d7 · không nợ · chi tiết progress-history-2026-12-11.md |
 | fix-size-grid | FIX-13 | XONG 12-11 · merge dev @94b9143 (code fabfb68) · lưới cách mép 12px, 5 ô đều căn theo card_content_alignment · 6/6 AC ĐẠT, không nợ · chi tiết: progress-history-2026-12-11.md |
 | stylesheet-comments | FIX-12 | XONG 12-11 · merge dev @380ed32 (code c5e3538) · T01 6/6, T06 4/4 ĐẠT, không nợ · styles.css transfer 24.694→13.851 B (−43,9%), Perf riêng theme home 98, collection 98 mobile · báo cáo docs/reports/stylesheet-comments.md |
 | collection-pages (lộ trình) | PRD-13 → PRD-08 → PRD-08b → PRD-15 → PRD-16 → PRD-14 → PRD-08c → mốc template (tất cả XONG/XONG-NỢ-KIỂM, merge dev) · KẾ: product page (cần spec + bàn luận chốt) | quyết định PRD-08 (setting card_*) và lý do đổi thứ tự: progress-history-2026-12-09.md, -12-10.md |
