@@ -22,7 +22,7 @@
 <cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t | escape }}">
   {%- capture drawer_body -%}
     <p class="visually-hidden" id="CartDrawer-Live" aria-live="polite"></p>
-    <div class="cart-drawer__content" id="CartDrawer-Content" data-live-updated="{{ 'cart_drawer.live_updated' | t: count: cart.item_count | escape }}" data-live-removed="{{ 'cart_drawer.live_removed' | t: count: cart.item_count | escape }}">
+    <div class="cart-drawer__content" id="CartDrawer-Content" data-live-updated="{{ 'cart_drawer.live_updated' | t: count: cart.item_count | escape }}" data-live-removed="{{ 'cart_drawer.live_removed' | t: count: cart.item_count | escape }}" data-live-added="{{ 'cart_drawer.live_added' | t: count: cart.item_count }}">
       {%- if cart.item_count > 0 -%}
         <form id="CartDrawer-Form" action="{{ routes.cart_url }}" method="post" novalidate>
           <ul class="cart-drawer__items" id="CartDrawer-Items" role="list" aria-label="{{ 'cart_drawer.items_label' | t }}" tabindex="-1">

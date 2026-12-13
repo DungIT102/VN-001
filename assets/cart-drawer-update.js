@@ -1,6 +1,8 @@
 /* cart-drawer-update: lazy ES module loaded by cart-drawer.js (data-update-src) on first open or first cart:refresh.
    attach(el, signal) wires the cart updates (Cart AJAX API: /cart/change.js with bundled section HTML, /cart/update.js for the note)
-   and returns { refresh }. Every listener and request is tied to `signal` (aborted in disconnectedCallback).
+   and returns { refresh, announce('added') } (announce reads the "added" live string of the last refresh;
+   empty after a failed or aborted refresh, so it stays silent). Every listener and request is tied to `signal`
+   (aborted in disconnectedCallback).
    Task.04 hooks: aria-busy="true" on #CartDrawer-Content while a request runs; line errors go to #CartLine-Error-<key>. */
 const root = () => (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
 const post = (path, body, signal) => fetch(root() + path, {
@@ -12,7 +14,7 @@ const post = (path, body, signal) => fetch(root() + path, {
 
 export function attach(el, signal) {
   const dialog = el.querySelector('dialog');
-  if (!dialog) return { refresh() {} };
+  if (!dialog) return { refresh() {}, announce() {} };
   // Serialized queue: at most ONE Cart API request in flight. While busy, new actions only overwrite the wanted
   // state (want: key -> latest quantity, wantNote: latest note, reload: refresh requested); run() drains it.
   let busy = false;
@@ -24,7 +26,7 @@ export function attach(el, signal) {
   const sent = new Map(); // key -> quantity of the last request in flight / just done; cleared when new HTML is applied
   let committed = new WeakMap(); // field -> last quantity committed from it (Enter then a late change on the same field)
   const ctrl = { signal };
-  let messages = { updated: '', removed: '' }; // live strings read from the NEW #CartDrawer-Content of the last response
+  let messages = { updated: '', removed: '', added: '' }; // live strings read from the NEW #CartDrawer-Content of the last response
   let liveTimer = 0;
 
   // Clear, then write on a later tick so an identical repeated string is still announced.
@@ -104,7 +106,7 @@ export function attach(el, signal) {
     }
 
     if (body) body.scrollTop = scrollTop;
-    messages = { updated: next.dataset.liveUpdated || '', removed: next.dataset.liveRemoved || '' };
+    messages = { updated: next.dataset.liveUpdated || '', removed: next.dataset.liveRemoved || '', added: next.dataset.liveAdded || '' };
 
     const target = focusTarget;
     focusTarget = null;
@@ -204,6 +206,7 @@ export function attach(el, signal) {
   const refresh = () => {
     focusTarget = null;
     reload = true;
+    messages.added = ''; // only a successful apply() sets it again, so announce('added') stays silent after a failed refresh
     return run();
   };
 
@@ -265,5 +268,7 @@ export function attach(el, signal) {
     }
   }, { signal });
 
-  return { refresh };
+  const announce = (kind) => { if (kind === 'added') say(messages.added); };
+
+  return { refresh, announce };
 }
