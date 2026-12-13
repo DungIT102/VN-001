@@ -27,7 +27,7 @@ import { bindProductForm, fetchHtml } from './product-form.js';
 | `render(html)` | có | host thay markup bằng HTML mới |
 | `say(key, text)` | có | báo trạng thái; không có `key` = xóa |
 | `opener` | có | phần tử mở cart drawer (trả focus khi đóng) |
-| `onAdded()` | có | chạy sau khi thêm giỏ, trước khi mở drawer (quick view đóng dialog, xóa cache) |
+| `onAdded()` | có | chạy sau khi thêm giỏ, trước khi mở drawer (quick view đóng dialog, xóa cache). FIX-18: sau `onAdded`, `add` nhường 1 frame + 1 task rồi mới `drawer.open`; lỗi `onAdded` bị nuốt. Xem [product-card-js.md](product-card-js.md) mục 2.5 |
 
 | Khóa `say` | Khi nào | `text` |
 |---|---|---|
