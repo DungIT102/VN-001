@@ -22,7 +22,7 @@ ES module (không phải custom element) chứa TOÀN BỘ logic cập nhật gi
 | `el.dataset.sectionId` | `data-section-id` trên `<cart-drawer>` | Id gửi trong `sections` và đọc từ `data[id]` |
 | `el.dataset.errorNetwork` | `data-error-network` trên `<cart-drawer>` | Chuỗi lỗi mạng (đã `escape` ở Liquid) |
 | `#CartDrawer-Content` | cart-drawer.liquid | Vùng bị thay (`replaceChildren`); nhận `aria-busy="true"` khi có request |
-| `data-live-updated`, `data-live-removed` | trên `#CartDrawer-Content` | Đọc từ **HTML mới** của mỗi phản hồi (đã có `count` mới), lưu vào `messages` |
+| `data-live-updated`, `data-live-removed`, `data-live-added` (FIX-19) | trên `#CartDrawer-Content` | Đọc từ **HTML mới** của mỗi phản hồi (đã có `count` mới), lưu vào `messages` (`updated`, `removed`, `added`) |
 | `#CartDrawer-Live` | `<p aria-live="polite">` | `say(text)`: xóa rỗng, 50 ms sau ghi chuỗi (để chuỗi trùng vẫn được đọc lại) |
 | `#CartDrawer-Items` | `<ul tabindex="-1">` | Đích focus khi xóa dòng |
 | `.cart-drawer__empty-message` | giỏ rỗng | Đích focus dự phòng khi giỏ rỗng |
@@ -60,6 +60,7 @@ Ba cơ chế này sinh ra từ 3 vòng sửa T03b (nguồn: báo cáo tiến tr�
 | Lỗi mạng / lỗi khác | `catch`: xóa hàng đợi, `load()` đồng bộ lại DOM; ghi chuỗi `data-error-network` vào dòng lỗi của `lastKey` nếu dòng còn, không thì đọc qua `#CartDrawer-Live` | AC-T04-A2 |
 | Resync thất bại | `fail()`: trả mọi ô về `defaultValue` | — |
 | Live | `liveKind` = `updated` (đổi số lượng) hoặc `removed` (quantity 0) của thao tác CUỐI chuỗi; `say()` đúng 1 lần/chuỗi | AC-T03b-A1, T04-A2 |
+| Live "added" (FIX-19) | Không đi qua `liveKind`: chỉ `announce('added')` do nơi gọi `add` kích (mục 9); `say(messages.added)` | `docs/plans/fix-cart-added-announce.md` AC-B1 |
 | Focus | Sau thao tác: về nút −/+/ô số tương ứng; xóa dòng → `#CartDrawer-Items` (hoặc thông điệp rỗng); chỉ khi focus đang ở trong vùng hoặc `force` | AC-T03b-A1 |
 
 **Lưu ý (cần designer xác nhận):** busy chỉ mờ ảnh về `opacity: 0.6`. Giá trị 0.6 do builder tự chọn; không cần token (FR-CD-5 đóng: chỉ ảnh, trang trí). Màu chữ lỗi tạm là `--stf-scheme-text` (FR-CD-6), không phải đỏ.
@@ -96,10 +97,53 @@ Ba cơ chế này sinh ra từ 3 vòng sửa T03b (nguồn: báo cáo tiến tr�
 7. `page.route` chặn `/cart/change.js`: chữ "Something went wrong. Please try again." hiện ở dòng; DOM khớp server.
 8. Xóa dòng cuối: giỏ rỗng, dialog vẫn mở, focus về thông điệp rỗng; `#CartDrawer-Live` đọc "Item removed. Cart: 0 items" đúng 1 lần.
 9. Axe trên drawer ở trạng thái busy: 0 vi phạm.
+10. (FIX-19) Quick view hoặc thẻ → Add (1440 và 375): `#CartDrawer-Live` nhận đúng 1 lần "Added to cart. Your cart has 1 item."; Add lần 2 → "Your cart has 2 items."; mở drawer từ header: 0 lần; chặn `?sections=` trả 500: chỉ "Something went wrong. Please try again.", 0 "Added".
+11. (FIX-19) gzip `cart-drawer-update.js` = 2.317 B (trần +80 B so với 2.274 B).
 
 Cập nhật tài liệu này khi: đổi tên id/class/`data-*` ở mục 2, đổi hàng đợi/chống trùng (mục 3), đổi chuỗi live/lỗi, hoặc byte vượt 5,5 KB min.
 
+## 9. FIX-19: `announce('added')` — thông báo "đã thêm vào giỏ" (2026-12-13)
+Nguồn: Biên bản `docs/plans/fix-cart-added-announce.md`; code: `announce`, `refresh`, `messages` trong `attach`. Giao diện công khai của `attach()` nay là `{ refresh, announce }` (khi không có `<dialog>`: `{ refresh() {}, announce() {} }`). Người gọi: `assets/product-card.js` (`productCardQuickAdd.add`, dùng chung cho quick add thẻ, quick view qua `product-form.js`, PDP 17c); `assets/cart-drawer.js` (`cart:refresh`, mở) chỉ dùng `refresh`.
+
+- **Vấn đề.** a11y-auditor FIX-18 T03 (AC-T03-A1): sau Add, drawer mở và focus vào drawer có tên nhưng `#CartDrawer-Live` rỗng, không ai báo "đã thêm" (WCAG 4.1.3). Lỗ hổng có từ trước FIX-18: live chỉ ghi khi đổi/xóa số lượng. Ở quick view, status "Added" nằm trong dialog đã đóng nên không được đọc.
+- **Giải pháp** (người dùng "OK" phương án A, câu đọc mặc định):
+
+| Bước | Chi tiết |
+|---|---|
+| Dữ liệu | `sections/cart-drawer.liquid` in `data-live-added` (khóa `cart_drawer.live_added`, `count: cart.item_count`). `apply()` đọc vào `messages.added` cùng `updated`/`removed` |
+| Kích | `product-card.js` gọi `api?.announce('added')` NGAY SAU `drawer.open(opener)` |
+| Ghi | `const announce = (kind) => { if (kind === 'added') say(messages.added); };` `say()` có sẵn (xóa rỗng, ghi trễ) nên câu lặp vẫn được đọc lại |
+| Refresh lỗi | `refresh()` gán `messages.added = ''` đồng bộ TRƯỚC `run()`; chỉ một `apply()` thành công gán lại. Sau refresh lỗi/hủy, `announce('added')` đọc chuỗi rỗng = im lặng |
+
+- **Quyết định refresh lỗi → im lặng** (câu hỏi mở 1 của task-planner, người dùng "ok" mặc định, 2026-12-13): không đọc N cũ vì có thể sai. **Bẫy (vòng sửa 1, code-reviewer P1):** `refresh()` KHÔNG BAO GIỜ reject (`drain` nuốt lỗi), nên "chỉ gọi announce khi refresh resolve" không phân biệt được thành công/thất bại; bản đầu có thể đọc N cũ. Sửa: xóa `messages.added` trước `run()`; `product-card.js` luôn gọi `announce`, drawer tự quyết. Kế hoạch §5 ghi `api?.announce?.(…)`, code là `api?.announce('added')` (tin code).
+- **Ưu:** 0 CSS, không đổi giao diện; một nơi ghi live (drawer); dùng lại `say()` và `data-live-*`; áp một lần cho quick view, thẻ, PDP 17c; `product-card.js` không biết DOM drawer (§0.5 luật 3).
+- **Nhược:** (1) trình đọc có thể đọc tên dialog trước rồi mới đọc câu (đo: t(Added) − t(dialog open) = +53…61 ms; thứ tự đọc thật CHỜ NGƯỜI); (2) `product-card.js` (nạp lúc tải) phụ thuộc thêm tên `announce`; (3) P2 ghi nợ `docs/refactor-backlog.md`: chain bận với `change.js` đang bay có thể đọc N cũ (hiếm); (4) chú thích đầu `assets/cart-drawer.js` còn `returns { refresh }` (lệch, đã ghi backlog).
+- **Cách khác đã cân nhắc** (Biên bản chốt):
+
+| Lựa chọn | Được | Mất | Kết luận |
+|---|---|---|---|
+| A: `announce('added')` + `data-live-added` | Không đổi giao diện; dùng lại vùng live | Sửa 4 file code; thứ tự đọc chưa chắc | **Chọn** |
+| B: hiện dòng chữ "đã thêm" + `aria-describedby` | Thấy được bằng mắt | Đổi thiết kế khi chưa có Figma | Loại |
+| C: đổi focus vào tiêu đề giỏ | Không thêm chuỗi | Không nói "đã thêm"; đổi hành vi focus PRD-07 | Loại |
+
+- **Lưu ý (escape):** `data-live-added` KHÔNG `| escape` (CLAUDE §13: `t` tự escape giá trị nội suy); hai thuộc tính kia còn `| escape` (P2 backlog). Xem [cart-drawer-liquid.md](cart-drawer-liquid.md).
+- **Số đo** (báo cáo kiểm 2026-12-13, Chromium, theme dev 127.0.0.1:9239):
+
+| Kiểm | Kết quả |
+|---|---|
+| Quick view và size trên thẻ, 1440/375 | đúng 1 lần "Added to cart. Your cart has 1 item." |
+| Add 2 lần | "1 item." rồi "2 items." |
+| Add 422 | 0 lần "Added" |
+| Mở từ header | 0 lần |
+| Đổi/xóa số lượng | vẫn "Cart updated: 2 items" / "Item removed. Cart: 0 items" |
+| Refresh `?sections=` 500 | chỉ "Something went wrong. Please try again."; 0 "Added" |
+| Focus / Esc / axe | focus trong drawer; Esc trả opener; axe 0 vi phạm (dialog và toàn trang, 1440/375) |
+| Byte gzip | `cart-drawer-update.js` 2274 → 2317 (+43, trần +80, nạp lười); `product-card.js` 1258 → 1283 (+25, trần +25, nạp lúc tải) |
+
+NVDA + Chrome và VoiceOver + Safari: **CHỜ NGƯỜI** (mốc template).
+
 ## Câu hỏi mở
+- (FIX-19) NVDA/VoiceOver đọc câu "Added" trước hay sau tên dialog: CHỜ NGƯỜI, mốc template.
 - Lý do chọn tuần tự thay cho "hủy request cũ" (kế hoạch §7): chỉ có số đo, không có Biên bản; hỏi lead nếu cần ghi lý do chính thức.
 - Opacity ảnh khi busy = 0.6 (tự chọn): cần designer xác nhận; FR-CD-5 đã đóng (không cần token).
 - Firefox: Tab sau 422 nhảy vào ô số (P2 cần thử tay).

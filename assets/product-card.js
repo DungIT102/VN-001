@@ -9,7 +9,8 @@ if (!window.productCardQuickAdd) {
   /* Shared with quick-view.js: drawer() = the usable cart-drawer or null; add(url, body, opener, beforeOpen) POSTs the line,
      refreshes the drawer, runs beforeOpen() and opens the drawer from `opener`. Rejects with the cart error payload only when the POST
      fails. With beforeOpen, waits one frame + one task between it and open(). Resolves only after drawer.open() ran; errors thrown by
-     beforeOpen/open are swallowed (the line is already in the cart). */
+     beforeOpen/open are swallowed (the line is already in the cart). After open() it always calls api.announce('added'); the drawer
+     writes the live message only when the refresh applied new HTML (otherwise it stays silent). */
   const quickAdd = (window.productCardQuickAdd = {
     drawer: () => {
       const drawer = document.querySelector('cart-drawer');
@@ -21,14 +22,15 @@ if (!window.productCardQuickAdd) {
         .then(() => {
           const drawer = quickAdd.drawer();
           // refresh the drawer first (cart-drawer-update refresh() returns a Promise); a failed refresh still opens it
+          let api = null;
           return Promise.resolve()
             .then(() => drawer.load())
-            .then((api) => api?.refresh())
+            .then((loaded) => (api = loaded)?.refresh())
             .catch(() => {})
             /* Closing quick view and showModal() each force a ~680-element style recalc; in one task they exceed 200 ms.
                A timer queued inside rAF runs after the frame that painted the closed quick view, splitting the recalcs. */
             .then(() => beforeOpen && (beforeOpen(), new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))))
-            .then(() => drawer.open(opener))
+            .then(() => { drawer.open(opener); api?.announce('added'); })
             .catch(() => {});
         }),
   });

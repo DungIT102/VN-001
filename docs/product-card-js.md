@@ -101,6 +101,21 @@ AC-B1 được nới (người dùng chốt hướng A, 2026-12-12) thành giả
 - **Ưu:** −21% (1440) và −25% (375) long task quick view, +27 B gzip, không đổi chữ ký.
 - **Nhược:** `open` trễ ≥ 1 frame; lỗi `beforeOpen`/`open` bị nuốt.
 
+**FIX-19 (2026-12-13): `add` báo "đã thêm" sau khi mở drawer.** Nguồn: `docs/plans/fix-cart-added-announce.md` (WCAG 4.1.3: sau Add, vùng live của drawer rỗng). Code hiện hành:
+```js
+.then((loaded) => (api = loaded)?.refresh())
+...
+.then(() => { drawer.open(opener); api?.announce('added'); })
+```
+| Hành vi | Chi tiết |
+|---|---|
+| Thứ tự | POST → `drawer.load()` → `refresh()` → `beforeOpen` → frame + task → `drawer.open(opener)` → `api?.announce('added')` |
+| Luôn gọi | `announce` được gọi cả khi refresh lỗi; drawer tự im lặng (`refresh()` xóa `messages.added` trước khi chạy). Chi tiết quyết định và bẫy: [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 9 |
+| Chữ ký | `add(url, body, opener, beforeOpen)` không đổi; reject chỉ khi POST lỗi (422: 0 lần "Added") |
+| Phụ thuộc mới | tên `announce` của `attach()` trong `cart-drawer-update.js`; đổi tên: mất thông báo, không báo lỗi (`api?.`) |
+| Người gọi `add` | `assets/product-form.js` (quick view, PDP 17c), `assets/product-card.js` (thẻ): một nơi sửa phủ cả hai |
+| Byte | gzip 1258 → 1283 (+25, trần +25 B; nạp lúc tải) |
+
 **Hợp đồng gốc (PRD-14):**
 - **Ưu:** một luồng cho hai nơi; hành vi thẻ giữ nguyên.
 - **Nhược:** `quick-view.js` phụ thuộc đối tượng toàn cục và thứ tự nạp. **Bẫy:** đổi tên `drawer`/`add` hoặc thứ tự tham số làm quick view thành submit thường mà không báo lỗi.
@@ -146,7 +161,8 @@ Không custom element: không `connectedCallback`/`disconnectedCallback`/`AbortC
 | Raw | 7.285 B | `wc -c assets/product-card.js`, 2026-12-11 |
 | Raw gzip (có chú thích) | 2.614 B | `gzip -c`, 2026-12-11 |
 | Minified | **3.193 B** | báo cáo nghiệm thu PRD-08c; trần **3.300 B** (Biên bản T04: nới từ 3.151, +149 B ≈ +60 B gzip, người dùng "có nới trần nhé") |
-| Minified + gzip | **1.258 B** (min 3.265 B) | `node qa/js-size.cjs` (code-reviewer FIX-18, 2026-12-12); trước FIX-18 1.231 B / min 3.193 B cùng phương pháp. Số cũ 888 B (PRD-08b) là TRƯỚC PRD-14 và PRD-08c |
+| Minified + gzip (FIX-19) | **1.283 B** | báo cáo kiểm FIX-19 2026-12-13: 1258 → 1283 (+25, đúng trần +25); các số min/raw ở trên là trước FIX-19, chưa đo lại |
+| Minified + gzip (trước FIX-19) | **1.258 B** (min 3.265 B) | `node qa/js-size.cjs` (code-reviewer FIX-18, 2026-12-12); trước FIX-18 1.231 B / min 3.193 B cùng phương pháp. Số cũ 888 B (PRD-08b) là TRƯỚC PRD-14 và PRD-08c |
 | JS lúc tải so `dev` | −4.306 B min | T06-P2: thẻ không còn kéo `carousel-slider.js` |
 | JS toàn theme | 15.630 B gzip ≤ 16.384 B | báo cáo nghiệm thu |
 Mục tiêu kế hoạch C4: JS lúc tải ≤ `dev` + 0,4 KB min (đạt, nhờ trừ carousel).

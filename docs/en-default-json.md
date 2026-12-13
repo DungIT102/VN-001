@@ -89,6 +89,7 @@ Dùng ở `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/
 | `cart_drawer.error_network` | `Something went wrong. Please try again.` | In vào `data-error-network` (có `\| escape`); JS ghi vào dòng lỗi |
 | `cart_drawer.live_updated.one/other` | `Cart updated: {{ count }} item/items` | `data-live-updated` trên `#CartDrawer-Content` |
 | `cart_drawer.live_removed.one/other` | `Item removed. Cart: {{ count }} item/items` | `data-live-removed` |
+| `cart_drawer.live_added.one/other` (FIX-19, 2026-12-13) | `Added to cart. Your cart has {{ count }} item.` / `Added to cart. Your cart has {{ count }} items.` | `data-live-added` trên `#CartDrawer-Content`; `cart-drawer-update.js` `announce('added')` ghi vào `#CartDrawer-Live` sau Add. In KHÔNG `\| escape` (CLAUDE §13). Chỉ có `en.default.json`; locale khác không có file (không có việc "cần dịch") |
 | `cart.page.title` / `cart.page.update` | `Cart` / `Update cart` | `/cart`: `h1` và nút cập nhật |
 | `cart.line.quantity` / `decrease` / `increase` / `remove` | `Quantity of {{ product }}` / `Decrease quantity of …` / `Increase quantity of …` / `Remove {{ product }}` | `product: item.product.title`; tên truy cập ô, nút −/+, nút xóa |
 **Bẫy.** `live_*` là khóa số nhiều: bỏ `count:` thì không chọn được dạng. Giá trị nội suy đã được `t` escape (không thêm `| escape` sau `t`); riêng `| escape` ở thuộc tính `data-*` là để chặn `"` trong bản dịch, ngay cả khi `t` đã escape giá trị nội suy (commit faf5139). Locale ngôn ngữ khác: chỉ có `en.default*` (Grep ngày ghi), chưa có việc "cần dịch".
@@ -228,6 +229,7 @@ Quick view còn dùng lại `product_card.adding/added/add_error` (qua `data-add
 0g. (PRD-13) `theme check --path .` không báo `TranslationKeyExists` cho `pagination.*`, `list_collections.*`; `/collections` nhiều trang: nav đọc "Pagination", nút "Previous page"/"Next page".
 0f. (PRD-10) `theme check --path .` không báo `TranslationKeyExists` cho `newsletter_popup.*`.
 0e. (PRD-09) `theme check --path .` không báo `TranslationKeyExists` cho `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`; truy vấn "a" đọc "7 results" (dev store, T05); "zzzzqx" → `No results for “zzzzqx”`.
+0c2. (FIX-19) Quick view → Add: `#CartDrawer-Live` nhận "Added to cart. Your cart has 1 item." (1 món) và "…2 items." (2 món); mở drawer từ header: không đọc.
 0c. (PRD-07) `theme check --path .` không báo `TranslationKeyExists` cho `cart_drawer.*`, `cart.page.*`, `cart.line.*`; tiêu đề drawer giỏ 2 món "Cart (2)"; giỏ rỗng "Cart".
 0. `theme check --path .` không báo `TranslationKeyExists` cho `countdown_timer.*`.
 1. Nút đóng trong fixture có `aria-label="Close"`.
