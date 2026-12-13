@@ -14,7 +14,9 @@
   @param {string} slides - Required. Slides HTML (use capture).
   @param {number} count - Required. Number of slides, used for dots and labels.
   @param {string} [variant] - 'hero' (default) or 'bar'
-  @param {string} [controls_position] - 'end' (default), 'start' or 'bottom'; ignored for 'bar'
+  @param {string} [controls_position] - 'end' (default), 'start', 'bottom' or 'sides' (previous/next on both sides, centered on the frame; use with show_dots: false, not together with thumbnails: the thumbnail layout wins); ignored for 'bar'
+  @param {object} [thumbnails] - Media in slide order (media.preview_image, media.media_type). When passed, each dot becomes a thumbnail button (carousel__dot--thumb) with a small image and data-media-type; no second set of buttons
+  @param {boolean} [follow] - Adds data-carousel-follow on the root (hook for zoom/scroll-follow behavior); defaults to false
   @param {boolean} [autoplay] - Autoplay with a pause button; defaults to true
   @param {number} [interval] - Seconds between slides; defaults to 5 (blank or <= 0 also gives 5)
   @param {boolean} [show_dots] - Show dots; defaults to true for 'hero', false for 'bar'
@@ -37,7 +39,7 @@
     assign carousel_variant = 'hero'
   endunless
   assign carousel_pos = controls_position | default: 'end'
-  unless carousel_pos == 'start' or carousel_pos == 'bottom'
+  unless carousel_pos == 'start' or carousel_pos == 'bottom' or carousel_pos == 'sides'
     assign carousel_pos = 'end'
   endunless
   assign has_controls = false
@@ -76,7 +78,7 @@
   aria-label="{{ label | escape }}"
   {%- if has_controls %}
   data-label-slide="{{ 'carousel.slide_label' | t: index: '[i]', count: carousel_count }}"
-  {%- endif %}
+  {%- endif %}{%- if follow == true %} data-carousel-follow{% endif %}
   {%- if has_autoplay %}
   data-autoplay
   data-interval="{{ interval_ms }}"
@@ -92,7 +94,14 @@
       {%- if has_dots -%}
         <div class="carousel__dots">
           {%- for i in (1..carousel_count) -%}
-            <button type="button" class="carousel__dot" aria-controls="{{ carousel_id }}-track" aria-label="{{ 'carousel.go_to_slide' | t: index: i, count: carousel_count }}" aria-current="{% if forloop.first %}true{% else %}false{% endif %}"></button>
+            {%- assign thumb_media = thumbnails[forloop.index0] -%}
+            <button type="button" class="carousel__dot{% if thumb_media != blank %} carousel__dot--thumb{% endif %}" aria-controls="{{ carousel_id }}-track" aria-label="{{ 'carousel.go_to_slide' | t: index: i, count: carousel_count }}" aria-current="{% if forloop.first %}true{% else %}false{% endif %}"
+              {%- if thumb_media != blank %} data-media-type="{{ thumb_media.media_type }}"{% endif -%}
+            >
+              {%- if thumb_media != blank -%}
+                {{- thumb_media.preview_image | image_url: width: 116 | image_tag: width: 58, height: 72, widths: '58, 116', sizes: '56px', loading: 'lazy', alt: '', class: 'carousel__thumb' -}}
+              {%- endif -%}
+            </button>
           {%- endfor -%}
         </div>
       {%- endif -%}
@@ -128,6 +137,13 @@
   - .carousel--hero :is(.carousel__button, .carousel__dot):focus-visible: two-layer focus ring: light outline + dark halo, >= 3:1 on light and dark slides (overrides base.css :focus-visible color and offset)
   - .carousel--bar:has(> .carousel__controls): bar: prev | track | next | pause on one row, controls dissolve into the grid
   - .carousel--bar:has(> .carousel__controls): :has keeps the single-slide bar (no controls) a plain block without the empty columns
+  - .carousel__thumb: display:none below 48em so the lazy thumbnail is never fetched; the dot (::before) shows instead
+  - .carousel--controls-sides .carousel__controls: prev/next on both sides, centered on the frame (zoom dialog); the row ignores pointer events so slides stay clickable, buttons get them back
+  - .carousel--hero .carousel__dots:has(> .carousel__dot--thumb): thumbnails overlay the frame bottom (>= 48em), 8px apart, 28px from the start edge; at most 8 visible (--stf-carousel-thumb-max), more scroll sideways. Width 3.5rem = nearest token to the design 58px (no token yet, FR in Task.02); height follows aspect-ratio 58/72 of the design
+  - .carousel--hero .carousel__dots:has(> .carousel__dot--thumb): border-radius 0 overrides the pill radius of the hero dots so the first and last thumbnails are not clipped
+  - .carousel--hero .carousel__dots:has(> .carousel__dot--thumb): padding 4px + margin -4px: overflow clips both axes, so the room holds the focus ring (outline 2px + halo 4px, extent 4px) while thumbnail positions stay unchanged
+  - .carousel__dot--thumb[aria-current='true']: selected thumb gets a 2px underline in the scheme text color (not currentColor: hero sets the on-media color); the others keep a transparent border so nothing shifts
+  - .carousel__dot--thumb (forced-colors): transparent border would show as a system color, so idle = Canvas and selected = Highlight
   - :is(.carousel--controls-end, .carousel--controls-start) .carousel__controls: controls move to a vertical column at the side (does not depend on :defined)
   - :is(.carousel--controls-end, .carousel--controls-start) :is(.carousel__prev, .carousel__next) .icon: arrow-left / arrow-right turn into up / down
   - :is(.carousel--controls-end, .carousel--controls-start):defined .carousel__track: vertical track only once the script runs; wheel keeps scrolling the page
@@ -209,6 +225,10 @@
     scale: 1;
   }
 
+  .carousel__thumb {
+    display: none;
+  }
+
   .carousel--hero {
     --stf-carousel-fg: var(--stf-color-on-media);
     --stf-carousel-dim: var(--stf-color-scrim);
@@ -240,6 +260,20 @@
     outline-color: var(--stf-carousel-fg);
     outline-offset: 0;
     box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-carousel-dim);
+  }
+
+  .carousel--controls-sides .carousel__controls {
+    inset: 0;
+    width: auto;
+    margin: 0;
+    padding-inline: var(--stf-space-16);
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .carousel--controls-sides .carousel__controls > * {
+    pointer-events: auto;
   }
 
   .carousel--bar:has(> .carousel__controls) {
@@ -311,9 +345,60 @@
     }
   }
 
+  @media (min-width: 48em) {
+    .carousel--hero .carousel__controls:has(.carousel__dot--thumb) {
+      justify-content: flex-start;
+      margin-inline: var(--stf-space-28) auto;
+    }
+
+    .carousel--hero .carousel__dots:has(> .carousel__dot--thumb) {
+      --stf-carousel-thumb-width: var(--stf-size-56);
+      --stf-carousel-thumb-max: 8;
+      gap: var(--stf-space-8);
+      max-inline-size: calc(var(--stf-carousel-thumb-max) * var(--stf-carousel-thumb-width) + (var(--stf-carousel-thumb-max) - 1) * var(--stf-space-8));
+      margin: calc(var(--stf-space-4) * -1);
+      padding: var(--stf-space-4);
+      overflow-x: auto;
+      scrollbar-width: none;
+      background-color: transparent;
+      border-radius: 0;
+    }
+
+    .carousel__dot--thumb {
+      inline-size: var(--stf-carousel-thumb-width);
+      block-size: auto;
+      aspect-ratio: 58 / 72;
+      flex-shrink: 0;
+      border-block-end: var(--stf-border-bold) solid transparent;
+    }
+
+    .carousel__dot--thumb[aria-current='true'] {
+      border-block-end-color: var(--stf-scheme-text);
+    }
+
+    .carousel__dot--thumb::before {
+      display: none;
+    }
+
+    .carousel__dot--thumb .carousel__thumb {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+  }
+
   @media (forced-colors: active) {
     .carousel--hero :is(.carousel__button, .carousel__dot):focus-visible {
       box-shadow: none;
+    }
+
+    .carousel__dot--thumb:not([aria-current='true']) {
+      border-block-end-color: Canvas;
+    }
+
+    .carousel__dot--thumb[aria-current='true'] {
+      border-block-end-color: Highlight;
     }
 
     .carousel__button {
