@@ -133,6 +133,126 @@
   {%- endif -%}
 </div>
 
+{% comment %}
+  .product-media__frame: ratio 5/6 = design 580x695 (P01); container-type size lets the track take the frame height (100cqb) so mixed image ratios never shift the layout (CLS 0); contain keeps the whole image, the grey frame shows as letterbox like the design
+  .product-media__zoom: button background = frame background (CM2) so it is invisible on grey yet keeps the icon at 3:1 over any photo
+  .product-media__zoom-label: markup has no visually-hidden class; the label stays the accessible name, shown on hover in Task.04
+  .overlay-dialog--modal.product-media__dialog: two classes beat .overlay-dialog--modal (width) and .overlay-dialog (max-height) whatever the bundle order, no !important; --stf-od-inset 0 lets the dialog fill the viewport; 0px keeps a unit because overlay-dialog subtracts it inside calc()
+  .product-media__dialog .overlay-dialog__header: close button floats over the image like P06, so the panel keeps one row (body)
+  .product-media__dialog .carousel: position static makes the sides controls center on the dialog, not on the tall scrolling content (sticky buttons); the body still scrolls the image
+  .product-media__frame: --stf-carousel-controls-end reserves the zoom button (24 inset + 44 + 8 gap) so the thumbnail row never runs under it
+  .overlay-dialog--modal.product-media__dialog: carousel variables give the zoom prev/next 48px light-grey buttons with dark arrows (P06); 32 = nearest token to the design 30px edge
+  .product-media__image: height 100% overrides height:auto of base.css img: the track has a fixed height (100cqb) and object-fit: contain needs the image box to fill it
+  .product-media__zoom-image: width 100% below 48em, 55% from 48em = design 711 of 1303 (P06); narrower than the frame so left/right keys belong to the carousel and up/down scroll the body
+  .product-media__zoom: top right below 48em, bottom right from 48em; below 48em the thumbnail row (up to 12 dots, 288px) spans the frame bottom and the controls-end gap only applies from 48em, so a bottom right button would cover the dots (WCAG 2.5.8); no mobile design yet
+{% endcomment %}
+{%- stylesheet -%}
+  .product-media__frame {
+    --stf-carousel-height: 100cqb;
+    --stf-carousel-controls-end: calc(var(--stf-space-24) + var(--stf-size-44) + var(--stf-space-8));
+    position: relative;
+    container-type: size;
+    aspect-ratio: 5 / 6;
+    overflow: hidden;
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .product-media__frame--empty {
+    display: grid;
+    place-items: center;
+  }
+
+  .product-media__placeholder-svg {
+    width: 50%;
+    height: auto;
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .product-media__image,
+  .product-media__video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .product-media__zoom {
+    position: absolute;
+    inset: var(--stf-space-24) var(--stf-space-24) auto auto;
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-44);
+    height: var(--stf-size-44);
+    border-radius: var(--stf-radius-full);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .product-media__zoom-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .overlay-dialog--modal.product-media__dialog {
+    --stf-od-inset: 0px;
+    --stf-carousel-button-size: var(--stf-size-48);
+    --stf-carousel-sides-inset: var(--stf-space-32);
+    --stf-carousel-fg: var(--stf-scheme-text);
+    --stf-carousel-dim: var(--stf-scheme-bg-secondary);
+    width: 100%;
+    height: 100%;
+  }
+
+  .product-media__dialog .overlay-dialog__panel {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .product-media__dialog .overlay-dialog__header {
+    position: absolute;
+    inset: var(--stf-space-24) 0 auto;
+    padding: 0 var(--stf-space-24);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .product-media__dialog .overlay-dialog__close {
+    width: var(--stf-size-48);
+    height: var(--stf-size-48);
+    pointer-events: auto;
+  }
+
+  .product-media__dialog .overlay-dialog__body {
+    padding: 0;
+  }
+
+  .product-media__dialog .carousel {
+    position: static;
+  }
+
+  .product-media__zoom-image {
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  @media (min-width: 48em) {
+    .product-media__zoom {
+      inset: auto var(--stf-space-24) var(--stf-space-24) auto;
+    }
+
+    .product-media__zoom-image {
+      width: 55%;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .product-media__zoom {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:product_media.name",

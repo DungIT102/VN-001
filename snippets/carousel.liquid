@@ -139,10 +139,14 @@
   - .carousel--bar:has(> .carousel__controls): :has keeps the single-slide bar (no controls) a plain block without the empty columns
   - .carousel__thumb: display:none below 48em so the lazy thumbnail is never fetched; the dot (::before) shows instead
   - .carousel--controls-sides .carousel__controls: prev/next on both sides, centered on the frame (zoom dialog); the row ignores pointer events so slides stay clickable, buttons get them back
-  - .carousel--hero .carousel__dots:has(> .carousel__dot--thumb): thumbnails overlay the frame bottom (>= 48em), 8px apart, 28px from the start edge; at most 8 visible (--stf-carousel-thumb-max), more scroll sideways. Width 3.5rem = nearest token to the design 58px (no token yet, FR in Task.02); height follows aspect-ratio 58/72 of the design
+  - .carousel--hero .carousel__controls:has(.carousel__dot--thumb): thumbnail row (>= 48em) sits 28px from the start edge and 28px from the bottom (P01); prev/next are hidden there (thumbnails navigate; kept in the DOM for < 48em); max-inline-size leaves --stf-carousel-controls-end (default 0) free on the end side for a button the caller places (zoom)
+  - .carousel--hero .carousel__dots:has(> .carousel__dot--thumb): at most 8 visible (--stf-carousel-thumb-max), more scroll sideways. Width 56 = size-56, gap 10 = size-10 (design 56x72, step 66); height from aspect-ratio 56/72
+  - .carousel__dot--thumb .carousel__thumb: position absolute inside the relative thumb: image height 100% against an auto-height grid cell fell back to the photo ratio (84px tall); now the box ratio decides
+  - public variables, all optional (default = previous look): --stf-carousel-fg and --stf-carousel-dim (hero control colors; default on-media and scrim), --stf-carousel-button-size (36), --stf-carousel-sides-inset (space-16, padding of the sides row), --stf-carousel-controls-end (0, end reserve of the thumbnail row)
   - .carousel--hero .carousel__dots:has(> .carousel__dot--thumb): border-radius 0 overrides the pill radius of the hero dots so the first and last thumbnails are not clipped
   - .carousel--hero .carousel__dots:has(> .carousel__dot--thumb): padding 4px + margin -4px: overflow clips both axes, so the room holds the focus ring (outline 2px + halo 4px, extent 4px) while thumbnail positions stay unchanged
   - .carousel__dot--thumb[aria-current='true']: selected thumb gets a 2px underline in the scheme text color (not currentColor: hero sets the on-media color); the others keep a transparent border so nothing shifts
+  - .carousel__dot--thumb[aria-current='true']: box-shadow = 2px scheme-bg line under the underline: the underline sits over the photo and vanished on dark photos (1:1 measured); now it always has a light neighbour (PRD-17a T02, LUU Y 4)
   - .carousel__dot--thumb (forced-colors): transparent border would show as a system color, so idle = Canvas and selected = Highlight
   - :is(.carousel--controls-end, .carousel--controls-start) .carousel__controls: controls move to a vertical column at the side (does not depend on :defined)
   - :is(.carousel--controls-end, .carousel--controls-start) :is(.carousel__prev, .carousel__next) .icon: arrow-left / arrow-right turn into up / down
@@ -181,8 +185,8 @@
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    width: var(--stf-size-36);
-    height: var(--stf-size-36);
+    width: var(--stf-carousel-button-size, var(--stf-size-36));
+    height: var(--stf-carousel-button-size, var(--stf-size-36));
     border-radius: var(--stf-radius-full);
     --stf-icon-size: var(--stf-size-12);
   }
@@ -229,13 +233,8 @@
     display: none;
   }
 
-  .carousel--hero {
-    --stf-carousel-fg: var(--stf-color-on-media);
-    --stf-carousel-dim: var(--stf-color-scrim);
-  }
-
   .carousel--hero .carousel__controls {
-    color: var(--stf-carousel-fg);
+    color: var(--stf-carousel-fg, var(--stf-color-on-media));
     position: absolute;
     inset: auto 0 var(--stf-space-16);
     display: flex;
@@ -249,7 +248,7 @@
   }
 
   .carousel--hero :is(.carousel__button, .carousel__dots) {
-    background-color: var(--stf-carousel-dim);
+    background-color: var(--stf-carousel-dim, var(--stf-color-scrim));
   }
 
   .carousel--hero .carousel__dots {
@@ -257,16 +256,16 @@
   }
 
   .carousel--hero :is(.carousel__button, .carousel__dot):focus-visible {
-    outline-color: var(--stf-carousel-fg);
+    outline-color: var(--stf-carousel-fg, var(--stf-color-on-media));
     outline-offset: 0;
-    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-carousel-dim);
+    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-carousel-dim, var(--stf-color-scrim));
   }
 
   .carousel--controls-sides .carousel__controls {
     inset: 0;
     width: auto;
     margin: 0;
-    padding-inline: var(--stf-space-16);
+    padding-inline: var(--stf-carousel-sides-inset, var(--stf-space-16));
     flex-wrap: nowrap;
     justify-content: space-between;
     pointer-events: none;
@@ -347,15 +346,22 @@
 
   @media (min-width: 48em) {
     .carousel--hero .carousel__controls:has(.carousel__dot--thumb) {
+      inset-block-end: var(--stf-space-28);
       justify-content: flex-start;
       margin-inline: var(--stf-space-28) auto;
+      max-inline-size: calc(100% - var(--stf-space-28) - var(--stf-carousel-controls-end, var(--stf-size-0)));
+    }
+
+    .carousel--hero .carousel__controls:has(.carousel__dot--thumb) :is(.carousel__prev, .carousel__next) {
+      display: none;
     }
 
     .carousel--hero .carousel__dots:has(> .carousel__dot--thumb) {
       --stf-carousel-thumb-width: var(--stf-size-56);
       --stf-carousel-thumb-max: 8;
-      gap: var(--stf-space-8);
-      max-inline-size: calc(var(--stf-carousel-thumb-max) * var(--stf-carousel-thumb-width) + (var(--stf-carousel-thumb-max) - 1) * var(--stf-space-8));
+      --stf-carousel-thumb-gap: var(--stf-size-10);
+      gap: var(--stf-carousel-thumb-gap);
+      max-inline-size: calc(var(--stf-carousel-thumb-max) * var(--stf-carousel-thumb-width) + (var(--stf-carousel-thumb-max) - 1) * var(--stf-carousel-thumb-gap));
       margin: calc(var(--stf-space-4) * -1);
       padding: var(--stf-space-4);
       overflow-x: auto;
@@ -365,15 +371,17 @@
     }
 
     .carousel__dot--thumb {
+      position: relative;
       inline-size: var(--stf-carousel-thumb-width);
       block-size: auto;
-      aspect-ratio: 58 / 72;
+      aspect-ratio: 56 / 72;
       flex-shrink: 0;
       border-block-end: var(--stf-border-bold) solid transparent;
     }
 
     .carousel__dot--thumb[aria-current='true'] {
       border-block-end-color: var(--stf-scheme-text);
+      box-shadow: 0 var(--stf-border-bold) 0 var(--stf-scheme-bg);
     }
 
     .carousel__dot--thumb::before {
@@ -382,6 +390,8 @@
 
     .carousel__dot--thumb .carousel__thumb {
       display: block;
+      position: absolute;
+      inset: 0;
       inline-size: 100%;
       block-size: 100%;
       object-fit: cover;

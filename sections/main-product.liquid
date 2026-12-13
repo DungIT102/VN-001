@@ -11,6 +11,27 @@
   </div>
 </div>
 
+{% comment %}
+  .main-product: 47% media column from 48em must equal the sizes hint in blocks/_product-media.liquid (47vw); change both together
+  .main-product: gap 64 = nearest token to the design 90 (CM17, no token)
+{% endcomment %}
+{%- stylesheet -%}
+  .main-product {
+    max-width: var(--stf-page-width, var(--stf-container-xl));
+    margin-inline: auto;
+    padding: var(--stf-space-24) var(--stf-layout-padding) var(--stf-space-64);
+  }
+
+  @media (min-width: 48em) {
+    .main-product {
+      display: grid;
+      grid-template-columns: 47% minmax(0, 1fr);
+      gap: var(--stf-space-64);
+      align-items: start;
+    }
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:main_product.name",
