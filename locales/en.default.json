@@ -26,6 +26,11 @@
   "collection_banner": {
     "nav_label": "Quick links"
   },
+  "product_media": {
+    "label": "Product images",
+    "zoom": "Zoom",
+    "zoom_title": "Product images, zoomed"
+  },
   "slideshow": {
     "label": "Slideshow",
     "slide_link": "Slide {{ index }} link",

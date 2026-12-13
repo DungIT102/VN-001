@@ -23,6 +23,25 @@
   "main_cart": {
     "name": "Cart page"
   },
+  "main_product": {
+    "name": "Product page",
+    "settings": {
+      "color_scheme": { "label": "Color scheme" }
+    }
+  },
+  "product_media": {
+    "name": "Product media",
+    "settings": {
+      "show_thumbnails": {
+        "label": "Show thumbnails",
+        "info": "Small previews below the main image on large screens. Phones show dots instead."
+      },
+      "enable_zoom": {
+        "label": "Enable zoom",
+        "info": "Shows a button that opens the images full screen."
+      }
+    }
+  },
   "search_drawer": {
     "name": "Search drawer",
     "settings": {

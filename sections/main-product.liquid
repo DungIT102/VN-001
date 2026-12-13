@@ -1,0 +1,40 @@
+{%- liquid
+  assign mp_scheme = section.settings.color_scheme.id
+  if mp_scheme == blank
+    assign mp_scheme = 'scheme-1'
+  endif
+-%}
+
+<div class="main-product color-{{ mp_scheme }}" id="MainProduct-{{ section.id }}">
+  <div class="main-product__media">
+    {%- content_for 'block', type: '_product-media', id: 'media', closest.product: product -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:main_product.name",
+  "enabled_on": {
+    "templates": ["product"]
+  },
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:main_product.settings.color_scheme.label",
+      "default": "scheme-1"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:main_product.name",
+      "blocks": {
+        "media": {
+          "type": "_product-media",
+          "static": true
+        }
+      }
+    }
+  ]
+}
+{% endschema %}
