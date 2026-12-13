@@ -33,7 +33,7 @@ Nguồn sự thật: file thật, rồi Biên bản §0 của `docs/plans/cart-d
 | `<cart-drawer>` | `id="CartDrawer"`, `data-section-id`, `data-update-src` (= `'cart-drawer-update.js' \| asset_url`), `data-error-network` (đã `escape`) | `cart-drawer.js`; update.js |
 | Dialog | `render 'overlay-dialog'`, `id: 'CartDrawer-Dialog'` → tiêu đề `#CartDrawer-Dialog-title` | update.js chép tiêu đề mới |
 | Vùng thông báo | `<p class="visually-hidden" id="CartDrawer-Live" aria-live="polite">` | update.js `say()` |
-| Nội dung | `<div id="CartDrawer-Content" class="cart-drawer__content" data-live-updated data-live-removed>` | update.js: vùng bị thay; `aria-busy`; đọc chuỗi live từ HTML mới |
+| Nội dung | `<div id="CartDrawer-Content" class="cart-drawer__content" data-live-updated data-live-removed data-live-added>` | update.js: vùng bị thay; `aria-busy`; đọc chuỗi live từ HTML mới |
 | Form | `<form id="CartDrawer-Form" action="{{ routes.cart_url }}" method="post" novalidate>` | nút Checkout (`form_id`), textarea ghi chú (`form="…"`) |
 | Danh sách | `<ul id="CartDrawer-Items" role="list" tabindex="-1" aria-label>` | đích focus khi xóa dòng |
 | Chân | `<div class="cart-drawer__footer" id="CartDrawer-Footer">` (chỉ khi `cart.item_count > 0`) | update.js thay/xóa/thêm |
@@ -42,6 +42,8 @@ Nguồn sự thật: file thật, rồi Biên bản §0 của `docs/plans/cart-d
 | Template đếm | `<template id="CartDrawer-CountTemplate">` chứa bản sao bong bóng `[data-cart-count]` của site-header | update.js thay mọi `[data-cart-count]` |
 
 **Bẫy 1.** `data-live-updated`/`data-live-removed` có `count: cart.item_count` tại thời điểm render. Vì vậy JS PHẢI đọc chúng từ HTML **mới** của phản hồi, không từ DOM cũ. Chuỗi đã `| escape` vì đi vào thuộc tính HTML (T05, commit faf5139: "escape translated data attributes").
+
+**FIX-19 (2026-12-13): `data-live-added`.** Thuộc tính thứ ba: `data-live-added="{{ 'cart_drawer.live_added' | t: count: cart.item_count }}"` (câu "Added to cart. Your cart has N items."). `cart-drawer-update.js` đọc vào `messages.added`; `announce('added')` ghi vào `#CartDrawer-Live` sau Add (xem [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 9). **Khác hai thuộc tính kia: KHÔNG `| escape`.** Lý do: CLAUDE §13 (filter `t` tự escape giá trị nội suy với khóa không đuôi `_html`; thêm `escape` gây escape kép `&amp;amp;`); Biên bản FIX-19 AC-B5 yêu cầu "`t` không `| escape` kép". `data-live-updated`/`data-live-removed` vẫn `| escape` (escape kép, P2 ghi `docs/refactor-backlog.md`). **Bẫy:** bản dịch ngôn ngữ khác chứa `"` trong `live_added` sẽ phá thuộc tính (hiện chỉ có `en.default*`, chưa xác minh với locale khác). +1 thuộc tính HTML, 0 CSS.
 
 **Bẫy 2.** Template đếm dùng class `site-header__cart-count` của section khác: `theme check` cảnh báo `ValidScopedCSSClass`, nên có cặp `theme-check-disable/enable` quanh nó. Đổi class bong bóng ở site-header thì phải đổi cả ở đây.
 
