@@ -95,7 +95,7 @@ Lỗ hổng: AC-17d-4 vế "`aria-labelledby` trỏ heading header-text" không 
 
 ### Task.05 — i18n
 - **Mục tiêu:** 0 chuỗi cứng; khóa đủ. liquid-builder · 0,25. **Đầu vào:** T01–T03-04.
-- **Làm:** rà chuỗi cứng section; nhãn landmark qua `t` (Câu hỏi 1); hoàn thiện khóa schema; chuỗi dài 1,5×.
+- **Làm:** rà chuỗi cứng section; hoàn thiện khóa schema; chuỗi dài 1,5×. KHÔNG thêm `aria-label` cho `<section>` (Biên bản 12-14).
 - **KHÔNG làm:** dịch ngôn ngữ khác (repo chỉ `en`), sửa `header*`.
 - **File được phép sửa:** `sections/product-recommendations.liquid`, `locales/en.default.json`, `locales/en.default.schema.json`.
 - **Rủi ro perf:** (a)–(d) không: chỉ chuỗi.
@@ -103,8 +103,8 @@ Lỗ hổng: AC-17d-4 vế "`aria-labelledby` trỏ heading header-text" không 
 
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T05-N1 | N | 0 chuỗi hiển thị cứng trong section (kể cả `aria-*`); mọi khóa `t`/`t:` có trong locale tương ứng | grep + so khóa | code-reviewer | bảng | DoD |
-| AC-T05-A1 | A | Section có tên truy cập qua `t` (hoặc theo Câu hỏi 1); heading 1,5× dài ở 320: scrollWidth = 320 (1.4.10, 4.1.2) | CDP AX + đo | a11y-auditor | log | AC-17d-4 |
+| AC-T05-N1 | N | 0 chuỗi hiển thị cứng trong `sections/product-recommendations.liquid` (markup + `aria-*` + nhãn/info/name schema); mọi khóa `t`/`t:` của file có trong `en.default.json`/`en.default.schema.json`. Không tính: giá trị nội dung preset (`heading: "Related products"`, quy ước repo như `trust-icons`), chú thích `{% comment %}` | grep + so khóa | code-reviewer | bảng | DoD |
+| AC-T05-A1 | A | Gốc `<section>` KHÔNG có `aria-label`/`aria-labelledby` (Biên bản 12-14), trong section có đúng 1 `h2` khác rỗng; heading dài 1,5× (nhân chữ h2 bằng `page.evaluate` sau khi section hiện, instance A của `/products/qa-three-options?view=qa-product-recommendations`, không sửa file) ở 320: `document.documentElement.scrollWidth ≤ clientWidth` (1.4.10, 4.1.2) | CDP AX + đo | a11y-auditor | log | AC-17d-4 |
 | AC-T05-R1 | R | theme check 0 error; JSON locale hợp lệ; diff chỉ 3 file | lệnh | code-reviewer | log | DoD |
 **Lượt kiểm:** code-reviewer, a11y-auditor.
 
@@ -145,3 +145,4 @@ a11y-auditor · fixture sau chèn, scheme-1/2, 1440/375/320; đổi file thì nh
 - 2026-12-14 lead (T03-04 vòng 1): AC-T03-04-N2 "0 lỗi console" hiểu là 0 `console.*` do theme + 0 `pageerror`/`unhandledrejection`; dòng "Failed to load resource" Chromium tự ghi cho fetch 404/422/abort là log trình duyệt, không tính (theme không tắt được). AC-T03-04-P2 vế "không cuộn: 0 request": fixture thật có section ở top ≈ 941 px (< 2 viewport) nên IO rootMargin 100% bắn lúc tải là đúng thiết kế; perf-auditor chứng minh trên trang có khoảng đệm > 2 viewport trước section (chèn bằng `page.route` tài liệu, không sửa theme).
 - 2026-12-15 lead (T03-04 B2): AC-T03-04-A1 vế "0 `aria-live`/`role=status` mới" hiểu là JS/section không thêm live region; 6 `div.product-card__status[role=status]` rỗng đến từ `snippets/product-card.liquid` (vùng thông báo thêm giỏ có sẵn của thẻ, hợp đồng 4.1.3), không tính. Kết quả: focus giữ nguyên, Tab Buy it now → thẻ đầu rec_a, 0 tabindex dương (1440, 375) → ĐẠT. AC-T03-04-N3 ĐẠT (1 request product-card.js do import()). AC-T03-04-P2 vế 1–3 ĐẠT; vế 4 fixture 1440 request trước LCP 332 ms → chờ người dùng quyết (A chấp nhận / B chờ `load`).
 - 2026-12-14 lead (CLAUDE §14, vượt ≤ 20% sau đo đầu): AC-T02-P1 trần CSS 400 → 420 B min (đo 402 B sau thêm margin tiêu đề→lưới `--stf-space-44`, sửa P1 DFQ vòng 1); báo người dùng.
+- 2026-12-15 lead (U1, trước giao T05): AC-T05-A1 bỏ vế "tên truy cập qua t" (mâu thuẫn Biên bản 12-14 đã BỎ aria-label) → gốc không aria-label + 1 h2; reflow đọc scrollWidth ≤ clientWidth. AC-T05-N1 ghi rõ phạm vi và Không tính (nội dung preset, comment). "Làm" bỏ nhãn landmark.
