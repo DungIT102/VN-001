@@ -36,12 +36,17 @@
 {% comment %}
   .main-product: 47% media column from 48em must equal the sizes hint in blocks/_product-media.liquid (47vw); change both together
   .main-product: gap 64 = nearest token to the design 90 (CM17, no token)
+  .main-product__info: min-width 0 lets the grid item shrink so wrapping option rows stay inside the column
 {% endcomment %}
 {%- stylesheet -%}
   .main-product {
     max-width: var(--stf-page-width, var(--stf-container-xl));
     margin-inline: auto;
     padding: var(--stf-space-24) var(--stf-layout-padding) var(--stf-space-64);
+  }
+
+  .main-product__info {
+    min-width: 0;
   }
 
   @media (min-width: 48em) {

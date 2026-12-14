@@ -29,6 +29,30 @@
   {%- endif -%}
 </div>
 
+{% comment %}
+  .product-info: divider under the price is a border (no node); 24 above + 32 below = spec 30..40 and 31..36 (nearest tokens, CM17)
+  .product-info__title: letter spacing set to normal, the preset negative value is dropped (spec Q15); size and line height stay on the h1 preset
+  .product-info__vendor: color of --stf-scheme-text-secondary replaces spec #74767A (plan default 3)
+{% endcomment %}
+{%- stylesheet -%}
+  .product-info {
+    padding-block-end: var(--stf-space-24);
+    margin-block-end: var(--stf-space-32);
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .product-info__vendor {
+    margin-block-end: var(--stf-space-8);
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase;
+  }
+
+  .product-info__title {
+    --stf-ls-text: var(--stf-ls-normal);
+    margin-block-end: var(--stf-space-16);
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:product_info.name",

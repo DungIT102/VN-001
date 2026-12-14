@@ -84,6 +84,7 @@
   - .variant-options__label--swatch: swatch: painted by inline --stf-variant-options-swatch(-image); light swatches need an edge
   - .variant-options__label--swatch.variant-options__label--sold-out: sold out: diagonal bar over the swatch
   - .variant-options__legend: fieldset reset (base.css:442) does not cover legend; the UA adds inline padding
+  - .variant-options__option--pdp: product page only (quick view keeps the base look); legend name stays secondary, legend-value and the chosen label use the main text color; swatch is already 64x24 (min sizes above), radius follows --stf-card-swatch-radius
   - .variant-options__label--swatch (forced-colors): forced-color-adjust none keeps the swatch color visible
 {% endcomment %}
 {%- stylesheet -%}
@@ -141,6 +142,26 @@
 
   .variant-options__radio:checked + .variant-options__label--swatch {
     box-shadow: 0 var(--stf-border-bold) 0 var(--stf-scheme-text);
+  }
+
+  .variant-options__option--pdp .variant-options__legend {
+    letter-spacing: var(--stf-ls-wider-10);
+  }
+
+  .variant-options__option--pdp .variant-options__legend-value {
+    color: var(--stf-scheme-text);
+  }
+
+  .variant-options__option--pdp .variant-options__label {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .variant-options__option--pdp .variant-options__label--swatch {
+    border-radius: var(--stf-card-swatch-radius);
+  }
+
+  .variant-options__option--pdp .variant-options__radio:checked + .variant-options__label {
+    color: var(--stf-scheme-text);
   }
 
   .variant-options__label--swatch.variant-options__label--sold-out {
