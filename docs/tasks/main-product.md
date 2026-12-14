@@ -25,7 +25,7 @@ Tổng 4,75 ngày (ban đầu, chưa hiệu chỉnh).
 |---|---|---|
 | A1 | T01a-N1, N2; T01b-N1; T02-N1 | N |
 | A2 (= B3) | T01b-N2; T02-N2; T03-N1, A1; T04-N1 | N, A |
-| A3 | T01a-P1; T01b-P1; T02-P1, P2; T03-P1; T04-P1; T06-P1, P2 | P |
+| A3 | T01a-P1; T01b-P1; T02-P1, P2; T03-P1; T04-P1; T06-P1, P1b, P2, R1 | P |
 | A4 | T01a-A1; T01b-A1; T02-A1; T03-A1; T04-A1; T05-A1; T07-A1, A2 | A |
 | A5 | T01a-N3, N4; T03-N2 | N |
 | A6 | T01a-R1, R2; T01b-R1..R3; T05-N1 | R, N |
@@ -132,10 +132,13 @@ Xong/DoD như T01a. **Lượt kiểm:** functional-qa (2 lượt), a11y-auditor,
 Nhóm P: không áp dụng (chỉ chuỗi).
 
 ### Task.06 — Perf (Lighthouse thật ở mốc template sau 17c)
+**File được phép sửa:** `blocks/_product-media.liquid` (chỉ dòng `main_sizes`, ~36). Nhánh `perf/PRD-17a-main-product-t06`. Nguồn: Biên bản 2026-12-14 "A" (T06): slide 2+ giữ `loading=lazy`, trình duyệt tải sớm slide kề trong track ngang được chấp nhận.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T06-P1 | P | Tải + 2 s (cache tắt, 375/1440): ảnh = media đầu (+ ô ở 1440); 0 ảnh dialog trước khi mở | `img-requests.cjs` (+ pha mở zoom) | perf-auditor | JSON | A3 |
-| AC-T06-P2 | P | `currentSrc` media đầu ≥ rect × DPR, ≤ bước `widths` kế (1440 DPR1, 375 DPR3); JS lúc tải product ghi `docs/perf/` ≤ 16 KB | Playwright + `js-size.cjs` | perf-auditor | JSON | A3 |
+| AC-T06-P1 | P | Markup: ảnh media đầu `loading=eager` + `fetchpriority=high`; slide 2+ và mọi thumbnail `loading=lazy`. Mạng: 0 ảnh dialog zoom trước khi mở | `img-requests.cjs` + đọc thuộc tính `<img>` trên trang sp `qa-*` có ≥ 6 media; cache tắt, không cuộn; thuộc tính khớp 100% | perf-auditor | JSON `docs/perf/` (thuộc tính từng img, danh sách request) | A3 |
+| AC-T06-P1b | P | Tải + 2 s số ảnh media không vượt mốc đo: 375 DPR3 ≤ 6 ảnh media; 1440 DPR1 ≤ 4 ảnh media + ≤ 12 thumbnail | `img-requests.cjs`, cache tắt, không cuộn, mỗi viewport 1 lần đo; đếm theo URL ảnh duy nhất | perf-auditor | JSON (số đếm + URL) | A3 |
+| AC-T06-P2 | P | `currentSrc` media đầu ≥ rect × DPR và ≤ bước `widths` kế: 375 DPR3 = 1080, 1440 DPR1 = 720 (sau sửa `sizes`); JS lúc tải trang product ≤ 16 KB gzip | Playwright (`currentSrc`, `getBoundingClientRect`) + `js-size.cjs` | perf-auditor | JSON `docs/perf/` | A3 |
+| AC-T06-R1 | R | `main_sizes` nhánh mobile = `calc(100vw - 40px)`; nhánh `(min-width: 48em)` không đổi; chú thích `#` cạnh code nêu 40 = 2 × `--stf-space-20` (lề mobile `--stf-layout-padding`, assets/base.css:140,188), đổi cùng nhau; diff chỉ chạm `blocks/_product-media.liquid`; `shopify theme check --path .` 0 error | `git diff perf/…-t06 ^nhánh-trước --stat` + đọc dòng ~36 + theme check | code-reviewer | diff, file:dòng, log theme check | A3, DoD |
 
 ### Task.07 — A11y
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
@@ -159,3 +162,4 @@ Nhóm P: không áp dụng (chỉ chuỗi).
 - 2026-12-13: bản đầu.
 - 2026-12-13 (lead): AC-T01a-P1 trần gzip 1.250 → 1.360 (người dùng "ok"); Câu hỏi 1, 3, 4 = mặc định (người dùng "ok"); 2, 5, 6 = mặc định (lead); T02 LƯU Ý 4, T05 LƯU Ý doc thumbnails+bottom.
 - 2026-12-13 (lead, người dùng "ok"): trần CSS carousel → 5.000 B min / 1.360 gzip (T02 sửa carousel.liquid theo LƯU Ý 4); áp cho mọi AC đo carousel từ T02.
+- 2026-12-14 (task-planner, Biên bản `docs/plans/main-product.md` mục 0 "2026-12-14 người dùng A (T06)"): Task.06 nay CÓ đổi file (`blocks/_product-media.liquid` `sizes` mobile `100vw` → `calc(100vw - 40px)`); AC-T06-P1 viết lại theo markup + mốc đo (tách P1b) cho khớp AC-A3; P2 chốt 1080/720; thêm AC-T06-R1.

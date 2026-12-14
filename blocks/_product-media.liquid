@@ -33,7 +33,9 @@
   # Must equal the media column width (47%, from 48em) in sections/main-product.liquid CSS; change both together
   assign media_column_percent = 47
   assign page_width_px = settings.page_width | times: media_column_percent | divided_by: 100
-  assign main_sizes = '(min-width: 48em) min(' | append: media_column_percent | append: 'vw, ' | append: page_width_px | append: 'px), 100vw'
+  # Equals 2 x --stf-space-20, the mobile page margin (--stf-layout-padding) in assets/base.css; sizes cannot read CSS variables, change both together
+  assign mobile_page_margins_px = 40
+  assign main_sizes = '(min-width: 48em) min(' | append: media_column_percent | append: 'vw, ' | append: page_width_px | append: 'px), calc(100vw - ' | append: mobile_page_margins_px | append: 'px)'
   assign thumbnail_list = blank
   if block.settings.show_thumbnails
     assign thumbnail_list = ordered_media
