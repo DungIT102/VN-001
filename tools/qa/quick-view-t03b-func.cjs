@@ -1,20 +1,24 @@
 /**
  * quick-view-t03b-func.cjs — PRD-14 AC-T03b-N1 (doi option nhanh 3 lan, request cu bi abort, DOM cuoi khop .js) + AC-T03b-N2 (qty 2 -> 1 POST add.js, dialog dong, drawer mo, Esc -> focus nut mo).
+ * Tuy chon: QV_PATH=<duong dan trang> (mac dinh /collections/all?view=qa-quick-view&page=2), vd QV_PATH="/collections/qa-test?view=qa-quick-view". Ket qua them out.productFormReqs (request product-form.js).
+ *   QV_SEL=<selector nut mo quick view> (mac dinh .product-card__button--options[data-quick-view]; qa-test dung "[data-quick-view]"), QV_HANDLE=<handle san pham ep chon>.
  * Chay tu tools/: QA_BASE=http://127.0.0.1:9239 STORE_PASSWORD=... MSYS_NO_PATHCONV=1 node qa/quick-view-t03b-func.cjs <out.json> [chromium] [width=1440]
  */
 const fs = require('fs');
 const { openPreview, settle, safeRequest } = require('./preview.cjs');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const [, , outFile, engine = 'chromium', width = '1440'] = process.argv;
+const CARD_SEL = process.env.QV_SEL || '.product-card__button--options[data-quick-view]';
 const DLG = '[data-quick-view-root] dialog';
 (async () => {
   const out = { engine, width, at: new Date().toString() };
   const w = +width;
-  const { browser, context, page } = await openPreview({ path: '/collections/all?view=qa-quick-view&page=2', browserName: engine, viewport: { width: w, height: w < 500 ? 812 : 900 }, contextOptions: w < 500 ? { isMobile: true, hasTouch: false } : {} });
-  const consoleErrs = []; const posts = []; const optReqs = [];
+  const { browser, context, page } = await openPreview({ path: process.env.QV_PATH || '/collections/all?view=qa-quick-view&page=2', browserName: engine, viewport: { width: w, height: w < 500 ? 812 : 900 }, contextOptions: w < 500 ? { isMobile: true, hasTouch: false } : {} });
+  const consoleErrs = []; const pfReqs = []; const posts = []; const optReqs = [];
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) consoleErrs.push(m.type() + ': ' + m.text().slice(0, 200)); });
   page.on('pageerror', (e) => consoleErrs.push('pageerror: ' + String(e).slice(0, 200)));
   page.on('request', (r) => { if (r.method() === 'POST') posts.push({ url: r.url(), body: (r.postData() || '').slice(0, 200), hasOpt: /quick-view-option-/.test(r.postData() || '') || /quick-view-option-/.test(String(r.postDataBuffer && r.postDataBuffer() || '')) }); if (/option_values=/.test(r.url())) optReqs.push({ url: r.url(), t: Date.now(), state: 'sent' }); });
+  page.on('request', (r) => { if (/product-form\.js/.test(r.url())) pfReqs.push(r.url()); });
   page.on('requestfailed', (r) => { const o = optReqs.find((x) => x.url === r.url() && x.state === 'sent'); if (o) o.state = 'failed:' + (r.failure() && r.failure().errorText); });
   page.on('requestfinished', (r) => { const o = optReqs.find((x) => x.url === r.url() && x.state === 'sent'); if (o) o.state = 'finished'; });
   const snap = () => page.evaluate((sel) => {
@@ -27,16 +31,16 @@ const DLG = '[data-quick-view-root] dialog';
     await page.addStyleTag({ content: '#shopify-pc__banner,#NewsletterPopup,#preview-bar-iframe,#PBarNextFrameWrapper{display:none!important}' });
     await sleep(1500);
     // pick a card whose product has >= 2 options
-    const cards = await page.$$eval('.product-card__button--options[data-quick-view]', (bs) => bs.map((b) => b.getAttribute('href')));
+    const cards = await page.$$eval(CARD_SEL, (bs) => bs.map((b) => b.getAttribute('href')));
     let pick = null;
     for (let i = 0; i < Math.min(cards.length, 14) && !pick; i++) {
       const h = cards[i].split('?')[0];
       const j = await page.evaluate((u) => fetch(u + '.js').then((r) => r.json()), h);
-      if (j.options.length >= 2 && j.variants.length >= 4 && j.options.some((o) => o.values.length >= 4)) pick = { i, h, j };
+      if ((!process.env.QV_HANDLE || h.endsWith("/" + process.env.QV_HANDLE)) && j.options.length >= 2 && j.variants.length >= 4 && j.options.some((o) => o.values.length >= 4)) pick = { i, h, j };
     }
     if (!pick) { out.error = 'no product with >=2 options x >=2 values among first 14 cards'; throw new Error(out.error); }
     out.product = { index: pick.i, href: pick.h, options: pick.j.options.map((o) => o.name + ':' + o.values.join('|')), variants: pick.j.variants.length };
-    const btn = page.locator('.product-card__button--options[data-quick-view]').nth(pick.i);
+    const btn = page.locator(CARD_SEL).nth(pick.i);
     const open = async () => { await btn.scrollIntoViewIfNeeded(); await btn.focus(); await page.keyboard.press('Enter'); await page.waitForSelector(DLG + '[open]', { timeout: 8000 }); await settle(page, DLG); await sleep(300); };
     // listener-duplication probe: open/close twice first
     await open(); await page.keyboard.press('Escape'); await sleep(500); await settle(page);
@@ -45,14 +49,14 @@ const DLG = '[data-quick-view-root] dialog';
     await open();
     out.n1_initial = await snap();
     await page.route(/option_values=/, async (route) => { await sleep(1000); try { await route.continue(); } catch (e) { /* aborted */ } });
-    const radios = await page.$$eval(DLG + ' input[name^="quick-view-option-"]', (rs) => rs.map((r) => ({ id: r.id, name: r.name, value: r.value, checked: r.checked })));
+    const radios = await page.$$eval(DLG + ' input[name^="quick-view-option-"]', (rs) => rs.map((r) => ({ id: r.id, name: r.name, value: r.value, checked: r.checked, off: r.disabled || !!(r.labels[0] && r.labels[0].classList.contains("variant-options__label--sold-out")) })));
     out.radios = radios;
     const sel = {}; radios.filter((r) => r.checked).forEach((r) => (sel[r.name] = r.value));
     const names = Object.keys(sel);
     const other = (n) => radios.find((r) => r.name === n && r.value !== sel[n]);
     // change 1: option A -> other, change 2: option B -> other, change 3: option A -> third value if any else back to original
     const multi = names.find((n) => radios.filter((r) => r.name === n).length >= 4);
-    const vals = radios.filter((r) => r.name === multi && r.value !== sel[multi]);
+    const vals = radios.filter((r) => r.name === multi && r.value !== sel[multi] && !r.off);
     const c1 = vals[0], c2 = vals[1], c3 = vals[2];
     const finalSel = { ...sel, [multi]: c3.value };
     out.clicks = [c1, c2, c3].map((r) => r.name + '=' + r.value); out.expectedSel = finalSel;
@@ -84,7 +88,7 @@ const DLG = '[data-quick-view-root] dialog';
     const before = await snap(); out.n2_before = before;
     await page.locator(DLG + ' [data-quantity-action="increase"]').first().click();
     out.n2_qtyAfterPlus = (await snap()).qty;
-    const addBtn = page.locator(DLG + ' [data-quick-view-form] button[type=submit]:not([name=return_to])').first();
+    const addBtn = page.locator(DLG + ' [data-quick-view-form] button[type=submit]:not([name=return_to]), ' + DLG + ' [data-product-form] button[type=submit][name=add]').first();
     await addBtn.click();
     await page.waitForFunction((s) => !document.querySelector(s).open, DLG, { timeout: 8000 }).catch(() => {});
     await sleep(800); await settle(page);
@@ -100,7 +104,7 @@ const DLG = '[data-quick-view-root] dialog';
     out.n2_openHref = await btn.getAttribute('href');
     out.n2_drawerAfterEsc = await page.evaluate(() => { const c = document.querySelector('cart-drawer'); const d = c && (c.matches('dialog') ? c : c.querySelector('dialog')); return d ? d.open : null; });
   } catch (e) { out.error = String(e); console.error(e); }
-  out.console = consoleErrs;
+  out.productFormReqs = pfReqs; out.console = consoleErrs;
   fs.writeFileSync(outFile, JSON.stringify(out, null, 1));
   console.log(JSON.stringify(out, null, 1));
   await browser.close();

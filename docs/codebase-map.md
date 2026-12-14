@@ -1,30 +1,30 @@
 # Bản đồ codebase theme
-Commit khảo sát: d06b200 · Ngày: 2026-12-12 · Chế độ: CẬP NHẬT (từ 05137d7) · Người lập: codebase-mapper
+Commit khảo sát: 07575a7 · Ngày: 2026-12-14 · Chế độ: CẬP NHẬT (từ 2577d17) · Người lập: codebase-mapper
 
-Đọc lại 36 file đổi từ 05137d7..HEAD: JS `product-card.js`, `quick-view.js` (MỚI); blocks 2; config `settings_schema.json` (node); locales (đếm khóa); sections 13 (`quick-view.liquid` MỚI); snippets 16 (`product-card-sizes`, `quick-view-dialog` MỚI). Phần không đổi giữ số cũ.
+Lượt này đọc lại 10 file đổi 2577d17..07575a7 (PRD-17b). base.css, css-variables, text-style-presets, config, layout không đổi: giữ số cũ.
 
 ## 0. Tóm tắt
-- Có: collection (banner, lưới, facet), list collections, search, drawers, overlay-dialog, product card (quick add, icon quick view, swatch, size grid).
-- **Quick view (PRD-14) đã có khung:** vỏ `quick-view-dialog.liquid`, nội dung `sections/quick-view.liquid` (giá, radio biến thể, số lượng, Thêm giỏ, Mua ngay, carousel), JS `quick-view.js` nạp lười. Lõi gần nhất cho product page.
-- Thiếu: `templates/product.json`, section sản phẩm chính, snippet giá, logic pre-order.
-- JS 14 file: gzip 15,630 B, còn 370 B tới 16,000 B. Rủi ro: hết biên JS; `product-card.liquid` 47 KB; LCP lưới chưa đo.
+- **Có:** collection, list collections, search, drawers, overlay-dialog, product card, quick view (modal, nạp lười).
+- **Product (17a/17b):** `templates/product.json` → `sections/main-product.liquid` với 3 static block: `_product-media` (gallery), `_product-info` (vendor, tiêu đề, giá), `_product-variant-picker` (biến thể). Form mua (`product-form`) CHƯA có trên product (17c).
+- **JS product:** `main-product-loader.js` (nạp lúc tải) → `main-product.js` (lười) → `product-form.js` (lười, dùng chung quick view).
+- **Rủi ro lớn nhất:** JS nạp lúc tải product 7,020 B gzip sau 17b (6,708 trước 17b + loader 312; còn ~9 KB tới 16 KB). LCP, CLS chưa đo lại. `snippets/carousel.liquid` 19,926 B sát 20 KB; tràn dot ở 320 px (N65).
 
-## 1. Cấu trúc thư mục (đo 2026-12-12, node)
-| Thư mục | Entry | Byte | Ghi chú |
+## 1. Cấu trúc thư mục (đo 2026-12-14)
+| Thư mục | Số file | Byte | Ghi chú |
 |---|---|---|---|
 | layout/ | 1 | 1,100 | không đổi |
-| config/ | 2 | 77,220 | schema 51,320 (đổi); data 25,900 |
-| sections/ | 28 (25 liquid + 3 json) | 184,877 | MỚI `quick-view`; 8 `qa-*` gitignored |
-| blocks/ | 8 | 41,414 | |
-| snippets/ | 20 | 205,138 | MỚI `product-card-sizes` 7,983, `quick-view-dialog` 1,981 |
-| assets/ | 147 | 176,238 | 14 JS (raw 73,057); 132 SVG; base.css 20,998 |
-| templates/ | 41 | 58,889 | tracked 5; KHÔNG `product.json` |
-| locales/ | 2 | 42,743 | en 247 dòng; schema 898 dòng |
+| config/ | 2 | 77,220 | không đổi |
+| sections/ | 30 | 181,158 | MỚI `main-product` 2,878 B; gồm `qa-*` gitignored |
+| blocks/ | 11 | 60,668 | MỚI `_product-info` 2,700 B, `_product-variant-picker` 3,288 B |
+| snippets/ | 23 | 228,131 | `variant-options` 8,508 B; `carousel` 19,926 B |
+| assets/ | 150 | 185,452 | JS raw 82,271 B (1,784 dòng); MỚI `main-product-loader.js` 1,468 B, `main-product.js` 3,920 B |
+| templates/ | 45 | 59,671 | tracked 6 (gồm `product`); còn lại fixture `*.qa*` |
+| locales/ | 2 | 44,178 | `en.default.json` 8,357 B (267 dòng); schema 35,821 B (926 dòng) |
 
 ## 2. layout/theme.liquid (1,100 B, không đổi)
-- `<head>`: meta → title → `base.css` (không preload) → `css-variables` → `content_for_header`. Không font preload, không `text-style-presets`, không `dir`.
+- `<head>`: meta → title → `base.css` (không preload) → `css-variables` → `content_for_header`. Không font preload, không `text-style-presets`.
 - `<body>`: skip → header-group → main → footer-group → overlay-group → defer `overlay-dialog.js`, `cart-drawer.js`, `search-drawer.js`.
-- `product-card.js` nạp `<script defer>` từng card (`product-card.liquid:503`); `quick-view.js` nạp lười `import()` (`product-card.js:89`).
+- Product: `main-product-loader.js` là `<script type="module">` trong section (`sections/main-product.liquid:33`), chỉ khi `unless product.has_only_default_variant`.
 
 ## 3. assets/base.css (20,998 B, không đổi; vượt mềm 15 KB ~6,0 KB; minify CHƯA ĐO)
 - Mục lục (dòng): Token 14/105 · Grid 185 · Type 205 · Font 248 · Màu 254 · Scheme 288 · Reset 297 · Visually-hidden 487 · Skip 500 · Header 514 · Kiểu chữ 520 · Heading 532.
@@ -44,101 +44,96 @@ Commit khảo sát: d06b200 · Ngày: 2026-12-12 · Chế độ: CẬP NHẬT (t
 - reduced-motion → scroll-behavior:auto !important; animation/transition 0.01ms !important (trừ data-motion='essential')
 - `a` → color:var(--stf-scheme-accent) · `body` → ff-body, fw-regular, fs-base · `b, strong` → fw-bold · `code, kbd, samp, pre` → ff-code · `blockquote` → ff-quote
 
-## 4. Biến và preset chữ
-- **css-variables.liquid** (16,759 B, không đổi, không `{% doc %}`): font, scale/tt/lh/ls, `--stf-button-*`, ~30 biến mỗi scheme, `--stf-badge-preorder-bg/-text` (:295–296).
-- **text-style-presets.liquid** (8,580 B, không đổi, không `{% doc %}`): 40 biến fw+ls theo `theme_style`.
-- Tầng 4/5 theo component: `--stf-product-card-*`, `--stf-main-collection-cols-*`, `--stf-collection-banner-*`, `--stf-lc-*`, `--stf-slideshow-*`.
+## 4. Biến và preset chữ (không đổi)
+- **css-variables.liquid** (16,759 B, không `{% doc %}`): font, scale/tt/lh/ls, `--stf-button-*`, ~30 biến mỗi scheme, `--stf-badge-preorder-bg/-text` (:295–296).
+- **text-style-presets.liquid** (8,580 B, không `{% doc %}`): 40 biến fw+ls theo `theme_style`.
+- Tầng 4/5: `--stf-product-card-*`, `--stf-main-collection-cols-*`, `--stf-collection-banner-*`, `--stf-lc-*`, `--stf-slideshow-*`, `--stf-carousel-thumb-max`. Product dùng `--stf-page-width`, `--stf-container-xl`, `--stf-layout-padding`, `--stf-space-*`, `--stf-size-*`: CHƯA đối chiếu (§11).
 
-## 5. config
+## 5. config (không đổi)
 - **settings_schema.json** (51,320 B; 17 nhóm; 144 id, không trùng). Scheme toàn cục: `header/announcement/countdown/slideshow/footer_color_scheme`, `back_to_top_color_scheme`, `drawer_color_scheme`, `modal_color_scheme`.
-- **product_cards** (23 id): `card_color_scheme`, `card_quick_add_color_scheme`, `card_quick_view_color_scheme` (color_scheme, scheme-1) · `card_quick_view_show`, `card_quick_add_show`, `card_image_hover_zones`, `card_secondary_image_hover`, `card_show_price`, `card_show_compare_price`, `card_show_price_range`, `card_show_rating`, `card_swatches_show`, `card_show_vendor`, `card_swatch_rounded` (checkbox) · `card_quick_add_icon`, `card_quick_view_icon` (select, CHƯA đọc) · `card_image_ratio`, `card_content_alignment` (select) · `card_swatches_max` (range 3) · `card_title_max_lines` (range 0).
-- **product_badges:** `badge_sale_show`, `badge_new_show`, `badge_soldout_show`, `badge_custom_show` (checkbox true) · **`badge_preorder_show` (checkbox true, KHÔNG ai đọc, N54)** · màu `badge_{soldout,sale,hot,new,preorder}_{bg,text}`.
-- **Nút/chữ:** `radius_buttons`, `radius_product_cards`, `radius_product_badges` (select square) · `button_input_height` (select) · `type_button_font` (select body) · `type_button_weight` (select inherit) · `type_button_uppercase` (checkbox false) · `type_button_letter_spacing` (range 0) · `type_card_title_*`, `type_card_price_*`, `type_badge_*`.
-- **Đã bỏ:** `card_quick_view_action` (N37). Quick view luôn modal.
-- **settings_data.json** (25,900 B, không đổi): footer/slideshow/countdown scheme-2; header scheme-1; announcement scheme-3; radius `rounded`; heading `abril_fatface_n4`; body `dm_sans_n4`; `card_image_ratio` portrait_4_5.
+- **product_cards** (23 id), **product_badges**: `badge_preorder_show` KHÔNG ai đọc (N54). `card_quick_add_icon`, `card_quick_view_icon` CHƯA đọc. Đã bỏ `card_quick_view_action` (N37).
+- **settings_data.json** (25,900 B): footer/slideshow/countdown scheme-2; header scheme-1; announcement scheme-3; radius `rounded`; heading `abril_fatface_n4`; body `dm_sans_n4`.
 
-## 6. Snippets (20 file; mọi file có nơi gọi, trừ fixture)
-| Tên | Byte | Tham số chính (`*` bắt buộc) | stylesheet | Nơi gọi (dòng) |
-|---|---|---|---|---|
-| button | 7,285 | tag, href, type, label, style solid\|outline\|soft, icon, icon_position, name, value, form_id, accessible_label, class | Có | countdown-timer, cart-drawer, main-cart, main-search, newsletter-form |
-| icon | 1,213 | name (`assets/<name>.svg`), class | Có | nhiều; product-card |
-| carousel | 12,884 | id*, label*, slides*, count*, variant hero\|bar, controls_position, autoplay, interval, show_dots, landmark | Có + JS | announcement-bar:67, slideshow:27, quick-view:65 |
-| overlay-dialog | 7,652 | id*, title*, variant drawer-end\|drawer-start\|modal\|popup, title_hidden, content, footer, header, scheme | Có | 8 nơi, gồm main-collection:260, quick-view-dialog:18 |
-| quick-view-dialog | 1,981 MỚI | scheme | Không | main-collection:209 |
-| product-card | 47,386 | product*, id_prefix, sizes, loading, fetchpriority, quick_view | Có | main-collection:197 |
-| product-card-sizes | 7,983 MỚI | size_map*, map_token*, option_name* | Có | product-card:338 |
-| quantity-input | 3,944 | quantity*, product_title*, key*, id_prefix, stepper, min, max, name | Có | cart-line-item:50; quick-view:155 |
-| facet-filters | 15,172 | results*, form_id*, show_filters, show_count, open_default, swatch_size, show_sort | Có | main-collection:240 |
-| pagination | 4,089 | paginate* | Có | main-list-collections:33; main-collection:214 |
-| localization-form | 14,134 | part*, section_id*, location, show_* | Có | site-header, menu-drawer, site-footer |
-| menu-drawer | 22,799 | section_id, menu, secondary_menu, drawer_style, logo | Có | site-header |
-| cart-line-item | 6,773 | item*, index*, id_prefix, stepper | Có | cart-drawer, main-cart |
-| newsletter-form | 7,198 | id_prefix*, variant, button_label* | Có | newsletter-popup, site-footer |
-| slide-frame | 12,632 | block*, slide_index*, slide_count*, content*, image, priority, ratio | Có + style | `_slide-image`, `_slide-video` |
-| text-link, social-icons | 3,419, 1,941 | href, label / class | Có | blocks; site-footer |
-| css-variables, text-style-presets | 16,759, 8,580 | — | style / Không | layout head |
-| search-result-card | 1,314 | product*, loading | Không (N11) | search-drawer, main-search, predictive-search |
-
-`{% stylesheet %}`: không Liquid, không hai thẻ trong một file (kiểm bằng node, 0 vi phạm).
-
-## 6b. Dùng lại cho product page (chưa có templates/product.json)
-- **`sections/quick-view.liquid`** (17,322 B, 495 dòng; schema chỉ `name`): giá; radio biến thể (`product.options_with_values`); hidden `id` = `selected_or_first_available_variant`; quantity-input; "Thêm giỏ"; "Mua ngay" (`return_to` checkout); hết hàng; carousel ≤ 8 ảnh. Gọi `<url>?section_id=quick-view[&option_values=]`. JS `quick-view.js`. Cần tách snippet để dùng lại (N56).
-- **`assets/quick-view.js`** (10,559 B, 245 dòng): cache HTML, đổi biến thể, số lượng, submit giỏ, nạp carousel-slider. Nạp lười từ `product-card.js:89`.
-- **`quick-view-dialog.liquid`** (vỏ modal một lần trang) · **`product-card.liquid` + `product-card-sizes`** (thẻ, swatch, size grid, quick add; cho related products).
-- **`button`, `quantity-input`, `carousel` (hero), `overlay-dialog`:** dùng được theo mục 6.
-- **Giá:** KHÔNG có snippet; viết tay ở product-card:471–477 và quick-view:84–93. **Pre-order:** KHÔNG có logic; `product.requires_selling_plan` (product-card:110) tắt quick add.
-
-## 7. Assets JS (đo 2026-12-12: `node tools/qa/js-size.cjs`, esbuild, không phải pipeline Shopify)
-| File | Min | Gzip | Nạp |
+## 6. Snippets (23 file; mọi file có nơi gọi)
+| Tên | Byte | stylesheet | Nơi gọi (dòng) |
 |---|---|---|---|
-| overlay-dialog / cart-drawer / search-drawer | 1,394 / 1,933 / 1,294 | 696 / 785 / 637 | defer, layout (eager) |
-| product-card.js | 3,193 | 1,231 | defer per card; classic |
-| quick-view.js | 4,914 | 1,979 | module, `import()` lười |
-| carousel-slider.js | 4,748 | 1,912 | module, count > 1 |
-| cart-drawer-update.js | 5,388 | 2,274 | module, khi mở/refresh |
-| search-drawer-results.js | 2,479 | 1,185 | module, lazy |
-| menu-drawer / site-header / countdown-timer / slide-video / newsletter-popup / footer-accordion | 3,519 / 1,581 / 1,735 / 1,650 / 1,460 / 679 | 1,406 / 749 / 872 / 784 / 735 / 385 | defer, theo điều kiện |
+| button | 7,285 | Có | countdown, cart-drawer, main-cart, search, newsletter |
+| icon | 1,213 | Có | nhiều; `_product-media:103` |
+| carousel | 19,926 | Có + `<script type=module>` :130 | `_product-media:84,:110`; quick-view:58; announcement-bar:67; slideshow:27 |
+| overlay-dialog | 7,652 | Có | 9 nơi, gồm `_product-media:122`, main-collection:260 |
+| quick-view-dialog | 2,192 | Không | main-collection:209; root có `data-product-form-src` |
+| product-form | 5,379 | Có | sections/quick-view.liquid:87 (CHƯA ở product) |
+| product-price | 1,853 | Có | sections/quick-view.liquid:77; `_product-info` |
+| variant-options | 8,508 | Có (`style="…"` động :65, N61) | sections/quick-view.liquid:80; `_product-variant-picker` (`variant: 'pdp'`) |
+| product-card | 47,386 | Có | main-collection:197 |
+| product-card-sizes | 7,983 | Có | product-card:338 |
+| quantity-input | 3,944 | Có | cart-line-item:50; quick-view:155; product-form:35 |
+| facet-filters | 15,172 | Có | main-collection:240 |
+| pagination | 4,089 | Có | main-list-collections:33; main-collection:214 |
+| localization-form | 14,134 | Có | site-header, menu-drawer, site-footer |
+| menu-drawer | 22,799 | Có | site-header |
+| cart-line-item | 6,773 | Có | cart-drawer, main-cart |
+| newsletter-form | 7,198 | Có | newsletter-popup, site-footer |
+| slide-frame | 12,632 | Có + style | `_slide-image`, `_slide-video` |
+| text-link, social-icons | 3,419, 1,941 | Có | blocks; site-footer |
+| css-variables, text-style-presets | 16,759, 8,580 | style / Không | layout head |
+| search-result-card | 1,314 | Không (N11) | search, predictive-search |
 
-- **Tổng 14 file:** raw 73,057 · min 35,967 · **gzip 15,630 B**. Ngân sách 16 KB đo gzip: còn 370 B (16,000) hoặc 754 B (16 KiB). Đo minify không nén: 35,967 B, vượt 16 KB (N57).
-- Eager mọi trang: gzip 2,118. Trang có card: 3,349. Quick view mở lần đầu: + 1,979 (+ 1,912 carousel nếu gallery > 1 ảnh).
-- CSS: base.css 20,998 B; bundle `{% stylesheet %}`: CHƯA ĐO.
+Tham số đầy đủ: đọc `{% doc %}` của từng snippet. `{% stylesheet %}`: không Liquid, mỗi file tối đa một thẻ (grep 2026-12-14).
+
+## 7. Assets JS và ngân sách
+Raw đo hôm nay. Gzip lấy từ báo cáo và `docs/perf/*.json`, CHƯA đo lại (`js-size.cjs` không chạy).
+- **main-product-loader.js** (1,468 B, 28 dòng; module, eager trong `main-product`): nghe pointerdown/focusin/change trong picker; `import()` một lần `main-product.js` từ `data-src`. Gzip 312 B.
+- **main-product.js** (3,920 B, 79 dòng; `import()` lười): `import` `product-form.js` qua `data-product-form-src`; bind `[data-main-product]`; swap `info`/`picker`; `?variant=`; đổi slide gallery. Không custom element. Gzip 924 B.
+- **quick-view.js** (6,302 B, 149 dòng; `import()` lười): `loadForm()` import `data-product-form-src` (có `?v=`). ~1,224 B gzip (số sổ 17b).
+- **product-form.js** (5,940 B, 116 dòng; chỉ qua `import`: quick-view, main-product): 1 bản module/trang. Hợp đồng: `bindProductForm(scope, {signal, sectionUrl, render, say, opener, onAdded})`, `fetchHtml(url, signal)`, sự kiện `product-form:variant-change` (detail `{variantId}`). Gzip 1,050 B.
+- **product-card.js** (8,019 B, defer mỗi card; `window.productCardQuickAdd` :14). **carousel-slider.js** (9,499 B, module count > 1): `go`, `index`, `slides`, `signal`. **cart-drawer-update.js** (12,210 B, module khi mở): query lớp component khác (§10).
+- **Ngân sách JS lúc tải product:** 7,020 B gzip (số chuẩn sau 17b, lead xác nhận 12-14) = 6,708 trước 17b (`docs/perf/main-product-t06.json`) + 312 loader (`docs/perf/product-info-t06.json`, suy từ trang thử trừ `product-card.js` của fixture). Trần 16,000 gzip.
+- Eager mọi trang (gzip cũ): 2,118 B; trang có card 3,349 B. Lazy không cộng vào trần.
 
 ## 8. Sections, blocks, templates
-- **main-collection.liquid** (21,306 B, 593 dòng): lưới `render 'product-card'` :197 với `quick_view: settings.card_quick_view_show` (:203); vỏ quick view khi bật (:208–209); facet :240; pagination :214; dialog :260. Không `section.index`.
-- Khác: collection-banner, `_collection-card`, slideshow, `_slide-image` (LCP theo `image_priority`), `_slide-video`, site-header, site-footer, announcement-bar, countdown-timer, cart-drawer, search-drawer, newsletter-popup, main-search, trust-icons.
-- **templates/** tracked: index, collection (221), list-collections, search, cart. Fixture gitignored: 28 `index.qa-*`, 2 `list-collections.qa*`, 6 `collection.qa-*`.
+- **`sections/main-product.liquid`** (2,878 B, 97 dòng, MỚI): `enabled_on.templates: ["product"]`; setting `color_scheme`; preset gồm 3 static block `media`, `info`, `picker`. Grid ≥ 48em `47% minmax(0,1fr)`, gap `--stf-space-64` (:28). Data: `data-main-product`, `data-section-url`, `data-product-form-src`, `data-src`; `[data-status]` role=status.
+- **`blocks/_product-media.liquid`** (13,266 B, 298 dòng; riêng tư `_`): `{% doc %}`, `{% stylesheet %}`. Setting `show_thumbnails`, `enable_zoom`. Ảnh đầu là LCP dự kiến. `sizes` 47vw `:33` (N63).
+- **`blocks/_product-info.liquid`** (2,700 B, 73 dòng; `_`, MỚI): `{% doc %}` + `{% stylesheet %}`. Vendor, `h1`, giá qua `product-price`, "Unavailable" khi tổ hợp không có biến thể. Root `data-product-region="info"`.
+- **`blocks/_product-variant-picker.liquid`** (3,288 B, 83 dòng; `_`, MỚI): `{% doc %}` + `{% stylesheet %}`. Radio qua `variant-options` (`variant: 'pdp'`); `<noscript>` select `name="id"` (:38–50). Root `data-product-region="picker"`, đọc `data-variant-id`, `data-featured-media-id`.
+- **Khác:** `sections/quick-view.liquid` (8,106 B); main-collection; collection-banner; slideshow; `_slide-image` (LCP theo `image_priority`); site-header/footer; cart-drawer (7,531 B, chưa đọc).
+- **templates/product.json:** `sections.main` = `main-product`. Pre-order KHÔNG có logic; `product.requires_selling_plan` (`snippets/product-card.liquid:110`) tắt quick add.
 
 ## 9. Locales (một ngôn ngữ `en`)
-- **en.default.json** (7,665 B; 24 namespace cấp 1): `quick_view` 10 khóa; `product_card` 18 khóa; `main_collection`; `facets`.
-- **en.default.schema.json** (35,078 B; 898 dòng): `product_cards`, `product_badges`, `main_collection`, `slide.positions`, `quick_view.name`. Đối chiếu khóa tự động: CHƯA làm.
+- **en.default.json** (267 dòng; 26 namespace cấp 1; 172 khóa lá): `products.product.*` có đủ `status_*`, `unavailable`, `variant_label`, `sold_out`.
+- **en.default.schema.json** (926 dòng; 29 namespace cấp 1; 674 khóa lá): có `main_product`, `product_info`, `product_variant_picker`, `product_media`, `product_cards`, `product_badges`, `quick_view`.
 
 ## 10. Bất thường phát hiện
 Mức: P1 phải sửa/quyết trước merge · P2 nên sửa/ghi nợ.
 
-**Mới ở d06b200:**
-- N54. **P2 (pre-order, cần quyết)** `config/settings_schema.json:1203` `badge_preorder_show` không ai đọc.
-- N55. **P2** `assets/quick-view.js` (245 dòng) gom nhiều việc (§0.5 luật 1).
-- N56. **P2** `sections/quick-view.liquid` (495 dòng) gộp giá, biến thể, form, gallery; tách `product-price`/`product-options` trước khi product page nhân đôi (luật 4).
-- N57. **P2 (ngân sách)** gzip 15,630 B (còn 370 B); minify không nén 35,967 B. Cách đo chuẩn cần chủ dự án chốt.
-- N58. **P2 (công cụ)** `tools/qa/js-size.cjs` regex `^\s*(import|export)\b` khớp `import(src)` ở `assets/product-card.js:89`: gắn "module" sai (file thật là classic). Nên đổi regex.
-- N59. **P2** `style="…"` động trong Liquid: `product-card.liquid:298, :300, :398, :491`; `facet-filters.liquid:176`; `quick-view.liquid:136` (luật 2).
-- N60. **P2** `css-variables.liquid`, `text-style-presets.liquid` không có `{% doc %}`.
+**Mới ở 07575a7:**
+- N65. **P2** `snippets/carousel.liquid:102` (`.carousel__dots`): a11y-auditor đo 12-14 (PRD-17b T07, P-multi 12 dot): nền tràn ~6 px mỗi bên ở 320 px; không cuộn trang, 12 dot đều thấy/Tab được/24×24. Luật 1, reflow 320 px.
+- N66. **P2** `blocks/_product-variant-picker.liquid:41` `<select name="id">` trong `<noscript>`: khi 17c thêm form mua có `input[name=id]` ẩn (`snippets/product-form.liquid:32`) cùng form, form gửi 2 `id`. Luật 3.
+- N67. **P2** Điều kiện nạp loader (`sections/main-product.liquid:33`) và điều kiện ẩn picker (`variant-options.liquid:17`) phải giữ đồng bộ khi 17c.
 
-**Cập nhật N cũ:**
-- N37 (phần): đã bỏ `card_quick_view_action`; `card_image_hover_zones` đã đọc (product-card:58). Còn chưa đọc: `card_quick_add_icon` (:1537), `card_quick_view_icon` (:1597), `badge_preorder_show` (:1203).
-- N40 (đóng): "Choose options" là `a[data-quick-view]` (product-card:437) mở quick view qua `product-card.js:85–93`.
-- N49 (còn): `product-card.liquid:503` in `<script defer>` cho từng card. N50: chưa kiểm lại; LCP chưa đo.
-- N38, N39, N41, N43–N48, N20–N36: chưa kiểm lại lượt này.
-- Còn đúng: `assets/cart-drawer-update.js:56, :69, :74, :83` query lớp component khác (luật 3, P2).
+**Còn (cập nhật):**
+- N61. **P2** `snippets/variant-options.liquid:65` `style="{{ swatch_style | escape }}"` động (luật 2).
+- N62. **P2** `assets/product-form.js:88` dùng `window.productCardQuickAdd` (`assets/product-card.js:14`): global ngoài "Hợp đồng", mâu thuẫn header `product-form.js:4` (luật 3).
+- N63. **P2** `47%` ở `sections/main-product.liquid:28` và `47vw` ở `blocks/_product-media.liquid:33` phải đổi cùng lúc (luật 4).
+- N64. **P2** `snippets/carousel.liquid` 19,926 B, sát 20 KB. Cân nhắc tách thumbnail hoặc zoom (luật 1, 5).
+- N57 (chưa đo lại): gzip eager 15,630 B là số d06b200 (§7 có số product 6,708).
+- N59 (còn): `style="…"` động `snippets/product-card.liquid:298, :300, :398, :491`; `facet-filters.liquid:176`; `sections/quick-view.liquid:136`.
+- N60 (còn): `css-variables.liquid`, `text-style-presets.liquid` không có `{% doc %}`. N49 (còn): `product-card.liquid:503` `<script defer>` mỗi card.
+- N54 (còn): `badge_preorder_show` không ai đọc. N37 (phần): `card_quick_add_icon`, `card_quick_view_icon` chưa đọc.
+- Còn: `assets/cart-drawer-update.js` query lớp component khác (luật 3, P2).
+- Đóng: "import tĩnh `product-form.js` không `?v=`" (nay import động).
 
 ## 11. Không xác minh được
-- `theme check`, `validate_theme`: CHƯA CHẠY. JS đo bằng esbuild; chưa đo trình duyệt.
-- `product-card.liquid`, `quick-view.liquid`: chỉ đọc grep và đoạn. CLS/LCP quick view và collection chưa đo; khóa locale chưa đối chiếu tự động; `docs/specs/quick-view.md` chưa đọc lại.
+- `theme check`, `validate_theme`, `js-size.cjs`: CHƯA CHẠY lượt này; gzip §7 lấy từ báo cáo và `docs/perf/*.json`.
+- Không đo trình duyệt: LCP gallery, CLS, Lighthouse.
+- Chưa đối chiếu `--stf-page-width`, `--stf-container-xl`, `--stf-layout-padding`, `--stf-space-64`, `--stf-size-*` với css-variables/base.css.
+- Chưa đọc chi tiết: `_product-media.liquid` (chỉ grep), `cart-drawer.liquid`, `product-card.liquid`, `cart-drawer-update.js` (chỉ grep); `carousel.liquid:130` có tránh nạp lặp module theo instance không.
+- Khóa `t:` của `main-product`/`_product-*` chưa đối chiếu tự động với schema locale.
 
 ## 12. Nguồn thiết kế và tri thức
-- **docs/design-system/** (không đổi từ 8e3e01c):
-  - `token-map.csv`: 2026-11-29 · 259,275 B · 932 dòng · tiêu đề `stt,nguon,collection_figma,mode,nhom,ten_figma,duong_dan_figma,loai,gia_tri_figma,alias_figma,ten_css_cu,bien_codebase,khai_bao_o,gia_tri_codebase,trang_thai,ghi_chu` · cần xuất lại: không xác định (không có `.xlsx`).
-  - `theme-settings.csv`: 2026-11-29 · 33,516 B · 162 dòng · tiêu đề `stt,cap,nhom,muc_con,nhan,id,loai,lua_chon,mac_dinh_schema,preset_1…preset_4,info,doc_o,bien_css,hieu_luc` · CẦN XUẤT LẠI: CÓ (`bien_css` hỏng 87 dòng từ lượt trước).
-- **docs/knowledge/**: KHÔNG TỒN TẠI.
-- **Tài liệu theme (`docs/*.md`):** `quick-view-liquid.md`, `quick-view-js.md`, `quick-view-dialog-liquid.md`, `product-card-liquid.md`, `product-card-js.md`, `product-card-sizes-liquid.md`, `main-collection-liquid.md`, `quantity-input-liquid.md`, `carousel-liquid.md`, `overlay-dialog-liquid.md`. Không có `button-liquid.md`.
-- **Spec/kế hoạch:** `docs/specs/quick-view.md`, `docs/specs/product-card*.md`, `docs/plans/quick-view.md`, `docs/tasks/quick-view.md`.
+- **docs/design-system/** (không đổi từ 2026-11-29; không đo lại):
+  - `token-map.csv`: 259,275 B · 932 dòng · không có `.xlsx` đối chiếu.
+  - `theme-settings.csv`: 33,516 B · 162 dòng · CẦN XUẤT LẠI: CÓ (`bien_css` hỏng 87 dòng từ lượt trước).
+- **docs/knowledge/:** KHÔNG TỒN TẠI.
+- **Tài liệu product:** `main-product-liquid.md`, `main-product-js.md`, `main-product-loader-js.md`, `_product-media-liquid.md`, `_product-info-liquid.md`, `_product-variant-picker-liquid.md`, `product-form-js.md`, `product-form-liquid.md`, `product-price-liquid.md`, `variant-options-liquid.md`, `quick-view-js.md`, `carousel-liquid.md`. Thiếu: `button-liquid.md`.
+- **docs/impact-map.md** (276 dòng) và **docs/foundation-requests.md** có. Số đo: `docs/reports/product-info.md`, `docs/perf/main-product-t06.json`.
