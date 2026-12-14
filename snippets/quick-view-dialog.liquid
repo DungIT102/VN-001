@@ -1,6 +1,7 @@
 {%- doc -%}
   Renders the Quick view shell once per page: a root element holding an empty overlay dialog.
   On hover, focus or click of a product card link marked data-quick-view, the loader in product-card.js imports the script named by data-quick-view-src on the root. The script fetches the product section, fills [data-quick-view-content], names the dialog after the product and gives focus back to the link on close. Status messages go to [data-quick-view-status], which carries the translated text of each state in data attributes (the script only reads them and writes the chosen text as the element's textContent): data-loading (product is loading), data-error (product failed to load), data-adding (add to cart in progress), data-added (add to cart succeeded; spare: the script does not read it today because the dialog closes right after a successful add, kept so the status contract stays complete), data-failed (add to cart failed).
+  The root also carries data-product-form-src, the product-form.js URL that the script imports so the module has the same URL as on the product page.
   Product cards open it through links marked with data-quick-view.
 
   @param {string} [scheme] - Color scheme id, e.g. 'scheme-2'; blank uses the dialog default
@@ -9,7 +10,7 @@
   {%- render 'quick-view-dialog', scheme: settings.card_quick_view_color_scheme.id -%}
 {%- enddoc -%}
 
-<div data-quick-view-root data-quick-view-src="{{ 'quick-view.js' | asset_url }}">
+<div data-quick-view-root data-quick-view-src="{{ 'quick-view.js' | asset_url }}" data-product-form-src="{{ 'product-form.js' | asset_url }}">
   {%- capture qv_body -%}
     <div data-quick-view-content></div>
     <div data-quick-view-status role="status" aria-live="polite" data-loading="{{ 'quick_view.loading' | t }}" data-error="{{ 'quick_view.error' | t }}" data-adding="{{ 'product_card.adding' | t }}" data-added="{{ 'product_card.added' | t }}" data-failed="{{ 'product_card.add_error' | t }}"></div>
