@@ -5,7 +5,8 @@
 //   node qa/qa-products.mjs plan                 → in danh sách sản phẩm sẽ tạo, KHÔNG gọi store
 //   node qa/qa-products.mjs create --store <x>.myshopify.com
 //   node qa/qa-products.mjs delete --store <x>.myshopify.com   → xóa mọi sản phẩm tag qa-test + collection qa-test
-//   thêm --only qa-ten-sizes,qa-over-250 để chỉ tạo/xóa các handle đó (xóa --only giữ collection)
+//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video)
+//    chỉ tạo/xóa các handle đó (xóa --only giữ collection)
 // Trước đó người dùng xác thực MỘT lần (mở trình duyệt):
 //   shopify store auth --store <x>.myshopify.com --scopes read_products,write_products,read_locations,read_inventory,write_inventory,read_publications,write_publications,read_markets_home
 // File tạm ghi vào tools/qa/.state/qa-products/ (gitignored). Không ghi bí mật.
@@ -25,6 +26,9 @@ const SIZES_10 = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
 const WORK = join(dirname(fileURLToPath(import.meta.url)), '.state', 'qa-products');
 
 const image = (url, alt) => ({ originalSource: url, alt, contentType: 'IMAGE' });
+const VIDEO_URL = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
+// Mục media là chuỗi (ảnh) hoặc { video: url } (EXTERNAL_VIDEO).
+const mediaFile = (m, alt) => (typeof m === 'string' ? image(m, alt) : { originalSource: m.video, alt, contentType: 'EXTERNAL_VIDEO' });
 
 // Mỗi mục: nợ kiểm mà sản phẩm phục vụ, option, ảnh, tồn kho theo biến thể.
 const PRODUCTS = [
@@ -45,6 +49,10 @@ const PRODUCTS = [
   { handle: 'qa-over-250', title: 'QA Over 250 variants', proves: 'PRD-08c (>250 biến thể: đổi màu → ẩn lưới, mua qua quick view)',
     linkedColor: true, options: [['Color', 26], ['Size', SIZES_10]],
     images: [1, 2].map((n) => DRESS(1, n)), stock: () => IN_STOCK },
+  { handle: 'qa-no-media', title: 'QA No media', proves: 'PRD-17a main-product (0 ảnh/0 media, 1 biến thể, có hàng)',
+    options: [], images: [], stock: () => IN_STOCK },
+  { handle: 'qa-video', title: 'QA Video', proves: 'PRD-17a main-product (media: ảnh, video ngoài, ảnh; slide video ở giữa)',
+    options: [], images: [BAG(1), { video: VIDEO_URL }, BAG(2)], stock: () => IN_STOCK },
 ];
 
 const combos = (options) => options.reduce((acc, [, values]) => acc.flatMap((a) => values.map((v) => a.concat([v]))), [[]]);
@@ -72,7 +80,7 @@ function productInput(p, locationId, colors) {
     productOptions: opts.map(([name, values]) => (linked(name)
       ? { name, linkedMetafield: { namespace: 'shopify', key: 'color-pattern', values: values.map((v) => colors.get(v)) } }
       : { name, values: values.map((v) => ({ name: v })) })),
-    files: p.images.map((url, i) => image(url, `${p.title} ${i + 1}`)),
+    files: p.images.map((m, i) => mediaFile(m, `${p.title} ${i + 1}`)),
     variants: combos(opts).map((v) => {
       const variant = {
         optionValues: v.map((name, i) => (linked(opts[i][0])

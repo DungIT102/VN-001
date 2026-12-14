@@ -25,4 +25,5 @@ docs/tasks/_roadmap-*.md
 templates/index.qa*.json
 templates/list-collections.qa*.json
 templates/collection.qa*.json
+templates/product.qa*.json
 sections/qa-*.liquid
