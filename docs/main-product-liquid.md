@@ -3,7 +3,7 @@
 File: `sections/main-product.liquid`
 Liên quan: [_product-info-liquid.md](_product-info-liquid.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [main-product-loader-js.md](main-product-loader-js.md) · [main-product-js.md](main-product-js.md) · [_product-media-liquid.md](_product-media-liquid.md) · [product-json.md](product-json.md) · [carousel-liquid.md](carousel-liquid.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/main-product.md` · spec `docs/specs/pre-order-product.md` (mục 2.1) · báo cáo `docs/reports/main-product.md`
 
-Section của trang sản phẩm (`/products/<handle>`). Viết tay. Nó chọn color scheme, chia bố cục hai cột, và (từ PRD-17b) mang hợp đồng `data-*` cho JS. Cột trái chứa static block `_product-media` (gallery). Cột phải chứa vùng `role="status"`, static block `_product-info` (vendor, title, giá) và `_product-variant-picker` (chọn biến thể). Nút mua là việc của PRD-17c, chưa có. Người đọc: Shopify (render theo `templates/product.json`) và merchant (editor).
+Section của trang sản phẩm (`/products/<handle>`). Viết tay. Nó chọn color scheme, chia bố cục hai cột, và (từ PRD-17b) mang hợp đồng `data-*` cho JS. Cột trái chứa static block `_product-media` (gallery). Cột phải chứa vùng `role="status"`, static block `_product-info` (vendor, title, giá) và `_product-variant-picker` (chọn biến thể). Từ PRD-17c, static block `_product-buy-buttons` (số lượng, Add to cart, ví) nằm ngay dưới picker. Người đọc: Shopify (render theo `templates/product.json`) và merchant (editor).
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
@@ -11,13 +11,13 @@ Section của trang sản phẩm (`/products/<handle>`). Viết tay. Nó chọn 
 | Đơn vị kiến trúc | Section (lấy `product` + bố cục vùng, kế hoạch §6b) |
 | Nơi dùng | `templates/product.json` (id `main`); `enabled_on` chỉ template `product` |
 | Mã PRD | PRD-17a (khung, gallery) · PRD-17b (info, picker, loader) |
-| JS | Section không có JS riêng; chỉ in thẻ `<script type="module">` của `main-product-loader.js` (312 B gzip lúc tải, bỏ khi `product.has_only_default_variant`). Host lười [main-product-js.md](main-product-js.md) 924 B gzip. `carousel-slider.js` do snippet `carousel` nạp |
+| JS | Section không có JS riêng; chỉ in thẻ `<script type="module">` của `main-product-loader.js` (503 B gzip lúc tải; 17c: in cho MỌI sản phẩm, không còn điều kiện `has_only_default_variant`). Tổng JS lúc tải product 7.211 / 7.220 B gzip (đo 2026-12-14). Host lười [main-product-js.md](main-product-js.md) 1.003 B gzip. `carousel-slider.js` do snippet `carousel` nạp |
 | Ngân sách CSS | 17a: 298 B min / 204 B gzip (`docs/reports/main-product.md`). Sau 17b: chưa đo lại riêng section (thêm `.main-product__info`) |
 
 ## 1. Trước khi sửa tay
 - Nguồn sự thật: code file này. Không generator.
-- `docs/plans/main-product.md` §2 giao cho section "chỗ cho static block 17b/17c": 17b đã thêm `info` và `picker`; 17c sẽ thêm `buy`.
-- Preset khai 3 static block `media` (`_product-media`), `info` (`_product-info`), `picker` (`_product-variant-picker`). Mỗi `id` trong preset phải khớp `id:` ở `content_for 'block'`: đổi một nơi mà quên nơi kia thì block không hiện trong editor.
+- `docs/plans/main-product.md` §2 giao cho section "chỗ cho static block 17b/17c": 17b đã thêm `info` và `picker`; 17c đã thêm `buy-buttons`.
+- Preset khai 4 static block `media` (`_product-media`), `info` (`_product-info`), `picker` (`_product-variant-picker`), `buy-buttons` (`_product-buy-buttons`). Mỗi `id` trong preset phải khớp `id:` ở `content_for 'block'`: đổi một nơi mà quên nơi kia thì block không hiện trong editor.
 - **Hợp đồng `data-*` trên `#MainProduct-<section.id>`** (bảng ở mục 3.3) do JS đọc; đổi tên không báo lỗi lúc build, chỉ làm JS không chạy.
 
 ## 2. Setting
@@ -40,8 +40,8 @@ Không có giá trị nào khác nhau giữa các instance (section chỉ có `c
 
 ### 3.3 Hai static block, loader, vùng status, SRA (17b)
 - **Vấn đề.** Cột phải cần thông tin + chọn biến thể, đổi biến thể không được tải lại trang hay nạp lại gallery, và JS không được nạp lúc tải.
-- **Giải pháp** (Biên bản 2026-12-14, "Chốt A"): hai static block riêng tư; section khai hợp đồng cho JS; thẻ loader `type="module"` chỉ in khi `unless product.has_only_default_variant`; host đổi vùng qua SRA `?section_id=`.
-- **Ưu.** Ít file; ảnh LCP không bị thay; sản phẩm 1 biến thể không nạp loader (0 request, P-single).
+- **Giải pháp** (Biên bản 2026-12-14, "Chốt A"): hai static block riêng tư; section khai hợp đồng cho JS; thẻ loader `type="module"`; host đổi vùng qua SRA `?section_id=`. **17c đổi:** thẻ loader in KHÔNG điều kiện (trước đây `unless product.has_only_default_variant`), vì sản phẩm 1 biến thể cũng có số lượng và nút Add cần host (Biên bản 17c: "loader in cho mọi sản phẩm, +≤ 120 B"; AC-T01-N5 kiểm đúng 1 thẻ cả P-single lẫn P-multi).
+- **Ưu.** Ít file; ảnh LCP không bị thay. (Ưu cũ "sản phẩm 1 biến thể không nạp loader" **không còn**.)
 - **Nhược.** Mất 1 setting `show_vendor` ở block; SRA trả cả section (40–45 KB raw, 3,7–3,8 KB gzip mỗi lần đổi, báo cáo); `data-*` là hợp đồng ngầm với JS.
 - **Cách khác.** B: 5 block (~2,5× file) và thay cả section (LCP, CLS, tải lại): loại theo Biên bản chốt.
 
@@ -51,10 +51,11 @@ Hợp đồng trên `.main-product` (đã Grep khớp code):
 | `data-main-product` | cờ | loader, host |
 | `data-section-url` | `{{ product.url }}?section_id={{ section.id }}` | host (thêm `option_values`) |
 | `data-product-form-src` | `{{ 'product-form.js' \| asset_url }}` | host (`import`) |
+| `data-product-card-src` | `{{ 'product-card.js' \| asset_url }}` (17c) | host (`import` lười trước khi submit; cùng URL với card nên một instance) |
 | `data-src` | `{{ 'main-product.js' \| asset_url }}` | loader (`import`) |
 | `id` | `MainProduct-{{ section.id }}` | `id_prefix` của picker |
 
-Vùng status: `<p class="visually-hidden" role="status" data-status>` với `data-loading`, `data-error`, `data-adding`, `data-failed` (khóa `products.product.status_loading/_error/_adding/_failed`). Nằm trong `.main-product__info` để cùng phạm vi `aria-busy`. Form id `ProductForm-<section.id>` do picker dùng; 17c sẽ render form mang id này.
+Vùng status: `<p class="visually-hidden" role="status" data-status>` với `data-loading`, `data-error`, `data-adding`, `data-failed` (khóa `products.product.status_loading/_error/_adding/_failed`). Nằm trong `.main-product__info` để cùng phạm vi `aria-busy`. Form id `ProductForm-<section.id>`: từ 17c do `snippets/product-form.liquid` (gọi trong `_product-buy-buttons`) render; radio của picker trỏ vào đó bằng thuộc tính `form=`.
 
 ## 4. CSS: nhà của từng quy tắc
 | Tầng | Có | Nội dung |
@@ -79,20 +80,21 @@ Section không tạo landmark mới; trang đã có `<main>` từ layout. Nút z
 Với 17b: vùng `role="status"` đọc đang tải/lỗi; axe 0 vi phạm ở nghỉ và sau đổi biến thể (T07-A1); NVDA/VoiceOver (AC-T07-A2): **CHỜ NGƯỜI**.
 
 ## 7. Hạn chế đã chấp nhận
-- Có gallery, info và picker; chưa có nút mua (17c). Mở/nợ của 17b:
+- Có gallery, info, picker và nút mua (17c). Mở/nợ của 17b (dòng `noscript select` đã xử lý ở 17c, xem [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md)):
 
 | Mục | Trạng thái |
 |---|---|
 | AC-T01-N2 vế tổ hợp không tồn tại | NỢ KIỂM → mốc template |
 | AC-T07-A2 NVDA/VoiceOver | CHỜ NGƯỜI |
-| Focus ở radio chưa checked khi request lỗi; `noscript select[name=id]` trùng `[name=id]` ẩn khi tắt JS | P2 → 17c |
+| Focus ở radio chưa checked khi request lỗi | P2 → 17c (nằm ở `product-form.js`, còn mở) |
+| ~~`noscript select[name=id]` trùng `[name=id]` ẩn khi tắt JS~~ | Đã xử lý ở 17c (N66): select chuyển vào `snippets/product-form.liquid`, đặt sau input ẩn |
 | SRA trả cả gallery | P2, giảm ở 17c hoặc mốc template |
 | Cột info 649 px ở 1440 (spec 520) → 8 ô/hàng (1165: 7 ô) | ngoài thiết kế |
 - Không có thiết kế mobile (Biên bản 2026-12-13, mặc định 3); mobile là một cột, gallery dùng chấm.
 - Section dùng `section.settings.color_scheme.id`: nếu merchant xóa scheme đã chọn, `.id` rỗng và Liquid rơi về `scheme-1`.
 
 ## 8. Phạm vi ảnh hưởng
-Nơi dùng: chỉ `templates/product.json`. Section gọi block `_product-media`, `_product-info`, `_product-variant-picker`; nạp `main-product-loader.js`. 17b cũng sửa `variant-options` (nhánh `pdp`), `quick-view.js`, `quick-view-dialog.liquid` (cùng URL `product-form.js`): cần kiểm lại quick view trên collection. Xem [impact-map.md](impact-map.md).
+Nơi dùng: chỉ `templates/product.json`. Section gọi block `_product-media`, `_product-info`, `_product-variant-picker`, `_product-buy-buttons`; nạp `main-product-loader.js`. 17b cũng sửa `variant-options` (nhánh `pdp`), `quick-view.js`, `quick-view-dialog.liquid` (cùng URL `product-form.js`): cần kiểm lại quick view trên collection. Xem [impact-map.md](impact-map.md).
 
 ## 9. Tự kiểm tra / Checklist khi sửa file này
 1. `shopify theme check --path .` → 0 error; theme dev upload 200 (section mới).
@@ -101,11 +103,11 @@ Nơi dùng: chỉ `templates/product.json`. Section gọi block `_product-media`
 4. Đổi `color_scheme` sang scheme tối: nền khung ảnh và chữ nhãn zoom đổi theo (độ tương phản nút zoom ≥ 3:1).
 5. Sửa số 47 hoặc 40: đổi cả hai nơi ở mục 5, tải lại ở 375 và 1440, xem `currentSrc` của ảnh đầu (báo cáo: 1080 ở 375 DPR3, 720 ở 1440).
 6. CSS minified ≈ 298 B (số 17a; sau 17b chưa đo lại); vượt thì báo lead.
-7. Sản phẩm nhiều biến thể: `view-source` có đúng 1 `<script …main-product-loader.js type="module">`; sản phẩm 1 biến thể: 0 thẻ.
-8. Editor: section có 3 static block (Product media, Product info, Variant picker); không block nào xóa được.
-9. Network lúc tải: không có `main-product.js`/`product-form.js`; bấm 1 radio thì mỗi file 1 request, rồi `?variant=<id>` xuất hiện.
+7. Mọi sản phẩm (kể cả 1 biến thể): `view-source` có đúng 1 `<script …main-product-loader.js type="module">`, và `.main-product` có `data-product-card-src` kết thúc `product-card.js`.
+8. Editor: section có 4 static block (Product media, Product info, Variant picker, Buy buttons); không block nào xóa được.
+9. Network lúc tải: không có `main-product.js`/`product-form.js`/`product-card.js`; bấm 1 radio hoặc nút +/− thì mỗi file 1 request, rồi `?variant=<id>` xuất hiện (radio).
 
-Cập nhật tài liệu này khi: thêm block 17b/17c vào section, đổi cột media, thêm setting, hoặc tạo `{% style %}`.
+Cập nhật tài liệu này khi: thêm/đổi block static của section, đổi điều kiện in loader, đổi cột media, thêm setting, hoặc tạo `{% style %}`.
 
 ## Câu hỏi mở
 - Lý do chọn `align-items: start` chưa được ghi nhận (suy ra là để cột trái không kéo giãn); cần hỏi người viết (css-builder T02) nếu quan trọng.

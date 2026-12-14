@@ -1,14 +1,16 @@
 # product-form.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `snippets/product-form.liquid`
-Liên quan: [variant-options-liquid.md](variant-options-liquid.md) · [product-price-liquid.md](product-price-liquid.md) · [product-form-js.md](product-form-js.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [quick-view-liquid.md](quick-view-liquid.md) · [product-card-js.md](product-card-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
+Liên quan: [_product-buy-buttons-liquid.md](_product-buy-buttons-liquid.md) · [variant-options-liquid.md](variant-options-liquid.md) · [product-price-liquid.md](product-price-liquid.md) · [product-form-js.md](product-form-js.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [quick-view-liquid.md](quick-view-liquid.md) · [product-card-js.md](product-card-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
 
-Snippet in form mua của một biến thể: `id` ẩn, ô số lượng tùy chọn, nút "Add to cart" và tùy chọn "Buy it now". Biến thể thiếu hoặc hết hàng thì chỉ có nút "Sold out" bị `disabled`, không có `id`. Form POST thẳng tới giỏ nên không JS vẫn mua được. Viết tay, tầng 3; `assets/product-form.js` gắn hành vi qua `data-product-form`.
+Snippet in form mua của một biến thể: `id` ẩn, ô số lượng tùy chọn, nút "Add to cart" và tùy chọn "Buy it now". Biến thể thiếu hoặc hết hàng thì chỉ có nút "Sold out" bị `disabled`, không có `id`. Form POST thẳng tới giỏ nên không JS vẫn mua được. Viết tay, tầng 3; `assets/product-form.js` gắn hành vi qua `data-product-form`. Từ PRD-17c (2026-12-14) form dùng tag `{% form 'product' %}`, có thêm nhánh trang sản phẩm (ví `payment_button`, giữ stepper khi biến thể hết, form người nhận gift card, select dự phòng không JS); quick view chạy nhánh cũ.
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật.
 - Hợp đồng với JS: `form[data-product-form]`, `[name=id]`, nút có `name="return_to"` (Buy it now), nút submit còn lại là Add, `quantity-input` (`data-quantity-*`).
-- **Trang product (17c) sẽ dùng `payment_button`** cho "Buy it now" (yêu cầu Theme Store, người dùng "ok" 2026-12-12); quick view GIỮ nút tự dựng này. Nghĩa là snippet này có thể phải tách nhánh khi 17c vào; lúc đó cập nhật tài liệu.
+- **Trang product (17c) đã dùng `payment_button`** cho "Buy it now" (yêu cầu Theme Store, người dùng "ok" 2026-12-12); quick view GIỮ nút tự dựng `return_to`. Công tắc là tham số `use_payment_button`: **chỉ block `_product-buy-buttons` truyền `true`**. Quick view không truyền nên chạy đúng markup baseline 17r.
+- Tag `{% form 'product' %}` thêm vài input ẩn (`form_type`, `utf8`, `product-id`) so với `<form>` thô trước 17c; quick view khác baseline đúng chừng đó (AC-T01-N4).
+- **Bẫy:** nhánh quick view và nhánh PDP nằm chung một file. Sửa nhánh nào cũng phải kiểm lại cả hai (mục 5, [impact-map.md](impact-map.md)).
 
 ## 1. Tham số `render`
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
@@ -16,19 +18,26 @@ Snippet in form mua của một biến thể: `id` ẩn, ô số lượng tùy c
 | `product` | product | có | — | Sản phẩm; `product.title` vào tên truy cập của ô số, `product.id` làm `key` |
 | `variant` | variant | không | `product.selected_or_first_available_variant` | Biến thể cần mua |
 | `show_quantity` | boolean | không | `false` | In `quantity-input` có nút −/+ |
-| `show_dynamic` | boolean | không | `false` | In nút "Buy it now" (`return_to` = `<root>checkout`) |
+| `show_dynamic` | boolean | không | `false` | In khu "Buy it now". Với `use_payment_button` thì là ví `payment_button`; không thì nút `return_to` = `<root>checkout` |
+| `use_payment_button` | boolean | không | `false` | PRD-17c. Cùng `show_dynamic: true`: in `{{ form \| payment_button }}` thay nút tự dựng. Còn là công tắc "đây là trang product": giữ stepper khi chỉ biến thể này hết hàng (`keeps_stepper`) và truyền `mark_min` cho `quantity-input`. Chỉ PDP truyền |
+| `show_gift_card_recipient` | boolean | không | `false` | PRD-17c. Sản phẩm gift card: in form người nhận (mục 4.3) và **tắt** ví |
+| `show_variant_fallback` | boolean | không | `false` | PRD-17c. In `<noscript>` chứa select mọi biến thể, đặt SAU `input[name=id]` ẩn (mục 4.4). Không in khi `product.has_only_default_variant` |
 | `form_id` | string | có | — | `id` của form; radio của [variant-options](variant-options-liquid.md) trỏ tới nó. **Duy nhất trên trang** |
-| `id_prefix` | string | có | — | Truyền cho `quantity-input` làm tiền tố id ô số. **Duy nhất trên trang** |
+| `id_prefix` | string | có | — | Tiền tố id ô số, select dự phòng và các input người nhận. **Duy nhất trên trang** |
 
 Hai tham số `form_id`, `id_prefix` nằm ngoài giao diện gốc trong kế hoạch §6b: task Câu hỏi 4 đề xuất mặc định "có" (cần cho `form=` và id ô số). Xác nhận của chủ dự án: chưa thấy ghi nhận.
+
+Giá trị gọi thật: quick view không truyền 3 tham số mới; PDP (`blocks/_product-buy-buttons.liquid`) truyền `use_payment_button: true`, `show_variant_fallback: true`, `show_gift_card_recipient: block.settings.show_gift_card_recipient`, `show_dynamic: block.settings.show_dynamic_checkout`, `show_quantity: block.settings.show_quantity`.
 
 ## 2. Cấu trúc HTML
 | Trạng thái | Nội dung form |
 |---|---|
-| Còn hàng | `input[type=hidden][name=id]` · (nếu `show_quantity`) `quantity-input` · `.product-form__actions` chứa `button.product-form__submit[name=add]` "Add to cart" và (nếu `show_dynamic`) `button.product-form__buy[name=return_to]` "Buy it now" |
-| Hết hàng / không có biến thể | `.product-form__actions` chứa `button.product-form__submit.product-form__submit--sold-out[disabled]` "Sold out"; **không** có `input[name=id]`, không có ô số lượng |
+| Còn hàng | `input[type=hidden][name=id]` · (nếu `show_variant_fallback` và nhiều biến thể) `noscript > .product-form__variant-fallback` · (nếu `show_quantity`) `quantity-input` · (nếu gift card + `show_gift_card_recipient`) `fieldset.product-form__recipient` · `.product-form__actions` chứa `button.product-form__submit[name=add]` "Add to cart" và: ví `.product-form__payment` (khi `show_dynamic` + `use_payment_button`, không gift-card-recipient) **hoặc** `button.product-form__buy[name=return_to]` (khi `show_dynamic` mà không `use_payment_button`) |
+| Hết hàng, quick view (không `use_payment_button`) / không có biến thể | `.product-form__actions` chứa `button.product-form__submit.product-form__submit--sold-out[disabled]` "Sold out"; **không** có `input[name=id]`, không có ô số lượng |
+| Biến thể hết nhưng sản phẩm còn hàng, PDP (`keeps_stepper`) | như dòng trên **cộng** `quantity-input` ở trước `.product-form__actions` (cùng tham số, `mark_min`); Sold out dùng cột 2 như Add nên giữ đúng rect (AC-T04-N1: chênh 0 px) |
+| Sản phẩm hết hoàn toàn (`product.available` false) | như quick view: không stepper (AC-T04-N2) |
 
-Gọi `quantity-input` với `quantity: 1, min: 1, name: 'quantity', stepper: true, key: product.id, id_prefix: id_prefix`. **Bẫy:** quên `name: 'quantity'` thì ô gửi `updates[]` (xem [quantity-input-liquid.md](quantity-input-liquid.md)).
+`keeps_stepper` = `show_quantity` và `use_payment_button` và `product.available`. Nó khóa theo `use_payment_button` để quick view giữ markup baseline mà không cần tham số mới (chú thích trong snippet). Cả hai nhánh gọi `quantity-input` với `quantity: 1, min: 1, name: 'quantity', stepper: true, key: product.id, id_prefix: id_prefix, mark_min: use_payment_button`. **Bẫy:** quên `name: 'quantity'` thì ô gửi `updates[]` (xem [quantity-input-liquid.md](quantity-input-liquid.md)).
 
 Vì sao hết hàng bỏ `id` ẩn: form không thể gửi biến thể không bán được; nút bị `disabled` nên cũng không gửi. Khóa locale: bảng dưới.
 
@@ -37,27 +46,37 @@ Vì sao hết hàng bỏ `id` ẩn: form không thể gửi biến thể không 
 | `products.product.add_to_cart` | "Add to cart" |
 | `products.product.buy_it_now` | "Buy it now" |
 | `products.product.sold_out` | "Sold out" |
+| `products.product.variant_label` | "Variant" (nhãn select dự phòng) |
+| `products.gift_card_recipient.legend` / `.send_to_recipient` / `.email` / `.name` / `.message` / `.send_on` | "Gift card recipient" / "Send gift card to a recipient by email" / "Recipient email" / "Recipient name" / "Message" / "Send on" |
 
 ## 3. CSS và custom property
 | Class | Vai trò |
 |---|---|
 | `.product-form` | grid `auto minmax(0,1fr)`, `gap` 8 |
-| `.product-form .quantity-input` | cột 1, cao `var(--stf-product-form-quantity-height, var(--stf-size-44))` (hai class để thắng CSS của `quantity-input` bất kể thứ tự bundle) |
+| `.product-form .quantity-input` | cột 1, cao `var(--stf-product-form-quantity-height, var(--stf-bh))` (hai class để thắng CSS của `quantity-input` bất kể thứ tự bundle). 17c đổi mặc định từ `--stf-size-44` sang `--stf-bh` (cỡ nút theo setting `button_input_height`) |
 | `.product-form .quantity-input__button` | rộng `var(--stf-product-form-quantity-button-width, var(--stf-size-40))` |
 | `.product-form__actions` | `display: contents` (nút tham gia grid của form) |
-| `.product-form__submit`, `__buy` | nút chính theo token `--stf-button-*`, min-height `--stf-size-44` |
-| `__buy`, `__submit--sold-out` | `grid-column: 1 / -1` (cả hàng) |
+| `.product-form__submit`, `__buy`, `.product-form__payment .shopify-payment-button__button--unbranded` | nút chính theo token `--stf-button-*`, `min-height: var(--stf-bh)` |
+| `__variant-fallback`, `__payment`, `__buy`, `__submit--sold-out`, `__recipient` | `grid-column: 1 / -1` (cả hàng) |
+| `.product-form .quantity-input ~ .product-form__actions .product-form__submit--sold-out` | `grid-column: auto`: khi có stepper, Sold out chiếm cột 2 như Add (giữ rect). Không stepper (quick view) vẫn cả hàng |
+| `.product-form__payment` | `min-block-size: var(--stf-bh)` giữ chỗ trước khi script ví render (CLS); `contain: inline-size` để độ rộng nội tại của ví không làm cột `auto` của stepper rộng ra; khai 3 biến ví (mục 4.2) |
 | `__submit--sold-out:disabled` | màu viền/chữ/nền phụ của scheme |
 | `.product-form__submit[data-loading]` | mờ `--stf-opacity-50`, `cursor: progress` (kích thước giữ nguyên, focus giữ) |
+| `@media (scripting: none)` `.product-form noscript` | `display: contents` để khối dự phòng là phần tử lưới và chiếm cả hàng (mục 4.4) |
+| `.product-form__recipient-*` | form người nhận (mục 4.3); trường ẩn tới khi checkbox bật |
 | hover | chỉ trong `@media (hover: hover)`, loại `aria-disabled='true'` |
-| forced-colors | viền `ButtonText` |
+| forced-colors | viền `ButtonText`, gồm cả nút ví unbranded |
+| `prefers-reduced-motion` | skeleton ví: opacity start = end = `--stf-opacity-50` (đứng yên) |
 
 | Custom property | Mặc định | Ai đặt |
 |---|---|---|
-| `--stf-product-form-quantity-height` | `--stf-size-44` | ngữ cảnh gọi muốn đổi |
+| `--stf-product-form-quantity-height` | `--stf-bh` | ngữ cảnh gọi muốn đổi |
 | `--stf-product-form-quantity-button-width` | `--stf-size-40` | như trên |
+| `--shopify-accelerated-checkout-button-block-size` | `var(--stf-bh)` | snippet, trên `.product-form__payment` (biến của Shopify, mục 4.2) |
+| `--shopify-accelerated-checkout-button-border-radius` | `calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r))` | như trên |
+| `--shopify-accelerated-checkout-skeleton-background-color` | `var(--stf-scheme-bg-secondary)` | như trên |
 
-Lúc 17r, không ngữ cảnh nào đặt hai biến này (Grep `--stf-product-form-` chỉ thấy trong snippet): 17b/17c dùng.
+Grep `--stf-product-form-` (2026-12-14): chỉ thấy trong snippet; chưa ngữ cảnh nào đặt hai biến `--stf-product-form-*`.
 
 ## 4. Quyết định chính: một snippet form cho quick view và trang product
 **Vấn đề.** Form mua nằm cứng trong `sections/quick-view.liquid`; PDP cần cùng logic trạng thái (còn/hết) và cùng nút.
@@ -71,23 +90,73 @@ Lúc 17r, không ngữ cảnh nào đặt hai biến này (Grep `--stf-product-f
 | PDP viết riêng, không tách quick-view | không đụng PRD-14 | nhân đôi logic (§0.5 luật 4 P1), ~+4 KB JS |
 | C: không JS, link `?variant=` tải lại trang | không JS | trải nghiệm kém, LCP chạy lại mỗi lần đổi biến thể |
 
-## 5. Nơi gọi (Grep)
+### 4.1 Sold out giữ stepper trên PDP (PRD-17c)
+**Vấn đề.** Spec 17c: khi khách đổi sang biến thể hết hàng, khu mua không được nhảy bố cục; nút Add đổi thành "Sold out" cùng kích thước, và khách còn muốn đổi tiếp biến thể.
+**Giải pháp.** Biên bản mđ 2 (2026-12-14): ADD `disabled` chữ "Sold out", cùng kích thước, nút mua ngay ẩn. Code: nhánh hết hàng in `quantity-input` khi `keeps_stepper` (xem mục 2), và CSS cho Sold out về cột 2 khi có stepper trước nó (`.quantity-input ~ .product-form__actions .product-form__submit--sold-out`). Quyết định G2a: giữ stepper chỉ áp dụng PDP, quick view như cũ. Q11 (mặc định, designer chưa xác nhận): ẩn stepper khi mọi biến thể hết.
+**Ưu.** Rect Sold out = rect Add (đo T04-N1: chênh 0 px ở 1440 và 375); CLS ngoài cửa sổ input = 0.
+**Nhược.** Công tắc `keeps_stepper` ăn theo `use_payment_button`, một tham số mang hai nghĩa ("dùng ví" và "là trang product"). Lý do chọn cách này được ghi trong chú thích code: quick view giữ markup baseline mà không thêm tham số. Hai tham số riêng chưa được cân nhắc trong Biên bản. Sold out `disabled` thật nên không vào thứ tự Tab (T07; không vi phạm WCAG, chỉ trình đọc ở chế độ duyệt gặp).
+**Cách khác đã cân nhắc.** Biên bản không ghi phương án thay thế riêng cho mục này; chỉ ghi "quick view như cũ" (Câu hỏi 6).
+
+### 4.2 Giữ chỗ ví và biến CSS của Shopify
+**Vấn đề.** Script ví của Shopify nạp muộn; nếu khu ví chưa có chiều cao thì khi ví hiện, nội dung dưới bị đẩy xuống (CLS). Ví nằm trong shadow DOM đóng nên CSS thường không với tới.
+**Giải pháp.** `.product-form__payment { min-block-size: var(--stf-bh) }` giữ chỗ; 3 biến `--shopify-accelerated-checkout-*` (bảng mục 3) là tay nắm duy nhất vào ví (task T02 LƯU Ý 1, tài liệu Shopify accelerated-checkout). **Shopify kẹp `--shopify-accelerated-checkout-button-block-size` trong khoảng 25–55 px** (mặc định 44 trên PDP) nên khi `button_input_height` cho `--stf-bh` = 56 thì ví thấp hơn nút Add 1 px; chấp nhận (code-reviewer P2-2, ghi ở task T04 LƯU Ý 0b). Dưới `prefers-reduced-motion`, skeleton (nhấp nháy 4 s) đứng yên bằng cách đặt opacity đầu = cuối. Nút ví loại `--unbranded` nằm ở light DOM nên CSS tác động được: mặc định Shopify (chữ trắng, nền #1990c6) chỉ 3,59:1, axe `color-contrast` báo serious (a11y-auditor 12-14), nên snippet ghi đè nền/chữ/hover bằng token `--stf-button-primary-*`; selector `.product-form__payment .shopify-payment-button__button--unbranded:hover:not([disabled])` phản chiếu selector hover của Shopify để thắng.
+**Ưu.** CLS trang product 0 đến 0,0005 ở 12 lượt (T06, trang có container ví, ngưỡng 0,1); axe 0.
+**Nhược.** Ví Shop Pay/PayPal thật chưa kiểm: store dev chưa bật cổng thanh toán, chỉ thấy container + skeleton. **CLS khi ví đã hydrate đầy đủ: CHƯA KIỂM.** Khi chặn script nền tảng (số THEME) ví có thể không hydrate; số "gần store thật" (CLS 0–0,0002) phủ trường hợp có script. Giá trị `var()`/`calc()` có được ví chấp nhận hay không: chưa xác minh bằng ví thật. Hình ví lệch nhẹ so với ảnh (Biên bản: chấp nhận).
+**Cách khác đã cân nhắc.** Biên bản chốt loại "nút Buy it now tự dựng trên PDP" vì trái Biên bản 12-12 và yêu cầu Theme Store. Cách giữ chỗ khác (đặt `height` cố định) không được ghi nhận.
+
+### 4.3 Form người nhận gift card
+**Vấn đề.** Gift card cần gửi cho người khác kèm lời nhắn. Tài liệu Shopify (product-merchandising/gift-cards) nhận các thuộc tính `properties[...]` cụ thể và nói form người nhận không hỗ trợ nút ví.
+**Giải pháp.** Chỉ in khi `product.gift_card?` và `show_gift_card_recipient`; khi đó `has_payment_button` bị tắt (Biên bản G2a mục 2). `fieldset.product-form__recipient` + `legend`, mỗi input có `<label for>`:
+| Trường | `name` | Kiểu / ràng buộc |
+|---|---|---|
+| Checkbox gửi cho người nhận | `properties[__shopify_send_gift_card_to_recipient]` (value `on`) | checkbox 24 px (2.5.8) |
+| Email | `properties[Recipient email]` | `type="email"`, `maxlength=255`, `autocomplete="off"` |
+| Tên | `properties[Recipient name]` | `type="text"`, `maxlength=255`, `autocomplete="off"` |
+| Lời nhắn | `properties[Message]` | `textarea`, `maxlength=200`, `rows=3` |
+| Ngày gửi | `properties[Send on]` | `type="date"`, `min` = hôm nay, `max` = hôm nay + 90 ngày |
+`send_on_min` = `'now' | date: '%s'` rồi `date: '%Y-%m-%d'`; `send_on_max` = giây hiện tại `plus: 7776000` (90 × 86400) rồi cùng định dạng. 90 ngày là giới hạn Shopify ghi cho Send on (chú thích code). `__shopify_offset` (múi giờ) bỏ vì cần JS; dùng múi giờ shop (task T04 LƯU Ý 1). Múi giờ thực của `'now' | date` trong Liquid: chưa xác minh.
+**Vì sao `autocomplete="off"`.** Email và tên mô tả NGƯỜI NHẬN, không phải người mua; trình duyệt tự điền sẽ gửi quà nhầm người (chú thích code). WCAG 1.3.5 chỉ yêu cầu `autocomplete` cho dữ liệu của chính người dùng nên không vi phạm. **Bẫy:** đổi thành `autocomplete="email"` là gửi thẻ quà tới địa chỉ của người mua.
+**Không `required`.** HTML không làm được "bắt buộc chỉ khi checkbox bật"; Shopify bỏ qua các trường khi checkbox tắt (chú thích code). Trường đã gõ rồi bỏ chọn vẫn bị gửi; Shopify bỏ qua hay không chưa xác minh (task T04 LƯU Ý 3).
+**Hiện trường theo checkbox bằng CSS** `.product-form__recipient:has(.product-form__recipient-checkbox:checked) .product-form__recipient-fields { display: grid }`; trường mặc định `display: none` nên input ẩn không nhận Tab. Trình duyệt không có `:has`: `@supports not selector(:has(*))` hiện tất cả trường (an toàn). Không JS.
+**Ưu.** Chạy không JS; đúng tên thuộc tính Shopify; mỗi trường có nhãn.
+**Nhược.** **Toàn bộ nhánh gift card CHƯA KIỂM bằng trình duyệt** (store chưa có sản phẩm gift card: AC-T04-N4, AC-T04-A2 nợ kiểm). Thêm CSS đáng kể (phần lớn +1.219 B của T04, trần block 2.050 B min).
+**Cách khác đã cân nhắc.** Biên bản chốt chỉ ghi quyết định (không ví khi form người nhận bật; bật/tắt bằng setting `show_gift_card_recipient`). Phương án khác (JS hiện trường, `required` động): không được ghi nhận.
+
+### 4.4 Select biến thể dự phòng không JS chuyển vào đây
+**Vấn đề.** Picker 17b để `<noscript><select name="id">` trong block picker, còn form lại có `input[name=id]` ẩn đứng SAU nó. Không JS, trình duyệt gửi cả hai `id` và lấy giá trị cuối là biến thể mặc định: khách chọn biến thể khác vẫn mua biến thể mặc định (N66, T01 đo sai ban đầu, ghi ở task mục 7).
+**Giải pháp.** Select + nhãn chuyển vào snippet (`show_variant_fallback`), đặt SAU `input[name=id]` ẩn trong form để select thắng ("last id field wins"); picker bỏ noscript. Một module sở hữu trường `id` (§0.5 luật 1, 3). Chỉ in khi `product.has_only_default_variant == false`. `limit: 250` (giới hạn `product.variants`). Biến thể hết thêm chữ `(Sold out)`.
+CSS: `@media (scripting: none) { .product-form noscript { display: contents } }` để khối dự phòng là phần tử lưới. **Bẫy:** `display: contents` luôn bật thì khi JS BẬT, thân `noscript` là chữ thô và bị in thành một ô lưới (đo 312 px rộng, ép nút ADD còn 34 px; chú thích code).
+**Ưu.** Không JS vẫn mua đúng biến thể (AC-T01-N2, sửa sau mục 7 task); picker gọn hơn (−376 B CSS).
+**Nhược.** Mỗi biến thể một `<option>` tăng HTML ở sản phẩm nhiều biến thể (trần 250). Quick view không in (tham số mặc định `false`).
+**Cách khác đã cân nhắc.** Task mục 7 ghi cách sửa này; phương án thay (sửa ngay trong picker, đưa `form=` cho select) không được ghi là đã cân nhắc, cần hỏi lead.
+
+### 4.5 `mark_min` truyền xuống `quantity-input`
+Cả hai lần gọi `quantity-input` (còn hàng và hết hàng giữ stepper) truyền `mark_min: use_payment_button`: PDP `true` nên nút "−" ở số lượng tối thiểu mang `aria-disabled="true"`; quick view `false`, markup không đổi. Lý do và cách khác: [quantity-input-liquid.md](quantity-input-liquid.md) mục 4.4. `assets/product-form.js` (`syncMinState`) cập nhật thuộc tính khi số đổi, **chỉ nếu markup đã có `aria-disabled`**.
+
+## 5. Nơi gọi (Grep 2026-12-14)
 | File | Tham số |
 |---|---|
-| `sections/quick-view.liquid` | `variant: current_variant, show_quantity: true, show_dynamic: true, form_id: 'QuickViewForm-<id>', id_prefix: 'QuickView'` |
-| Trang product (17c) | chưa có |
+| `sections/quick-view.liquid` | `variant: current_variant, show_quantity: true, show_dynamic: true, form_id: form_id, id_prefix: 'QuickView'` (không `use_payment_button`, không gift card, không fallback) |
+| `blocks/_product-buy-buttons.liquid` (PDP, 17c) | `show_quantity`, `show_dynamic`, `show_gift_card_recipient` từ setting; `use_payment_button: true`, `show_variant_fallback: true`, `form_id: 'ProductForm-<section.id>'`, `id_prefix: 'MainProduct-<section.id>'`. Xem [_product-buy-buttons-liquid.md](_product-buy-buttons-liquid.md) |
 
 ## Câu hỏi mở
-- 17c: `payment_button` thay `product-form__buy` ở PDP bằng tham số mới hay nhánh riêng? Chưa quyết (task-planner, 17c).
 - `show_dynamic: false` có làm `__submit` chiếm đủ hàng không? Chưa xác minh.
 - Hai tham số `form_id`/`id_prefix`: chờ xác nhận chính thức.
+- `use_payment_button` mang 3 nghĩa (ví, `keeps_stepper`, `mark_min`): có tách thành tham số riêng không? Lý do chọn gộp được ghi trong chú thích code (tránh thêm tham số cho quick view); cần hỏi lead/kiến trúc sư xem có chấp nhận lâu dài (§0.5 luật 1, 3).
+- Gift card: toàn bộ chưa kiểm trên trình duyệt (cần người dùng tạo sản phẩm gift card); múi giờ của `send_on_min/max` và việc Shopify bỏ trường khi bỏ chọn checkbox: chưa xác minh.
+- Ví thật hydrate: CLS và hình dạng chưa kiểm; designer xác nhận lệch (Q3).
+- Lý do chọn chuyển select noscript vào snippet thay vì sửa tại picker: Biên bản ghi quyết định nhưng không ghi phương án thay thế.
 
 ## Tự kiểm tra / Checklist khi sửa
 1. `shopify theme check --path .`: 0 error.
-2. Quick view sản phẩm còn hàng: 1 `input[name=id]`, 1 `[name=quantity]` min 1 value 1, nút Add và Buy it now.
-3. Sản phẩm hết hàng: 0 `input[name=id]`, nút "Sold out" `disabled`, không CLS.
-4. Tắt JS, bấm Add: 1 dòng mới trong `/cart.js`, đúng `variant id` (T01-N2).
-5. Nút cao >= 44 px, stepper 40×42 (T07: P2 so với khuyến nghị 44×44).
-6. Chạy `product-form.js`: Add bật `data-loading` + `aria-disabled="true"` rồi gỡ khi xong.
+2. Quick view sản phẩm còn hàng: 1 `input[name=id]`, 1 `[name=quantity]` min 1 value 1, nút Add và Buy it now (`name="return_to"`), 0 `.shopify-payment-button`, 0 `[aria-disabled]` trên nút "−".
+3. Quick view hết hàng: 0 `input[name=id]`, 0 stepper, nút "Sold out" `disabled`, không CLS.
+4. PDP, biến thể hết nhưng sản phẩm còn (`keeps_stepper`): có stepper, "Sold out" rect = rect Add (chênh 0 px ở 1440 và 375), 0 `.shopify-payment-button`.
+5. Tắt JS ở PDP nhiều biến thể, chọn biến thể ≠ mặc định ở select noscript, qty 2, Add: `/cart.js` có đúng biến thể, qty 2 (T01-N2).
+6. PDP còn hàng: `.product-form__payment` cao >= `--stf-bh` trước khi ví render; CLS trang product <= 0,0005 (T06: 12 lượt).
+7. Nút cao >= `--stf-bh`; stepper 40×42 ở 1440 (T07: P2 so với khuyến nghị 44×44).
+8. Chạy `product-form.js`: Add bật `data-loading` + `aria-disabled="true"` rồi gỡ khi xong.
+9. Gift card (khi store có sản phẩm): checkbox + 4 trường có `<label>`, `autocomplete="off"` ở email và tên, `send-on` có `min`/`max` cách nhau 90 ngày, 0 `.shopify-payment-button`; điền đủ 4 trường, Add: `/cart.js` có 4 thuộc tính. (Hiện CHƯA KIỂM.)
+10. `node tools/qa/stylesheet-comments.cjs`: 0 chú thích; tổng CSS tăng <= 2.050 B min (đo +1.988 B so `dev`, product-form +2.245 B).
 
-Cập nhật tài liệu này khi: đổi tham số, class, `data-*`, 17c dựng `payment_button`, hoặc có ngữ cảnh đầu tiên đặt `--stf-product-form-*`.
+Cập nhật tài liệu này khi: đổi tham số, class, `data-*`, tên thuộc tính gift card, đổi cách giữ chỗ ví, có ngữ cảnh đầu tiên đặt `--stf-product-form-*`, hoặc store có sản phẩm gift card / ví thật để trả nợ kiểm.

@@ -11,6 +11,7 @@
   data-main-product
   data-section-url="{{ product.url }}?section_id={{ section.id }}"
   data-product-form-src="{{ 'product-form.js' | asset_url }}"
+  data-product-card-src="{{ 'product-card.js' | asset_url }}"
   data-src="{{ 'main-product.js' | asset_url }}"
 >
   <div class="main-product__media">
@@ -28,11 +29,10 @@
     ></p>
     {%- content_for 'block', type: '_product-info', id: 'info', closest.product: product -%}
     {%- content_for 'block', type: '_product-variant-picker', id: 'picker', closest.product: product -%}
+    {%- content_for 'block', type: '_product-buy-buttons', id: 'buy-buttons', closest.product: product -%}
   </div>
 </div>
-{%- unless product.has_only_default_variant -%}
-  <script src="{{ 'main-product-loader.js' | asset_url }}" type="module"></script>
-{%- endunless -%}
+<script src="{{ 'main-product-loader.js' | asset_url }}" type="module"></script>
 
 {% comment %}
   .main-product: 47% media column from 48em must equal the sizes hint in blocks/_product-media.liquid (47vw); change both together
@@ -88,6 +88,10 @@
         },
         "picker": {
           "type": "_product-variant-picker",
+          "static": true
+        },
+        "buy-buttons": {
+          "type": "_product-buy-buttons",
           "static": true
         }
       }

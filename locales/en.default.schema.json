@@ -38,6 +38,23 @@
   "product_variant_picker": {
     "name": "Variant picker"
   },
+  "product_buy_buttons": {
+    "name": "Buy buttons",
+    "settings": {
+      "show_quantity": {
+        "label": "Show quantity selector",
+        "info": "Hidden automatically when every variant is sold out."
+      },
+      "show_dynamic_checkout": {
+        "label": "Show dynamic checkout buttons",
+        "info": "Wallet buttons such as Shop Pay. Customers see the options their device and your payment settings support."
+      },
+      "show_gift_card_recipient": {
+        "label": "Show recipient form for gift cards",
+        "info": "Lets customers send a gift card to someone else, with a message. Wallet buttons are hidden for gift cards when this is on."
+      }
+    }
+  },
   "product_media": {
     "name": "Product media",
     "settings": {

@@ -216,6 +216,20 @@ Nguồn: `git diff 2577d17..42eb137 -- locales/en.default.schema.json` (khối c
 Khóa dịch lệch tên gọi: id block là `_product-info` (có gạch dưới đầu, block riêng tư) nhưng khóa dùng `product_info` (snake_case, không gạch dưới đầu). Setting `show_vendor` không có `info`. Chỉ có `en.default.schema.json` (không locale khác). Chuỗi storefront của hai block nằm ở [en-default-json.md](en-default-json.md) mục 1r.
 **Bẫy:** khóa `product_info.settings.show_vendor.label` khác khóa `settings.card_show_vendor` của thẻ sản phẩm (mục 1h): hai setting khác nhau, không dùng chung nhãn.
 
+## 1n. Khối `product_buy_buttons` (PRD-17c, 2026-12-14)
+Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn giữa `product_variant_picker` và `product_media`). Dùng ở `blocks/_product-buy-buttons.liquid` (schema và preset). Khóa sâu tối đa 4 cấp.
+| Khóa | Giá trị en | Dùng ở (Grep) |
+|---|---|---|
+| `product_buy_buttons.name` | `Buy buttons` | `"name"` của schema và của preset |
+| `product_buy_buttons.settings.show_quantity.label` | `Show quantity selector` | nhãn setting `show_quantity` |
+| `product_buy_buttons.settings.show_quantity.info` | `Hidden automatically when every variant is sold out.` | `info` của `show_quantity` |
+| `product_buy_buttons.settings.show_dynamic_checkout.label` | `Show dynamic checkout buttons` | nhãn `show_dynamic_checkout` |
+| `product_buy_buttons.settings.show_dynamic_checkout.info` | `Wallet buttons such as Shop Pay. Customers see the options their device and your payment settings support.` | `info` |
+| `product_buy_buttons.settings.show_gift_card_recipient.label` | `Show recipient form for gift cards` | nhãn `show_gift_card_recipient` |
+| `product_buy_buttons.settings.show_gift_card_recipient.info` | `Lets customers send a gift card to someone else, with a message. Wallet buttons are hidden for gift cards when this is on.` | `info` |
+
+**Bẫy:** `info` của `show_gift_card_recipient` nói ví bị ẩn với gift card khi bật; khớp `snippets/product-form.liquid` (không in `payment_button` khi `product.gift_card?` và tham số bật). Đổi hành vi thì sửa `info`. Chuỗi storefront của form người nhận: [en-default-json.md](en-default-json.md) mục 1s. Chỉ có `en.default.schema.json`.
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.
@@ -227,6 +241,7 @@ Khóa dịch lệch tên gọi: id block là `_product-info` (có gạch dưới
 3. Thêm block mới: heading hiện "Hassle-free returns", text hiện "30-day postage paid returns".
 4b. Editor: mở section "Header": ba nhóm "Logo", "Icons", "Transparent header" hiện đủ nhãn, không có khóa thô; `info` của "Overlay opacity" nói 80%.
 4. Đổi giá trị `announcement_bar.shop_now` (nếu cần) và `info` của `link_label` cùng lượt.
+10. (PRD-17c) Editor, template Product: block "Buy buttons" có 3 checkbox kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `product_buy_buttons.*`.
 9. (PRD-17b) Editor, template Product: block "Product info" có checkbox "Show vendor"; block "Variant picker" hiện đúng tên; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `product_info.*`, `product_variant_picker.*`.
 8. (PRD-17a) Editor, template Product: section "Product page" có "Color scheme"; static block "Product media" có "Show thumbnails" và "Enable zoom" kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `main_product.*`, `product_media.*`.
 7. (PRD-14) Grep `quick_view_action\|open_quick_view_drawer\|open_modal` trong `locales/` và `config/`: 0 kết quả; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `quick_view.name`.

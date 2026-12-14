@@ -4,12 +4,15 @@
   @param {product} product - Required. Product being bought.
   @param {variant} [variant] - Variant to buy; defaults to product.selected_or_first_available_variant.
   @param {boolean} [show_quantity] - Print the quantity control with stepper buttons. Default false.
-  @param {boolean} [show_dynamic] - Print the "Buy it now" button (goes straight to checkout). Default false.
+  @param {boolean} [show_dynamic] - Print the "Buy it now" area (goes straight to checkout). Default false.
+  @param {boolean} [use_payment_button] - With show_dynamic: true prints Shopify's payment button (wallets) instead of the own "Buy it now" button. Only the product page sets it. It also keeps the quantity control next to a disabled "Sold out" when only this variant is out of stock (product still available). Default false.
+  @param {boolean} [show_gift_card_recipient] - Gift card products only: the recipient fields (checkbox, email, name, message, send-on date) are printed, which wallets do not support, so no payment button is printed. Default false.
+  @param {boolean} [show_variant_fallback] - Prints, inside noscript and after the hidden variant id, a select of every variant so visitors without JavaScript can pick one (the last "id" field wins). Not for products with a single default variant. Default false.
   @param {string} form_id - Required. Id of the form; the option radios point to it with the form attribute. Must be unique on the page: include the section id or product id.
-  @param {string} id_prefix - Required. Prefix of the quantity input id. Must be unique on the page: include the section id or product id.
+  @param {string} id_prefix - Required. Prefix of the quantity input id and of the variant select id. Must be unique on the page: include the section id or product id.
 
   @example
-  {% render 'product-form', product: product, variant: product.selected_or_first_available_variant, show_quantity: true, show_dynamic: true, form_id: 'ProductForm-123', id_prefix: 'Product' %}
+  {% render 'product-form', product: product, variant: product.selected_or_first_available_variant, show_quantity: true, show_dynamic: true, use_payment_button: true, form_id: 'ProductForm-123', id_prefix: 'Product' %}
 {%- enddoc -%}
 
 {%- liquid
@@ -19,17 +22,50 @@
     assign is_available = true
   endif
   assign checkout_url = routes.root_url | append: 'checkout'
+  assign has_payment_button = false
+  if show_dynamic and use_payment_button
+    assign has_payment_button = true
+  endif
+  assign has_recipient_form = false
+  if product.gift_card? and show_gift_card_recipient
+    assign has_payment_button = false
+    assign has_recipient_form = true
+    assign now_seconds = 'now' | date: '%s'
+    assign send_on_min = now_seconds | date: '%Y-%m-%d'
+    assign send_on_max = now_seconds | plus: 7776000 | date: '%Y-%m-%d'
+  endif
+  assign keeps_stepper = false
+  if show_quantity and use_payment_button and product.available
+    assign keeps_stepper = true
+  endif
 -%}
 
-<form
-  id="{{ form_id }}"
-  class="product-form"
-  action="{{ routes.cart_add_url }}"
-  method="post"
-  data-product-form
->
+{% comment %}
+  keeps_stepper keys on use_payment_button (only the product page sets it) so quick view keeps its baseline Sold out markup without a new parameter; the block already passes it, so no change there.
+  Recipient fields are not required: HTML cannot make them required only while the checkbox is on, and Shopify ignores them when the box is off.
+  Recipient email and name use autocomplete="off": they describe the recipient, not the buyer, so browser autofill would send the gift to the wrong person (WCAG 1.3.5 covers only the user's own data).
+  send_on_max is 90 days (7776000 s) from now, the limit Shopify documents for Send on.
+{% endcomment %}
+
+{%- form 'product', product, id: form_id, class: 'product-form', data-product-form: '' -%}
   {%- if is_available -%}
     <input type="hidden" name="id" value="{{ form_variant.id }}">
+
+    {%- if show_variant_fallback and product.has_only_default_variant == false -%}
+      <noscript>
+        <div class="product-form__variant-fallback">
+          <label class="product-form__variant-label body-xs" for="{{ id_prefix }}-variant-select">{{ 'products.product.variant_label' | t }}</label>
+          <select class="product-form__variant-select" id="{{ id_prefix }}-variant-select" name="id">
+            {%- for option_variant in product.variants limit: 250 -%}
+              <option value="{{ option_variant.id }}" {% if option_variant.id == form_variant.id %}selected{% endif %}>
+                {{- option_variant.title | escape -}}
+                {%- unless option_variant.available %} ({{ 'products.product.sold_out' | t }}){% endunless -%}
+              </option>
+            {%- endfor -%}
+          </select>
+        </div>
+      </noscript>
+    {%- endif -%}
 
     {%- if show_quantity -%}
       {%- render 'quantity-input',
@@ -39,28 +75,81 @@
         id_prefix: id_prefix,
         name: 'quantity',
         min: 1,
-        stepper: true
+        stepper: true,
+        mark_min: use_payment_button
       -%}
+    {%- endif -%}
+
+    {%- if has_recipient_form -%}
+      <fieldset class="product-form__recipient">
+        <legend class="product-form__recipient-legend">{{ 'products.gift_card_recipient.legend' | t }}</legend>
+        <div class="product-form__recipient-toggle">
+          <input class="product-form__recipient-checkbox" type="checkbox" id="{{ id_prefix }}-recipient-send" name="properties[__shopify_send_gift_card_to_recipient]" value="on">
+          <label class="product-form__recipient-toggle-label" for="{{ id_prefix }}-recipient-send">{{ 'products.gift_card_recipient.send_to_recipient' | t }}</label>
+        </div>
+        <div class="product-form__recipient-fields">
+          <div class="product-form__recipient-field">
+            <label class="product-form__recipient-label" for="{{ id_prefix }}-recipient-email">{{ 'products.gift_card_recipient.email' | t }}</label>
+            <input class="product-form__recipient-input" type="email" id="{{ id_prefix }}-recipient-email" name="properties[Recipient email]" autocomplete="off" maxlength="255">
+          </div>
+          <div class="product-form__recipient-field">
+            <label class="product-form__recipient-label" for="{{ id_prefix }}-recipient-name">{{ 'products.gift_card_recipient.name' | t }}</label>
+            <input class="product-form__recipient-input" type="text" id="{{ id_prefix }}-recipient-name" name="properties[Recipient name]" autocomplete="off" maxlength="255">
+          </div>
+          <div class="product-form__recipient-field">
+            <label class="product-form__recipient-label" for="{{ id_prefix }}-recipient-message">{{ 'products.gift_card_recipient.message' | t }}</label>
+            <textarea class="product-form__recipient-input product-form__recipient-message" id="{{ id_prefix }}-recipient-message" name="properties[Message]" maxlength="200" rows="3"></textarea>
+          </div>
+          <div class="product-form__recipient-field">
+            <label class="product-form__recipient-label" for="{{ id_prefix }}-recipient-send-on">{{ 'products.gift_card_recipient.send_on' | t }}</label>
+            <input class="product-form__recipient-input" type="date" id="{{ id_prefix }}-recipient-send-on" name="properties[Send on]" min="{{ send_on_min }}" max="{{ send_on_max }}">
+          </div>
+        </div>
+      </fieldset>
     {%- endif -%}
 
     <div class="product-form__actions">
       <button type="submit" class="product-form__submit" name="add">{{ 'products.product.add_to_cart' | t }}</button>
-      {%- if show_dynamic -%}
+      {%- if has_payment_button -%}
+        <div class="product-form__payment">{{ form | payment_button }}</div>
+      {%- elsif show_dynamic and use_payment_button != true -%}
         <button type="submit" class="product-form__buy" name="return_to" value="{{ checkout_url }}">{{ 'products.product.buy_it_now' | t }}</button>
       {%- endif -%}
     </div>
   {%- else -%}
+    {%- if keeps_stepper -%}
+      {%- render 'quantity-input',
+        quantity: 1,
+        product_title: product.title,
+        key: product.id,
+        id_prefix: id_prefix,
+        name: 'quantity',
+        min: 1,
+        stepper: true,
+        mark_min: use_payment_button
+      -%}
+    {%- endif -%}
     <div class="product-form__actions">
       <button type="submit" class="product-form__submit product-form__submit--sold-out" name="add" disabled>{{ 'products.product.sold_out' | t }}</button>
     </div>
   {%- endif -%}
-</form>
+{%- endform -%}
 
 {% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .product-form .quantity-input: two classes to beat quantity-input's own height/width whatever the bundle order; --stf-product-form-quantity-height / --stf-product-form-quantity-button-width let a context ask for another size
-  - .product-form__actions: buttons join the form grid
-  - .product-form__submit[data-loading]: Adding: dimmed + progress cursor + status text (not color alone); size unchanged, focus kept
+  .product-form .quantity-input: two classes to beat quantity-input's own height/width whatever the bundle order; --stf-product-form-quantity-height / --stf-product-form-quantity-button-width let a context ask for another size
+  .product-form .quantity-input: no width set; 40 + 40 + 40 + 2 border = 122 vs spec 120 (within 2 px, and keeps the quick view rects of baseline 17r)
+  .product-form__payment: contain inline-size so the wallet's intrinsic width does not widen the auto stepper column
+  .product-form__actions: buttons join the form grid
+  .product-form__submit, .product-form__buy: height --stf-bh (spec 4, button_input_height setting); the focus ring comes from base.css :focus-visible (2 px, offset 2)
+  .product-form__submit[data-loading]: Adding: dimmed + progress cursor + status text (not color alone); size unchanged, focus kept
+  .product-form noscript: display contents only when scripting is off, so the fallback block is the grid item and spans the row; with scripting on the noscript body is raw text and display contents would print it as a grid item (measured 312 px wide, squeezed ADD to 34 px)
+  .product-form__payment: --shopify-accelerated-checkout-* are the only handles into the wallet shadow DOM; min-block-size reserves the row before the wallet script renders (CLS)
+  .shopify-payment-button__button--unbranded: Shopify default white on #1990c6 is 3.59:1 (axe color-contrast); two classes + :not([disabled]) mirror Shopify's own hover selector so the scheme colors win
+  .product-form .quantity-input ~ .product-form__actions .product-form__submit--sold-out: with a stepper (product page, variant out of stock) Sold out takes column 2 like ADD so it keeps its rect; without a stepper (quick view) it stays full row
+  .product-form__recipient: fieldset border/padding/min-width are reset by base.css; fields stay display none until the checkbox is on so hidden inputs get no Tab; without :has support all fields show (safe)
+  .product-form__recipient-checkbox: 24 px box meets the 24 x 24 target size (2.5.8); focus ring from base.css
+  .product-form__recipient-input: text size and line height come from the base.css input rule and presets, not redefined here
+  .product-form__payment: under prefers-reduced-motion the skeleton pulse start = end, so it holds still
 {% endcomment %}
 {%- stylesheet -%}
   .product-form {
@@ -69,9 +158,91 @@
     gap: var(--stf-space-8);
   }
 
+  @media (scripting: none) {
+    .product-form noscript {
+      display: contents;
+    }
+  }
+
+  .product-form__variant-fallback,
+  .product-form__payment,
+  .product-form__buy,
+  .product-form__submit--sold-out,
+  .product-form__recipient {
+    grid-column: 1 / -1;
+  }
+
+  .product-form .quantity-input ~ .product-form__actions .product-form__submit--sold-out {
+    grid-column: auto;
+  }
+
+  .product-form__recipient-legend {
+    padding: 0;
+    margin-block-end: var(--stf-space-8);
+  }
+
+  .product-form__recipient-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+    min-height: var(--stf-size-24);
+  }
+
+  .product-form__recipient-checkbox {
+    flex: none;
+    width: var(--stf-size-24);
+    height: var(--stf-size-24);
+  }
+
+  .product-form__recipient-fields {
+    display: none;
+    gap: var(--stf-space-12);
+    margin-block-start: var(--stf-space-12);
+  }
+
+  .product-form__recipient:has(.product-form__recipient-checkbox:checked) .product-form__recipient-fields {
+    display: grid;
+  }
+
+  @supports not selector(:has(*)) {
+    .product-form__recipient-fields {
+      display: grid;
+    }
+  }
+
+  .product-form__recipient-label {
+    display: block;
+    margin-block-end: var(--stf-space-4);
+  }
+
+  .product-form__recipient-input {
+    width: 100%;
+    min-height: var(--stf-bh);
+    padding: var(--stf-space-8) var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
+  .product-form__recipient-message {
+    min-height: 0;
+  }
+
+  .product-form__variant-label {
+    display: block;
+    margin-block-end: var(--stf-space-8);
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase;
+  }
+
+  .product-form__variant-select {
+    max-width: 100%;
+    min-height: var(--stf-bh);
+    padding: var(--stf-space-8) var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
   .product-form .quantity-input {
     grid-column: 1;
-    height: var(--stf-product-form-quantity-height, var(--stf-size-44));
+    height: var(--stf-product-form-quantity-height, var(--stf-bh));
   }
 
   .product-form .quantity-input__button {
@@ -83,11 +254,12 @@
   }
 
   .product-form__submit,
-  .product-form__buy {
+  .product-form__buy,
+  .product-form__payment .shopify-payment-button__button--unbranded {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: var(--stf-size-44);
+    min-height: var(--stf-bh);
     padding: var(--stf-space-4) var(--stf-space-16);
     border: var(--stf-border-thin) solid var(--stf-button-primary-bg);
     border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
@@ -102,9 +274,12 @@
     transition: background-color var(--stf-duration-base) var(--stf-ease-out), border-color var(--stf-duration-base) var(--stf-ease-out);
   }
 
-  .product-form__buy,
-  .product-form__submit--sold-out {
-    grid-column: 1 / -1;
+  .product-form__payment {
+    --shopify-accelerated-checkout-button-block-size: var(--stf-bh);
+    --shopify-accelerated-checkout-button-border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
+    --shopify-accelerated-checkout-skeleton-background-color: var(--stf-scheme-bg-secondary);
+    min-block-size: var(--stf-bh);
+    contain: inline-size;
   }
 
   .product-form__submit--sold-out:disabled {
@@ -120,16 +295,25 @@
 
   @media (hover: hover) {
     .product-form__submit:enabled:not([aria-disabled='true']):hover,
-    .product-form__buy:hover {
+    .product-form__buy:hover,
+    .product-form__payment .shopify-payment-button__button--unbranded:hover:not([disabled]) {
       border-color: var(--stf-button-primary-bg-hover);
       color: var(--stf-button-primary-text-hover);
       background-color: var(--stf-button-primary-bg-hover);
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .product-form__payment {
+      --shopify-accelerated-checkout-skeleton-animation-opacity-start: var(--stf-opacity-50);
+      --shopify-accelerated-checkout-skeleton-animation-opacity-end: var(--stf-opacity-50);
+    }
+  }
+
   @media (forced-colors: active) {
     .product-form__submit,
-    .product-form__buy {
+    .product-form__buy,
+    .product-form__payment .shopify-payment-button__button--unbranded {
       border-color: ButtonText;
     }
   }

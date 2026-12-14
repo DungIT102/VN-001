@@ -1,7 +1,7 @@
 /* product-form: shared buying-form behaviour, bound by the host that owns the markup (no custom element, no globals).
    bindProductForm(scope, { signal, sectionUrl(optionValues), render(html), say(key, text), opener, onAdded }):
    - option change: re-fetch the section with option_values, host render() swaps the markup; only the last response is applied
-   - quantity stepper, submit (Add goes through window.productCardQuickAdd; Buy it now or no cart-drawer: normal submit)
+   - quantity stepper ("-" mirrors value <= min in aria-disabled ONLY if the markup already carries that attribute), submit (Add goes through window.productCardQuickAdd; Buy it now or no cart-drawer: normal submit)
    - say(key, text) keys (key omitted = clear the status):
        loading: variant request running, or submit blocked by it
        adding: Add to cart POST running, or submit blocked by it
@@ -18,9 +18,15 @@ const BUY_NOW_BUTTON_NAME = 'return_to';
 export const fetchHtml = (url, signal) =>
   fetch(url, { signal }).then((res) => (res.ok ? res.text() : Promise.reject(res.status)));
 
+const syncMinState = (field) => {
+  const decrease = field.closest('[data-quantity-input]')?.querySelector('[data-quantity-action=decrease]');
+  if (decrease?.hasAttribute('aria-disabled')) decrease.setAttribute('aria-disabled', +field.value <= (+field.min || 1));
+};
+
 const setQuantity = (field, value) => {
   const max = +field.max; // empty max: 0, meaning no cap
   field.value = max > 0 ? Math.min(max, value) : value;
+  syncMinState(field);
 };
 
 const stepQuantity = (button) => {
@@ -103,6 +109,7 @@ export const bindProductForm = (scope, { signal, sectionUrl, render, say, opener
 
   const on = (type, handler) => scope.addEventListener(type, handler, { signal });
   on('change', (event) => event.target.matches(OPTION_INPUTS) && changeVariant(event.target));
+  on('input', (event) => event.target.matches(QUANTITY_FIELD) && syncMinState(event.target));
   on('click', (event) => {
     const button = event.target.closest('[data-quantity-action]');
     if (button) stepQuantity(button);
