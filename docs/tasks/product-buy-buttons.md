@@ -117,6 +117,7 @@ Lỗ hổng: không còn.
 | AC-T05-A1 | A | Nhãn −/+, số lượng, gift card qua `t`; chuỗi ×1,5 không vỡ nút ở 375 | grep + ảnh | code-reviewer | log | AC-17c-6 |
 | AC-T05-R1 | R | Diff chỉ khóa + thay chuỗi; khóa snake_case ≤ 3 cấp; §0.5 không còn P1 | `git diff` | code-reviewer | log | §0.5 |
 Nhóm P: không áp dụng (chỉ chuỗi).
+**Kết quả (lead, 12-14):** không cần đổi file (khóa đủ từ T01–T04) → không nhánh. N1 ĐẠT (22 khóa, missing 0; grep 0 chuỗi cứng; theme check 0 error), A1 ĐẠT (×1,5 ở 375: nút 188=188, trang 360 ≤ 375; chữ Buy it now/ví do Shopify render, ngoài khóa theme), R1 ĐẠT (diff rỗng). Lead tự đối chiếu thay code-reviewer vì diff rỗng.
 
 ### Task.06 — Rà soát perf (cấp block)
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |

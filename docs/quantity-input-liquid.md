@@ -20,6 +20,7 @@ Nguồn sự thật: file thật. `data-quantity-input`, `data-quantity-field`, 
 | `max` | number | không | không in | In `max` chỉ khi có giá trị |
 | `error_id` | string | không | — | Id đoạn lỗi; in `aria-describedby` |
 | `name` | string | không | `'updates[]'` | PRD-14. `name` của ô số (`q_name`, được `escape`). Giữ mặc định cho form cập nhật giỏ; truyền `'quantity'` cho form thêm giỏ (`/cart/add`) |
+| `mark_min` | boolean | không | `false` | PRD-17c. Cùng `stepper`: khi `quantity <= min` (`q_min`), nút "−" in `aria-disabled="true"` (**không** `disabled`, để vẫn nhận focus). Không truyền: markup byte-giống trước 17c |
 
 **Cùng đầu ra khi không truyền `name`:** `assign q_name = name | default: 'updates[]'` nên cart-drawer, `/cart` và cart-line-item in byte-giống bản trước (AC T06-P2: quantity-input giống byte `dev`, CLS 0).
 **Bẫy.** Quên truyền `name: 'quantity'` ở form thêm giỏ: ô gửi `updates[]` thay vì `quantity` tới `/cart/add`, nên số lượng người dùng chọn không tới được giỏ và không có lỗi (hành vi của `/cart/add` với `updates[]` chưa xác minh bằng thử; đây là suy ra từ tên trường).
@@ -27,6 +28,7 @@ Nguồn sự thật: file thật. `data-quantity-input`, `data-quantity-field`, 
 ## 2. Nơi gọi (Grep 2026-12-11)
 - `snippets/cart-line-item.liquid` (truyền `quantity, product_title, key, id_prefix, stepper, error_id`; không truyền `min`, `max`, `name`) — dùng cho drawer và `/cart`.
 - `snippets/product-form.liquid` (PRD-17r, Grep 2026-12-12): `quantity: 1, product_title: product.title, key: product.id, id_prefix: id_prefix, name: 'quantity', min: 1, stepper: true`, chỉ khi `show_quantity` bật và biến thể còn hàng. Nơi gọi `product-form`: hiện chỉ `sections/quick-view.liquid` (`id_prefix: 'QuickView'` → id `QuickView-Quantity-<product.id>`); trang product (17a–17d) sẽ thêm sau. Trước PRD-17r section quick view gọi thẳng snippet này (PRD-14). Nút −/+ do `assets/product-form.js` điều khiển (`stepQuantity`, đọc `data-quantity-*`), không phải `cart-drawer-update.js`.
+- **PRD-17c (Grep 2026-12-14):** `snippets/product-form.liquid` gọi hai lần (nhánh còn hàng, nhánh hết hàng giữ stepper `keeps_stepper`), cả hai với `mark_min: use_payment_button`. Nghĩa là PDP (`use_payment_button: true`) có "−" `aria-disabled` ở min; quick view (`use_payment_button` không truyền) và giỏ không. `snippets/cart-line-item.liquid` (dòng `render 'quantity-input'`) **không truyền `mark_min`** nên drawer và `/cart` giữ markup cũ (AC-T04-N5). `sections/quick-view.liquid` không gọi trực tiếp snippet này, đi qua `product-form`.
 Ví dụ (cart-line-item):
 ```liquid
 {% render 'quantity-input', quantity: item.quantity, product_title: item.product.title, key: item.key, stepper: true %}
@@ -36,7 +38,7 @@ Ví dụ (cart-line-item):
 | Phần tử | Thuộc tính |
 |---|---|
 | Gốc | `div.quantity-input[data-quantity-input]` |
-| Nút − | `button[type=button].quantity-input__button--minus[data-quantity-action="decrease"]`, `aria-label` = `cart.line.decrease` kèm `product` |
+| Nút − | `button[type=button].quantity-input__button--minus[data-quantity-action="decrease"]`, `aria-label` = `cart.line.decrease` kèm `product`; thêm `aria-disabled="true"` khi `mark_min` và `quantity <= min` |
 | Ô số | `input#<prefix>-Quantity-<key>[type=number][name="updates[]"][inputmode=numeric][data-quantity-field]`, `min`, `value`, `aria-describedby` |
 | Nút + | `data-quantity-action="increase"`, `aria-label` = `cart.line.increase` |
 | Nhãn ô | `<label class="visually-hidden" for=…>` = `cart.line.quantity` kèm `product` |
@@ -54,6 +56,13 @@ Ví dụ (cart-line-item):
 ### 4.3 `inputmode="numeric"` và `type="number"` cùng nhau
 Bàn phím số trên điện thoại. Chưa có ghi nhận lý do riêng cho cặp này; hành vi spinner bị ẩn bằng CSS.
 
+### 4.4 Nút "−" ở số lượng tối thiểu: `aria-disabled`, không `disabled` (PRD-17c)
+**Vấn đề.** Thiết kế (spec 4) vẽ glyph "−" mờ khi số lượng = tối thiểu. Nếu dùng `disabled` thật, nút rời khỏi thứ tự Tab; khi người dùng đang focus "−" và bấm tới min, focus bị mất (WCAG 2.4.3).
+**Giải pháp.** Biên bản chốt 2026-12-14 (phương án A): `aria-disabled="true"` + mờ, vẫn nhận focus. Trạng thái đầu in qua tham số `mark_min` (giỏ không truyền, không đổi); `assets/product-form.js` (`syncMinState`, nạp lười) cập nhật khi số đổi: `aria-disabled` chỉ được đồng bộ **nếu nút đã mang thuộc tính này từ server** (`hasAttribute`), nên giỏ và quick view không bao giờ bị đổi. Enter/Space trên nút "−" ở min không đổi số (đo T07: 1 → 1, focus giữ trên nút).
+**Ưu.** Giữ focus (2.4.3); markup giỏ và quick view không đổi; không thêm JS lúc tải.
+**Nhược.** (1) `aria-disabled` không chặn sự kiện: việc "bấm không đổi số" là do `stepQuantity` trong `product-form.js` kẹp giá trị bằng `Math.max(min, …)`, không phải trình duyệt và không đọc `aria-disabled`; **bẫy:** gọi snippet với `mark_min` ở nơi không nạp `product-form.js` thì "−" trông tắt mà không đồng bộ khi số đổi. (2) Glyph mờ bằng `--stf-opacity-50`, không phải màu #B9BBBF của spec (không có token, CM12): lệch có chủ đích. (3) NVDA/VoiceOver đọc trạng thái "unavailable" chưa kiểm (CHỜ NGƯỜI, AC-T07-A2 mục 2).
+**Cách khác đã cân nhắc.** Biên bản chọn "phương án A" nhưng không liệt kê B/C; lý do loại `disabled` thật chỉ có ở trên (mất focus). Cần hỏi lead nếu muốn bảng Được/Mất đầy đủ.
+
 ## 5. CSS (tầng 3)
 | Quy tắc | Vì sao |
 |---|---|
@@ -61,7 +70,8 @@ Bàn phím số trên điện thoại. Chưa có ghi nhận lý do riêng cho c�
 | `.quantity-input__button` 32 rộng, icon `--stf-icon-size: var(--stf-size-16)` | Vùng chạm ≥ 24×24 |
 | `.quantity-input__field` rộng `--stf-size-40`, `background: transparent`, `appearance: textfield`, ẩn spin | base.css cho `input` nền đục |
 | `scroll-margin-block: var(--stf-space-8)` | WCAG 2.4.7 trong vùng cuộn của overlay-dialog |
-| Hover nền `--stf-scheme-bg-secondary` trong `@media (hover: hover)` | Hover chỉ trên thiết bị có hover |
+| Hover nền `--stf-scheme-bg-secondary` trong `@media (hover: hover)`, chỉ `.quantity-input__button:not([aria-disabled='true']):hover` | Hover chỉ trên thiết bị có hover; nút "tắt" không phản hồi hover |
+| `.quantity-input__button[aria-disabled='true']` → `opacity: var(--stf-opacity-50)`, `cursor: not-allowed` | PRD-17c: glyph mờ gần nhất với #B9BBBF của spec (token không có). Điều khiển bị vô hiệu được miễn 1.4.11; trạng thái còn lộ qua `aria-disabled` và con trỏ; vòng focus từ base.css giữ nguyên. Cộng +119 B min vào `styles.css` (T06) |
 **Lưu ý (cần designer xác nhận):** hover nền của nút −/+ do builder chọn. Nút −/+ 32×32 (< 44 khuyến nghị) chạm WCAG 2.5.8 (≥ 24).
 
 ## 6. Khả năng truy cập
@@ -77,8 +87,15 @@ Tên nút có tên sản phẩm (`t`), ô có nhãn ẩn, lỗi liên kết bằ
 
 7. (PRD-14, PRD-17r: nay qua `product-form`) Quick view: ô số có `name="quantity"`, `min="1"`, id `QuickView-Quantity-<product.id>`; sau Add, `/cart.js` có đúng số lượng đã chọn. Drawer/`/cart` vẫn `name="updates[]"`.
 
-Cập nhật tài liệu này khi: PRD-08 gọi snippet, đổi `data-quantity-*`, thêm tham số, hoặc FR-CD-2 áp (106 → 105).
+8. (PRD-17c) PDP `/products/qa-three-options`, số lượng 1: "−" có `aria-disabled="true"`, opacity 0,5, Tab dừng ở "−" (thứ tự − → ô → + → Add), Enter/Space giữ số 1 và focus. Bấm "+" → số 2 và `aria-disabled` gỡ; gõ 1 vào ô → gắn lại.
+9. (PRD-17c) Drawer và `/cart`: HTML nút "−" không có `aria-disabled` ở mọi dòng, kể cả dòng số lượng 1; quick view cũng không.
+10. `mark_min` không đổi byte của giỏ: diff HTML `cart-line-item` trước/sau = 0.
+
+Cập nhật tài liệu này khi: PRD-08 gọi snippet, đổi hoặc thêm tham số (như `mark_min`), đổi `data-quantity-*`, thêm tham số, hoặc FR-CD-2 áp (106 → 105).
 
 ## Câu hỏi mở
 - Designer: hover nền, vùng chạm 32 px; ô số 40 px rộng.
+- Designer (17c): glyph "−" ở min dùng `--stf-opacity-50` thay #B9BBBF của spec (không có token). Cần designer xác nhận, hoặc chủ dự án thêm token qua `docs/foundation-requests.md`.
+- `mark_min` phụ thuộc `product-form.js` (lười) để đồng bộ: có cần ghi vào `{% doc %}` rằng "chỉ dùng ở nơi `product-form.js` được bind"? Chưa quyết.
+- Trong PDP, khung stepper cao `--stf-bh` (ghi đè `--stf-size-32` bằng `.product-form .quantity-input`), xem [product-form-liquid.md](product-form-liquid.md) mục 3.
 - Lý do dùng `inputmode` cùng `type=number` chưa ghi nhận (hỏi liquid-builder).
