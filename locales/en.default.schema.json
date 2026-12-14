@@ -34,7 +34,7 @@
     "settings": {
       "show_thumbnails": {
         "label": "Show thumbnails",
-        "info": "Small previews below the main image on large screens. Phones show dots instead."
+        "info": "Small previews along the bottom edge of the main image on large screens. Phones show dots instead."
       },
       "enable_zoom": {
         "label": "Enable zoom",

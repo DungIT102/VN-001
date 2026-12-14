@@ -30,8 +30,10 @@
   assign zoom_carousel_id = media_id_base | append: '-zoom-carousel'
   assign gallery_label = 'product_media.label' | t
   assign zoom_title = 'product_media.zoom_title' | t
-  assign page_width_px = settings.page_width | times: 47 | divided_by: 100
-  assign main_sizes = '(min-width: 48em) min(47vw, ' | append: page_width_px | append: 'px), 100vw'
+  # Must equal the media column width (47%, from 48em) in sections/main-product.liquid CSS; change both together
+  assign media_column_percent = 47
+  assign page_width_px = settings.page_width | times: media_column_percent | divided_by: 100
+  assign main_sizes = '(min-width: 48em) min(' | append: media_column_percent | append: 'vw, ' | append: page_width_px | append: 'px), 100vw'
   assign thumbnail_list = blank
   if block.settings.show_thumbnails
     assign thumbnail_list = ordered_media
