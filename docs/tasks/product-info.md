@@ -128,6 +128,7 @@ Nhóm P: không áp dụng (chỉ chuỗi). **Lượt kiểm:** a11y-auditor, co
 |---|---|---|---|---|---|---|
 | AC-T07-A1 | A | axe 0 mọi mức: P-multi, P-ten, P-single × 1440/375 × scheme-1/2, nghỉ + sau đổi; Tab vào nhóm, mũi tên, Tab ra (2.1.1, 2.4.3); 400%/320 0 cuộn ngang | axe + `settle`, bàn phím | a11y-auditor | JSON | AC-5 |
 | AC-T07-A2 | A | NVDA + VoiceOver: legend "Size: 2XL", giá trị hết đọc "Sold out", status đọc khi đổi | mốc template | người dùng | ghi chú | AC-5 |
+- **LƯU Ý T07 (P2 dời từ a11y-auditor T03a, lead 12-14):** khi request đổi biến thể lỗi, radio về cũ nhưng focus ở lại radio vừa bấm (chưa checked) — hành vi của `product-form.js` (dùng chung quick view). Người kiểm NVDA xác nhận có gây nhầm không; nếu có → sửa ở 17c (task được chạm `product-form.js`), không vá ở `main-product.js`. Cùng nợ 17c: `sayInto` lặp `quick-view.js:26` (code-reviewer T03a P2 #2).
 
 ## 4. Rủi ro
 - SRA trả cả section (gồm gallery): byte đo T06-P2. 17c: noscript `select[name=id]` trùng `[name=id]` ẩn của `product-form` khi JS tắt → 17c xử lý.

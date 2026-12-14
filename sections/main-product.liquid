@@ -5,8 +5,6 @@
   endif
 -%}
 
-{% # theme-check-disable MissingAsset %}
-{% comment %}assets/main-product.js is added by Task.03a; remove the disable line then{% endcomment %}
 <div
   class="main-product color-{{ mp_scheme }}"
   id="MainProduct-{{ section.id }}"
@@ -32,6 +30,9 @@
     {%- content_for 'block', type: '_product-variant-picker', id: 'picker', closest.product: product -%}
   </div>
 </div>
+{%- unless product.has_only_default_variant -%}
+  <script src="{{ 'main-product-loader.js' | asset_url }}" type="module"></script>
+{%- endunless -%}
 
 {% comment %}
   .main-product: 47% media column from 48em must equal the sizes hint in blocks/_product-media.liquid (47vw); change both together
