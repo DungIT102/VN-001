@@ -11,6 +11,7 @@ Spec: `docs/specs/pre-order-product.md` §2.6, §3 (lưới Related), §9.3, §1
 - Còn mở (mặc định): không ảnh mobile → 1 cột; thẻ chung PRD-08c, không quick view (PDP không in quick-view-dialog).
 - 2026-12-14 G2a (lead sửa, không đổi giải pháp): bỏ `aria-labelledby` (header-text không in id); bỏ `alignment: left` khỏi preset (trùng default).
 - 2026-12-14 người dùng "ok" (T02-A1): sửa `snippets/product-card.liquid` trong T02 (target-size tiêu đề bị che); BỎ `aria-label` section.
+- 2026-12-15 người dùng "ok" B (T03-04-P2 vế 4: fixture 1440 fetch trước LCP 332 ms): JS chờ sự kiện `load` rồi mới quan sát IO; trần `product-recommendations.js` 600 → 640 B gz, JS lúc tải product 7.800 → 7.850 B gz. Đo thật 647 B → người dùng "Có" (CLAUDE §14): 660 B gz, product 7.870 B gz. Vế 4 trượt lần 2 (LCP = lúc vẽ) → người dùng "ok" A: "không trên đường LCP" đo bằng request sau `load` VÀ sau `responseEnd` ảnh LCP, không đổi code.
 
 ## 1. AC của block
 - AC-17d-1 Cho trước trang sản phẩm có gợi ý · Khi khách cuộn tới gần section · Thì hiện tối đa N thẻ `product-card` (N = setting, 2–10), đúng số cột desktop/mobile, có tiêu đề từ block header.

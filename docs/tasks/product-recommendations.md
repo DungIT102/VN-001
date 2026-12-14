@@ -3,7 +3,7 @@ Nguồn: `docs/plans/product-recommendations.md` (Biên bản chốt 2026-12-14)
 
 ## 0. Tóm tắt
 **Đường:** ĐẦY ĐỦ. 12.2 trượt (1) có JS (`assets/product-recommendations.js`); (2) sửa `templates/product.json` (mọi PDP); (3) 3 trạng thái đổi giao diện (ẩn chờ, có thẻ, rỗng/lỗi) + nạp lại editor; (5) nạp dữ liệu product động (API). Tiêu chí (4) đạt (ảnh thẻ lazy) nhưng không đủ.
-**Rủi ro perf (cấp block):** (a) ảnh LCP KHÔNG: thẻ chèn sau khi cuộn, `loading: 'lazy'` (kế hoạch §5, §8) · (b) JS lúc tải CÓ: module `defer` + IO, trần template product 7.211 → ≤ 7.800 B gz · (c) CÓ: chèn lưới cao vài trăm px; PDP ngắn (`qa-no-media`, 1440) có thể đặt section trong màn hình đầu · (d) CÓ: `{% stylesheet %}` gộp vào `styles.css` mọi trang (FIX-12); `templates/product.json` chạm mọi PDP → perf-auditor cấp block: **có**.
+**Rủi ro perf (cấp block):** (a) ảnh LCP KHÔNG: thẻ chèn sau khi cuộn, `loading: 'lazy'` (kế hoạch §5, §8) · (b) JS lúc tải CÓ: module `defer` + IO, trần template product 7.211 → ≤ 7.870 B gz · (c) CÓ: chèn lưới cao vài trăm px; PDP ngắn (`qa-no-media`, 1440) có thể đặt section trong màn hình đầu · (d) CÓ: `{% stylesheet %}` gộp vào `styles.css` mọi trang (FIX-12); `templates/product.json` chạm mọi PDP → perf-auditor cấp block: **có**.
 
 | Task | Áp dụng | Agent | File (chủ) | Ước tính | Phụ thuộc | Nhánh dự kiến |
 |---|---|---|---|---|---|---|
@@ -75,10 +75,10 @@ Lỗ hổng: AC-17d-4 vế "`aria-labelledby` trỏ heading header-text" không 
 
 ### Task.03-04 — Hành vi + trạng thái (IO, fetch, chèn, rỗng/lỗi, editor)
 - **Mục tiêu:** cuộn gần → fetch một lần → chèn; rỗng/lỗi giữ ẩn; chịu editor. js-builder · 0,75. **Đầu vào:** `data-url`, `data-product-card-src` (T01), phản hồi (T02).
-- **Làm:** theo kế hoạch §7 (custom element hoặc `[data-product-recommendations]`, ghi lý do); không có `__grid` trong phản hồi → giữ `hidden`; `<script type="module" src defer>` trong section.
+- **Làm:** theo kế hoạch §7 (custom element hoặc `[data-product-recommendations]`, ghi lý do); không có `__grid` trong phản hồi → giữ `hidden`; `<script type="module" src defer>` trong section; chờ `load` (hoặc `document.readyState === 'complete'`) rồi mới `observe`.
 - **KHÔNG làm:** focus, `aria-live`, `product-card.js`, CSS, Liquid khác.
 - **File được phép sửa:** `assets/product-recommendations.js`, `sections/product-recommendations.liquid` (chỉ thẻ `<script>` và thẻ gốc).
-- **Rủi ro perf:** (a) không · (b) CÓ: ≤ 600 B gz · (c) CÓ: chèn ngoài viewport · (d) không.
+- **Rủi ro perf:** (a) không · (b) CÓ: ≤ 660 B gz · (c) CÓ: chèn ngoài viewport · (d) không.
 - **LƯU Ý:** (1) Phần tử `hidden` không có hộp → IO không bao giờ báo giao: quan sát phần tử bao có hộp (`.shopify-section` cao 0 vẫn được IO báo), không quan sát gốc `hidden`. (2) `<script>` đặt NGOÀI gốc; module cùng URL chạy MỘT lần cho n instance → xử lý mọi instance và instance editor thêm sau. (3) `<script>` trong HTML chèn không chạy: `import()` URL `data-product-card-src` (trùng URL `main-product.liquid:14` → một instance module, `window.productCardQuickAdd` chặn đăng ký trùng, `product-card.js:8`). (4) 404/422/mạng/`!ok`: nuốt lỗi, 0 `console.error` (Shopify Dev: 404 khi section/product không tồn tại, 422 thiếu `product_id`). (5) Không `innerHTML` chuỗi tự dựng (§0.5-2): dùng nội dung phần tử từ `DOMParser`. (6) [P2 dời từ T01] static block `header` nằm trong nhánh `performed?` → ở tải thường editor không thấy block header trong cây; T03-04-N4 kiểm editor ghi rõ hành vi này (sau khi JS chèn có hiện không), doc-writer ghi ở C2.
 
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
@@ -87,8 +87,8 @@ Lỗ hổng: AC-17d-4 vế "`aria-labelledby` trỏ heading header-text" không 
 | AC-T03-04-N2 | N | `page.route` trả 404, 422, abort mạng, và sp 0 gợi ý: section vẫn `hidden`, cao 0, 0 tiêu đề, 0 lỗi console | 4 kịch bản, `console` listener | functional-qa | log | AC-17d-2 |
 | AC-T03-04-N3 | N | Sau chèn: swatch đổi ảnh, quick add thêm vào giỏ (drawer mở); `product-card.js` request đúng 1 lần, `customElements`/listener không trùng (bấm quick add 1 lần → `/cart.js` +1) | network log + `/cart.js` | functional-qa | log | AC-17d-5 |
 | AC-T03-04-N4 | N | Editor: đổi `products_to_show`, sửa heading header → section nạp lại vẫn hiện gợi ý; sau 3 lần nạp lại, 1 cuộn → đúng 1 fetch/instance, 1 quick add → `/cart.js` +1 | editor + network | functional-qa | log, ảnh | AC-17d-6 |
-| AC-T03-04-P1 | P | `product-recommendations.js` ≤ 600 B gz; 0 đọc-ghi layout xen kẽ | `node qa/js-size.cjs ../assets/product-recommendations.js`, đọc | code-reviewer | số | AC-17d-3 |
-| AC-T03-04-P2 | P | 375 không cuộn: 0 request `/recommendations/`; cuộn tới cách section ≤ 1 viewport: đúng 1/instance; cuộn tiếp: 0 thêm; không request nào trước LCP | network + `largest-contentful-paint` | perf-auditor | log | AC-17d-3 |
+| AC-T03-04-P1 | P | `product-recommendations.js` ≤ 660 B gz; 0 đọc-ghi layout xen kẽ | `node qa/js-size.cjs ../assets/product-recommendations.js`, đọc | code-reviewer | số | AC-17d-3 |
+| AC-T03-04-P2 | P | 375 không cuộn: 0 request `/recommendations/`; cuộn tới cách section ≤ 1 viewport: đúng 1/instance; cuộn tiếp: 0 thêm; không trên đường LCP: request đầu bắt đầu SAU `loadEventStart` VÀ SAU `responseEnd` của ảnh LCP (Resource Timing của URL ảnh trong entry `largest-contentful-paint`), fixture gốc không đệm, 375 và 1440, ≥ 3 lần mỗi cỡ, mọi lần. Không tính: mốc vẽ LCP (`startTime`/renderTime, có thể sau `load` do giải mã) | network + Resource Timing + `largest-contentful-paint` | perf-auditor | log | AC-17d-3 |
 | AC-T03-04-A1 | A | Sau chèn: `document.activeElement` không đổi, 0 `aria-live`/`role=status` mới; Tab từ phần tử cuối `.main-product` vào thẻ đầu theo thứ tự DOM (2.4.3, 4.1.3) | script Tab | a11y-auditor | log | AC-17d-4 |
 | AC-T03-04-R1 | R | §0.5 luật 1–5 không còn P1 (không style inline, không markup tự dựng, không chọc `product-card__*`); `AbortController` hủy IO + fetch khi gỡ; theme check 0 error; diff ⊆ danh sách | đọc, lệnh | code-reviewer | bảng | §0.5, DoD |
 **Lượt kiểm:** functional-qa (N1+N2; N3; N4), perf-auditor, a11y-auditor, code-reviewer. **Đầu ra:** hợp đồng JS thật (cách gắn, sự kiện), byte gz.
@@ -99,7 +99,7 @@ Lỗ hổng: AC-17d-4 vế "`aria-labelledby` trỏ heading header-text" không 
 - **KHÔNG làm:** dịch ngôn ngữ khác (repo chỉ `en`), sửa `header*`.
 - **File được phép sửa:** `sections/product-recommendations.liquid`, `locales/en.default.json`, `locales/en.default.schema.json`.
 - **Rủi ro perf:** (a)–(d) không: chỉ chuỗi.
-- **LƯU Ý:** (1) Filter `t` tự escape nội suy, không `| escape` (CLAUDE §13). (2) Mọi khóa `t:` schema tồn tại (khóa thiếu → editor hiện khóa thô).
+- **LƯU Ý:** (1) Filter `t` tự escape nội suy, không `| escape` (CLAUDE §13). (2) Mọi khóa `t:` schema tồn tại (khóa thiếu → editor hiện khóa thô). (3) [P2 dời từ T03-04 code-reviewer vòng 2] `sections/product-recommendations.liquid:48` bỏ `defer` thừa trên `<script type="module">` (module mặc định đã defer; chỉ khi task này đụng file đó).
 
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
@@ -112,7 +112,7 @@ Lỗ hổng: AC-17d-4 vế "`aria-labelledby` trỏ heading header-text" không 
 perf-auditor · `/products/qa-three-options` + fixture; đổi file thì nhánh `perf/…-t06`. **Rủi ro perf:** (a) không · (b), (c), (d) có (§0).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T06-P1 | P | JS lúc tải template product ≤ 7.800 B gz (tổng `js-size.cjs` các `<script src>` theme lúc tải); Lighthouse hồ sơ THEME (`lighthouse-store.mjs`, BLOCK) mobile + desktop, trung vị ≥ 5 lần: Perf ≥ 91 | lệnh | perf-auditor | summary JSON | AC-17d-3 |
+| AC-T06-P1 | P | JS lúc tải template product ≤ 7.870 B gz (tổng `js-size.cjs` các `<script src>` theme lúc tải); Lighthouse hồ sơ THEME (`lighthouse-store.mjs`, BLOCK) mobile + desktop, trung vị ≥ 5 lần: Perf ≥ 91 | lệnh | perf-auditor | summary JSON | AC-17d-3 |
 | AC-T06-P2 | P | CLS cuộn hết trang (chặn font) 1440/375 trên `qa-three-options` và `qa-no-media`: trang ≤ 0,1, shift do chèn section ≤ 0,001 | script CLS mới `tools/qa/product-recommendations-cls.cjs` | perf-auditor | JSON | AC-17d-3 |
 
 ### Task.07 — Rà soát a11y (cấp block)
@@ -139,4 +139,9 @@ a11y-auditor · fixture sau chèn, scheme-1/2, 1440/375/320; đổi file thì nh
 - 2026-12-14 lead: AC-T02-N1 vế "sp 0 gợi ý" không có dữ liệu thật (64 sp store dev đều có gợi ý; id sai trả 404) → chứng minh bằng đọc code nhánh `products_count > 0` (code-reviewer T02) + T03-04-N2 (`page.route` trả section rỗng); không tính nợ.
 - 2026-12-14 người dùng "ok" sau T02-A1 vòng 1 (axe target-size `a.product-card__title` 375 cột 1 bị che, gốc ở snippet): T02 THÊM file được phép sửa `snippets/product-card.liquid` (chỉ sửa phần gây che tiêu đề; css-builder, liquid-builder nếu gốc ở markup); thêm AC-T02-A2: axe 0 vi phạm trên thẻ ở `/collections/all` 375 và 1440 (cột mặc định) + fixture recommendations 375 cột 1 (hồi quy snippet), người kiểm a11y-auditor; code-reviewer rà blast radius snippet (impact-map ở C2). BỎ `aria-label` + khóa `product_recommendations.label` (section thường, h2 đủ điều hướng; AC-17d-4 và AC-T01-A1 hiểu "gốc `<section>` không aria-label"). AC-T02-A1 vế reflow đọc là `scrollWidth ≤ clientWidth`.
 - 2026-12-14 lead (vòng 2): css-builder chẩn đoán target-size là artifact đo (script cuộn tâm section rec_a cao ~2112 px, thẻ 1 lọt 8,5 px dưới header dính; cuộn chính tiêu đề về giữa → 0 vi phạm) → `snippets/product-card.liquid` KHÔNG đổi; AC-T02-A2 N/A (không có thay đổi snippet để hồi quy). AC-T02-A1 đo lại với vị trí nghỉ = cuộn phần tử bị báo về giữa.
+- 2026-12-15 lead (người dùng "ok" B): T03-04-P2 vế 4 trượt trên fixture 1440 (fetch trước LCP 332 ms, section cách đáy viewport 41 px) → JS chờ `load` rồi mới quan sát; trần file 600 → 640, product 7.800 → 7.850 B gz (Biên bản 12-15).
+- 2026-12-15 lead (người dùng "Có", CLAUDE §14 vượt ≤ 20% sau đo đầu): vòng 2 đo 647 B gz → trần file 640 → 660, product 7.850 → 7.870 B gz; 2 P2 vòng 1 (closest null, Map→WeakMap) bỏ vì byte.
+- 2026-12-15 lead (người dùng "ok" A, AC trượt 2 lần §12.3): T03-04-P2 vế 4 vòng 2 trượt 1/3 lần ở 1440 (load 1571, request 1581, LCP vẽ 1724); ảnh LCP eager (`_product-media.liquid:58`) tải xong trước `load` → AC sai mốc (vẽ ≠ tải); sửa vế 4 = sau `load` + sau `responseEnd` ảnh LCP; code không đổi.
+- 2026-12-14 lead (T03-04 vòng 1): AC-T03-04-N2 "0 lỗi console" hiểu là 0 `console.*` do theme + 0 `pageerror`/`unhandledrejection`; dòng "Failed to load resource" Chromium tự ghi cho fetch 404/422/abort là log trình duyệt, không tính (theme không tắt được). AC-T03-04-P2 vế "không cuộn: 0 request": fixture thật có section ở top ≈ 941 px (< 2 viewport) nên IO rootMargin 100% bắn lúc tải là đúng thiết kế; perf-auditor chứng minh trên trang có khoảng đệm > 2 viewport trước section (chèn bằng `page.route` tài liệu, không sửa theme).
+- 2026-12-15 lead (T03-04 B2): AC-T03-04-A1 vế "0 `aria-live`/`role=status` mới" hiểu là JS/section không thêm live region; 6 `div.product-card__status[role=status]` rỗng đến từ `snippets/product-card.liquid` (vùng thông báo thêm giỏ có sẵn của thẻ, hợp đồng 4.1.3), không tính. Kết quả: focus giữ nguyên, Tab Buy it now → thẻ đầu rec_a, 0 tabindex dương (1440, 375) → ĐẠT. AC-T03-04-N3 ĐẠT (1 request product-card.js do import()). AC-T03-04-P2 vế 1–3 ĐẠT; vế 4 fixture 1440 request trước LCP 332 ms → chờ người dùng quyết (A chấp nhận / B chờ `load`).
 - 2026-12-14 lead (CLAUDE §14, vượt ≤ 20% sau đo đầu): AC-T02-P1 trần CSS 400 → 420 B min (đo 402 B sau thêm margin tiêu đề→lưới `--stf-space-44`, sửa P1 DFQ vòng 1); báo người dùng.
