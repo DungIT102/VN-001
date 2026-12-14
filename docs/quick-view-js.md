@@ -10,14 +10,14 @@ ES module (không phải custom element) điều khiển MỘT phiên quick view
 - Phụ thuộc ngầm (đổi là gãy mà không báo lỗi): mọi hợp đồng DOM ở [quick-view-liquid.md](quick-view-liquid.md) mục 0 và [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) mục 0; `window.productCardQuickAdd.{drawer, add}` ([product-card-js.md](product-card-js.md) mục 2.5); sự kiện `overlay:close` của [overlay-dialog-js.md](overlay-dialog-js.md); `script[src*="carousel-slider"]` trong phản hồi.
 - **Trần byte đã nới (Biên bản 2026-12-11 T04, người dùng "ok"):** 5 KB minified / 2 KB gzip (từ 4 KB / 1,8 KB, rồi 4.096/1.843). Đo T04b: 4.914/1.982; báo cáo nghiệm thu: 4.914 min / 1.979 gzip (khi còn MỘT file). **Mất:** tổng JS theme ~15,5/16 KB gzip, còn ~0,9 KB cho PRD-08c.
 - **Sau PRD-17r (báo cáo `docs/reports/product-form-core.md`):** `quick-view.js` 1.150 B gzip, `product-form.js` 1.050 B gzip, cộng 2.200 B = trần kế hoạch (`docs/tasks/product-form-core.md` AC-T03-P1). Hai file đều lười, không tính vào 16 KB lúc tải. Các số "Raw/Minified" ở mục 5 là của bản MỘT file, **đã cũ**.
-- **Import tĩnh tương đối `import { bindProductForm, fetchHtml } from './product-form.js'`**: không `?v=` (cache cũ sau deploy) và là +1 RTT tuần tự sau `quick-view.js`. Đã ghi vào `docs/refactor-backlog.md`; 17b xử lý (đề xuất `import(src)` với `data-product-form-src`).
+- **PRD-17b (2026-12-14) đã đổi:** import tĩnh `./product-form.js` bị thay bằng `import(src)` với `src` = `[data-quick-view-root]` `dataset.productFormSrc` (URL `asset_url`, có `?v=`). Xem mục 2.9. Phần còn lại của mục 2.8 và 5 viết trước ngày này: đọc kèm mục 2.9.
 
 ## 1. Giao diện công khai
 | Mục | Giá trị |
 |---|---|
 | Cách nạp | `import(src)` từ `product-card.js`, `src` = `[data-quick-view-root]` `dataset.quickViewSrc` |
 | Export | `prefetch(link)` → `Promise<string>` (HTML, có cache theo URL); `open(link, detail)` → mở dialog |
-| Import | `import { bindProductForm, fetchHtml } from './product-form.js'` (tĩnh, tương đối) |
+| Import (17b) | `import(src)` động, `src` = `dataset.productFormSrc` của `[data-quick-view-root]`; lấy `{ bindProductForm, fetchHtml }` từ module. Thiếu `src` thì reject `product-form src missing` |
 | Thuộc tính `data-*` đọc | `[data-quick-view-root]`, `[data-quick-view-content]`, `[data-quick-view-status]` (+ `data-loading/error/adding/failed`, đọc trong `sayInto`). Các hook `data-product-form`, `data-option-input`, `data-quantity-*` giờ do `product-form.js` đọc |
 | Thuộc tính ghi | `aria-busy` trên link mở; `data-state` trên vùng status; `data-section-stylesheet` trên thẻ `<style>` chèn; `aria-labelledby` của dialog. `aria-busy` trên `[data-quick-view-content]`, `data-loading` + `aria-disabled` trên nút Add: do `product-form.js` ghi (Grep: `aria-busy`, `data-loading`, `aria-disabled` đều nằm trong `assets/product-form.js`; xem [product-form-js.md](product-form-js.md)) |
 | Sự kiện nghe | `overlay:close` (từ dialog, `once`); `shopify:section:load/unload` (xóa cache). Các sự kiện `change`, `click`, `submit`, `formdata` nay do `bindProductForm` gắn |
@@ -86,11 +86,19 @@ click (không Ctrl/Meta/Shift/giữa) → preventDefault → open(link)
 Không custom element nên không `connectedCallback`. Dọn bằng một `AbortController` mỗi phiên (`session.controller`), `signal` truyền vào `bindProductForm` (gắn mọi listener của form) và vào listener `overlay:close`; `overlay:close` abort cả `ctx.pending`, xóa status, gỡ `aria-busy`, trả focus về link (`{ focusVisible: false }` nếu `detail > 0`, tức chuột). Một phiên mỗi lúc (`session`). Editor: `shopify:section:load/unload` xóa `cache` (markup prefetch cũ). Hành vi trong editor thật: **chưa kiểm** (nợ báo cáo).
 Trạng thái (Task.04): `loading` (đang nạp biến thể), `error` (nạp lỗi), `adding`, `failed` (thêm lỗi). `data-added` không đọc (xem [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) mục 0).
 
+### 2.9 Nạp `product-form.js` qua `data-product-form-src` (PRD-17b, 2026-12-14)
+- **Vấn đề:** import tĩnh `./product-form.js` có URL khác URL `asset_url` mà trang sản phẩm dùng; trang có cả hai sẽ chạy hai bản module. Cũng không có `?v=`.
+- **Giải pháp:** hàm `loadForm()` giữ MỘT promise `formModule` mỗi trang, tạo bằng `import(src)`; lỗi thì đặt lại `null` để lần sau thử lại. `prefetch` gọi `loadForm().then(({ fetchHtml }) => fetchHtml(url))`; `open` chờ `Promise.all([prefetch(link), loadForm()])` rồi gọi `bindProductForm`. Prefetch đầu tiên đã khởi động import nên lúc mở không chờ thêm.
+- **Ưu:** 1 bản module/trang (T03b-P1: `product-form.js` 1 request, 1 URL, `docs/reports/product-info.md` AC-6); có `?v=`.
+- **Nhược:** `fetch` HTML giờ chạy TUẦN TỰ sau khi import xong (trước đây cũng là import tĩnh nạp trước rồi mới fetch, nên không chậm hơn). Lead chấp nhận. Thêm một hợp đồng ngầm `data-product-form-src` ([quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) mục 2.4).
+- **Cách khác:** giữ import tĩnh: loại vì khác URL. Fetch HTML song song với import: chưa được ghi nhận là đã cân nhắc, hỏi lead nếu muốn tối ưu thêm.
+
 ## 5. Byte
 | Đo | Giá trị | Điều kiện |
 |---|---|---|
 | **Sau PRD-17r:** `quick-view.js` gzip | 1.150 B | báo cáo `docs/reports/product-form-core.md` (B5) |
 | **Sau PRD-17r:** `product-form.js` gzip | 1.050 B | cùng báo cáo; tổng 2.200 B = trần kế hoạch |
+| **Sau PRD-17b (2026-12-14):** `quick-view.js` gzip | 1.224 B | gzip của bản minify (esbuild); `node qa/js-size.cjs ../assets/quick-view.js` 2026-12-14: raw 6.302, min 2.806, gzip 1.224 |
 | Raw (bản MỘT file, cũ) | 10.559 B | `wc -c assets/quick-view.js`, 2026-12-11 |
 | Raw gzip (bản MỘT file, cũ) | 3.567 B | `gzip -c`, có chú thích, 2026-12-11 |
 | Minified (bản MỘT file, cũ) | 4.914 B | Báo cáo nghiệm thu (T04b) |
@@ -136,6 +144,8 @@ Trạng thái (Task.04): `loading` (đang nạp biến thể), `error` (nạp l�
 Cập nhật tài liệu này khi: đổi export/`data-*`/sự kiện ở mục 1, đổi chữ ký `productCardQuickAdd`, đổi trần byte, PRD-08c đổi điểm mở (icon), hoặc tách file.
 
 ## Câu hỏi mở
+- 17b: `fetch` HTML tuần tự sau import có cần song song không? Lead đã chấp nhận hiện trạng; cần lead xác nhận nếu muốn ghi thành quyết định.
+- 17b: `sayInto` ở đây lặp với `sayInto` trong `assets/main-product.js` (P2 dời 17c, `docs/reports/product-info.md`).
 - Cách tính ngân sách JS theo trang (Biên bản T04: "thiếu thì hỏi lại"): tổng 16 KB tính toàn theme hay theo trang; người dùng quyết trước PRD-08c.
 - Số 4.914 B min và 1.979/1.982 gzip lệch nhau 3 B giữa hai nguồn; tài liệu chưa tự minify. Cần perf-auditor chạy `node qa/js-size.cjs` lại.
 - Tab qua mọi nút = N request HTML (đã biết): chưa có quyết định giới hạn (ví dụ chỉ hover/focus bằng chuột). Cần lead/chủ dự án.
