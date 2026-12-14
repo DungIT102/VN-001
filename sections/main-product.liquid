@@ -5,21 +5,49 @@
   endif
 -%}
 
-<div class="main-product color-{{ mp_scheme }}" id="MainProduct-{{ section.id }}">
+<div
+  class="main-product color-{{ mp_scheme }}"
+  id="MainProduct-{{ section.id }}"
+  data-main-product
+  data-section-url="{{ product.url }}?section_id={{ section.id }}"
+  data-product-form-src="{{ 'product-form.js' | asset_url }}"
+  data-src="{{ 'main-product.js' | asset_url }}"
+>
   <div class="main-product__media">
     {%- content_for 'block', type: '_product-media', id: 'media', closest.product: product -%}
   </div>
+  <div class="main-product__info">
+    <p
+      class="visually-hidden"
+      role="status"
+      data-status
+      data-loading="{{ 'products.product.status_loading' | t }}"
+      data-error="{{ 'products.product.status_error' | t }}"
+      data-adding="{{ 'products.product.status_adding' | t }}"
+      data-failed="{{ 'products.product.status_failed' | t }}"
+    ></p>
+    {%- content_for 'block', type: '_product-info', id: 'info', closest.product: product -%}
+    {%- content_for 'block', type: '_product-variant-picker', id: 'picker', closest.product: product -%}
+  </div>
 </div>
+{%- unless product.has_only_default_variant -%}
+  <script src="{{ 'main-product-loader.js' | asset_url }}" type="module"></script>
+{%- endunless -%}
 
 {% comment %}
   .main-product: 47% media column from 48em must equal the sizes hint in blocks/_product-media.liquid (47vw); change both together
   .main-product: gap 64 = nearest token to the design 90 (CM17, no token)
+  .main-product__info: min-width 0 lets the grid item shrink so wrapping option rows stay inside the column
 {% endcomment %}
 {%- stylesheet -%}
   .main-product {
     max-width: var(--stf-page-width, var(--stf-container-xl));
     margin-inline: auto;
     padding: var(--stf-space-24) var(--stf-layout-padding) var(--stf-space-64);
+  }
+
+  .main-product__info {
+    min-width: 0;
   }
 
   @media (min-width: 48em) {
@@ -52,6 +80,14 @@
       "blocks": {
         "media": {
           "type": "_product-media",
+          "static": true
+        },
+        "info": {
+          "type": "_product-info",
+          "static": true
+        },
+        "picker": {
+          "type": "_product-variant-picker",
           "static": true
         }
       }

@@ -234,7 +234,28 @@ Dùng ở `blocks/_product-media.liquid` ([_product-media-liquid.md](_product-me
 Dùng lại, không thêm: `carousel.slide_label` (nhãn "i of N" mỗi slide, cả carousel chính và zoom), `carousel.go_to_slide` (tên mỗi ô thumbnail), `carousel.previous/next`, `accessibility.close`. **Lệch với ghi chú giao việc:** `carousel.slide_label` KHÔNG mới; nó đã có từ PRD-02 (mục 1b). Diff `dev..HEAD` của `locales/en.default.json` chỉ thêm khối `product_media`.
 **Bẫy:** đổi chữ `product_media.zoom` đổi luôn tên truy cập của nút (WCAG 2.5.3: nhãn hiển thị phải nằm trong tên); chữ hiển thị là hoa (CSS `text-transform`), khóa giữ `Zoom`. Locale ngôn ngữ khác: chưa xác minh có file nào cần thêm 3 khóa (Grep `locales/`).
 
+## 1r. Khối `products.product`: 7 khóa mới của PRD-17b (2026-12-14)
+Nguồn: `git diff 2577d17..42eb137 -- locales/en.default.json`. Cả 7 khóa nằm trong khối `products.product` (mục 1p), ngay sau `option_label`. Không khóa cũ nào đổi giá trị. Tài liệu file dùng: [_product-info-liquid.md](_product-info-liquid.md), [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md), [main-product-liquid.md](main-product-liquid.md), [variant-options-liquid.md](variant-options-liquid.md).
+| Khóa | Giá trị en | Dùng ở (Grep 2026-12-14) |
+|---|---|---|
+| `products.product.option_name_label` | `{{ name }}:` | `snippets/variant-options.liquid`, nhánh `variant == 'pdp'`: phần tên trong `legend` ("Color:"); giá trị đã chọn nằm ở `<span class="variant-options__legend-value">` đứng sau |
+| `products.product.unavailable` | `Unavailable` | `blocks/_product-info.liquid`: đoạn `<p class="product-info__unavailable">` (chữ thay cho giá khi sản phẩm không bán được) |
+| `products.product.variant_label` | `Variant` | `blocks/_product-variant-picker.liquid`: `<label>` của `<select>` dự phòng (`product-variant-picker__fallback-label`) |
+| `products.product.status_loading` | `Updating product…` | `sections/main-product.liquid`: `data-loading` (vùng báo trạng thái khi đổi biến thể) |
+| `products.product.status_error` | `Couldn't update the product. Please try again.` | `sections/main-product.liquid`: `data-error` |
+| `products.product.status_adding` | `Adding to cart…` | `sections/main-product.liquid`: `data-adding` |
+| `products.product.status_failed` | `Could not add to cart. Please try again.` | `sections/main-product.liquid`: `data-failed` |
+
+Số dòng không ghi (nhanh cũ); tìm theo tên khóa bằng Grep. `status_*` được truyền sang JS qua `data-*` trên section (mục 1p ghi cách quick view làm tương tự với `quick_view.loading/error`).
+
+**Lưu ý (AC-D2).**
+- **Filter `t` tự escape giá trị nội suy** (khóa không đuôi `_html`): viết `{{ 'products.product.option_name_label' | t: name: option.name }}`, KHÔNG thêm `| escape` sau `t` (escape kép `&amp;amp;`).
+- **Nhánh quick view vẫn dùng `option_label`** (`{{ name }}: {{ value }}`) trong `legend`. Nhánh pdp tách thành `option_name_label` + `<span>` riêng để tô giá trị khác tên. Vì giá trị không đi qua `t` ở nhánh pdp, code gọi `option.selected_value | escape` thủ công; quên `escape` là lỗi XSS tiềm ẩn.
+- **Bẫy:** hai nhánh phải giữ cùng nghĩa. Đổi dấu hai chấm ở `option_label` mà quên `option_name_label` (hoặc ngược lại) làm quick view và trang product lệch nhau, không báo lỗi. Tên truy cập của `legend` pdp là "Color: Red" nhờ khoảng trắng ghép giữa khóa và `span` trong markup.
+- Chỉ có `en.default*.json` (Glob `locales/`): không có việc "cần dịch". Lý do chọn tách khóa thay vì dùng `option_label`: chưa xác minh trong tài liệu này, cần hỏi lead/`docs/plans` của PRD-17b.
+
 ## 2. Tự kiểm tra
+0k. (PRD-17b) `theme check --path .` không báo `TranslationKeyExists` cho 7 khóa mục 1r; trang product: legend đọc "Color: <giá trị>" (cùng nội dung với quick view); sản phẩm không bán được hiện "Unavailable"; bỏ JS/ép select dự phòng: label "Variant"; đổi biến thể lỗi mạng: vùng status đọc "Couldn't update the product. Please try again.".
 0j. (PRD-17a) `theme check --path .` không báo `TranslationKeyExists` cho `product_media.*`; trang sản phẩm: nút zoom đọc "Zoom", dialog có tên "Product images, zoomed", carousel gallery có tên "Product images".
 0i. (PRD-14, PRD-17r) `theme check --path .` không báo `TranslationKeyExists` cho `quick_view.*` và `products.product.*`; mở quick view: nút "Add to cart", "Buy it now" (khóa `products.product.*`), link "View details" (`quick_view.view_details`), legend dạng "Color: <giá trị>". Grep `quick_view\.(add_to_cart|buy_it_now|sold_out|sale_price|regular_price|option_label)` trong `sections/ snippets/ assets/ blocks/` = 0 kết quả.
 0h. (PRD-16) `theme check --path .` không báo `TranslationKeyExists` cho `main_collection.*`, `facets.*`; `/collections/best-sellers` đọc "56 products" (store dev, báo cáo), nút "Filter & sort", nút trong ngăn kéo "Show results".

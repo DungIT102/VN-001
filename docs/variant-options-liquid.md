@@ -17,6 +17,7 @@ Snippet in mỗi option của sản phẩm thành một `<fieldset>` radio (nút
 | `form_id` | string | có | — | Id của form (`form="…"`). **Phải duy nhất trên trang**: gồm section id hoặc product id |
 | `id_prefix` | string | có | — | Tiền tố id radio: `<id_prefix>-<option.position>-<chỉ số giá trị>`. **Duy nhất trên trang** |
 | `name_prefix` | string | không | `'option-'` | Tiền tố `name`: `<name_prefix><option.position>` |
+| `variant` | string | không | trống | **PRD-17b (2026-12-14).** `'pdp'` trên trang sản phẩm: thêm modifier `variant-options__option--pdp` và bọc giá trị đang chọn trong `<span class="variant-options__legend-value">`. Bỏ trống (quick view) thì markup và CSS không đổi. Giá trị khác `'pdp'` bị bỏ qua, không báo lỗi |
 
 Đầu ra: 0 phần tử nếu sản phẩm một biến thể (`has_only_default_variant` hoặc `variants.size == 1` thì `options_to_print | slice: 0, 0`); ngược lại mỗi option một fieldset.
 
@@ -29,7 +30,8 @@ fieldset.variant-options__option
 ```
 | Thành phần | Chi tiết |
 |---|---|
-| `legend` | khóa `products.product.option_label` = `{{ name }}: {{ value }}` (ví dụ "Color: Red") |
+| `legend` (quick view) | khóa `products.product.option_label` = `{{ name }}: {{ value }}` (ví dụ "Color: Red"); **không đổi ở 17b** |
+| `legend` (`variant: 'pdp'`, 17b T05) | khóa `products.product.option_name_label` = `{{ name }}:`, một dấu cách, rồi `<span class="variant-options__legend-value">` chứa `option.selected_value \| escape`. Tách span để tô màu giá trị khác tên option |
 | radio `value` | `value.id` (id giá trị option, dùng cho `option_values` của Section Rendering API) |
 | radio `checked` / `disabled` | `value.selected` / `not value.available` |
 | label nút chữ | chữ giá trị |
@@ -48,6 +50,7 @@ Vì sao `fieldset`+`legend`: nhóm radio cần tên nhóm cho trình đọc màn
 | `.variant-options__radio:focus-visible + …` | focus ring `--stf-border-bold` |
 | `--sold-out` | gạch ngang chữ, cursor not-allowed |
 | `--swatch` | min-height `--stf-size-24`, nền từ biến inline |
+| `.variant-options__option--pdp …` (17b) | Chỉ trang sản phẩm. Legend `letter-spacing: var(--stf-ls-wider-10)`; `.variant-options__legend-value` và nhãn đang chọn dùng `--stf-scheme-text`, nhãn còn lại `--stf-scheme-text-secondary`; swatch `border-radius: var(--stf-card-swatch-radius)`. Kích thước ô (64×36, swatch 64×24) KHÔNG đổi ở nhánh pdp: vẫn là min-size gốc của `.variant-options__label` và `--swatch` |
 | `@media (forced-colors: active)` | `forced-color-adjust: none` cho swatch; radio chọn dùng `Highlight` |
 
 | Custom property | Đặt ở | Giá trị |
@@ -68,12 +71,22 @@ Inline style chỉ khai custom property (CLAUDE §3), `escape` toàn chuỗi.
 | File | Tham số |
 |---|---|
 | `sections/quick-view.liquid` | `form_id: 'QuickViewForm-<product.id>'`, `id_prefix: 'QuickView-<product.id>'`, `name_prefix: 'quick-view-option-'` |
-| Trang product (17b) | chưa có |
+| `blocks/_product-variant-picker.liquid` (PRD-17b, Grep 2026-12-14) | truyền `variant: 'pdp'` |
+| `sections/qa-product-info-qv.liquid` | fixture QA gitignored, không tính |
+
+## 6. PRD-17b (2026-12-14): nhánh `pdp`
+- **Vấn đề.** Trang sản phẩm cần giá trị đang chọn màu chính, tên option màu phụ; legend quick view là MỘT chuỗi dịch (`option_label`) nên không tô riêng được.
+- **Giải pháp.** Thêm tham số `variant`. Nhánh `pdp` dùng khóa mới `option_name_label` (`{{ name }}:`) + span giá trị; nhánh mặc định giữ `option_label`. Luật màu nằm sau modifier `--pdp` để quick view không đổi (code-reviewer xác nhận, `docs/reports/product-info.md` AC-6).
+- **Ưu.** Một snippet cho hai nơi; quick view không hồi quy; chuỗi vẫn qua `t`.
+- **Nhược.** **Bẫy:** span giá trị nằm NGOÀI chuỗi dịch, nên ngôn ngữ cần đảo thứ tự "giá trị trước tên" không làm được (chỉ có `en.default.json`; locale khác chưa xác minh). Giá trị phải `escape` tay vì không đi qua filter `t`.
+- **Cách khác đã cân nhắc.** Tô cả chuỗi `option_label`: không tách được màu. Vì sao khóa mới thay vì `t` với `_html`: lý do chưa được ghi nhận, hỏi liquid-builder T05.
+- Sau khi đổi biến thể, `product-form.js` thay `[data-product-region="picker"]` bằng markup server, nên legend và span luôn do server vẽ lại.
 
 ## Câu hỏi mở
 - Không JS: chọn option khác rồi Add có thêm đúng biến thể? Chưa xác minh; hỏi chủ dự án nếu AC-B1 cần.
 - Vì sao `form=` thay vì cách khác: lý do chưa ghi, hỏi liquid-builder T01.
 - Nhãn radio màu cao đúng 24 px (P2, `docs/refactor-backlog.md`).
+- 17b: thứ tự "tên: giá trị" cố định trong markup (mục 6). Cần chủ dự án xác nhận có cần locale đảo thứ tự không.
 
 ## Tự kiểm tra / Checklist khi sửa
 1. `shopify theme check --path .`: 0 error.
@@ -81,6 +94,7 @@ Inline style chỉ khai custom property (CLAUDE §3), `escape` toàn chuỗi.
 3. Sản phẩm nhiều option: mỗi option 1 fieldset+legend, mỗi radio có `label for` khớp `id`; 0 id trùng khi dialog mở.
 4. Giá trị hết: label có `variant-options__label--sold-out`, chữ ẩn "(Sold out)", radio `disabled`.
 5. Quick view: id `QuickView-<id>-<pos>-<i>` và name `quick-view-option-<pos>` giữ nguyên; đổi biến thể, focus quay về đúng radio.
-6. Vùng chạm (đo T07): radio màu 64×24, size 64×36 (>= 24×24).
+6. (17b) PDP: mỗi fieldset có `--pdp` và đúng 1 `.variant-options__legend-value`; quick view: 0 phần tử `--pdp`, legend vẫn "Color: Red".
+7. Vùng chạm (đo T07): radio màu 64×24, size 64×36 (>= 24×24).
 
-Cập nhật tài liệu này khi: đổi công thức id/name, thêm tham số, 17b gọi snippet, hoặc đổi kiểu swatch.
+Cập nhật tài liệu này khi: đổi công thức id/name, thêm tham số, hoặc đổi kiểu swatch hoặc nhánh `pdp` (17b đã gọi snippet, 2026-12-14).

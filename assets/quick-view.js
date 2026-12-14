@@ -1,14 +1,27 @@
 /* quick-view (Task.03a/03b): loaded on demand by product-card.js (import of [data-quick-view-root][data-quick-view-src]).
    prefetch(link): cache the product HTML by URL. open(link, detail): fetch -> render into [data-quick-view-content] -> showModal().
    While open, product-form.js (bindProductForm, once per opening) handles option change, quantity stepper and submit; this file
-   supplies the section URL, render and status. Failure to open falls back to following the link. */
-import { bindProductForm, fetchHtml } from './product-form.js';
+   supplies the section URL, render and status. Failure to open falls back to following the link.
+   product-form.js is imported by the URL in [data-quick-view-root][data-product-form-src] (asset_url, with ?v=): a bare
+   './product-form.js' resolves to another URL, so a page that also has the product form would run two copies of the module. */
 
 const SECTION_ID = 'quick-view';
 const cache = new Map();
 // the theme editor re-renders sections: prefetched markup may be outdated
 document.addEventListener('shopify:section:load', () => cache.clear());
 document.addEventListener('shopify:section:unload', () => cache.clear());
+
+let formModule = null; // one import per page, started by the first prefetch so opening adds no extra wait
+const loadForm = () => {
+  if (!formModule) {
+    const src = document.querySelector('[data-quick-view-root]')?.dataset.productFormSrc;
+    formModule = src ? import(src) : Promise.reject(new Error('product-form src missing'));
+    formModule.catch(() => {
+      formModule = null;
+    });
+  }
+  return formModule;
+};
 
 const sectionUrl = (href, optionValues) => {
   const url = new URL(href, location.href);
@@ -31,10 +44,12 @@ const sayInto = (status) => (key, text) => {
 export const prefetch = (link) => {
   const url = sectionUrl(link.href);
   if (!cache.has(url)) {
-    const request = fetchHtml(url).catch((error) => {
-      cache.delete(url);
-      throw error;
-    });
+    const request = loadForm()
+      .then(({ fetchHtml }) => fetchHtml(url))
+      .catch((error) => {
+        cache.delete(url);
+        throw error;
+      });
     request.catch(() => {});
     cache.set(url, request);
   }
@@ -97,8 +112,8 @@ export const open = (link, detail) => {
   session = { controller, link };
   ctx.say();
   link.setAttribute('aria-busy', 'true'); // the dialog is still closed: its status region is not announced yet
-  return prefetch(link)
-    .then((html) => {
+  return Promise.all([prefetch(link), loadForm()])
+    .then(([html, { bindProductForm }]) => {
       if (controller.signal.aborted) return;
       dialog.setAttribute('aria-labelledby', render(ctx, html));
       bindProductForm(content, {

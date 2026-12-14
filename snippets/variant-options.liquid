@@ -5,9 +5,11 @@
   @param {string} form_id - Required. Id of the form the radios belong to (form attribute). Must be unique on the page: include the section id or product id.
   @param {string} id_prefix - Required. Prefix of the radio ids: "<id_prefix>-<option position>-<value index>". Must be unique on the page: include the section id or product id.
   @param {string} [name_prefix] - Prefix of the radio names: "<name_prefix><option position>"; defaults to 'option-'.
+  @param {string} [variant] - Pass 'pdp' on the product page: the selected value is wrapped in its own span inside the legend so it can be styled apart from the option name. Omit for quick view.
 
   @example
   {% render 'variant-options', product: product, form_id: 'ProductForm-123', id_prefix: 'Product-123' %}
+  {% render 'variant-options', product: product, form_id: 'ProductForm-123', id_prefix: 'Product-123', variant: 'pdp' %}
 {%- enddoc -%}
 
 {%- liquid
@@ -16,11 +18,19 @@
     assign options_to_print = options_to_print | slice: 0, 0
   endif
   assign radio_name_prefix = name_prefix | default: 'option-'
+  assign option_class = 'variant-options__option'
+  if variant == 'pdp'
+    assign option_class = option_class | append: ' variant-options__option--pdp'
+  endif
 -%}
 
 {%- for option in options_to_print -%}
-    <fieldset class="variant-options__option">
-      <legend class="variant-options__legend body-xs">{{ 'products.product.option_label' | t: name: option.name, value: option.selected_value }}</legend>
+    <fieldset class="{{ option_class }}">
+      {%- if variant == 'pdp' -%}
+        <legend class="variant-options__legend body-xs">{{ 'products.product.option_name_label' | t: name: option.name }} <span class="variant-options__legend-value">{{ option.selected_value | escape }}</span></legend>
+      {%- else -%}
+        <legend class="variant-options__legend body-xs">{{ 'products.product.option_label' | t: name: option.name, value: option.selected_value }}</legend>
+      {%- endif -%}
       {%- for value in option.values -%}
         {%- liquid
           assign radio_id = id_prefix | append: '-' | append: option.position | append: '-' | append: forloop.index
@@ -74,6 +84,7 @@
   - .variant-options__label--swatch: swatch: painted by inline --stf-variant-options-swatch(-image); light swatches need an edge
   - .variant-options__label--swatch.variant-options__label--sold-out: sold out: diagonal bar over the swatch
   - .variant-options__legend: fieldset reset (base.css:442) does not cover legend; the UA adds inline padding
+  - .variant-options__option--pdp: product page only (quick view keeps the base look); legend name stays secondary, legend-value and the chosen label use the main text color; swatch is already 64x24 (min sizes above), radius follows --stf-card-swatch-radius
   - .variant-options__label--swatch (forced-colors): forced-color-adjust none keeps the swatch color visible
 {% endcomment %}
 {%- stylesheet -%}
@@ -131,6 +142,26 @@
 
   .variant-options__radio:checked + .variant-options__label--swatch {
     box-shadow: 0 var(--stf-border-bold) 0 var(--stf-scheme-text);
+  }
+
+  .variant-options__option--pdp .variant-options__legend {
+    letter-spacing: var(--stf-ls-wider-10);
+  }
+
+  .variant-options__option--pdp .variant-options__legend-value {
+    color: var(--stf-scheme-text);
+  }
+
+  .variant-options__option--pdp .variant-options__label {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .variant-options__option--pdp .variant-options__label--swatch {
+    border-radius: var(--stf-card-swatch-radius);
+  }
+
+  .variant-options__option--pdp .variant-options__radio:checked + .variant-options__label {
+    color: var(--stf-scheme-text);
   }
 
   .variant-options__label--swatch.variant-options__label--sold-out {
