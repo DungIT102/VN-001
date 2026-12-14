@@ -23,15 +23,16 @@ Custom element `<carousel-slider>` điều khiển track `scroll-snap` do [carou
 | `data-interval` | mỗi `sync()` | ms; `parseInt` rỗng/NaN → 5000 |
 | `data-label-pause` / `data-label-play` | `sync()` | `aria-label` nút tạm dừng |
 | `data-label-slide` | `show()` | Mẫu "[i] of N"; thay `[i]` bằng số slide |
+| `data-carousel-follow` | connect | PRD-17a: carousel trong `<dialog>` nghe `overlay:open` trên `this.closest('dialog')` và nhảy tới slide của carousel nguồn (mục 12) |
 
-Không phát custom event công khai. Nhận: `click`, `keydown`, `pointerdown/wheel/touchstart` (track), `focusin/out`, `pointerenter/leave`, `visibilitychange`, `change` của `prefers-reduced-motion` và `(min-width: 48em)`, `shopify:block:select`, `shopify:section:select/deselect`, `shopify:block:deselect`.
+Không phát custom event công khai. Nhận thêm (PRD-17a): `overlay:open` (chỉ khi có `data-carousel-follow`). Nhận: `click`, `keydown`, `pointerdown/wheel/touchstart` (track), `focusin/out`, `pointerenter/leave`, `visibilitychange`, `change` của `prefers-reduced-motion` và `(min-width: 48em)`, `shopify:block:select`, `shopify:section:select/deselect`, `shopify:block:deselect`.
 
 Nếu `track` không có hoặc `< 2` slide: `connectedCallback` thoát sớm (không nghe gì).
 
 ## 3. Trục và IntersectionObserver
 - `readAxis()` đọc `getComputedStyle(track).scrollSnapType` (bắt đầu `y` → dọc) và `direction` (rtl) **khi connect và khi media 48em đổi**. CSS quyết định trục, JS đi theo; không lặp breakpoint trong JS.
 - Slide hiện tại: `IntersectionObserver` (root = track, `threshold: 0.6`); callback **không đọc layout**. Slide chiếm ≥ 60% → `show(i, true)` (cập nhật chấm).
-- **Cờ `goal`/`until`:** khi `go()` cuộn mượt, các slide lướt qua dọc đường không được coi là "đang hiện". `go()` đặt `goal` (đích) và `until = now + 1000` (chỉ khi smooth và đích khác chấm hiện tại); observer bỏ qua slide khác `goal` cho tới khi đích hiện hoặc hết 1 s. `pointerdown/wheel/touchstart` trên track đặt `until = 0` (người dùng giành lại, theo nơi họ dừng). Cơ chế `until = 0` này xuất hiện sau P1 "chấm kẹt sau vuốt" (hồi quy T04, báo cáo).
+- **Cờ `goal`/`until`:** khi `go()` cuộn mượt, các slide lướt qua dọc đường không được coi là "đang hiện". `go()` đặt `goal` (đích) và `until = now + 1000` (chỉ khi smooth và đích khác chấm hiện tại); observer bỏ qua slide khác `goal` cho tới khi đích hiện hoặc hết 1 s. **Đổi 2026-12-14 (PRD-17a, J1):** cửa sổ chờ `until` nay áp cho MỌI lần chuyển sang slide khác (kể cả `instant`, trước đây chỉ `smooth`) và observer KHÔNG xóa `until` khi tới đích: trong 1 s chỉ slide `goal` được tính, slide khác (kể cả báo cũ trước khi `go()` chạy) bị bỏ. Lý do (chú thích code): observer có thể còn báo slide cũ sau cú nhảy `instant` khi dialog vừa hiện (race IO). Đo: race 0/40 (T03, Chromium và Firefox). `pointerdown/wheel/touchstart` trên track đặt `until = 0` (người dùng giành lại, theo nơi họ dừng). Cơ chế `until = 0` này xuất hiện sau P1 "chấm kẹt sau vuốt" (hồi quy T04, báo cáo).
 
 ## 4. `go(index, behavior, isAuto)` và phím
 - Lặp vòng: `((index % count) + count) % count`.
@@ -77,10 +78,10 @@ Người dùng bấm Play (kể cả khi focus trong carousel) thì xóa `still/
 ## 9. Byte và cách kiểm
 | Đo | Giá trị |
 |---|---|
-| Raw (`wc -c`, 2026-11-29) | 8338 B |
+| Raw (`wc -c`, 2026-11-29) | 8338 B; 2026-12-14: 9499 B |
 | Minified (báo cáo) | 4748 B |
-| gzip minified (báo cáo) | 1916 B |
-| gzip của file raw (đo bằng `gzip -c` rồi đếm byte) | 2809 B |
+| gzip minified (báo cáo) | 1916 B trước PRD-17a; **2.050 B** sau (`docs/reports/main-product.md`) |
+| gzip của file raw (đo bằng `gzip -c` rồi đếm byte) | 2809 B; 2026-12-14: 3173 B |
 Trần kế hoạch 1843 B gzip là **trần mềm**; người dùng cho phép vượt tới ~20% (≈ 2.2 KB) nếu phần vượt là chức năng đã chốt. Tổng JS theme ≈ 3 KB / 16 KB. Hiệu năng: connect ≤ 5.3 ms CPU (4× throttle), 1 request cho 7 instance, home 0 request carousel.
 Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carousel-autoplay`, `carousel-longtask`, `minify-stylesheet`).
 
@@ -101,10 +102,31 @@ Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carous
 5. Reduced-motion bật → không tự chạy, `go()` dùng `instant`.
 6. Khi tự chạy, `[data-carousel-status]` rỗng/không đổi trong 15 s; khi dừng bấm Next → ghi "2 of 3".
 7. Thay `outerHTML` section 3 lần: số listener không tăng (78 → 78).
-8. `gzip` minified ≤ ~2.2 KB (hiện 1916 B); tổng JS theme ≤ 16 KB.
+8. `gzip` minified ≤ ~2.2 KB (hiện 2.050 B); tổng JS theme ≤ 16 KB.
+9. (PRD-17a) Trang sản phẩm ≥ 5 ảnh, 1440: chọn slide 4, bấm Zoom → carousel dialog ở ảnh 4 (không về 1, không nhảy sau 1 s); lặp 40 lần: 0 lần sai. Sản phẩm có video ở vị trí 2: slide dialog khớp theo `data-media-id`. Đóng bằng Esc → focus về nút Zoom.
 
-Cập nhật tài liệu này khi: đổi cờ autoplay, thêm sự kiện, đổi tên class/`data-*`, hoặc kiểm editor thật (PRD-03) cho kết quả khác.
+## 12. Chế độ follow (hợp đồng J1, PRD-17a, 2026-12-14)
+**Vấn đề.** Zoom mở dialog chứa carousel thứ hai; nếu không làm gì, dialog luôn mở ở ảnh 1 dù khách đang xem ảnh 5.
+**Giải pháp.** Root có `data-carousel-follow` (snippet in khi `follow: true`, [carousel-liquid.md](carousel-liquid.md)). `connectedCallback` gắn `overlay:open` trên `this.closest('dialog')`; handler gọi `followSource()`:
+```js
+const opener = document.querySelector(`[commandfor="${CSS.escape(this.closest('dialog').id)}"]`);
+const source = opener?.parentElement.querySelector('carousel-slider');
+const id = source?.slides?.[source.index]?.dataset.mediaId;
+this.go(Math.max(this.slides.findIndex((slide) => slide.dataset.mediaId === id), 0), 'instant');
+```
+| Điều kiện hợp đồng | Nếu vi phạm |
+|---|---|
+| Nguồn = phần tử `[commandfor=<dialog id>]` ĐẦU TIÊN theo thứ tự DOM (nút zoom phải đứng trước nút đóng trong dialog; thêm `[command=show-modal]` vượt trần byte) | lấy nhầm nút đóng, nguồn rỗng → slide 0 |
+| Carousel nguồn là ANH EM của nút mở (cùng cha `.product-media__frame`) | `parentElement.querySelector` không thấy → slide 0. Bọc nút zoom hay tách khỏi carousel là gãy follow |
+| Slide hai carousel cùng `data-media-id` | không khớp → slide 0 (không lỗi) |
+| Đọc hook công khai `index` và `slides[].dataset.mediaId` của nguồn | đổi tên hook là gãy |
+Khớp theo `data-media-id`, KHÔNG theo số thứ tự, vì carousel nguồn có thể chứa video mà carousel zoom không có (chỉ số lệch). Không khớp thì về slide 0. `overlay:open` do `overlay-dialog.js` phát cả đường lệnh HTML gốc lẫn fallback, đã khử trùng ([overlay-dialog-js.md](overlay-dialog-js.md)).
+**Ưu.** Không custom event mới, không file mới, thêm ~130 B gzip (1.916 → 2.050). **Nhược.** Coupling ngầm với DOM của nơi gọi (bảng trên); carousel `follow` đặt ngoài `<dialog>` thì không gắn gì (helper `on` bỏ qua phần tử null) nên follow im lặng không chạy.
+**Cách khác (kế hoạch §5–7).** Chỉ dựa Liquid/CSS: loại vì không biết slide đang xem. Kế hoạch cho phép ≤ +150 B gzip khi Liquid/CSS không đủ.
+
+Cập nhật tài liệu này khi: đổi cờ autoplay, đổi hợp đồng follow (mục 12), thêm sự kiện, đổi tên class/`data-*`, hoặc kiểm editor thật (PRD-03) cho kết quả khác.
 
 ## Câu hỏi mở
 - Kết quả editor thật (`shopify:block:select`) — chờ PRD-03.
 - Trùng chuỗi status với tên group slide có gây đọc đôi không — chờ NVDA/VoiceOver.
+- (PRD-17a) Lý do `followSource()` tìm nguồn bằng anh em của nút mở (`parentElement.querySelector`) thay vì `data-*` trỏ id nguồn: kế hoạch ghi hợp đồng nhưng không ghi phương án khác. Cần hỏi lead/js-builder.

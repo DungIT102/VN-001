@@ -25,7 +25,7 @@ Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, n
 | B: slide xếp chồng + JS | Không vuốt sẵn, thêm ~0,8 KB JS để vuốt; không JS chỉ thấy slide 1 |
 | CSS thuần `::scroll-marker`/`::scroll-button` | Chỉ Chromium; autoplay vẫn cần JS |
 
-## 2. Tham số `render` (11 tham số)
+## 2. Tham số `render` (13 tham số)
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
 | `id` | string | Có | — | Id duy nhất trong trang; id track là `<id>-track` (cho `aria-controls`) |
@@ -33,12 +33,14 @@ Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, n
 | `slides` | string (HTML) | Có | — | HTML các slide, truyền bằng `capture`; snippet **không tự bọc** |
 | `count` | number | Có | — | Số slide; dùng cho chấm và nhãn. Nơi gọi phải khớp số slide thật |
 | `variant` | string | Không | `hero` | `hero` · `bar`; giá trị khác → `hero` |
-| `controls_position` | string | Không | `end` | `end` · `start` · `bottom`; giá trị khác → `end`; bỏ qua với `bar` |
+| `controls_position` | string | Không | `end` | `end` · `start` · `bottom` · `sides`; giá trị khác → `end`; bỏ qua với `bar`. `sides` (PRD-17a): trước/sau ở hai bên, canh giữa khung; dùng với `show_dots: false`, không kết hợp `thumbnails` (bố cục thumbnail thắng) |
 | `autoplay` | **boolean** | Không | true | Chỉ `false` (boolean) mới tắt. **Bẫy:** chuỗi `'false'` không tắt (code so `autoplay != false`) |
 | `interval` | number (giây) | Không | 5 | Trống hoặc ≤ 0 → 5; in ra `data-interval` dạng ms |
 | `show_dots` | **boolean** | Không | true với `hero`, false với `bar` | `bar` chỉ hiện chấm khi `show_dots == true`; `hero` chỉ ẩn khi `show_dots == false` |
 | `class` | string | Không | — | Class thêm vào `<carousel-slider>` (đã `escape`) |
 | `landmark` | **boolean** | Không | true | Thêm 2026-12-09 (PRD-08). Chỉ `false` (boolean) đổi root từ `role="region"` sang `role="group"` (code: `landmark == false`). Dùng khi nhiều carousel lặp trên một trang (thẻ sản phẩm) để tránh axe `landmark-unique`. **Bẫy:** chuỗi `'false'` không tắt, như `autoplay` |
+| `thumbnails` | list media | Không | — | Thêm 2026-12-13 (PRD-17a). Media theo thứ tự slide (`media.preview_image`, `media.media_type`). Có truyền thì mỗi chấm thành ô thumbnail (`carousel__dot--thumb`) có ảnh nhỏ và `data-media-type`, KHÔNG render bộ nút thứ hai. **Chỉ dùng với `controls_position: 'bottom'`**: với `end`/`start` cột thumbnail dọc tràn khung (đo 1440: điều khiển cao 400px trong khung 320px). Phần tử thiếu → chấm thường |
+| `follow` | **boolean** | Không | false | Thêm 2026-12-14. Chỉ `true` mới in `data-carousel-follow` trên root. JS: carousel trong `<dialog>` nhảy tới slide khớp `data-media-id` của carousel cạnh nút mở khi `overlay:open` ([carousel-slider-js.md](carousel-slider-js.md) mục 12) |
 
 Quy tắc suy ra (trong khối `liquid` đầu file): `count <= 1` → không điều khiển, không autoplay, không thẻ script. Autoplay cần `count > 1`. `aria-live` của track: `off` nếu có autoplay, `polite` nếu không (JS đổi lại lúc chạy).
 
@@ -87,7 +89,7 @@ Track đọc `block-size: var(--stf-carousel-height, auto)`. **Nơi gọi tự k
 | 3 `{% stylesheet %}` | Có | Toàn bộ luật |
 | 5 `{% style %}` | Không | Chiều cao do nơi gọi khai |
 
-Biến cục bộ: `--stf-carousel-height` (nơi gọi), `--stf-carousel-fg` (`var(--stf-color-on-media)` = `rgb(255 255 255)`), `--stf-carousel-dim` (`var(--stf-color-scrim)` = `rgb(0 0 0 / 0.7)`) — hai biến sau chỉ trên `.carousel--hero`.
+Biến: `--stf-carousel-height` (nơi gọi khai). **Từ PRD-17a, `--stf-carousel-fg` và `--stf-carousel-dim` không còn được khai trên `.carousel--hero`**: luật đọc `var(--stf-carousel-fg, var(--stf-color-on-media))` và `var(--stf-carousel-dim, var(--stf-color-scrim))`, nên nơi gọi đặt biến ở bất kỳ tổ tiên nào cũng thắng. Mặc định giữ nguyên `rgb(255 255 255)` / `rgb(0 0 0 / 0.7)`. Xem mục 5.7 cho 5 biến công khai.
 
 ### 5.1 Vị trí điều khiển và hướng chuyển
 | `controls_position` | < 48em | ≥ 48em | Hướng track |
@@ -151,6 +153,24 @@ Luật `.carousel--hero .carousel__controls` có thêm 3 khai báo (Grep `snippe
 
 **Đã biết (có sẵn, không do FIX-17).** Cột dọc end/start có thể tràn khi slideshow thấp hơn cột; announcement-bar ở 375 px Tab chỉ tới Pause.
 
+### 5.7 Thumbnail, `sides` và 5 biến công khai (PRD-17a, 2026-12-13/14)
+**Vấn đề.** Gallery sản phẩm cần hàng thumbnail đè đáy khung và nút trước/sau hai bên cho dialog zoom, mà không viết carousel thứ hai và không để block chọc vào `.carousel__*` (§0.5 luật 3).
+
+**Giải pháp.** Thumbnail là tham số `thumbnails` (mục 2); nút hai bên là `controls_position: 'sides'`; tùy biến bằng 5 biến CSS công khai, đã ghi mặc định trong khối `{% doc %}` đầu snippet:
+| Biến | Mặc định (khi không đặt) | Dùng cho |
+|---|---|---|
+| `--stf-carousel-fg` | `--stf-color-on-media` | màu glyph và vòng focus điều khiển hero |
+| `--stf-carousel-dim` | `--stf-color-scrim` | nền đĩa/viên thuốc điều khiển hero, halo focus |
+| `--stf-carousel-button-size` | `--stf-size-36` | rộng/cao nút trước/sau/tạm dừng |
+| `--stf-carousel-sides-inset` | `--stf-space-16` | đệm hàng điều khiển `sides` |
+| `--stf-carousel-controls-end` | `--stf-size-0` (0) | chỗ chừa cuối hàng thumbnail cho nút nơi gọi đặt (zoom) |
+
+Hành vi từ 48em khi có thumbnail: hàng nằm 28px từ mép đầu và 28px từ đáy (P01), nút trước/sau bị ẩn (vẫn trong DOM cho màn dưới 48em), tối đa 8 ô hiện (`--stf-carousel-thumb-max`), thừa thì cuộn ngang; ô rộng `--stf-size-56`, cách `--stf-size-10`, tỷ lệ 56/72. Dưới 48em `.carousel__thumb` là `display: none` nên ảnh lazy không được tải; chấm `::before` hiện thay. Ô đang chọn: gạch chân 2px màu `--stf-scheme-text` cộng vạch sáng `box-shadow` 2px màu `--stf-scheme-bg` bên dưới (đo 1:1 trên ảnh tối trước khi thêm vạch sáng; Biên bản 2026-12-13, T02 LƯU Ý 4). forced-colors: ô nghỉ `Canvas`, ô chọn `Highlight`.
+
+**Ưu.** Một carousel, hai dạng; block chỉ đặt biến.
+**Nhược.** Trần CSS tăng 3.482 → 5.447 B min / 1.410 B gzip (Biên bản: 4.950 → 5.000 → ~5.250 → 5.450; người dùng "ok/đồng ý" từng bước). **Bẫy:** hàng chấm thumbnail có `padding 4px + margin -4px` để chừa vòng focus (outline 2px + halo 4px) vì `overflow-x: auto` cắt cả hai trục; đổi hai số này là mất vòng focus. `border-radius: 0` ở `.carousel__dots` thumbnail ghi đè viên thuốc của hero.
+**Cách khác (Biên bản 2026-12-13).** Gallery riêng không JS: lặp logic carousel (§0.5 P1). Loại.
+
 ## 6. Khả năng truy cập (tóm tắt, số đo trong báo cáo)
 axe 0 vi phạm (112 lượt, T07-A1). Nút ≥ 36 px (thiết kế 36, chấm 24). `prefers-reduced-motion`: JS chuyển `instant`, không autoplay. NVDA/VoiceOver: **CHỜ NGƯỜI** (kịch bản 10 bước trong báo cáo).
 
@@ -158,7 +178,8 @@ axe 0 vi phạm (112 lượt, T07-A1). Nút ≥ 36 px (thiết kế 36, chấm 2
 | Mục | Trần | Đo |
 |---|---|---|
 | CSS snippet, minified | 3482 B (đã nâng 1843 → 3277 → 3482 B, người dùng "ok" mỗi lần) | 3435 B min (trước FR-TOKENS: 3400 B, +35 B); gzip chưa đo lại |
-| JS | xem [carousel-slider-js.md](carousel-slider-js.md) | 1916 B gzip |
+| CSS sau PRD-17a | 5.450 B min / 1.410 B gzip | 5.447 / 1.410 (`docs/reports/main-product.md`) |
+| JS | xem [carousel-slider-js.md](carousel-slider-js.md) | 1916 B gzip trước PRD-17a; 2.050 B gzip sau |
 | Request | 1 module dù n instance | 1 request / 7 instance; trang không carousel: 0 |
 | CLS thuộc carousel | 0 | 0 sau sửa chấm. Tải trang QA 0.0296 là do BODY dịch 24 px (thanh preview Shopify + font fallback), không do carousel |
 | Lighthouse mobile (1 lần, tham khảo) | — | trang QA perf 0.90, a11y 0.98, LCP 1.0 s; home perf 0.88, a11y 1.00; TBT ~430 ms từ script Shopify |
@@ -176,6 +197,7 @@ axe 0 vi phạm (112 lượt, T07-A1). Nút ≥ 36 px (thiết kế 36, chấm 2
 **PRD-11 slideshow (hero):** như trên, thêm `variant: 'hero', controls_position: section.settings.controls_position, autoplay: section.settings.autoplay, interval: section.settings.interval` (**setting `checkbox` cho `autoplay` là boolean thật; đừng truyền chuỗi**), và `{% style %}` khai `#<id> { --stf-carousel-height: …; }`. Tên setting ở đây là ví dụ minh họa, **không** lấy từ code hiện có (chưa có nơi gọi thật).
 
 ## 9. Phạm vi ảnh hưởng
+**PRD-17a (Grep `render 'carousel'` 2026-12-14):** nơi gọi production gồm `sections/announcement-bar.liquid`, `sections/slideshow.liquid`, `sections/quick-view.liquid` và `blocks/_product-media.liquid` (×2: gallery `bottom` + `thumbnails`; zoom `sides` + `follow`). Grep không thấy `render 'carousel'` trong `snippets/product-card.liquid`, trái với đoạn "Cập nhật 2026-12-09" ở mục 2 (xem Câu hỏi mở).
 Gọi `snippets/icon.liquid` với `arrow-left`, `arrow-right`, `pause`, `play` (`assets/*.svg` đã có). Dùng `.visually-hidden` của base.css. Khóa locale `carousel.*` ([en-default-json.md](en-default-json.md)). Chi tiết ở [impact-map.md](impact-map.md).
 
 ## 10. Tự kiểm tra khi sửa
@@ -190,9 +212,13 @@ Gọi `snippets/icon.liquid` với `arrow-left`, `arrow-right`, `pause`, `play` 
 9. `landmark: false` → root `role="group"`; không truyền → `role="region"`; track luôn `role="group"` và `aria-label` bằng `label`. Kiểm slideshow, announcement-bar, product-card: axe 0 vi phạm về track.
 10. FIX-17: chạy từ `tools/`: `node qa/carousel-controls-rects.cjs <out.json> <imgDir>` (10 ô). Mong đợi: quick view 320 `.overlay-dialog__body` scrollWidth = clientWidth = 273; mọi nút nằm trong khung; các ô đủ chỗ lệch ≤ 1 px so với baseline.
 
+11. (PRD-17a) `controls_position: 'bottom'` + `thumbnails` ở 1440: mỗi chấm là `.carousel__dot--thumb` có `data-media-type`, tối đa 8 ô hiện; ở 375 `.carousel__thumb` là `display: none`, 0 request ảnh thumbnail; ô chọn có gạch chân và `aria-current="true"`. Không truyền `thumbnails`/`follow`: HTML như trước (kiểm lại 10 ô FIX-17 Δ0 cho slideshow, announcement-bar, quick view). `follow: true` → root có `data-carousel-follow`.
+12. CSS snippet ≤ 5.450 B min / 1.410 B gzip.
+
 Cập nhật tài liệu này khi: đổi tham số/mặc định, đổi class hoặc `data-*`, đổi tên token FR-CAR-1/2 (đã áp 2026-11-29), đổi trần byte, hoặc PRD-03/PRD-11 có nơi gọi thật.
 
 ## Câu hỏi mở
 - Nội dung các kiểu nút a, b, c2 (mục 5.2): chưa đọc được bản ghi; hỏi lead hoặc người dùng.
 - Tên track lặp tên carousel: NVDA/VoiceOver có đọc thừa không (CHỜ NGƯỜI, AC-T07-A2).
 - Setting tên gì ở PRD-03/PRD-11 để truyền `controls_position`/`autoplay` (mục 8 chỉ là ví dụ).
+- (PRD-17a, lead xác minh 2026-12-14) `snippets/product-card.liquid` KHÔNG còn gọi carousel (Grep `carousel` trong file: 0 kết quả); ghi chú 2026-12-09 ở mục 2 là lịch sử. Nơi gọi hiện tại: xem đoạn "PRD-17a (Grep …)" ở mục 7.

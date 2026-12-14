@@ -193,6 +193,18 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json`.
 | Xóa | `options.open_modal` | `Open modal` | option của setting trên |
 **Bẫy.** Khóa còn dùng ở chỗ khác vẫn phải giữ: Grep xác nhận không file nào ngoài tài liệu nhắc ba khóa đã xóa (2026-12-11). Giữ `settings.show_quick_view`, `settings.quick_view_color`, `settings.quick_view_icon` (setting còn lại).
 
+## 1l. Khối `main_product`, `product_media` (PRD-17a, 2026-12-13)
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `main_product.name` | `Product page` | tên section và tên preset, `sections/main-product.liquid` ([main-product-liquid.md](main-product-liquid.md)) |
+| `main_product.settings.color_scheme.label` | `Color scheme` | nhãn setting `color_scheme` |
+| `product_media.name` | `Product media` | tên block và tên preset, `blocks/_product-media.liquid` ([_product-media-liquid.md](_product-media-liquid.md)) |
+| `product_media.settings.show_thumbnails.label` | `Show thumbnails` | nhãn setting `show_thumbnails` |
+| `product_media.settings.show_thumbnails.info` | `Small previews along the bottom edge of the main image on large screens. Phones show dots instead.` | `info` (ngôn ngữ merchant, không thuật ngữ kỹ thuật) |
+| `product_media.settings.enable_zoom.label` | `Enable zoom` | nhãn setting `enable_zoom` |
+| `product_media.settings.enable_zoom.info` | `Shows a button that opens the images full screen.` | `info` |
+**Bẫy:** `info` của `show_thumbnails` nói "Phones show dots instead": đúng với code (thumbnail `display: none` dưới 48em, chấm hiện). Đổi breakpoint ở carousel thì sửa `info` này. Khối nằm giữa `main_cart` và `search_drawer` trong file (xếp theo alphabet id).
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.
@@ -204,6 +216,7 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json`.
 3. Thêm block mới: heading hiện "Hassle-free returns", text hiện "30-day postage paid returns".
 4b. Editor: mở section "Header": ba nhóm "Logo", "Icons", "Transparent header" hiện đủ nhãn, không có khóa thô; `info` của "Overlay opacity" nói 80%.
 4. Đổi giá trị `announcement_bar.shop_now` (nếu cần) và `info` của `link_label` cùng lượt.
+8. (PRD-17a) Editor, template Product: section "Product page" có "Color scheme"; static block "Product media" có "Show thumbnails" và "Enable zoom" kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `main_product.*`, `product_media.*`.
 7. (PRD-14) Grep `quick_view_action\|open_quick_view_drawer\|open_modal` trong `locales/` và `config/`: 0 kết quả; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `quick_view.name`.
 6. (PRD-09) Editor: nhóm "Overlay" có "Search drawer" với 4 setting (menu, 2 tiêu đề, sản phẩm nổi bật), template Search có "Search page"; không khóa thô.
 5. (PRD-07) Editor: nhóm "Overlay" có "Cart drawer"; template Cart có "Cart page"; không khóa thô.
