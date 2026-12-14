@@ -10,6 +10,7 @@ Cụm: `docs/plans/pre-order-product.md` (Biên bản cụm, AC-B1..B7, §6b, §
 - 2026-12-13 người dùng "ok" 3 mặc định: (1) trần CSS carousel 4.950 B min / 1.360 B gzip (đo T01a sau 3 vòng sửa: 4.928 / 1.341; tăng do gạch chân + chỗ cho vòng focus — a11y); (2) tạo sp thử `qa-no-media`, `qa-video` tag `qa-test` (xóa trước dev → staging); (3) 3D = `preview_image`, 0 JS.
 - 2026-12-13 người dùng "ok": trần CSS carousel 4.950 → 5.000 B min, gzip giữ 1.360 (T02 LƯU Ý 4: gạch chân ô thumb chọn 1:1 trên ảnh tối → thêm vạch sáng `box-shadow` 2px; đo 4.987 / 1.353; a11y 1.4.11 đứng trên byte).
 - 2026-12-13 người dùng "đồng ý" phương án A (T02 fidelity 3 P1): carousel biến thể thumbnails ≥ 48em canh trái, ẩn prev/next hàng đáy, chừa chỗ nút zoom, ô 56×72; nút sides dialog 48 nền sáng qua biến `--stf-carousel-*`; trần CSS carousel → ~5.250 B min (gzip chốt sau đo).
+- 2026-12-14 người dùng "ok" (T04): (1) trần CSS block `_product-media` 2.300 B min (đo 2.297/787 gzip sau nhãn ZOOM + ẩn zoom ở video; ≤ 20% CLAUDE §14); (2) chấp nhận giới hạn P2: `show_thumbnails` tắt → chấm không có `data-media-type` → nút zoom vẫn hiện ở slide video (bấm mở ảnh đầu); gom vào FIX carousel sau nếu cần. Nhãn ZOOM bên trái nút, không fade: chờ designer.
 - 2026-12-14 người dùng "đồng ý": trần CSS carousel 5.450 B min / 1.410 B gzip, block `_product-media` 2.000 B min (đo sau vòng sửa 1 T02: 5.447/1.410, 1.958; tăng do biến thể thumbnails + nút dialog 48 = sửa 3 P1 fidelity; ≤ 20% CLAUDE §14).
 - Ngân sách JS: `carousel-slider.js` có sẵn tính vào JS lúc tải của product khi ≥ 2 media (đã nêu ở "Được" của A); trần "+≤ 1 KB" của kế hoạch cụm §9 áp cho CODE MỚI. Trần cứng: tổng JS lúc tải product ≤ 16 KB gzip.
 
@@ -39,7 +40,7 @@ Cụm: `docs/plans/pre-order-product.md` (Biên bản cụm, AC-B1..B7, §6b, §
 
 ## 5–7. Hợp đồng
 - DOM: id theo `section.id`/`block.id` (nhiều instance an toàn); dialog zoom id riêng; nút zoom `command="show-modal" commandfor=<dialog id>`; class BEM `product-media__*`; không đổi class/`data-*` hiện có của carousel (đổi = gãy `carousel-slider.js`).
-- JS: không custom element mới; `carousel-slider.js` giữ hợp đồng cũ, chỉ mở rộng nếu thật cần (ghi lý do). J1 (T03, 12-14): carousel `data-carousel-follow` trong dialog nghe `overlay:open`; nguồn = nút `[commandfor=<dialog id>][command=show-modal]`, carousel nguồn là ANH EM của nút đó (cùng cha `.product-media__frame`), đọc hook công khai `index`/`slides[].dataset.mediaId`. Bọc nút zoom hay tách khỏi carousel = gãy follow.
+- JS: không custom element mới; `carousel-slider.js` giữ hợp đồng cũ, chỉ mở rộng nếu thật cần (ghi lý do). J1 (T03, 12-14): carousel `data-carousel-follow` trong dialog nghe `overlay:open`; nguồn = phần tử `[commandfor=<dialog id>]` ĐẦU TIÊN theo thứ tự DOM (nút zoom phải đứng trước nút đóng trong dialog; thêm `[command=show-modal]` vượt trần byte), carousel nguồn là ANH EM của nút đó (cùng cha `.product-media__frame`), đọc hook công khai `index`/`slides[].dataset.mediaId`. Bọc nút zoom hay tách khỏi carousel = gãy follow.
 - CSS: snippet carousel sở hữu luật thumbnail (tầng 3); bố cục 2 cột và vỏ zoom trong block/section (tầng 4); không `{% style %}` nếu không có biến theo instance. Token thiếu (spec CM2, CM13, CM14, CM16, CM19) → `docs/foundation-requests.md`, dùng gần nhất có sẵn.
 
 ## 6b. Module và trách nhiệm

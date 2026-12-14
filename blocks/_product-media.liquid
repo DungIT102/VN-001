@@ -95,7 +95,7 @@
           commandfor="{{ dialog_id }}"
           aria-haspopup="dialog"
         >
-          <span class="product-media__zoom-label">{{ 'product_media.zoom' | t }}</span>
+          <span class="product-media__zoom-label body-sm">{{ 'product_media.zoom' | t }}</span>
           {%- render 'icon', name: 'plus' -%}
         </button>
       {%- endif -%}
@@ -136,7 +136,8 @@
 {% comment %}
   .product-media__frame: ratio 5/6 = design 580x695 (P01); container-type size lets the track take the frame height (100cqb) so mixed image ratios never shift the layout (CLS 0); contain keeps the whole image, the grey frame shows as letterbox like the design
   .product-media__zoom: button background = frame background (CM2) so it is invisible on grey yet keeps the icon at 3:1 over any photo
-  .product-media__zoom-label: markup has no visually-hidden class; the label stays the accessible name, shown on hover in Task.04
+  .product-media__zoom-label: always laid out at its final box (absolute, left of the button, button rect unchanged) and only opacity flips 0 to 1 on hover/focus-visible, so no layout shift (CLS 0); opacity keeps the text in the accessibility tree as the button name (visibility/display would drop it, WCAG 2.5.3); pointer-events none so the hidden chip neither blocks the image nor triggers the button :hover; no transition (byte budget; also 0 motion under reduced motion); text color inherits from the button; font, size and line-height come from the body-sm class on the span. Left side, bg-secondary chip, uppercase, 12 padding, 4 gap: own choice, designer needs to confirm (P05 shows the label right of the plus, which would leave the frame at 24 inset)
+  .product-media__frame:has([aria-current='true'][data-media-type]:not([data-media-type='image'])) .product-media__zoom: hides the zoom button (visibility, so no Tab stop, no layout shift) while the selected thumb is video/external_video/model; limit: plain dots (show_thumbnails off) carry no data-media-type, so the button stays visible there
   .overlay-dialog--modal.product-media__dialog: two classes beat .overlay-dialog--modal (width) and .overlay-dialog (max-height) whatever the bundle order, no !important; --stf-od-inset 0 lets the dialog fill the viewport; 0px keeps a unit because overlay-dialog subtracts it inside calc()
   .product-media__dialog .overlay-dialog__header: close button floats over the image like P06, so the panel keeps one row (body)
   .product-media__dialog .carousel: position static makes the sides controls center on the dialog, not on the tall scrolling content (sticky buttons); the body still scrolls the image
@@ -188,11 +189,23 @@
 
   .product-media__zoom-label {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    inset: 0 calc(100% + var(--stf-space-4)) 0 auto;
+    display: grid;
+    align-content: center;
+    padding-inline: var(--stf-space-12);
+    background-color: var(--stf-scheme-bg-secondary);
+    text-transform: uppercase;
     white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .product-media__zoom:is(:hover, :focus-visible) .product-media__zoom-label {
+    opacity: 1;
+  }
+
+  .product-media__frame:has([aria-current='true'][data-media-type]:not([data-media-type='image'])) .product-media__zoom {
+    visibility: hidden;
   }
 
   .overlay-dialog--modal.product-media__dialog {
