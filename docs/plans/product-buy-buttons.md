@@ -14,6 +14,7 @@ Spec: `docs/specs/product-buy-buttons.md` (+ spec cụm `docs/specs/pre-order-pr
 - Đã quyết (G2a 12-14): (1) PDP hiện không nạp `product-card.js` nên `productCardQuickAdd` không có → Add luôn POST sang /cart, drawer không mở; sản phẩm 1 biến thể không in loader. Mặc định: loader in cho mọi sản phẩm và nghe thêm vùng buy (+~100 B gzip lúc tải), host `import()` lười `product-card.js` (1.283 B gz, không tính trần) khi thiếu `productCardQuickAdd`. (2) Gift card bật form người nhận → không in `payment_button` (tài liệu Shopify: form người nhận không hỗ trợ nút ví). (3) Store dev chưa có sản phẩm gift card → T04-N4/A2 nợ kiểm đến khi có.
 - 2026-12-14 người dùng "ok": ngân sách DOM block ≤ 20 node KHÔNG tính node Shopify sinh (input ẩn tag form, ví) và snippet dùng lại `quantity-input` (đo T01: 26 tổng).
 - 2026-12-14 người dùng "ok": lệch so ảnh do setting toàn cục của store dev (bo góc nút 6px `radius_buttons=rounded`; chữ nút thường/Regular `type_button_*`; viền stepper `--stf-input-border` của scheme) là lệch có chủ đích, giữ code đọc setting; merchant chỉnh trong editor.
+- 2026-12-14 người dùng "ok": trần JS lúc tải 17c nới +120 → +140 B gzip (≤ 7.160) để loader giữ cơ chế thử lại khi import host lỗi (bỏ thì giỏ có thể nhận sai biến thể).
 - Còn mở cho designer (mặc định ở spec mục 14, không chặn): mobile (Q1), chữ dài (Q2), khoảng 8/9 (Q4 → 8), IN HOA bằng CSS (Q5), chuyển động (Q6), focus 2px offset 2 (Q8), hình disabled/loading/lỗi (Q9), stepper ẩn khi mọi biến thể hết (Q11 → có).
 
 ## 1. AC của block

@@ -2,25 +2,30 @@
    Binds every [data-main-product] (module evaluation, then shopify:section:load) with bindProductForm from product-form.js,
    imported from the same asset_url (data-product-form-src) so one module instance serves the page.
    Scope = .main-product__info: the gallery is never aria-busy. Render swaps only [data-product-region="info"|"picker"];
-   17c adds "buy". After a swap: URL gets ?variant=<id> (replaceState, other params kept) and the gallery carousel goes to
+   17c adds "buy" (optional: hidden in the editor or absent from the response = skipped; the wallet is upgraded by importNode).
+   Before binding, the host imports product-card.js (data-product-card-src, same URL as the card script so one module
+   instance) when window.productCardQuickAdd is missing; a failed import leaves the normal submit. After a swap: URL gets ?variant=<id> (replaceState, other params kept) and the gallery carousel goes to
    the slide whose data-media-id equals the picker's data-featured-media-id. */
 const ROOT = '[data-main-product]';
 const SCOPE = '.main-product__info';
-const REGIONS = ['info', 'picker'];
+const REGIONS = ['info', 'picker', 'buy']; // 'buy' is optional
 const PICKER_REGION = '[data-product-region="picker"]';
 const STATUS = '[data-status]';
 
-const { bindProductForm } = await import(document.querySelector(ROOT).dataset.productFormSrc); // the loader only imports us on a page with a root
+const firstRoot = document.querySelector(ROOT); // the loader only imports us on a page with a root
+const quickAddReady = window.productCardQuickAdd ? null : import(firstRoot.dataset.productCardSrc).catch(() => {}); // failed: Add posts normally
+const { bindProductForm } = await import(firstRoot.dataset.productFormSrc);
+await quickAddReady;
 const controllers = new WeakMap(); // root -> AbortController of its bindings
 
 const swapRegions = (scope, html) => {
   const doc = new DOMParser().parseFromString(html, 'text/html'); // inert
   const pairs = REGIONS.map((name) => {
     const selector = `[data-product-region="${name}"]`;
-    return [scope.querySelector(selector), doc.querySelector(selector)];
+    return [name, scope.querySelector(selector), doc.querySelector(selector)];
   });
-  if (pairs.some(([current, next]) => !current || !next)) throw new Error('product region missing');
-  pairs.forEach(([current, next]) => current.replaceWith(document.importNode(next, true)));
+  if (pairs.some(([name, current, next]) => name !== 'buy' && !(current && next))) throw new Error('product region missing');
+  pairs.forEach(([, current, next]) => current && next && current.replaceWith(document.importNode(next, true)));
 };
 
 const sectionUrl = (root, optionValues) => {
