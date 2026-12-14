@@ -231,6 +231,14 @@
       "status_error": "Couldn't update the product. Please try again.",
       "status_adding": "Adding to cart…",
       "status_failed": "Could not add to cart. Please try again."
+    },
+    "gift_card_recipient": {
+      "legend": "Gift card recipient",
+      "send_to_recipient": "Send gift card to a recipient by email",
+      "email": "Recipient email",
+      "name": "Recipient name",
+      "message": "Message",
+      "send_on": "Send on"
     }
   },
   "product_card": {

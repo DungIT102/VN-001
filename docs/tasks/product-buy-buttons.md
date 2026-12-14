@@ -3,7 +3,7 @@ Nguồn: kế hoạch + spec `product-buy-buttons` (chốt 12-14), `pre-order-pr
 
 ## 0. Tóm tắt
 **Đường:** ĐẦY ĐỦ (Biên bản mđ 3). 12.2 trượt (1) JS: `main-product.js` thay vùng `buy`; (2) sửa `product-form.liquid` dùng chung; (3) > 3 trạng thái (có hàng, hết biến thể, hết sản phẩm, đang thêm, lỗi, gift card); (5) biến thể động qua SRA.
-**Rủi ro perf:** (a) ảnh LCP KHÔNG: block không có ảnh (spec §7) · (b) JS lúc tải CÓ: loader in cho mọi sản phẩm, +≤ 120 B gzip (7.020 → ≤ 7.160); script ví do Shopify nạp (ngoài trần theme) · (c) CÓ: ví render muộn, Sold out ẩn nút mua ngay, thay vùng `buy` · (d) CÓ: `{% stylesheet %}` vào `styles.css` mọi trang (FIX-12) → perf-auditor cấp block: **có**.
+**Rủi ro perf:** (a) ảnh LCP KHÔNG: block không có ảnh (spec §7) · (b) JS lúc tải CÓ: loader in cho mọi sản phẩm, +≤ 120 B gzip (7.020 → ≤ 7.220); script ví do Shopify nạp (ngoài trần theme) · (c) CÓ: ví render muộn, Sold out ẩn nút mua ngay, thay vùng `buy` · (d) CÓ: `{% stylesheet %}` vào `styles.css` mọi trang (FIX-12) → perf-auditor cấp block: **có**.
 
 | Task | Áp dụng | Agent | File (chủ) | Ước tính | Phụ thuộc | Nhánh dự kiến |
 |---|---|---|---|---|---|---|
@@ -23,7 +23,7 @@ Tổng 3,5–3,75 ngày (ban đầu, chưa hiệu chỉnh).
 | AC-17c-2 (ngoại lệ: gift card + `show_gift_card_recipient` bật → không ví, T04-N4) | T01-N3, T01-N4, T03-N3 | N |
 | AC-17c-3 | T04-N1, T04-N2, T04-N3 | N |
 | AC-17c-4 | T04-N4, T04-A2 | N, A |
-| AC-17c-5 (JS lúc tải +≤ 120 B gzip, ≤ 7.160) | T01-P1, T02-P1, T02-P2, T03-P1, T04-P1, T06-P1, T06-P2 | P |
+| AC-17c-5 (JS lúc tải +≤ 120 B gzip, ≤ 7.220) | T01-P1, T02-P1, T02-P2, T03-P1, T04-P1, T06-P1, T06-P2 | P |
 | AC-17c-6 | T01-A1, T02-A1, T03-A1, T04-A1, T05-A1, T07-A1, T07-A2 | A |
 Lỗ hổng: không còn.
 
@@ -63,7 +63,7 @@ Lỗ hổng: không còn.
 |---|---|---|---|---|---|---|
 | AC-T02-N1 | N | P-multi 1440 scheme-1: stepper 120×44, ADD ≈ 390×44, mua ngay ≈ 518×44, gap 8, bo 0 lệch spec §3 ≤ 2 px; 0 P0/P1; 375: 0 tràn | rect + ảnh (`preview.cjs`, `settle`) | design-fidelity-qa | ảnh, bảng | AC-17c-2 |
 | AC-T02-N2 | N | Quick view P-multi 1440/375: rect form lệch baseline 17r ≤ 1 px (hoặc lệch đúng bằng `--stf-bh` − 44 nếu setting ≠ 44, có ghi) | `product-form-core-baseline/*-rects.json` | design-fidelity-qa | số | AC-17c-2 |
-| AC-T02-P1 | P | Phần CSS tăng (snippet + block) ≤ 1.300 B min (trần ước tính, chốt sau lần đo đầu); `stylesheet-comments.cjs` 0 | `node qa/css-size.cjs` so `dev` | code-reviewer | số | AC-17c-5 |
+| AC-T02-P1 | P | Phần CSS tăng (snippet + block) ≤ 2.050 B min tổng T02+T04 (người dùng chốt 12-14); `stylesheet-comments.cjs` 0 | `node qa/css-size.cjs` so `dev` | code-reviewer | số | AC-17c-5 |
 | AC-T02-P2 | P | CLS block ≤ 0,001 1440/375, chặn font, script ví trễ 3 s (route); `.product-form__payment` cao = `--stf-bh` trước khi ví render | `cls.cjs` + route delay | perf-auditor | JSON | AC-17c-5 |
 | AC-T02-A1 | A | Focus ADD, −/+, ô số: vòng ≥ 3:1 với nền và nút (offset ≥ 2 px), công thức (2.4.7, 1.4.11); khung stepper cao = `--stf-bh`, −/+ rộng ≥ 40 và ≥ 24×24 (2.5.8 AA; lead sửa 12-14: thiết kế 44 gồm viền nên nút bên trong 42); forced-colors có viền | computed + công thức, ảnh `forcedColors` | a11y-auditor | số, ảnh | AC-17c-6 |
 | AC-T02-R1 | R | 0 khai báo lặp luật base.css (mục 7 Reset, 8 Kiểu chữ) hoặc của `quantity-input` (tầng 3 được render), trừ khai báo có chú thích lý do; 0 hard-code (CLAUDE §6) | bảng khai báo ↔ dòng base.css | code-reviewer | bảng | DoD |
@@ -83,7 +83,7 @@ Lỗ hổng: không còn.
 | AC-T03-N2 | N | P-single (1 biến thể) và P-multi không chạm picker: bấm Add ngay lần tương tác đầu → drawer mở, 0 điều hướng `/cart`, 1 POST `/cart/add.js` | Playwright | functional-qa | log | AC-17c-1 |
 | AC-T03-N4 | N | Chặn request `product-card.js` (route abort), P-single, Add: submit thường (POST `/cart/add`, giỏ có đúng 1 dòng, 0 lỗi console chưa bắt). Trang có thẻ sản phẩm sẵn: `customElements`/listener `product-card` đăng ký 1 lần, Add qty 2 chỉ thêm 2 | Playwright | functional-qa | log | AC-17c-1 |
 | AC-T03-N3 | N | Sau đổi biến thể: `input[name=id]` = biến thể mới; 1 `shopify-accelerated-checkout:defined`; ẩn block `buy-buttons` (fixture): đổi biến thể vẫn chạy, 0 lỗi console | Playwright | functional-qa | log | AC-17c-2 |
-| AC-T03-P1 | P | JS lúc tải product ≤ 7.160 B gzip (7.020 + ≤ 140, người dùng nới 12-14); `product-card.js` lười ghi riêng, không cộng; 0 request mới lúc tải | `node qa/js-size.cjs` (từ `tools/`) + transfer CDP | perf-auditor | JSON | AC-17c-5 |
+| AC-T03-P1 | P | JS lúc tải product ≤ 7.220 B gzip (7.020 + ≤ 140, người dùng nới 12-14); `product-card.js` lười ghi riêng, không cộng; 0 request mới lúc tải | `node qa/js-size.cjs` (từ `tools/`) + transfer CDP | perf-auditor | JSON | AC-17c-5 |
 | AC-T03-A1 | A | Sau đổi biến thể bằng bàn phím focus vẫn ở radio (2.4.3); đang thêm/lỗi đọc qua `[data-status]` (4.1.3); 0 vi phạm axe sau swap | Playwright + axe `settle` | a11y-auditor | log, JSON | AC-17c-6 |
 | AC-T03-R1 | R | `product-form.js` diff 0; §0.5 luật 1–5 không còn P1 (dọn bằng `signal`, không dựng markup); diff ⊆ danh sách | `git diff`, bảng | code-reviewer | bảng | §0.5 |
 **Lượt kiểm:** functional-qa (N1+N2; N3+N4), perf-auditor, a11y-auditor, code-reviewer. **Đầu ra:** vùng `buy` được thay; số byte JS.
@@ -92,7 +92,7 @@ Lỗ hổng: không còn.
 - **Mục tiêu:** Biên bản mđ 2 + gift card. liquid-builder (markup) + css-builder (style) · 0,5. **Đầu vào:** T03.
 - **Làm:** biến thể hết, sản phẩm còn hàng: stepper giữ, ADD disabled "Sold out" cùng ô, 0 ví; `product.available` false: 0 stepper; gift card (`product.gift_card?` + setting): checkbox `properties[__shopify_send_gift_card_to_recipient]` + `properties[Recipient email|Recipient name|Message|Send on]`, mỗi trường có `<label>`.
 - **KHÔNG làm:** đổi hành vi Sold out quick view (Câu hỏi 6), JS mới.
-- **File được phép sửa:** `snippets/product-form.liquid`, `locales/en.default.json`.
+- **File được phép sửa:** `snippets/product-form.liquid`, `locales/en.default.json`, `snippets/quantity-input.liquid` (liquid-builder: tham số trạng thái "−" ở min), `assets/product-form.js` (js-builder: cập nhật `aria-disabled` khi số đổi).
 - **LƯU Ý:** (0b) TỪ T02 code-reviewer P2-3: thêm `.product-form__payment .shopify-payment-button__button--unbranded` vào khối `forced-colors` (css-builder). C2 doc-writer: ví kẹp 25–55 px (bh 2xl = 56, chấp nhận lệch 1 px, P2-2); docs/_product-variant-picker-liquid.md:45 và docs/en-default-json.md:243 lỗi thời (fallback chuyển sang product-form). (0) TỪ T02 (design-fidelity-qa L4, 12-14): glyph "−" ở giá trị min phải trông vô hiệu (spec §4 #B9BBBF, Q9 mặc định: `disabled` ở min 1); kiểm `quantity-input`/`product-form.js` đã hỗ trợ chưa; cần sửa file ngoài danh sách thì báo lead. (1) Tên thuộc tính, giới hạn (tên ≤ 255, lời nhắn ≤ 200, Send on yyyy-mm-dd ≤ 90 ngày), `__shopify_offset` cần JS nên bỏ (dùng múi giờ shop): https://shopify.dev/docs/storefronts/themes/product-merchandising/gift-cards. (2) Cùng nguồn: form người nhận KHÔNG hỗ trợ ví → gift card + `show_gift_card_recipient` bật: KHÔNG in `payment_button`. (3) Hiện trường theo checkbox bằng `:has(:checked)`; trường đã gõ rồi bỏ chọn vẫn gửi: Shopify bỏ qua không là chưa xác minh → functional-qa ghi. (4) Đang thêm: `data-loading` + `aria-disabled` đã có (`product-form.js:73`), chỉ style; kích thước không đổi.
 
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
@@ -104,6 +104,7 @@ Lỗ hổng: không còn.
 | AC-T04-P1 | P | Có hàng → hết: CLS ngoài cửa sổ input = 0; đang thêm: ADD đổi 0 px | `cls.cjs` + rect | perf-auditor | JSON | AC-17c-5 |
 | AC-T04-A1 | A | axe 0 mọi mức ở Sold out và đang thêm; trạng thái không chỉ dựa màu (chữ "Sold out"/thông báo status) (1.4.1, 4.1.3) | axe `settle` | a11y-auditor | JSON | AC-17c-6 |
 | AC-T04-A2 | A | Gift card: mỗi input có `<label for>`, `type` + `autocomplete` đúng (1.3.1, 1.3.5); Tab đúng thứ tự (2.4.3). NỢ KIỂM đến khi store có sản phẩm gift card | axe + Tab | a11y-auditor | log | AC-17c-4 |
+| AC-T04-N5 | N | Stepper trang sản phẩm: số = min → "−" có `aria-disabled="true"` và trông mờ, bấm/Enter không đổi số, focus giữ trên nút; tăng lên → `aria-disabled` gỡ; sau đổi biến thể đúng theo số giữ lại. Giỏ (drawer + /cart) và quick view: markup "−" không đổi so với trước (diff HTML), hành vi như cũ | Playwright + diff HTML | functional-qa | log | AC-17c-1, 6 |
 | AC-T04-R1 | R | 0 khai báo lặp base.css (mục 7, 8) hoặc `quantity-input`, trừ có lý do; `stylesheet-comments.cjs` 0; §0.5 không còn P1; theme check 0 error | bảng, lệnh | code-reviewer | bảng | DoD, §0.5 |
 **Lượt kiểm:** functional-qa (N1+N2; N3; N4), perf-auditor, a11y-auditor, code-reviewer.
 
@@ -129,11 +130,14 @@ Nhóm P: không áp dụng (chỉ chuỗi).
 | AC-T07-A1 | A | axe 0 mọi mức ở nghỉ/Tab/Sold out/gift card 1440/375; 320 px + 400 %: 0 cuộn ngang (1.4.10) | axe `settle` | a11y-auditor | JSON | AC-17c-6 |
 | AC-T07-A2 | A | NVDA + VoiceOver: đọc tên nút, số lượng, "Sold out", thông báo thêm giỏ | thủ công | người dùng | ghi chú | AC-17c-6 |
 
+### FIX first-stepper-click (2026-12-14, nhánh fix/PRD-17c-product-buy-buttons-first-stepper-click d9911f4, xếp chồng t03)
+Lỗi gốc T03: cú +/− đầu trên trang sản phẩm mất vì host chưa bind. File: `assets/main-product-loader.js`. AC: F1 cú "+" đầu (chuột, Tab+Enter/Space, chạm 375, mạng chậm 1,5 s) → 2; F2 hồi quy Add/đổi biến thể lần đầu, 0 lỗi; FIX-P1 JS lúc tải ≤ 7.220 B gz (đo 7.211); FIX-R1 §0.5 không P1, import lỗi không phát lại. Tất cả ĐẠT (js-builder, functional-qa, perf-auditor, code-reviewer).
+
 ## 4. Rủi ro
 Store dev chưa bật cổng thanh toán: ví kiểm có/không phần tử, bấm ví → checkout CHỜ NGƯỜI. Lệch hình ví (Q3): báo designer.
 
 ## 5. Đã quyết 2026-12-14 (người dùng, ghi ở kế hoạch §0)
-1. Loader in cho MỌI sản phẩm, nghe ý định cả vùng buy; host `import()` lười `product-card.js` trước khi submit, lỗi → POST thường. JS lúc tải +≤ 120 B (≤ 7.160). → T01, T03.
+1. Loader in cho MỌI sản phẩm, nghe ý định cả vùng buy; host `import()` lười `product-card.js` trước khi submit, lỗi → POST thường. JS lúc tải +≤ 120 B (≤ 7.220). → T01, T03.
 2. `assets/main-product.js`, `assets/main-product-loader.js` vào File được phép sửa của T03.
 3. T01 đo N66 (2 `id` khi không JS); sai thì lead thêm `blocks/_product-variant-picker.liquid` vào T01.
 4. Gift card + `show_gift_card_recipient` bật: KHÔNG in `payment_button` (T04-N4).
@@ -143,4 +147,4 @@ Câu hỏi mở: không còn (hình ví lệch thì báo designer, §4).
 
 7. (lead, theo mục 3, 12-14) N66 ĐO SAI ở T01: không JS, `input[name=id]` ẩn của form đứng sau `<select name=id>` noscript của picker → giỏ nhận biến thể mặc định. Sửa: noscript select + nhãn CHUYỂN từ picker vào `snippets/product-form.liquid` (tham số `[show_variant_fallback]`, PDP true, quick view false), đặt SAU input ẩn trong form (một module sở hữu trường `id`, §0.5 luật 1/3); picker bỏ noscript; CSS chuyển ở T02.
 
-Lịch sử: 2026-12-14 tạo (task-planner). 2026-12-14 ĐÃ DUYỆT: chốt Câu hỏi 1–6, thêm T01-N5, T03-N4, ngưỡng JS +≤ 120 B, ngoại lệ gift card. 2026-12-14 lead: mục 7 N66 (thêm picker vào T01, T02). 2026-12-14 người dùng ok: AC-T01-P1 cách đếm DOM (đo 26 tổng, ~8 tự viết). 2026-12-14 lead: AC-T02-A1 vế vùng chạm theo khung stepper (thiết kế 120×44 gồm viền). 2026-12-14 người dùng ok: trần JS lúc tải +140 B (≤ 7.160) giữ re-arm loader.
+Lịch sử: 2026-12-14 tạo (task-planner). 2026-12-14 ĐÃ DUYỆT: chốt Câu hỏi 1–6, thêm T01-N5, T03-N4, ngưỡng JS +≤ 120 B, ngoại lệ gift card. 2026-12-14 lead: mục 7 N66 (thêm picker vào T01, T02). 2026-12-14 người dùng ok: AC-T01-P1 cách đếm DOM (đo 26 tổng, ~8 tự viết). 2026-12-14 lead: AC-T02-A1 vế vùng chạm theo khung stepper (thiết kế 120×44 gồm viền). 2026-12-14 người dùng ok: trần JS lúc tải +140 B (≤ 7.220) giữ re-arm loader. 2026-12-14 người dùng ok phương án A nút "−" ở min: thêm quantity-input.liquid, product-form.js vào T04, AC-T04-N5. 2026-12-14 người dùng nới trần: JS lúc tải ≤ 7.220 (fix loader phát lại cú bấm +/− đầu), CSS block ≤ 2.050 B min. 2026-12-14 lead: AC-T04-N2 vế "có hàng → hết bằng picker" không thực hiện được trên UI (picker 17a disable radio tổ hợp hết) → kiểm chiều hết → có + tải trực tiếp ?variant=<hết>; AC-T04-P1 đo CLS theo chiều hết → có.

@@ -9,6 +9,7 @@
   @param {number} [min] - Minimum value; defaults to 0 (0 removes the line).
   @param {number} [max] - Maximum value; printed only when set.
   @param {string} [name] - Name of the number input; defaults to 'updates[]' (cart line update). Use 'quantity' for an add-to-cart form.
+  @param {boolean} [mark_min] - With stepper: when quantity is at or below min, the minus button gets aria-disabled="true" (not the disabled attribute, so keyboard focus is kept). Script keeps it in sync afterwards. Default false: markup unchanged.
   @param {string} [error_id] - Id of the line error paragraph; linked with aria-describedby.
 
   @example
@@ -28,6 +29,7 @@
       type="button"
       class="quantity-input__button quantity-input__button--minus"
       data-quantity-action="decrease"
+      {%- if mark_min and quantity <= q_min %} aria-disabled="true"{% endif %}
       aria-label="{{ 'cart.line.decrease' | t: product: product_title }}"
     >
       {%- render 'icon', name: 'minus' -%}
@@ -63,6 +65,7 @@
   - .quantity-input: FR-CD-2: design 105 x 32; 32 + 40 + 32 + 2 border = 106
   - .quantity-input__field: base.css gives input an opaque bg
   - .quantity-input__button, .quantity-input__field: 2.4.7: keep the focus ring uncropped when the overlay-dialog body scrolls the target into view.
+  - .quantity-input__button[aria-disabled='true']: spec 4 minus at minimum is #B9BBBF (unmapped, CM12); --stf-opacity-50 on the glyph is the nearest token and follows the scheme. A disabled control is exempt from 1.4.11 contrast; state is also exposed by aria-disabled and the not-allowed cursor, and the focus ring from base.css stays.
 {% endcomment %}
 {%- stylesheet -%}
   .quantity-input {
@@ -92,8 +95,13 @@
     scroll-margin-block: var(--stf-space-8);
   }
 
+  .quantity-input__button[aria-disabled='true'] {
+    opacity: var(--stf-opacity-50);
+    cursor: not-allowed;
+  }
+
   @media (hover: hover) {
-    .quantity-input__button:hover {
+    .quantity-input__button:not([aria-disabled='true']):hover {
       background: var(--stf-scheme-bg-secondary);
     }
   }

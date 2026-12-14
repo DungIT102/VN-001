@@ -15,6 +15,8 @@ Spec: `docs/specs/product-buy-buttons.md` (+ spec cụm `docs/specs/pre-order-pr
 - 2026-12-14 người dùng "ok": ngân sách DOM block ≤ 20 node KHÔNG tính node Shopify sinh (input ẩn tag form, ví) và snippet dùng lại `quantity-input` (đo T01: 26 tổng).
 - 2026-12-14 người dùng "ok": lệch so ảnh do setting toàn cục của store dev (bo góc nút 6px `radius_buttons=rounded`; chữ nút thường/Regular `type_button_*`; viền stepper `--stf-input-border` của scheme) là lệch có chủ đích, giữ code đọc setting; merchant chỉnh trong editor.
 - 2026-12-14 người dùng "ok": trần JS lúc tải 17c nới +120 → +140 B gzip (≤ 7.160) để loader giữ cơ chế thử lại khi import host lỗi (bỏ thì giỏ có thể nhận sai biến thể).
+- 2026-12-14 người dùng "ok" phương án A: nút "−" ở min dùng `aria-disabled` + mờ, vẫn nhận focus (không `disabled` thật: mất focus, 2.4.3). Trạng thái đầu in qua tham số mới của `quantity-input` (giỏ không truyền: không đổi), `product-form.js` (lười) cập nhật khi số đổi. T04 thêm 2 file dùng chung; kiểm hồi quy giỏ + quick view.
+- 2026-12-14 người dùng "Đồng ý nới trần" (cả hai đề xuất cùng lượt): (1) trần JS lúc tải 17c ≤ 7.220 B gzip (+60 B) để loader giữ và phát lại cú bấm +/− đầu tiên trước khi host nạp (lỗi từ T03: cú bấm đầu bị mất) — sửa ở nhánh fix/ xếp chồng t03; (2) trần CSS block chốt 2.050 B min (T02 +782, T04 +1.219, chủ yếu form người nhận gift card).
 - Còn mở cho designer (mặc định ở spec mục 14, không chặn): mobile (Q1), chữ dài (Q2), khoảng 8/9 (Q4 → 8), IN HOA bằng CSS (Q5), chuyển động (Q6), focus 2px offset 2 (Q8), hình disabled/loading/lỗi (Q9), stepper ẩn khi mọi biến thể hết (Q11 → có).
 
 ## 1. AC của block
