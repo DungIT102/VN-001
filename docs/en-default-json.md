@@ -223,7 +223,19 @@ Nguồn: Grep `locales/en.default.json` (hai khối đứng liền nhau, ngay tr
 Quick view còn dùng lại `product_card.adding/added/add_error` (qua `data-adding/added/failed`) và `carousel.slide_label`.
 **Bẫy.** (1) `products.product.{sale_price, regular_price, sold_out}` trùng nghĩa với `product_card.*`: để độc lập (báo cáo P2); đổi chữ ở một nơi không đổi nơi kia. (2) `option_label` có hai biến `name`, `value`; `t` đã escape giá trị nội suy, không thêm `| escape`. (3) `data-added` dùng `product_card.added` nhưng `quick-view.js` không đọc ngày nay (dự phòng). (4) Đã BỎ 3 khóa drawer ở file schema ([en-default-schema-json.md](en-default-schema-json.md) mục 1k), không phải file này. Locale ngôn ngữ khác: Glob `locales/` chỉ có `en.default*.json`.
 
+## 1q. Khối `product_media` (PRD-17a, 3 khóa, 2026-12-13)
+Dùng ở `blocks/_product-media.liquid` ([_product-media-liquid.md](_product-media-liquid.md)).
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `product_media.label` | `Product images` | tên truy cập của carousel gallery (`label:` truyền cho `render 'carousel'`) |
+| `product_media.zoom` | `Zoom` | chữ trong nút zoom (`.product-media__zoom-label`), cũng là tên truy cập của nút |
+| `product_media.zoom_title` | `Product images, zoomed` | tên dialog (tiêu đề ẩn) và `label` của carousel trong dialog |
+
+Dùng lại, không thêm: `carousel.slide_label` (nhãn "i of N" mỗi slide, cả carousel chính và zoom), `carousel.go_to_slide` (tên mỗi ô thumbnail), `carousel.previous/next`, `accessibility.close`. **Lệch với ghi chú giao việc:** `carousel.slide_label` KHÔNG mới; nó đã có từ PRD-02 (mục 1b). Diff `dev..HEAD` của `locales/en.default.json` chỉ thêm khối `product_media`.
+**Bẫy:** đổi chữ `product_media.zoom` đổi luôn tên truy cập của nút (WCAG 2.5.3: nhãn hiển thị phải nằm trong tên); chữ hiển thị là hoa (CSS `text-transform`), khóa giữ `Zoom`. Locale ngôn ngữ khác: chưa xác minh có file nào cần thêm 3 khóa (Grep `locales/`).
+
 ## 2. Tự kiểm tra
+0j. (PRD-17a) `theme check --path .` không báo `TranslationKeyExists` cho `product_media.*`; trang sản phẩm: nút zoom đọc "Zoom", dialog có tên "Product images, zoomed", carousel gallery có tên "Product images".
 0i. (PRD-14, PRD-17r) `theme check --path .` không báo `TranslationKeyExists` cho `quick_view.*` và `products.product.*`; mở quick view: nút "Add to cart", "Buy it now" (khóa `products.product.*`), link "View details" (`quick_view.view_details`), legend dạng "Color: <giá trị>". Grep `quick_view\.(add_to_cart|buy_it_now|sold_out|sale_price|regular_price|option_label)` trong `sections/ snippets/ assets/ blocks/` = 0 kết quả.
 0h. (PRD-16) `theme check --path .` không báo `TranslationKeyExists` cho `main_collection.*`, `facets.*`; `/collections/best-sellers` đọc "56 products" (store dev, báo cáo), nút "Filter & sort", nút trong ngăn kéo "Show results".
 0g. (PRD-13) `theme check --path .` không báo `TranslationKeyExists` cho `pagination.*`, `list_collections.*`; `/collections` nhiều trang: nav đọc "Pagination", nút "Previous page"/"Next page".

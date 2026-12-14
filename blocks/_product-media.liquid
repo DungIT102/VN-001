@@ -1,0 +1,298 @@
+{%- doc -%}
+  Product gallery: a carousel of the product media (images, videos, 3D previews) with optional thumbnails,
+  and an optional zoom button that opens a full-screen dialog holding a second carousel with the images only.
+  The media of the selected variant comes first. The first media is the likely LCP: it loads eagerly with high priority.
+  Rendered as the static block "media" of the main-product section.
+
+  Needs closest.product from the caller (falls back to the global product).
+
+  @example
+  {%- content_for 'block', type: '_product-media', id: 'media', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign media_product = closest.product | default: product
+  assign media_variant = media_product.selected_or_first_available_variant
+  assign lead_media_id = media_variant.featured_media.id
+  assign ordered_media = media_product.media
+  if lead_media_id != blank
+    assign lead_media = media_product.media | where: 'id', lead_media_id
+    assign other_media = media_product.media | reject: 'id', lead_media_id
+    assign ordered_media = lead_media | concat: other_media
+  endif
+  assign media_count = ordered_media.size
+  assign image_media = ordered_media | where: 'media_type', 'image'
+  assign zoom_count = image_media.size
+
+  assign media_id_base = 'ProductMedia-' | append: section.id | append: '-' | append: block.id
+  assign dialog_id = media_id_base | append: '-zoom'
+  assign carousel_id = media_id_base | append: '-carousel'
+  assign zoom_carousel_id = media_id_base | append: '-zoom-carousel'
+  assign gallery_label = 'product_media.label' | t
+  assign zoom_title = 'product_media.zoom_title' | t
+  # Must equal the media column width (47%, from 48em) in sections/main-product.liquid CSS; change both together
+  assign media_column_percent = 47
+  assign page_width_px = settings.page_width | times: media_column_percent | divided_by: 100
+  # Equals 2 x --stf-space-20, the mobile page margin (--stf-layout-padding) in assets/base.css; sizes cannot read CSS variables, change both together
+  assign mobile_page_margins_px = 40
+  assign main_sizes = '(min-width: 48em) min(' | append: media_column_percent | append: 'vw, ' | append: page_width_px | append: 'px), calc(100vw - ' | append: mobile_page_margins_px | append: 'px)'
+  assign thumbnail_list = blank
+  if block.settings.show_thumbnails
+    assign thumbnail_list = ordered_media
+  endif
+  assign show_zoom = false
+  if block.settings.enable_zoom and zoom_count > 0
+    assign show_zoom = true
+  endif
+
+  assign main_slides = ''
+  assign zoom_slides = ''
+  assign zoom_index = 0
+  for media in ordered_media
+    assign slide_label = 'carousel.slide_label' | t: index: forloop.index, count: media_count
+    assign slide_open = '<div class="carousel__slide product-media__slide" role="group" aria-roledescription="slide" aria-label="' | append: slide_label | append: '" data-media-id="' | append: media.id | append: '" data-media-type="' | append: media.media_type | append: '">'
+    assign media_alt = media.alt | default: media_product.title
+    assign media_loading = 'lazy'
+    assign media_priority = nil
+    if forloop.first
+      assign media_loading = 'eager'
+      assign media_priority = 'high'
+    endif
+
+    if media.media_type == 'video'
+      assign main_html = media | video_tag: image_size: '1200x', controls: true, autoplay: false, preload: 'metadata', loading: media_loading, class: 'product-media__video'
+    elsif media.media_type == 'external_video'
+      assign main_html = media | external_video_tag: class: 'product-media__video', loading: media_loading
+    else
+      assign main_html = media.preview_image | image_url: width: 1500 | image_tag: widths: '360, 540, 720, 1080, 1500', sizes: main_sizes, loading: media_loading, fetchpriority: media_priority, alt: media_alt, class: 'product-media__image'
+    endif
+    assign main_slides = main_slides | append: slide_open | append: main_html | append: '</div>'
+
+    if show_zoom and media.media_type == 'image'
+      assign zoom_index = zoom_index | plus: 1
+      assign zoom_label = 'carousel.slide_label' | t: index: zoom_index, count: zoom_count
+      assign zoom_open = '<div class="carousel__slide product-media__slide" role="group" aria-roledescription="slide" aria-label="' | append: zoom_label | append: '" data-media-id="' | append: media.id | append: '">'
+      assign zoom_html = media.preview_image | image_url: width: 2400 | image_tag: widths: '720, 1080, 1440, 1920, 2400', sizes: '100vw', loading: 'lazy', alt: media_alt, class: 'product-media__zoom-image'
+      assign zoom_slides = zoom_slides | append: zoom_open | append: zoom_html | append: '</div>'
+    endif
+  endfor
+-%}
+
+<div class="product-media" id="{{ media_id_base }}" {{ block.shopify_attributes }}>
+  {%- if media_count > 0 -%}
+    <div class="product-media__frame">
+      {%- render 'carousel',
+        id: carousel_id,
+        label: gallery_label,
+        slides: main_slides,
+        count: media_count,
+        controls_position: 'bottom',
+        thumbnails: thumbnail_list,
+        autoplay: false,
+        landmark: false
+      -%}
+      {%- if show_zoom -%}
+        <button
+          type="button"
+          class="product-media__zoom"
+          command="show-modal"
+          commandfor="{{ dialog_id }}"
+          aria-haspopup="dialog"
+        >
+          <span class="product-media__zoom-label body-sm">{{ 'product_media.zoom' | t }}</span>
+          {%- render 'icon', name: 'plus' -%}
+        </button>
+      {%- endif -%}
+    </div>
+
+    {%- if show_zoom -%}
+      {%- capture zoom_content -%}
+        {%- render 'carousel',
+          id: zoom_carousel_id,
+          label: zoom_title,
+          slides: zoom_slides,
+          count: zoom_count,
+          controls_position: 'sides',
+          show_dots: false,
+          follow: true,
+          autoplay: false,
+          landmark: false
+        -%}
+      {%- endcapture -%}
+      {%- render 'overlay-dialog',
+        id: dialog_id,
+        title: zoom_title,
+        title_hidden: true,
+        variant: 'modal',
+        class: 'product-media__dialog',
+        content: zoom_content
+      -%}
+    {%- endif -%}
+  {%- else -%}
+    <div class="product-media__frame product-media__frame--empty">
+      <div class="product-media__placeholder" aria-hidden="true">
+        {{- 'product-1' | placeholder_svg_tag: 'product-media__placeholder-svg' -}}
+      </div>
+    </div>
+  {%- endif -%}
+</div>
+
+{% comment %}
+  .product-media__frame: ratio 5/6 = design 580x695 (P01); container-type size lets the track take the frame height (100cqb) so mixed image ratios never shift the layout (CLS 0); contain keeps the whole image, the grey frame shows as letterbox like the design
+  .product-media__zoom: button background = frame background (CM2) so it is invisible on grey yet keeps the icon at 3:1 over any photo
+  .product-media__zoom-label: always laid out at its final box (absolute, left of the button, button rect unchanged) and only opacity flips 0 to 1 on hover/focus-visible, so no layout shift (CLS 0); opacity keeps the text in the accessibility tree as the button name (visibility/display would drop it, WCAG 2.5.3); pointer-events none so the hidden chip neither blocks the image nor triggers the button :hover; no transition (byte budget; also 0 motion under reduced motion); text color inherits from the button; font, size and line-height come from the body-sm class on the span. Left side, bg-secondary chip, uppercase, 12 padding, 4 gap: own choice, designer needs to confirm (P05 shows the label right of the plus, which would leave the frame at 24 inset)
+  .product-media__frame:has([aria-current='true'][data-media-type]:not([data-media-type='image'])) .product-media__zoom: hides the zoom button (visibility, so no Tab stop, no layout shift) while the selected thumb is video/external_video/model; limit: plain dots (show_thumbnails off) carry no data-media-type, so the button stays visible there
+  .overlay-dialog--modal.product-media__dialog: two classes beat .overlay-dialog--modal (width) and .overlay-dialog (max-height) whatever the bundle order, no !important; --stf-od-inset 0 lets the dialog fill the viewport; 0px keeps a unit because overlay-dialog subtracts it inside calc()
+  .product-media__dialog .overlay-dialog__header: close button floats over the image like P06, so the panel keeps one row (body)
+  .product-media__dialog .carousel: position static makes the sides controls center on the dialog, not on the tall scrolling content (sticky buttons); the body still scrolls the image
+  .product-media__frame: --stf-carousel-controls-end reserves the zoom button (24 inset + 44 + 8 gap) so the thumbnail row never runs under it
+  .overlay-dialog--modal.product-media__dialog: carousel variables give the zoom prev/next 48px light-grey buttons with dark arrows (P06); 32 = nearest token to the design 30px edge
+  .product-media__image: height 100% overrides height:auto of base.css img: the track has a fixed height (100cqb) and object-fit: contain needs the image box to fill it
+  .product-media__zoom-image: width 100% below 48em, 55% from 48em = design 711 of 1303 (P06); narrower than the frame so left/right keys belong to the carousel and up/down scroll the body
+  .product-media__zoom: top right below 48em, bottom right from 48em; below 48em the thumbnail row (up to 12 dots, 288px) spans the frame bottom and the controls-end gap only applies from 48em, so a bottom right button would cover the dots (WCAG 2.5.8); no mobile design yet
+{% endcomment %}
+{%- stylesheet -%}
+  .product-media__frame {
+    --stf-carousel-height: 100cqb;
+    --stf-carousel-controls-end: calc(var(--stf-space-24) + var(--stf-size-44) + var(--stf-space-8));
+    position: relative;
+    container-type: size;
+    aspect-ratio: 5 / 6;
+    overflow: hidden;
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .product-media__frame--empty {
+    display: grid;
+    place-items: center;
+  }
+
+  .product-media__placeholder-svg {
+    width: 50%;
+    height: auto;
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .product-media__image,
+  .product-media__video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .product-media__zoom {
+    position: absolute;
+    inset: var(--stf-space-24) var(--stf-space-24) auto auto;
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-44);
+    height: var(--stf-size-44);
+    border-radius: var(--stf-radius-full);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .product-media__zoom-label {
+    position: absolute;
+    inset: 0 calc(100% + var(--stf-space-4)) 0 auto;
+    display: grid;
+    align-content: center;
+    padding-inline: var(--stf-space-12);
+    background-color: var(--stf-scheme-bg-secondary);
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .product-media__zoom:is(:hover, :focus-visible) .product-media__zoom-label {
+    opacity: 1;
+  }
+
+  .product-media__frame:has([aria-current='true'][data-media-type]:not([data-media-type='image'])) .product-media__zoom {
+    visibility: hidden;
+  }
+
+  .overlay-dialog--modal.product-media__dialog {
+    --stf-od-inset: 0px;
+    --stf-carousel-button-size: var(--stf-size-48);
+    --stf-carousel-sides-inset: var(--stf-space-32);
+    --stf-carousel-fg: var(--stf-scheme-text);
+    --stf-carousel-dim: var(--stf-scheme-bg-secondary);
+    width: 100%;
+    height: 100%;
+  }
+
+  .product-media__dialog .overlay-dialog__panel {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .product-media__dialog .overlay-dialog__header {
+    position: absolute;
+    inset: var(--stf-space-24) 0 auto;
+    padding: 0 var(--stf-space-24);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .product-media__dialog .overlay-dialog__close {
+    width: var(--stf-size-48);
+    height: var(--stf-size-48);
+    pointer-events: auto;
+  }
+
+  .product-media__dialog .overlay-dialog__body {
+    padding: 0;
+  }
+
+  .product-media__dialog .carousel {
+    position: static;
+  }
+
+  .product-media__zoom-image {
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  @media (min-width: 48em) {
+    .product-media__zoom {
+      inset: auto var(--stf-space-24) var(--stf-space-24) auto;
+    }
+
+    .product-media__zoom-image {
+      width: 55%;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .product-media__zoom {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:product_media.name",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_thumbnails",
+      "label": "t:product_media.settings.show_thumbnails.label",
+      "info": "t:product_media.settings.show_thumbnails.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_zoom",
+      "label": "t:product_media.settings.enable_zoom.label",
+      "info": "t:product_media.settings.enable_zoom.info",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:product_media.name"
+    }
+  ]
+}
+{% endschema %}

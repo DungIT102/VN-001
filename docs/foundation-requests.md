@@ -316,3 +316,9 @@ html {
 - **Vấn đề:** hai setting có sẵn trong `config/settings_schema.json` nhưng chưa file nào đọc; `assets/` thiếu SVG cho các lựa chọn expand, magnifier, eye. Thẻ mới tạm dùng icon cố định `plus` (thêm giỏ) và `zoom-in` (quick view).
 - **Cần:** thêm SVG còn thiếu theo quy ước `snippets/icon.liquid`; khi có, builder nối setting vào `snippets/product-card.liquid` (một task nhỏ). Hoặc chủ dự án gỡ hai setting nếu không cần cho merchant chọn.
 - **Block dùng:** product-card (thẻ sản phẩm, mọi lưới).
+
+## FR-PM-1: Token màu/kích thước thư viện media sản phẩm (main-product, PRD-17a T02)
+- **Trạng thái:** CHỜ CHỦ DỰ ÁN. **Tầng đích:** `docs/design-system/token-map.csv`, `assets/base.css` mục token. Spec `docs/specs/pre-order-product.md` §4.
+- **CM2** nền khung media #EFF1F5: dùng tạm `--stf-scheme-bg-secondary` (#F9F9F9). **CM13/CM14** nền nút đóng/trước #EDEDED, nút sau #1C1C1C: nút đóng dùng `--stf-scheme-bg-secondary`; nút trước/sau do carousel (scrim). **CM16** thumbnail 58x72: carousel dùng `--stf-size-56`; cần token 58 và 72 nếu muốn khớp. **CM19** thời lượng/easing: `--stf-duration-base`, `--stf-ease-out` có trong base.css nhưng thiếu token-map (T02 chưa dùng; T04 dùng).
+- **Tầng 4 tạm:** tỷ lệ khung `5 / 6` (= 580x695 P01) và bề rộng ảnh zoom 55% (= 711/1303 P06) là custom property có tên trong `_product-media.liquid`; khoảng cách cột 64 (thiết kế 90, CM17 không token).
+- **Block dùng:** main-product, product-media.
