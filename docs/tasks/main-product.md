@@ -96,7 +96,7 @@ Xong/DoD như T01a. **Lượt kiểm:** code-reviewer, functional-qa, a11y-audit
 - **Mục tiêu/Làm:** carousel có `data-carousel-follow` nghe `overlay:open` trên `closest('dialog')` (`signal` có sẵn) → `go(i, 'instant')` tới slide trùng `data-media-id` của nguồn; không khớp → 0. js-builder · 0,5. **Đầu vào:** T01a, T01b.
 - **KHÔNG làm:** đồng bộ ngược, phóng 3x, file mới, đổi hợp đồng cũ.
 - **File được phép sửa:** `assets/carousel-slider.js`.
-- **LƯU Ý:** (1) `overlay:open` phát cả đường gốc lẫn fallback, đã khử trùng (`overlay-dialog.js:16–21`). (2) IntersectionObserver có thể báo slide 0 khi dialog vừa hiện → không được kéo về 0. (3) Khớp theo `data-media-id`, không theo số (video lệch chỉ số).
+- **LƯU Ý:** (1) `overlay:open` phát cả đường gốc lẫn fallback, đã khử trùng (`overlay-dialog.js:16–21`). (2) IntersectionObserver có thể báo slide 0 khi dialog vừa hiện → không được kéo về 0. (3) Khớp theo `data-media-id`, không theo số (video lệch chỉ số). (4) (lead 12-14, nợ P2 sau vòng sửa 1, không chặn) code-reviewer: #1 Home/End/PageUp/PageDown cuộn native trong 1 s sau `go()` bị bỏ → `index` kẹt (sửa: gỡ `until` khi keydown, ~10 B); #2 `go()` instant lúc carousel chưa có layout (ẩn) → index lệch trong 1 s (sửa: chỉ mở cửa sổ khi `track.clientWidth`, ~15 B; chưa thấy ca thật); #3 `connectedCallback` ~57 dòng (nợ cũ, §0.5 luật 5); P2 #2 lượt 1 `[command="show-modal"]` bỏ vì 2.067 > trần. Dư byte còn 12 B (2.050/2.062) → gom vào một FIX carousel nếu người dùng nâng trần; T07 kiểm lại quick view mở rồi Next ngay.
 
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|

@@ -1,7 +1,9 @@
 /* carousel-slider: prev/next/dots/keys over a scroll-snap track, loops around.
    Axis comes from the computed scroll-snap-type (CSS decides), read on connect and when 48em flips.
    Layout is read only inside go(); IntersectionObserver callbacks read no layout.
-   Hooks for state code (autoplay): this.go(index, behavior), this.index, this.slides, this.signal. */
+   Hooks for state code (autoplay): this.go(index, behavior), this.index, this.slides, this.signal.
+   Follow: data-carousel-follow inside a <dialog> jumps on overlay:open to the slide (data-media-id) shown by the
+   carousel next to the [commandfor=dialog.id] opener, read via its public index/slides; no match = slide 0. */
 if (!customElements.get('carousel-slider')) {
   customElements.define('carousel-slider', class CarouselSlider extends HTMLElement {
     connectedCallback() {
@@ -34,8 +36,8 @@ if (!customElements.get('carousel-slider')) {
         for (const entry of entries) {
           if (entry.intersectionRatio < 0.6) continue;
           const i = this.slides.indexOf(entry.target);
-          // While go() scrolls, slides passed on the way are not "shown": wait for the target
-          if (Date.now() < this.until) { if (i !== this.goal) continue; this.until = 0; }
+          // While go() scrolls, slides passed on the way (or stale entries from before it) are not "shown": only the target counts until the window ends
+          if (Date.now() < this.until && i !== this.goal) continue;
           this.show(i, true);
         }
       }, { root: track, threshold: 0.6 });
@@ -43,6 +45,7 @@ if (!customElements.get('carousel-slider')) {
       ['pointerdown', 'wheel', 'touchstart'].forEach((type) => on(track, type, this, { passive: true }));
 
       on(document, 'shopify:block:select', this);
+      if (this.hasAttribute('data-carousel-follow')) on(this.closest('dialog'), 'overlay:open', this);
       if (!this.hasAttribute('data-autoplay')) return;
       // Autoplay state: user (Pause button), still (reduced motion / editor), hover (mouse), focus,
       // off (outside viewport), hid (tab hidden), sel (selected in editor). Any flag set = paused.
@@ -81,6 +84,10 @@ if (!customElements.get('carousel-slider')) {
         this.until = 0; // user takes over the track: follow what they land on
         return;
       }
+      if (type === 'overlay:open') {
+        this.followSource();
+        return;
+      }
       if (type === 'shopify:block:select') {
         if (!this.contains(event.target)) return;
         const i = this.slides.findIndex((slide) => slide.contains(event.target));
@@ -108,6 +115,14 @@ if (!customElements.get('carousel-slider')) {
         f.sel = false;
       }
       this.sync();
+    }
+
+    // Follow mode: land on the slide the opener's carousel shows, matched by data-media-id (video can shift indexes)
+    followSource() {
+      const opener = document.querySelector(`[commandfor="${CSS.escape(this.closest('dialog').id)}"]`);
+      const source = opener?.parentElement.querySelector('carousel-slider');
+      const id = source?.slides?.[source.index]?.dataset.mediaId;
+      this.go(Math.max(this.slides.findIndex((slide) => slide.dataset.mediaId === id), 0), 'instant');
     }
 
     sync() {
@@ -151,9 +166,9 @@ if (!customElements.get('carousel-slider')) {
       if (!slide || !track) return;
       const goal = this.slides.indexOf(slide);
       behavior = behavior || (this.motion.matches ? 'instant' : 'smooth');
-      // Only a real smooth scroll to another slide needs the "wait for target" window
+      // Any move to another slide needs the "wait for target" window, instant too: the observer may still report the old slide
       this.goal = goal;
-      this.until = behavior === 'smooth' && goal !== this.dotIndex ? Date.now() + 1000 : 0;
+      this.until = goal !== this.dotIndex ? Date.now() + 1000 : 0;
       this.show(goal, isAuto);
       // offsetParent is .carousel, not the track: subtract the track offset
       const top = slide.offsetTop - track.offsetTop;

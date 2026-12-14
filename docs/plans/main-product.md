@@ -39,7 +39,7 @@ Cụm: `docs/plans/pre-order-product.md` (Biên bản cụm, AC-B1..B7, §6b, §
 
 ## 5–7. Hợp đồng
 - DOM: id theo `section.id`/`block.id` (nhiều instance an toàn); dialog zoom id riêng; nút zoom `command="show-modal" commandfor=<dialog id>`; class BEM `product-media__*`; không đổi class/`data-*` hiện có của carousel (đổi = gãy `carousel-slider.js`).
-- JS: không custom element mới; `carousel-slider.js` giữ hợp đồng cũ, chỉ mở rộng nếu thật cần (ghi lý do).
+- JS: không custom element mới; `carousel-slider.js` giữ hợp đồng cũ, chỉ mở rộng nếu thật cần (ghi lý do). J1 (T03, 12-14): carousel `data-carousel-follow` trong dialog nghe `overlay:open`; nguồn = nút `[commandfor=<dialog id>][command=show-modal]`, carousel nguồn là ANH EM của nút đó (cùng cha `.product-media__frame`), đọc hook công khai `index`/`slides[].dataset.mediaId`. Bọc nút zoom hay tách khỏi carousel = gãy follow.
 - CSS: snippet carousel sở hữu luật thumbnail (tầng 3); bố cục 2 cột và vỏ zoom trong block/section (tầng 4); không `{% style %}` nếu không có biến theo instance. Token thiếu (spec CM2, CM13, CM14, CM16, CM19) → `docs/foundation-requests.md`, dùng gần nhất có sẵn.
 
 ## 6b. Module và trách nhiệm
