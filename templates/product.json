@@ -3,7 +3,31 @@
     "main": {
       "type": "main-product",
       "settings": {}
+    },
+    "recommendations": {
+      "type": "product-recommendations",
+      "blocks": {
+        "header": {
+          "type": "header",
+          "static": true,
+          "settings": {
+            "show_buttons": false
+          },
+          "blocks": {
+            "header_text": {
+              "type": "header-text",
+              "static": true,
+              "settings": {
+                "heading": "Related products",
+                "subheading": "",
+                "description": ""
+              }
+            }
+          }
+        }
+      },
+      "settings": {}
     }
   },
-  "order": ["main"]
+  "order": ["main", "recommendations"]
 }

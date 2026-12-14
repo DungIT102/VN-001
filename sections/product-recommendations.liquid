@@ -1,0 +1,94 @@
+{%- liquid
+  assign pr_scheme = section.settings.color_scheme.id
+  if pr_scheme == blank
+    assign pr_scheme = 'scheme-1'
+  endif
+
+  assign pr_limit = section.settings.products_to_show
+  assign pr_url = routes.product_recommendations_url | append: '?product_id=' | append: product.id | append: '&limit=' | append: pr_limit | append: '&section_id=' | append: section.id | append: '&intent=related'
+-%}
+
+<section
+  class="product-recommendations color-{{ pr_scheme }}"
+  id="ProductRecommendations-{{ section.id }}"
+  aria-label="{{ 'product_recommendations.label' | t }}"
+  data-product-recommendations
+  data-url="{{ pr_url }}"
+  data-product-card-src="{{ 'product-card.js' | asset_url }}"
+  hidden
+>
+  {%- if recommendations.performed? and recommendations.products_count > 0 -%}
+    {%- content_for 'block', type: 'header', id: 'header' -%}
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "t:product_recommendations.name",
+  "enabled_on": {
+    "templates": ["product"]
+  },
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:product_recommendations.settings.color_scheme.label",
+      "default": "scheme-1"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "label": "t:product_recommendations.settings.products_to_show.label",
+      "info": "t:product_recommendations.settings.products_to_show.info",
+      "min": 2,
+      "max": 10,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "label": "t:main_collection.settings.columns_desktop.label",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "label": "t:main_collection.settings.columns_mobile.label",
+      "options": [
+        { "value": "1", "label": "t:main_collection.settings.columns_mobile.options.one" },
+        { "value": "2", "label": "t:main_collection.settings.columns_mobile.options.two" }
+      ],
+      "default": "1"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:product_recommendations.name",
+      "blocks": {
+        "header": {
+          "type": "header",
+          "static": true,
+          "settings": {
+            "show_buttons": false
+          },
+          "blocks": {
+            "header_text": {
+              "type": "header-text",
+              "static": true,
+              "settings": {
+                "heading": "Related products",
+                "subheading": "",
+                "description": ""
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
+{% endschema %}

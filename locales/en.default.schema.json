@@ -167,6 +167,16 @@
   "main_search": {
     "name": "Search page"
   },
+  "product_recommendations": {
+    "name": "Product recommendations",
+    "settings": {
+      "color_scheme": { "label": "Color scheme" },
+      "products_to_show": {
+        "label": "Number of products",
+        "info": "Suggestions are chosen by Shopify. To pick them yourself, use the Search & Discovery app."
+      }
+    }
+  },
   "main_collection": {
     "name": "Collection products",
     "settings": {
