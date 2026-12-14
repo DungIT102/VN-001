@@ -4,12 +4,15 @@
   @param {product} product - Required. Product being bought.
   @param {variant} [variant] - Variant to buy; defaults to product.selected_or_first_available_variant.
   @param {boolean} [show_quantity] - Print the quantity control with stepper buttons. Default false.
-  @param {boolean} [show_dynamic] - Print the "Buy it now" button (goes straight to checkout). Default false.
+  @param {boolean} [show_dynamic] - Print the "Buy it now" area (goes straight to checkout). Default false.
+  @param {boolean} [use_payment_button] - With show_dynamic: true prints Shopify's payment button (wallets) instead of the own "Buy it now" button. Only the product page sets it. Default false.
+  @param {boolean} [show_gift_card_recipient] - Gift card products only: the recipient form is shown, which wallets do not support, so no payment button is printed. Default false.
+  @param {boolean} [show_variant_fallback] - Prints, inside noscript and after the hidden variant id, a select of every variant so visitors without JavaScript can pick one (the last "id" field wins). Not for products with a single default variant. Default false.
   @param {string} form_id - Required. Id of the form; the option radios point to it with the form attribute. Must be unique on the page: include the section id or product id.
-  @param {string} id_prefix - Required. Prefix of the quantity input id. Must be unique on the page: include the section id or product id.
+  @param {string} id_prefix - Required. Prefix of the quantity input id and of the variant select id. Must be unique on the page: include the section id or product id.
 
   @example
-  {% render 'product-form', product: product, variant: product.selected_or_first_available_variant, show_quantity: true, show_dynamic: true, form_id: 'ProductForm-123', id_prefix: 'Product' %}
+  {% render 'product-form', product: product, variant: product.selected_or_first_available_variant, show_quantity: true, show_dynamic: true, use_payment_button: true, form_id: 'ProductForm-123', id_prefix: 'Product' %}
 {%- enddoc -%}
 
 {%- liquid
@@ -19,17 +22,34 @@
     assign is_available = true
   endif
   assign checkout_url = routes.root_url | append: 'checkout'
+  assign has_payment_button = false
+  if show_dynamic and use_payment_button
+    assign has_payment_button = true
+  endif
+  if product.gift_card? and show_gift_card_recipient
+    assign has_payment_button = false
+  endif
 -%}
 
-<form
-  id="{{ form_id }}"
-  class="product-form"
-  action="{{ routes.cart_add_url }}"
-  method="post"
-  data-product-form
->
+{%- form 'product', product, id: form_id, class: 'product-form', data-product-form: '' -%}
   {%- if is_available -%}
     <input type="hidden" name="id" value="{{ form_variant.id }}">
+
+    {%- if show_variant_fallback and product.has_only_default_variant == false -%}
+      <noscript>
+        <div class="product-form__variant-fallback">
+          <label class="product-form__variant-label body-xs" for="{{ id_prefix }}-variant-select">{{ 'products.product.variant_label' | t }}</label>
+          <select class="product-form__variant-select" id="{{ id_prefix }}-variant-select" name="id">
+            {%- for option_variant in product.variants limit: 250 -%}
+              <option value="{{ option_variant.id }}" {% if option_variant.id == form_variant.id %}selected{% endif %}>
+                {{- option_variant.title | escape -}}
+                {%- unless option_variant.available %} ({{ 'products.product.sold_out' | t }}){% endunless -%}
+              </option>
+            {%- endfor -%}
+          </select>
+        </div>
+      </noscript>
+    {%- endif -%}
 
     {%- if show_quantity -%}
       {%- render 'quantity-input',
@@ -45,7 +65,9 @@
 
     <div class="product-form__actions">
       <button type="submit" class="product-form__submit" name="add">{{ 'products.product.add_to_cart' | t }}</button>
-      {%- if show_dynamic -%}
+      {%- if has_payment_button -%}
+        <div class="product-form__payment">{{ form | payment_button }}</div>
+      {%- elsif show_dynamic and use_payment_button != true -%}
         <button type="submit" class="product-form__buy" name="return_to" value="{{ checkout_url }}">{{ 'products.product.buy_it_now' | t }}</button>
       {%- endif -%}
     </div>
@@ -54,7 +76,7 @@
       <button type="submit" class="product-form__submit product-form__submit--sold-out" name="add" disabled>{{ 'products.product.sold_out' | t }}</button>
     </div>
   {%- endif -%}
-</form>
+{%- endform -%}
 
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):

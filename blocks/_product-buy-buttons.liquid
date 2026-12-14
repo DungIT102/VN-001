@@ -1,0 +1,64 @@
+{%- doc -%}
+  Buying area of the product page: quantity control, "Add to cart" and Shopify's accelerated checkout buttons (wallets).
+  Rendered as the static block "buy-buttons" of the main-product section. The product page script replaces the element marked data-product-region="buy" when the variant changes.
+
+  Needs closest.product from the caller (falls back to the global product). The form id matches the one the variant picker points to.
+
+  @example
+  {%- content_for 'block', type: '_product-buy-buttons', id: 'buy-buttons', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign buy_product = closest.product | default: product
+  assign buy_variant = buy_product.selected_or_first_available_variant
+  assign buy_form_id = 'ProductForm-' | append: section.id
+  assign buy_id_prefix = 'MainProduct-' | append: section.id
+-%}
+
+<div class="product-buy-buttons" data-product-region="buy" {{ block.shopify_attributes }}>
+  {%- render 'product-form',
+    product: buy_product,
+    variant: buy_variant,
+    show_quantity: block.settings.show_quantity,
+    show_dynamic: block.settings.show_dynamic_checkout,
+    use_payment_button: true,
+    show_gift_card_recipient: block.settings.show_gift_card_recipient,
+    show_variant_fallback: true,
+    form_id: buy_form_id,
+    id_prefix: buy_id_prefix
+  -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:product_buy_buttons.name",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_quantity",
+      "label": "t:product_buy_buttons.settings.show_quantity.label",
+      "info": "t:product_buy_buttons.settings.show_quantity.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_dynamic_checkout",
+      "label": "t:product_buy_buttons.settings.show_dynamic_checkout.label",
+      "info": "t:product_buy_buttons.settings.show_dynamic_checkout.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_gift_card_recipient",
+      "label": "t:product_buy_buttons.settings.show_gift_card_recipient.label",
+      "info": "t:product_buy_buttons.settings.show_gift_card_recipient.info",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:product_buy_buttons.name"
+    }
+  ]
+}
+{% endschema %}
