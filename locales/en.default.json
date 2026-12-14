@@ -224,6 +224,7 @@
       "sale_price": "Sale price",
       "regular_price": "Regular price",
       "option_label": "{{ name }}: {{ value }}",
+      "option_name_label": "{{ name }}:",
       "unavailable": "Unavailable",
       "variant_label": "Variant",
       "status_loading": "Updating product…",

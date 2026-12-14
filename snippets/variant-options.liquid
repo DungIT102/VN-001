@@ -27,7 +27,7 @@
 {%- for option in options_to_print -%}
     <fieldset class="{{ option_class }}">
       {%- if variant == 'pdp' -%}
-        <legend class="variant-options__legend body-xs">{{ option.name | escape }}: <span class="variant-options__legend-value">{{ option.selected_value | escape }}</span></legend>
+        <legend class="variant-options__legend body-xs">{{ 'products.product.option_name_label' | t: name: option.name }} <span class="variant-options__legend-value">{{ option.selected_value | escape }}</span></legend>
       {%- else -%}
         <legend class="variant-options__legend body-xs">{{ 'products.product.option_label' | t: name: option.name, value: option.selected_value }}</legend>
       {%- endif -%}
