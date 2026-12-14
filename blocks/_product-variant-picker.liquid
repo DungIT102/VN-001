@@ -1,0 +1,63 @@
+{%- doc -%}
+  Option picker of the product page: one group of radio buttons per product option, plus a plain select of every variant for visitors without JavaScript.
+  Rendered as the static block "picker" of the main-product section. The product page script replaces the element marked data-product-region="picker" when the variant changes and reads data-variant-id and data-featured-media-id from it.
+
+  Needs closest.product from the caller (falls back to the global product). The radios and the select belong to the form "ProductForm-<section id>".
+
+  @example
+  {%- content_for 'block', type: '_product-variant-picker', id: 'picker', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign picker_product = closest.product | default: product
+  assign picker_variant = picker_product.selected_or_first_available_variant
+  assign picker_form_id = 'ProductForm-' | append: section.id
+  assign picker_id_prefix = 'MainProduct-' | append: section.id
+  assign select_id = picker_id_prefix | append: '-variant-select'
+  assign has_several_variants = false
+  if picker_product.variants.size > 1
+    assign has_several_variants = true
+  endif
+-%}
+
+<div
+  class="product-variant-picker"
+  data-product-region="picker"
+  data-variant-id="{{ picker_variant.id }}"
+  data-featured-media-id="{{ picker_variant.featured_media.id }}"
+  {{ block.shopify_attributes }}
+>
+  {%- render 'variant-options',
+    product: picker_product,
+    form_id: picker_form_id,
+    id_prefix: picker_id_prefix,
+    variant: 'pdp'
+  -%}
+
+  {%- if has_several_variants -%}
+    <noscript>
+      <div class="product-variant-picker__fallback">
+        <label class="product-variant-picker__fallback-label body-xs" for="{{ select_id }}">{{ 'products.product.variant_label' | t }}</label>
+        <select class="product-variant-picker__select" id="{{ select_id }}" name="id" form="{{ picker_form_id }}">
+          {%- for option_variant in picker_product.variants limit: 250 -%}
+            <option value="{{ option_variant.id }}" {% if option_variant.id == picker_variant.id %}selected{% endif %}>
+              {{- option_variant.title | escape -}}
+              {%- unless option_variant.available %} ({{ 'products.product.sold_out' | t }}){% endunless -%}
+            </option>
+          {%- endfor -%}
+        </select>
+      </div>
+    </noscript>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:product_variant_picker.name",
+  "presets": [
+    {
+      "name": "t:product_variant_picker.name"
+    }
+  ]
+}
+{% endschema %}

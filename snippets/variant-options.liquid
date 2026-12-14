@@ -5,9 +5,11 @@
   @param {string} form_id - Required. Id of the form the radios belong to (form attribute). Must be unique on the page: include the section id or product id.
   @param {string} id_prefix - Required. Prefix of the radio ids: "<id_prefix>-<option position>-<value index>". Must be unique on the page: include the section id or product id.
   @param {string} [name_prefix] - Prefix of the radio names: "<name_prefix><option position>"; defaults to 'option-'.
+  @param {string} [variant] - Pass 'pdp' on the product page: the selected value is wrapped in its own span inside the legend so it can be styled apart from the option name. Omit for quick view.
 
   @example
   {% render 'variant-options', product: product, form_id: 'ProductForm-123', id_prefix: 'Product-123' %}
+  {% render 'variant-options', product: product, form_id: 'ProductForm-123', id_prefix: 'Product-123', variant: 'pdp' %}
 {%- enddoc -%}
 
 {%- liquid
@@ -16,11 +18,19 @@
     assign options_to_print = options_to_print | slice: 0, 0
   endif
   assign radio_name_prefix = name_prefix | default: 'option-'
+  assign option_class = 'variant-options__option'
+  if variant == 'pdp'
+    assign option_class = option_class | append: ' variant-options__option--pdp'
+  endif
 -%}
 
 {%- for option in options_to_print -%}
-    <fieldset class="variant-options__option">
-      <legend class="variant-options__legend body-xs">{{ 'products.product.option_label' | t: name: option.name, value: option.selected_value }}</legend>
+    <fieldset class="{{ option_class }}">
+      {%- if variant == 'pdp' -%}
+        <legend class="variant-options__legend body-xs">{{ option.name | escape }}: <span class="variant-options__legend-value">{{ option.selected_value | escape }}</span></legend>
+      {%- else -%}
+        <legend class="variant-options__legend body-xs">{{ 'products.product.option_label' | t: name: option.name, value: option.selected_value }}</legend>
+      {%- endif -%}
       {%- for value in option.values -%}
         {%- liquid
           assign radio_id = id_prefix | append: '-' | append: option.position | append: '-' | append: forloop.index

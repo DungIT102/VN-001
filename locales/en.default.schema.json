@@ -29,6 +29,15 @@
       "color_scheme": { "label": "Color scheme" }
     }
   },
+  "product_info": {
+    "name": "Product info",
+    "settings": {
+      "show_vendor": { "label": "Show vendor" }
+    }
+  },
+  "product_variant_picker": {
+    "name": "Variant picker"
+  },
   "product_media": {
     "name": "Product media",
     "settings": {

@@ -5,9 +5,31 @@
   endif
 -%}
 
-<div class="main-product color-{{ mp_scheme }}" id="MainProduct-{{ section.id }}">
+{% # theme-check-disable MissingAsset %}
+{% comment %}assets/main-product.js is added by Task.03a; remove the disable line then{% endcomment %}
+<div
+  class="main-product color-{{ mp_scheme }}"
+  id="MainProduct-{{ section.id }}"
+  data-main-product
+  data-section-url="{{ product.url }}?section_id={{ section.id }}"
+  data-product-form-src="{{ 'product-form.js' | asset_url }}"
+  data-src="{{ 'main-product.js' | asset_url }}"
+>
   <div class="main-product__media">
     {%- content_for 'block', type: '_product-media', id: 'media', closest.product: product -%}
+  </div>
+  <div class="main-product__info">
+    <p
+      class="visually-hidden"
+      role="status"
+      data-status
+      data-loading="{{ 'products.product.status_loading' | t }}"
+      data-error="{{ 'products.product.status_error' | t }}"
+      data-adding="{{ 'products.product.status_adding' | t }}"
+      data-failed="{{ 'products.product.status_failed' | t }}"
+    ></p>
+    {%- content_for 'block', type: '_product-info', id: 'info', closest.product: product -%}
+    {%- content_for 'block', type: '_product-variant-picker', id: 'picker', closest.product: product -%}
   </div>
 </div>
 
@@ -52,6 +74,14 @@
       "blocks": {
         "media": {
           "type": "_product-media",
+          "static": true
+        },
+        "info": {
+          "type": "_product-info",
+          "static": true
+        },
+        "picker": {
+          "type": "_product-variant-picker",
           "static": true
         }
       }

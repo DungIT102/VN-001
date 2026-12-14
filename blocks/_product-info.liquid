@@ -1,0 +1,49 @@
+{%- doc -%}
+  Product information of the product page: vendor (optional), title as the page heading, price and a divider line.
+  Rendered as the static block "info" of the main-product section. The product page script replaces the element marked data-product-region="info" when the variant changes.
+
+  Needs closest.product from the caller (falls back to the global product). Prints "Unavailable" in place of the price when the chosen option combination has no variant.
+
+  @example
+  {%- content_for 'block', type: '_product-info', id: 'info', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign info_product = closest.product | default: product
+  assign info_variant = info_product.selected_or_first_available_variant
+  assign show_vendor = false
+  if block.settings.show_vendor and info_product.vendor != blank
+    assign show_vendor = true
+  endif
+-%}
+
+<div class="product-info" data-product-region="info" {{ block.shopify_attributes }}>
+  {%- if show_vendor -%}
+    <p class="product-info__vendor body-xs">{{ info_product.vendor | escape }}</p>
+  {%- endif -%}
+  <h1 class="product-info__title">{{ info_product.title | escape }}</h1>
+  {%- if info_variant -%}
+    {%- render 'product-price', product: info_product, variant: info_variant -%}
+  {%- else -%}
+    <p class="product-info__unavailable body-2xl">{{ 'products.product.unavailable' | t }}</p>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:product_info.name",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_vendor",
+      "label": "t:product_info.settings.show_vendor.label",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:product_info.name"
+    }
+  ]
+}
+{% endschema %}

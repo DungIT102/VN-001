@@ -223,7 +223,13 @@
       "sold_out": "Sold out",
       "sale_price": "Sale price",
       "regular_price": "Regular price",
-      "option_label": "{{ name }}: {{ value }}"
+      "option_label": "{{ name }}: {{ value }}",
+      "unavailable": "Unavailable",
+      "variant_label": "Variant",
+      "status_loading": "Updating product…",
+      "status_error": "Couldn't update the product. Please try again.",
+      "status_adding": "Adding to cart…",
+      "status_failed": "Could not add to cart. Please try again."
     }
   },
   "product_card": {
