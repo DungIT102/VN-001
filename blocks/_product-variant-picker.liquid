@@ -31,26 +31,6 @@
 
 </div>
 
-{% comment %}
-  .product-variant-picker__select: margin-block-end 28 matches the gap between option groups that variant-options gives the JS path (spec 2.3); colors come from base.css input tokens
-{% endcomment %}
-{%- stylesheet -%}
-  .product-variant-picker__fallback-label {
-    display: block;
-    margin-block-end: var(--stf-space-8);
-    color: var(--stf-scheme-text-secondary);
-    text-transform: uppercase;
-  }
-
-  .product-variant-picker__select {
-    max-width: 100%;
-    min-height: var(--stf-size-44);
-    padding: var(--stf-space-8) var(--stf-space-12);
-    border: var(--stf-border-thin) solid var(--stf-input-border);
-    margin-block-end: var(--stf-space-28);
-  }
-{%- endstylesheet -%}
-
 {% schema %}
 {
   "name": "t:product_variant_picker.name",
