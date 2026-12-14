@@ -267,9 +267,6 @@
       "other": "Rated {{ rating }} out of {{ max }} from {{ count }} reviews"
     }
   },
-  "product_recommendations": {
-    "label": "Related products"
-  },
   "blocks": {
     "button": {
       "default_label": "Button"

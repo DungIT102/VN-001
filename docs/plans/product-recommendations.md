@@ -8,14 +8,15 @@ Spec: `docs/specs/pre-order-product.md` §2.6, §3 (lưới Related), §9.3, §1
 - Đánh đổi: A được gợi ý thật của Shopify (thuật toán + gợi ý thủ công Search & Discovery), JS lúc tải chỉ +≈0,5 KB, không CLS; MẤT: 1 file JS mới, trần JS lúc tải product nới, thẻ hiện trễ một nhịp. Người dùng chấp nhận.
 - Đã loại: B (Liquid lấy `product.collections.first`: JS lúc tải +2,9 KB do `<script>` product-card.js, mất gợi ý Shopify); IO trong `main-product-loader.js` (§0.5-1); tách loader + module lười (thêm request, không lợi).
 - Người dùng quyết: (1) trần JS lúc tải template product **7.220 → 7.800 B gzip**; (2) BỎ setting "Stack products", "Show view all button", "Custom CSS" (giao diện thẻ do setting `card_*` toàn cục; nút "xem tất cả" dùng nút của block header, mặc định tắt); (3) chỉ intent `related`, không setting chọn intent.
-- Còn mở (mặc định đang dùng): không ảnh mobile → 1 cột; thẻ chung PRD-08c; thẻ gợi ý không có quick view (PDP không in quick-view-dialog); không tạo 10 gợi ý thủ công (count 10 = nợ kiểm nếu API trả ít).
-- 2026-12-14 G2a (lead sửa, không đổi giải pháp): `aria-labelledby` → `aria-label` qua `t` (header-text không in id, ngoài phạm vi); bỏ `alignment: left` khỏi preset (trùng default).
+- Còn mở (mặc định): không ảnh mobile → 1 cột; thẻ chung PRD-08c, không quick view (PDP không in quick-view-dialog).
+- 2026-12-14 G2a (lead sửa, không đổi giải pháp): bỏ `aria-labelledby` (header-text không in id); bỏ `alignment: left` khỏi preset (trùng default).
+- 2026-12-14 người dùng "ok" (T02-A1): sửa `snippets/product-card.liquid` trong T02 (target-size tiêu đề bị che); BỎ `aria-label` section.
 
 ## 1. AC của block
 - AC-17d-1 Cho trước trang sản phẩm có gợi ý · Khi khách cuộn tới gần section · Thì hiện tối đa N thẻ `product-card` (N = setting, 2–10), đúng số cột desktop/mobile, có tiêu đề từ block header.
 - AC-17d-2 Cho trước API trả 0 sản phẩm hoặc lỗi (404/422/mạng) · Thì section ẩn hoàn toàn (không tiêu đề rỗng, không vùng trống), không lỗi console.
 - AC-17d-3 (perf) JS lúc tải template product ≤ 7.800 B gzip (`node qa/js-size.cjs`); request recommendations chỉ phát khi section trong khoảng rootMargin, không trên đường LCP; CLS trang ≤ 0.1 và phần do section ≈ 0 (chèn khi ngoài viewport); Lighthouse product mobile/desktop (hồ sơ THEME) ≥ 91.
-- AC-17d-4 (a11y) axe 0 vi phạm sau khi chèn; `<section aria-label>` qua `t` + heading h2; thẻ chèn vào không cướp focus, không thông báo live; Tab đi qua thẻ đúng thứ tự; 320 px không cuộn ngang.
+- AC-17d-4 (a11y) axe 0 vi phạm sau khi chèn; `<section>` (không aria-label) + h2; thẻ chèn vào không cướp focus, không thông báo live; Tab đi qua thẻ đúng thứ tự; 320 px không cuộn ngang.
 - AC-17d-5 Thẻ chèn vào hoạt động đầy đủ như ở collection (swatch, quick add, quick view nếu bật): `product-card.js` được import lười đúng một lần (cùng URL với main-product host).
 - AC-17d-6 Editor nạp lại section (sửa setting, block header) → vẫn hiện gợi ý, không nhân listener.
 

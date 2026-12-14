@@ -6,21 +6,90 @@
 
   assign pr_limit = section.settings.products_to_show
   assign pr_url = routes.product_recommendations_url | append: '?product_id=' | append: product.id | append: '&limit=' | append: pr_limit | append: '&section_id=' | append: section.id | append: '&intent=related'
+
+  assign pr_cols_desktop = section.settings.columns_desktop
+  assign pr_cols_mobile = section.settings.columns_mobile
 -%}
 
 <section
   class="product-recommendations color-{{ pr_scheme }}"
   id="ProductRecommendations-{{ section.id }}"
-  aria-label="{{ 'product_recommendations.label' | t }}"
   data-product-recommendations
-  data-url="{{ pr_url }}"
+  data-url="{{ pr_url | escape }}"
   data-product-card-src="{{ 'product-card.js' | asset_url }}"
   hidden
 >
   {%- if recommendations.performed? and recommendations.products_count > 0 -%}
     {%- content_for 'block', type: 'header', id: 'header' -%}
+
+    {%- comment -%}
+      Card image sizes, same breakpoints as main-collection (48em grid, 75em desktop; page padding 20/24/32px).
+      sizes cannot read var(): keep these px in step with the page padding tokens.
+    {%- endcomment -%}
+    {%- liquid
+      assign pr_sizes = '(min-width: 75em) calc((100vw - 64px) / ' | append: pr_cols_desktop | append: '), '
+      assign pr_sizes = pr_sizes | append: '(min-width: 48em) calc((100vw - 48px) / ' | append: pr_cols_desktop | append: '), '
+      assign pr_sizes = pr_sizes | append: 'calc((100vw - 40px) / ' | append: pr_cols_mobile | append: ')'
+    -%}
+    <ul class="product-recommendations__grid" role="list">
+      {%- for recommended_product in recommendations.products -%}
+        <li class="product-recommendations__item">
+          {%- render 'product-card',
+            product: recommended_product,
+            id_prefix: section.id,
+            loading: 'lazy',
+            sizes: pr_sizes
+          -%}
+        </li>
+      {%- endfor -%}
+    </ul>
   {%- endif -%}
 </section>
+
+{% comment %}
+  .product-recommendations: padding-inline = page padding token, keeps the card sizes formula above in step; padding-block = same section spacing as main-collection
+  .product-recommendations__grid: margin-block-start = --stf-space-44 (P09 heading-to-grid gap); the shared header block has no bottom spacing of its own
+  .product-recommendations: no display set, the root carries [hidden] until the Section Rendering fetch has results
+{% endcomment %}
+{%- stylesheet -%}
+  .product-recommendations {
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .product-recommendations__grid {
+    --stf-pr-cols: var(--stf-pr-cols-mobile, 1);
+    display: grid;
+    grid-template-columns: repeat(var(--stf-pr-cols), minmax(0, 1fr));
+    gap: var(--stf-product-grid-gap);
+    margin-block-start: var(--stf-space-44);
+  }
+
+  @media (min-width: 48em) {
+    .product-recommendations__grid {
+      --stf-pr-cols: var(--stf-pr-cols-desktop, 4);
+    }
+  }
+{%- endstylesheet -%}
+
+{%- liquid
+  comment
+    keep in step with the schema default and the CSS var() fallback
+  endcomment
+  assign pr_default_desktop = 4
+  assign pr_default_mobile = '1'
+-%}
+{%- if pr_cols_desktop != pr_default_desktop or pr_cols_mobile != pr_default_mobile -%}
+  {%- style -%}
+    #shopify-section-{{ section.id }} {
+      {%- if pr_cols_desktop != pr_default_desktop %}
+      --stf-pr-cols-desktop: {{ pr_cols_desktop }};
+      {%- endif %}
+      {%- if pr_cols_mobile != pr_default_mobile %}
+      --stf-pr-cols-mobile: {{ pr_cols_mobile }};
+      {%- endif %}
+    }
+  {%- endstyle -%}
+{%- endif -%}
 
 {% schema %}
 {
