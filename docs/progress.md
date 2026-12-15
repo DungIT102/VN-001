@@ -38,23 +38,26 @@
 ## Lỗi lặp (từ lần 2 → phân tích, đề xuất, khắc phục; chi tiết: progress-history-*.md, Grep dấu hiệu)
 | Dấu hiệu | Trạng thái / luật đang áp dụng |
 |---|---|
-| Agent kiểm hết lượt không báo cáo (tái diễn 12-14) | ≤ 2 AC/lượt, AC lớn nhiều vế = 1 AC/lượt, trần ~22 lượt ghi trong prompt; lead tự soát prompt |
+| Agent kiểm hết lượt không báo cáo (tái diễn 12-14; 12-15 perf-auditor T06-P1: lead ghi "không dùng preview online" → đo qua proxy 9239, mất cookie, agent tự viết lighthouse-store-cookie.mjs, hết 30 lượt) | ≤ 2 AC/lượt, AC lớn nhiều vế = 1 AC/lượt, trần ~22 lượt ghi trong prompt; lead tự soát prompt · 12-15 thêm: prompt Lighthouse ghi NGUYÊN lệnh đo đã dùng ở block trước (lighthouse-store.mjs mặc định storefront online + preview_theme_id, PACE 20 s), không để agent tự chọn đường đo |
 | Proxy 9239 mất phiên mật khẩu / subagent thiếu STORE_PASSWORD (6) | prompt chứa giá trị mật khẩu (không ghi file); lead curl /cart.js + trang trước mỗi lượt |
 | Preview online chặn Playwright 429/403 (6) | không gọi preview online; lighthouse-ab.mjs PACE_MS 30 s + ABORT_AFTER 2 |
 | Lighthouse desktop /collections/all ERRORED_DOCUMENT_REQUEST (2) | KEEP_STORAGE=1 + đăng nhập lại; CHỜ XÁC NHẬN LẦN 2 |
 | Theme dev 500 / Failed upload (sed -i, tmp, group trước section) | hook chặn sed/perl -i; .shopifyignore *.tmp.*; theme-dev-resync.cjs sau switch/merge — theo dõi |
+| Theme dev GET 500 tài liệu chính chập chờn ~1/12 (12-15 FIX-01; trước đó "Failed to render section on Hot Reload 500" lúc sửa dở) (1) | script đo ghi status tài liệu, loại lượt != 200 rồi chạy bù; lần 2 → phân tích |
 | Theme dev 401 mọi trang (1) | khởi động lại theme dev; probe trang; lần 2 → phân tích |
 | Dừng Bash nền không tắt theme dev (2) | netstat -ano cổng 9239, dừng đúng PID |
 | Mô tả PR sai (3) | prompt: "Rủi ro hồi quy chỉ mô tả từ git diff của commit" |
 | task-planner hết lượt (1) / doc-writer hết lượt (1) | prompt ghi trần lượt, ghi file trước; C2 ≤ 5 file/lượt |
-| Axe vi phạm giả do kịch bản đo (3) | settle() + đo lại ở vị trí nghỉ (CLAUDE §13) |
+| Axe vi phạm giả do kịch bản đo (4: lần 4 PRD-17d T02, cuộn tâm SECTION cao 2112 px → thẻ 1 lọt dưới header dính) | settle() + đo lại ở vị trí nghỉ (CLAUDE §13); 12-14 người dùng "ok": vị trí nghỉ = cuộn CHÍNH phần tử bị báo về giữa (CLAUDE §13 đã thêm) · ĐÃ KHẮC PHỤC, theo dõi |
+| AC hiểu hai cách, lead ghi "cách hiểu" sau khi đo (5, PRD-17d T02–T03-04) | ĐÃ KHẮC PHỤC 12-15 (người dùng "ok" U1–U3): CLAUDE §9 "AC một nghĩa / tái hiện / diff có lý do" + task-planner 6c1, code-reviewer, theme-lead · theo dõi từ block sau |
 | tools/qa/preset-dupes.cjs chưa có (2) | ĐÃ CÓ (kiểm 12-14) |
 | lead đưa mã AC không có trong docs/tasks cho git-branch-manager (AC-F*, AC-T04-P2/R2/R3) | 2 | 17c fix + T04 | AC thêm ngoài kế hoạch không ghi vào tasks trước khi giao | trước khi giao B3: Grep mã AC trong docs/tasks; AC mới ghi vào tasks (lịch sử) trước | ĐÃ ÁP DỤNG (lead, 12-14) |
 
 ## Bảng block (chi tiết từng block: progress-history-*.md, Grep id)
 | id | PRD | trạng thái · merge dev · nợ / chờ người |
 |---|---|---|
-| pre-order-product (cụm) | PRD-17 | 17a, 17b, 17c XONG · thứ tự 17a → 17b → 17c → 17d · kế hoạch docs/plans/pre-order-product.md · **Điểm dừng: 17c XONG-NỢ-KIỂM, merge dev 42ffb95 → 17d product-recommendations (PRD-17d) chưa mở: cần figma-spec-analyst + bàn luận chốt · nhánh dev · còn thay đổi chưa commit: có (5 file handoff: sổ, refactor-backlog, codebase-mapper.md, tools/qa/README.md, tools/qa/product-buy-buttons-t07-a11y.cjs → commit chore/handoff-20261214)** |
+| pre-order-product (cụm) | PRD-17 | 17a, 17b, 17c, 17d XONG · kế hoạch docs/plans/pre-order-product.md · **Điểm dừng: 17d XONG-NỢ-KIỂM, merge dev ac646fe → commit handoff 20261215 → block kế: FIX href swatch hai dấu ? (người dùng "Có" 12-15) · nhánh dev · còn thay đổi chưa commit: có (sổ/quy trình, gom handoff)** |
+| product-recommendations | PRD-17d | XONG-NỢ-KIỂM 12-15 · merge dev ac646fe (docs c206ffe, code cuối e8292a5) · nợ AC-T03-04-N4 / AC-17d-6 (theme editor thật), T02-N2 count 10 (API < 10) · CHỜ NGƯỜI NVDA/VO (checklist docs/reports/product-recommendations.md) · trần JS file 660 / product 7.870 B gz, CSS 1.050 B min · P2: ảnh adapt, API < limit co lại, thẻ nhiều dòng; plans dòng 15 dính 2 mục Biên bản (tách khi sửa plan kế) · 6 câu hỏi mở C2 chờ người dùng · nhật ký: reports/progress-history-2026-12-15.md · bài học: KHÔNG nhắc trailer/model khi giao git-branch-manager; Git Bash đổi "/" thành C:/ trong tham số → MSYS_NO_PATHCONV=1 cho theme-dev-resync --urls |
 | product-buy-buttons | PRD-17c | XONG-NỢ-KIỂM 12-14 · merge dev 42ffb95 (docs f348859) · nợ AC-T04-N4, AC-T04-A2 (cần sản phẩm gift card) · CHỜ NGƯỜI: AC-T07-A2 NVDA/VO (checklist docs/reports/product-buy-buttons.md), forced-colors thật, CLS ví hydrate thật (store chưa bật thanh toán) · loader KHÓA 7.211/7.220 B gz · CSS 1.988/2.050 · LH THEME product 100/100 · câu hỏi mở C2 chờ người dùng · docs/reports/product-buy-buttons.md |
 | product-info | PRD-17b | XONG-NỢ-KIỂM 12-14 · @07575a7 · nợ AC-T01-N2 (tổ hợp không tồn tại, thêm sp vào qa-products.mjs), AC-T07-A2 NVDA/VO · P2 → 17c: focus radio khi lỗi, sayInto lặp quick-view.js:26, noscript select trùng name=id, SRA trả cả gallery 3,7 KB gz · P2 carousel dot tràn 6 px ở 320 px · câu hỏi mở C2 chờ người dùng · docs/reports/product-info.md |
 | main-product | PRD-17a | XONG 12-14 · @729fd19 · CHỜ NGƯỜI NVDA/VO · xóa sp qa-no-media/qa-video trước staging |
