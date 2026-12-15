@@ -1,0 +1,37 @@
+{% doc %}
+  Row of payment method logos for the shop's enabled payment types.
+  Renders nothing when the shop has no enabled payment types.
+
+  @param {string} label - Accessible name of the list (already translated)
+  @param {string} [class] - Extra class(es) for the list element
+  @param {string} [icon_class] - Class for each SVG (kept for callers whose markup must not change)
+
+  @example
+  {% render 'payment-icons', label: 'site_footer.payment_methods' | t, class: 'site-footer__payment' %}
+{% enddoc %}
+
+{%- if shop.enabled_payment_types.size > 0 -%}
+  <ul class="payment-icons {{ class | escape }}" role="list" aria-label="{{ label | escape }}">
+    {%- for payment_type in shop.enabled_payment_types -%}
+      <li>
+        {{- payment_type | payment_type_svg_tag: class: icon_class -}}
+      </li>
+    {%- endfor -%}
+  </ul>
+{%- endif -%}
+
+{% comment %}
+  .payment-icons: gap is a hook; callers set --stf-payment-icons-gap (footer 16, cart page default 8)
+  .payment-icons svg: height only; width follows the SVG viewBox (38x24 logos)
+{% endcomment %}
+{%- stylesheet -%}
+  .payment-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-payment-icons-gap, var(--stf-space-8));
+  }
+
+  .payment-icons svg {
+    block-size: var(--stf-size-24);
+  }
+{%- endstylesheet -%}
