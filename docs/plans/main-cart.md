@@ -9,7 +9,7 @@ Spec: `docs/specs/main-cart.md` · Thiết kế: `C:/Users/Le Dung/Desktop/sourc
 - 2026-12-15 người dùng "oke": block Checkout xóa được như 3 block kia (không khóa static).
 - Đã loại: module cập nhật riêng cho trang (lặp logic drawer, §0.5 luật 4).
 - Quyết định 2: **Estimate shipping tách sang PRD-18b**, làm khi designer vẽ trạng thái mở; PRD-18 KHÔNG in hàng này.
-- Quyết định 3: viền ô nhập `--stf-input-border` (#8D8D8D, đạt 3:1, báo designer); 10 giá trị chưa ánh xạ (spec §13) lấy token gần nhất: rộng `--stf-size-1200`, ảnh 88 như drawer, nút `--stf-bh-md`, CART `heading-7xl`, khung tóm tắt ~1/3 (384–480); < 768 px một cột (bảng trước); giỏ trống như hiện có; ghi chú theo `cart_note`. Spec §14 (22 câu): mặc định của spec áp dụng.
+- Quyết định 3: viền ô nhập `--stf-input-border` (#8D8D8D, đạt 3:1, báo designer); 10 giá trị chưa ánh xạ (spec §13) lấy token gần nhất: rộng `--stf-size-1200`, ảnh 88 như drawer, nút `--stf-bh-md`, CART `display-7xl` (12-15 sửa: base.css không có `heading-7xl`), khung tóm tắt ~1/3 (384–480); < 768 px một cột (bảng trước); giỏ trống như hiện có; ghi chú theo `cart_note`. Spec §14 (22 câu): mặc định của spec áp dụng.
 
 ## 1. AC của block
 - AC-18-1 Cho giỏ có ≥ 1 dòng, khi mở `/cart` ở 1440 px, thì thấy tiêu đề CART, bảng PRODUCT/QUANTITY/TOTAL (hàng tiêu đề cột ẩn với trình đọc màn hình hoặc là header bảng đúng ngữ nghĩa), dòng (ảnh, tên, biến thể, −/số/+, xóa, tổng dòng) và khung tóm tắt bên phải theo thứ tự block trong editor (Totals, Cart note, Checkout, Payment methods); < 768 px xếp một cột.
