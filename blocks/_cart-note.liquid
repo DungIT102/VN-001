@@ -5,6 +5,28 @@
   {%- endif -%}
 </div>
 
+{% comment %}
+  .cart-note__label: capitals like the other labels of the summary.
+  .cart-note__field: --stf-input-border (plan decision 3); base.css sets only color, background and resize on textarea.
+{% endcomment %}
+{%- stylesheet -%}
+  .cart-note {
+    display: grid;
+    gap: var(--stf-space-8);
+  }
+
+  .cart-note__label {
+    text-transform: uppercase;
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .cart-note__field {
+    width: 100%;
+    padding: var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:main_cart.blocks.note.name",

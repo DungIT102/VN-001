@@ -3,6 +3,13 @@
   {%- render 'button', tag: 'button', type: 'submit', name: 'checkout', label: checkout_label, class: 'cart-checkout__button' -%}
 </div>
 
+{%- stylesheet -%}
+  .cart-checkout__button {
+    width: 100%;
+    --stf-tt-button: uppercase;
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:main_cart.blocks.checkout.name",

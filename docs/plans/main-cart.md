@@ -5,6 +5,7 @@ Spec: `docs/specs/main-cart.md` · Thiết kế: `C:/Users/Le Dung/Desktop/sourc
 - **2026-12-15, người dùng "ok" (chốt theo đề xuất, 3 mặc định):** phương án **B** — section `main-cart` hai cột + 4 block riêng tư không setting; dòng sản phẩm dùng lại `cart-line-item` (có −/+); cập nhật không tải lại trang bằng cách TỔNG QUÁT HÓA `assets/cart-drawer-update.js` (một module cho drawer và trang); loader nhỏ lúc tải, module nạp lười theo ý định; không JS vẫn mua được (form POST `/cart`, nút Update chỉ hiện khi không JS).
 - Đánh đổi: A (0 JS, tải lại, bỏ −/+): ít task nhưng lệch thiết kế. B: đúng thiết kế, cùng hành vi drawer, một nguồn logic; **mất (chấp nhận):** sửa `cart-drawer-update.js` dùng chung → hồi quy drawer; +task 03/04; +≈0,5 KB gz lúc tải `/cart`.
 - 2026-12-15 (sau chốt) người dùng nhắc: cart drawer (sidebar, PRD-07) và trang cart này KHÁC nhau → người dùng "ok": giao diện/CSS trang RIÊNG (bố cục bảng viết đè ở tầng 4 `main-cart`); dùng chung snippet `cart-line-item` + `quantity-input` (markup/dữ liệu dòng) và `cart-drawer-update.js` (logic); sửa snippet phải kiểm lại drawer.
+- 2026-12-15 người dùng "ok": trần CSS T02 (section + 4 block) nâng 2.200 → ≤ 3.500 B min (đo 3.462; viết lại grid dòng + container query; chỉ nạp trên /cart)
 - 2026-12-15 người dùng "oke": block Checkout xóa được như 3 block kia (không khóa static).
 - Đã loại: module cập nhật riêng cho trang (lặp logic drawer, §0.5 luật 4).
 - Quyết định 2: **Estimate shipping tách sang PRD-18b**, làm khi designer vẽ trạng thái mở; PRD-18 KHÔNG in hàng này.

@@ -18,7 +18,7 @@
 
 <cart-page class="main-cart" id="MainCart-{{ section.id }}" data-section-id="{{ section.id }}" data-error-network="{{ 'cart_drawer.error_network' | t | escape }}">
   <p class="visually-hidden" aria-live="polite" data-cart-live></p>
-  <h1 class="main-cart__title">{{ 'cart.page.title' | t }}</h1>
+  <h1 class="main-cart__title display-7xl">{{ 'cart.page.title' | t }}</h1>
   <div class="main-cart__content" data-cart-content data-live-updated="{{ 'cart_drawer.live_updated' | t: count: cart.item_count | escape }}" data-live-removed="{{ 'cart_drawer.live_removed' | t: count: cart.item_count | escape }}">
     {%- if cart.item_count > 0 -%}
       <form class="main-cart__form" id="{{ form_id }}" action="{{ routes.cart_url }}" method="post" novalidate>
@@ -61,23 +61,76 @@
   </div>
 </cart-page>
 
+{% comment %}
+  .main-cart__head: no image column (--stf-cli-media exists only on .cart-line-item), its first column equals image + gap + name of a line.
+  .main-cart: padding-top 80 (padding, so it is not collapsed out of the section box) and title margin-bottom 56 give the design's 89 / 70 px measured to the glyphs (line-height 56 adds about 10 px each side).
+  @container 35rem: enough room for image 88 + name + quantity col 160 + total col 100 + gaps.
+  .main-cart__lines: container, so the 3-column line follows the table width, not the viewport (the table is only ~276px wide at 768 beside the summary).
+  .main-cart .cart-line-item: two classes to beat the snippet (bundle order is not guaranteed); it restates the narrow layout because the snippet switches to its own 3 columns at 48em.
+  .main-cart .cart-line-item__info: display contents hands name, variant and actions to the line grid so Quantity and Total line up per column.
+  .main-cart__form: 48em = 768px (token breakpoint); summary 35% clamped to 384-480 (design 416, spec 13 items 1-2).
+  .main-cart__summary: padding 24 on mobile, 40 from 48em (design 40).
+  .main-cart .quantity-input__button: without script the buttons do nothing, so hide them (the number field still works).
+  .main-cart .main-cart__update: with script the stepper updates the cart, Update is only for no-script.
+{% endcomment %}
 {%- stylesheet -%}
   .main-cart {
+    --stf-main-cart-qty-col: calc(var(--stf-size-120) + var(--stf-size-40));
     display: block;
     width: min(100% - 2 * var(--stf-layout-padding), var(--stf-size-1200));
-    margin: var(--stf-space-32) auto;
+    margin-inline: auto;
+    padding-block: var(--stf-space-80) var(--stf-space-32);
   }
 
   .main-cart__title {
-    margin-block-end: var(--stf-space-32);
+    margin-block-end: var(--stf-space-56);
+    text-align: center;
+    --stf-tt-heading: uppercase;
   }
 
   .main-cart__form,
   .main-cart__lines,
-  .main-cart__items,
   .main-cart__summary {
     display: grid;
     gap: var(--stf-space-16);
+  }
+
+  .main-cart__lines {
+    container-type: inline-size;
+  }
+
+  .main-cart__head {
+    display: none;
+  }
+
+  .main-cart__update {
+    justify-self: start;
+  }
+
+  .main-cart__summary {
+    padding: var(--stf-space-24);
+    border: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .main-cart .cart-line-item {
+    grid-template-columns: var(--stf-cli-media) minmax(0, 1fr);
+    column-gap: var(--stf-space-16);
+    padding-block: var(--stf-space-24);
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .main-cart .cart-line-item__media {
+    grid-row: span 2;
+  }
+
+  .main-cart .cart-line-item__info,
+  .main-cart .cart-line-item__price {
+    align-self: start;
+  }
+
+  .main-cart .cart-line-item__price {
+    margin-block-start: var(--stf-space-8);
+    text-align: start;
   }
 
   .main-cart__empty {
@@ -85,6 +138,91 @@
     justify-items: center;
     gap: var(--stf-space-32);
     text-align: center;
+  }
+
+  @container (min-width: 35rem) {
+    .main-cart__head,
+    .main-cart .cart-line-item {
+      column-gap: var(--stf-space-24);
+    }
+
+    .main-cart .cart-line-item {
+      grid-template-columns:
+        var(--stf-cli-media) minmax(0, 1fr) var(--stf-main-cart-qty-col)
+        var(--stf-size-100);
+      padding-block: var(--stf-space-32);
+    }
+
+    .main-cart__head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--stf-main-cart-qty-col) var(--stf-size-100);
+      padding-block-end: var(--stf-space-16);
+      border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+      --stf-tt-body: uppercase;
+    }
+
+    .main-cart__head span:nth-child(2) {
+      text-align: center;
+    }
+
+    .main-cart__head span:last-child {
+      text-align: end;
+    }
+
+    .main-cart .cart-line-item__info {
+      display: contents;
+    }
+
+    .main-cart .cart-line-item__name,
+    .main-cart .cart-line-item__variant {
+      grid-column: 2;
+      justify-self: start;
+    }
+
+    .main-cart .cart-line-item__name {
+      align-self: end;
+    }
+
+    .main-cart .cart-line-item__actions,
+    .main-cart .cart-line-item__price {
+      grid-row: 1 / span 2;
+      align-self: center;
+      margin-block-start: 0;
+    }
+
+    .main-cart .cart-line-item__actions {
+      grid-column: 3;
+      justify-content: center;
+    }
+
+    .main-cart .cart-line-item__price {
+      grid-column: 4;
+      text-align: end;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .main-cart__form {
+      grid-template-columns: minmax(0, 1fr) clamp(var(--stf-size-384), 35%, var(--stf-size-480));
+      column-gap: var(--stf-size-60);
+      align-items: start;
+    }
+
+    .main-cart__summary {
+      padding: var(--stf-space-40);
+    }
+  }
+
+  @media (scripting: none) {
+    .main-cart .quantity-input__button {
+      display: none;
+    }
+  }
+
+  @media (scripting: enabled) {
+    .main-cart .main-cart__update {
+      display: none;
+    }
   }
 {%- endstylesheet -%}
 

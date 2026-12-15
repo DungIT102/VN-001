@@ -6,6 +6,26 @@
   {%- endif -%}
 </div>
 
+{% comment %}
+  .cart-payment__title: capitals, secondary color like the design's "We accept".
+{% endcomment %}
+{%- stylesheet -%}
+  .cart-payment {
+    display: grid;
+    justify-items: center;
+    gap: var(--stf-space-12);
+  }
+
+  .cart-payment__title {
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase;
+  }
+
+  .cart-payment__icons {
+    justify-content: center;
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:main_cart.blocks.payment_icons.name",
