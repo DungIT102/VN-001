@@ -6,15 +6,27 @@
   @param {string} [class] - Extra class(es) for the list element
   @param {string} [icon_class] - Class for each SVG (kept for callers whose markup must not change)
 
+  @param {string} [id_suffix] - Makes SVG ids unique (pi-visa becomes pi-<suffix>-visa) when the snippet renders more than once on a page
+
   @example
   {% render 'payment-icons', label: 'site_footer.payment_methods' | t, class: 'site-footer__payment' %}
 {% enddoc %}
 
+{%- liquid
+  assign id_prefix = 'pi-'
+  if id_suffix != blank
+    assign id_prefix = 'pi-' | append: id_suffix | append: '-'
+  endif
+  assign id_attr = 'id="' | append: id_prefix
+  assign labelledby_attr = 'aria-labelledby="' | append: id_prefix
+  assign url_attr = 'url(#' | append: id_prefix
+-%}
 {%- if shop.enabled_payment_types.size > 0 -%}
   <ul class="payment-icons {{ class | escape }}" role="list" aria-label="{{ label | escape }}">
     {%- for payment_type in shop.enabled_payment_types -%}
       <li>
-        {{- payment_type | payment_type_svg_tag: class: icon_class -}}
+        {%- assign icon_svg = payment_type | payment_type_svg_tag: class: icon_class -%}
+        {{- icon_svg | replace: 'id="pi-', id_attr | replace: 'aria-labelledby="pi-', labelledby_attr | replace: 'url(#pi-', url_attr -}}
       </li>
     {%- endfor -%}
   </ul>

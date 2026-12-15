@@ -2,6 +2,13 @@
   "sections": {
     "main": {
       "type": "main-cart",
+      "blocks": {
+        "totals": { "type": "_cart-totals" },
+        "note": { "type": "_cart-note" },
+        "checkout": { "type": "_cart-checkout-button" },
+        "payment": { "type": "_cart-payment-icons" }
+      },
+      "block_order": ["totals", "note", "checkout", "payment"],
       "settings": {}
     }
   },

@@ -6,6 +6,7 @@
   @param {number} index - Required. 1-based position of the line (forloop.index).
   @param {string} [id_prefix] - Id prefix for the error paragraph and the quantity field; defaults to 'CartLine'. Use another prefix when two carts are on one page.
   @param {boolean} [stepper] - Print minus/plus buttons in the quantity control. Default false.
+  @param {string} [image_loading] - 'lazy' (default) or 'eager'; pass 'eager' for a line that can be the LCP image.
 
   @example
   {% for item in cart.items %}
@@ -17,6 +18,7 @@
   assign line_prefix = id_prefix | default: 'CartLine'
   assign error_id = line_prefix | append: '-Error-' | append: item.key
   assign image_width = 88
+  assign image_loading_mode = image_loading | default: 'lazy'
 -%}
 
 <li class="cart-line-item" data-line="{{ index }}" data-key="{{ item.key | escape }}">
@@ -33,7 +35,7 @@
           sizes: '88px',
           width: image_width,
           height: image_height,
-          loading: 'lazy',
+          loading: image_loading_mode,
           alt: '',
           class: 'cart-line-item__image'
       -}}

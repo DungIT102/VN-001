@@ -1,0 +1,14 @@
+<div class="cart-note" {{ block.shopify_attributes }}{% unless settings.cart_note %} hidden{% endunless %}>
+  {%- if settings.cart_note -%}
+    <label class="cart-note__label body-sm" for="CartPage-Note-{{ block.id }}">{{ 'cart_drawer.note_label' | t }}</label>
+    <textarea id="CartPage-Note-{{ block.id }}" class="cart-note__field" name="note" rows="3">{{ cart.note | escape }}</textarea>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:main_cart.blocks.note.name",
+  "settings": [],
+  "presets": [{ "name": "t:main_cart.blocks.note.name" }]
+}
+{% endschema %}

@@ -1,0 +1,19 @@
+<div class="cart-totals" {{ block.shopify_attributes }}>
+  <p class="cart-totals__row cart-totals__subtotal body-sm">
+    <span>{{ 'cart.page.subtotal' | t }}</span>
+    <span>{{ cart.items_subtotal_price | money }}</span>
+  </p>
+  <p class="cart-totals__row cart-totals__total body-md">
+    <span>{{ 'cart_drawer.total' | t }}</span>
+    <span>{{ cart.total_price | money_with_currency }}</span>
+  </p>
+  <p class="cart-totals__taxes body-sm">{{ 'cart_drawer.taxes_shipping' | t }}</p>
+</div>
+
+{% schema %}
+{
+  "name": "t:main_cart.blocks.totals.name",
+  "settings": [],
+  "presets": [{ "name": "t:main_cart.blocks.totals.name" }]
+}
+{% endschema %}

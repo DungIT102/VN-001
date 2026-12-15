@@ -149,7 +149,7 @@ Mọi task: **Task xong khi** mọi AC ĐẠT kèm bằng chứng, DoD tầng (C
 - **Mục tiêu:** 0 chuỗi cứng. **Agent:** liquid-builder · 0,25 · **Đầu vào:** 04.
 - **Làm:** `cart.page.product|quantity|total|subtotal|summary|payment_title`, `main_cart.blocks.*`; dùng lại `cart_drawer.live_*|error_network|note_label|checkout`.
 - **KHÔNG làm:** khóa trùng nghĩa. **File được phép sửa:** 2 file `locales/en.default*.json`, 5 file liquid 01b (chỉ thẻ `t`).
-- **LƯU Ý:** chỉ có `en.default*`; `t` tự escape (CLAUDE §13).
+- **LƯU Ý:** chỉ có `en.default*`; `t` tự escape (CLAUDE §13). (lead, P2 code-reviewer T01b #2) bỏ `| escape` sau `| t: count: …` ở `sections/main-cart.liquid:19,22` (escape kép; bản sao từ drawer — drawer để `docs/refactor-backlog.md`). (P2 #4) block Note/Payment tự ẩn khi `cart_note` tắt / shop không có phương thức thanh toán → doc-writer ghi ở C2.
 
 | ID | Nhóm | Tiêu chuẩn | Kiểm + ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
@@ -179,4 +179,5 @@ Lighthouse ở mốc template.
 
 ## Lịch sử
 - 2026-12-15: tạo (task-planner).
+- 2026-12-15 (lead, sau builder T01b, U1): (a) T01b-A1 "0 id trùng" GIỮ, áp cho CẢ id SVG: `payment_type_svg_tag` sinh `id="pi-*"` + `aria-labelledby="pi-*"` + `url(#pi-paint*)` → trên `/cart` footer + block trùng id ARIA (axe/Lighthouse `duplicate-id-aria` → tụt a11y 100). Sửa ở snippet `payment-icons` (thêm tham số tùy chọn `id_suffix`: thay `id="pi-`, `aria-labelledby="pi-`, `url(#pi-` bằng bản có hậu tố; footer KHÔNG truyền → outerHTML footer không đổi; block truyền `block.id`). Lead cho phép sửa `snippets/payment-icons.liquid` trong T01b (ngoài danh sách gốc). (b) T01b-P1 đếm node: dòng ≤ 30 (markup có sẵn của `cart-line-item`+`quantity-input` = 29, task không thêm node vào snippet); `aside` ≤ 60 **Không tính** cây con `.payment-icons` (đếm và ghi riêng). (c) T01b-P1 ảnh: seed đảo thứ tự `CART_VARIANT_IDS` để dòng 1 có ảnh. (d) Class block theo BEM riêng (`cart-totals`, `cart-note`, `cart-checkout`, `cart-payment`) — duyệt. (e) `qa/cart-nojs.cjs` selector cũ: functional-qa cập nhật script. (f) code-reviewer P2 #3: builder thêm `.main-cart__lines/__summary` vào luật grid sẵn có + `display:block` cho `cart-page` — lead duyệt giữ (thay class cũ trong luật đã có, custom element mặc định inline); Task.02 viết bố cục thật. P2 #1 `data-update-src` → Task.03b (đã có trong kế hoạch).
 - 2026-12-15 (lead, G2a): duyệt; thêm LƯU Ý (4) Task.03b (import lỗi → trả về form gốc; vá rủi ro 4); trả lời câu hỏi mở 2; `.gitignore` thêm `templates/cart.qa*.json`. Đường 2b: lead kiểm `git status` trên `dev` (chỉ sổ + spec/plan/tasks mới, đi cùng nhánh t01a).

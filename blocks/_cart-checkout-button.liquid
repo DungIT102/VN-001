@@ -1,0 +1,12 @@
+{%- assign checkout_label = 'cart_drawer.checkout' | t -%}
+<div class="cart-checkout" {{ block.shopify_attributes }}>
+  {%- render 'button', tag: 'button', type: 'submit', name: 'checkout', label: checkout_label, class: 'cart-checkout__button' -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:main_cart.blocks.checkout.name",
+  "settings": [],
+  "presets": [{ "name": "t:main_cart.blocks.checkout.name" }]
+}
+{% endschema %}
