@@ -249,6 +249,10 @@
     {%- endcapture -%}
     {%- assign swatch_hay_list = swatch_hays | split: '||' -%}
     {%- assign swatch_default_handle = product.selected_or_first_available_variant.options[swatch_index] | handleize | default: '~' -%}
+    {%- comment -%} Recommendation card urls already carry a query (pr_prod_strat), so variant joins with & there; picked by array index (no branch) to keep LiquidComplexity at 120. {%- endcomment -%}
+    {%- assign swatch_url_joiners = '?,&' | split: ',' -%}
+    {%- assign swatch_url_query_index = product.url | split: '?' | size | minus: 1 -%}
+    {%- assign swatch_url_joiner = swatch_url_joiners[swatch_url_query_index] -%}
     {%- capture swatch_items -%}
       {%- for option_value in swatch_option.values -%}
         {%- if option_value.swatch != blank -%}
@@ -262,7 +266,7 @@
             {%- if swatch_avail_map contains color_token -%}{%- assign swatch_id_source = swatch_avail_map -%}{%- endif -%}
             {%- if swatch_id_source contains color_token -%}
               {%- assign swatch_variant_id = swatch_id_source | split: color_token | last | split: '~' | first -%}
-              {%- assign swatch_url = product.url | append: '?variant=' | append: swatch_variant_id -%}
+              {%- assign swatch_url = product.url | append: swatch_url_joiner | append: 'variant=' | append: swatch_variant_id -%}
             {%- endif -%}
             {%- comment -%} Jobs for colors with no map entries render nothing and are skipped below. {%- endcomment -%}
             {%- assign size_grid_jobs = size_grid_jobs | append: swatch_input_id | append: '||' | append: color_token | append: '@@' -%}
