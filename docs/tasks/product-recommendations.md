@@ -3,7 +3,7 @@ Nguồn: `docs/plans/product-recommendations.md` (Biên bản chốt 2026-12-14)
 
 ## 0. Tóm tắt
 **Đường:** ĐẦY ĐỦ. 12.2 trượt (1) có JS (`assets/product-recommendations.js`); (2) sửa `templates/product.json` (mọi PDP); (3) 3 trạng thái đổi giao diện (ẩn chờ, có thẻ, rỗng/lỗi) + nạp lại editor; (5) nạp dữ liệu product động (API). Tiêu chí (4) đạt (ảnh thẻ lazy) nhưng không đủ.
-**Rủi ro perf (cấp block):** (a) ảnh LCP KHÔNG: thẻ chèn sau khi cuộn, `loading: 'lazy'` (kế hoạch §5, §8) · (b) JS lúc tải CÓ: module `defer` + IO, trần template product 7.211 → ≤ 7.870 B gz · (c) CÓ: chèn lưới cao vài trăm px; PDP ngắn (`qa-no-media`, 1440) có thể đặt section trong màn hình đầu · (d) CÓ: `{% stylesheet %}` gộp vào `styles.css` mọi trang (FIX-12); `templates/product.json` chạm mọi PDP → perf-auditor cấp block: **có**.
+**Rủi ro perf (cấp block):** (a) ảnh LCP KHÔNG: thẻ chèn sau khi cuộn, `loading: 'lazy'` (kế hoạch §5, §8) · (b) JS lúc tải CÓ: module `defer` + IO, trần template product 7.211 → ≤ 7.870 B gz · (c) CÓ: chèn lưới cao vài trăm px; PDP ngắn (`qa-no-media`, 1440) có thể đặt section trong màn hình đầu; sau FIX-01 còn lệch giữ chỗ ↔ thẻ thật và co lại khi rỗng/lỗi · (d) CÓ: `{% stylesheet %}` gộp vào `styles.css` mọi trang (FIX-12); `templates/product.json` chạm mọi PDP → perf-auditor cấp block: **có**.
 
 | Task | Áp dụng | Agent | File (chủ) | Ước tính | Phụ thuộc | Nhánh dự kiến |
 |---|---|---|---|---|---|---|
@@ -11,6 +11,7 @@ Nguồn: `docs/plans/product-recommendations.md` (Biên bản chốt 2026-12-14)
 | 02 Nội dung + style | có | liquid-builder + css-builder | section (nhánh `performed?`, `{% stylesheet %}`, `{% style %}`) | 0,75 | 01 | `…-t02-content-style` |
 | 03-04 Hành vi + trạng thái (gộp) | có | js-builder | `assets/product-recommendations.js` | 0,75 | 02 | `…-t03-04-behavior-states` |
 | 05 i18n | có (chỉ `en`) | liquid-builder | locale, chuỗi section | 0,25 | 03-04 | `…-t05-i18n` |
+| FIX-01 Giữ chỗ | có | liquid → css → js-builder | section, JS | 0,5 | 05 | `fix/PRD-17d-product-recommendations-placeholder` |
 | 06 / 07 | cấp block (rủi ro b, c, d) | perf- / a11y-auditor | — | 0,5 | 05 | `perf/`, `a11y/PRD-17d-product-recommendations-t06/07` nếu đổi file |
 Tổng 2,75 ngày (ban đầu, chưa hiệu chỉnh).
 
@@ -22,10 +23,10 @@ Tổng 2,75 ngày (ban đầu, chưa hiệu chỉnh).
 ## 1. AC của block → AC task
 | AC block | AC task | Nhóm |
 |---|---|---|
-| AC-17d-1 | T01-N1, T02-N1, T02-N2, T03-04-N1 | N |
-| AC-17d-2 | T01-N1, T03-04-N2 | N |
-| AC-17d-3 | T01-P1, T02-P1, T02-P2, T03-04-P1, T03-04-P2, T06-P1, T06-P2 | P |
-| AC-17d-4 | T01-A1, T02-A1, T03-04-A1, T05-A1, T07-A1, T07-A2 | A |
+| AC-17d-1 | T01-N1, T02-N1, T02-N2, T03-04-N1, TF01-N2 | N |
+| AC-17d-2 | T01-N1, T03-04-N2, TF01-N2 | N |
+| AC-17d-3 | T01-P1, T02-P1, T02-P2, T03-04-P1, T03-04-P2, TF01-N1, TF01-P1–P3, T06-P1, T06-P2 | P |
+| AC-17d-4 | T01-A1, T02-A1, T03-04-A1, T05-A1, TF01-A1, T07-A1, T07-A2 | A |
 | AC-17d-5 | T03-04-N3 | N |
 | AC-17d-6 | T03-04-N4 | N |
 Lỗ hổng: AC-17d-4 vế "`aria-labelledby` trỏ heading header-text" không làm được trong phạm vi (xem §4 mục 1); AC-17d-5 vế quick view phụ thuộc Câu hỏi 2.
@@ -108,12 +109,32 @@ Lỗ hổng: AC-17d-4 vế "`aria-labelledby` trỏ heading header-text" không 
 | AC-T05-R1 | R | theme check 0 error; JSON locale hợp lệ; diff chỉ 3 file | lệnh | code-reviewer | log | DoD |
 **Lượt kiểm:** code-reviewer, a11y-auditor.
 
+### Task.FIX-01 — Giữ chỗ một hàng thẻ (sửa T06-P2, Biên bản 12-15 "ok A")
+- **Mục tiêu:** gốc có chiều cao ≈ một hàng thẻ trước khi nạp, để chèn không đẩy footer; rỗng/lỗi thì JS ẩn. Thứ tự: liquid-builder → css-builder → js-builder · 0,5. **Đầu vào:** t05 @4420867. **Nhánh:** `fix/PRD-17d-product-recommendations-placeholder` (xếp chồng t05, §12.3-1).
+- **Làm:** (1) liquid: bỏ `hidden` khỏi gốc (`section:20`), giữ nguyên `id`, `data-url`, `data-product-card-src`; sửa chú thích `section:53`. (2) css: giữ chỗ = header + khe `--stf-space-44` + một hàng thẻ (bề rộng cột theo `--stf-pr-cols`, ảnh theo `var(--stf-card-image-aspect-ratio)`, phần chữ thẻ), CHỈ khi gốc chưa có `__grid`. (3) js: `!ok`/thiếu `__grid`/lỗi fetch → `root.hidden = true`; thành công chèn như cũ; bỏ `root.hidden = false` thừa.
+- **KHÔNG làm:** setting mới, request mới, sửa `product-card*`, `header*`, `base.css`, `css-variables`, `layout/theme.liquid`; không đổi IO/`load`/`import()`.
+- **File được phép sửa:** `sections/product-recommendations.liquid`, `assets/product-recommendations.js`, `docs/tasks/product-recommendations.md`.
+- **Rủi ro perf:** (a) giữ chỗ là hộp rỗng, không ảnh → không thành LCP · (b) JS đổi vài byte, trần 660 B gz · (c) CÓ: lệch giữ chỗ ↔ thẻ thật, rỗng/lỗi co lại (chấp nhận, Biên bản) · (d) CÓ: CSS vào `styles.css` mọi trang.
+- **LƯU Ý:** (1) `--stf-card-image-aspect-ratio` là chuỗi `w / h` (`css-variables.liquid:86–102`), không chia trong `calc()` được: dùng `aspect-ratio` trên hộp giữ chỗ (pseudo-element, 0 node DOM); `adapt` → `auto` = phần ảnh cao 0 (Câu hỏi 6). (2) `aspect-ratio` + `padding` trên cùng hộp `border-box` làm sai chiều cao: phần header/chữ đặt bằng `margin`/hộp khác. (3) `--stf-pr-cols` đang khai trên `__grid`: chuyển lên gốc để giữ chỗ đọc được, không nhân đôi media query (§0.5-4). (4) JS: KHÔNG đặt `hidden` khi `import()` product-card lỗi sau khi đã chèn (ẩn mất thẻ đã hiện); `catch` của abort khi unload vô hại. (5) Không JS hoặc module lỗi → khoảng trống còn mãi (Câu hỏi 5, mặc định chấp nhận). (6) `tools/qa/product-recommendations-cls.cjs` lấy mốc = gỡ `hidden` (dòng 4, 15) → sau sửa gốc không còn `hidden`: perf-auditor đổi mốc thành lúc `__grid` xuất hiện (MutationObserver childList) và ngưỡng dòng 6, 52 thành 0.01 TRƯỚC khi đo; `behavior.cjs` n1 chờ `!hidden` (dòng 59) phải chờ `__grid` (functional-qa sửa). Script là sổ chuyển giao, lead gom `chore/handoff`, không stage ở nhánh fix.
+
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-TF01-N1 | N | Fixture `/products/qa-three-options?view=qa-product-recommendations`, 1440 + 375, `page.route` giữ treo `/recommendations/`: A và B không `hidden`, cao > 0; thả route, sau chèn + `settle`: ở 1440 VÀ 375 \|H_sau − H_trước\| ≤ 10% H_sau mỗi instance (giữ chỗ = ceil(số sp / số cột) hàng, Biên bản 12-15 "ok A" lần 2). Không tính: footer, `main` | rect gốc trước/sau | design-fidelity-qa | bảng H | AC-17d-3 |
+| AC-TF01-N2 | N | Hồi quy T03-04: chạy lại `behavior.cjs` n1, n2 (đã đổi chờ `__grid`): thành công A/B hiện thẻ độc lập; 404/422/abort/0 gợi ý → sau fetch gốc `hidden`, cao 0, 0 heading, 0 `console.*` theme/`pageerror`; editor 3 lần `shopify:section:load` → 1 fetch/instance. Không tính: "Failed to load resource" của Chromium | `node qa/product-recommendations-behavior.cjs` + editor | functional-qa | log | AC-17d-1, -2, -6 |
+| AC-TF01-P1 | P | = AC-T06-P2 (mục T06): 4 tổ hợp, trang ≤ 0,1, sau chèn ≤ 0,01. Tái hiện (từ `tools/`): `MSYS_NO_PATHCONV=1 QA_BASE=http://127.0.0.1:9239 STORE_PASSWORD=<mk> node qa/product-recommendations-cls.cjs 2 <out.json>` | script, mốc đã đổi (LƯU Ý 6) | perf-auditor | JSON | AC-17d-3 |
+| AC-TF01-P2 | P | Lighthouse desktop không cuộn, `/products/qa-no-media` template thường, `lighthouse-store.mjs` hồ sơ THEME, trung vị 5 lần: tổng shift có node trong `footer` ≤ 0,01 (trước sửa 0,0217; = ngưỡng sai số của P1). Không tính: shift không thuộc footer/section | audit `layout-shifts` | perf-auditor | summary JSON | AC-17d-3 |
+| AC-TF01-P3 | P | `product-recommendations.js` ≤ 660 B gz; 0 đọc layout mới; CSS block ≤ 1.050 B min (người dùng nâng 700 → 900 → 1.000 → 1.050, 12-15; đo 1.023); `stylesheet-comments.cjs` 0; 0 animate | `node qa/js-size.cjs ../assets/product-recommendations.js`; `node qa/css-size.cjs ../sections/product-recommendations.liquid` | code-reviewer | số | AC-17d-3 |
+| AC-TF01-A1 | A | Fixture 1440 + 375: trước chèn gốc có 0 nút chữ, 0 phần tử focus được, không có tên truy cập (không thành landmark); sau chèn + `settle`, scheme-1/2: axe trong section 0 vi phạm mọi mức, `activeElement` không đổi (1.3.1, 2.4.3) | CDP AX + axe, vị trí nghỉ §13 | a11y-auditor | JSON | AC-17d-4 |
+| AC-TF01-R1 | R | §0.5 luật 1–5 không còn P1 (bảng); theme check `--path .` 0 error; theme dev upload 0 "Failed"; `validate_theme` sạch; diff ⊆ 3 file; `preset-dupes.cjs` 0 (schema không đổi); 0 setting mới | lệnh, `git diff --stat` | code-reviewer | log, bảng | §0.5, DoD |
+| AC-TF01-R2 | R | 0 khai báo lặp base.css (mục 7, 8) hoặc CSS tầng 3 `product-card`, trừ khai báo có chú thích lý do; 0 hard-code (§6): tỉ lệ ảnh qua `var(--stf-card-image-aspect-ratio)`, khoảng/chữ qua token | bảng khai báo ↔ dòng | code-reviewer | bảng | DoD |
+**Lượt kiểm:** design-fidelity-qa (N1), functional-qa (N2), perf-auditor (P1+P2), a11y-auditor, code-reviewer. **Đầu ra:** gốc không `hidden` lúc tải; `hidden` chỉ do JS khi rỗng/lỗi; `--stf-pr-cols` trên gốc; byte JS/CSS thật.
+
 ### Task.06 — Rà soát perf (cấp block)
 perf-auditor · `/products/qa-three-options` + fixture; đổi file thì nhánh `perf/…-t06`. **Rủi ro perf:** (a) không · (b), (c), (d) có (§0).
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
-| AC-T06-P1 | P | JS lúc tải template product ≤ 7.870 B gz (tổng `js-size.cjs` các `<script src>` theme lúc tải); Lighthouse hồ sơ THEME (`lighthouse-store.mjs`, BLOCK) mobile + desktop, trung vị ≥ 5 lần: Perf ≥ 91 | lệnh | perf-auditor | summary JSON | AC-17d-3 |
-| AC-T06-P2 | P | CLS cuộn hết trang (chặn font) 1440/375 trên `qa-three-options` và `qa-no-media`: trang ≤ 0,1, shift do chèn section ≤ 0,001 | script CLS mới `tools/qa/product-recommendations-cls.cjs` | perf-auditor | JSON | AC-17d-3 |
+| AC-T06-P1 | P | JS lúc tải template product ≤ 7.870 B gz (tổng `js-size.cjs` các `<script src>` theme lúc tải trên `/products/qa-three-options` template thường; Không tính: file nạp bằng `import()`, script nền tảng Shopify); Lighthouse hồ sơ THEME trên cùng URL (`lighthouse-store.mjs`, BLOCK) mobile + desktop, trung vị ≥ 5 lần: Perf ≥ 91 | lệnh | perf-auditor | summary JSON | AC-17d-3 |
+| AC-T06-P2 | P | CLS cuộn hết trang (chặn font) 1440/375 trên `qa-three-options` và `qa-no-media`: trang ≤ 0,1, sau chèn ≤ 0,01 (= tổng `layout-shift` không có input gần, `startTime` ≥ mốc `__grid` xuất hiện trong gốc, MutationObserver childList; template thường, không fixture đệm; cả 4 tổ hợp; Biên bản 12-15). Tái hiện: AC-TF01-P1 | `tools/qa/product-recommendations-cls.cjs` (mốc đổi, FIX-01 LƯU Ý 6) | perf-auditor | JSON | AC-17d-3 |
 
 ### Task.07 — Rà soát a11y (cấp block)
 a11y-auditor · fixture sau chèn, scheme-1/2, 1440/375/320; đổi file thì nhánh `a11y/…-t07`. **Rủi ro perf:** (a)–(d) không đổi gì (chỉ rà a11y).
@@ -125,24 +146,38 @@ a11y-auditor · fixture sau chèn, scheme-1/2, 1440/375/320; đổi file thì nh
 ## 4. Rủi ro và điểm cần người quyết
 1. **Mâu thuẫn AC-17d-4:** `aria-labelledby` trỏ heading không làm được (`blocks/header-text.liquid:35` không in `id`, file KHÔNG ĐỘNG) → Câu hỏi 1.
 2. **Kế hoạch §3 preset `alignment: left` trùng default** (`blocks/header.liquid:95`) → bỏ khỏi preset/template.
-3. PDP ngắn đặt section trong màn hình đầu → chèn gây CLS thấy được: T06-P2 đo `qa-no-media`; vượt thì lead bàn.
+3. PDP ngắn đặt section trong màn hình đầu → chèn gây CLS thấy được: T06-P2 đo `qa-no-media`; vượt thì lead bàn. 12-15: trượt (footer 0,347 ở 1440 khi cuộn đáy trước chèn) → Task.FIX-01 giữ chỗ (Biên bản 12-15 "ok A").
 
 ## 5. Câu hỏi mở
 1. Tên landmark: `aria-label` qua `t` hay sửa `header-text` in id (ngoài phạm vi)? Người dùng. Mặc định: `aria-label`.
 2. Quick view trên thẻ gợi ý: PDP không in `quick-view-dialog`. Người dùng. Mặc định: không truyền `quick_view` (không icon), AC-17d-5 hiểu là swatch + quick add.
 3. Thêm ≥ 10 gợi ý thủ công (Search & Discovery) cho `qa-three-options`? Người dùng. Mặc định: không; AC count 10 thành nợ kiểm nếu API < 10.
 4. Khoảng đệm trên/dưới section (spec không ghi số): Lead. Mặc định: token khoảng section như `main-collection`.
+5. Không JS hoặc module lỗi: giữ chỗ trống còn mãi. Người dùng. Mặc định (lead G2a): D; A nếu D bị từ chối.
+
+| Lựa chọn | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| A. Chấp nhận | 0 byte, 0 file mới; khoảng trống không có chữ/focus nên không bị đọc | khoảng trống ~1 hàng khi không JS (hiếm) | có |
+| B. `<noscript><style>` ẩn gốc theo id instance | no-JS sạch, chỉ trong section | luật style trong Liquid (§0.5-2, cần ngoại lệ ở Biên bản); ~80 B HTML/instance; không phủ module lỗi | một phần |
+| C. Class `js` trên `<html>` do script `<head>`, giữ chỗ chỉ khi có class | CSS thuần, phủ no-JS | sửa `layout/theme.liquid` (mọi trang, rủi ro d, ngoài danh sách, chưa có class này); không phủ module lỗi | không, trừ khi người dùng chốt |
+| D. `@media (scripting: none)` trong `{% stylesheet %}`: ẩn gốc chưa có `__grid` | CSS thuần, đúng §0.5-2, 1 file, phủ no-JS | ~60 B vào styles.css mọi trang; không phủ module lỗi (như B, C) | có |
+Đề xuất: A; mất khoảng trống ở trường hợp hiếm, đổi lại không phá §0.5-2 và không chạm file mọi trang.
+6. `card_image_ratio = adapt` → `--stf-card-image-aspect-ratio: auto`, giữ chỗ mất phần ảnh. Lead. Mặc định: css-builder dùng `1 / 1` làm dự phòng khi `auto` nếu làm được bằng CSS trong trần byte; không được thì chấp nhận và ghi P2.
+7. Chiều cao phần chữ thẻ không có token riêng. Lead. Mặc định: css-builder đo thẻ thật ở fixture 1440/375, chọn token `--stf-space-*`/`--stf-size-*` gần nhất, ghi đối chiếu trong `{% comment %}` trên stylesheet.
+8. JS vượt 660 B gz hoặc CSS vượt 700 B min sau đo: Người dùng. Mặc định: KHÔNG tự nâng trần; builder báo số, lead hỏi (≤ 20% theo §14).
 
 ## Lịch sử thay đổi
-- 2026-12-14: tạo bản DỰ THẢO.
-- 2026-12-14 lead duyệt G2a: Câu hỏi 1–3 theo mặc định (đã ghi Biên bản kế hoạch, chuyển người dùng, đổi được); §4.1 `aria-label` qua `t`; §4.2 bỏ `alignment: left`; Câu hỏi 4: token khoảng section như `main-collection`. Trạng thái: ĐÃ DUYỆT.
-- 2026-12-14 lead: AC-T02-N1 vế "sp 0 gợi ý" không có dữ liệu thật (64 sp store dev đều có gợi ý; id sai trả 404) → chứng minh bằng đọc code nhánh `products_count > 0` (code-reviewer T02) + T03-04-N2 (`page.route` trả section rỗng); không tính nợ.
-- 2026-12-14 người dùng "ok" sau T02-A1 vòng 1 (axe target-size `a.product-card__title` 375 cột 1 bị che, gốc ở snippet): T02 THÊM file được phép sửa `snippets/product-card.liquid` (chỉ sửa phần gây che tiêu đề; css-builder, liquid-builder nếu gốc ở markup); thêm AC-T02-A2: axe 0 vi phạm trên thẻ ở `/collections/all` 375 và 1440 (cột mặc định) + fixture recommendations 375 cột 1 (hồi quy snippet), người kiểm a11y-auditor; code-reviewer rà blast radius snippet (impact-map ở C2). BỎ `aria-label` + khóa `product_recommendations.label` (section thường, h2 đủ điều hướng; AC-17d-4 và AC-T01-A1 hiểu "gốc `<section>` không aria-label"). AC-T02-A1 vế reflow đọc là `scrollWidth ≤ clientWidth`.
-- 2026-12-14 lead (vòng 2): css-builder chẩn đoán target-size là artifact đo (script cuộn tâm section rec_a cao ~2112 px, thẻ 1 lọt 8,5 px dưới header dính; cuộn chính tiêu đề về giữa → 0 vi phạm) → `snippets/product-card.liquid` KHÔNG đổi; AC-T02-A2 N/A (không có thay đổi snippet để hồi quy). AC-T02-A1 đo lại với vị trí nghỉ = cuộn phần tử bị báo về giữa.
-- 2026-12-15 lead (người dùng "ok" B): T03-04-P2 vế 4 trượt trên fixture 1440 (fetch trước LCP 332 ms, section cách đáy viewport 41 px) → JS chờ `load` rồi mới quan sát; trần file 600 → 640, product 7.800 → 7.850 B gz (Biên bản 12-15).
-- 2026-12-15 lead (người dùng "Có", CLAUDE §14 vượt ≤ 20% sau đo đầu): vòng 2 đo 647 B gz → trần file 640 → 660, product 7.850 → 7.870 B gz; 2 P2 vòng 1 (closest null, Map→WeakMap) bỏ vì byte.
-- 2026-12-15 lead (người dùng "ok" A, AC trượt 2 lần §12.3): T03-04-P2 vế 4 vòng 2 trượt 1/3 lần ở 1440 (load 1571, request 1581, LCP vẽ 1724); ảnh LCP eager (`_product-media.liquid:58`) tải xong trước `load` → AC sai mốc (vẽ ≠ tải); sửa vế 4 = sau `load` + sau `responseEnd` ảnh LCP; code không đổi.
-- 2026-12-14 lead (T03-04 vòng 1): AC-T03-04-N2 "0 lỗi console" hiểu là 0 `console.*` do theme + 0 `pageerror`/`unhandledrejection`; dòng "Failed to load resource" Chromium tự ghi cho fetch 404/422/abort là log trình duyệt, không tính (theme không tắt được). AC-T03-04-P2 vế "không cuộn: 0 request": fixture thật có section ở top ≈ 941 px (< 2 viewport) nên IO rootMargin 100% bắn lúc tải là đúng thiết kế; perf-auditor chứng minh trên trang có khoảng đệm > 2 viewport trước section (chèn bằng `page.route` tài liệu, không sửa theme).
-- 2026-12-15 lead (T03-04 B2): AC-T03-04-A1 vế "0 `aria-live`/`role=status` mới" hiểu là JS/section không thêm live region; 6 `div.product-card__status[role=status]` rỗng đến từ `snippets/product-card.liquid` (vùng thông báo thêm giỏ có sẵn của thẻ, hợp đồng 4.1.3), không tính. Kết quả: focus giữ nguyên, Tab Buy it now → thẻ đầu rec_a, 0 tabindex dương (1440, 375) → ĐẠT. AC-T03-04-N3 ĐẠT (1 request product-card.js do import()). AC-T03-04-P2 vế 1–3 ĐẠT; vế 4 fixture 1440 request trước LCP 332 ms → chờ người dùng quyết (A chấp nhận / B chờ `load`).
-- 2026-12-14 lead (CLAUDE §14, vượt ≤ 20% sau đo đầu): AC-T02-P1 trần CSS 400 → 420 B min (đo 402 B sau thêm margin tiêu đề→lưới `--stf-space-44`, sửa P1 DFQ vòng 1); báo người dùng.
-- 2026-12-15 lead (U1, trước giao T05): AC-T05-A1 bỏ vế "tên truy cập qua t" (mâu thuẫn Biên bản 12-14 đã BỎ aria-label) → gốc không aria-label + 1 h2; reflow đọc scrollWidth ≤ clientWidth. AC-T05-N1 ghi rõ phạm vi và Không tính (nội dung preset, comment). "Làm" bỏ nhãn landmark.
+- 2026-12-14: tạo DỰ THẢO; lead duyệt G2a (Câu hỏi 1–4 theo mặc định, bỏ `alignment: left`), ĐÃ DUYỆT.
+- 2026-12-14 lead: AC-T02-N1 vế "0 gợi ý" chứng minh bằng đọc code + T03-04-N2 (store dev không có sp 0 gợi ý), không tính nợ.
+- 2026-12-14 người dùng "ok": BỎ `aria-label` section; target-size T02-A1 là artifact đo (vị trí nghỉ), `product-card.liquid` không đổi, AC-T02-A2 N/A.
+- 2026-12-14 lead (§14): AC-T02-P1 trần CSS 400 → 420 B min (đo 402 B).
+- 2026-12-14 lead (T03-04 v1): T03-04-N2 không tính log "Failed to load resource"; T03-04-P2 vế "không cuộn" đo trên trang đệm > 2 viewport (fixture top ≈ 941 px).
+- 2026-12-15 lead (T03-04 B2): T03-04-A1 không tính `role=status` có sẵn của `product-card`.
+- 2026-12-15 người dùng "ok" B rồi "Có" (§14): JS chờ `load`; trần file 660 B gz, product 7.870 B gz.
+- 2026-12-15 người dùng "ok" A: T03-04-P2 vế 4 = request sau `load` và sau `responseEnd` ảnh LCP, code không đổi.
+- 2026-12-15 lead (U1): T05-A1 bỏ vế tên truy cập, T05-N1 thêm Không tính; T06-P1 ghi URL và Không tính.
+- 2026-12-15 task-planner (người dùng "ok" A giữ chỗ, T06-P2 trượt: footer 0,347 ở 1440): thêm Task.FIX-01 (8 AC), AC-T06-P2 sau chèn 0,001 → 0,01 và mốc = `__grid` xuất hiện; Câu hỏi 5–8; rút gọn Lịch sử.
+- 2026-12-15 lead G2a FIX-01: AC-TF01-N1 ngưỡng 10% chỉ ở 1440 (375 một cột nhiều hàng, ghi số); Câu hỏi 5 thêm phương án D `@media (scripting: none)` ẩn gốc chưa có `__grid` (CSS thuần, ~60 B, không phạm §0.5-2; không xử lý module lỗi) → đề xuất mặc định D; Câu 6, 7 theo mặc định. Trạng thái: ĐÃ DUYỆT, chờ người dùng Câu 5, 8.
+- 2026-12-15 người dùng "ok" Câu 5 = D (`@media (scripting: none)`), Câu 8 = không tự nâng trần; Câu 6, 7 theo mặc định lead.
+- 2026-12-15 người dùng "có": AC-TF01-P3 trần CSS 700 → 900 B min (đo 874). Câu 6 (adapt) → P2 nợ, không làm được bằng CSS thuần.
+- 2026-12-15 người dùng "ok" A (P1 trượt lần 2 ở 375): Làm (2) đổi "một hàng" → "ceil(số sp / số cột) hàng mỗi breakpoint" (Liquid tính trong `{% liquid %}` cạnh `{% style %}`, phát `--stf-pr-rows-desktop/-mobile` chỉ khi khác mặc định 1/4; css-builder sở hữu phần này); AC-TF01-N1 ngưỡng 10% áp cả 375; AC-TF01-P3 trần CSS 1.000 B min.

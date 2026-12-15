@@ -17,7 +17,6 @@
   data-product-recommendations
   data-url="{{ pr_url | escape }}"
   data-product-card-src="{{ 'product-card.js' | asset_url }}"
-  hidden
 >
   {%- if recommendations.performed? and recommendations.products_count > 0 -%}
     {%- content_for 'block', type: 'header', id: 'header' -%}
@@ -50,15 +49,33 @@
 {% comment %}
   .product-recommendations: padding-inline = page padding token, keeps the card sizes formula above in step; padding-block = same section spacing as main-collection
   .product-recommendations__grid: margin-block-start = --stf-space-44 (P09 heading-to-grid gap); the shared header block has no bottom spacing of its own
-  .product-recommendations: no display set, the root carries [hidden] until the Section Rendering fetch has results
+  .product-recommendations: no display set, the root is visible from first paint; JS sets [hidden] only when the API returns empty or errors
+  .product-recommendations: --stf-pr-cols lives on the root so the placeholder and the grid share one media query
+  .product-recommendations:not(:has(ul))::after: placeholder = missing header + --stf-space-44 gap + rows x one card; 0 DOM nodes, content "" (no text, no focus, no accessible name). Matches :not(:has(ul)) because ul is shorter than the grid class (bytes), the header is absent before the fetch, and JS inserts header and grid in one pass, so the ul appearing means the placeholder is done
+  .product-recommendations:not(:has(ul))::after: width = rows x one grid column ((100% - (cols - 1) x gap) / cols); aspect-ratio box = rows x card image (card-image-aspect-ratio; adapt gives auto = 0 high image, P2 accepted, FIX-01 Q6)
+  .product-recommendations:not(:has(ul))::after: margin-block-start = one heading line (header block is absent before the fetch; .heading-5xl uses --stf-lh-5xl, measured 44px at 1440) + the --stf-space-44 gap
+  .product-recommendations:not(:has(ul))::after: margin-block-end = rows x card info + (rows - 1) x row gap, where card info = space-24 (2 x space-12 padding) + space-8 (2 x space-4 gap) + 2 x lh-md (title + price) = 72px measured on the fixture; margin not padding so aspect-ratio stays exact
+  .product-recommendations:not(:has(ul))::after: rows = ceil(products_to_show / columns) per breakpoint, computed in Liquid (--stf-pr-rows-*). aspect-ratio cannot be multiplied and the ratio token is a "4 / 5" string, not a number, so width = rows x one column (height = rows x image height)
+  .product-recommendations: overflow: clip hides the wide empty placeholder box (no visible content; root padding exceeds the card outline offset)
+  @media (scripting: none): no JS = no fetch, hide the placeholder root instead of leaving a gap (FIX-01 Q5 = D)
 {% endcomment %}
 {%- stylesheet -%}
   .product-recommendations {
+    --stf-pr-cols: var(--stf-pr-cols-mobile, 1);
+    --stf-pr-rows: var(--stf-pr-rows-mobile, 4);
     padding: var(--stf-space-64) var(--stf-layout-padding);
+    overflow: clip;
+  }
+
+  .product-recommendations:not(:has(ul))::after {
+    content: "";
+    display: block;
+    width: calc((100% - (var(--stf-pr-cols) - 1) * var(--stf-product-grid-gap)) / var(--stf-pr-cols) * var(--stf-pr-rows));
+    aspect-ratio: var(--stf-card-image-aspect-ratio);
+    margin-block: calc(var(--stf-lh-5xl) + var(--stf-space-44)) calc(var(--stf-pr-rows) * (var(--stf-space-24) + var(--stf-space-8) + var(--stf-lh-md) * 2 + var(--stf-product-grid-gap)) - var(--stf-product-grid-gap));
   }
 
   .product-recommendations__grid {
-    --stf-pr-cols: var(--stf-pr-cols-mobile, 1);
     display: grid;
     grid-template-columns: repeat(var(--stf-pr-cols), minmax(0, 1fr));
     gap: var(--stf-product-grid-gap);
@@ -66,8 +83,15 @@
   }
 
   @media (min-width: 48em) {
-    .product-recommendations__grid {
+    .product-recommendations {
       --stf-pr-cols: var(--stf-pr-cols-desktop, 4);
+      --stf-pr-rows: var(--stf-pr-rows-desktop, 1);
+    }
+  }
+
+  @media (scripting: none) {
+    .product-recommendations:not(:has(ul)) {
+      display: none;
     }
   }
 {%- endstylesheet -%}
@@ -78,8 +102,12 @@
   endcomment
   assign pr_default_desktop = 4
   assign pr_default_mobile = '1'
+  assign pr_rows_desktop = pr_limit | plus: pr_cols_desktop | minus: 1 | divided_by: pr_cols_desktop
+  assign pr_rows_mobile = pr_limit | plus: pr_cols_mobile | minus: 1 | divided_by: pr_cols_mobile
+  assign pr_rows_default_desktop = 1
+  assign pr_rows_default_mobile = 4
 -%}
-{%- if pr_cols_desktop != pr_default_desktop or pr_cols_mobile != pr_default_mobile -%}
+{%- if pr_cols_desktop != pr_default_desktop or pr_cols_mobile != pr_default_mobile or pr_rows_desktop != pr_rows_default_desktop or pr_rows_mobile != pr_rows_default_mobile -%}
   {%- style -%}
     #shopify-section-{{ section.id }} {
       {%- if pr_cols_desktop != pr_default_desktop %}
@@ -87,6 +115,12 @@
       {%- endif %}
       {%- if pr_cols_mobile != pr_default_mobile %}
       --stf-pr-cols-mobile: {{ pr_cols_mobile }};
+      {%- endif %}
+      {%- if pr_rows_desktop != pr_rows_default_desktop %}
+      --stf-pr-rows-desktop: {{ pr_rows_desktop }};
+      {%- endif %}
+      {%- if pr_rows_mobile != pr_rows_default_mobile %}
+      --stf-pr-rows-mobile: {{ pr_rows_mobile }};
       {%- endif %}
     }
   {%- endstyle -%}
