@@ -7,6 +7,7 @@ Spec: `docs/specs/main-cart.md` · Thiết kế: `C:/Users/Le Dung/Desktop/sourc
 - 2026-12-15 (sau chốt) người dùng nhắc: cart drawer (sidebar, PRD-07) và trang cart này KHÁC nhau → người dùng "ok": giao diện/CSS trang RIÊNG (bố cục bảng viết đè ở tầng 4 `main-cart`); dùng chung snippet `cart-line-item` + `quantity-input` (markup/dữ liệu dòng) và `cart-drawer-update.js` (logic); sửa snippet phải kiểm lại drawer.
 - 2026-12-15 người dùng "ok": trần CSS T02 (section + 4 block) nâng 2.200 → ≤ 3.500 B min (đo 3.462; viết lại grid dòng + container query; chỉ nạp trên /cart)
 - 2026-12-15 người dùng "Đồng ý đề xuất A": trần loader `cart-page.js` nâng 500 → ≤ 800 B gz (đo 760; chuỗi selector SCOPE + phát lại click đầu không nén được; bỏ phát lại = trượt "click đầu", để module tự suy selector = sửa lại module chung). T06-P1 theo đó: JS lúc tải `/cart` + ≤ 800 B gz.
+- 2026-12-15 người dùng "Ok, nếu cần thì nới trần": trần CSS 5 file main-cart nâng 3.500 → ≤ 3.650 B min (đo T04 3.635; +186 B luật busy trùng drawer). Gộp busy vào cart-line-item → refactor-backlog.
 - 2026-12-15 người dùng "oke": block Checkout xóa được như 3 block kia (không khóa static).
 - Đã loại: module cập nhật riêng cho trang (lặp logic drawer, §0.5 luật 4).
 - Quyết định 2: **Estimate shipping tách sang PRD-18b**, làm khi designer vẽ trạng thái mở; PRD-18 KHÔNG in hàng này.

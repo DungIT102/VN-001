@@ -54,7 +54,7 @@
       </form>
     {%- else -%}
       <div class="main-cart__empty">
-        <p class="main-cart__empty-message heading-5xl">{{ empty_message | escape }}</p>
+        <p class="main-cart__empty-message heading-5xl" tabindex="-1">{{ empty_message | escape }}</p>
         {%- render 'button', tag: 'a', href: empty_link, label: empty_label -%}
       </div>
     {%- endif -%}
@@ -73,6 +73,9 @@
   .main-cart__summary: padding 24 on mobile, 40 from 48em (design 40).
   .main-cart .quantity-input__button: without script the buttons do nothing, so hide them (the number field still works).
   .main-cart .main-cart__update: with script the stepper updates the cart, Update is only for no-script.
+  .main-cart__content[aria-busy='true']: same rule as cart-drawer.liquid:111-118, proposal: merge into cart-line-item (backlog). Only the image dims, text keeps opacity 1 (contrast), no pointer-events none so quick repeated clicks work; reduced motion is handled by base.css.
+  .cart-line-item__error: no rule here, the snippet already spans all columns (grid-column 1 / -1) and the media spans two rows, so the message auto-places on its own row below at every width.
+  [tabindex='-1'] on .main-cart__empty-message: base.css already removes the outline for programmatic focus on non-interactive elements and keeps :focus-visible, nothing to add.
 {% endcomment %}
 {%- stylesheet -%}
   .main-cart {
@@ -212,6 +215,15 @@
     .main-cart__summary {
       padding: var(--stf-space-40);
     }
+  }
+
+  .main-cart__content[aria-busy='true'] {
+    cursor: progress;
+  }
+
+  .main-cart__content[aria-busy='true'] .cart-line-item__media {
+    opacity: 0.6;
+    transition: opacity var(--stf-duration-base) var(--stf-ease-out);
   }
 
   @media (scripting: none) {
