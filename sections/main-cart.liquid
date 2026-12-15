@@ -16,10 +16,10 @@
   assign summary_id = 'MainCart-Summary-' | append: section.id
 -%}
 
-<cart-page class="main-cart" id="MainCart-{{ section.id }}" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t | escape }}">
+<cart-page class="main-cart" id="MainCart-{{ section.id }}" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t }}">
   <p class="visually-hidden" aria-live="polite" data-cart-live></p>
   <h1 class="main-cart__title display-7xl">{{ 'cart.page.title' | t }}</h1>
-  <div class="main-cart__content" data-cart-content data-live-updated="{{ 'cart_drawer.live_updated' | t: count: cart.item_count | escape }}" data-live-removed="{{ 'cart_drawer.live_removed' | t: count: cart.item_count | escape }}">
+  <div class="main-cart__content" data-cart-content data-live-updated="{{ 'cart_drawer.live_updated' | t: count: cart.item_count }}" data-live-removed="{{ 'cart_drawer.live_removed' | t: count: cart.item_count }}">
     {%- if cart.item_count > 0 -%}
       <form class="main-cart__form" id="{{ form_id }}" action="{{ routes.cart_url }}" method="post" novalidate>
         <div class="main-cart__lines">
