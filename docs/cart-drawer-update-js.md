@@ -1,9 +1,11 @@
 # cart-drawer-update.js — lý do, giải pháp, ưu nhược điểm
 
 File: `assets/cart-drawer-update.js`
-Liên quan: [cart-drawer-js.md](cart-drawer-js.md) · [cart-drawer-liquid.md](cart-drawer-liquid.md) · [cart-line-item-liquid.md](cart-line-item-liquid.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [site-header-liquid.md](site-header-liquid.md) · [impact-map.md](impact-map.md) · `docs/plans/cart-drawer.md`
+Liên quan: [cart-page-js.md](cart-page-js.md) · [main-cart-liquid.md](main-cart-liquid.md) · [cart-drawer-js.md](cart-drawer-js.md) · [cart-drawer-liquid.md](cart-drawer-liquid.md) · [cart-line-item-liquid.md](cart-line-item-liquid.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [site-header-liquid.md](site-header-liquid.md) · [impact-map.md](impact-map.md) · `docs/plans/cart-drawer.md`
 
 ES module (không phải custom element) chứa TOÀN BỘ logic cập nhật giỏ của drawer: gọi Cart AJAX API, thay HTML vùng giỏ bằng HTML server render, cập nhật số đếm header, quản lý busy/lỗi/thông báo đọc. `assets/cart-drawer.js` nạp nó bằng `import()` khi drawer mở lần đầu hoặc khi có `cart:refresh`, rồi gọi `attach(el, signal)`. Viết tay. Người đọc nó: `cart-drawer.js` (qua `data-update-src`).
+
+**PRD-18 (2026-12-15):** module nay dùng chung cho drawer và trang `/cart`: `attach(el, signal, scope = DRAWER)` nhận thêm phạm vi selector; người gọi thứ hai là `assets/cart-page.js`; module phát sự kiện `cart:updated`. Xem mục 10 (đoạn trên mô tả bản drawer, giữ nguyên số mục).
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật. Module phụ thuộc vào ID/class/`data-*` do `sections/cart-drawer.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid` in ra (bảng mục 2). Đổi tên ở Liquid mà quên ở đây: **không báo lỗi**, chỉ mất chức năng (ví dụ `#CartDrawer-Live` sai tên → không còn thông báo đọc).
@@ -33,7 +35,7 @@ ES module (không phải custom element) chứa TOÀN BỘ logic cập nhật gi
 | `[data-key]` (= `item.key`), `data-line` | `cart-line-item` | `closest('[data-key]')` để biết dòng nào |
 | `[data-quantity-field]`, `[data-quantity-action="increase\|decrease"]` | `quantity-input` | Ô số và nút −/+ |
 | `.cart-line-item__remove` | `cart-line-item` | Link xóa (`<a href=url_to_remove>`), bị `preventDefault` khi chuột trái không phím phụ |
-| `CartLine-Error-<key>` | `<p role="alert">` | `textContent` = mô tả 422 hoặc chuỗi lỗi mạng. Tiền tố `CartLine` chỉ đúng với drawer; trang `/cart` dùng `CartPage-Error-…` và không có module này |
+| `CartLine-Error-<key>` | `<p role="alert">` | `textContent` = mô tả 422 hoặc chuỗi lỗi mạng. Tiền tố lấy từ `scope.errorPrefix`: drawer `CartLine-Error-`, trang `/cart` `CartPage-Error-` (PRD-18; bản cũ ghi trang không dùng module này, đã lỗi thời). Selector bảng này là mặc định `DRAWER`; trang truyền `SCOPE` riêng (mục 10) |
 | `CustomEvent cart:refresh` (nhận, trên `document`) | `cart-drawer.js` | `refresh()` = nạp lại section bằng `GET /?sections=<id>` |
 
 **Bẫy.** `[data-cart-count]` bị `replaceWith` bằng bản sao của template: bong bóng trong header là **bản sao**, không phải node cũ. Mã khác giữ tham chiếu tới node đếm cũ sẽ trỏ vào node đã bị gỡ. Template dùng class `site-header__cart-count` — nếu đổi markup bong bóng ở `sections/site-header.liquid` mà quên template: header đổi giao diện ngay sau lần cập nhật đầu tiên.
@@ -142,7 +144,32 @@ Nguồn: Biên bản `docs/plans/fix-cart-added-announce.md`; code: `announce`, 
 
 NVDA + Chrome và VoiceOver + Safari: **CHỜ NGƯỜI** (mốc template).
 
+## 10. PRD-18: dùng chung cho trang `/cart` (2026-12-15)
+Nguồn: Biên bản `docs/plans/main-cart.md` mục 0, code: `DRAWER`, `attach`, `drain` (khối `finally`), `applyOverlay`, `applyCount`.
+
+- **Vấn đề.** Trang `/cart` cần cùng hàng đợi/live/focus như drawer. Module cũ gắn cứng id `#CartDrawer-*`; viết module riêng sẽ lặp logic (CLAUDE §0.5 luật 4).
+- **Giải pháp.** Chữ ký `attach(el, signal, scope = DRAWER)`. `scope` ánh xạ vai trò → selector trong `el`:
+
+| Khóa `scope` | Bắt buộc | Drawer (`DRAWER`) | Trang (`SCOPE` của `cart-page.js`) | Nếu thiếu |
+|---|---|---|---|---|
+| `content` | có | `#CartDrawer-Content` | `[data-cart-content]` | `attach` trả `{ refresh() {}, announce() {} }` (no-op) |
+| `live` | có (để đọc) | `#CartDrawer-Live` | `[data-cart-live]` | `say()` không ghi |
+| `items` | có | `#CartDrawer-Items` | `[data-cart-items]` | focus dự phòng sang `empty` |
+| `empty` | có | `.cart-drawer__empty-message` | `.main-cart__empty-message` | — |
+| `note` | có | `#CartDrawer-Note` | `[name="note"]` | — |
+| `errorPrefix` | có | `CartLine-Error-` | `CartPage-Error-` | — |
+| `title`, `footer`, `count` | không | có | không khai | bước đó tắt (tiêu đề "Cart (n)", thay chân, chép bong bóng đếm) |
+Mặc định `scope = DRAWER` nên `cart-drawer.js` gọi `attach(this, signal)` không đổi (hồi quy drawer = AC-18-4).
+- **Sự kiện `cart:updated`.** Một điểm phát duy nhất, trong `finally` của `drain()`: `document.dispatchEvent(new CustomEvent('cart:updated', { detail: { source: el.id } }))` khi `isUpdated && !signal.aborted`. `isUpdated` thành `true` khi có ít nhất một `change.js` thành công (kể cả khi request sau trong cùng chuỗi lỗi, vì giỏ đã đổi) hoặc `update.js` ghi chú thành công. Vậy: **đúng một lần mỗi chuỗi nếu có ≥ 1 thành công; không phát khi không có thành công nào** (mọi request 422/lỗi mạng) và không phát từ `refresh()` một mình.
+- **Ai dùng:** `cart-drawer.js` (`attach` mặc định; `refresh` ở `cart:refresh`); `cart-page.js` (truyền `SCOPE`, nghe `cart:updated`: nguồn là chính trang → phát `cart:refresh` để drawer + header cập nhật; nguồn khác → `api.refresh()`). Đồng bộ hai chiều không vòng lặp vì `refresh()` không phát `cart:updated`. Ngoài ra `product-card.js` gọi `announce` (mục 9).
+- **Ưu:** một nguồn logic cho hai giao diện; tính năng drawer-only (`applyOverlay`, `applyCount`) tự tắt khi thiếu khóa. **Nhược:** module phải đọc cả hai bộ id; cờ tùy chọn tăng số nhánh; sửa là phải kiểm lại CẢ drawer và `/cart`; trang ghi chú dùng `[name="note"]` toàn `el`.
+- **Cách khác đã cân nhắc:** module cập nhật riêng cho trang — loại (lặp logic, Biên bản).
+- **Byte.** Raw 13.185 B (`wc -c`, 2026-12-16; bản mục 6 ghi 11.512 B trước PRD-18/FIX-19). Minified 5.685 B, gzip 2.446 B (`qa/js-size.cjs`, 2026-12-16). Trần hiện hành: gzip ≤ 2.717 B (T03a-P1); trần cũ 5.632 B min ở mục 6 (PRD-07) đã bị vượt 53 B và được trần gzip thay thế. Module nạp lười nên không cộng vào trần 16 KB lúc tải.
+- **Số đo** (báo cáo `docs/reports/main-cart.md`, Chromium, 2026-12-15): axe 0 vi phạm ở nghỉ/Tab/busy/422/lỗi mạng × 1440/375/320 (T07-A1); xóa dòng cuối: CLS 0 sau FX-C1 (xem [main-cart-liquid.md](main-cart-liquid.md) mục 1.4; nguyên nhân gốc là `replaceChildren` của module thay nội dung ngắn lại).
+- **Kiểm thêm.** (a) Trên `/cart` đổi số lượng: đúng 1 `POST /cart/change.js` có `sections`, 1 `cart:updated`. (b) Chặn `change.js` (422/abort): 0 `cart:updated`. (c) Đổi ở trang: drawer đóng/mở thấy số mới. (d) `attach(el, signal, {})` (không `content`) không lỗi.
+
 ## Câu hỏi mở
+- (PRD-18) `/cart`: T03b-N1 đã kiểm Chromium + Firefox; axe chỉ Chromium; WebKit CHƯA KIỂM.
 - (FIX-19) NVDA/VoiceOver đọc câu "Added" trước hay sau tên dialog: CHỜ NGƯỜI, mốc template.
 - Lý do chọn tuần tự thay cho "hủy request cũ" (kế hoạch §7): chỉ có số đo, không có Biên bản; hỏi lead nếu cần ghi lý do chính thức.
 - Opacity ảnh khi busy = 0.6 (tự chọn): cần designer xác nhận; FR-CD-5 đã đóng (không cần token).

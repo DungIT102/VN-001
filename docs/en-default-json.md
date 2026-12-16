@@ -91,6 +91,10 @@ Dùng ở `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/
 | `cart_drawer.live_removed.one/other` | `Item removed. Cart: {{ count }} item/items` | `data-live-removed` |
 | `cart_drawer.live_added.one/other` (FIX-19, 2026-12-13) | `Added to cart. Your cart has {{ count }} item.` / `Added to cart. Your cart has {{ count }} items.` | `data-live-added` trên `#CartDrawer-Content`; `cart-drawer-update.js` `announce('added')` ghi vào `#CartDrawer-Live` sau Add. In KHÔNG `\| escape` (CLAUDE §13). Chỉ có `en.default.json`; locale khác không có file (không có việc "cần dịch") |
 | `cart.page.title` / `cart.page.update` | `Cart` / `Update cart` | `/cart`: `h1` và nút cập nhật |
+| `cart.page.product` / `quantity` / `total` (PRD-18) | `Product` / `Quantity` / `Total` | Hàng tiêu đề cột `.main-cart__head` (`aria-hidden`) của `sections/main-cart.liquid` |
+| `cart.page.summary` (PRD-18) | `Order summary` | `h2` ẩn của `aside` tóm tắt, `main-cart.liquid` |
+| `cart.page.subtotal` (PRD-18) | `Subtotal` | `blocks/_cart-totals.liquid` |
+| `cart.page.payment_title` (PRD-18) | `We accept` | `blocks/_cart-payment-icons.liquid` |
 | `cart.line.quantity` / `decrease` / `increase` / `remove` | `Quantity of {{ product }}` / `Decrease quantity of …` / `Increase quantity of …` / `Remove {{ product }}` | `product: item.product.title`; tên truy cập ô, nút −/+, nút xóa |
 **Bẫy.** `live_*` là khóa số nhiều: bỏ `count:` thì không chọn được dạng. Giá trị nội suy đã được `t` escape (không thêm `| escape` sau `t`); riêng `| escape` ở thuộc tính `data-*` là để chặn `"` trong bản dịch, ngay cả khi `t` đã escape giá trị nội suy (commit faf5139). Locale ngôn ngữ khác: chỉ có `en.default*` (Grep ngày ghi), chưa có việc "cần dịch".
 
