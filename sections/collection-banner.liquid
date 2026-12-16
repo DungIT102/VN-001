@@ -55,10 +55,14 @@
         if cb_alt == collection.title
           assign cb_alt = ''
         endif
+        comment
+          75vw below 48em is deliberate: phones pick a lighter candidate (550 instead of 750) because the banner image is the LCP element; slightly softer image accepted.
+        endcomment
+        assign cb_image_sizes = '(min-width: 48em) 100vw, 75vw'
         if section.settings.image_priority
-          echo cb_image | image_url: width: 2500 | image_tag: class: 'collection-banner__image', alt: cb_alt, widths: '375, 550, 750, 1100, 1500, 1800, 2200, 2500', sizes: '100vw', loading: 'eager', fetchpriority: 'high'
+          echo cb_image | image_url: width: 2500 | image_tag: class: 'collection-banner__image', alt: cb_alt, widths: '375, 550, 750, 1100, 1500, 1800, 2200, 2500', sizes: cb_image_sizes, loading: 'eager', fetchpriority: 'high'
         else
-          echo cb_image | image_url: width: 2500 | image_tag: class: 'collection-banner__image', alt: cb_alt, widths: '375, 550, 750, 1100, 1500, 1800, 2200, 2500', sizes: '100vw', loading: 'lazy'
+          echo cb_image | image_url: width: 2500 | image_tag: class: 'collection-banner__image', alt: cb_alt, widths: '375, 550, 750, 1100, 1500, 1800, 2200, 2500', sizes: cb_image_sizes, loading: 'lazy'
         endif
       -%}
       <div class="collection-banner__overlay" aria-hidden="true"></div>

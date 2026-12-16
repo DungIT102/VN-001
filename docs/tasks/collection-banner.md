@@ -117,6 +117,15 @@ a11y-auditor · 0,25; 1 trình duyệt/lượt. Không đổi file thì không n
 | AC-T07-A2 | A | forced-colors: chữ/link đọc được; NVDA/VoiceOver đọc h1, nav có tên | emulate + nghe | người dùng | ảnh, ghi chú | B4 (CHỜ NGƯỜI) |
 | AC-T07-A3 | A | Header trong suốt trên ảnh: chữ header ≥ 4.5:1, icon ≥ 3:1 với nền hiệu dụng #FFF/#000 dưới lớp phủ scheme 1–4; trượt → nguyên nhân gốc §12.3, không vá ở banner | computed + công thức | a11y-auditor | bảng số | B4, B5 |
 
+### FIX-21 — ảnh banner nhẹ hơn trên điện thoại (2026-12-16; nhánh `fix/FIX-21-collection-banner-mobile-image` từ dev)
+- **Làm:** liquid-builder đổi `sizes` của CẢ HAI nhánh `image_tag` (eager, lazy) trong `sections/collection-banner.liquid` thành `(min-width: 48em) 100vw, 75vw`, khai một lần bằng `assign`. **File được phép sửa:** chỉ file đó. **KHÔNG:** widths, loading, fetchpriority, CSS, schema.
+| ID | Nhóm | Tiêu chuẩn | Kiểm + ngưỡng | Người kiểm | Bằng chứng |
+|---|---|---|---|---|---|
+| FX21-N1 | N | Ở 412 px DPR 1,75 ảnh banner chọn `width=550`; ở 1440 px DPR 1 vẫn `width=1500` | `currentSrc` trên /collections/best-sellers | lead | log |
+| FX21-P1 | P | /collections/best-sellers và /collections/all mobile: Perf trung vị 5 lượt ≥ 91 (THEME, gzip-proxy H2 + TTFB 300). LCP ghi số, không phải cổng (nợ) | `qa/lighthouse-store-cookie.mjs` | lead | summary JSON |
+| FX21-A1 | A | A11y = 100 ở hai trang trên; `alt` không đổi | cùng lượt P1 | lead | JSON |
+| FX21-R1 | R | Diff chỉ phục vụ N1; chuỗi sizes không lặp; theme check 0 error; validate_theme sạch | git diff, theme check | code-reviewer | log |
+
 ## 4. Rủi ro và điểm cần người quyết
 1. Mô tả chứa `<h1>` → 2 h1. Mặc định: không lọc, báo người dùng nếu gặp.
 2. CSS vượt 2,9 KB ≤ 20% sau đo đầu: lead chốt lại một câu (CLAUDE §14).
@@ -133,3 +142,5 @@ a11y-auditor · 0,25; 1 trình duyệt/lượt. Không đổi file thì không n
 - 2026-12-10 (lead, Biên bản dòng "đổi"): T02 vòng 2: lớp phủ trung tính theo màu chữ scheme (`--stf-color-overlay` đen khi chữ sáng; `--stf-color-on-media` trắng khi chữ tối; opacity 0,6) qua biến tầng 5 `--stf-collection-banner-overlay`; banner có ảnh `max-height: 100svh` + ảnh `object-fit: cover`. AC-T02-A1 giữ nguyên ngưỡng. T05 thêm: `info` của `image_ratio` nói ảnh cao hơn màn hình sẽ bị cắt; `info` scheme bỏ câu nhắc tự chọn ảnh tương phản nếu đã có.
 - 2026-12-10 (lead): T01 thêm class `collection-banner--ratio-{adapt|landscape_16_9|wide_21_9}` (chỉ khi có ảnh) vào hợp đồng DOM §5 để CSS chọn tỉ lệ; lead duyệt.
 - 2026-12-10: DỰ THẢO (lượt 2).
+- 2026-12-16 (lead): thêm FIX-21 (người dùng chốt A ở mốc template).
+- 2026-12-16 (lead, FIX-21): FX21-N1 ĐẠT (412 → 550, 1440 → 1500); FX21-P1 ĐẠT (best-sellers 94 [93–95], all 94 [93–96]; LCP 2.658 / 2.756 ms, nợ > 2.500); FX21-A1 ĐẠT (100, alt không đổi); FX21-R1 ĐẠT (code-reviewer 0 phát hiện).

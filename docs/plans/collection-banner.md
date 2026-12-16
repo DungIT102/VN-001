@@ -14,6 +14,7 @@ Spec: `docs/specs/collection-banner.md` · Bản đồ: `docs/codebase-map.md` @
 - 2026-12-10 đổi (người dùng "Đồng ý", sau đo T02): (a) Q1 sai với scheme-3/4 (chữ trắng trên nền nâu: ảnh trắng 2,62 / 4,09:1) → lớp phủ TRUNG TÍNH theo màu chữ scheme: chữ sáng → `--stf-color-overlay` (đen), chữ tối → trắng, độ mờ 0,6; Liquid chọn bằng `color_brightness` của `scheme.settings.text` trong `{% style %}` (tầng 5, một biến `--stf-collection-banner-overlay`); đạt ≥ 5,7:1 mọi scheme/ảnh; mất ánh màu scheme. (b) `adapt` với ảnh dọc cao 2137 px → banner có ảnh `max-height: 100svh`, ảnh `object-fit: cover`; `info` của `image_ratio` nói rõ (T05).
 - 2026-12-10 đổi (người dùng "Đồng ý", sau dfqa T02-N2): tỉ lệ ảnh là chiều cao TỐI THIỂU; nội dung dài hơn (mobile 16:9/21:9) thì banner cao lên, ảnh cover. Lý do: giữ tỉ lệ phải cắt chữ (1.4.10).
 - 2026-12-10 đổi (người dùng "đồng ý", sau T07-A3 P0: header trong suốt chữ trắng cố định trên lớp phủ trắng scheme chữ tối = 1,00/2,85:1): banner CHỈ phát `data-transparent-header-ready` khi chữ scheme sáng (lớp phủ đen); scheme chữ tối → header giữ nền đặc. `info` của `transparent_header` nói rõ. AC-T07-A1: `region` ở `#shop-hcaptcha-badge-container` (Shopify chèn) = artifact nền tảng, ĐẠT có ghi chú.
+- 2026-12-16 (FIX-21, mốc template) người dùng "Có" (chốt A): dưới 48em ảnh banner khai `sizes` 75vw thay 100vw (điện thoại tải 550 px thay 750 px). Được: best-sellers mobile Perf 89 → 93, LCP 3,5 → 2,9 s (đo thử qua proxy). MẤT (chấp nhận): ảnh kém nét hơn trên điện thoại; LCP vẫn > 2,5 s → ghi nợ. Loại B: giữ nguyên (dưới mục tiêu 91).
 
 ## 1. AC của block
 - AC-B1: Collection có ảnh, layout = Background image → ảnh `collection.image` (hoặc ảnh merchant chọn) phủ banner, tiêu đề h1 = `collection.title`, mô tả = `collection.description` khi bật, lớp phủ màu nền scheme ~60%.
@@ -72,7 +73,7 @@ Mô tả không ép in hoa. Không lặp reset/kiểu chữ của base.css.
 ## 7. JS: không. Header trong suốt dùng lại `site-header.js:15` và `site-header.liquid:276`.
 
 ## 8. Ảnh
-`image_tag` với `widths: '375, 550, 750, 1100, 1500, 1800, 2200, 2500'`, `sizes: '100vw'`. Khi `image_priority` bật: `loading: 'eager'`, `fetchpriority: 'high'`; còn lại lazy. Khung có `aspect-ratio` nên không gây CLS. Không preload thêm.
+`image_tag` với `widths: '375, 550, 750, 1100, 1500, 1800, 2200, 2500'`, `sizes: '100vw'` từ 48em, 75vw dưới 48em (FIX-21). Khi `image_priority` bật: `loading: 'eager'`, `fetchpriority: 'high'`; còn lại lazy. Khung có `aspect-ratio` nên không gây CLS. Không preload thêm.
 
 ## 9. Ngân sách
 CSS ≤ 2,9 KB minified (ước 2,5 KB + 15%, chốt sau lần đo đầu) · JS 0 · DOM ≤ 30 node + số link menu · request mới: 1 ảnh khi có ảnh · CLS ≤ 0.01.
