@@ -19,7 +19,7 @@ const meas = (page) => page.evaluate(() => {
 });
 const cartJs = (page) => page.evaluate(async () => { const j = await (await fetch('/cart.js')).json(); return j.items.map((i) => ({ id: String(i.variant_id), q: i.quantity })); });
 async function run(w, h, tag) {
-  const { browser, page } = await openPreview({ path: '/?view=qa-cart-drawer', viewport: { width: w, height: h } });
+  const { browser, page } = await openPreview({ path: '/?view=qa-cart-drawer', viewport: { width: w, height: h }, noPopup: true });
   const shot = (n) => page.screenshot({ path: path.join(OUT, `${tag}-${n}.png`) });
   const open = async () => { await page.reload({ waitUntil: 'load' }); await sleep(800); await page.locator('[data-cart-drawer-trigger]').first().focus(); await page.keyboard.press('Enter'); await sleep(1500); };
   try {
