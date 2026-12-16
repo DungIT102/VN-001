@@ -82,12 +82,15 @@ async function safeRequest(requestCtx, method, url, opts) {
 /** Kết quả fetch trong trang: status 429 -> ghi chặn và ném. */
 function check429(status, url) { if (status === 429) markBlocked(url); }
 
-async function openPreview({ path = '/', browserName = 'chromium', viewport, launchOptions = {}, contextOptions = {}, reuseAuth = true } = {}) {
+// noPopup (opt-in, lỗi lặp PRD-18 T03a 2026-12-15): gỡ <newsletter-popup> lúc DOMContentLoaded ở MỌI trang của context,
+// vì popup tự mở theo hẹn giờ che nút (TimeoutError khi click mở drawer). Mặc định false để script kiểm chính popup không đổi.
+async function openPreview({ path = '/', browserName = 'chromium', viewport, launchOptions = {}, contextOptions = {}, reuseAuth = true, noPopup = false } = {}) {
   assertNotBlocked(STORE);
   const af = authFile();
   const hasAuth = reuseAuth && fs.existsSync(af);
   const browser = await pw[browserName].launch(launchOptions);
   const context = await browser.newContext({ viewport, ...(hasAuth ? { storageState: af } : {}), ...contextOptions });
+  if (noPopup) await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('newsletter-popup').forEach((n) => n.remove())));
   const page = await context.newPage();
   const target = QA_BASE ? `${STORE}${path}` : `${STORE}${path}${path.includes('?') ? '&' : '?'}preview_theme_id=${THEME_ID}`;
   let res = await safeGoto(page, target, { waitUntil: 'load' });

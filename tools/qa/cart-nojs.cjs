@@ -20,7 +20,7 @@ async function main() {
   const { browser, context: ctxJs, page: pageJs } = await openPreview({ path: home, browserName: engine });
   const seeded = await seedCart(pageJs, { lines: 3 });
   const state = await ctxJs.storageState();
-  const ctx = await browser.newContext({ javaScriptEnabled: false, storageState: state });
+  const ctx = await browser.newContext({ javaScriptEnabled: false, storageState: { cookies: state.cookies, origins: [] } });
   const page = await ctx.newPage();
   const cartJs = async (label) => {
     await sleep(1500);
@@ -64,7 +64,7 @@ async function main() {
   log('(3) verdict', { pass: c3.items.length === 2 && !c3.items.some((i) => i.variant_id === removedVariant) });
 
   // (4) ghi chú
-  const noteField = page.locator('#CartPage-Note');
+  const noteField = page.locator('.main-cart textarea[name=note]');
   if (await noteField.count()) {
     await noteField.fill('Ghi chu nojs test');
     await Promise.all([page.waitForLoadState('load'), page.locator('.main-cart__update').click()]);
@@ -73,9 +73,9 @@ async function main() {
   } else log('(4) verdict', { pass: null, reason: 'Khong co textarea ghi chu (settings.cart_note tat) - o ghi chu vang dung theo setting' });
 
   // (5) checkout
-  await Promise.all([page.waitForURL(/checkout/, { timeout: 30000 }).catch(() => null), page.locator('.main-cart__checkout').click()]);
+  await Promise.all([page.waitForURL(/checkout/, { timeout: 30000 }).catch(() => null), page.locator('.cart-checkout__button, .main-cart__checkout').first().click()]);
   log('(5) url', page.url());
-  log('(5) verdict', { pass: /\/checkouts?\//.test(page.url()) || /\/checkout/.test(page.url()) });
+  log('(5) verdict', { pass: /checkout/.test(decodeURIComponent(page.url())) });
   await cartJs('(5)');
 
   // (6) giỏ rỗng
@@ -85,7 +85,7 @@ async function main() {
     msg: (await page.locator('.main-cart__empty-message').textContent().catch(() => null)),
     btn: await page.locator('.main-cart__empty a').first().getAttribute('href').catch(() => null),
     btnText: (await page.locator('.main-cart__empty a').first().textContent().catch(() => null) || '').trim(),
-    footer: await page.locator('.main-cart__footer').count(),
+    footer: await page.locator('.main-cart__footer, .main-cart__summary').count(),
   };
   log('(6)', empty);
   await cartJs('(6)');

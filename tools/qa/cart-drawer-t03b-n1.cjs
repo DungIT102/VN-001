@@ -12,7 +12,7 @@ const mode = process.argv[4] || 'main';
 const PATH = '/?view=qa-cart-drawer';
 (async () => {
   const out = { engine, mode, steps: [], console: [], failedReq: [], p1: {} };
-  const { browser, context, page } = await openPreview({ path: PATH, browserName: engine, viewport: { width: 1440, height: 900 } });
+  const { browser, context, page } = await openPreview({ path: PATH, browserName: engine, viewport: { width: 1440, height: 900 }, noPopup: true });
   const origin = new URL(page.url()).origin;
   let log = [];
   const tag = (u) => { const p = new URL(u).pathname + new URL(u).search; return p; };
