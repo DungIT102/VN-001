@@ -167,6 +167,15 @@ Lighthouse ở mốc template.
 | T07-A2 | A | Bàn phím trọn luồng, 400%, forced-colors; NVDA/VoiceOver CHỜ NGƯỜI | ảnh | a11y-auditor | ảnh | 18-6 |
 Lighthouse ở mốc template.
 
+### FX-C1 — CLS khi xóa hết (fix sau C1, người dùng "Đồng ý" A 12-15; nhánh fix/ xếp chồng t05)
+- **Làm:** css-builder thêm `min-block-size` (đơn vị viewport, ví dụ `100svh`) vào luật `.main-cart` có sẵn trong `{% stylesheet %}` của `sections/main-cart.liquid`. **File được phép sửa:** chỉ `sections/main-cart.liquid` (khối stylesheet + `{% comment %}` ngay trên). **KHÔNG:** markup, JS, module chung, base.css.
+| ID | Nhóm | Tiêu chuẩn | Kiểm + ngưỡng | Người kiểm | Bằng chứng |
+|---|---|---|---|---|---|
+| FX-N1 | N | CLS tính được TOÀN TRANG ca xóa hết (F1 2 dòng, xóa dòng 2 rồi 1) ≤ 0.1 ở 1440 và 375, 2 lần/viewport. Không tính: shift lúc tải trang | `node qa/main-cart-cls-empty-all.cjs 2 <out>` thoát 0 (trước sửa: thoát 1, 0.284) | css-builder (U2 PASS) + lead xác nhận | JSON |
+| FX-P1 | P | CSS 5 file ≤ 3.700 B min (cách đo như T02-P1) | đo | code-reviewer | số |
+| FX-A1 | A | Không hồi quy: axe 0 và scrollWidth ≤ viewport ở 320/375/1440 trạng thái nghỉ + giỏ rỗng; CLS lúc tải trong .main-cart vẫn 0 | `main-cart-a11y.cjs` states rest; `main-cart-cls.cjs` | lead | JSON |
+| FX-R1 | R | Diff chỉ thêm khai báo vào luật có sẵn (+ dòng comment lý do trên thẻ); 0 chú thích trong stylesheet; theme check 0 error; không lặp base.css | git diff, `node qa/stylesheet-comments.cjs`, theme check | code-reviewer | log |
+
 ## 4. Rủi ro (kèm mặc định)
 1. `templates/cart.qa*.json` chưa gitignored → lead thêm `.gitignore` trước T01b.
 2. Thêm hàng từ product-card trên `/cart` chỉ refresh drawer → trang lệch đến khi tải lại (chấp nhận).
@@ -186,4 +195,7 @@ Lighthouse ở mốc template.
 - 2026-12-15 (lead, sau js-builder T03b, người dùng "Đồng ý đề xuất A"): T03b-P1 trần 500 → 800 B gz (đo 760); T06-P1 theo đó +≤ 800. Lệch đã nhận: giữ MỘT sự kiện cuối khi chờ module (tiền lệ main-product-loader); import lỗi thì Enter đã giữ bị mất (nhấn lại thì POST), chỉ link xóa được phát lại; không thêm khóa `body` (dựa scroll anchoring) — N1 kiểm import lỗi bằng `page.route`.
 - 2026-12-15 (lead, U1 T03b-R1): "listener `document` không tăng" = listener của THEME; +1 `visibilitychange` một lần (không theo số lần thay) từ `shopify-perf-kit`/script nền tảng thuộc "Không tính" mục 2 → ĐẠT. T03b-N2: "≤ 2 request" đạt theo cả hai cách (bên phát 1 `change.js` có sẵn `sections`; tổng 2). Biến thể "drawer mở rồi đổi trên trang" không có thật (dialog modal che trang), phủ bằng chiều B.
 - 2026-12-15 (lead, T04): người dùng nới trần T02-P1 3.500 → 3.650 B min (luật busy +186 B). js-builder: module đủ hook, chỉ thêm tabindex thông điệp rỗng. Lỗi dòng không cần luật (snippet grid-column 1/-1).
+- 2026-12-15 (lead, T06, U1): T06-P1 ĐẠT (+766 B gz so 49bed4c; tổng 5.424 B = 34% trần 16 KB; cart-drawer-update.js 0 request lúc tải). T06-P2 hiểu hai cách: (a) trung vị từng lượt 5 lần → 2/3 lượt ĐẠT, lượt 1 warm 53 ms; (b) trung vị gộp 15 mẫu/chế độ = 0 ms (first và warm). Lead chọn (b) → ĐẠT; ghi nhận ~25–35% lần thao tác có 1 long task 50–77 ms, attribution `window:unknown` → trace ở mốc template C3 (INP), không chặn block.
+- 2026-12-15 (lead, T07, U1): T07-A1 ĐẠT (axe 0, 18 ô). T07-A2 ĐẠT (lead chạy lại đủ a–e, thoát 0): (a) thứ tự Tab "thị giác" = thứ tự đọc theo cột của bố cục 2 cột (dòng trái → tóm tắt phải), khớp 2.4.3 → ĐẠT; (d) link tên sp rect cao 18 px nhưng `snippets/cart-line-item.liquid` có `.cart-line-item__name::after` mở vùng chạm ≥ 24 (AC-T02-A2 drawer) và vòng 24 px không chạm mục tiêu khác → ĐẠT 2.5.8; ghi chú C1 "dòng 1 không có link" đóng (snippet luôn render `<a>` :47). NVDA/VoiceOver CHỜ NGƯỜI (kịch bản 8 bước trong docs/reports/main-cart.md).
 - 2026-12-15 (lead, G2a): duyệt; thêm LƯU Ý (4) Task.03b (import lỗi → trả về form gốc; vá rủi ro 4); trả lời câu hỏi mở 2; `.gitignore` thêm `templates/cart.qa*.json`. Đường 2b: lead kiểm `git status` trên `dev` (chỉ sổ + spec/plan/tasks mới, đi cùng nhánh t01a).
+- 2026-12-16 (lead, FX-C1): FX-N1 ĐẠT (CLS 0 ở 1440/375, 2 lần mỗi cỡ, lead chạy lại; trước 0.108/0.284); FX-P1 ĐẠT 3.657 B; FX-A1 ĐẠT (axe 0, scrollWidth ≤ viewport ở 320/375/1440 giỏ 2 dòng + rỗng; CLS lúc tải 0); FX-R1 ĐẠT. Script main-cart-cls-empty-all.cjs trước 12-16 luôn thoát 0 → nay thoát 1 khi trượt hoặc giỏ không xóa hết.

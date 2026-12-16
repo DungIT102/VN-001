@@ -64,7 +64,7 @@
 
 {% comment %}
   .main-cart__head: no image column (--stf-cli-media exists only on .cart-line-item), its first column equals image + gap + name of a line.
-  .main-cart: padding-top 80 (padding, so it is not collapsed out of the section box) and title margin-bottom 56 give the design's 89 / 70 px measured to the glyphs (line-height 56 adds about 10 px each side).
+  .main-cart: padding-top 80 (padding, so it is not collapsed out of the section box) and title margin-bottom 56 give the design's 89 / 70 px measured to the glyphs (line-height 56 adds about 10 px each side). min-block-size 100svh: removing the last line swaps the content for the short empty state (cart-drawer-update.js), the page shrinks and the footer jumps up (CLS 0.108 at 1440, 0.284 at 375); a viewport-high floor keeps the footer below the fold so it does not move. No token has a viewport unit (same precedent as slideshow.liquid), svh so the mobile address bar does not resize it.
   @container 35rem: enough room for image 88 + name + quantity col 160 + total col 100 + gaps.
   .main-cart__lines: container, so the 3-column line follows the table width, not the viewport (the table is only ~276px wide at 768 beside the summary).
   .main-cart .cart-line-item: two classes to beat the snippet (bundle order is not guaranteed); it restates the narrow layout because the snippet switches to its own 3 columns at 48em.
@@ -84,6 +84,7 @@
     width: min(100% - 2 * var(--stf-layout-padding), var(--stf-size-1200));
     margin-inline: auto;
     padding-block: var(--stf-space-80) var(--stf-space-32);
+    min-block-size: 100svh;
   }
 
   .main-cart__title {
