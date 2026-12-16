@@ -111,7 +111,16 @@ Không. Hành vi duy nhất (header trong suốt) do `site-header.js` làm, khô
 | LCP | ảnh, High | ứng viên LCP là ảnh, ưu tiên High, 1 request |
 | CLS | ≤ 0,01 | ≤ 0,0016 |
 | Resource hint | ≤ 2 | 0 |
-Ảnh: `widths: 375…2500`, `sizes: 100vw`. Viewport từng số: xem `docs/reports/collection-banner.md`. Lighthouse: chưa đo.
+Ảnh: `widths: 375…2500`, `sizes: (min-width: 48em) 100vw, 75vw` (biến `cb_image_sizes`, dùng cho cả nhánh eager và lazy). Viewport từng số: xem `docs/reports/collection-banner.md`.
+
+**Vì sao 75vw dưới 48em (FIX-21, người dùng chốt 2026-12-16).** Ảnh banner là LCP của trang collection. Với `100vw`, điện thoại 412 px DPR 1,75 tải bản 750 px (best-sellers 103 KB); `75vw` cho bản 550 px (59 KB). Lighthouse mobile phần theme, trung vị 5 lượt, theme dev qua `qa/gzip-proxy.mjs` (HTTP/2, TTFB mô phỏng 300 ms):
+
+| Trang | Perf trước → sau | LCP trước → sau | A11y |
+|---|---|---|---|
+| /collections/best-sellers | 89 → 94 | 3.477 → 2.658 ms | 100 |
+| /collections/all | 92 → 94 | 2.940 → 2.756 ms | 100 |
+
+**Mất (chấp nhận):** ảnh kém nét hơn một bậc trên điện thoại. **Nợ:** LCP mobile vẫn trên 2.500 ms. Từ 48em trở lên không đổi (1440 px vẫn tải bản 1500).
 
 ## 8. Trạng thái biên
 | Trạng thái | Kết quả |
