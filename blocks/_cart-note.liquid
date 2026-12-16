@@ -1,0 +1,36 @@
+<div class="cart-note" {{ block.shopify_attributes }}{% unless settings.cart_note %} hidden{% endunless %}>
+  {%- if settings.cart_note -%}
+    <label class="cart-note__label body-sm" for="CartPage-Note-{{ block.id }}">{{ 'cart_drawer.note_label' | t }}</label>
+    <textarea id="CartPage-Note-{{ block.id }}" class="cart-note__field" name="note" rows="3">{{ cart.note | escape }}</textarea>
+  {%- endif -%}
+</div>
+
+{% comment %}
+  .cart-note__label: capitals like the other labels of the summary.
+  .cart-note__field: --stf-input-border (plan decision 3); base.css sets only color, background and resize on textarea.
+{% endcomment %}
+{%- stylesheet -%}
+  .cart-note {
+    display: grid;
+    gap: var(--stf-space-8);
+  }
+
+  .cart-note__label {
+    text-transform: uppercase;
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .cart-note__field {
+    width: 100%;
+    padding: var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:main_cart.blocks.note.name",
+  "settings": [],
+  "presets": [{ "name": "t:main_cart.blocks.note.name" }]
+}
+{% endschema %}

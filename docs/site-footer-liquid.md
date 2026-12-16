@@ -23,7 +23,7 @@ block links (collapse) ──▶ <footer-accordion> ──▶ assets/footer-acco
 | Nơi dùng | `sections/footer-group.json` (khóa `site-footer`, `order`: `trust-icons`, `site-footer`). `enabled_on`: `templates: ["*"]`, `groups: ["footer"]` |
 | Mã PRD | PRD-12b |
 | JS | `assets/footer-accordion.js`: 679 B min / 385 B gzip; `<script defer>` chỉ in khi có block Links bật thu gọn (`sf_has_accordion`) |
-| CSS | 2788 B min trong `{% stylesheet %}` (trần 2,8 KB = 2867 B, 1 KB = 1024 B) |
+| CSS | 2686 B min (đo 2026-12-16, sau khi PRD-18 chuyển CSS logo sang `snippets/payment-icons` 146 B; trước đó 2788 B) trong `{% stylesheet %}` (trần 2,8 KB = 2867 B, 1 KB = 1024 B) |
 | Ngân sách khác | DOM ≤ 120 (đo 55 ở T01b, chưa tính dialog localization và nội dung SVG) · CLS 0 · 0 ứng viên LCP là ảnh · Liquid trung vị ~5,2 ms (xem mục 7) |
 
 ## 0.1 Trước khi sửa tay
@@ -37,7 +37,7 @@ block links (collapse) ──▶ <footer-accordion> ──▶ assets/footer-acco
 
 ### 1.1 Section với 3 block local, form dùng chung (phương án A)
 **Vấn đề.** Footer cần form email giống popup, bộ chọn quốc gia giống header, và merchant phải sắp xếp được cột. Cần chọn đơn vị: section hay theme block, một form hay hai bản.
-**Giải pháp** (Biên bản 2026-12-06, người dùng: "Chốt phương án A với 3 mặc định"). `sections/site-footer.liquid` với 3 local block như `trust-icons`; hàng dưới nằm trong section. Form tách thành `snippets/newsletter-form.liquid` dùng chung với popup; chọn quốc gia dùng lại `snippets/localization-form.liquid` với `location: 'footer'`; logo thanh toán dùng `payment_type_svg_tag`; thêm `snippets/social-icons.liquid`.
+**Giải pháp** (Biên bản 2026-12-06, người dùng: "Chốt phương án A với 3 mặc định"). `sections/site-footer.liquid` với 3 local block như `trust-icons`; hàng dưới nằm trong section. Form tách thành `snippets/newsletter-form.liquid` dùng chung với popup; chọn quốc gia dùng lại `snippets/localization-form.liquid` với `location: 'footer'`; logo thanh toán dùng `payment_type_svg_tag` (từ PRD-18 qua `snippets/payment-icons`, xem mục 4); thêm `snippets/social-icons.liquid`.
 **Ưu điểm.** Một form duy nhất, ít file (Biên bản). `max_blocks` hợp lệ ở section, còn theme block thì không (CLAUDE.md §13).
 **Nhược điểm.** Sửa `newsletter-popup` đã merge nên phải kiểm hồi quy popup (Biên bản "MẤT (chấp nhận)"). Block khai local nên không dùng lại được ở section khác.
 **Cách khác đã cân nhắc** (chép từ Biên bản):
@@ -77,7 +77,7 @@ block links (collapse) ──▶ <footer-accordion> ──▶ assets/footer-acco
 Biên bản "Mặc định 1": nền theo `footer_color_scheme` (scheme-2 `#111`, không phải `#1c1c1c` của ảnh); ô email đảo màu scheme (nền ô = `--stf-scheme-text`, chữ = `--stf-scheme-bg`), đủ tương phản ở 4 scheme; chú thích dùng `--stf-scheme-text-secondary` (80%) vì mức 60% ở scheme-3 chỉ đạt 3,37:1. **MẤT:** chú thích sáng hơn ảnh; nền lệch ảnh (Câu hỏi mở 3).
 
 ### 1.6 Trần CSS 2,8 KB
-Trần ước tính ban đầu 1,8 KB; đo đầu 2676 B / 822 gzip (chevron ~350 B, `::details-content` ~100 B, vùng chạm 24). Người dùng "ok" 2026-12-07 nâng lên 2,8 KB. Số chốt T04: **2788 B** (trần 2867 B, còn 79 B). **Được:** giữ chevron mobile + vùng chạm 2.5.8. **MẤT chấp nhận:** ~+0,3 KB gzip nạp mọi trang. Đã loại: icon snippet (thêm vòng markup), bỏ chevron (mất dấu hiệu mở). **Bẫy:** còn 79 B dư; thêm luật nào cũng phải báo lead trước.
+Trần ước tính ban đầu 1,8 KB; đo đầu 2676 B / 822 gzip (chevron ~350 B, `::details-content` ~100 B, vùng chạm 24). Người dùng "ok" 2026-12-07 nâng lên 2,8 KB. Số chốt T04: **2788 B** (trần 2867 B, còn 79 B). Sau PRD-18: 2686 B, còn 181 B. **Được:** giữ chevron mobile + vùng chạm 2.5.8. **MẤT chấp nhận:** ~+0,3 KB gzip nạp mọi trang. Đã loại: icon snippet (thêm vòng markup), bỏ chevron (mất dấu hiệu mở). **Bẫy:** dư ít; thêm luật nào cũng phải báo lead trước.
 
 ## 2. Setting và tham số
 Hiệu lực: **Ngay** = section hoặc snippet nó gọi đọc trực tiếp. Mặc định in đậm. Toàn bộ chuỗi `t:` nằm ở [en-default-schema-json.md](en-default-schema-json.md) mục 1f.
@@ -93,7 +93,7 @@ Hiệu lực: **Ngay** = section hoặc snippet nó gọi đọc trực tiếp. 
 | Setting · id | Chỉnh gì | Giá trị | Ảnh hưởng ở đâu | Hiệu lực |
 |---|---|---|---|---|
 | `show_social` | Hiện icon mạng xã hội | checkbox, **bật** | `sf_social` capture; không bật hoặc 0 link thì không in | Ngay |
-| `show_payment_icons` | Hiện logo thanh toán | checkbox, **bật** | `<ul class="site-footer__payment">`, chỉ khi `shop.enabled_payment_types.size > 0` | Ngay |
+| `show_payment_icons` | Hiện logo thanh toán | checkbox, **bật** | `render 'payment-icons'` → `<ul class="payment-icons site-footer__payment">`; snippet không in gì khi `shop.enabled_payment_types.size == 0` (điều kiện này nay nằm trong snippet) | Ngay |
 | `show_powered_by` | Hiện "Powered by Shopify" | checkbox, **bật** | `{{ powered_by_link }}` nối sau bản quyền | Ngay |
 | `show_country_selector` | Bộ chọn quốc gia/vùng | checkbox, **bật** | `sf_show_country` → tham số `show_country_selector` của `localization-form` | Ngay |
 | `show_country_name` | Hiện tên nước | checkbox, **bật** | `show_country_name` của toggle | Ngay |
@@ -148,7 +148,7 @@ Preset và group: 3 block theo thứ tự Newsletter, Links, Text; không ghi gi
       div.site-footer__block--text {{ block.shopify_attributes }}       (chỉ khi có heading, content hoặc follow)
         h2 · div.site-footer__text · div.site-footer__follow
     div.site-footer__bottom
-      localization toggle · ul.social-icons.site-footer__social · p.site-footer__copyright · ul.site-footer__payment[role=list][aria-label]
+      localization toggle · ul.social-icons.site-footer__social · p.site-footer__copyright · ul.payment-icons.site-footer__payment[role=list][aria-label]
     dialog localization (render một lần, part: dialog)
   <script src=footer-accordion.js defer>          (chỉ khi sf_has_accordion)
 ```
@@ -169,7 +169,7 @@ Preset và group: 3 block theo thứ tự Newsletter, Links, Text; không ghi gi
 | 1 `base.css` | Đọc | `.heading-md`, `.body-md`, `.visually-hidden`, reset `ul`/`a` (không lặp: Grep xác nhận ở T02b-R1) |
 | 2a/2b | Đọc | Biến scheme (`--stf-scheme-bg/text/text-secondary/border`), `--stf-space-*`, `--stf-size-*`, `--stf-border-thin/bold`, `--stf-layout-padding` |
 | 3 snippet | Đọc | `newsletter-form`, `social-icons`, `localization-form` mỗi cái tự có CSS (xem doc của từng snippet) |
-| 4 `{% stylesheet %}` | **Có**, 2788 B min, không Liquid | Lưới hàng trên, hàng dưới, link, summary/chevron, logo thanh toán |
+| 4 `{% stylesheet %}` | **Có**, 2686 B min, không Liquid | Lưới hàng trên, hàng dưới, link, summary/chevron, logo thanh toán |
 | 5 `{% style %}` | **Không** | Không có giá trị theo instance (màu đi qua class scheme) |
 
 Bố cục (breakpoint `48em` = 768 px, `75em` = 1200 px; số đo T02b-N1, design-fidelity-qa):
@@ -181,6 +181,7 @@ Bố cục (breakpoint `48em` = 768 px, `75em` = 1200 px; số đo T02b-N1, desi
 Form newsletter rộng tối đa 448 px (`calc(var(--stf-size-64) * 7)`) = cột footer theo thiết kế. Kẻ 1 px `--stf-scheme-border` tràn hết chiều ngang (đệm nằm trong hộp có viền).
 
 Điểm cần biết:
+- **Logo thanh toán qua `snippets/payment-icons` (PRD-18, Grep 2026-12-16).** Footer gọi `{% render 'payment-icons', label: payment_label, class: 'site-footer__payment', icon_class: 'site-footer__payment-icon' %}`. Hiển thị không đổi: footer đặt `--stf-payment-icons-gap: var(--stf-space-16)` (gap 16), snippet đặt chiều cao SVG `--stf-size-24` (logo 38x24). Đã bỏ khỏi stylesheet footer: `display: flex` của `.site-footer__payment`, rule `.site-footer__payment-icon` và `li.site-footer__payment-item` (nay `<li>` trần). **Footer KHÔNG truyền `id_suffix`:** id SVG giữ nguyên `pi-<loại>` như `payment_type_svg_tag` sinh. `/cart` có thêm một hàng logo (block `_cart-payment-icons` truyền `id_suffix: block.id`) nên id của hai hàng khác nhau. Bỏ class `site-footer__payment` hoặc đổi tên `--stf-payment-icons-gap`: mất gap 16, không báo lỗi. Kiểm bằng `tools/qa/payment-icons-footer.cjs`. Xem [impact-map.md](impact-map.md) mục PRD-18.
 - **Bẫy: tỉ lệ 49/19/32.** Lý do chọn tỉ lệ này chưa được ghi riêng; chỉ biết kết quả đo khớp ảnh (T02b-N1 ĐẠT trừ social). Hỏi người dựng nếu muốn đổi.
 - Padding trên ≥ 75em = `calc(var(--stf-space-64) + var(--stf-space-8))` = 72 thay `--stf-space-80` của kế hoạch, để khớp tâm tiêu đề 82 (T02b PR, lệch kế hoạch có báo).
 - Khoảng 33/27/20/44 của ảnh làm tròn về token gần nhất (kế hoạch §6).
@@ -217,7 +218,7 @@ Form newsletter, bộ chọn quốc gia và dialog không có JS riêng: form g�
 ## 7. Hiệu năng
 | Hạng mục | Ngân sách | Số đo | Điều kiện / nguồn |
 |---|---|---|---|
-| CSS min `site-footer` | ≤ 2,8 KB (2867 B) | **2788 B** (T02b đo 2693 B, T04 thêm lỗi/hover) | `qa/css-size.cjs`, T06-P1 |
+| CSS min `site-footer` | ≤ 2,8 KB (2867 B) | **2686 B** (2026-12-16, PRD-18; trước 2788 B, T02b đo 2693 B, T04 thêm lỗi/hover) | `qa/css-size.cjs`, T06-P1 |
 | CSS gộp 4 file | ≤ 5801 B tăng | tăng gộp 4203 B (ròng 3677 B) | T06-P1 (xem bảng ở các doc snippet) |
 | JS `footer-accordion.js` | ≤ 0,5 KB gzip | 679 B min / **385 B gzip** | T03-P1, T06-P1 |
 | JS tổng theme | ≤ 12,49 KB gzip | **12378 B = 12,09 KB gzip** | T06-P1 |
@@ -253,6 +254,7 @@ Lighthouse cả trang: ở mốc template, chưa đo. 4–7 long task/lần tả
 | `snippets/newsletter-form.liquid` | Dùng chung với `sections/newsletter-popup.liquid` (R2) | Popup 3 trạng thái × 1440/375 không đổi pixel |
 | `snippets/localization-form.liquid` | `location: 'footer'` mới; footer đặt `grid-area` cho `.localization-form__trigger--footer` | Header và drawer không đổi; footer toggle + dialog |
 | `snippets/social-icons.liquid` | Nơi gọi duy nhất là footer | Có/không link × 1440/375 |
+| `snippets/payment-icons.liquid` (PRD-18) | Footer và `blocks/_cart-payment-icons.liquid` | Footer 1440/375: gap 16, logo cao 24, nhãn "Payment methods" |
 | `assets/footer-accordion.js` | Chỉ section này nạp | Resize 375↔1440, editor tải lại section |
 | `locales/en.default.json`, `en.default.schema.json` | Khóa `site_footer.*`, `social_icons.*` | Editor không hiện khóa thô (CHỜ NGƯỜI) |
 Chi tiết: [impact-map.md](impact-map.md) mục PRD-12b.
@@ -264,7 +266,7 @@ Chi tiết: [impact-map.md](impact-map.md) mục PRD-12b.
 4. Cột hàng trên: 1440 = 635/246/415 px; 1200 cùng tỉ lệ; 1024 và 768 = 2 cột; 375 và 320 = 1 cột; 0 cuộn ngang ở 320.
 5. Form newsletter ở 1440: rộng 448 px; ô 290,7 / nút 145,3 px (tỉ lệ 2,001:1), cao 44, cùng hàng.
 6. Accordion: 1440 mọi `details` có `open`, Tab không dừng ở summary (0/150 lần); 375 đóng, Enter/Space mở/đóng.
-7. `node tools/qa/css-size.cjs sections/site-footer.liquid` (từ `tools/`): 2788 B ±5%; vượt 2867 B thì dừng và báo lead (không tự cắt).
+7. `node tools/qa/css-size.cjs sections/site-footer.liquid` (từ `tools/`): 2686 B ±5%; vượt 2867 B thì dừng và báo lead (không tự cắt).
 8. `footer-accordion.js` min ≈ 679 B, gzip ≈ 385 B; tổng JS theme gzip ≤ 12,49 KB.
 9. axe `.site-footer` ở 375/1440 × scheme-1..4 × `/`, `/cart`, `/search?q=a`: 0 vi phạm (24 ô).
 10. Tương phản chữ 4 scheme ≥ 4,5; thấp nhất scheme-3 (4,63 chữ, 6,16 ô email).

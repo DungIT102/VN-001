@@ -139,14 +139,9 @@
       {{- 'site_footer.copyright' | t: year: sf_year, shop: shop.name -}}
       {%- if section.settings.show_powered_by %} {{ powered_by_link }}{% endif -%}
     </p>
-    {%- if section.settings.show_payment_icons and shop.enabled_payment_types.size > 0 -%}
-      <ul class="site-footer__payment" role="list" aria-label="{{ 'site_footer.payment_methods' | t }}">
-        {%- for payment_type in shop.enabled_payment_types -%}
-          <li class="site-footer__payment-item">
-            {{- payment_type | payment_type_svg_tag: class: 'site-footer__payment-icon' -}}
-          </li>
-        {%- endfor -%}
-      </ul>
+    {%- if section.settings.show_payment_icons -%}
+      {%- assign payment_label = 'site_footer.payment_methods' | t -%}
+      {% render 'payment-icons', label: payment_label, class: 'site-footer__payment', icon_class: 'site-footer__payment-icon' %}
     {%- endif -%}
   </div>
   {%- if sf_toggle != blank -%}
@@ -172,7 +167,7 @@
   - .site-footer__summary::after: currentcolor border: visible in forced-colors; no transition (reduced-motion safe, saves bytes)
   - @media (hover: hover): Hover: thicker underline (shape, not colour: keeps contrast and works when links are already underlined)
   - .site-footer__bottom: Bottom row: mobile = stack; the rule spans the full width (padding sits inside the bordered box)
-  - .site-footer__payment-icon: 38x24
+  - .site-footer__payment: gap 16 via --stf-payment-icons-gap; icon size rules live in snippets/payment-icons
   - .site-footer__summary: Links always open from 48em, even when <details> is closed (footer-accordion keeps [open] too)
 {% endcomment %}
 {%- stylesheet -%}
@@ -260,15 +255,7 @@
   }
 
   .site-footer__payment {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--stf-space-16);
-  }
-
-  .site-footer__payment-icon {
-    block-size: var(--stf-size-24);
-    inline-size: auto;
-    aspect-ratio: 19 / 12;
+    --stf-payment-icons-gap: var(--stf-space-16);
   }
 
   @media (min-width: 48em) {

@@ -21,7 +21,13 @@
     "name": "Footer"
   },
   "main_cart": {
-    "name": "Cart page"
+    "name": "Cart page",
+    "blocks": {
+      "totals": { "name": "Totals" },
+      "note": { "name": "Cart note" },
+      "checkout": { "name": "Checkout button" },
+      "payment_icons": { "name": "Payment methods" }
+    }
   },
   "main_product": {
     "name": "Product page",

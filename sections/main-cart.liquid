@@ -11,89 +11,131 @@
   if empty_link == blank
     assign empty_link = routes.all_products_collection_url
   endif
-  assign checkout_label = 'cart_drawer.checkout' | t
   assign update_label = 'cart.page.update' | t
+  assign form_id = 'MainCart-Form-' | append: section.id
+  assign summary_id = 'MainCart-Summary-' | append: section.id
 -%}
 
-<div class="main-cart" id="MainCart-{{ section.id }}">
-  <h1 class="main-cart__title">{{ 'cart.page.title' | t }}</h1>
-  {%- if cart.item_count > 0 -%}
-    <form class="main-cart__form" id="CartPage-Form" action="{{ routes.cart_url }}" method="post" novalidate>
-      <ul class="main-cart__items" id="CartPage-Items" role="list">
-        {%- for item in cart.items -%}
-          {%- render 'cart-line-item', item: item, index: forloop.index, id_prefix: 'CartPage' -%}
-        {%- endfor -%}
-      </ul>
-      {%- if settings.cart_note -%}
-        <div class="main-cart__note">
-          <label class="main-cart__note-label" for="CartPage-Note">{{ 'cart_drawer.note_label' | t }}</label>
-          <textarea id="CartPage-Note" class="main-cart__note-field" name="note" rows="3">{{ cart.note | escape }}</textarea>
-        </div>
-      {%- endif -%}
-      <div class="main-cart__footer">
-        <p class="main-cart__total body-md">
-          <span class="main-cart__total-label">{{ 'cart_drawer.total' | t }}</span>
-          <span class="main-cart__total-price">{{ cart.total_price | money_with_currency }}</span>
-        </p>
-        <p class="main-cart__taxes body-sm">{{ 'cart_drawer.taxes_shipping' | t }}</p>
-        <div class="main-cart__buttons">
+<cart-page class="main-cart" id="MainCart-{{ section.id }}" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t }}">
+  <p class="visually-hidden" aria-live="polite" data-cart-live></p>
+  <h1 class="main-cart__title display-7xl">{{ 'cart.page.title' | t }}</h1>
+  <div class="main-cart__content" data-cart-content data-live-updated="{{ 'cart_drawer.live_updated' | t: count: cart.item_count }}" data-live-removed="{{ 'cart_drawer.live_removed' | t: count: cart.item_count }}">
+    {%- if cart.item_count > 0 -%}
+      <form class="main-cart__form" id="{{ form_id }}" action="{{ routes.cart_url }}" method="post" novalidate>
+        <div class="main-cart__lines">
+          <div class="main-cart__head body-sm" aria-hidden="true">
+            <span>{{ 'cart.page.product' | t }}</span>
+            <span>{{ 'cart.page.quantity' | t }}</span>
+            <span>{{ 'cart.page.total' | t }}</span>
+          </div>
+          <ul class="main-cart__items" role="list" data-cart-items tabindex="-1">
+            {%- for item in cart.items -%}
+              {%- liquid
+                assign line_loading = 'lazy'
+                if forloop.first
+                  assign line_loading = 'eager'
+                endif
+              -%}
+              {%- render 'cart-line-item',
+                item: item,
+                index: forloop.index,
+                id_prefix: 'CartPage',
+                stepper: true,
+                image_loading: line_loading
+              -%}
+            {%- endfor -%}
+          </ul>
           {%- render 'button', tag: 'button', type: 'submit', label: update_label, style: 'outline', class: 'main-cart__update' -%}
-          {%- render 'button', tag: 'button', type: 'submit', name: 'checkout', label: checkout_label, class: 'main-cart__checkout' -%}
         </div>
+        <aside class="main-cart__summary" aria-labelledby="{{ summary_id }}">
+          <h2 class="visually-hidden" id="{{ summary_id }}">{{ 'cart.page.summary' | t }}</h2>
+          {%- content_for 'blocks' -%}
+        </aside>
+      </form>
+    {%- else -%}
+      <div class="main-cart__empty">
+        <p class="main-cart__empty-message heading-5xl" tabindex="-1">{{ empty_message | escape }}</p>
+        {%- render 'button', tag: 'a', href: empty_link, label: empty_label -%}
       </div>
-    </form>
-  {%- else -%}
-    <div class="main-cart__empty">
-      <p class="main-cart__empty-message heading-5xl">{{ empty_message | escape }}</p>
-      {%- render 'button', tag: 'a', href: empty_link, label: empty_label -%}
-    </div>
-  {%- endif -%}
-</div>
+    {%- endif -%}
+  </div>
+</cart-page>
+<script src="{{ 'cart-page.js' | asset_url }}" defer></script>
 
+{% comment %}
+  .main-cart__head: no image column (--stf-cli-media exists only on .cart-line-item), its first column equals image + gap + name of a line.
+  .main-cart: padding-top 80 (padding, so it is not collapsed out of the section box) and title margin-bottom 56 give the design's 89 / 70 px measured to the glyphs (line-height 56 adds about 10 px each side). min-block-size 100svh: removing the last line swaps the content for the short empty state (cart-drawer-update.js), the page shrinks and the footer jumps up (CLS 0.108 at 1440, 0.284 at 375); a viewport-high floor keeps the footer below the fold so it does not move. No token has a viewport unit (same precedent as slideshow.liquid), svh so the mobile address bar does not resize it.
+  @container 35rem: enough room for image 88 + name + quantity col 160 + total col 100 + gaps.
+  .main-cart__lines: container, so the 3-column line follows the table width, not the viewport (the table is only ~276px wide at 768 beside the summary).
+  .main-cart .cart-line-item: two classes to beat the snippet (bundle order is not guaranteed); it restates the narrow layout because the snippet switches to its own 3 columns at 48em.
+  .main-cart .cart-line-item__info: display contents hands name, variant and actions to the line grid so Quantity and Total line up per column.
+  .main-cart__form: 48em = 768px (token breakpoint); summary 35% clamped to 384-480 (design 416, spec 13 items 1-2).
+  .main-cart__summary: padding 24 on mobile, 40 from 48em (design 40).
+  .main-cart .quantity-input__button: without script the buttons do nothing, so hide them (the number field still works).
+  .main-cart .main-cart__update: with script the stepper updates the cart, Update is only for no-script.
+  .main-cart__content[aria-busy='true']: same rule as cart-drawer.liquid:111-118, proposal: merge into cart-line-item (backlog). Only the image dims, text keeps opacity 1 (contrast), no pointer-events none so quick repeated clicks work; reduced motion is handled by base.css.
+  .cart-line-item__error: no rule here, the snippet already spans all columns (grid-column 1 / -1) and the media spans two rows, so the message auto-places on its own row below at every width.
+  [tabindex='-1'] on .main-cart__empty-message: base.css already removes the outline for programmatic focus on non-interactive elements and keeps :focus-visible, nothing to add.
+{% endcomment %}
 {%- stylesheet -%}
   .main-cart {
+    --stf-main-cart-qty-col: calc(var(--stf-size-120) + var(--stf-size-40));
+    display: block;
     width: min(100% - 2 * var(--stf-layout-padding), var(--stf-size-1200));
-    margin: var(--stf-space-32) auto;
+    margin-inline: auto;
+    padding-block: var(--stf-space-80) var(--stf-space-32);
+    min-block-size: 100svh;
   }
 
   .main-cart__title {
-    margin-block-end: var(--stf-space-32);
+    margin-block-end: var(--stf-space-56);
+    text-align: center;
+    --stf-tt-heading: uppercase;
   }
 
   .main-cart__form,
-  .main-cart__items,
-  .main-cart__note,
-  .main-cart__footer {
+  .main-cart__lines,
+  .main-cart__summary {
     display: grid;
     gap: var(--stf-space-16);
   }
 
-  .main-cart__note-field {
-    padding: var(--stf-space-8);
-    border: var(--stf-border-thin) solid var(--stf-input-border);
+  .main-cart__lines {
+    container-type: inline-size;
   }
 
-  .main-cart__footer {
-    width: min(100%, var(--stf-size-480));
-    margin-inline-start: auto;
+  .main-cart__head {
+    display: none;
   }
 
-  .main-cart__total {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--stf-space-16);
-    text-transform: uppercase;
+  .main-cart__update {
+    justify-self: start;
   }
 
-  .main-cart__taxes {
-    color: var(--stf-scheme-text-secondary);
-    text-transform: uppercase;
+  .main-cart__summary {
+    padding: var(--stf-space-24);
+    border: var(--stf-border-thin) solid var(--stf-scheme-border);
   }
 
-  .main-cart__buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--stf-space-16);
+  .main-cart .cart-line-item {
+    grid-template-columns: var(--stf-cli-media) minmax(0, 1fr);
+    column-gap: var(--stf-space-16);
+    padding-block: var(--stf-space-24);
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .main-cart .cart-line-item__media {
+    grid-row: span 2;
+  }
+
+  .main-cart .cart-line-item__info,
+  .main-cart .cart-line-item__price {
+    align-self: start;
+  }
+
+  .main-cart .cart-line-item__price {
+    margin-block-start: var(--stf-space-8);
+    text-align: start;
   }
 
   .main-cart__empty {
@@ -102,11 +144,111 @@
     gap: var(--stf-space-32);
     text-align: center;
   }
+
+  @container (min-width: 35rem) {
+    .main-cart__head,
+    .main-cart .cart-line-item {
+      column-gap: var(--stf-space-24);
+    }
+
+    .main-cart .cart-line-item {
+      grid-template-columns:
+        var(--stf-cli-media) minmax(0, 1fr) var(--stf-main-cart-qty-col)
+        var(--stf-size-100);
+      padding-block: var(--stf-space-32);
+    }
+
+    .main-cart__head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--stf-main-cart-qty-col) var(--stf-size-100);
+      padding-block-end: var(--stf-space-16);
+      border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+      --stf-tt-body: uppercase;
+    }
+
+    .main-cart__head span:nth-child(2) {
+      text-align: center;
+    }
+
+    .main-cart__head span:last-child {
+      text-align: end;
+    }
+
+    .main-cart .cart-line-item__info {
+      display: contents;
+    }
+
+    .main-cart .cart-line-item__name,
+    .main-cart .cart-line-item__variant {
+      grid-column: 2;
+      justify-self: start;
+    }
+
+    .main-cart .cart-line-item__name {
+      align-self: end;
+    }
+
+    .main-cart .cart-line-item__actions,
+    .main-cart .cart-line-item__price {
+      grid-row: 1 / span 2;
+      align-self: center;
+      margin-block-start: 0;
+    }
+
+    .main-cart .cart-line-item__actions {
+      grid-column: 3;
+      justify-content: center;
+    }
+
+    .main-cart .cart-line-item__price {
+      grid-column: 4;
+      text-align: end;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .main-cart__form {
+      grid-template-columns: minmax(0, 1fr) clamp(var(--stf-size-384), 35%, var(--stf-size-480));
+      column-gap: var(--stf-size-60);
+      align-items: start;
+    }
+
+    .main-cart__summary {
+      padding: var(--stf-space-40);
+    }
+  }
+
+  .main-cart__content[aria-busy='true'] {
+    cursor: progress;
+  }
+
+  .main-cart__content[aria-busy='true'] .cart-line-item__media {
+    opacity: 0.6;
+    transition: opacity var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  @media (scripting: none) {
+    .main-cart .quantity-input__button {
+      display: none;
+    }
+  }
+
+  @media (scripting: enabled) {
+    .main-cart .main-cart__update {
+      display: none;
+    }
+  }
 {%- endstylesheet -%}
 
 {% schema %}
 {
   "name": "t:main_cart.name",
-  "settings": []
+  "settings": [],
+  "blocks": [
+    { "type": "_cart-totals" },
+    { "type": "_cart-note" },
+    { "type": "_cart-checkout-button" },
+    { "type": "_cart-payment-icons" }
+  ]
 }
 {% endschema %}

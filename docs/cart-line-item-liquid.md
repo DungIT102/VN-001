@@ -14,7 +14,8 @@ Nguồn sự thật: file thật. `data-key`, `data-line`, class `cart-line-item
 | `item` | `line_item` | có | — | Phần tử của `cart.items` |
 | `index` | number | có | — | `forloop.index`; in vào `data-line` |
 | `id_prefix` | string | không | `'CartLine'` | Tiền tố id của đoạn lỗi và ô số. Trang `/cart` truyền `'CartPage'` để không trùng id với drawer |
-| `stepper` | boolean | không | `false` | In nút −/+ (chuyển cho `quantity-input`). Chỉ drawer truyền `true` |
+| `stepper` | boolean | không | `false` | In nút −/+ (chuyển cho `quantity-input`). Drawer và `/cart` đều truyền `true` (PRD-18) |
+| `image_loading` | string | không | `'lazy'` | `'lazy'` hoặc `'eager'` (PRD-18). Chỉ `sections/main-cart.liquid` truyền (`eager` cho dòng đầu, ứng viên LCP của `/cart`). Giá trị vào `image_loading_mode` rồi vào `loading:` của `image_tag` |
 
 Đầu ra: một `<li class="cart-line-item" data-line data-key>`; cần nằm trong `<ul role="list">` trong form giỏ.
 
@@ -22,7 +23,7 @@ Nguồn sự thật: file thật. `data-key`, `data-line`, class `cart-line-item
 | Nơi gọi | Tham số |
 |---|---|
 | `sections/cart-drawer.liquid` | `item, index, stepper: true` |
-| `sections/main-cart.liquid` | `item, index, id_prefix: 'CartPage'` |
+| `sections/main-cart.liquid` | `item, index, id_prefix: 'CartPage', stepper: true, image_loading: line_loading` (PRD-18; Grep 2026-12-16; dòng cũ ghi `/cart` không truyền `stepper` đã lỗi thời) |
 Ví dụ:
 ```liquid
 {% for item in cart.items %}
@@ -50,9 +51,9 @@ Ví dụ:
 `key` ổn định khi dòng khác bị xóa; `index` đổi. `/cart/change.js` nhận `id: <key>`. `data-line` vẫn in nhưng JS chỉ dùng `data-key` (Biên bản G2a).
 
 ### 4.3 Ảnh
-`image_tag` với `widths: '88, 176'`, `sizes: '88px'`, `width: 88`, `height` = `88 / aspect_ratio` làm tròn (không cắt), `loading: 'lazy'`, `alt: ''` (ảnh trang trí, tên đã có ở link). Không ảnh: `div.cart-line-item__placeholder` (`aspect-ratio: 3/4`, `aria-hidden`).
+`image_tag` với `widths: '88, 176'`, `sizes: '88px'`, `width: 88`, `height` = `88 / aspect_ratio` làm tròn (không cắt), `loading: image_loading_mode` (mặc định `'lazy'`, xem tham số `image_loading`), `alt: ''` (ảnh trang trí, tên đã có ở link). Không ảnh: `div.cart-line-item__placeholder` (`aspect-ratio: 3/4`, `aria-hidden`).
 **Bẫy.** `divided_by` trên số nguyên chia nguyên; ở đây `aspect_ratio` là số thực nên `88 / 1.5 = 58.67 → round = 59`.
-**Lưu ý:** ảnh lazy ngay cả khi drawer mở — chấp nhận vì drawer đóng lúc tải; ảnh nằm ngoài màn hình đầu.
+**Lưu ý:** mặc định ảnh lazy ngay cả khi drawer mở — chấp nhận vì drawer đóng lúc tải; ảnh nằm ngoài màn hình đầu.
 
 ### 4.4 Chuỗi
 `cart.line.remove` (tên nút xóa), qua `quantity-input`: `cart.line.quantity|decrease|increase`. Mọi chuỗi qua `t` (xem [en-default-json.md](en-default-json.md)). Biến thể `item.variant.options | join: ' / '`, ẩn khi `product.has_only_default_variant`.
@@ -70,6 +71,18 @@ Ví dụ:
 **Bẫy.** Biến `--stf-cli-media` là biến cục bộ khai ngay trên `.cart-line-item`, không phải token. Class `cart-line-item__*` dùng chung ở `/cart`: đổi luật là đổi cả hai nơi. `overflow-wrap: anywhere` cho tên/biến thể/giá để tên dài không tràn.
 **Lưu ý (cần designer xác nhận):** gạch chân khi hover, nền hover của nút xóa, `margin-block-start` 8 của dòng lỗi và `body-sm` cho chữ lỗi là lựa chọn của builder.
 
+### 5.1 Hợp đồng với `sections/main-cart.liquid` (PRD-18, Grep 2026-12-16)
+Trang `/cart` KHÔNG dùng nguyên bố cục của snippet: `main-cart.liquid` viết đè bằng selector hai class (`.main-cart .cart-line-item…`) vì thứ tự bundle `{% stylesheet %}` không được đảm bảo. Đổi tên hoặc luật dưới đây ở snippet làm gãy `/cart` trong khi drawer vẫn đúng (không báo lỗi).
+| Tên trong snippet | `main-cart.liquid` làm gì với nó |
+|---|---|
+| `--stf-cli-media` (khai trên `.cart-line-item`) | Đọc lại làm cột ảnh của lưới 3 cột (`var(--stf-cli-media) minmax(0, 1fr) var(--stf-main-cart-qty-col)`). `.main-cart__head` nằm ngoài `.cart-line-item` nên KHÔNG có biến này: cột đầu của hàng tiêu đề tự tính (ảnh + khoảng cách + tên) |
+| `__media` | Đè vị trí lưới; `aria-busy` trên nội dung làm mờ nó |
+| `__info` | `display: contents` để `__name`, `__variant`, `__actions` thành ô của lưới dòng |
+| `__name`, `__variant`, `__actions`, `__price` | Đè `grid-column`/`grid-row` để cột Quantity và Total thẳng hàng |
+| `__error` | Không đè: snippet đã `grid-column: 1 / -1`, `__media` trải 2 hàng nên lỗi tự xuống hàng dưới |
+**Hai mốc khác nhau (bẫy).** Snippet đổi sang 3 cột bằng `@media (min-width: 48em)` (theo viewport). `/cart` đổi bằng `@container (min-width: 35rem)` (theo bề rộng `.main-cart__lines`; ở 768 px bảng chỉ rộng ~276 px cạnh khối tóm tắt, nên mốc viewport sai). Dưới 35rem container, `main-cart` tự viết lại bố cục hẹp để khỏi dính 3 cột của snippet từ 48em. Đổi 48em ở snippet: kiểm `/cart` ở 768. Đổi 35rem: kiểm `/cart` ở 768-1024.
+**Cách kiểm:** drawer và `/cart` ở 375, 768, 1440 (`tools/qa/main-cart-fidelity.cjs`, `tools/qa/main-cart-t01.cjs`, `tools/qa/cart-drawer-t02-measure.cjs`).
+
 ## 6. Khả năng truy cập
 Tên link = tên sản phẩm; nút xóa có `aria-label` kèm tên; lỗi qua `role="alert"` + `aria-describedby` từ ô số; axe 0 (T07-A1). Vùng chạm ≥ 24×24.
 
@@ -82,7 +95,7 @@ Tên link = tên sản phẩm; nút xóa có `aria-label` kèm tên; lỗi qua `
 6. CSS 3 file đường drawer ≤ 3.994 B min.
 7. Xóa dòng bằng JS: focus về `#CartDrawer-Items`.
 
-Cập nhật tài liệu này khi: đổi tham số, đổi `data-*`/id lỗi, thêm nơi gọi (PRD-08), FR-CD-2/6 được áp.
+Cập nhật tài liệu này khi: đổi tham số (kể cả `image_loading`), đổi class hoặc biến ở mục 5.1, đổi `data-*`/id lỗi, thêm nơi gọi (PRD-08), FR-CD-2/6 được áp.
 
 ## Câu hỏi mở
 - Designer: màu/icon/cỡ chữ lỗi; hover nền + gạch chân; giữ chỗ dòng lỗi (hiện không).

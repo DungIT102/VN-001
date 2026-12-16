@@ -1,0 +1,72 @@
+/* cart-page: tiny loader of the /cart page; the update logic lives in cart-drawer-update.js (shared with the drawer).
+   The module is import()ed once, on the first intent inside [data-cart-items] or on a cart:updated from another source.
+   The last click / change / Enter made before it is ready is held and replayed after attach() (api === undefined while loading).
+   If import() fails (api === null) the loader stops blocking: submits and the remove link run natively, a held Enter is lost (pressing it again posts the form).
+   cart:updated from this page -> cart:refresh (drawer and header bubble); from elsewhere -> refresh() of this page. */
+if (!customElements.get('cart-page')) {
+  const ITEMS = '[data-cart-items]';
+  const FIELD = '[data-quantity-field]';
+  // events that are held while loading (selector) or only signal intent (0)
+  const WATCHED = { pointerover: 0, focusin: 0, click: '.cart-line-item__remove,[data-quantity-action]', change: FIELD, keydown: FIELD };
+  const SCOPE = {
+    content: '[data-cart-content]',
+    live: '[data-cart-live]',
+    items: ITEMS,
+    empty: '.main-cart__empty-message',
+    note: '[name="note"]',
+    errorPrefix: 'CartPage-Error-'
+  };
+
+  customElements.define('cart-page', class CartPage extends HTMLElement {
+    connectedCallback() {
+      this.abort = new AbortController();
+      const options = { signal: this.abort.signal };
+      this.api = undefined;
+      this.pending = null;
+      this.held = null;
+      // Enter in a field must never reach the Checkout button
+      this.addEventListener('submit', (event) => {
+        if (this.api !== null && (!event.submitter || event.submitter.name !== 'checkout')) event.preventDefault();
+      }, options);
+      for (const type in WATCHED) this.addEventListener(type, (event) => this.onIntent(event), options);
+      document.addEventListener('cart:updated', (event) => {
+        if (event.detail?.source === this.id) document.dispatchEvent(new Event('cart:refresh'));
+        else this.load().then((api) => api && api.refresh());
+      }, options);
+    }
+
+    disconnectedCallback() {
+      this.abort.abort();
+      this.pending = null; // a new element imports again (the module is cached by the browser)
+    }
+
+    onIntent(event) {
+      if (!event.target.closest(ITEMS)) return;
+      const control = WATCHED[event.type] && event.target.closest(WATCHED[event.type]);
+      if (control && this.api === undefined && (event.type !== 'keydown' || event.key === 'Enter')) {
+        // the native Enter would submit the form through its default (Checkout) button
+        if (event.type === 'keydown' || (event.type === 'click' && control.matches('a'))) event.preventDefault();
+        this.held = [new event.constructor(event.type, event), control];
+      }
+      this.load();
+    }
+
+    // one import per element; failure resolves to null and is not retried
+    load() {
+      const { signal } = this.abort;
+      this.pending ??= import(this.dataset.updateSrc)
+        .then((mod) => mod.attach(this, signal, SCOPE))
+        .catch(() => null)
+        .then((api) => {
+          if (signal.aborted) return null;
+          this.api = api;
+          const [event, control] = this.held || [];
+          this.held = null;
+          // after a failed import only the link click is replayed (it follows the href); Enter works again natively
+          if (control && control.isConnected && (api || event.type === 'click')) control.dispatchEvent(event);
+          return api;
+        });
+      return this.pending;
+    }
+  });
+}

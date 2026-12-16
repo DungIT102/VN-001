@@ -98,7 +98,13 @@
   "cart": {
     "page": {
       "title": "Cart",
-      "update": "Update cart"
+      "update": "Update cart",
+      "product": "Product",
+      "quantity": "Quantity",
+      "total": "Total",
+      "subtotal": "Subtotal",
+      "summary": "Order summary",
+      "payment_title": "We accept"
     },
     "line": {
       "quantity": "Quantity of {{ product }}",
