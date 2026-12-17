@@ -24,6 +24,10 @@
     assign localization_always_visible = true
   endunless
   assign drawer_id = 'MenuDrawer-' | append: section.id
+  assign account_menu_handle = account_menu.handle
+  if account_menu_handle == blank
+    assign account_menu_handle = 'customer-account-main-menu'
+  endif
 -%}
 
 <site-header class="site-header color-{{ header_scheme }}"{% if section.settings.sticky %} data-sticky{% endif %}{% if section.settings.hide_on_scroll %} data-hide-on-scroll{% endif %}>
@@ -89,9 +93,30 @@
         show_country_flag: section.settings.show_country_flag,
         show_language_selector: section.settings.show_language_selector
       -%}
-      <a class="site-header__icon" href="{{ routes.account_url }}" aria-label="{{ 'site_header.account' | t }}">
-        {%- render 'icon', name: 'account' -%}
-      </a>
+      {%- if shop.customer_accounts_enabled -%}
+        {%- capture account_component -%}
+          <shopify-account class="site-header__account" menu="{{ account_menu_handle }}">
+            <span slot="signed-out-avatar">
+              {%- render 'icon', name: 'account' -%}
+            </span>
+          </shopify-account>
+        {%- endcapture -%}
+        {%- capture account_link -%}
+          <a class="site-header__icon" href="{{ routes.account_url }}" aria-label="{{ 'site_header.account' | t }}">
+            {%- render 'icon', name: 'account' -%}
+          </a>
+        {%- endcapture -%}
+        {%- if customer -%}
+          {{ account_component }}
+          <noscript>{{ account_link }}</noscript>
+        {%- else -%}
+          <account-loader class="site-header__account-loader">
+            {{ account_link }}
+            <template>{{ account_component }}</template>
+          </account-loader>
+          <script src="{{ 'account-loader.js' | asset_url }}" defer></script>
+        {%- endif -%}
+      {%- endif -%}
       <a class="site-header__icon" href="{{ routes.search_url }}" data-search-drawer-trigger aria-label="{{ 'site_header.search' | t }}">
         {%- render 'icon', name: 'search' -%}
       </a>
@@ -162,6 +187,13 @@
   - .site-header__bar: scrim lives on the bar (no pseudo-element, no stacking context); 0% paints nothing
   - @media (hover: hover): Hover indicator without opacity (keeps contrast): underline on text, bottom border on icons
   - .site-header__menu:hover .site-header__menu-label: fixed px: em fails at forced-colors on large text
+  - .site-header__account: <shopify-account> mirrors .site-header__icon (box, colour, transition). Pre-init it already takes 44x44 with the slotted icon so nothing shifts when the component starts (PRD-04b). The 1px transparent bottom border sits on the host until the component is defined, then on the button part (the only part Shopify publishes), so the icon keeps the same centre in both states.
+  - .site-header__account > span: display flex removes the inline line box, which pushed the icon 3.5px down.
+  - .site-header__account (custom properties): panel colours come from --stf-input-bg/--stf-input-text and the primary button pair, never --stf-scheme-text: the transparent block rebinds that to white on the same element, which would paint white text on a white panel. Fonts and radii follow theme tokens. Avatar size 44px keeps the box equal to other icons.
+  - .site-header__account::part(signed-out-avatar): shadow DOM does not see base.css, so the focus ring and scroll-margin-top (the .site-header button rule cannot reach it) are repeated here. Colour is inherited from the host, so it fades with the other icons.
+  - .site-header__account[hidden]: author display would override the hidden attribute; account-loader mounts the component hidden until its button is ready.
+  - @media (scripting: none) .site-header__account: signed-in visitors get the component, which is a dead icon without JS; the markup adds a <noscript> account link after it and this rule hides the component so only the link shows.
+  - .site-header__account-loader: display contents keeps the link a direct flex item of the icons row, so the 44x44 box and spacing equal the other icons.
   - @media (forced-colors: active): Transparent border would paint as a system color here: add it only on hover (border-box + min-height keep the box)
 {% endcomment %}
 {% stylesheet %}
@@ -253,6 +285,57 @@
     align-items: center;
   }
 
+  .site-header__account {
+    --shopify-account-avatar-size: var(--stf-size-44);
+    --shopify-account-color-background: var(--stf-input-bg);
+    --shopify-account-color-text: var(--stf-input-text);
+    --shopify-account-color-accent: var(--stf-button-primary-bg);
+    --shopify-account-color-accent-text: var(--stf-button-primary-text);
+    --shopify-account-font-body: var(--stf-ff-body);
+    --shopify-account-font-heading: var(--stf-ff-heading);
+    --shopify-account-radius-button: var(--stf-radius-sm);
+    --shopify-account-radius-input: var(--stf-radius-sm);
+    --shopify-account-radius-dialog: var(--stf-radius-lg);
+    display: inline-flex;
+    color: var(--stf-scheme-text);
+    align-items: center;
+    justify-content: center;
+    min-width: var(--stf-size-44);
+    min-height: var(--stf-size-44);
+  }
+
+  .site-header__account:not(:defined) {
+    border-block-end: var(--stf-border-thin) solid transparent;
+  }
+
+  .site-header__account > span {
+    display: flex;
+  }
+
+  .site-header__account::part(signed-out-avatar) {
+    border-block-end: var(--stf-border-thin) solid transparent;
+    scroll-margin-top: calc(-1 * var(--stf-size-56));
+  }
+
+  .site-header__account::part(signed-out-avatar):focus-visible {
+    outline: var(--stf-border-bold) solid var(--stf-scheme-text);
+    outline-offset: 2px;
+  }
+
+  .site-header__account[hidden] {
+    display: none;
+  }
+
+  @media (scripting: none) {
+    .site-header__account {
+      display: none;
+    }
+  }
+
+  .site-header__account-loader {
+    display: contents;
+  }
+
   .site-header__cart {
     position: relative;
   }
@@ -313,6 +396,7 @@
 
     .site-header__menu,
     .site-header__icon,
+    .site-header__account,
     .site-header__logo {
       transition: color var(--stf-duration-base) var(--stf-ease-out);
     }
@@ -353,17 +437,21 @@
       text-underline-offset: var(--stf-size-4);
     }
 
-    .site-header__icon:hover {
+    .site-header__icon:hover,
+    .site-header__account::part(signed-out-avatar):hover {
       border-block-end-color: currentcolor;
     }
   }
 
   @media (forced-colors: active) {
-    .site-header__icon {
+    .site-header__icon,
+    .site-header__account:not(:defined),
+    .site-header__account::part(signed-out-avatar) {
       border-block-end-width: 0;
     }
 
-    .site-header__icon:hover {
+    .site-header__icon:hover,
+    .site-header__account::part(signed-out-avatar):hover {
       border-block-end-width: var(--stf-border-thin);
     }
   }

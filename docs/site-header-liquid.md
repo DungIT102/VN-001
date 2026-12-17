@@ -1,7 +1,7 @@
 # site-header.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/site-header.liquid`
-Liên quan: [site-header-js.md](site-header-js.md) · [header-group-json.md](header-group-json.md) · [theme-liquid.md](theme-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) (FR-SH-1..4) · [menu-drawer-liquid.md](menu-drawer-liquid.md) · [base-css.md](base-css.md) · [settings-data-json.md](settings-data-json.md) · [settings-schema-json.md](settings-schema-json.md) · spec `docs/specs/site-header.md` · kế hoạch `docs/plans/site-header.md` · báo cáo `docs/reports/site-header.md`
+Liên quan: [account-loader-js.md](account-loader-js.md) · [site-header-js.md](site-header-js.md) · [header-group-json.md](header-group-json.md) · [theme-liquid.md](theme-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) (FR-SH-1..4) · [menu-drawer-liquid.md](menu-drawer-liquid.md) · [base-css.md](base-css.md) · [settings-data-json.md](settings-data-json.md) · [settings-schema-json.md](settings-schema-json.md) · spec `docs/specs/site-header.md` · kế hoạch `docs/plans/site-header.md` · báo cáo `docs/reports/site-header.md`
 
 Section header khung (PRD-04): nút "Menu" (mở ngăn kéo điều hướng của PRD-05), logo, ba icon (account, search, cart). Viết tay, không sinh bằng script. Nằm trong header group, ngay sau thanh thông báo ([header-group-json.md](header-group-json.md)). Tự có `{% stylesheet %}` (tầng 4) và `{% style %}` (tầng 5); JS nằm ở [site-header-js.md](site-header-js.md). Từ PRD-05, section còn `render 'menu-drawer'` ([menu-drawer-liquid.md](menu-drawer-liquid.md)) và có nhóm setting Navigation. Màu nền/chữ không còn setting riêng của section: lấy từ Theme settings `header_color_scheme` (FIX-SCHEME). Bộ chọn quốc gia/ngôn ngữ (PRD-06) **chưa có**: section chỉ chừa chỗ.
 
@@ -106,7 +106,9 @@ Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
     <a.site-header__logo href="/">
       <img.site-header__logo-image>  (+ img--transparent nếu có)  |  <span.site-header__logo-text>
     <div.site-header__icons>
-      <a.site-header__icon aria-label=Account> icon
+      {% if shop.customer_accounts_enabled %} (PRD-04b, xem mục 3.1; thay link Account cũ)
+        khách đã đăng nhập: <shopify-account.site-header__account> + <noscript><a.site-header__icon aria-label=Account></noscript>
+        chưa đăng nhập: <account-loader.site-header__account-loader> <a.site-header__icon> + <template><shopify-account></template>
       <a.site-header__icon[data-search-drawer-trigger] aria-label=Search>  icon
       <a.site-header__icon.site-header__cart>  icon + .visually-hidden "Cart"
         <span.site-header__cart-count.body-2xs [data-cart-count] [hidden]>
@@ -123,6 +125,13 @@ Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
 | `<a href="{{ routes.root_url }}">` cho logo | Điều hướng. Ảnh có `alt: shop.name`; ảnh logo trong suốt `alt=""` vì trang trí |
 | Link cart **không** `aria-label` | Tên truy cập = chữ ẩn "Cart" + số trong bong bóng, để số đọc được (Biên bản 2026-11-30). Giỏ 2 món đọc "Cart 2 items" (đã đo, không đọc lặp số nhờ `aria-hidden` ở số hiển thị) |
 | `loading="eager"` cho logo | Logo trên màn hình đầu; không `fetchpriority`, không preload (hạn chế resource hint ≤ 2) |
+### 3.1 Khối tài khoản (PRD-04b, commit f0adcbb)
+Khi `shop.customer_accounts_enabled`, header in hai biến capture: `account_component` (`<shopify-account class="site-header__account" menu="…">` với icon trong slot) và `account_link` (`<a class="site-header__icon" href="{{ routes.account_url }}">`). Menu lấy từ setting `customer_account_menu`, rỗng thì dùng handle `customer-account-main-menu`.
+- **Đã đăng nhập (`customer`):** in `account_component` ngay + `<noscript>{{ account_link }}</noscript>`; không JS của theme. CSS `@media (scripting: none)` ẩn component, chỉ còn link.
+- **Chưa đăng nhập:** `<account-loader>` chứa link + `<template>{{ account_component }}</template>`, kèm `<script src="account-loader.js" defer>`. Lý do và đường lui: [account-loader-js.md](account-loader-js.md).
+- **Bẫy CSS:** màu bảng dùng `--stf-input-*` và cặp nút primary, không dùng `--stf-scheme-text` (header trong suốt đổi thành trắng). Chi tiết trong comment `.site-header__account` của file.
+- Chưa kiểm: avatar đã đăng nhập, tắt tài khoản ở cửa hàng, WebKit/iPhone, theme editor, NVDA/VoiceOver.
+
 **Hợp đồng PRD-07 (code-reviewer T01 #4).** `[data-cart-count]` bọc số hiển thị (`aria-hidden`) và chữ ẩn "N items". JS cập nhật giỏ (PRD-07) phải đổi CẢ HAI, hoặc render lại section.
 **PRD-07 đã áp (2026-12-03).** (1) Link giỏ có thêm `data-cart-drawer-trigger`; `assets/cart-drawer.js` bắt click/Space trên thuộc tính này, mở drawer và nâng cấp link thành `role="button"` + `aria-haspopup="dialog"` (không JS: vẫn là link tới `routes.cart_url`). Chuột giữa/Ctrl+click vẫn mở `/cart`. (2) `[data-cart-count]` được `cart-drawer-update.js` **thay nguyên node** bằng bản sao từ `<template id="CartDrawer-CountTemplate">` (chứa số `aria-hidden` + chữ ẩn đã pluralize bằng `site_header.cart_items`), không sửa chữ tại chỗ: giữ tham chiếu node cũ sẽ trỏ vào node đã gỡ. Template dùng class `site-header__cart-count body-2xs`: đổi markup bong bóng ở đây thì đổi cả template trong `sections/cart-drawer.liquid`. Xem [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 2.
 **Chỗ chừa (đã dùng, PRD-06).** Bộ chọn quốc gia/ngôn ngữ nay là `render 'localization-form'` (toggle) đầu `.site-header__icons`, trước link Account; thêm `<dialog.localization-dialog>` sau drawer, ngoài `<site-header>`. Cả hai in 0 node khi tắt hoặc store chỉ có 1 nước và 1 ngôn ngữ.
@@ -211,6 +220,7 @@ Mobile 89 < mục tiêu dự án 90 là điểm cả trang, sẽ đo lại ở m
 - `snippets/menu-drawer.liquid` (gọi; truyền thêm `drawer_style`, `logo`, `logo_width`, `shop_name` từ PRD-05b), `snippets/overlay-dialog.liquid` (qua menu-drawer), `assets/menu-drawer.js` (qua menu-drawer). Chữ logo-text của header nay in qua `| escape` (`site-header__logo-text`).
 - Locale: khóa `site_header.*` (kể cả `site_header.drawer.*`, `site_header.headers.navigation`, nhãn Navigation) và `accessibility.skip_to_content`.
 - PRD-06: `snippets/localization-form.liquid` (2 lời gọi ở đây; `menu-drawer` gọi thêm một); khóa `site_header.settings.show_*` và `site_header.headers.country_selector*`, `language_selector*`.
+- PRD-04b: `assets/account-loader.js` ([account-loader-js.md](account-loader-js.md)); component `<shopify-account>` do Shopify nạp `account.js`. Kiểm lại bằng `tools/qa/shopify-account.cjs`.
 - `snippets/icon.liquid` + `assets/account.svg`, `search.svg`, `cart.svg`, `hamberger.svg`.
 - PRD-09: link search có thêm thuộc tính `data-search-drawer-trigger` (R1, diff 1 dòng). `assets/search-drawer.js` bắt click/Space trên selector này và nâng cấp thành `role="button"` + `aria-haspopup="dialog"`; không JS vẫn là link tới `routes.search_url`. Đổi/xóa thuộc tính: icon quay về điều hướng `/search`, không báo lỗi. Xem [search-drawer-js.md](search-drawer-js.md).
 - Phụ thuộc: chiều cao thanh thông báo (ngưỡng ẩn tính cả các section phía trên trong group); khóa cuộn `html` của overlay-dialog; `scroll-padding-top` trên `:root`.
