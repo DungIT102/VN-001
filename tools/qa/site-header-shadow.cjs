@@ -22,7 +22,7 @@ const read = (page) => page.evaluate(() => {
   let A = 0;
   for (let s = wrap && wrap.previousElementSibling; s; s = s.previousElementSibling) if (s.classList.contains('shopify-section')) A += s.offsetHeight;
   return {
-    y: Math.round(scrollY), A, stuck: h.hasAttribute('data-stuck'), hidden: h.hasAttribute('data-hidden'), solid: h.hasAttribute('data-solid'),
+    y: Math.round(scrollY), A, stuck: h.hasAttribute('data-stuck'), hidden: h.hasAttribute('data-hidden'), solid: h.hasAttribute('data-stuck'),
     hideOnScroll: h.hasAttribute('data-hide-on-scroll'), ready: document.documentElement.outerHTML.includes('data-transparent-header-ready') || !!document.querySelector('[data-transparent-header-ready]'),
     bb: cs.borderBottomWidth, sh: cs.boxShadow, token: getComputedStyle(bar).getPropertyValue('--stf-shadow-sm').trim(),
   };

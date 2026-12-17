@@ -9,6 +9,7 @@ const out = { engine, checks: {}, console: [], bad: [] };
 const ok = (k, v, d) => { out.checks[k] = { pass: !!v, d }; };
 const sleepFrame = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 const attr = (page, a) => page.evaluate((a) => document.querySelector('site-header').hasAttribute(a), a);
+const isTransparent = (page) => page.evaluate(() => !document.querySelector('site-header').hasAttribute('data-stuck') && !!document.querySelector('main > .shopify-section:first-child [data-transparent-header-ready]'));
 const until = (page, a, want) => page.waitForFunction(([a, want]) => document.querySelector('site-header').hasAttribute(a) === want, [a, want], { timeout: 4000 }).then(() => true, () => false);
 
 async function wheelTo(page, y) {
@@ -35,7 +36,7 @@ async function n1(page, tag) {
   // quá ngưỡng
   await wheelTo(page, limit + 300);
   ok(tag + 'N1.hidden-after-limit', info.hide && await until(page, 'data-hidden', true), 'hideOnScroll=' + info.hide + ' y=' + await page.evaluate(() => scrollY));
-  await page.mouse.wheel(0, -1); await sleepFrame(page);
+  await page.mouse.wheel(0, -20); await sleepFrame(page);
   ok(tag + 'N1.shown-on-scroll-up-small', await until(page, 'data-hidden', false), '');
   await page.mouse.wheel(0, 200); ok(tag + 'N1.hidden-again', await until(page, 'data-hidden', true), '');
   await page.mouse.wheel(0, -200); ok(tag + 'N1.shown-again', await until(page, 'data-hidden', false), '');
@@ -60,14 +61,14 @@ async function run() {
 
   // N2 ready
   await sleepFrame(page);
-  ok('N2.top-not-solid', !(await attr(page, 'data-solid')), 'transparent=' + await attr(page, 'data-transparent'));
-  ok('N2.top-transparent-attr', await until(page, 'data-transparent', true), '');
+  ok('N2.top-not-solid', !(await attr(page, 'data-stuck')), 'transparent=' + await isTransparent(page));
+  ok('N2.top-transparent-attr', await isTransparent(page), '');
   const readyBottom = await page.evaluate(() => document.querySelector('main > .shopify-section:first-child [data-transparent-header-ready]').getBoundingClientRect().bottom + scrollY);
   const hh = await page.evaluate(() => document.querySelector('site-header').offsetHeight);
   await wheelTo(page, readyBottom + 200);
-  ok('N2.solid-after-ready', await until(page, 'data-solid', true), 'readyBottom=' + readyBottom + ' y=' + await page.evaluate(() => scrollY));
+  ok('N2.solid-after-ready', await until(page, 'data-stuck', true), 'readyBottom=' + readyBottom + ' y=' + await page.evaluate(() => scrollY));
   await wheelTo(page, 0);
-  ok('N2.back-top-not-solid', await until(page, 'data-solid', false), '');
+  ok('N2.back-top-not-solid', await until(page, 'data-stuck', false), '');
   await n1(page, '');
 
   if (engine === 'chromium') {
@@ -102,18 +103,18 @@ async function run() {
     await n1(page, 'afterReplace.');
     // N2 sau thay
     await wheelTo(page, readyBottom + 200);
-    ok('N3.N2-solid-after-replace', await until(page, 'data-solid', true), '');
+    ok('N3.N2-solid-after-replace', await until(page, 'data-stuck', true), '');
     await wheelTo(page, 0);
-    ok('N3.N2-top-after-replace', await until(page, 'data-solid', false), '');
+    ok('N3.N2-top-after-replace', await until(page, 'data-stuck', false), '');
   }
 
   // solid fixture
   await page.goto(page.url().replace('qa-site-header', 'qa-site-header-solid'), { waitUntil: 'load' });
   await sleepFrame(page);
-  const s = await page.evaluate(() => ({ defined: !!customElements.get('site-header'), t: document.querySelector('site-header')?.hasAttribute('data-transparent'), ready: !!document.querySelector('[data-transparent-header-ready]') }));
+  const s = await page.evaluate(() => ({ defined: !!customElements.get('site-header'), t: false, ready: !!document.querySelector('[data-transparent-header-ready]') }));
   ok('N2.solid-fixture-no-ready', !s.ready, JSON.stringify(s));
   let everTransparent = s.t;
-  for (const y of [0, 400, 1200, 0]) { await wheelTo(page, y); await sleepFrame(page); everTransparent = everTransparent || await attr(page, 'data-transparent'); }
+  for (const y of [0, 400, 1200, 0]) { await wheelTo(page, y); await sleepFrame(page); everTransparent = everTransparent || await isTransparent(page); }
   ok('N2.solid-never-transparent', !everTransparent, '');
   await browser.close();
 }

@@ -18,7 +18,7 @@ const { openPreview } = require('./preview.cjs');
   await page.waitForTimeout(2500);
   const t0 = await page.evaluate(() => performance.now());
   const meta = await page.evaluate(() => ({ scrollH: document.documentElement.scrollHeight, vh: innerHeight, shVar: getComputedStyle(document.querySelector('site-header')).getPropertyValue('--stf-sh-height').trim() || getComputedStyle(document.documentElement).getPropertyValue('--stf-sh-height').trim() }));
-  const state = () => page.evaluate(() => { const s = document.querySelector('site-header'); return { y: Math.round(scrollY), h: s.offsetHeight, transparent: s.hasAttribute('data-transparent'), solid: s.hasAttribute('data-solid'), hidden: s.hasAttribute('data-hidden'), stuck: s.hasAttribute('data-stuck') || s.hasAttribute('data-scrolled') }; });
+  const state = () => page.evaluate(() => { const s = document.querySelector('site-header'); return { y: Math.round(scrollY), h: s.offsetHeight, transparent: (!s.hasAttribute('data-stuck') && !!document.querySelector('[data-transparent-header-ready]')), solid: s.hasAttribute('data-stuck'), hidden: s.hasAttribute('data-hidden'), stuck: s.hasAttribute('data-stuck') || s.hasAttribute('data-scrolled') }; });
   const states = [];
   const go = async (y) => { const from = await page.evaluate(() => scrollY); for (let i = 1; i <= 6; i++) { await page.evaluate((v) => window.scrollTo(0, v), from + (y - from) * i / 6); await page.waitForTimeout(60); } await page.waitForTimeout(500); };
   const far = Math.max(0, meta.scrollH - meta.vh);

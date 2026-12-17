@@ -32,7 +32,7 @@ const { openPreview } = require('./preview.cjs');
     return { scrollH: document.documentElement.scrollHeight, vh: innerHeight, attrs: sh ? sh.getAttributeNames() : null, bars: document.querySelectorAll('.announcement-bar').length,
       chevrons: document.querySelectorAll('.announcement-bar button').length, dialogs: document.querySelectorAll('.announcement-bar dialog, dialog').length, ready: !!document.querySelector('main > .shopify-section:first-child [data-transparent-header-ready]') };
   });
-  const state = () => page.evaluate(() => { const s = document.querySelector('site-header'); return s ? { transparent: s.hasAttribute('data-transparent'), solid: s.hasAttribute('data-solid'), hidden: s.hasAttribute('data-hidden'), y: Math.round(scrollY) } : null; });
+  const state = () => page.evaluate(() => { const s = document.querySelector('site-header'); return s ? { transparent: (!s.hasAttribute('data-stuck') && !!document.querySelector('[data-transparent-header-ready]')), solid: s.hasAttribute('data-stuck'), hidden: s.hasAttribute('data-hidden'), y: Math.round(scrollY) } : null; });
   const states = [];
   const scrollTo = async (y) => { for (let i = 1; i <= 6; i++) { await page.evaluate(([a, b, k]) => window.scrollTo(0, a + (b - a) * k / 6), [await page.evaluate(() => scrollY), y, i]); await page.waitForTimeout(60); } await page.waitForTimeout(500); };
   const far = Math.max(0, info.scrollH - info.vh);

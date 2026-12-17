@@ -13,7 +13,7 @@ const read = (page) => page.evaluate(() => {
   const p = document.createElement('div'); p.style.boxShadow = 'var(--stf-shadow-sm)'; document.body.append(p);
   const ref = getComputedStyle(p).boxShadow; p.remove();
   const r = h.getBoundingClientRect();
-  return { y: Math.round(scrollY), stuck: h.hasAttribute('data-stuck'), hidden: h.hasAttribute('data-hidden'), solid: h.hasAttribute('data-solid'), sticky: h.hasAttribute('data-sticky'), top: Math.round(r.top), sh: getComputedStyle(bar).boxShadow, isSm: getComputedStyle(bar).boxShadow === ref, ref };
+  return { y: Math.round(scrollY), stuck: h.hasAttribute('data-stuck'), hidden: h.hasAttribute('data-hidden'), solid: h.hasAttribute('data-stuck'), sticky: h.hasAttribute('data-sticky'), top: Math.round(r.top), sh: getComputedStyle(bar).boxShadow, isSm: getComputedStyle(bar).boxShadow === ref, ref };
 });
 async function wheelTo(page, y) {
   const cur = await page.evaluate(() => scrollY);

@@ -350,3 +350,11 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `localization-search-fn.cjs --browser=chromium|firefox|webkit` — PRD-06b T03-04: ô tìm quốc gia (N1 lọc/dấu/nhóm ngôn ngữ giả lập, N2 Enter/đóng mở/footer/submit ở 3 engine, N3 tắt JS 1440+375, editor outerHTML)
 - `localization-search-a11y.cjs <outDir>` — PRD-06b T03-04 A1–A3: tên ô tìm, status, axe 3 trạng thái, tương phản scheme 1–4, Tab/Esc, reflow 320, forced-colors
 - `localization-search-perf.cjs` — PRD-06b T03-04 P1/P2: request module, CLS tải + mở/đóng ×3, hộp không nhảy khi lọc (1440 header/footer, 375 từ menu)
+- `image-priority.cjs` — FIX-23: mức ưu tiên ảnh (loading/fetchpriority) theo vị trí section, đọc HTML thô; trang thử qa-fix-23 + trang thật + Section Rendering API; mã thoát 1 khi lệch
+- `motion-trace.cjs [path]` — FIX-24/25: ghi từng khung khi header ẩn/hiện, trong suốt, rung cuộn ±2 px, và khi slideshow/announcement bar đổi slide
+- `site-header-transparent.cjs [chromium|firefox|webkit]` — FIX-24: trong suốt chỉ ở vị trí gốc, chuyển dần, ngưỡng 8 px, sticky/hide_on_scroll tắt, không thanh thông báo, reduced motion; mã thoát 1 khi trượt
+- `header-tab-scroll.cjs [chromium|firefox]` — FIX-24 A2: Tab trong header dính không cuộn trang (1440/375, y=136/1500)
+- `carousel-glide.cjs [engine] [step|interrupt|all]` — FIX-25: trượt một khung đúng hướng (cuối→đầu, lùi, RTL), bấm nhanh, ngắt, đổi cỡ, gắn lại, autoplay, reduced motion; mã thoát 1 khi trượt
+- `carousel-glide-cls.cjs` — FIX-25 P2: CLS (kể cả ngay sau thao tác), long task, request khi slideshow/thanh thông báo trượt; mã thoát 1 khi CLS > 0
+- `shopify-account.cjs [chromium|firefox]` — PRD-04b: nút tài khoản nạp khi bấm (`<account-loader>`): request lúc tải, chuột/Enter/Space/Esc, focus, CLS, chặn script, tắt JS, không có `AbortSignal.any`.
+- `header-sticky-nohide.cjs` — header dính khi cuộn xuống/lên với "Hide on scroll" bật và tắt (giả lập, không đổi cài đặt cửa hàng). `site-header-transparent.cjs` mục N2 cần setting này BẬT.

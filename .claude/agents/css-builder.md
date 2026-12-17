@@ -46,6 +46,7 @@ Tầng 1, 2a, 2b là vùng nền tảng: bạn KHÔNG sửa trong chế độ Đ
 Grid `repeat(auto-fill, minmax(min(100%, X), 1fr))`, `clamp()`, container query + `cqi` (đo content-box), `aspect-ratio`, `subgrid`, `gap`, `text-wrap: balance` cho heading. Chỉ dùng `@media` khi cần đổi cấu trúc ở breakpoint đã định trong token.
 
 ## Hiệu năng render (mục tiêu Lighthouse Performance > 90, `CLAUDE.md` §0)
+- Hiệu ứng là việc của CSS (CLAUDE.md §6): `transition` trước, `@keyframes` khi cần điểm xuất phát riêng; nhận trạng thái từ `data-*`/`aria-*`/class do JS ghi.
 - Chỉ animate `transform` và `opacity` (chạy trên compositor). Không animate `width/height/top/left/margin/padding`. Thuộc tính chỉ gây vẽ lại (`color`, `background-color`, `box-shadow`) chỉ cho hiệu ứng ngắn, vùng nhỏ như hover. Accordion: `grid-template-rows: 0fr → 1fr` hoặc `<details>` + `::details-content`, và báo rõ đó là animate layout.
 - Giữ chỗ cho mọi media bằng `aspect-ratio` hoặc kích thước thật để CLS ≈ 0. Không dùng `background-image` cho ảnh nội dung.
 - `content-visibility: auto` + `contain-intrinsic-size` cho vùng dưới màn hình đầu; KHÔNG đặt cho phần có thể là LCP hoặc chứa đích neo/focus ngay.

@@ -249,7 +249,7 @@ Mỗi yêu cầu nên có ít nhất một AC phi chức năng về performance/
 | 1 approval từ reviewer                                                                               | Con người                                                                       | Mọi PR                             | Có                    |
 | Mọi comment dạng "blocking" đã resolve                                                               | Con người                                                                       | Mọi PR                             | Có                    |
 
-**Về ngưỡng Lighthouse**: Yêu cầu tối thiểu của Shopify Theme Store là Performance **≥ 90** và Accessibility **≥ 90** (trung bình product/collection/home, cả desktop lẫn mobile).
+**Về ngưỡng Lighthouse**: Yêu cầu tối thiểu của Shopify Theme Store là Performance **≥ 60** và Accessibility **≥ 90** (trung bình product/collection/home, cả desktop lẫn mobile).
 
 Nếu dùng `shopify/lighthouse-ci-action`: action này mặc định chấm theme với **setting mặc định**, muốn chấm theo cấu hình thật phải khai tham số `pull_theme`; cần một custom app có quyền `read_products` và `write_themes`.
 

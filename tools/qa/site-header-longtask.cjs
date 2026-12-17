@@ -52,7 +52,7 @@ const { openPreview } = require('./preview.cjs');
       for (let i = 0; i < +scrollsArg; i++) { await page.mouse.wheel(0, i < 12 ? 300 : -300); await page.waitForTimeout(120); }
       await page.waitForTimeout(500);
     });
-    const hidden = await page.evaluate(() => ({ y: scrollY, hidden: document.querySelector('site-header')?.hasAttribute('data-hidden'), solid: document.querySelector('site-header')?.hasAttribute('data-solid') }));
+    const hidden = await page.evaluate(() => ({ y: scrollY, hidden: document.querySelector('site-header')?.hasAttribute('data-hidden'), solid: document.querySelector('site-header')?.hasAttribute('data-stuck') }));
     out.push({ run: r + 1, info, connectMs: connect, load: analyze(loadEv), scroll: analyze(scrollEv), after: hidden });
   }
   const bytes = await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /site-header\.js/.test(e.name)).map((e) => ({ transfer: e.transferSize, decoded: e.decodedBodySize })));
