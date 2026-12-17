@@ -61,6 +61,8 @@ div.carousel__slide.slide.slide--{block.id}.slide--w-{xs|sm|md|lg|xl}[.color-{sc
 **Ưu điểm.** Một quy tắc cho ảnh và poster video. Tablet/desktop để trình duyệt chọn cỡ theo `widths`.
 **Nhược điểm.** Chromium vẫn tải sớm ảnh lazy slide 2+ (track ngang): đo A/B mobile 10 lần, LCP 2.063 ms so với 1 ảnh, +118 ms, CLS 0 (Biên bản 2026-12-04, T06); giữ code.
 **Cách khác.** Preload ảnh: loại (giới hạn resource hint ≤ 2). Setting merchant `image_priority`: đã bỏ ở FIX-23 theo người dùng (xem [image-loading-liquid.md](image-loading-liquid.md)).
+
+**`sizes` dưới 48em là 75vw (FIX-26, 2026-12-17).** Ảnh vẫn phủ hết chiều ngang, nhưng khai 75vw để trình duyệt chọn bản nhỏ hơn: 412 px DPR 1,75 tải 550 thay vì 750 (77 → 42 KB), 375 px DPR 3 tải 1100; desktop giữ 100vw. Áp cho cả `<img>` và `<source>` (ảnh mobile riêng, ảnh chờ của video mobile). **Được:** home mobile Perf 91 → 93, LCP ~3,2 → 2,9 s. **Mất:** kém nét hơn một chút trên điện thoại. Cùng cách với banner collection (FIX-21). Kế hoạch: `docs/plans/fix-slide-mobile-image.md`.
 **Số đo nghiệm thu.** LCP trung vị 2.277 ms (mobile, 7 lần), phần tử LCP là ảnh slide 1 (`docs/reports/slideshow.md`, R06-P1).
 
 ## 5. Màu: `slideshow_color_scheme`
