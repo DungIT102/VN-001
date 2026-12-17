@@ -1,10 +1,11 @@
 /* <account-loader>: logged-out visitors get a plain link; the heavy Shopify <shopify-account> (kept in a <template>) is only mounted on intent, then opens its panel. Any failure falls back to the link's href. */
-const ACCOUNT_READY_TIMEOUT_MS = 4000;
-const ACCOUNT_QUIET_MS = 250;
-const ACCOUNT_QUIET_CAP_MS = 1500;
-const ACCOUNT_TAG = 'shopify-account';
-
+/* The constants live inside the guard: with two headers the script tag prints twice and a top-level const would throw on the second run. */
 if (!customElements.get('account-loader')) {
+  const ACCOUNT_READY_TIMEOUT_MS = 4000;
+  const ACCOUNT_QUIET_MS = 250;
+  const ACCOUNT_QUIET_CAP_MS = 1500;
+  const ACCOUNT_TAG = 'shopify-account';
+
   customElements.define(
     'account-loader',
     class extends HTMLElement {

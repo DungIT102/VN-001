@@ -9,6 +9,7 @@ Custom element `<account-loader>` bọc nút tài khoản trong header. Khách c
 - Nguồn sự thật: code file này và khối `account_component` / `account_link` trong `sections/site-header.liquid`.
 - **Phụ thuộc nội bộ duy nhất:** nút (`button, a[href]`) trong `shadowRoot` của `<shopify-account>`. Shopify đổi cấu trúc này thì không báo lỗi, chỉ rơi về `href` (mục 3).
 - Hằng số: `ACCOUNT_READY_TIMEOUT_MS` 4000, `ACCOUNT_QUIET_MS` 250, `ACCOUNT_QUIET_CAP_MS` 1500.
+- FIX-29: hằng nằm trong khối `if (!customElements.get(…))`, vì trang có hai header in thẻ script hai lần; khai báo ở cấp cao nhất sẽ ném SyntaxError ở lần hai. Kiểm: `tools/qa/script-redeclare.cjs`.
 
 ## 1. Vì sao hoãn component
 **Vấn đề.** Nạp sẵn `<shopify-account>` làm home mobile từ 90–91 xuống 79–82, do Speed Index ~3 s lên ~21 s: Lighthouse quay tới giây ~12 và thấy popup newsletter cùng slideshow tự chuyển.
