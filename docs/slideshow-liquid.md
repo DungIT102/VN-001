@@ -48,7 +48,7 @@ Mặc định in đậm. Tất cả hiệu lực **Ngay** (section đọc trực
 | `controls_position` | Vị trí điều khiển | **end** · start · bottom | tham số `controls_position` của carousel; < 48em luôn đáy; giá trị khác → `end` |
 | `autoplay` | Tự chuyển | checkbox, **true** | carousel (boolean thật, không chuỗi) |
 | `interval` | Chu kỳ | range 3–10 s bước 1, **5** | carousel |
-| `image_priority` | LCP slide 1 | checkbox, **true** | `priority` ở block (slide 1) |
+| ~~`image_priority`~~ | (đã bỏ ở FIX-23) | — | Mức ưu tiên ảnh slide 1 nay tự quyết theo `section.index`, xem [image-loading-liquid.md](image-loading-liquid.md). Giá trị cũ còn trong JSON template là dữ liệu mồ côi vô hại |
 | `transparent_header` | Header trong suốt | checkbox, **false** | thuộc tính `data-transparent-header-ready` |
 | `background` | Màu nền | color, trống = trong suốt | `--stf-slideshow-background` (`{% style %}`) |
 
@@ -88,7 +88,7 @@ Token mới `--stf-z-raised: 1` và `--stf-color-overlay` thêm vào `assets/bas
 `data-transparent-header-ready` là hook sẵn có của PRD-04 (xem [site-header-js.md](site-header-js.md)). Bật thì header đè lên slideshow nếu section này đứng đầu trang. `index.json` đặt `false`. Hành vi đổi nền header khi cuộn tách thành FIX-07, người dùng tự kiểm (`docs/reports/slideshow.md`).
 
 ## 6. JavaScript
-Section không có JS riêng. `carousel-slider.js` (type module do `snippets/carousel.liquid` in, chỉ khi `count > 1`): autoplay, dừng khi hover/focus, phím, editor `shopify:block:select`. 1 slide: không điều khiển, không JS carousel. Pause hover: carousel luôn dừng khi hover/focus (Biên bản 2026-12-04 bỏ setting "Pause on hover"). Xem [carousel-slider-js.md](carousel-slider-js.md), [slide-video-js.md](slide-video-js.md).
+Section gọi `render 'carousel'` với `glide: true` (FIX-25): mỗi bước trượt đúng một khung, kể cả cuối → đầu; hợp đồng và cơ chế ở [carousel-liquid.md](carousel-liquid.md), [carousel-slider-js.md](carousel-slider-js.md). Section không có JS riêng. `carousel-slider.js` (type module do `snippets/carousel.liquid` in, chỉ khi `count > 1`): autoplay, dừng khi hover/focus, phím, editor `shopify:block:select`. 1 slide: không điều khiển, không JS carousel. Pause hover: carousel luôn dừng khi hover/focus (Biên bản 2026-12-04 bỏ setting "Pause on hover"). Xem [carousel-slider-js.md](carousel-slider-js.md), [slide-video-js.md](slide-video-js.md).
 
 ## 7. Khả năng truy cập
 | Mục | Kết quả (nguồn) |
@@ -128,7 +128,7 @@ Xem [impact-map.md](impact-map.md): `snippets/carousel.liquid` (giả định ca
 2. `/` ở 1440: slideshow cao = viewport ±1 px (`fit_screen`); đặt `adapt` với ảnh 2800×1000: ≈ 514 px (tính tay, chưa đo).
 3. Đủ 3 vị trí điều khiển; ở 375 luôn đáy, ngang.
 4. Nút Prev/Next/Pause click được và thấy vòng focus (kiểm z-index).
-5. HTML thô: đúng 1 h1; `fetchpriority="high"` ×1.
+5. HTML thô khi slideshow là section 1: đúng 1 h1; `fetchpriority="high"` ×1; ở vị trí > 3 slide 1 `lazy`.
 6. Thêm 6 slide: chỉ 5 hiện.
 7. Editor: chọn slide → carousel tới slide đó (CHỜ NGƯỜI cho editor thật).
 8. CLS = 0 khi tải (1 instance).

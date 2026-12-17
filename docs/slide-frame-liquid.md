@@ -30,7 +30,7 @@ Snippet này vẽ **một slide** của slideshow: thẻ gốc `.carousel__slide
 | `image` | image | Không | — | Ảnh slide hoặc poster video |
 | `mobile_image` | image | Không | — | Ảnh cho < 48em; vào `<source media="(max-width: 47.99em)">` |
 | `decorative` | boolean | Không | falsy | true (poster video) → `alt=""` |
-| `priority` | boolean | Không | falsy | true → `loading="eager"` + `fetchpriority="high"` |
+| `loading` | string | Không | `lazy` | `high` → `loading="eager"` + `fetchpriority="high"`; `eager` → eager, không `fetchpriority`; khác → `lazy`. Giá trị lấy từ [image-loading-liquid.md](image-loading-liquid.md) (thay tham số boolean `priority`, FIX-23) |
 | `ratio` | number | Không | — | Tỉ lệ ảnh slide 1 cho chế độ `adapt` |
 | `section_id` | string | Không | — | `section.id`, neo biến `--stf-slideshow-ratio` |
 | `media` | string (HTML) | Không | — | Markup đặt trong link, sau `<picture>` (phần tử video) |
@@ -56,11 +56,11 @@ div.carousel__slide.slide.slide--{block.id}.slide--w-{xs|sm|md|lg|xl}[.color-{sc
 - Class màu: `color-{{ settings.slideshow_color_scheme.id }}` (mục 5).
 
 ## 4. `<picture>` và quy tắc LCP
-**Vấn đề.** Ảnh slide 1 thường là LCP. Nếu để `lazy` thì LCP chậm; nếu mọi slide đều `eager` thì tải thừa. CLAUDE.md cấm dựa vào `section.index`.
-**Giải pháp.** Quyết bằng tham số `priority` (block tính `section.settings.image_priority and slide_index == 1`). `priority` → `eager` + `fetchpriority="high"`; còn lại `lazy`. `image_tag` luôn có `widths: '375, 550, 750, 1100, 1500, 1800, 2200'`, `sizes: '100vw'`, `image_url: width: 2800`. Ảnh mobile qua `<source media="(max-width: 47.99em)">` với srcset dựng bằng vòng `for` (các mức 375/550/750/1100/1500 nhỏ hơn bề rộng ảnh, cộng mức tối đa `at_most: 1500`).
+**Vấn đề.** Ảnh slide 1 thường là LCP. Nếu để `lazy` thì LCP chậm; nếu mọi slide đều `eager` thì tải thừa. Từ FIX-23 mức ưu tiên theo vị trí section (`CLAUDE.md` §7 đã đổi; trước đó cấm dùng `section.index`).
+**Giải pháp.** Quyết bằng tham số `loading` (tham số `priority` và setting `image_priority` đã bỏ). Block gán `lazy` cho slide 2+; slide 1 lấy từ snippet `image-loading` theo `section.index`. Trong snippet: `high` → `eager` + `fetchpriority="high"`; `eager` → `eager`; còn lại `lazy`. `image_tag` luôn truyền `fetchpriority: image_fetchpriority` (`nil` thì không in). `image_tag` luôn có `widths: '375, 550, 750, 1100, 1500, 1800, 2200'`, `sizes: '100vw'`, `image_url: width: 2800`. Ảnh mobile qua `<source media="(max-width: 47.99em)">` với srcset dựng bằng vòng `for` (các mức 375/550/750/1100/1500 nhỏ hơn bề rộng ảnh, cộng mức tối đa `at_most: 1500`).
 **Ưu điểm.** Một quy tắc cho ảnh và poster video. Tablet/desktop để trình duyệt chọn cỡ theo `widths`.
 **Nhược điểm.** Chromium vẫn tải sớm ảnh lazy slide 2+ (track ngang): đo A/B mobile 10 lần, LCP 2.063 ms so với 1 ảnh, +118 ms, CLS 0 (Biên bản 2026-12-04, T06); giữ code.
-**Cách khác.** Preload ảnh: loại (giới hạn resource hint ≤ 2). Dùng `section.index`: bị cấm.
+**Cách khác.** Preload ảnh: loại (giới hạn resource hint ≤ 2). Setting merchant `image_priority`: đã bỏ ở FIX-23 theo người dùng (xem [image-loading-liquid.md](image-loading-liquid.md)).
 **Số đo nghiệm thu.** LCP trung vị 2.277 ms (mobile, 7 lần), phần tử LCP là ảnh slide 1 (`docs/reports/slideshow.md`, R06-P1).
 
 ## 5. Màu: `slideshow_color_scheme`
@@ -114,8 +114,8 @@ Không ảnh và không media: `placeholder_svg_tag: 'slide__placeholder'`, thê
 ## 10. Nơi gọi (Grep `render 'slide-frame'`)
 | Nơi gọi | Ghi chú |
 |---|---|
-| `blocks/_slide-image.liquid` | `image`, `mobile_image`, `priority`, `ratio` |
-| `blocks/_slide-video.liquid` | thêm `decorative: true`, `media`, `controls` |
+| `blocks/_slide-image.liquid` | `image`, `mobile_image`, `loading`, `ratio` |
+| `blocks/_slide-video.liquid` | `loading` như trên, thêm `decorative: true`, `media`, `controls` |
 
 ## 11. Trạng thái và nội dung biên
 | Trường hợp | Kết quả |
@@ -129,7 +129,7 @@ Không ảnh và không media: `placeholder_svg_tag: 'slide__placeholder'`, thê
 ## 12. Tự kiểm tra / Checklist khi sửa file này
 1. `shopify theme check --path .` → 0 error.
 2. Mở `/` và `?view=qa-slideshow`: 1440 và 375, tab Ảnh và Video đều hiện, 0 lỗi console.
-3. HTML thô: đúng 1 `<img … fetchpriority="high">` + `loading="eager"` (slide 1), các slide sau `loading="lazy"`; 0 `rel="preload"`.
+3. HTML thô khi slideshow là section 1: đúng 1 `<img … fetchpriority="high">` + `loading="eager"` (slide 1), các slide sau `loading="lazy"`; 0 `rel="preload"`.
 4. Trang chỉ slide ảnh: bundle CSS không chứa `.slide__video` (≈ 2.840 B tổng slideshow).
 5. Ảnh trang trí (poster video): `alt=""` có mặt trong HTML thô.
 6. Đo tương phản chữ trên lớp phủ mặc định: nền trắng giả ≥ 5,74:1.

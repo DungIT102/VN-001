@@ -44,7 +44,7 @@ Khối con: `header-text`, `header-button` (`"blocks": [{ "type": "header-text" 
 ## 3. Cách block làm việc
 1. **Thứ tự slide:** vòng `for sibling in section.blocks` tìm vị trí của `block.id` (Biên bản 2026-12-04: "đã thử, ĐẠT"). Vị trí 0 hoặc > 5 → không render gì (tối đa 5 slide; theme block không có `max_blocks`, CLAUDE.md mục 13).
 2. `slide_count = section.blocks.size | at_most: 5`.
-3. **LCP:** `is_priority = section.settings.image_priority and slide_index == 1`.
+3. **LCP (FIX-23):** `slide_loading = 'lazy'`; chỉ khi `slide_index == 1` thì `capture` `render 'image-loading', index: section.index` + `strip`. Kết quả truyền vào tham số `loading` của `slide-frame` ([image-loading-liquid.md](image-loading-liquid.md)). Setting `image_priority` đã bỏ.
 4. **adapt:** chỉ slide 1, khi `section.settings.image_size == 'adapt'` và có `image` → `ratio = image.aspect_ratio`.
 5. **`content_for 'blocks'`** phải capture rồi truyền: `capture slide_content` → `render 'slide-frame', content: slide_content`.
 
@@ -65,7 +65,7 @@ Khối con: `header-text`, `header-button` (`"blocks": [{ "type": "header-text" 
 ## 7. Tự kiểm tra khi sửa
 1. `shopify theme check --path .` → 0 error; theme dev tải lên HTTP 200/302.
 2. Editor: "Add block" trong slideshow hiện "Image" và "Video"; "Image" có 8 setting ở mục 2 (CHỜ NGƯỜI kiểm editor thật).
-3. HTML thô `/`: slide 1 `fetchpriority="high"` ×1; `image_priority` tắt → 0.
+3. HTML thô `/` khi slideshow là section 1: slide 1 `fetchpriority="high"` ×1; ở vị trí > 3 → 0 `high`, slide 1 `lazy`.
 4. `image_size = adapt`, ảnh slide 1 2800×1000: track 1440 rộng cao ≈ 514 px (tỉ lệ 2,8, tự tính; chưa đo).
 5. Thêm 6 slide: chỉ 5 hiện, chấm = 5.
 

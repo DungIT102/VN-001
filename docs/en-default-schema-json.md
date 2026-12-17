@@ -72,7 +72,7 @@ Nằm trong khối `settings` (cấp gốc, không phải `site_header.settings`
 - **Bẫy:** `custom_icon.info` nhúng kích thước "128 × 128 px"; đổi cách hiển thị ảnh thì sửa chuỗi, hệ thống không báo lệch. Editor hiện đúng nhãn: CHƯA kiểm (T05-N2, CHỜ NGƯỜI).
 
 **Khối `slideshow` và `slide` (PRD-11, 2026-12-05):**
-- `slideshow.name` "Slideshow"; `slideshow.settings.*`: `limit_note.content`, `accessibility_info.{label,info}`, `image_size.{label,options.fit_screen|adapt}`, `controls_position.{label,info,options.end|start|bottom}`, `autoplay.{label,info}`, `interval.label`, `image_priority.{label,info}`, `transparent_header.{label,info}`, `background.{label,info}` (dùng ở `sections/slideshow.liquid`).
+- `slideshow.name` "Slideshow"; `slideshow.settings.*`: `limit_note.content`, `accessibility_info.{label,info}`, `image_size.{label,options.fit_screen|adapt}`, `controls_position.{label,info,options.end|start|bottom}`, `autoplay.{label,info}`, `interval.label`, `transparent_header.{label,info}`, `background.{label,info}` (dùng ở `sections/slideshow.liquid`).
 - `slide.image_name` "Image" và `slide.video_name` "Video": tên + tên preset của `_slide-image`, `_slide-video`.
 - `slide.settings.*`: `media_header.content`, `image`, `mobile_image`, `video`, `mobile_video`, `poster` (label "Poster image", info "Shown before the video plays. Leave blank to use the video's preview image."), `link`, `content_header.content`, `content_width`, `content_position_desktop`, `content_position_mobile`, `overlay_header.content`, `overlay_color`, `overlay_opacity` (info: giữ ≥ 60% với ảnh sáng); `slide.positions.*` (9 vị trí). Hai block dùng chung các khóa này.
 - **Khóa bị bỏ (từ `_slide` cũ):** `slide.name`, `slide.settings.color_scheme`. Còn tham chiếu thì editor hiện khóa thô, `theme check` không phải lúc nào cũng báo (chưa xác minh). Grep hiện không còn nơi dùng.
@@ -157,7 +157,7 @@ Nguồn: Grep `locales/en.default.schema.json` (chèn sau `main_search`, trướ
 | `…layout.label` + `options.background_image` / `plain` | `Layout`; `Background image` / `Plain background` | |
 | `…image.label` / `.info` | `Image`; trống thì dùng ảnh collection | |
 | `…image_ratio.label` / `.info` + `options.adapt` / `landscape_16_9` / `wide_21_9` | `Image shape`; `Adapt to image` / `Landscape 16:9` / `Wide 21:9` | P2: dễ nhầm với "Adapt to first image" của slideshow |
-| `…image_priority.label` / `.info` | `Load image with high priority` | |
+| ~~`…image_priority.label` / `.info`~~ | (đã xóa ở FIX-23, cùng khóa của `slideshow.settings`) | Setting bỏ; còn tham chiếu thì editor hiện khóa thô |
 | `…transparent_header.label` / `.info` | `Transparent header`; `info` nêu điều kiện chữ sáng | khớp điều kiện code |
 | `…show_description.label`, `…heading_size.label` + `options.medium` / `large` / `x_large` | `Show collection description`; `Heading size`; `Medium` / `Large` / `Extra large` | |
 | `…content_position.label` | `Text position` | 9 option dùng khóa `slide.positions.*` của slideshow |

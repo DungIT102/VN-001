@@ -134,6 +134,7 @@ Section không có JS riêng. Phụ thuộc:
 |---|---|---|
 | `assets/carousel-slider.js` | Chỉ khi `bar_count` ≥ 2 (snippet in `<script type="module">`) | 1 request dù n instance |
 | `assets/overlay-dialog.js` | Mọi trang (layout) | Hợp đồng focus mới ở [overlay-dialog-js.md](overlay-dialog-js.md) mục 2b: đóng modal trả focus về đúng chevron đã bấm |
+**FIX-25:** section truyền thêm `glide: true` cho `render 'carousel'` (khối `variant: 'bar'`, không có setting cho merchant): mỗi bước trượt đúng một khung, kể cả thông báo cuối → đầu (trước: tua ngược qua các thông báo giữa, 838 ms ở 1440). `data-glide` chỉ in khi có điều khiển (từ 2 thông báo). Hợp đồng: [carousel-liquid.md](carousel-liquid.md), [carousel-slider-js.md](carousel-slider-js.md) mục 13. Số đo AC 25-N1 (600 ± 60 ms): chưa đọc trong báo cáo, xem `docs/tasks/fix-motion.md`.
 Không có `{% javascript %}`. Trong theme editor, section render lại: `carousel-slider.js` xử lý `shopify:block:select` (đã mô phỏng, T04-N2 ĐẠT); **editor thật chưa kiểm** (nợ, mục 9).
 
 ## 6. Khả năng truy cập
@@ -190,6 +191,7 @@ reduced-motion: carousel không tự chạy. P2 đã biết: vùng chạm 24×36
 6. Rê chuột lên link ở thanh (thiết bị có hover): có gạch chân; chạm trên cảm ứng: không dính gạch chân.
 7. `node qa/minify-stylesheet.cjs ../sections/announcement-bar.liquid` (trong `tools/`) → ≤ 2.600 B (hiện 2.461 B).
 8. Đếm DOM với 5 thông báo đủ link ≤ 100.
+10. FIX-25: từ 2 thông báo, `<carousel-slider>` có `data-glide`; bấm mũi tên ở thông báo cuối → ~600 ms, trượt đúng một khung sang thông báo đầu.
 9. Đổi giá trị khóa `announcement_bar.shop_now` → mở lại `info` của `link_label` trong editor và sửa cùng lượt.
 
 ## Câu hỏi mở
