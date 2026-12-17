@@ -19,17 +19,17 @@ const hid = (p) => p.evaluate(() => document.querySelector('site-header').hasAtt
   await page.waitForFunction(() => document.querySelector('site-header').hasAttribute('data-hidden'), null, { timeout: 4000 }).catch(() => {});
   res.a_aboveNewLimit_hidden = await hid(page); res.a_y2 = await page.evaluate(() => scrollY);
   await page.evaluate(() => scrollTo(0, 0)); await sf(page);
-  res.b_pre = await page.evaluate(() => { const h = document.querySelector('site-header'); return { t: h.hasAttribute('data-transparent'), s: h.hasAttribute('data-solid') }; });
+  res.b_pre = await page.evaluate(() => { const h = document.querySelector('site-header'); return { t: (!h.hasAttribute('data-stuck') && !!document.querySelector('[data-transparent-header-ready]')), s: h.hasAttribute('data-stuck') }; });
   res.b_post = await page.evaluate(async () => {
     const main = document.querySelector('main'); const first = main.querySelector('.shopify-section') || main.firstElementChild;
     const id = first.id;
     first.dispatchEvent(new CustomEvent('shopify:section:unload', { bubbles: true, detail: { sectionId: id } }));
     first.remove();
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const h = document.querySelector('site-header'); return { t: h.hasAttribute('data-transparent'), s: h.hasAttribute('data-solid'), removed: id };
+    const h = document.querySelector('site-header'); return { t: (!h.hasAttribute('data-stuck') && !!document.querySelector('[data-transparent-header-ready]')), s: h.hasAttribute('data-stuck'), removed: id };
   });
   await page.mouse.wheel(0, 600); await sf(page); await sf(page);
-  res.b_postScroll = await page.evaluate(() => { const h = document.querySelector('site-header'); return { t: h.hasAttribute('data-transparent'), s: h.hasAttribute('data-solid') }; });
+  res.b_postScroll = await page.evaluate(() => { const h = document.querySelector('site-header'); return { t: (!h.hasAttribute('data-stuck') && !!document.querySelector('[data-transparent-header-ready]')), s: h.hasAttribute('data-stuck') }; });
   res.errs = errs.filter((e) => !/bugsnag|_shopify_test|preview-bar/.test(e));
   console.log(JSON.stringify(res, null, 1)); await browser.close();
 })();

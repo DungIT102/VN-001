@@ -16,7 +16,7 @@ Yêu cầu Theme Store thay đổi theo thời gian. MỖI LẦN chạy, tải l
 ## Các điểm cần đặc biệt kiểm (đã xác minh 08/2026; luôn đối chiếu lại với bản hiện hành)
 - Codebase gốc: yêu cầu hiện tại chỉ chấp nhận theme dựng từ Skeleton Theme; theme phái sinh từ Dawn/Horizon không đủ điều kiện (áp dụng nếu dự án định nộp Theme Store).
 - Cấm Sass (`.scss`, `.scss.liquid`) và file đã minify (trừ ES6 và thư viện bên thứ ba).
-- Lighthouse: Performance ≥ 60, Accessibility ≥ 90 (trung bình product/collection/home, mobile và desktop) là yêu cầu (sàn Theme Store). Mục tiêu dự án cao hơn (`CLAUDE.md` §0): Accessibility = 100, Performance > 90; báo cả hai cột, không gộp. Công thức trọng số, ngân sách JS 16 KB, tối đa 2 resource hint mỗi template là best practice.
+- Lighthouse: Performance ≥ 60, Accessibility ≥ 90 (trung bình product/collection/home, mobile và desktop) là yêu cầu (sàn Theme Store). Mục tiêu dự án cao hơn (`CLAUDE.md` §0): Accessibility = 100, Performance > 90; báo cả hai cột, không gộp. Công thức trọng số, JS ≤ 16 KB (Shopify khuyến nghị; dự án KHÔNG dùng làm trần, chỉ ghi số), tối đa 2 resource hint mỗi template là best practice.
 - `<shopify-account>` trong header, hiển thị cả mobile và desktop (hiệu lực từ 30/07/2026).
 - Cấm deceptive code (đếm ngược/tồn kho/lượt xem giả); cấm chức năng phụ thuộc app và chức năng "giả app" (wishlist, feed Instagram, mã giảm cấp giỏ hàng, đặt lịch).
 - Không nộp kèm `config/markets.json`; không hard-code giao thức; i18n đầy đủ (mọi chuỗi qua locale, có schema locale).

@@ -7,13 +7,15 @@
 
 **Cốt lõi:** Lighthouse **Accessibility = 100** và **Performance > 90** (thang số nguyên: ≥ 91) trên home, collection, product, cả mobile và desktop. Khi một lựa chọn làm tụt một trong hai điểm này để đổi lấy độ trung thực thiết kế hay tính năng phụ, a11y và perf thắng, trừ khi người dùng quyết khác (ghi vào Biên bản chốt).
 
+**Thứ tự khi hai điểm mâu thuẫn** (người dùng nêu 2026-12-17): nguyên tắc số 1 là **a11y**, số 2 là **performance**. Không bỏ tên truy cập, focus, vùng live hay tương phản để lấy byte hoặc mili giây; tìm cách khác, không có thì a11y thắng và ghi cái mất vào Biên bản chốt.
+
 ### 0.1 Đánh đổi phải phân tích rõ được và mất (design system và code)
 Mọi đề xuất có từ hai lựa chọn trở lên phải trình bày theo khuôn dưới đây. Áp dụng cho lead khi bàn luận; figma-spec-analyst khi nêu điểm mơ hồ; task-planner khi chọn đường hoặc tách task; builder khi báo lệch kế hoạch; auditor và code-reviewer khi đề xuất cách sửa; doc-writer ở mục "cách khác đã cân nhắc".
 
 | Lựa chọn | Được | Mất | Hợp bối cảnh dự án? |
 |---|---|---|---|
 
-Chấm "hợp bối cảnh" theo đúng thứ tự ưu tiên: (1) a11y 100 và perf > 90; (2) ràng buộc cứng (CSS 5 tầng §3, JS ≤ 16 KB, HTML/CSS trước JS, yêu cầu Theme Store); (3) dùng lại setting, token, snippet, block có sẵn (§0.2, `docs/codebase-map.md`); (4) merchant tự cấu hình được mà không cần dev; (5) chi phí bảo trì và hạn mức (ít file, ít task, ít JS). Kết thúc bằng **Đề xuất: X**, kèm một câu nêu rõ cái MẤT nào được chấp nhận và vì sao. Nếu một lựa chọn trội ở mọi mặt thì nói thẳng, không dựng bảng cho đủ thủ tục. Đánh đổi chạm điểm cốt lõi hay vùng nền tảng thì chỉ người dùng quyết.
+Chấm "hợp bối cảnh" theo đúng thứ tự ưu tiên: (1) a11y 100 và perf > 90; (2) ràng buộc cứng (CSS 5 tầng §3, HTML/CSS trước JS, yêu cầu Theme Store); (3) dùng lại setting, token, snippet, block có sẵn (§0.2, `docs/codebase-map.md`); (4) merchant tự cấu hình được mà không cần dev; (5) chi phí bảo trì và hạn mức (ít file, ít task, ít JS). Kết thúc bằng **Đề xuất: X**, kèm một câu nêu rõ cái MẤT nào được chấp nhận và vì sao. Nếu một lựa chọn trội ở mọi mặt thì nói thẳng, không dựng bảng cho đủ thủ tục. Đánh đổi chạm điểm cốt lõi hay vùng nền tảng thì chỉ người dùng quyết.
 
 ### 0.2 Ưu tiên theme setting có sẵn
 Khi block cần một giá trị cấu hình được, xét theo thứ tự: (1) **setting toàn cục có sẵn** (`config/settings_schema.json`, `docs/design-system/theme-settings.csv`: color scheme, font, bo góc, khoảng cách…), đọc qua biến tầng 2a; (2) **preset hoặc token có sẵn**; (3) chỉ trong trường hợp đặc biệt mới thêm **setting cấp block/section**. "Đặc biệt" nghĩa là giá trị phải khác nhau giữa các instance mà setting toàn cục không biểu diễn được, hoặc thiết kế đòi rõ ràng. Mỗi setting mới phải có lý do trong kế hoạch theo khuôn §0.1, trả lời câu hỏi vì sao setting có sẵn không đáp ứng được. Setting phải thân thiện với merchant: càng ít càng tốt; nhãn và `info` dễ hiểu, không dùng từ kỹ thuật; giá trị mặc định đẹp ngay khi thêm block; nhóm bằng `header`; không trùng nghĩa với setting toàn cục. Thêm setting toàn cục là việc của vùng nền tảng (§4).
@@ -40,7 +42,7 @@ Mục tiêu: mỗi đơn vị code làm MỘT việc, có giao diện rõ, thay 
 | Lighthouse Performance (home / collection / product, mobile và desktop) | > 90 (≥ 91; từ 2026-12-06, trước đó ≥ 90) | ≥ 60 (trung bình ba trang, cả hai thiết bị) |
 | Lighthouse Accessibility | = 100 (từ 2026-12-06; block đơn lẻ: 0 vi phạm axe mọi mức) | ≥ 90 (trung bình ba trang, cả hai thiết bị) |
 | WCAG | 2.2 mức AA cho mọi component | — |
-| JS nạp lúc tải mỗi template (minified, gzip) | ≤ 16 KB (best practice; từ 2026-12-12 người dùng chốt: chỉ tính JS nạp lúc tải; file nạp lười bằng `import()` theo ý định đo và ghi riêng, không cộng vào trần) | — |
+| JS | KHÔNG có trần byte (người dùng bỏ 2026-12-17; mọi trần JS trong kế hoạch, task, sổ cũ hết hiệu lực). Cổng là kết quả: Perf > 90, A11y = 100. Vẫn đo byte gzip và ghi báo cáo để lần ra nguyên nhân khi điểm tụt; "HTML/CSS trước, JS khi cần" (§7) và hiệu ứng CSS trước (§6) vẫn giữ | — |
 | Resource hint mỗi template | ≤ 2 (best practice) | — |
 | CLS / LCP (lab) | ≤ 0.1 / ≤ 2.5 s | — |
 
@@ -160,6 +162,7 @@ Quy tắc dùng: (1) mọi giá trị trong spec/CSS phải trỏ về tên bi�
 - Breakpoint: `TODO(xác nhận)` 768px và 1200px — lấy đúng giá trị trong token/base.css, không tự đặt thêm.
 - Ưu tiên layout tự thích ứng (grid `auto-fill`/`minmax`, `clamp()`, container query + `cqi`, `aspect-ratio`, `subgrid`) trước `@media`.
 - Chuyển động: chỉ `transform` và `opacity` chạy trên compositor; tránh animate `width/height/top/left/margin/padding`; thuộc tính chỉ gây vẽ lại (`color`, `background-color`, `box-shadow`) chỉ chấp nhận cho hiệu ứng ngắn, vùng nhỏ; luôn tôn trọng `prefers-reduced-motion`.
+- **Hiệu ứng: CSS trước, JS chỉ khi CSS không làm được** (người dùng yêu cầu 2026-12-17; mọi agent). Lý do: `transform`/`opacity` khai bằng CSS chạy ở compositor nên vẫn mượt khi main thread bận, và `prefers-reduced-motion` được xử lý ở một nơi. Thứ tự chọn: (1) CSS `transition` giữa hai trạng thái; (2) CSS `@keyframes` khi cần điểm xuất phát riêng, lặp, hoặc nhiều chặng; (3) JS chỉ khi (1) và (2) không làm được, kèm lý do trong kế hoạch. JS được phép ghi TRẠNG THÁI (`data-*`, `aria-*`, class, biến CSS) và nghe `transitionend`/`animationend`; thời lượng, easing, thuộc tính chuyển động nằm trong CSS. Không chạy hiệu ứng bằng `requestAnimationFrame`, `setInterval` hay `element.animate()` nếu chưa có lý do đó (P1).
 - Không Sass/SCSS, không file đã minify trong repo (Theme Store cấm cả hai; ngoại lệ ES6 và thư viện bên thứ ba).
 - Dark/light, 4 preset chữ, color scheme do token và `light-dark()` xử lý; block không tự viết khối dark mode.
 
@@ -169,7 +172,7 @@ Quy tắc dùng: (1) mọi giá trị trong spec/CSS phải trỏ về tên bi�
 - Mọi chuỗi hiển thị qua `t` filter, kể cả `aria-label` và văn bản ẩn cho trình đọc màn hình.
 - Phần tử gốc của theme block mang `{{ block.shopify_attributes }}`. Theme block có ít nhất một `preset`, không khai local block, không đọc `settings` của block con từ cha.
 - `product.variants` bị cắt ở 250: dùng `product_option_value` và Section Rendering API.
-- `image_tag`: luôn truyền `width`/`height`/`sizes`/`widths`; `loading` đặt tường minh; ảnh LCP quyết định bằng setting, KHÔNG dựa vào `section.index`; không dùng cho ảnh trong `assets/`.
+- `image_tag`: luôn truyền `width`/`height`/`sizes`/`widths`; `loading` đặt tường minh; ảnh có thể là LCP do theme tự quyết, KHÔNG làm setting cho merchant (người dùng chốt 2026-12-17, FIX-23): theo `section.index`: 1 → `eager` + `fetchpriority="high"`; > 3 → `lazy`; còn lại, gồm `nil` (editor, section tĩnh, Section Rendering API) → `eager` (so sánh dạng `section.index > 3` vì so với `nil` luôn sai); không dùng cho ảnh trong `assets/`.
 - Không hard-code `http(s)://`, không host ngoài, không chức năng phụ thuộc app, không nội dung giả (đếm ngược/tồn kho/lượt xem).
 - JS: ưu tiên HTML/CSS (`<details>`, `<dialog>` + `showModal()`, popover, scroll-snap). Nếu cần JS: custom element trong `assets/`, nạp bằng `<script src defer>` hoặc `type="module"`, dọn trong `disconnectedCallback` bằng `AbortController`, chịu được editor nạp lại section và nhiều instance. Không jQuery.
 - `{% javascript %}` mặc định KHÔNG dùng (nạp mọi trang, chạy một lần, không chạy lại khi editor/Section Rendering API thay markup). Ngoại lệ: thành phần toàn cục hoặc đoạn rất ngắn.
@@ -193,7 +196,7 @@ Mỗi yêu cầu chia thành task theo tầng bởi task-planner (`docs/tasks/<i
 | 03 | Hành vi (JS) | js-builder | JS `defer`/module; không đọc-ghi layout xen kẽ; gỡ listener khi element bị gỡ | thao tác bằng bàn phím; `aria-expanded`… cập nhật đúng |
 | 04 | Trạng thái (loading, lỗi, hết hàng…) | js-builder + css-builder | không gây layout shift khi đổi trạng thái | thông báo qua `aria-live` khi cần |
 | 05 | i18n | liquid-builder | — | không hard-code chuỗi, kể cả `aria-label` |
-| 06 | Rà soát Performance | perf-auditor | Lighthouse, `shopify theme profile`, ngân sách JS cả section | — |
+| 06 | Rà soát Performance | perf-auditor | Lighthouse, `shopify theme profile`, TBT và byte JS (ghi nhận) | — |
 | 07 | Rà soát A11y | a11y-auditor | — | bàn phím + NVDA/VoiceOver (người kiểm) |
 
 Điều kiện chung của một block "xong": `shopify theme check` 0 error và `validate_theme` sạch (CHƯA CHẠY vì MCP lỗi = nợ kiểm, mục 13) · code-reviewer không còn P0/P1 · a11y-auditor 0 vi phạm axe trên tổ hợp đã chọn · design-fidelity-qa không còn lệch P0/P1 · ngân sách (CSS, JS, DOM, CLS, ảnh) trong mức kế hoạch · sửa file dùng chung thì `docs/impact-map.md` đã cập nhật · mọi file mới/đổi có tài liệu `docs/<tên-file>.md` tạo hoặc cập nhật (doc-writer, nhánh tài liệu C2 của cùng block).

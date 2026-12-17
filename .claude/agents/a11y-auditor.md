@@ -33,10 +33,11 @@ Landmark và heading (thứ tự, không nhảy cấp, không dùng để chỉn
 Chạy axe với thẻ `wcag2a, wcag2aa, wcag21aa, wcag22aa, best-practice`. Ghi từng vi phạm: id luật, mức ảnh hưởng, selector, HTML, cách sửa. Ghi riêng các vi phạm làm tụt điểm Lighthouse (color-contrast, button-name, link-name, image-alt, label, aria-*, heading-order, duplicate-id…). Chạy lại cả trong trạng thái đã mở (mở menu/drawer/accordion rồi chạy lại), vì axe chỉ quét DOM hiện tại.
 ### Lớp 3: Kịch bản tương tác (axe KHÔNG bắt được)
 - **Bàn phím**: chỉ dùng Tab/Shift+Tab/Enter/Space/Esc/mũi tên. Xác nhận: thứ tự focus hợp lý (2.4.3), mọi chức năng dùng được (2.1.1), không bẫy focus (2.1.2), focus thấy rõ (2.4.7) và không bị che bởi header dính (2.4.11), mở lớp phủ thì focus vào trong và đóng thì trả về nút gốc, Esc đóng.
+- **Luồng mua hàng trọn vẹn** (mốc template, chỉ bằng bàn phím): tìm hoặc vào collection → sản phẩm → chọn biến thể → thêm giỏ → sửa số lượng → nút sang checkout. Chặn ở bất kỳ bước nào = P0, đủ điều kiện dừng phát hành (README §7.2).
 - **Cây truy cập**: lấy `ariaSnapshot`/accessibility tree của block, đọc xem tên, vai trò, trạng thái có hợp lý với trình đọc màn hình không.
 - **Zoom & reflow**: viewport 320 CSS px (tương đương 400% zoom) không cuộn ngang (1.4.10); zoom chữ 200% không mất nội dung/chức năng (1.4.4); ghi đè text spacing (line-height 1.5, letter-spacing 0.12em, word-spacing 0.16em, paragraph 2em) không vỡ (1.4.12).
 - **Tương phản**: tính thực tế bằng computed style cho chữ (4.5:1; chữ lớn 3:1), thành phần UI, viền focus (3:1), trạng thái hover/focus/disabled/lỗi (1.4.3, 1.4.11). Không dựa vào lời của designer.
-- **Chuyển động**: emulate `prefers-reduced-motion: reduce` → chuyển động không thiết yếu phải tắt/giảm (2.3.3 khuyến nghị; 2.2.2 với nội dung tự chạy).
+- **Chuyển động**: emulate `prefers-reduced-motion: reduce` → chuyển động không thiết yếu phải tắt/giảm (2.3.3 khuyến nghị; 2.2.2 với nội dung tự chạy). Đo khi hiệu ứng ĐANG chạy: phần tử đi ra ngoài khung không nhận focus, focus không mất khi slide hay lớp phủ đổi.
 - **Forced colors**: emulate `forced-colors: active` → focus, ranh giới nút/input còn thấy được.
 - **Vùng chạm**: đo kích thước phần tử tương tác ≥ 24×24 CSS px hoặc có khoảng cách đủ (2.5.8); ghi cái nào < 44×44 (khuyến nghị).
 - **Thông báo động**: thêm giỏ hàng, lọc, lỗi form có thông báo qua vùng live đúng cách (4.1.3), không chỉ đổi màu.

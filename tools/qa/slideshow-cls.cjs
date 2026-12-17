@@ -26,7 +26,7 @@ const r5 = (n) => +n.toFixed(5);
     const orig = fs.readFileSync(file);
     try {
       for (const sizeMode of ['fit_screen', 'adapt']) {
-        const j = JSON.parse(orig.toString('utf8'));
+        const j = JSON.parse(orig.toString('utf8').replace(/^\s*\/\*[\s\S]*?\*\//, ''));
         j.sections.main.settings = Object.assign({}, j.sections.main.settings, { transparent_header: true, image_size: sizeMode });
         fs.writeFileSync(file, JSON.stringify(j, null, 2));
         await new Promise((r) => setTimeout(r, 7000));
