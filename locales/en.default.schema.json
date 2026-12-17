@@ -237,10 +237,6 @@
           "wide_21_9": "Wide 21:9"
         }
       },
-      "image_priority": {
-        "label": "Load image with high priority",
-        "info": "Turn on only when this is the first section on the page."
-      },
       "transparent_header": {
         "label": "Transparent header",
         "info": "Applies with an image, when this section is first on the page and uses a color scheme with light text. Dark-text schemes keep a solid header so it stays readable."
@@ -290,10 +286,6 @@
         "info": "Applies when there are two or more slides."
       },
       "interval": { "label": "Change every" },
-      "image_priority": {
-        "label": "Load first image with high priority",
-        "info": "Turn on only when this is the first section on the page."
-      },
       "transparent_header": {
         "label": "Transparent header",
         "info": "Only works when this is the first section on the page."

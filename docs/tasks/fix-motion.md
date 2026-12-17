@@ -1,0 +1,77 @@
+# fix-motion — kế hoạch task (FIX-23, FIX-24, FIX-25)
+Nguồn: `docs/plans/fix-motion.md` (ĐÃ CHỐT 2026-12-17; không spec Figma), task-planner, 2026-12-17. DỰ THẢO.
+
+## 0. Tóm tắt
+**Đường:** đầy đủ. F23 sửa file dùng chung + ảnh có thể là LCP; F24, F25 có JS. Mỗi FIX = MỘT task, một nhánh, một commit, xếp chồng (F23 từ `dev`, F24 trên F23, F25 trên F24). 01/05 N/A: không markup/schema/khóa mới (F23 chỉ XÓA khóa); 06/07 ở mốc template. Được/Mất: 3 task = lỗi gọn một nhánh, mất 3 lượt kiểm; gộp F24+F25 tiết kiệm 1 lượt nhưng lẫn lỗi hai file JS. Đề xuất 3 task.
+**Rủi ro perf:** (a) F23 CÓ (ảnh slide 1/banner là LCP); F24/F25 không · (b) F25 module nạp lúc tải +≤ 400 B gz; F24 bớt IntersectionObserver · (c) CÓ: nền/bóng đổi (F24), slide trượt (F25) → đo CLS · (d) CÓ: `site-header`, `announcement-bar` ở mọi trang. perf-auditor cấp block: **có, chỉ AC-F23-P2**; CLS/byte → design-fidelity-qa, code-reviewer.
+| Task | Agent | Ước tính | Phụ thuộc | Nhánh |
+|---|---|---|---|---|
+| FIX-23 | liquid-builder | 0,4–0,6 ngày | không | `fix/FIX-23-auto-image-priority` |
+| FIX-24 | js-builder rồi css-builder | 0,5–0,8 | F23 chưa merge `dev`: dừng nếu chưa qua cổng | `fix/FIX-24-header-transparent-at-rest` |
+| FIX-25 | liquid-builder → css-builder → js-builder | 0,8–1 | F24 | `fix/FIX-25-seamless-slide-motion` |
+Ước tính ban đầu, chưa hiệu chỉnh.
+
+## 1. AC kế hoạch → AC task
+23-N1→F23-N1 · 23-P1→F23-N2+P1 · 23-P2→F23-P2 · 23-R1→F23-N2+R1+R2 · 24-N1→F24-N1 · 24-N2→F24-N2 · 24-N3→F24-N3 · 24-P1→F24-P1+P2 · 24-A1→F24-A1 · 25-N1→F25-N1 · 25-N2→F25-N2 · 25-N3→F25-N3 · 25-P1→F25-P1+P2 · 25-A1→F25-A1. Lỗ hổng: không.
+**Kiểm storefront:** MỘT agent mỗi lúc, ≤ 2 AC/lượt (F25-N1: một engine/lượt), trần ~22 lượt; 429 → CHƯA KIỂM (CLAUDE §13); theme dev tắt → nợ kiểm. KHÔNG sửa 9 JSON người dùng (`sections/{footer,header,overlay}-group.json`, `templates/{cart,collection,index,list-collections,product,search}.json`): trạng thái khác dùng `page.route`/DOM hoặc fixture `index.qa-*.json` mới (gitignored, không stage).
+
+## 3. Chi tiết
+### FIX-23 — ảnh ưu tiên tự động (liquid-builder)
+- **Làm:** xóa setting `image_priority` + 2 nhóm khóa locale; quy tắc `section.index` (kế hoạch §2) ở MỘT nơi (Q1); fixture `templates/index.qa-fix-23.json` (4 slideshow liền nhau, ảnh thật lấy từ `index.qa-slideshow.json`), `templates/collection.qa-fix-23.json` (4 banner). **KHÔNG:** sửa JSON người dùng, `CLAUDE.md` §7 (lead), docs `*-liquid.md` (doc-writer).
+- **File:** `sections/slideshow.liquid`, `sections/collection-banner.liquid`, `blocks/_slide-image.liquid`, `blocks/_slide-video.liquid`, `snippets/slide-frame.liquid`, `snippets/image-loading.liquid` (mới, Q1), `locales/en.default.schema.json`, `docs/plans/fix-motion.md`, `docs/tasks/fix-motion.md`.
+- **LƯU Ý:** (1) Section không truyền biến vào `content_for 'blocks'`: kế hoạch §5 "section tính, slide-frame nhận tham số" không làm được cho block; block tự đọc `section.index`, nên quy tắc ở một nơi để không lặp 3 file (§0.5 luật 4). (2) `slide-frame` có hai nhánh `image_tag` chỉ khác `fetchpriority` (dòng 139–162): gộp; sửa `{% doc %}` dòng 4, 13. (3) `section.index` là `nil` ở editor/SRAPI: viết `> 3` → lazy, KHÔNG `<= 3`; `section.index` dùng được trong block/snippet không: chưa tra được, thử trên theme dev. (4) `index.json` còn `image_priority`: để nguyên, kiểm 200.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-F23-N1 | N | Setting, khóa đã xóa | `grep -rn image_priority sections blocks snippets locales` = 0 dòng; JSON locale hợp lệ | code-reviewer | lệnh | 23-N1 |
+| AC-F23-N2 | N | URL còn 200 | `curl -s -o`: `/`, `/collections/all`, `/?view=qa-slideshow`, `/?view=qa-fix-23` → 200, 0 chuỗi `Liquid error` | functional-qa | mã HTTP | 23-R1 |
+| AC-F23-P1 | P | Thuộc tính ảnh theo vị trí | HTML thô `/?view=qa-fix-23`, `<img>` slide 1 trong `<main>` (Không tính: header/footer group): vị trí 1 `eager`+`fetchpriority="high"`; 2, 3 `eager`, 0 `high`; 4 `lazy`; slide 2+ `lazy`; tổng `high` = 1. Banner (`collection.qa-fix-23`): vị trí 1 `eager`+`high`, 4 `lazy`. `/?sections=<id>`: `eager`, 0 `high` | functional-qa | bảng vị trí → thuộc tính | 23-P1 |
+| AC-F23-P2 | P | LCP không xấu đi | Thẻ `<img class="slide__image">` của slide 1 ở `/` và ảnh banner ở `/collections/all` (nếu có ảnh) trước và sau sửa giống hệt từng thuộc tính (bỏ tham số `v=`). Giống hệt = LCP không đổi, không cần Lighthouse | functional-qa | hai chuỗi HTML | 23-P2 |
+| AC-F23-R1 | R | Ranh giới | `git diff --stat` ⊆ danh sách; 9 JSON không trong diff; `theme check --path .` 0 error; `validate_theme` sạch | code-reviewer | log | 23-R1 |
+| AC-F23-R2 | R | §0.5, lặp | luật 1–5 0 P1; quy tắc ưu tiên đúng 1 định nghĩa; 0 `section.settings.image_priority`; 0 CSS mới (0 lặp `base.css`) | code-reviewer | bảng luật | DoD |
+Nhóm A: không áp dụng (chỉ `loading`/`fetchpriority`, không đổi markup/alt/tương tác). **Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng đạt, cổng lead qua. **DoD:** CLAUDE.md §9, 0 setting mới. **Kiểm:** code-reviewer, functional-qa, perf-auditor. **Bàn giao:** quy tắc ưu tiên một nơi.
+
+### FIX-24 — header trong suốt ở vị trí gốc (js-builder rồi css-builder)
+- **Làm:** (JS) bỏ IntersectionObserver, `data-transparent`, `data-solid`; hằng ngưỡng 8 px có tên + điểm neo. (CSS) `:not([data-solid])` → `:not([data-stuck])`; thêm `transition`; cập nhật `{% comment %}` trên thẻ. **KHÔNG:** schema/locale, `base.css`, đổi `data-transparent-header-ready`.
+- **File:** `assets/site-header.js`, `sections/site-header.liquid` (chỉ `{% stylesheet %}` + `{% comment %}` trên), `docs/tasks/fix-motion.md`.
+- **LƯU Ý:** (1) `update()` đầu chạy ở rAF (js:48): tải lại giữa trang có một khung trong suốt rồi đặc 0,3 s (nháy); chấp nhận (§4). (2) 8 px = CSS px `scrollY` (lẻ khi DPR/zoom); `last = y` mỗi khung (js:45) gây rung ±2: dùng điểm neo chỉ dời khi đổi hướng; `y ≤ limit` luôn hiện; `focus-within` không ẩn. (3) Còn dùng `data-solid`/`data-transparent`: `site-header.js`, liquid dòng 156/159/310, docs, 11 script `tools/qa` (`site-header-*`, `cb-header-t07`, `localization-t02-*`; lead cập nhật, ngoài commit). GIỮ `data-transparent-header-ready` (slideshow:21, collection-banner:48): grep `data-transparent(?![-\w])`. (4) `--stf-scheme-text` là biến chưa đăng ký, không chuyển dần: chuyển `color` trên `.site-header__menu|icon|logo`, `background-color` trên `.site-header`, `box-shadow` trên `.site-header__bar`; scrim và logo đổi tức thì. (5) `transition: transform` đã ở `.shopify-section:has(> site-header[data-sticky])` (liquid:295): thêm `transition` vào CÙNG selector sẽ đè; đặt phần tử khác, trong `prefers-reduced-motion: no-preference`, token `--stf-duration-base`/`--stf-ease-out`. (6) Bỏ `this.i` và listener `shopify:section:load|unload`; giữ ResizeObserver `--stf-sh-height`.
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-F24-N1 | N | Trong suốt chỉ ở gốc | `/?view=qa-site-header` (hero đầu), 1440/375, sticky bật, A = tổng `offsetHeight` `.shopify-section` trước header: y<A−1 → nền alpha 0; y=A+100 → `data-stuck`, nền scheme alpha 1; về 0 → alpha 0; tải lại ở y=A+400 → đặc; gỡ thanh thông báo (`page.route`, A=0): y=0 trong suốt, y=50 đặc | functional-qa | bảng y → alpha | 24-N1 |
+| AC-F24-N2 | N | Ngưỡng ẩn/hiện | `hide_on_scroll` bật, từ y=A+600: rung ±2 ×10 → 0 lần đổi `data-hidden` (MutationObserver); xuống 100 → ẩn; lên 6 → vẫn ẩn; lên 20 → hiện; về y≤A → hiện | functional-qa | số lần, trạng thái | 24-N2 |
+| AC-F24-N3 | N | Hồi quy | `?view=qa-site-header-solid`: alpha 1 ở y=0; sticky tắt (`page.route` bỏ `data-sticky`): luôn trong suốt trên hero, 0 `data-stuck`; `hide_on_scroll` tắt: 0 `data-hidden`; gắn lại `<site-header>` ×3 rồi cuộn: `data-stuck` đổi 1 lần; bóng FIX-22 ≠none khi stuck+hiện, none khi hidden | design-fidelity-qa | computed | 24-N3 |
+| AC-F24-P1 | P | Ngân sách | `qa/js-size.cjs ../assets/site-header.js` ghi nhận, không trần (trước 806 B gz); `qa/css-size.cjs ../sections/site-header.liquid` ≤ 3.700 B min (trần ước tính, chốt sau lần đo đầu); ≤ 1 listener `scroll`; 0 đọc layout sau ghi trong rAF | code-reviewer | byte, file:dòng | 24-P1 |
+| AC-F24-P2 | P | CLS, long task | `qa/site-header-cls-p1.cjs`, `qa/site-header-longtask.cjs "/?view=qa-site-header" 4 3 20` (đã bỏ `data-solid`): CLS 0, cao header 56 px không đổi, 0 long task > 50 ms | design-fidelity-qa | số đo | 24-P1 |
+| AC-F24-A1 | A | A11y 2 trạng thái | sau `settle`: (a) axe 0 vi phạm mọi mức, phạm vi `site-header`, y=0 và y=A+100, 1440/375; (b) nền đặc: chữ ≥ 4,5:1, icon ≥ 3:1 (1.4.3, 1.4.11) kèm số; (c) `reducedMotion:'reduce'`: `transition-duration` computed 0s; (d) forced-colors: header đặc, Tab hết điều khiển, focus thấy (2.4.7); focus khi header ẩn → hiện | a11y-auditor | số, ảnh | 24-A1 |
+| AC-F24-R1 | R | Ranh giới | `git diff --stat` ⊆ danh sách; `theme check --path .` 0 error; `validate_theme` sạch; `tools/qa/stylesheet-comments.cjs` 0; grep `data-transparent(?![-\w])\|data-solid` trong `assets sections snippets layout` = 0; schema/locale 0 dòng đổi; 9 JSON không trong diff | code-reviewer | log | DoD |
+| AC-F24-R2 | R | §0.5, tầng CSS | luật 1–5 0 P1; 0 khai báo lặp `base.css` mục 7, 8; 0 hard-code thời lượng/easing, 0 `!important` | code-reviewer | bảng khai báo → dòng base.css | DoD |
+**Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng đạt, cổng lead qua. **DoD:** CLAUDE.md §9; CSS ≤ 3.700 B. **Kiểm:** code-reviewer; functional-qa (N1+N2); design-fidelity-qa (N3, P2); a11y-auditor sau cùng. **Bàn giao:** `data-stuck` là nguồn duy nhất.
+
+### FIX-25 — trượt liền mạch (liquid-builder → css-builder → js-builder, tuần tự)
+- **Làm:** (1) liquid-builder: tham số `glide` trong `{% doc %}` + `data-glide` ở `carousel.liquid` (markup), `glide: true` ở `slideshow.liquid:27`, `announcement-bar.liquid:67`; (2) css-builder: luật `[data-sliding]` trong `{% stylesheet %}` của `carousel.liquid`; (3) js-builder: `carousel-slider.js`. **KHÔNG:** gallery sản phẩm/quick-view/zoom (không `data-glide`); thêm DOM, nhân bản slide, style inline ngoài WAAPI; hai agent cùng file một lúc.
+- **File:** `assets/carousel-slider.js`, `snippets/carousel.liquid`, `sections/slideshow.liquid`, `sections/announcement-bar.liquid` (chỉ dòng gọi), `docs/tasks/fix-motion.md`.
+- **LƯU Ý:** (1) Giữ chữ ký `go(index, behavior, isAuto)` (`main-product.js:52`, autoplay, 'instant' của `followSource`/`block:select`). Hướng = dấu `index - this.index` TRƯỚC khi lấy mod (2 slide: tiếp/trước cùng đích; cuối→đầu `index=count` là tiến; chấm `i - index`), không từ delta scroll (vòng đảo dấu). Đường cũ khi không `data-glide`, 'instant', `motion.matches`, đích = `dotIndex`. (2) Thứ tự: `data-sliding` (tắt snap) → đọc `scrollBefore` → `scrollTo` instant → đọc `scrollAfter` → `animate()` cùng tác vụ (không để một khung lộ slide đích đứng yên). Slide ra từ `after − before` (hệ `scrollLeft`, RTL âm) tới ∓kích thước track; vào từ ±kích thước; RTL đảo dấu trục ngang. (3) Slide nằm trong `.shopify-block { display: contents }` (slideshow.liquid:64): `animate()` trên `.carousel__slide`, không trên wrapper. (4) IntersectionObserver `until/goal` (js:40, 170): cuộn tức thì nên đích ≥ 0,6 ngay, slide ra bị `i !== goal` bỏ; `until` 1000 ms > 600 ms. Hủy (`pointerdown/wheel/touchstart`, phím, `change` 48em, resize, disconnect): `until = 0` + `cancel()`. Bấm nhanh: `finish()` bước cũ rồi chạy bước mới; handler kết thúc so token `this.glide === cur`. (5) Đổi kích thước giữa hiệu ứng: `finish()` + `scrollTo` lại đích + `readAxis()`; `disconnectedCallback` hủy animation, gỡ `data-sliding`. (6) `.carousel[data-sliding] .carousel__track { scroll-snap-type: none }` đặt SAU khối `@media (min-width: 48em)` (đặc hiệu bằng track dọc `:defined`, thứ tự quyết).
+| ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
+|---|---|---|---|---|---|---|
+| AC-F25-N1 | N | Mỗi bước trượt đúng | `qa/motion-trace.cjs` (mở rộng, rAF, dừng autoplay), `?view=qa-slideshow` và `?view=qa-announcement-bar` (3 và 2 slide), 1440/375, tiến và lùi gồm cuối→đầu, đầu→cuối: đúng ±1 slide; 600 ± 60 ms; `scrollLeft/Top` không đổi; hợp hai slide phủ khung (hở 0 px); 0 giật lùi; `index` cuối đúng. Chromium; Firefox 1440+375; WebKit 1440 (375 CHƯA KIỂM) | functional-qa | bảng bước → ms | 25-N1 |
+| AC-F25-N2 | N | Ngắt, hành vi cũ | bấm "tiếp" ×3 trong 500 ms → `index`=+3, `aria-current` đúng; `pointerdown`/`wheel` giữa hiệu ứng → 0 `data-sliding` sau ≤ 100 ms, `scrollSnapType`≠none; Pause, autoplay, dừng khi hover/focus, phím mũi tên (RTL qua `page.route` đặt `dir=rtl`), chấm, `shopify:block:select` mô phỏng như `dev` | functional-qa | log | 25-N2 |
+| AC-F25-N3 | N | Hồi quy | gallery sản phẩm + lightbox + quick-view: 0 `data-glide`, `getAnimations()` rỗng, cách chuyển như `dev`; `?view=qa-slideshow-video-2`: video phát đúng slide hiện | design-fidelity-qa | log | 25-N3 |
+| AC-F25-P1 | P | Byte, thuộc tính | `qa/js-size.cjs ../assets/carousel-slider.js` ghi nhận, không trần (trước 2.050 B gz); `animate()` chỉ khóa `transform`; 0 `style.` ghi ngoài WAAPI | code-reviewer | byte, file:dòng | 25-P1 |
+| AC-F25-P2 | P | CLS, request | `qa/slideshow-cls.cjs`, `qa/cls-carousel.cjs` 1440/375 khi Next ×3: CLS 0; `qa/img-requests.cjs "/?view=qa-hero-4"`: request ảnh bằng `dev` | design-fidelity-qa | số đo | 25-P1 |
+| AC-F25-A1 | A | Giảm chuyển động, a11y | `reducedMotion:'reduce'`: bước đổi ngay (`getAnimations()` rỗng); Tab trong lúc chạy không dừng ở slide ngoài khung khác `dev`; `[data-carousel-status]` đúng slide đích; axe 0 vi phạm mọi mức (slideshow, announcement-bar) ở vị trí nghỉ | a11y-auditor | log | 25-A1 |
+| AC-F25-R1 | R | Ranh giới | `git diff --stat` ⊆ danh sách; 2 section chỉ đổi dòng gọi; 0 phần tử DOM mới; `theme check --path .` 0 error; `validate_theme` sạch; `stylesheet-comments.cjs` 0; `glide` có trong `{% doc %}`; 9 JSON không trong diff | code-reviewer | log | DoD |
+| AC-F25-R2 | R | §0.5, tầng CSS | luật 1–5 0 P1 (tách hàm trượt khỏi `go`, ≤ ~40 dòng; hợp đồng `data-glide`/`data-sliding`); 0 khai báo lặp `base.css`/snippet tầng 3; 0 `!important`; 600 ms là hằng có tên | code-reviewer | bảng | DoD |
+**Task xong khi:** mọi AC ĐẠT kèm bằng chứng, DoD tầng đạt, cổng lead qua. **DoD:** CLAUDE.md §9. **Kiểm:** code-reviewer; functional-qa (N1 mỗi engine một lượt, N2); design-fidelity-qa (N3, P2); a11y-auditor sau cùng. **Bàn giao:** `data-glide` (Liquid in), `data-sliding` (JS ghi, CSS đọc).
+
+## 4. Rủi ro
+Nháy đặc khi tải lại giữa trang (F24): mặc định chấp nhận. `section.index` không dùng được trong block/snippet: đổi cách truyền ở F23, báo lead.
+
+## 5. Câu hỏi mở
+1. Quy tắc ưu tiên: snippet mới `snippets/image-loading.liquid` (trả `high|eager|lazy`; mặc định, +1 file) hay inline (lặp)? Lead.
+2. Banner F23-P1 cần collection có ảnh: handle nào? Người dùng; mặc định: tìm trong `/collections`, không có → CHƯA KIỂM.
+3. Ngưỡng LCP +10%: lead xác nhận. WebKit 375: chấp nhận nợ kiểm? Người dùng; mặc định: có.
+
+Lịch sử: 2026-12-17 bản đầu.
+
+## Lead duyệt G2a (2026-12-17)
+- FIX-23 DUYỆT. Q1: snippet `image-loading.liquid` (in ra một từ: `high`, `eager` hoặc `lazy`; nơi gọi `capture` + `strip`). AC-F23-P2 đổi từ Lighthouse sang so HTML; bỏ perf-auditor.
+- Người dùng 2026-12-17: hiệu ứng CSS trước, JS chỉ khi CSS không làm được (CLAUDE.md §6). Phần FIX-25 dưới đây viết trước yêu cầu này và CÒN ghi `animate()`: phải cập nhật theo kế hoạch §4 (`@keyframes` + `data-glide`) trước khi giao.

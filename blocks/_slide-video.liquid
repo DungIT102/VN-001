@@ -19,9 +19,12 @@
     assign poster_image = slide_video.preview_image
   endif
   assign mobile_poster = block.settings.mobile_video.preview_image
-  assign is_priority = false
-  if section.settings.image_priority and slide_index == 1
-    assign is_priority = true
+  assign slide_loading = 'lazy'
+  if slide_index == 1
+    capture slide_loading
+      render 'image-loading', index: section.index
+    endcapture
+    assign slide_loading = slide_loading | strip
   endif
   assign slide_ratio = ''
   if slide_index == 1 and section.settings.image_size == 'adapt' and poster_image != blank
@@ -128,7 +131,7 @@
     image: poster_image,
     mobile_image: mobile_poster,
     decorative: true,
-    priority: is_priority,
+    loading: slide_loading,
     ratio: slide_ratio,
     section_id: section.id,
     media: slide_media,

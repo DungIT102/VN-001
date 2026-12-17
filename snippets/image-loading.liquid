@@ -1,0 +1,22 @@
+{%- doc -%}
+  Loading priority of a hero image, decided by the position of the current section in the template.
+  Prints exactly one word: `high` (first section: eager + fetchpriority high), `lazy` (4th section or later)
+  or `eager` (2nd and 3rd section; also when the position is unknown, as in the theme editor or the
+  Section Rendering API). Callers capture the output and strip it. This is the only place that defines the rule.
+
+  @param {number} [index] - Position of the section in the template (pass `section.index`); nil means unknown, so `eager`.
+
+  @example
+  {%- capture hero_loading -%}{%- render 'image-loading', index: section.index -%}{%- endcapture -%}
+  {%- assign hero_loading = hero_loading | strip -%}
+{%- enddoc -%}
+{%- liquid
+  assign position = index
+  if position == 1
+    echo 'high'
+  elsif position > 3
+    echo 'lazy'
+  else
+    echo 'eager'
+  endif
+-%}
