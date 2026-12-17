@@ -36,6 +36,7 @@
         commandfor="{{ drawer_id }}"
         command="show-modal"
         aria-haspopup="dialog"
+        aria-label="{{ 'site_header.menu' | t | escape }}"
       >
         {%- render 'icon', name: 'hamberger' -%}
         <span class="site-header__menu-label">{{ 'site_header.menu' | t }}</span>
@@ -144,6 +145,7 @@
   - .site-header__menu: icon + label; flex/centering already from the shared rule above
   - .site-header__menu: overrides .body-sm font per type_menu_font setting (css-variables:208)
   - .site-header__menu-label: type_menu_uppercase setting
+  - .site-header__menu-label: hidden below 48em (owner decision): mobile shows the icon only, the button name is in its aria-label; display: none also removes the text from the accessibility tree, so the label must not be the only name
   - .site-header__logo: overrides base.css a accent; transparent state rebinds the var
   - .site-header__logo-text: store-name fallback follows the menu uppercase setting, like the header row
   - .site-header__logo-image: Fallback = schema default 70px (mobile) / 85px (desktop); keep in sync
@@ -207,6 +209,7 @@
   }
 
   .site-header__menu-label {
+    display: none;
     text-transform: var(--stf-tt-menu, none);
   }
 
@@ -269,6 +272,10 @@
 
     .site-header__menu {
       justify-self: start;
+    }
+
+    .site-header__menu-label {
+      display: inline;
     }
 
     .site-header__logo {
