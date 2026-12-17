@@ -28,23 +28,72 @@
   if account_menu_handle == blank
     assign account_menu_handle = 'customer-account-main-menu'
   endif
+  assign nav_menu = section.settings.menu
+  assign desktop_layout = section.settings.desktop_layout
+  if nav_menu == blank or nav_menu.links.size == 0
+    assign desktop_layout = 'drawer'
+  endif
+  assign mobile_layout = section.settings.mobile_layout
+  assign desktop_modifier = desktop_layout | replace: '_', '-'
+  assign mobile_modifier = mobile_layout | replace: '_', '-'
+  assign bar_class = 'site-header__bar site-header__bar--desktop-' | append: desktop_modifier | append: ' site-header__bar--mobile-' | append: mobile_modifier
+  assign has_nav = false
+  assign nav_before_logo = false
+  if desktop_layout != 'drawer'
+    assign has_nav = true
+  endif
+  if desktop_layout == 'logo_center_inline'
+    assign nav_before_logo = true
+  endif
+  assign has_end_menu = false
+  if has_drawer and mobile_layout == 'logo_left_menu_right'
+    assign has_end_menu = true
+  endif
+  assign has_start_search = false
+  if mobile_layout == 'logo_center'
+    assign has_start_search = true
+  endif
 -%}
 
+{%- capture menu_button -%}
+  <button
+    type="button"
+    class="site-header__menu body-sm"
+    data-site-header-menu
+    commandfor="{{ drawer_id }}"
+    command="show-modal"
+    aria-haspopup="dialog"
+    aria-label="{{ 'site_header.menu' | t | escape }}"
+  >
+    {%- render 'icon', name: 'hamberger' -%}
+    <span class="site-header__menu-label">{{ 'site_header.menu' | t }}</span>
+  </button>
+{%- endcapture -%}
+
+{%- capture search_link -%}
+  <a class="site-header__icon" href="{{ routes.search_url }}" data-search-drawer-trigger aria-label="{{ 'site_header.search' | t }}">
+    {%- render 'icon', name: 'search' -%}
+  </a>
+{%- endcapture -%}
+
+{%- capture header_nav -%}
+  {%- if has_nav -%}
+    {%- render 'header-nav', menu: nav_menu, section_id: section.id, open_on: section.settings.dropdown_open_on -%}
+  {%- endif -%}
+{%- endcapture -%}
+
 <site-header class="site-header color-{{ header_scheme }}"{% if section.settings.sticky %} data-sticky{% endif %}{% if section.settings.hide_on_scroll %} data-hide-on-scroll{% endif %}>
-  <header class="site-header__bar">
+  <header class="{{ bar_class }}">
     {%- if has_drawer -%}
-      <button
-        type="button"
-        class="site-header__menu body-sm"
-        data-site-header-menu
-        commandfor="{{ drawer_id }}"
-        command="show-modal"
-        aria-haspopup="dialog"
-        aria-label="{{ 'site_header.menu' | t | escape }}"
-      >
-        {%- render 'icon', name: 'hamberger' -%}
-        <span class="site-header__menu-label">{{ 'site_header.menu' | t }}</span>
-      </button>
+      {{ menu_button }}
+    {%- endif -%}
+
+    {%- if has_start_search -%}
+      {{ search_link }}
+    {%- endif -%}
+
+    {%- if nav_before_logo -%}
+      {{ header_nav }}
     {%- endif -%}
 
     <a class="site-header__logo" href="{{ routes.root_url }}">
@@ -82,6 +131,10 @@
       {%- endif -%}
     </a>
 
+    {%- if has_nav and nav_before_logo == false -%}
+      {{ header_nav }}
+    {%- endif -%}
+
     <div class="site-header__icons">
       {%- render 'localization-form',
         part: 'toggle',
@@ -117,9 +170,7 @@
           <script src="{{ 'account-loader.js' | asset_url }}" defer></script>
         {%- endif -%}
       {%- endif -%}
-      <a class="site-header__icon" href="{{ routes.search_url }}" data-search-drawer-trigger aria-label="{{ 'site_header.search' | t }}">
-        {%- render 'icon', name: 'search' -%}
-      </a>
+      {{ search_link }}
       <a class="site-header__icon site-header__cart" href="{{ routes.cart_url }}" data-cart-drawer-trigger>
         {%- render 'icon', name: 'cart' -%}
         <span class="visually-hidden">{{ 'site_header.cart' | t }}</span>
@@ -129,6 +180,10 @@
         </span>
       </a>
     </div>
+
+    {%- if has_end_menu -%}
+      {{ menu_button }}
+    {%- endif -%}
   </header>
 </site-header>
 
@@ -181,6 +236,10 @@
   - body:has(main > .shopify-section:first-child [data-transparent-header-ready]): Transparent over the first section. Fixed negative margin keeps the box identical to solid (CLS 0).
   - @media (forced-colors: none): forced-colors: system colors take over, keep the scrim and logo swap out of it
   - .site-header:not([data-stuck], :has(~ .menu-drawer--below[open])): FIX-28: the Below dialog is a later sibling of site-header in the same section; while it is open the header is solid again (scheme background, text and logo), the negative margin stays so the box does not move.
+  - .site-header__bar--mobile-*, .site-header__bar--desktop-*: PRD-04c layouts. DOM order already matches the visual order (no order property). Below 48em the mobile modifier rules; 48em-74.99em every desktop layout looks like drawer (grid, extra search and end Menu hidden); from 75em the desktop modifier rules and the Menu button is hidden except for drawer. display none removes hidden copies from the Tab order.
+  - .site-header__bar--mobile-logo-center: Side padding is 8px (icon 16px in a 44px box, so the glyph still sits about 22px from the edge); side columns are at least two icon boxes, the logo column shrinks (long shop name gets an ellipsis, logo image shrinks), so logo and icons never overlap down to 320px. Menu and the start search share grid cell 1 (the search is shifted by the Menu width), logo is column 2, icons column 3; the search copy inside the icons cluster is hidden. Side columns are equal so the logo stays centred whatever the right side holds.
+  - .site-header__bar--desktop-*: columns are minmax(0, ...) or minmax(max-content, 1fr) so the nav column can shrink and its list wraps (the old max-content column made the menu overflow); logo-left-center sets --stf-header-nav-justify for the nav list and logo-center-inline sets --stf-header-nav-panel-end (start anchoring, its menu sits at the start of the bar); header-nav.liquid reads both.
+  - .site-header:not([data-stuck], :has(~ .menu-drawer--below[open]), :has(header-nav details[open])): PRD-04c: an open dropdown makes the header solid like the Below dialog does (the panel text would be white on white otherwise).
   - .site-header[data-stuck]:not([data-hidden]) .site-header__bar: Shadow replaces the old bottom border (FIX-22). data-stuck = sticky and scrolled past the sections above (site-header.js); it also marks the solid state. Hidden state excluded: the wrapper slides away and the edge would show.
   - .site-header:not([data-stuck]): Transparent only at rest (FIX-24): no data-stuck means no shadow either, so no box-shadow reset is needed. Sticky off never sets data-stuck, so the header stays transparent over the hero. Sits in the forced-colors: none block.
   - .site-header, .site-header__bar, .site-header__menu, .site-header__icon, .site-header__logo: background-color, box-shadow and color fade between transparent and solid (FIX-24). --stf-scheme-text is an unregistered custom property and does not interpolate, so the transition sits on the properties that read it. Scrim and logo swap switch instantly. Not on the sticky section wrapper: it would replace the transform transition used to hide and show.
@@ -380,6 +439,80 @@
     .site-header__icons {
       justify-self: end;
     }
+
+    .site-header__bar > .site-header__icon,
+    .site-header__icons ~ .site-header__menu {
+      display: none;
+    }
+  }
+
+  @media (max-width: 47.99em) {
+    .site-header__bar--mobile-logo-left-menu-right > .site-header__menu:first-child {
+      display: none;
+    }
+
+    .site-header__bar--mobile-logo-center {
+      display: grid;
+      grid-template-columns:
+        minmax(calc(2 * var(--stf-size-44)), 1fr) minmax(0, auto)
+        minmax(calc(2 * var(--stf-size-44)), 1fr);
+      padding-inline: var(--stf-size-8);
+
+      .site-header__logo-image {
+        flex-shrink: 1;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      > .site-header__menu,
+      > .site-header__icon {
+        grid-area: 1 / 1;
+        justify-self: start;
+      }
+
+      > .site-header__menu + .site-header__icon {
+        margin-inline-start: var(--stf-size-44);
+      }
+
+      > .site-header__logo {
+        grid-area: 1 / 2;
+        justify-content: center;
+      }
+
+      > .site-header__icons {
+        grid-area: 1 / 3;
+        justify-self: end;
+      }
+
+      .site-header__icons > [data-search-drawer-trigger] {
+        display: none;
+      }
+    }
+  }
+
+  @media (min-width: 75em) {
+    .site-header__bar:not(.site-header__bar--desktop-drawer) > .site-header__menu {
+      display: none;
+    }
+
+    .site-header__bar--desktop-logo-left-inline {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      column-gap: var(--stf-size-32);
+    }
+
+    .site-header__bar--desktop-logo-left-center {
+      --stf-header-nav-justify: center;
+      grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+    }
+
+    .site-header__bar--desktop-logo-center-inline {
+      --stf-header-nav-panel-end: 0 auto;
+      grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+    }
+
+    :is(.site-header__bar--desktop-logo-left-inline, .site-header__bar--desktop-logo-left-center) > .site-header__logo {
+      justify-self: start;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -413,7 +546,7 @@
     }
 
     @media (forced-colors: none) {
-      .site-header:not([data-stuck], :has(~ .menu-drawer--below[open])) {
+      .site-header:not([data-stuck], :has(~ .menu-drawer--below[open]), :has(header-nav details[open])) {
         --stf-scheme-text: var(--stf-sh-transparent-text, var(--stf-color-on-media));
         background-color: transparent;
 
@@ -500,9 +633,10 @@
       "type": "select",
       "id": "mobile_layout",
       "label": "t:site_header.settings.mobile_layout.label",
-      "info": "t:site_header.settings.mobile_layout.info",
       "options": [
-        { "value": "logo_left", "label": "t:site_header.options.logo_left" }
+        { "value": "logo_left_menu_right", "label": "t:site_header.options.logo_left_menu_right" },
+        { "value": "logo_left", "label": "t:site_header.options.logo_left" },
+        { "value": "logo_center", "label": "t:site_header.options.logo_center" }
       ],
       "default": "logo_left"
     },
@@ -512,6 +646,9 @@
       "label": "t:site_header.settings.desktop_layout.label",
       "info": "t:site_header.settings.desktop_layout.info",
       "options": [
+        { "value": "logo_left_inline", "label": "t:site_header.options.logo_left_inline" },
+        { "value": "logo_left_center", "label": "t:site_header.options.logo_left_center" },
+        { "value": "logo_center_inline", "label": "t:site_header.options.logo_center_inline" },
         { "value": "drawer", "label": "t:site_header.options.drawer" }
       ],
       "default": "drawer"
@@ -559,6 +696,18 @@
         { "value": "sidebar", "label": "t:site_header.options.sidebar" }
       ],
       "default": "sidebar"
+    },
+    {
+      "type": "select",
+      "id": "dropdown_open_on",
+      "label": "t:site_header.settings.dropdown_open_on.label",
+      "info": "t:site_header.settings.dropdown_open_on.info",
+      "options": [
+        { "value": "hover", "label": "t:site_header.options.hover" },
+        { "value": "click", "label": "t:site_header.options.click" }
+      ],
+      "default": "hover",
+      "visible_if": "{{ section.settings.desktop_layout != 'drawer' }}"
     },
     {
       "type": "header",

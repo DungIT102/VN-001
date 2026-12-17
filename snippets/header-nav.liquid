@@ -1,0 +1,250 @@
+{%- doc -%}
+  Horizontal navigation for the site header (desktop layouts with inline navigation).
+  A first-level item with children is a <details> with a dropdown panel: a "View all" link to the item itself
+  (omitted when its url is empty or "#"), the second-level links and the third-level links indented below them.
+  Items without a url (empty or "#") are printed as plain labels, not links.
+  The behaviour (hover / click, Esc, outside click) is added by the header-nav custom element; without it the <details> still work.
+
+  @param {linklist} menu - Link list shown as the navigation (required)
+  @param {string} section_id - Id of the host section, makes the <details> group name unique (required)
+  @param {string} [open_on] - 'hover' (default) or 'click', written to data-open-on
+
+  @example
+  {%- render 'header-nav', menu: section.settings.menu, section_id: section.id, open_on: 'hover' -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign details_group = 'header-nav-' | append: section_id
+  assign open_mode = open_on | default: 'hover'
+-%}
+
+<header-nav class="header-nav" data-open-on="{{ open_mode | escape }}">
+  <nav class="header-nav__nav" aria-label="{{ 'site_header.drawer.main_nav' | t }}">
+    <ul class="header-nav__list" role="list">
+      {%- for link in menu.links -%}
+        {%- liquid
+          assign has_children = false
+          if link.links.size > 0
+            assign has_children = true
+          endif
+          assign link_has_url = false
+          if link.url != blank and link.url != '#'
+            assign link_has_url = true
+          endif
+        -%}
+        <li class="header-nav__item">
+          {%- if has_children -%}
+            <details class="header-nav__details" name="{{ details_group }}">
+              <summary class="header-nav__summary">
+                {{- link.title | escape -}}
+                {%- render 'icon', name: 'chevron-down-small', class: 'header-nav__chevron' -%}
+              </summary>
+              <div class="header-nav__panel">
+                <ul class="header-nav__sublist" role="list">
+                  {%- if link_has_url -%}
+                    <li class="header-nav__subitem">
+                      <a class="header-nav__sublink header-nav__sublink--parent" href="{{ link.url }}" data-header-nav-parent-link{% if link.current %} aria-current="page"{% endif %}>{{ 'site_header.nav.view_all' | t: title: link.title }}</a>
+                    </li>
+                  {%- endif -%}
+                  {%- for child in link.links -%}
+                    {%- liquid
+                      assign child_has_url = false
+                      if child.url != blank and child.url != '#'
+                        assign child_has_url = true
+                      endif
+                    -%}
+                    <li class="header-nav__subitem">
+                      {%- if child_has_url -%}
+                        <a class="header-nav__sublink" href="{{ child.url }}"{% if child.current %} aria-current="page"{% endif %}>{{ child.title | escape }}</a>
+                      {%- else -%}
+                        <span class="header-nav__sublabel">{{ child.title | escape }}</span>
+                      {%- endif -%}
+                      {%- if child.links.size > 0 -%}
+                        <ul class="header-nav__sublist header-nav__sublist--nested" role="list">
+                          {%- comment -%} Fourth nesting level is accepted: menus have at most three levels, same tree as menu-drawer. {%- endcomment -%}
+                          {%- for grandchild in child.links -%}
+                            <li class="header-nav__subitem">
+                              {%- if grandchild.url != blank and grandchild.url != '#' -%}
+                                <a class="header-nav__sublink" href="{{ grandchild.url }}"{% if grandchild.current %} aria-current="page"{% endif %}>{{ grandchild.title | escape }}</a>
+                              {%- else -%}
+                                <span class="header-nav__sublabel">{{ grandchild.title | escape }}</span>
+                              {%- endif -%}
+                            </li>
+                          {%- endfor -%}
+                        </ul>
+                      {%- endif -%}
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              </div>
+            </details>
+          {%- elsif link_has_url -%}
+            <a class="header-nav__link" href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+          {%- else -%}
+            <span class="header-nav__label">{{ link.title | escape }}</span>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+  </nav>
+</header-nav>
+<script src="{{ 'header-nav.js' | asset_url }}" defer></script>
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .header-nav: hidden below 75em (the Menu button takes over; 48em-74.99em looks like the drawer layout); display none also removes the links from the Tab order. Font follows the menu setting (--stf-ff-menu, --stf-tt-menu); the markup has no preset class, so the size repeats the body-sm token (line-height and letter-spacing stay inherited; rows have a fixed min-height).
+  - .header-nav: align-self stretch + the flex chain make every first-level item as tall as the bar row, so the panel (top 100%) touches the bottom edge of the header with no gap (hover stays alive, WCAG 1.4.13).
+  - .header-nav__list: justify-content comes from --stf-header-nav-justify, set by the layout modifier on .site-header__bar (start by default, center for logo-left-center); the list wraps instead of overflowing because the grid column is minmax(0, ...).
+  - .header-nav__link, .header-nav__sublink: color inherit overrides the base.css a accent colour; menu text follows .header-nav, whose colour (scheme text, white on the transparent header) is the one that transitions.
+  - .header-nav__chevron: overrides the header icon size (--stf-icon-size is set on the bar); turns upside down when open (compositor only).
+  - .header-nav__panel: absolute, so no layout shift; max-height uses --stf-sh-height, which does not exist when sticky is off, hence the 80px fallback (two-line header or an announcement bar need more than 56px); max width 320px; the last item of a menu with 5 or more items anchors its panel to the right edge so it cannot run off screen (--stf-header-nav-panel-end, set by the layout modifier; logo-center-inline puts the menu at the start of the bar, so it keeps start anchoring there); two header heights are kept free (the header itself plus the bar or section above it when the page is not scrolled); scrolls inside, overscroll contained. Colours are the scheme background and text, never the transparent white. Top border dropped: the panel sits on the header edge.
+  - .header-nav__sublink: focus ring drawn inward, the panel scroll box would clip an outer ring.
+  - .header-nav__sublist--nested: third level shown indented under the second level, no fly-out.
+  - @media (prefers-reduced-motion: no-preference): opacity and transform only; the base.css reduced-motion reset also zeroes durations.
+{% endcomment %}
+{% stylesheet %}
+  .header-nav {
+    display: none;
+    min-width: 0;
+    font-family: var(--stf-ff-menu);
+    font-size: var(--stf-fs-sm);
+    color: var(--stf-scheme-text);
+    text-transform: var(--stf-tt-menu, none);
+  }
+
+  .header-nav__nav,
+  .header-nav__item,
+  .header-nav__details {
+    display: flex;
+  }
+
+  .header-nav__nav {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .header-nav__list {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 1;
+    justify-content: var(--stf-header-nav-justify, flex-start);
+    column-gap: var(--stf-size-24);
+  }
+
+  .header-nav__item {
+    position: relative;
+  }
+
+  .header-nav__link,
+  .header-nav__label,
+  .header-nav__summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--stf-size-4);
+    min-height: var(--stf-size-44);
+  }
+
+  .header-nav__link,
+  .header-nav__sublink {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .header-nav__chevron {
+    --stf-icon-size: var(--stf-size-16);
+  }
+
+  .header-nav__details[open] > .header-nav__summary > .header-nav__chevron {
+    transform: rotate(180deg);
+  }
+
+  .header-nav__link[aria-current='page'],
+  .header-nav__sublink[aria-current='page'] {
+    text-decoration: underline;
+    text-decoration-thickness: var(--stf-border-bold);
+    text-underline-offset: var(--stf-size-4);
+  }
+
+  .header-nav__panel {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    z-index: var(--stf-z-dropdown);
+    inline-size: max-content;
+    min-inline-size: var(--stf-size-200);
+    max-inline-size: var(--stf-size-320);
+    max-block-size: calc(100dvh - 2 * var(--stf-sh-height, var(--stf-size-80)));
+    padding-block: var(--stf-size-8);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
+    border: var(--stf-border-thin) solid var(--stf-scheme-border);
+    border-block-start: 0;
+    border-end-start-radius: var(--stf-radius-md);
+    border-end-end-radius: var(--stf-radius-md);
+    box-shadow: var(--stf-shadow-lg);
+  }
+
+  .header-nav__item:nth-child(n + 5):last-child .header-nav__panel {
+    inset-inline: var(--stf-header-nav-panel-end, auto 0);
+  }
+
+  .header-nav__sublink,
+  .header-nav__sublabel {
+    display: flex;
+    align-items: center;
+    min-height: var(--stf-size-32);
+    padding-inline: var(--stf-size-16);
+  }
+
+  .header-nav__sublabel {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .header-nav__sublink:focus-visible {
+    outline-offset: calc(-1 * var(--stf-border-bold));
+  }
+
+  .header-nav__sublist--nested .header-nav__subitem {
+    padding-inline-start: var(--stf-size-16);
+  }
+
+  @media (min-width: 75em) {
+    .header-nav {
+      display: flex;
+      align-self: stretch;
+    }
+  }
+
+  @media (hover: hover) {
+    .header-nav__link:hover,
+    .header-nav__summary:hover,
+    .header-nav__sublink:hover {
+      text-decoration: underline;
+      text-underline-offset: var(--stf-size-4);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .header-nav {
+      transition: color var(--stf-duration-base) var(--stf-ease-out);
+    }
+
+    .header-nav__chevron {
+      transition: transform var(--stf-duration-base) var(--stf-ease-out);
+    }
+
+    .header-nav__details[open] > .header-nav__panel {
+      animation: header-nav-panel-in var(--stf-duration-base) var(--stf-ease-out);
+    }
+
+    @keyframes header-nav-panel-in {
+      from {
+        opacity: 0;
+        transform: translateY(calc(-1 * var(--stf-size-8)));
+      }
+    }
+  }
+{% endstylesheet %}
