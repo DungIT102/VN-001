@@ -180,6 +180,7 @@
   - @media (prefers-reduced-motion: no-preference): Hidden on scroll down: wrapper slides away (compositor only)
   - body:has(main > .shopify-section:first-child [data-transparent-header-ready]): Transparent over the first section. Fixed negative margin keeps the box identical to solid (CLS 0).
   - @media (forced-colors: none): forced-colors: system colors take over, keep the scrim and logo swap out of it
+  - .site-header:not([data-stuck], :has(~ .menu-drawer--below[open])): FIX-28: the Below dialog is a later sibling of site-header in the same section; while it is open the header is solid again (scheme background, text and logo), the negative margin stays so the box does not move.
   - .site-header[data-stuck]:not([data-hidden]) .site-header__bar: Shadow replaces the old bottom border (FIX-22). data-stuck = sticky and scrolled past the sections above (site-header.js); it also marks the solid state. Hidden state excluded: the wrapper slides away and the edge would show.
   - .site-header:not([data-stuck]): Transparent only at rest (FIX-24): no data-stuck means no shadow either, so no box-shadow reset is needed. Sticky off never sets data-stuck, so the header stays transparent over the hero. Sits in the forced-colors: none block.
   - .site-header, .site-header__bar, .site-header__menu, .site-header__icon, .site-header__logo: background-color, box-shadow and color fade between transparent and solid (FIX-24). --stf-scheme-text is an unregistered custom property and does not interpolate, so the transition sits on the properties that read it. Scrim and logo swap switch instantly. Not on the sticky section wrapper: it would replace the transform transition used to hide and show.
@@ -412,7 +413,7 @@
     }
 
     @media (forced-colors: none) {
-      .site-header:not([data-stuck]) {
+      .site-header:not([data-stuck], :has(~ .menu-drawer--below[open])) {
         --stf-scheme-text: var(--stf-sh-transparent-text, var(--stf-color-on-media));
         background-color: transparent;
 
