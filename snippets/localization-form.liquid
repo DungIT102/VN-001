@@ -8,6 +8,8 @@
   With 8 or more choices (countries when the country selector is on, plus languages when more than one) the dialog also
   holds a search box wrapped in <localization-search>. The box is hidden by default and needs JS to appear and filter;
   without JS the option buttons still work. The list is printed once either way.
+  <localization-search> must stay a direct child of the dialog scroll area (.overlay-dialog__body): localization-search.js
+  reads parentElement.scrollTop and is what reveals the search box. The script tag is printed after the dialog, only when the box exists.
   The dialog part sets one custom property, --stf-localization-anchor (the anchor name shared by toggle and dialog).
 
   @param {string} part - Required. 'toggle' or 'dialog'.
@@ -209,7 +211,7 @@
         {%- endif -%}
       {%- endform -%}
       {%- if has_search -%}
-        <p class="localization-form__status" role="status" data-localization-search-status></p>
+        <p class="localization-form__status body-sm" role="status" data-localization-search-status></p>
       </localization-search>
       {%- endif -%}
     {%- endcapture -%}
@@ -220,6 +222,9 @@
       class: dialog_class,
       content: dialog_body
     -%}
+    {%- if has_search -%}
+      <script src="{{ 'localization-search.js' | asset_url }}" type="module"></script>
+    {%- endif -%}
     {%- style -%}
       #shopify-section-{{ section_id }} { --stf-localization-anchor: --localization-{{ section_id }}; }
     {%- endstyle -%}
@@ -258,6 +263,7 @@
   - .localization-dialog .overlay-dialog__title: base.css h2 is Heading/5xl; the dropdown title uses the sm heading tokens (same font-size, line-height and letter-spacing as .heading-sm; font-weight is not set because every text preset gives heading-5xl and heading-sm the same weight) because the class cannot be added to the shared snippet
   - [hidden] (search box, rows, groups): base.css `[hidden]:not([hidden='until-found'])` uses !important, so a display set here never un-hides them
   - .localization-form__option:focus-visible: outline-offset is negative (inside the row) because the scroll area (.overlay-dialog__body, overflow) clips a 2px outline plus 2px offset on rows touching its top/bottom edge (WCAG 2.4.7); same fix as .overlay-dialog__body:focus-visible
+  - .localization-form__status: size comes from the body-sm class (same as the rows); margin only when it has text, so the empty live region stays 0 high but keeps a box (display not none)
   - .localization-form__option[aria-current='true'] .localization-form__option-name: current item: thick (2px) underline, hover keeps the thin default one, so the two differ by shape, not colour (WCAG 1.4.1; also in forced-colors)
   - @media (hover: hover): hover: underline only (no opacity, no size change); fixed offset like site-header
   - @media (forced-colors: active): forced colors: a background is dropped, so the divider takes a system colour; the toggle gets a frame
@@ -435,6 +441,11 @@
 
   .localization-form__option:focus-visible {
     outline-offset: calc(-1 * var(--stf-border-bold));
+  }
+
+  .localization-form__status:not(:empty) {
+    margin-block-start: var(--stf-size-8);
+    color: var(--stf-scheme-text-secondary);
   }
 
   .localization-form__option-name {
