@@ -22,3 +22,9 @@
 - P1 ĐẠT: home mobile 5 lượt Perf 93 [86–94], LCP 2.898 ms; desktop 3 lượt 95 [94–96]; A11y 100.
 - P2 ĐẠT: image-priority.cjs 6/6. R1 ĐẠT: diff 2 chỗ `sizes` + 1 chú thích, validate_theme VALID.
 - Còn: một lượt mobile 86 (LCP 3.929, nhiễu); LCP vẫn trên 2,5 s.
+
+## Bổ sung FIX-27 (2026-12-17)
+- Người dùng: "Hãy kiểm tra nếu cần thiết hãy cập nhật theo kích thước ảnh vào html nhé" (câu hỏi về độ nét Retina).
+- Đo slide 1 (px tải / px cần khi phủ kín khung): MacBook 1440 DPR 2 2000/2850; desktop 1920 DPR 1 2000/1905; iPhone 390 DPR 3 1100/3795; 412 DPR 1,75 550/2158. Ba ảnh trên store chỉ rộng 2000 px.
+- Sửa: `widths_list` thêm 2800. Sau sửa: 1440 DPR 2 chọn 2800; 1440 DPR 1 vẫn 1500; điện thoại vẫn 1100 và 550. Được: đủ nét hơn trên Mac khi ảnh gốc >= 2800. Mất: Mac tải nặng hơn khi ảnh gốc lớn.
+- Không đổi cỡ trên điện thoại: bản 1500 nặng 313 KB so với 168 KB, nét hơn ít. Cách tốt hơn: merchant thêm Mobile image dọc.

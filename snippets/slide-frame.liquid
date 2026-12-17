@@ -21,7 +21,7 @@
 {%- enddoc -%}
 
 {%- liquid
-  assign widths_list = '375, 550, 750, 1100, 1500, 1800, 2200'
+  assign widths_list = '375, 550, 750, 1100, 1500, 1800, 2200, 2800'
   assign image_loading = 'lazy'
   assign image_fetchpriority = nil
   if loading == 'high'
@@ -196,6 +196,7 @@
   - .slide:has(.slide__link:focus-visible) .slide__overlay: only while the link has focus the overlay comes back, transparent, as the carrier of a system-color ring
   - .slide:has(.slide__link:focus-visible) .slide__overlay: the dark scrim halo would sit beside the Highlight ring and cut its contrast
   - img/source sizes: below 48em sizes says 75vw so the browser picks a ~550 px candidate to cut LCP, trading some sharpness (FIX-26; same approach as collection-banner)
+  - widths_list: ends at 2800 so a 1440 px viewport at DPR 2 (~2850 px) gets a candidate near the recommended 2800 px source instead of upscaling 2200
 {% endcomment %}
 {%- stylesheet -%}
   .slide {
