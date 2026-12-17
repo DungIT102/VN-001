@@ -6,6 +6,10 @@
    --stf-carousel-move-from/-to (full translate values) on the leaving and arriving slide. endSlide() removes all of it;
    it runs on animationend/animationcancel of the arriving slide, any user input, a new step, instant moves,
    axis change, reduced motion and disconnect. Reduced motion, 'instant' and gallery (no data-glide) keep plain scrolling.
+   Progress (data-progress, wide only): the current dot bar shows time to the next slide. JS writes --stf-carousel-interval
+   and data-running (CSS animates / holds). Pauses keep the time left (this.remaining) and resume from it; any slide change
+   or Play restarts the full interval. Mouse focus does not pause here (a click leaves focus on the button, the bar would
+   stand still for good); only :focus-visible does. Under 48em or without data-progress the timer restarts in full on every sync, as before.
    Hooks for state code (autoplay): this.go(index, behavior), this.index, this.slides, this.signal.
    Follow: data-carousel-follow inside a <dialog> jumps on overlay:open to the slide (data-media-id) shown by the
    carousel next to the [commandfor=dialog.id] opener, read via its public index/slides; no match = slide 0. */
@@ -20,6 +24,9 @@ if (!customElements.get('carousel-slider')) {
       this.dotIndex = -1;
       this.until = 0;
       this.isRunning = false;
+      this.interval = parseInt(this.dataset.interval, 10) || 5000;
+      this.remaining = this.interval;
+      this.startedAt = 0;
       this.status = this.querySelector('[data-carousel-status]');
       if (!track || this.slides.length < 2) return;
 
@@ -28,12 +35,18 @@ if (!customElements.get('carousel-slider')) {
       const on = (el, type, fn, opts) => el && el.addEventListener(type, fn, { signal, ...opts });
 
       this.readAxis();
-      const wide = matchMedia('(min-width: 48em)');
+      const wide = (this.wide = matchMedia('(min-width: 48em)'));
       // endSlide first: while snap is off scroll-snap-type reads as none, which would give the wrong axis
       on(wide, 'change', () => {
         this.endSlide();
         this.readAxis();
         this.go(this.index, 'instant');
+        if (this.f && this.hasAttribute('data-progress')) {
+          // The rule depends on the mode: a button focused by mouse at narrow width must not hold the bar once wide
+          const active = document.activeElement;
+          this.f.focus = this.contains(active) && this.isKeyFocus(active);
+          this.sync(true);
+        }
       });
       this.motion = matchMedia('(prefers-reduced-motion: reduce)');
       on(this.motion, 'change', () => this.endSlide());
@@ -62,6 +75,7 @@ if (!customElements.get('carousel-slider')) {
       // Autoplay state: user (Pause button), still (reduced motion / editor), hover (mouse), focus,
       // off (outside viewport), hid (tab hidden), sel (selected in editor). Any flag set = paused.
       this.f = { user: false, still: this.stillMode(), hover: false, focus: false, off: false, hid: document.hidden, sel: false };
+      if (this.hasAttribute('data-progress')) this.style.setProperty('--stf-carousel-interval', this.interval + 'ms');
       this.pause = this.querySelector('.carousel__pause');
       on(this.pause, 'click', this);
       ['focusin', 'focusout', 'pointerenter', 'pointerleave'].forEach((type) => on(this, type, this));
@@ -79,6 +93,7 @@ if (!customElements.get('carousel-slider')) {
 
     disconnectedCallback() {
       clearTimeout(this.timer);
+      this.startedAt = 0;
       this.endSlide();
       if (this.abort) this.abort.abort();
       if (this.observer) this.observer.disconnect();
@@ -122,9 +137,13 @@ if (!customElements.get('carousel-slider')) {
         // Play also clears hover/focus so it starts at once, they re-apply on the next enter
         const wasStopped = f.user || f.still;
         f.user = !wasStopped;
-        if (wasStopped) f.still = f.hover = f.focus = f.sel = false;
+        if (wasStopped) {
+          f.still = f.hover = f.focus = f.sel = false;
+          this.remaining = this.interval;
+        }
       } else if (type === 'focusin' || type === 'focusout') {
-        f.focus = type === 'focusin' || this.contains(event.relatedTarget);
+        // Progress mode: a mouse click leaves focus on the button and would hold the bar for good, so only keyboard focus pauses
+        f.focus = type === 'focusin' ? this.isKeyFocus(event.target) : this.contains(event.relatedTarget);
       } else if (type.startsWith('pointer')) {
         if (event.pointerType === 'mouse') f.hover = type === 'pointerenter';
       } else if (type === 'visibilitychange') {
@@ -139,6 +158,10 @@ if (!customElements.get('carousel-slider')) {
       this.sync();
     }
 
+    isKeyFocus(element) {
+      return !this.isProgress || element.matches(':focus-visible');
+    }
+
     // Follow mode: land on the slide the opener's carousel shows, matched by data-media-id (video can shift indexes)
     followSource() {
       const opener = document.querySelector(`[commandfor="${CSS.escape(this.closest('dialog').id)}"]`);
@@ -147,20 +170,33 @@ if (!customElements.get('carousel-slider')) {
       this.go(Math.max(this.slides.findIndex((slide) => slide.dataset.mediaId === id), 0), 'instant');
     }
 
-    sync() {
+    // isRestart: the slide changed (or 48em flipped), so the full interval counts again
+    sync(isRestart) {
       const f = this.f;
       const shown = f.user || f.still;
       const isRunning = !(shown || f.hover || f.focus || f.off || f.hid || f.sel);
-      clearTimeout(this.timer);
+      const hasProgress = this.hasAttribute('data-progress');
+      const isKeeping = this.isProgress;
+      const wasRunning = this.startedAt > 0;
       this.isRunning = isRunning;
       this.toggleAttribute('data-paused', shown);
+      if (hasProgress) this.toggleAttribute('data-running', isRunning);
       this.track.setAttribute('aria-live', isRunning ? 'off' : 'polite');
       if (this.pause) this.pause.setAttribute('aria-label', this.dataset[shown ? 'labelPlay' : 'labelPause']);
+      // Same state again (observer, focus moving between buttons): the running timer is left alone
+      if (isKeeping && !isRestart && wasRunning === isRunning) return;
+      if (isRestart || !isKeeping) this.remaining = this.interval;
+      else if (wasRunning) this.remaining = Math.max(0, this.remaining - (Date.now() - this.startedAt));
+      clearTimeout(this.timer);
+      this.startedAt = isRunning ? Date.now() : 0;
       if (isRunning) {
         this.timer = setTimeout(() => {
+          // This timer is spent: sync() below must see "not running" and start a fresh full-interval one, even when go() did not sync
+          this.startedAt = 0;
+          this.remaining = this.interval;
           this.go(this.index + 1, '', true);
           this.sync();
-        }, parseInt(this.dataset.interval, 10) || 5000);
+        }, this.remaining);
       }
     }
 
@@ -177,8 +213,15 @@ if (!customElements.get('carousel-slider')) {
       // Say the slide only for user moves or while stopped; never while autoplay runs (WCAG 2.2.2)
       const text = this.status && this.dataset.labelSlide.replace('[i]', index + 1);
       if (text && !isFirst && (!isAuto || !this.isRunning) && this.status.textContent !== text) this.status.textContent = text;
-      if (!isAuto && this.f) this.sync();
       this.dots.forEach((dot, i) => dot.setAttribute('aria-current', i === index ? 'true' : 'false'));
+      // Every way of changing slide restarts the count, also when paused; auto moves outside the progress mode keep the old timer flow
+      // The first observer report (isAuto) is the start state: the CSS bar of dot 0 already runs since connect
+      if (this.f && (isAuto ? this.isProgress && !isFirst : true)) this.sync(true);
+    }
+
+    // Progress mode: the dot bar needs the timer to keep its time left, so the sync rules differ from the plain restart flow
+    get isProgress() {
+      return this.hasAttribute('data-progress') && this.wide.matches;
     }
 
     go(index, behavior, isAuto) {

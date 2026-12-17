@@ -279,7 +279,7 @@
       "controls_position": {
         "label": "Controls position",
         "info": "On small screens the controls are always at the bottom.",
-        "options": { "end": "End (vertical)", "start": "Start (vertical)", "bottom": "Bottom" }
+        "options": { "end": "Right", "bottom": "Bottom" }
       },
       "autoplay": {
         "label": "Auto-rotate slides",
