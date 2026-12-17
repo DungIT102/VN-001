@@ -1,0 +1,90 @@
+{%- doc -%}
+  Horizontal navigation for the site header (desktop layouts with inline navigation).
+  A first-level item with children is a <details> with a dropdown panel: a "View all" link to the item itself
+  (omitted when its url is empty or "#"), the second-level links and the third-level links indented below them.
+  Items without a url (empty or "#") are printed as plain labels, not links.
+  The behaviour (hover / click, Esc, outside click) is added by the header-nav custom element; without it the <details> still work.
+
+  @param {linklist} menu - Link list shown as the navigation (required)
+  @param {string} section_id - Id of the host section, makes the <details> group name unique (required)
+  @param {string} [open_on] - 'hover' (default) or 'click', written to data-open-on
+
+  @example
+  {%- render 'header-nav', menu: section.settings.menu, section_id: section.id, open_on: 'hover' -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign details_group = 'header-nav-' | append: section_id
+  assign open_mode = open_on | default: 'hover'
+-%}
+
+<header-nav class="header-nav" data-open-on="{{ open_mode | escape }}">
+  <nav class="header-nav__nav" aria-label="{{ 'site_header.drawer.main_nav' | t }}">
+    <ul class="header-nav__list" role="list">
+      {%- for link in menu.links -%}
+        {%- liquid
+          assign has_children = false
+          if link.links.size > 0
+            assign has_children = true
+          endif
+          assign link_has_url = false
+          if link.url != blank and link.url != '#'
+            assign link_has_url = true
+          endif
+        -%}
+        <li class="header-nav__item">
+          {%- if has_children -%}
+            <details class="header-nav__details" name="{{ details_group }}">
+              <summary class="header-nav__summary">
+                {{- link.title | escape -}}
+                {%- render 'icon', name: 'chevron-down-small', class: 'header-nav__chevron' -%}
+              </summary>
+              <div class="header-nav__panel">
+                <ul class="header-nav__sublist" role="list">
+                  {%- if link_has_url -%}
+                    <li class="header-nav__subitem">
+                      <a class="header-nav__sublink header-nav__sublink--parent" href="{{ link.url }}" data-header-nav-parent-link{% if link.current %} aria-current="page"{% endif %}>{{ 'site_header.nav.view_all' | t: title: link.title }}</a>
+                    </li>
+                  {%- endif -%}
+                  {%- for child in link.links -%}
+                    {%- liquid
+                      assign child_has_url = false
+                      if child.url != blank and child.url != '#'
+                        assign child_has_url = true
+                      endif
+                    -%}
+                    <li class="header-nav__subitem">
+                      {%- if child_has_url -%}
+                        <a class="header-nav__sublink" href="{{ child.url }}"{% if child.current %} aria-current="page"{% endif %}>{{ child.title | escape }}</a>
+                      {%- else -%}
+                        <span class="header-nav__sublabel">{{ child.title | escape }}</span>
+                      {%- endif -%}
+                      {%- if child.links.size > 0 -%}
+                        <ul class="header-nav__sublist header-nav__sublist--nested" role="list">
+                          {%- comment -%} Fourth nesting level is accepted: menus have at most three levels, same tree as menu-drawer. {%- endcomment -%}
+                          {%- for grandchild in child.links -%}
+                            <li class="header-nav__subitem">
+                              {%- if grandchild.url != blank and grandchild.url != '#' -%}
+                                <a class="header-nav__sublink" href="{{ grandchild.url }}"{% if grandchild.current %} aria-current="page"{% endif %}>{{ grandchild.title | escape }}</a>
+                              {%- else -%}
+                                <span class="header-nav__sublabel">{{ grandchild.title | escape }}</span>
+                              {%- endif -%}
+                            </li>
+                          {%- endfor -%}
+                        </ul>
+                      {%- endif -%}
+                    </li>
+                  {%- endfor -%}
+                </ul>
+              </div>
+            </details>
+          {%- elsif link_has_url -%}
+            <a class="header-nav__link" href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+          {%- else -%}
+            <span class="header-nav__label">{{ link.title | escape }}</span>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+  </nav>
+</header-nav>

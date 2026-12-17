@@ -62,6 +62,9 @@
       "account_nav": "Account menu",
       "back": "Back"
     },
+    "nav": {
+      "view_all": "View all {{ title }}"
+    },
     "account": "Account",
     "search": "Search",
     "cart": "Cart",

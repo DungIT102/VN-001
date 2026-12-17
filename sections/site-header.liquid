@@ -28,23 +28,72 @@
   if account_menu_handle == blank
     assign account_menu_handle = 'customer-account-main-menu'
   endif
+  assign nav_menu = section.settings.menu
+  assign desktop_layout = section.settings.desktop_layout
+  if nav_menu == blank or nav_menu.links.size == 0
+    assign desktop_layout = 'drawer'
+  endif
+  assign mobile_layout = section.settings.mobile_layout
+  assign desktop_modifier = desktop_layout | replace: '_', '-'
+  assign mobile_modifier = mobile_layout | replace: '_', '-'
+  assign bar_class = 'site-header__bar site-header__bar--desktop-' | append: desktop_modifier | append: ' site-header__bar--mobile-' | append: mobile_modifier
+  assign has_nav = false
+  assign nav_before_logo = false
+  if desktop_layout != 'drawer'
+    assign has_nav = true
+  endif
+  if desktop_layout == 'logo_center_inline'
+    assign nav_before_logo = true
+  endif
+  assign has_end_menu = false
+  if has_drawer and mobile_layout == 'logo_left_menu_right'
+    assign has_end_menu = true
+  endif
+  assign has_start_search = false
+  if mobile_layout == 'logo_center'
+    assign has_start_search = true
+  endif
 -%}
 
+{%- capture menu_button -%}
+  <button
+    type="button"
+    class="site-header__menu body-sm"
+    data-site-header-menu
+    commandfor="{{ drawer_id }}"
+    command="show-modal"
+    aria-haspopup="dialog"
+    aria-label="{{ 'site_header.menu' | t | escape }}"
+  >
+    {%- render 'icon', name: 'hamberger' -%}
+    <span class="site-header__menu-label">{{ 'site_header.menu' | t }}</span>
+  </button>
+{%- endcapture -%}
+
+{%- capture search_link -%}
+  <a class="site-header__icon" href="{{ routes.search_url }}" data-search-drawer-trigger aria-label="{{ 'site_header.search' | t }}">
+    {%- render 'icon', name: 'search' -%}
+  </a>
+{%- endcapture -%}
+
+{%- capture header_nav -%}
+  {%- if has_nav -%}
+    {%- render 'header-nav', menu: nav_menu, section_id: section.id, open_on: section.settings.dropdown_open_on -%}
+  {%- endif -%}
+{%- endcapture -%}
+
 <site-header class="site-header color-{{ header_scheme }}"{% if section.settings.sticky %} data-sticky{% endif %}{% if section.settings.hide_on_scroll %} data-hide-on-scroll{% endif %}>
-  <header class="site-header__bar">
+  <header class="{{ bar_class }}">
     {%- if has_drawer -%}
-      <button
-        type="button"
-        class="site-header__menu body-sm"
-        data-site-header-menu
-        commandfor="{{ drawer_id }}"
-        command="show-modal"
-        aria-haspopup="dialog"
-        aria-label="{{ 'site_header.menu' | t | escape }}"
-      >
-        {%- render 'icon', name: 'hamberger' -%}
-        <span class="site-header__menu-label">{{ 'site_header.menu' | t }}</span>
-      </button>
+      {{ menu_button }}
+    {%- endif -%}
+
+    {%- if has_start_search -%}
+      {{ search_link }}
+    {%- endif -%}
+
+    {%- if nav_before_logo -%}
+      {{ header_nav }}
     {%- endif -%}
 
     <a class="site-header__logo" href="{{ routes.root_url }}">
@@ -82,6 +131,10 @@
       {%- endif -%}
     </a>
 
+    {%- if has_nav and nav_before_logo == false -%}
+      {{ header_nav }}
+    {%- endif -%}
+
     <div class="site-header__icons">
       {%- render 'localization-form',
         part: 'toggle',
@@ -117,9 +170,7 @@
           <script src="{{ 'account-loader.js' | asset_url }}" defer></script>
         {%- endif -%}
       {%- endif -%}
-      <a class="site-header__icon" href="{{ routes.search_url }}" data-search-drawer-trigger aria-label="{{ 'site_header.search' | t }}">
-        {%- render 'icon', name: 'search' -%}
-      </a>
+      {{ search_link }}
       <a class="site-header__icon site-header__cart" href="{{ routes.cart_url }}" data-cart-drawer-trigger>
         {%- render 'icon', name: 'cart' -%}
         <span class="visually-hidden">{{ 'site_header.cart' | t }}</span>
@@ -129,6 +180,10 @@
         </span>
       </a>
     </div>
+
+    {%- if has_end_menu -%}
+      {{ menu_button }}
+    {%- endif -%}
   </header>
 </site-header>
 
@@ -500,9 +555,10 @@
       "type": "select",
       "id": "mobile_layout",
       "label": "t:site_header.settings.mobile_layout.label",
-      "info": "t:site_header.settings.mobile_layout.info",
       "options": [
-        { "value": "logo_left", "label": "t:site_header.options.logo_left" }
+        { "value": "logo_left_menu_right", "label": "t:site_header.options.logo_left_menu_right" },
+        { "value": "logo_left", "label": "t:site_header.options.logo_left" },
+        { "value": "logo_center", "label": "t:site_header.options.logo_center" }
       ],
       "default": "logo_left"
     },
@@ -512,6 +568,9 @@
       "label": "t:site_header.settings.desktop_layout.label",
       "info": "t:site_header.settings.desktop_layout.info",
       "options": [
+        { "value": "logo_left_inline", "label": "t:site_header.options.logo_left_inline" },
+        { "value": "logo_left_center", "label": "t:site_header.options.logo_left_center" },
+        { "value": "logo_center_inline", "label": "t:site_header.options.logo_center_inline" },
         { "value": "drawer", "label": "t:site_header.options.drawer" }
       ],
       "default": "drawer"
@@ -559,6 +618,18 @@
         { "value": "sidebar", "label": "t:site_header.options.sidebar" }
       ],
       "default": "sidebar"
+    },
+    {
+      "type": "select",
+      "id": "dropdown_open_on",
+      "label": "t:site_header.settings.dropdown_open_on.label",
+      "info": "t:site_header.settings.dropdown_open_on.info",
+      "options": [
+        { "value": "hover", "label": "t:site_header.options.hover" },
+        { "value": "click", "label": "t:site_header.options.click" }
+      ],
+      "default": "hover",
+      "visible_if": "{{ section.settings.desktop_layout != 'drawer' }}"
     },
     {
       "type": "header",

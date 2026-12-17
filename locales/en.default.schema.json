@@ -536,12 +536,15 @@
         "info": "Hides the header when scrolling down and shows it when scrolling up. Works only when the sticky header is enabled."
       },
       "mobile_layout": {
-        "label": "Mobile layout",
-        "info": "More layouts will be available in a later update."
+        "label": "Mobile layout"
       },
       "desktop_layout": {
         "label": "Desktop layout",
-        "info": "More layouts will be available in a later update."
+        "info": "Below 1200 px wide, the Menu button replaces the navigation."
+      },
+      "dropdown_open_on": {
+        "label": "Open dropdown items on",
+        "info": "Click mode is forced on touch devices."
       },
       "menu": { "label": "Menu" },
       "drawer_menu": {
@@ -556,7 +559,7 @@
       "show_nested_arrow": { "label": "Show arrow for nested menus" },
       "drawer_style": {
         "label": "Drop-down menus style",
-        "info": "Below opens the drawer under the header, with a close (X) and Menu title. Sidebar opens a full-height panel that includes the logo."
+        "info": "Applies to the Menu drawer only. Below opens the drawer under the header, with a close (X) and Menu title. Sidebar opens a full-height panel that includes the logo."
       },
       "logo": {
         "label": "Image",
@@ -580,8 +583,15 @@
       }
     },
     "options": {
-      "logo_left": "Logo left",
+      "logo_left_menu_right": "Logo left, navigation right",
+      "logo_left": "Logo with menu left, navigation right",
+      "logo_center": "Logo center, navigation split",
+      "logo_left_inline": "Logo left, navigation inline",
+      "logo_left_center": "Logo left, navigation center",
+      "logo_center_inline": "Logo center, navigation inline",
       "drawer": "Drawer",
+      "hover": "Hover",
+      "click": "Click",
       "below": "Below",
       "sidebar": "Sidebar"
     }
