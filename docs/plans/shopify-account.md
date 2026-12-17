@@ -10,6 +10,7 @@
 
 - 2026-12-17, đổi hướng sau khi đo (người dùng "ok" phương án A): component nạp sẵn form đăng nhập + nút Shop lúc tải làm home mobile 90–91 → 79–82 (Speed Index ~3 → ~21 s; LCP, TBT, CLS không đổi). Nay khách CHƯA đăng nhập thấy link tài khoản của theme; bấm thì JS đưa `<shopify-account>` (nằm sẵn trong `<template>`) vào chỗ link và mở bảng. Khách ĐÃ đăng nhập (Liquid `customer`): in component ngay để hiện avatar. Được: giữ điểm, tắt JS vẫn có link nên bỏ `<noscript>`. Mất: thêm một file JS nhỏ; không tự nhận diện Shop trước khi bấm; component không có trong header cho tới khi bấm nên PHẢI đối chiếu yêu cầu Theme Store ("must be visible in both the desktop and mobile header") và báo người dùng trước khi gộp.
 - AC-B7 đổi: cho phép đúng một file JS `assets/account-loader.js`. AC-B6 giữ nguyên (> 90).
+- 2026-12-17, người dùng "Ok": gộp vào `dev`, chấp nhận rủi ro Theme Store (khách chưa đăng nhập: component chỉ vào header khi rê, Tab tới hoặc bấm). Bị từ chối khi nộp thì chuyển sang in component ngay cho mọi khách, mobile còn khoảng 80.
 
 ## 1. AC của block
 - AC-B1 (N) Cho trước tài khoản khách hàng đang bật, khi bấm biểu tượng tài khoản ở header (1440 và 375), thì bảng tài khoản của Shopify mở ngay trên trang, có lựa chọn đăng nhập và link menu.
