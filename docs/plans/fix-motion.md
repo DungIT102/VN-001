@@ -48,10 +48,10 @@ AC:
 
 ## 4. FIX-25: trượt liền mạch cho slideshow và thanh thông báo
 Cách làm (lead đã thử bằng script chèn tạm, Chromium + Firefox 1440/375, WebKit 1440: lệch 0 px, hở 0 px, không giật lùi, dừng đúng chỗ; WebKit 375 chưa thử được):
-1. Tạm tắt `scroll-snap` của track bằng `data-*` + CSS (bắt buộc: không tắt thì trình duyệt tự kéo track giữa hiệu ứng).
+1. Tạm tắt `scroll-snap` và scroll anchoring (`overflow-anchor: none`) của track bằng `data-sliding` + CSS. Bắt buộc cả hai: còn snap thì trình duyệt kéo track giữa hiệu ứng; còn anchoring thì Firefox trôi tới 900 px ở slideshow dọc (đo 2026-12-17).
 2. `scrollTo` tức thì tới slide đích.
-3. Hiệu ứng do CSS chạy: JS đặt `data-glide` và biến điểm đầu/điểm cuối lên hai slide (đi và đến); `@keyframes` trong `snippets/carousel.liquid` di chuyển `translate`, 600 ms, `var(--stf-ease-out)`. Không dùng `transition` thuần vì sau khi nhảy scroll cần điểm xuất phát khác 0 (phải ép trình duyệt tính lại bố cục); `@keyframes` không cần. KHÔNG dùng `element.animate()`, `requestAnimationFrame` hay bộ đếm để chạy hiệu ứng. Hướng: "tiếp" luôn tiến, kể cả cuối → đầu; "trước" ngược lại; chấm: theo thứ tự.
-4. `animationend`/`animationcancel`: JS gỡ `data-glide`, CSS tự bật lại `scroll-snap`.
+3. Hiệu ứng do CSS chạy: JS đặt `data-slide-move` và hai biến `--stf-carousel-move-from/-to` lên hai slide (đi và đến); `@keyframes` trong `snippets/carousel.liquid` di chuyển `translate`, 600 ms, `var(--stf-ease-out)`. Không dùng `transition` thuần vì sau khi nhảy scroll cần điểm xuất phát khác 0 (phải ép trình duyệt tính lại bố cục); `@keyframes` không cần. KHÔNG dùng `element.animate()`, `requestAnimationFrame` hay bộ đếm để chạy hiệu ứng. Hướng: "tiếp" luôn tiến, kể cả cuối → đầu; "trước" ngược lại; chấm: theo thứ tự.
+4. `animationend`/`animationcancel`: JS gỡ `data-sliding`, `data-slide-move` và hai biến, CSS tự bật lại `scroll-snap`.
 - Chỉ bật khi nơi gọi yêu cầu (tham số mới của `snippets/carousel.liquid` in ra một `data-*`): slideshow và announcement-bar. Gallery sản phẩm, quick-view không đổi.
 - Bấm nhanh khi đang chạy: kết thúc hiệu ứng cũ rồi chạy bước mới, không nhảy loạn. Khách chạm/vuốt/lăn khi đang chạy: hủy hiệu ứng, cho khách điều khiển.
 - `prefers-reduced-motion`: đổi ngay. Vuốt tay, autoplay, Pause, `aria-live`, slide-video, RTL giữ nguyên hành vi.
