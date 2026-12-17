@@ -3,7 +3,7 @@
 File: `assets/site-header.js`
 Liên quan: [site-header-liquid.md](site-header-liquid.md) · [header-group-json.md](header-group-json.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/site-header.md` · báo cáo `docs/reports/site-header.md`
 
-Custom element `<site-header>` (PRD-04). Viết tay, không minify trong repo (Theme Store cấm file đã minify), 2.620 B raw. Section `sections/site-header.liquid` in `<script src defer>` **chỉ khi `sticky` bật**. Việc của nó: (1) ghi chiều cao header vào `--stf-sh-height` trên `<html>`; (2) đặt `data-transparent`/`data-solid` theo section đầu trang; (3) đặt `data-hidden` khi cuộn xuống. CSS đọc các thuộc tính này ([site-header-liquid.md](site-header-liquid.md) mục 4).
+Custom element `<site-header>` (PRD-04). Viết tay, không minify trong repo (Theme Store cấm file đã minify), 3.081 B raw (sau FIX-22). Section `sections/site-header.liquid` in `<script src defer>` **chỉ khi `sticky` bật**. Việc của nó: (1) ghi chiều cao header vào `--stf-sh-height` trên `<html>`; (2) đặt `data-transparent`/`data-solid` theo section đầu trang; (3) đặt `data-hidden` khi cuộn xuống (chỉ khi `hide_on_scroll` bật); (4) đặt `data-stuck` khi dính và đã cuộn qua các section phía trên (FIX-22). CSS đọc các thuộc tính này ([site-header-liquid.md](site-header-liquid.md) mục 4).
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: code, rồi Biên bản `docs/plans/site-header.md` (các dòng 2026-11-30 về trần JS).
@@ -15,12 +15,13 @@ Custom element `<site-header>` (PRD-04). Viết tay, không minify trong repo (T
 |---|---|
 | Tên thẻ | `site-header` (phần tử gốc của section; bảo vệ bằng `customElements.get('site-header') \|\|`) |
 | Thuộc tính đọc | `data-sticky`, `data-hide-on-scroll` (do Liquid in) |
-| Thuộc tính ghi | `data-transparent`, `data-solid`, `data-hidden` |
+| Thuộc tính ghi | `data-transparent`, `data-solid`, `data-hidden`, `data-stuck` (FIX-22; chỉ JS ghi, chỉ CSS site-header đọc) |
 | Biến CSS ghi | `--stf-sh-height` trên `document.documentElement` |
 | Sự kiện phát | Không |
 | Sự kiện nghe | `shopify:section:load`, `shopify:section:unload` (trên `document`), `scroll` (passive), `focusin` (trên chính phần tử) |
 | Phần tử mục tiêu | `main > .shopify-section:first-child [data-transparent-header-ready]` |
-| Phụ thuộc DOM | Cha `.shopify-section` (wrapper) để tính ngưỡng ẩn |
+| Phụ thuộc DOM | Cha `.shopify-section` (wrapper) để tính `heightAbove(wrap)` (tổng `offsetHeight` các `.shopify-section` phía trên) |
+| Phương thức | `heightAbove(wrap)` (nội bộ, dùng bởi `update`) |
 | Trạng thái ban đầu | Do CSS (`:has()`), JS chỉ chuyển khi đã chạy |
 | Trạng thái nội bộ | `this.a` AbortController, `this.i` IntersectionObserver, `this.r` ResizeObserver, `this.f` id rAF |
 
@@ -38,8 +39,8 @@ Custom element `<site-header>` (PRD-04). Viết tay, không minify trong repo (T
 
 ### 2.3 Ngưỡng ẩn tính lười, không phụ thuộc vị trí cuộn lúc nạp
 **Vấn đề (code-reviewer T03, P1 và P2).** Nếu tính ngưỡng một lần lúc connect thì sai khi trang nạp lại giữa chừng, hoặc khi section phía trên đổi cao (thanh thông báo xuống dòng).
-**Giải pháp.** Trong rAF của sự kiện cuộn, **chỉ khi đang cuộn xuống** (`scrollY > last`), đọc `limit = offsetHeight của header + offsetHeight mọi .shopify-section phía trên trong group`. Đọc xong mới ghi `data-hidden`. Ẩn khi `scrollY > last && scrollY > limit && !:focus-within`.
-**Ưu.** Đúng với thanh thông báo cao thay đổi; một lần đọc layout mỗi frame, trước khi ghi. **Nhược.** Đọc `offsetHeight` mỗi frame cuộn xuống (đo: tối đa 3,7 ms với CPU ×4 chậm, T03-P2; không long task > 50 ms).
+**Giải pháp.** Trong hàm `update` (chạy trong rAF của sự kiện cuộn), đọc trước, ghi sau: `above = heightAbove(wrap)`, `y = scrollY`, `limit = above + offsetHeight`, `focused = :focus-within`. Rồi `data-hidden` chỉ khi `hide_on_scroll` bật (`canHide`) và `y !== last`: ẩn khi `y > last && y > limit && !focused`. (Bản cũ chỉ đọc `limit` khi cuộn xuống, trong vòng lặp riêng; FIX-22 gom vào `heightAbove` và đọc mỗi frame.)
+**Ưu.** Đúng với thanh thông báo cao thay đổi; một lần đọc layout mỗi frame, trước khi ghi. **Nhược.** Đọc `offsetHeight` mỗi frame cuộn (trước FIX-22 chỉ khi cuộn xuống; số đo sau là của bản cũ: tối đa 3,7 ms với CPU ×4 chậm, T03-P2; không long task > 50 ms).
 **Phụ thuộc cần biết.** Ngưỡng cộng chiều cao của thanh thông báo, nên thanh cao hơn thì header ẩn muộn hơn (xem [impact-map.md](impact-map.md)).
 
 ### 2.4 Không ẩn khi có focus bên trong
@@ -52,12 +53,17 @@ Custom element `<site-header>` (PRD-04). Viết tay, không minify trong repo (T
 **Giải pháp (người dùng yêu cầu sửa P2, 2026-11-30).** Liquid chỉ in thẻ script khi `sticky`. Trong suốt ở đầu trang do CSS `:has()` (không cần JS).
 **Nhược.** `hide_on_scroll` vô hiệu khi tắt sticky (đã nói trong `info`). `--stf-sh-height` không có khi tắt sticky → CSS dùng giá trị dự phòng 56 px.
 
+### 2.6 `data-stuck`: bóng khi cuộn (FIX-22)
+**Vấn đề.** Header bỏ viền dưới (chủ dự án yêu cầu); bóng chỉ nên hiện khi header đang dính và trang đã cuộn. CSS thuần không biết "đã cuộn qua các section phía trên" (phương án chỉ CSS bị loại; lý do ở `docs/plans/fix-header-shadow.md`).
+**Giải pháp.** `t('stuck', y > 0 && y >= above)`: dính khi `scrollY > 0` và `scrollY ≥` tổng `offsetHeight` các section phía trên. Dùng `offsetHeight` và `scrollY`, **không dùng `getBoundingClientRect`**: khi header ẩn, `transform: translateY(-100%)` làm rect sai. Một listener `scroll` và một rAF (`this.f`) cho cả `data-stuck` lẫn `data-hidden`; chạy **cả khi `hide_on_scroll` tắt** (chỉ cần `data-sticky`); `this.f = requestAnimationFrame(update)` ngay lúc kết nối nên trạng thái đúng khi trang nạp giữa chừng. `focusin` chỉ đăng ký khi `canHide`. `disconnectedCallback` gỡ `data-stuck`.
+**Ưu.** Không thêm listener hay rAF. **Nhược / giới hạn.** Đổi chiều cao section phía trên (ví dụ thanh thông báo xuống dòng) chỉ cập nhật ở lần cuộn kế tiếp, không có observer riêng. Đo (Chromium): JS gzip 749 → 806 B (+57 B).
+
 ## 3. Vòng đời
 | Bước | Việc |
 |---|---|
-| `connectedCallback` | Tạo `AbortController` (`this.a`); tạo `ResizeObserver` quan sát chính nó: khi `offsetHeight` đổi → ghi `--stf-sh-height` rồi `observe()`; đăng ký `shopify:section:load/unload`; nếu có cả `data-sticky` và `data-hide-on-scroll` thì đăng ký `scroll` passive + `focusin` |
-| Cuộn | `this.f ||= requestAnimationFrame(...)`: tối đa một lần mỗi frame |
-| `disconnectedCallback` | `this.a.abort()` (gỡ listener), `disconnect` IO và RO, `cancelAnimationFrame`, `removeProperty('--stf-sh-height')` |
+| `connectedCallback` | Tạo `AbortController` (`this.a`); tạo `ResizeObserver` quan sát chính nó: khi `offsetHeight` đổi → ghi `--stf-sh-height` rồi `observe()`; đăng ký `shopify:section:load/unload`; nếu có `data-sticky` thì đăng ký `scroll` passive và chạy `update` một lần; `focusin` chỉ khi có thêm `data-hide-on-scroll` |
+| Cuộn | `this.f ||= requestAnimationFrame(update)`: tối đa một lần mỗi frame |
+| `disconnectedCallback` | `this.a.abort()` (gỡ listener), `disconnect` IO và RO, `cancelAnimationFrame`, `removeAttribute('data-stuck')`, `removeProperty('--stf-sh-height')` |
 **Bẫy.** `scroll` được đăng ký trên `window` (`addEventListener` trần) với `{ signal }`: gỡ bằng `abort()`, không cần `removeEventListener` thủ công. Observer lưu trên `this`, nên mỗi instance riêng. Nhiều instance `site-header` trên một trang không được hỗ trợ (cả hai ghi cùng `--stf-sh-height`): không có kịch bản như vậy trong kế hoạch.
 
 ## 4. Trong theme editor
@@ -70,8 +76,9 @@ JS không đổi focus, không tạo ARIA. Chuyển động trượt do CSS và 
 ## 6. Hiệu năng
 | Hạng mục | Số đo | Điều kiện |
 |---|---|---|
-| Kích thước raw | 2.620 B | `wc -c` |
-| Min | 1.581 B (trần ≤ 1,7 KB) | báo cáo T03 sau 2 vòng sửa (đo bằng bộ minify của js-builder) |
+| Kích thước raw | 3.081 B (sau FIX-22; trước đó 2.620 B) | `wc -c` 2026-12-17 |
+| Gzip FIX-22 | 749 → 806 B | `docs/tasks/fix-header-shadow.md` |
+| Min | 1.722 B (trước FIX-22: 1.581 B; trần PRD-04 ≤ 1,7 KB) | `node qa/js-size.cjs ../assets/site-header.js` từ `tools/`, 2026-12-17 |
 | Gzip raw | 1.106 B | `gzip -c`, đo 2026-11-30 |
 | Gzip của bản min cuối | chưa đo, đo bù ở mốc template (bản min trước vòng sửa 1: 567 B gzip) | |
 | Tác vụ cuộn | tối đa 3,7 ms | T03-P2, CPU ×4 |
@@ -83,17 +90,18 @@ Minify bằng công cụ của bạn (ví dụ `esbuild --minify`) rồi `wc -c`
 
 ## 8. Phạm vi ảnh hưởng
 - Đọc: `data-transparent-header-ready` do section đầu trang đặt (hiện chỉ `sections/qa-transparent-ready.liquid`; PRD-11 sẽ thêm).
-- Ghi: `--stf-sh-height` (CSS site-header đọc), ba cờ `data-*` (CSS site-header đọc).
+- Ghi: `--stf-sh-height` (CSS site-header đọc), bốn cờ `data-*` gồm `data-stuck` (chỉ CSS site-header đọc).
 - Phụ thuộc cấu trúc: wrapper phải là `.shopify-section` chứa trực tiếp `<site-header>`, và `<main>` là cha trực tiếp của các section nội dung (selector `main > .shopify-section:first-child`). Đổi layout (`layout/theme.liquid`) làm gãy trong suốt.
 
 ## 9. Tự kiểm tra / Checklist khi sửa file này
-1. `wc -c assets/site-header.js` = 2.620 B raw; bản min ≤ 1,7 KB (hiện 1.581 B).
+1. `wc -c assets/site-header.js` = 3.081 B raw; bản min ≤ 1,7 KB (hiện 1.722 B, gzip 806 B).
 2. Chặn font, `/` với fixture `?view=qa-site-header` ở 1440: CLS = 0 qua tải, 3 lần trong suốt↔đặc, 3 lần ẩn/hiện.
 3. Cuộn xuống quá (header + section phía trên) thì `<site-header>` có `data-hidden`; cuộn lên 1 px thì mất.
 4. Tab vào Menu khi đang ẩn → `data-hidden` mất.
 5. Đầu trang có hero tương thích: `data-transparent`; cuộn qua: `data-solid`, mất `data-transparent`.
 6. Tắt sticky: không có request `site-header.js`.
 7. Xóa phần tử khỏi DOM: `getComputedStyle(document.documentElement).getPropertyValue('--stf-sh-height')` rỗng.
-8. Editor: thêm hero đầu trang không cần tải lại, header chuyển trong suốt.
+8. FIX-22: ở 1440 và 375, `scrollY = 0` → không `data-stuck`; cuộn qua section phía trên → có `data-stuck`; `hide_on_scroll` tắt vẫn có `data-stuck`. **Chưa kiểm:** Firefox, WebKit, editor thật.
+9. Editor: thêm hero đầu trang không cần tải lại, header chuyển trong suốt.
 
-Cập nhật tài liệu này khi: đổi tên cờ `data-*`, đổi tên `--stf-sh-height`, đổi selector hero, đổi trần byte, hoặc PRD-05/11 thêm người nghe/ghi.
+Cập nhật tài liệu này khi: đổi cách tính `data-stuck`/`heightAbove`, đổi tên cờ `data-*`, đổi tên `--stf-sh-height`, đổi selector hero, đổi trần byte, hoặc PRD-05/11 thêm người nghe/ghi.

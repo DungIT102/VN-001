@@ -153,6 +153,8 @@
   - @media (prefers-reduced-motion: no-preference): Hidden on scroll down: wrapper slides away (compositor only)
   - body:has(main > .shopify-section:first-child [data-transparent-header-ready]): Transparent over the first section. Fixed negative margin keeps the box identical to solid (CLS 0).
   - @media (forced-colors: none): forced-colors: system colors take over, keep the scrim and logo swap out of it
+  - .site-header[data-stuck]:not([data-hidden]) .site-header__bar: Shadow replaces the old bottom border (FIX-22). data-stuck = sticky and scrolled past the sections above (site-header.js). Hidden state excluded: the wrapper slides away and the edge would show.
+  - .site-header:not([data-solid]) .site-header__bar: Transparent header over the hero keeps no shadow even when data-stuck is set (data-stuck does not mean solid). Sits in the forced-colors: none block, so under forced-colors the shadow rule above applies and the system ignores it.
   - .site-header__bar: scrim lives on the bar (no pseudo-element, no stacking context); 0% paints nothing
   - @media (hover: hover): Hover indicator without opacity (keeps contrast): underline on text, bottom border on icons
   - .site-header__menu:hover .site-header__menu-label: fixed px: em fails at forced-colors on large text
@@ -179,7 +181,10 @@
     gap: var(--stf-size-8);
     min-height: var(--stf-size-56);
     padding-inline: var(--stf-layout-padding);
-    border-bottom: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .site-header[data-stuck]:not([data-hidden]) .site-header__bar {
+    box-shadow: var(--stf-shadow-sm);
   }
 
   .site-header__menu,
@@ -300,7 +305,7 @@
         background-color: transparent;
 
         .site-header__bar {
-          border-color: currentcolor;
+          box-shadow: none;
           background-image: linear-gradient(color-mix(in srgb, var(--stf-color-scrim) calc(var(--stf-sh-overlay, 0) * 1%), transparent), transparent);
         }
 

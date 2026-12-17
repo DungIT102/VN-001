@@ -127,7 +127,7 @@ Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
 |---|---|---|
 | 1 (FR-SH-1, ĐÃ ÁP) | `.shopify-section:has(> site-header)` có `position: relative; z-index: var(--stf-z-header)`; 4 token `--stf-z-header/-dropdown/-overlay/-skip` | `assets/base.css` ([base-css.md](base-css.md) mục 2.4) |
 | 1 (FR-SH-2, ĐÃ ÁP) | `.skip-link` (fixed, `translateY(-100%)`, hiện khi `:focus-visible`), z-index `var(--stf-z-skip)` | `assets/base.css` |
-| 4 | Hàng, logo, icon, sticky, ẩn, trong suốt, bong bóng, hover, `scroll-padding-top` | `{% stylesheet %}` |
+| 4 | Hàng, logo, icon, sticky, ẩn, trong suốt, bong bóng, hover, bóng khi cuộn (FIX-22), `scroll-padding-top` | `{% stylesheet %}` |
 | 5 | `--stf-sh-*` khi khác mặc định | `{% style %}` neo `#shopify-section-{{ section.id }}` |
 Hai token z-index nay có trong `base.css` (100 và 400, Grep 2026-12-01); section không còn đọc chúng trực tiếp, chỉ `base.css` đọc. Luật sticky của section (`.shopify-section:has(> site-header[data-sticky])`, `position: sticky`) có độ đặc hiệu cao hơn luật `relative` của base.css nên vẫn thắng; kiểm bằng computed `position` = `sticky` khi bật sticky (AC FR-SH T01-N1).
 
@@ -147,6 +147,7 @@ Hai token z-index nay có trong `base.css` (100 và 400, Grep 2026-12-01); secti
 - **`<style>` anh em.** `{% style %}` in một `<style>` sau `<site-header>`; đừng dùng `:nth-child` để đếm.
 - **Mặc định lặp.** `{% style %}` so sánh `!= 85`, `!= 70`, `!= 16`, `!= '#ffffff'`, `!= 0` để chỉ in khi khác mặc định (CLAUDE.md mục 3). Đổi default schema là phải đổi các số này và fallback trong stylesheet.
 - **Nút Menu và icon dùng chung một luật** (`.site-header__menu, .site-header__icon`: `inline-flex`, màu `--stf-scheme-text`, tối thiểu 44×44). `.site-header__menu` thêm `gap: var(--stf-size-12)` (FIX-MENU-ICON) và `font-family`. Bỏ luật chung thì nút Menu mất căn giữa và vùng chạm.
+- **Header không còn viền dưới; bóng chỉ hiện khi dính và đã cuộn (FIX-22, 2026-12-17, commit `6079a77`).** *Vấn đề:* `.site-header__bar` từng có `border-bottom` thường trực (kể cả khi trong suốt, `border-color: currentcolor`); chủ dự án yêu cầu bỏ viền, chỉ thêm bóng khi cuộn và sticky. *Giải pháp:* xóa `border-bottom`; luật `.site-header[data-stuck]:not([data-hidden]) .site-header__bar { box-shadow: var(--stf-shadow-sm); }`; trong khối trong suốt `.site-header__bar` đặt `box-shadow: none`. `data-stuck` do JS ghi ([site-header-js.md](site-header-js.md) mục 2.6). Loại `data-hidden` vì wrapper trượt đi và mép bóng sẽ lộ. *Ưu:* không đổi chiều cao (header vẫn 56 px, `--stf-sh-height` không đổi, CLS 0). *Mất:* ở đầu trang header trắng liền với nội dung trắng, không còn đường phân cách cho tới khi cuộn; **forced-colors không còn đường ranh giới header** (bóng bị hệ thống bỏ; P2, backlog). *Cách khác đã cân nhắc:* chỉ CSS, không JS: bị loại (CSS không biết "đã cuộn qua các section phía trên"; lý do đầy đủ ở Biên bản chốt `docs/plans/fix-header-shadow.md`). **Viền `border-block-end` của `.site-header__icon` khi hover KHÔNG đổi** (mục dưới).
 - **Hover dùng chỉ báo gạch, không còn `opacity`** (FIX-HOVER, commit `60f76d3`; mục này cũ ghi "chưa làm", đã lỗi thời). Hover opacity 50% từng làm chữ "Menu" còn 3,54:1 < 4,5 (WCAG 1.4.3). Nay, trong `@media (hover: hover)`: `.site-header__menu:hover .site-header__menu-label` gạch chân (`text-underline-offset: var(--stf-size-4)`, hằng px vì offset `em` không vẽ ở forced-colors trên chữ lớn); `.site-header__icon:hover` đổi `border-block-end-color: currentcolor`. `.site-header__icon` khai sẵn `border-block-end: var(--stf-border-thin) solid transparent` để hộp không đổi kích thước khi hover. **Bẫy forced-colors:** viền `transparent` bị ép thành màu hệ thống và hiện thường trực, nên trong `@media (forced-colors: active)` icon đặt `border-block-end-width: 0` và chỉ `:hover` mới trả `var(--stf-border-thin)`. Màu giữ nguyên (không đổi tương phản). Số đo của FIX-HOVER: chưa có trong báo cáo đã đọc (xem `docs/tasks/fix-hover.md`).
 - **`.site-header__menu` đổi `font-family`** theo `--stf-ff-menu`. FR-SH-3 (đề xuất biến `--stf-fw-menu`, `--stf-tt-menu`, `--stf-ls-menu`): **từ FIX-06 (2026-12-06) section đọc `--stf-tt-menu`** qua luật `.site-header__menu-label { text-transform: var(--stf-tt-menu, none); /* type_menu_uppercase setting */ }` (Grep `sections/site-header.liquid`). `--stf-fw-menu` và `--stf-ls-menu` vẫn chưa được section đọc: weight và letter-spacing còn theo class `body-sm`.
 - **Nhãn "Menu" in hoa theo setting `type_menu_uppercase` (FIX-06).** Lý do: khớp ảnh `Sources/Header-01.png` và `style-below-01.png`, và dùng setting toàn cục có sẵn thay vì viết cứng `uppercase` (viết cứng bị loại vì merchant không tắt được và lệch với drawer; Biên bản 2026-12-06). `config/settings_data.json` đang bật `type_menu_uppercase: true` ([settings-data-json.md](settings-data-json.md) mục 5). **Bẫy:** `--stf-tt-menu` do `snippets/css-variables.liquid` in; tên class `.site-header__menu-label` đổi mà luật này không đổi theo thì nhãn mất chữ hoa, không báo lỗi. CSS +65 B min. Nhãn truy cập vẫn là "Menu" (chỉ đổi hiển thị).
@@ -174,8 +175,9 @@ Ngoài theme: banner cookie Shopify chiếm 4 lần Tab đầu trên storefront;
 ## 7. Hiệu năng
 | Hạng mục | Ngân sách | Đo | Điều kiện |
 |---|---|---|---|
-| CSS stylesheet | ≤ 3,2 KB min | 3.199 B (T04) | Đo min, sau T04; T05 chỉ đổi chuỗi |
-| JS | ≤ 1,7 KB min | 1.581 B | xem JS doc |
+| CSS stylesheet | ≤ 3,2 KB min | 3.199 B (T04). FIX-22: 3.302 → 3.318 B min (+16 B) | Đo min; số T04 cũ trước các FIX sau; FIX-22 theo `docs/tasks/fix-header-shadow.md` |
+| JS | ≤ 1,7 KB min | 1.581 B (T03). FIX-22: gzip 749 → 806 B | xem JS doc |
+| CLS / chiều cao FIX-22 | 0 / không đổi | CLS 0; header 56 px, `--stf-sh-height` không đổi; axe 0 | Chỉ Chromium, 1440 và 375. **Chưa kiểm:** Firefox, WebKit, theme editor thật, NVDA/VoiceOver |
 | CLS | 0 | 0 ở 1440 và 375: tải, trong suốt↔đặc ×3, ẩn/hiện ×3 | font bị chặn, Chromium, theme dev |
 | Lighthouse `/` mobile (trung vị 10 lần) | không hồi quy | 89 (86–93) so baseline 85,5 | LH 13.6.0 giả lập mobile; Mann–Whitney p = 0,040 theo chiều tốt lên |
 | Lighthouse `/` desktop | không hồi quy | 100 so 100 | p = 1 |
@@ -223,6 +225,7 @@ Chi tiết ở [impact-map.md](impact-map.md).
 14. `node tools/qa/minify-stylesheet.cjs sections/site-header.liquid` → ≈ 2.878 B (≤ 3.200) trước FIX-06; FIX-06 thêm +65 B min (so HEAD @e530038; giá trị tuyệt đối sau FIX-06 chưa đo trong tài liệu này).
 15. FIX-06: computed `text-transform` của `.site-header__menu-label` = `uppercase` khi `type_menu_uppercase` bật (hiện bật), `none` khi tắt; tên truy cập vẫn "Menu".
 16. FIX-06 T02-05: computed `text-transform` của `.site-header__logo-text` = `uppercase` khi `type_menu_uppercase` bật, `none` khi tắt; không có ảnh logo thì chữ hiển thị "DEV-SOMEHOW" trên store dev.
+17. FIX-22: `/` ở 1440 và 375, `scrollY = 0` → `.site-header__bar` computed `box-shadow` = `none`, `border-bottom-width` = `0px`; cuộn qua section phía trên → `data-stuck` có, `box-shadow` ≠ `none`; cuộn tiếp tới `data-hidden` → `none`; header trong suốt trên hero → `none`; cao 56 px mọi lúc.
 
 Cập nhật tài liệu này khi: đổi `.site-header__menu-label` hoặc nguồn `--stf-tt-menu`, đổi setting hoặc default, thêm block, thêm bộ chọn ngôn ngữ (PRD-06), FIX-HOVER xong, FR-SH-3 / FR-SH-5 được áp, PRD-07 đổi `data-cart-drawer-trigger`/`data-cart-count`, hoặc `base.css` đổi `--stf-z-header`/`--stf-z-skip`.
 
