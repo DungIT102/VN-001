@@ -89,7 +89,8 @@ async function openPreview({ path = '/', browserName = 'chromium', viewport, lau
   const af = authFile();
   const hasAuth = reuseAuth && fs.existsSync(af);
   const browser = await pw[browserName].launch(launchOptions);
-  const context = await browser.newContext({ viewport, ...(hasAuth ? { storageState: af } : {}), ...contextOptions });
+  // WebKit không gửi cookie Secure qua http → chạy qua proxy HTTPS cục bộ (gzip-proxy H2=1, cert tự ký): QA_BASE=https://127.0.0.1:9242
+  const context = await browser.newContext({ viewport, ...(STORE.startsWith('https://127.0.0.1') ? { ignoreHTTPSErrors: true } : {}), ...(hasAuth ? { storageState: af } : {}), ...contextOptions });
   if (noPopup) await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('newsletter-popup').forEach((n) => n.remove())));
   const page = await context.newPage();
   const target = QA_BASE ? `${STORE}${path}` : `${STORE}${path}${path.includes('?') ? '&' : '?'}preview_theme_id=${THEME_ID}`;
