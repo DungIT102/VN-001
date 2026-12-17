@@ -5,7 +5,7 @@
     assign size_mode = 'fit_screen'
   endunless
   assign controls_pos = section.settings.controls_position
-  unless controls_pos == 'start' or controls_pos == 'bottom'
+  unless controls_pos == 'bottom'
     assign controls_pos = 'end'
   endunless
   assign carousel_id = 'Slideshow-' | append: section.id
@@ -31,6 +31,7 @@
     count: slide_count,
     variant: 'hero',
     controls_position: controls_pos,
+    controls_style: 'minimal',
     glide: true,
     autoplay: section.settings.autoplay,
     interval: section.settings.interval
@@ -110,7 +111,6 @@
       "info": "t:slideshow.settings.controls_position.info",
       "options": [
         { "value": "end", "label": "t:slideshow.settings.controls_position.options.end" },
-        { "value": "start", "label": "t:slideshow.settings.controls_position.options.start" },
         { "value": "bottom", "label": "t:slideshow.settings.controls_position.options.bottom" }
       ],
       "default": "end"

@@ -4,7 +4,7 @@
   Behavior comes from the <carousel-slider> custom element (assets/carousel-slider.js); CSS lives in this file.
   Each slide must be an element like:
   <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: forloop.index, count: count }}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>...</div>
-  Hero with vertical controls (end/start) needs a height: the caller sets --stf-carousel-height on the carousel-slider element (for example in its own {% style %} on "#<id>").
+  Hero with vertical controls (end) needs a height: the caller sets --stf-carousel-height on the carousel-slider element (for example in its own {% style %} on "#<id>").
   With controls it also renders an empty status region (role="status", data-carousel-status, visually hidden) that the script fills with the slide label; data-label-slide on the root holds the "[i] of N" template.
   The focusable track (tabindex="0") has role="group" and its accessible name is the same label as the carousel root.
   With count <= 1 no controls, no autoplay and no script are rendered.
@@ -14,13 +14,14 @@
   @param {string} slides - Required. Slides HTML (use capture).
   @param {number} count - Required. Number of slides, used for dots and labels.
   @param {string} [variant] - 'hero' (default) or 'bar'
-  @param {string} [controls_position] - 'end' (default), 'start', 'bottom' or 'sides' (previous/next on both sides, centered on the frame; use with show_dots: false, not together with thumbnails: the thumbnail layout wins); ignored for 'bar'
-  @param {object} [thumbnails] - Media in slide order (media.preview_image, media.media_type). When passed, each dot becomes a thumbnail button (carousel__dot--thumb) with a small image and data-media-type; no second set of buttons. Use only with controls_position 'bottom': with 'end'/'start' the vertical thumbnail column overflows the frame (measured at 1440: controls 400px tall in a 320px frame)
+  @param {string} [controls_position] - 'end' (default; any other unknown value also falls back to 'end'), 'bottom' or 'sides' (previous/next on both sides, centered on the frame; use with show_dots: false, not together with thumbnails: the thumbnail layout wins); ignored for 'bar'
+  @param {object} [thumbnails] - Media in slide order (media.preview_image, media.media_type). When passed, each dot becomes a thumbnail button (carousel__dot--thumb) with a small image and data-media-type; no second set of buttons. Use only with controls_position 'bottom': with 'end' the vertical thumbnail column overflows the frame (measured at 1440: controls 400px tall in a 320px frame)
   @param {boolean} [follow] - Adds data-carousel-follow on the root (hook for zoom/scroll-follow behavior); defaults to false
   @param {boolean} [glide] - Seamless glide: when true (and the carousel has controls) the root carries data-glide and every step slides exactly one frame in the direction of travel, including last to first; false keeps the current scrolling; defaults to false
   @param {boolean} [autoplay] - Autoplay with a pause button; defaults to true
   @param {number} [interval] - Seconds between slides; defaults to 5 (blank or <= 0 also gives 5)
   @param {boolean} [show_dots] - Show dots; defaults to true for 'hero', false for 'bar'
+  @param {string} [controls_style] - 'default' (default) or 'minimal'. 'minimal' adds the class carousel--controls-minimal (flat controls, long dot bar) and, with autoplay, data-progress (the current dot shows the time to the next slide). Only applies to variant 'hero' with controls, controls_position 'end' or 'bottom' and no thumbnails; otherwise ignored
   @param {string} [class] - Extra CSS classes on the carousel
   @param {boolean} [landmark] - Root role: true (default) gives role="region"; false gives role="group" (use when many carousels repeat on one page, for example inside product cards, to avoid duplicate landmarks)
 
@@ -30,6 +31,7 @@
   --stf-carousel-button-size: prev/next/pause button size (default: 36px)
   --stf-carousel-sides-inset: padding of the 'sides' controls row (default: space-16)
   --stf-carousel-controls-end: space kept free at the end of the thumbnail row for a button the caller places, such as zoom (default: 0)
+  --stf-carousel-interval: NOT a caller variable. The script writes it on the carousel-slider element (with a unit, for example 5000ms) for the 'minimal' progress bar; CSS reads it. Do not set it from the calling file
 
   @example
   {%- capture carousel_slides -%}
@@ -47,7 +49,7 @@
     assign carousel_variant = 'hero'
   endunless
   assign carousel_pos = controls_position | default: 'end'
-  unless carousel_pos == 'start' or carousel_pos == 'bottom' or carousel_pos == 'sides'
+  unless carousel_pos == 'bottom' or carousel_pos == 'sides'
     assign carousel_pos = 'end'
   endunless
   assign has_controls = false
@@ -57,6 +59,12 @@
   assign has_autoplay = false
   if has_controls and autoplay != false
     assign has_autoplay = true
+  endif
+  assign is_minimal = false
+  if controls_style == 'minimal' and carousel_variant == 'hero' and has_controls and thumbnails == blank
+    if carousel_pos == 'end' or carousel_pos == 'bottom'
+      assign is_minimal = true
+    endif
   endif
   assign carousel_seconds = interval | times: 1
   unless carousel_seconds > 0
@@ -80,7 +88,7 @@
 
 <carousel-slider
   id="{{ carousel_id }}"
-  class="carousel carousel--{{ carousel_variant }}{% if carousel_variant == 'hero' %} carousel--controls-{{ carousel_pos }}{% endif %}{% if class != blank %} {{ class | escape }}{% endif %}"
+  class="carousel carousel--{{ carousel_variant }}{% if carousel_variant == 'hero' %} carousel--controls-{{ carousel_pos }}{% endif %}{% if is_minimal %} carousel--controls-minimal{% endif %}{% if class != blank %} {{ class | escape }}{% endif %}"
   role="{% if landmark == false %}group{% else %}region{% endif %}"
   aria-roledescription="carousel"
   aria-label="{{ label | escape }}"
@@ -89,7 +97,7 @@
   {%- endif %}{%- if follow == true %} data-carousel-follow{% endif %}{%- if glide == true and has_controls %} data-glide{% endif %}
   {%- if has_autoplay %}
   data-autoplay
-  data-interval="{{ interval_ms }}"
+  data-interval="{{ interval_ms }}"{% if is_minimal %} data-progress{% endif %}
   data-label-pause="{{ 'carousel.pause' | t }}"
   data-label-play="{{ 'carousel.play' | t }}"
   {%- endif %}
@@ -156,12 +164,18 @@
   - .carousel__dot--thumb[aria-current='true']: selected thumb gets a 2px underline in the scheme text color (not currentColor: hero sets the on-media color); the others keep a transparent border so nothing shifts
   - .carousel__dot--thumb[aria-current='true']: box-shadow = 2px scheme-bg line under the underline: the underline sits over the photo and vanished on dark photos (1:1 measured); now it always has a light neighbour (PRD-17a T02, LUU Y 4)
   - .carousel__dot--thumb (forced-colors): transparent border would show as a system color, so idle = Canvas and selected = Highlight
-  - :is(.carousel--controls-end, .carousel--controls-start) .carousel__controls: controls move to a vertical column at the side (does not depend on :defined)
-  - :is(.carousel--controls-end, .carousel--controls-start) :is(.carousel__prev, .carousel__next) .icon: arrow-left / arrow-right turn into up / down
-  - :is(.carousel--controls-end, .carousel--controls-start):defined .carousel__track: vertical track only once the script runs; wheel keeps scrolling the page
+  - .carousel--controls-end .carousel__controls: controls move to a vertical column at the end side (does not depend on :defined)
+  - .carousel--controls-end :is(.carousel__prev, .carousel__next) .icon: arrow-left / arrow-right turn into up / down
+  - .carousel--controls-end:defined .carousel__track: vertical track only once the script runs; wheel keeps scrolling the page
   - .carousel[data-sliding] .carousel__track: glide in progress: snap off (else the browser drags the track mid-effect) and overflow-anchor off (Firefox drifted up to 900px on the vertical slideshow). Specificity 0,3,0 equals the :defined vertical snap rule, so it wins by coming later in the file, no !important
   - .carousel__slide[data-slide-move]: the two slides that move (leaving and arriving); JS sets --stf-carousel-move-from / -to as full translate values and only listens to animationend/animationcancel. 'both' keeps the leaving slide at its end point until JS cleans up (no one-frame flash) and the arriving one at its start. Duration = 2 x base (600ms); base.css reduced-motion rule already shortens animation-duration, so no extra rule here
   - @keyframes carousel-slide-move: only translate (compositor)
+  - .carousel--controls-minimal (>= 48em only): flat controls, long dot bar (PRD-11c). Variables --stf-carousel-bar-* are set once on the root and flip per axis: default horizontal LTR, :dir(rtl) mirrors, controls-end is the vertical column (direction ltr on the dots keeps the physical order)
+  - .carousel--controls-minimal .carousel__dot: the 24px box stays the touch target. The bar is a fixed 56px x 4px pseudo-element clipped by clip-path inset() (4px = idle dot, full = current); no width/height is animated. Dots after the current one shift by (56 - 4)px with translate, so the gap between neighbours is 20px at every moment: clip-path and translate share duration 2 x base and --stf-ease-out and start in the same style change (aria-current and the ~ selector flip together). .carousel__dots reserves the travel at its end with padding so its rect never changes
+  - .carousel--controls-minimal .carousel__dot::before / ::after: ::before = dim bar (white 50% in the color, never opacity: the shadow is drawn from the alpha), ::after = bright layer, opacity 0 on idle dots. clip-path and opacity transition on both states, so growing and shrinking use the same rhythm. The shadow is one drop-shadow filter on .carousel__dots (clip-path would cut a box-shadow)
+  - .carousel--controls-minimal[data-progress] ... ::after: bright layer fill, @keyframes carousel-bar-fill (scale only, linear, length = --stf-carousel-interval, written by JS with a unit). Without JS the interval falls back to 0s and fill both = full bar. No data-running and no data-paused = paused in place (hover, focus, off screen); data-paused = no animation = full bar. The scale origin follows the axis (--stf-carousel-bar-origin)
+  - .carousel--controls-minimal :is(.carousel__prev, .carousel__next): no disc, white glyph with a triple drop-shadow (3 layers, so the 50% idle dot still reaches 3:1 on white); .carousel__pause: black 50% disc (not --stf-color-scrim, which is 70%); hover (only with hover: hover) = white disc, gray glyph mixed from overlay and on-media (not --stf-scheme-*: dark schemes give light text), no shadow
+  - .carousel--controls-minimal (forced-colors): bar = ButtonText, bright layer = Highlight, filter off, Canvas background on prev/next/dots (the minimal variant is transparent, so ButtonText would sit on the image); the buttons keep the ButtonText border of the shared rule
 {% endcomment %}
 {%- stylesheet -%}
   .carousel {
@@ -319,36 +333,28 @@
   }
 
   @media (min-width: 48em) {
-    :is(.carousel--controls-end, .carousel--controls-start) .carousel__controls {
+    .carousel--controls-end .carousel__controls {
       inset-block: 0;
-      inset-inline: auto;
+      inset-inline: auto var(--stf-space-32);
       width: auto;
       height: max-content;
       margin: auto 0;
       flex-direction: column;
     }
 
-    .carousel--controls-end .carousel__controls {
-      inset-inline-end: var(--stf-space-32);
-    }
-
-    .carousel--controls-start .carousel__controls {
-      inset-inline-start: var(--stf-space-32);
-    }
-
-    :is(.carousel--controls-end, .carousel--controls-start) :is(.carousel__prev, .carousel__next) .icon {
+    .carousel--controls-end :is(.carousel__prev, .carousel__next) .icon {
       transform: rotate(90deg);
     }
 
-    :is(.carousel--controls-end, .carousel--controls-start) .carousel__dots {
+    .carousel--controls-end .carousel__dots {
       writing-mode: vertical-lr;
     }
 
-    :is(.carousel--controls-end, .carousel--controls-start) .carousel__dot:not([aria-current='true'])::before {
+    .carousel--controls-end .carousel__dot:not([aria-current='true'])::before {
       scale: 1 0.2;
     }
 
-    :is(.carousel--controls-end, .carousel--controls-start):defined .carousel__track {
+    .carousel--controls-end:defined .carousel__track {
       flex-direction: column;
       overflow: hidden;
       scroll-snap-type: y mandatory;
@@ -409,6 +415,122 @@
     }
   }
 
+  @media (min-width: 48em) {
+    .carousel--controls-minimal {
+      --stf-carousel-bar-travel: calc(var(--stf-size-56) - var(--stf-size-4));
+      --stf-carousel-bar-motion: calc(2 * var(--stf-duration-base)) var(--stf-ease-out);
+      --stf-carousel-bar-full: inset(0 round var(--stf-size-2));
+      --stf-carousel-bar-idle: inset(0 calc(100% - var(--stf-size-4)) 0 0 round var(--stf-size-2));
+      --stf-carousel-bar-shift: var(--stf-carousel-bar-travel) 0;
+      --stf-carousel-bar-from: 0 1;
+      --stf-carousel-bar-origin: 0 50%;
+      --stf-carousel-shadow: var(--stf-color-overlay);
+    }
+
+    .carousel--controls-minimal:dir(rtl) {
+      --stf-carousel-bar-idle: inset(0 0 0 calc(100% - var(--stf-size-4)) round var(--stf-size-2));
+      --stf-carousel-bar-shift: calc(var(--stf-carousel-bar-travel) * -1) 0;
+      --stf-carousel-bar-origin: 100% 50%;
+    }
+
+    .carousel--controls-end.carousel--controls-minimal {
+      --stf-carousel-bar-idle: inset(0 0 calc(100% - var(--stf-size-4)) 0 round var(--stf-size-2));
+      --stf-carousel-bar-shift: 0 var(--stf-carousel-bar-travel);
+      --stf-carousel-bar-from: 1 0;
+      --stf-carousel-bar-origin: 50% 0;
+    }
+
+    .carousel--controls-minimal :is(.carousel__prev, .carousel__next, .carousel__dots) {
+      background-color: transparent;
+      filter: drop-shadow(0 0 var(--stf-size-1) var(--stf-carousel-shadow)) drop-shadow(0 0 var(--stf-size-2) var(--stf-carousel-shadow)) drop-shadow(0 0 var(--stf-size-2) var(--stf-carousel-shadow));
+    }
+
+    .carousel--controls-minimal .carousel__pause {
+      background-color: color-mix(in srgb, var(--stf-color-overlay) 50%, transparent);
+    }
+
+    .carousel--controls-minimal .carousel__button {
+      transition: background-color var(--stf-duration-base), color var(--stf-duration-base), filter var(--stf-duration-base);
+    }
+
+    .carousel--controls-minimal .carousel__dots {
+      padding-inline-end: var(--stf-carousel-bar-travel);
+    }
+
+    .carousel--controls-end.carousel--controls-minimal .carousel__dots {
+      direction: ltr;
+    }
+
+    .carousel--controls-minimal .carousel__dot {
+      position: relative;
+      transition: translate var(--stf-carousel-bar-motion);
+    }
+
+    .carousel--controls-minimal .carousel__dot[aria-current='true'] ~ .carousel__dot {
+      translate: var(--stf-carousel-bar-shift);
+    }
+
+    .carousel--controls-minimal .carousel__dots .carousel__dot::before,
+    .carousel--controls-minimal .carousel__dots .carousel__dot::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: var(--stf-size-10);
+      margin-block: auto;
+      inline-size: var(--stf-size-56);
+      block-size: var(--stf-size-4);
+      clip-path: var(--stf-carousel-bar-idle);
+      transform-origin: var(--stf-carousel-bar-origin);
+      transition: clip-path var(--stf-carousel-bar-motion), opacity var(--stf-carousel-bar-motion);
+    }
+
+    .carousel--controls-minimal .carousel__dots .carousel__dot::before {
+      background-color: color-mix(in srgb, var(--stf-color-on-media) 50%, transparent);
+      opacity: 1;
+      scale: none;
+    }
+
+    .carousel--controls-minimal .carousel__dots .carousel__dot::after {
+      background-color: var(--stf-color-on-media);
+      opacity: 0;
+    }
+
+    .carousel--controls-minimal .carousel__dots .carousel__dot[aria-current='true']::before,
+    .carousel--controls-minimal .carousel__dots .carousel__dot[aria-current='true']::after {
+      clip-path: var(--stf-carousel-bar-full);
+    }
+
+    .carousel--controls-minimal .carousel__dots .carousel__dot[aria-current='true']::after {
+      opacity: 1;
+    }
+
+    .carousel--controls-minimal[data-progress]:not([data-paused]) .carousel__dot[aria-current='true']::after {
+      animation: carousel-bar-fill var(--stf-carousel-interval, 0s) linear both;
+    }
+
+    .carousel--controls-minimal[data-progress]:not([data-running], [data-paused]) .carousel__dot[aria-current='true']::after {
+      animation-play-state: paused;
+    }
+  }
+
+  @media (min-width: 48em) and (hover: hover) {
+    .carousel--controls-minimal .carousel__button:hover {
+      background-color: var(--stf-color-on-media);
+      color: color-mix(in srgb, var(--stf-color-overlay) 60%, var(--stf-color-on-media));
+      filter: none;
+    }
+  }
+
+  @keyframes carousel-bar-fill {
+    from {
+      scale: var(--stf-carousel-bar-from);
+    }
+
+    to {
+      scale: 1;
+    }
+  }
+
   .carousel[data-sliding] .carousel__track {
     scroll-snap-type: none;
     overflow-anchor: none;
@@ -448,6 +570,19 @@
     .carousel__dot::before {
       background-color: ButtonText;
       opacity: 1;
+    }
+
+    .carousel--controls-minimal .carousel__dots .carousel__dot::before {
+      background-color: ButtonText;
+    }
+
+    .carousel--controls-minimal .carousel__dots .carousel__dot::after {
+      background-color: Highlight;
+    }
+
+    .carousel--controls-minimal :is(.carousel__prev, .carousel__next, .carousel__dots) {
+      filter: none;
+      background-color: Canvas;
     }
   }
 {%- endstylesheet -%}
