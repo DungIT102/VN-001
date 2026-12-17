@@ -20,7 +20,7 @@ Nguồn sự thật: file thật. **Tên khóa `t:slide.positions.*` thuộc sli
 
 ## 1. Quyết định kiến trúc (Biên bản chốt 2026-12-10, "chốt")
 - **Vấn đề.** Trang collection cần banner có dữ liệu collection (tên, mô tả, ảnh) và tùy chỉnh trong editor.
-- **Giải pháp.** Section nguyên khối, 10 setting, không block, không JS.
+- **Giải pháp.** Section nguyên khối, 9 setting (từ FIX-23; trước đó 10), không block, không JS.
 
 | Lựa chọn | Được | Mất | Hợp bối cảnh dự án? |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Hiệu lực = nơi đọc trong code. Section không đọc setting toàn cục
 | `layout` | select `background_image`/`plain` · **background_image** | `cb_layout`: plain khi chọn plain hoặc không có ảnh nào | Ngay |
 | `image` | image_picker · trống | trống thì dùng `collection.image` | Ngay |
 | `image_ratio` | select `adapt`/`landscape_16_9`/`wide_21_9` · **adapt** | class `--ratio-*`; `adapt` phát `--stf-collection-banner-ratio` | Ngay |
-| `image_priority` | checkbox · **bật** | bật: `loading: eager` + `fetchpriority: high`; tắt: lazy | Ngay |
+| ~~`image_priority`~~ | (đã bỏ ở FIX-23) | thay bằng snippet `image-loading`: vị trí 1 → `eager` + `fetchpriority: high`; 2–3 và `nil` → `eager`; > 3 → `lazy` | — |
 | `transparent_header` | checkbox · **bật** | thuộc tính `data-transparent-header-ready` (điều kiện ở mục 4.5) | Ngay |
 | `show_description` | checkbox · **bật** | in `.collection-banner__description` | Ngay |
 | `heading_size` | select `medium`/`large`/`x_large` · **x_large** | class `heading-5xl` / `heading-6xl` / `display-7xl` | Ngay |
@@ -46,7 +46,7 @@ Hiệu lực = nơi đọc trong code. Section không đọc setting toàn cục
 | `color_scheme` | color_scheme · **scheme-1** | class `color-<id>`; độ sáng chữ quyết lớp phủ và header | Ngay |
 | `menu` | link_list · trống | in `<nav>` khi có ≥ 1 link | Ngay |
 
-`image_priority` (thứ 10): CLAUDE §7, ảnh LCP quyết bằng setting. Các setting khác: "theo instance" (Biên bản §4).
+Ảnh ưu tiên không còn là setting (người dùng chốt 2026-12-17): code `capture` kết quả `render 'image-loading', index: section.index` rồi `strip`; nếu là `high` thì đổi thành `loading: 'eager'` + `fetchpriority: 'high'` (biến `cb_loading`, `cb_fetchpriority`), còn lại truyền thẳng. Chi tiết: [image-loading-liquid.md](image-loading-liquid.md). Các setting khác: "theo instance" (Biên bản §4).
 
 ## 3. Cấu trúc HTML
 ```
@@ -150,7 +150,7 @@ Mô tả collection thật (store chưa có); editor không còn khóa thô; Fir
 
 ## 11. Tự kiểm tra / Checklist khi sửa file này
 1. `shopify theme check --path .` → 0 error.
-2. `/collections/<handle>?view=…` có ảnh, scheme-1: `.collection-banner__overlay` nền trắng, opacity 0,6; đúng 1 `<h1>`; `<img>` có `fetchpriority="high"` và `loading="eager"`.
+2. `/collections/<handle>?view=…` có ảnh, scheme-1: `.collection-banner__overlay` nền trắng, opacity 0,6; đúng 1 `<h1>`; khi banner là section 1, `<img>` có `fetchpriority="high"` và `loading="eager"`; ở vị trí > 3 là `lazy`.
 3. Đổi sang scheme-3: lớp phủ đen; `data-transparent-header-ready` có mặt; header trong suốt. Scheme-1: thuộc tính vắng, header đặc.
 4. `layout = plain`: 0 `<img>`, 0 `data-transparent-header-ready`.
 5. Menu 12 link: DOM banner = 32 node.

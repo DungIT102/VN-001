@@ -39,7 +39,7 @@ Không có `mobile_image` (ảnh 05 không có). Mobile dùng ảnh xem trước
 | Desktop (≥ 48em) | `image` → nếu trống `video.preview_image` | `assign poster_image = block.settings.image` rồi fallback |
 | Mobile (< 48em) | `mobile_video.preview_image`; nếu không có `mobile_video`, dùng poster desktop | `mobile_poster = block.settings.mobile_video.preview_image` |
 
-Poster đi qua `slide-frame` với `decorative: true` (→ `alt=""`) và cùng quy tắc `priority`/lazy với ảnh. Mobile poster truyền vào `mobile_image` của snippet nên thành `<source media="(max-width: 47.99em)">`. Khi `mobile_video` không có poster, `mobile_poster` trống: `<img>` của `<picture>` chính là poster desktop.
+Poster đi qua `slide-frame` với `decorative: true` (→ `alt=""`) và cùng quy tắc `loading` với ảnh (FIX-23: slide 1 lấy từ snippet `image-loading` theo `section.index`, slide 2+ `lazy`; tham số `priority` và setting `image_priority` đã bỏ, xem [image-loading-liquid.md](image-loading-liquid.md)). Mobile poster truyền vào `mobile_image` của snippet nên thành `<source media="(max-width: 47.99em)">`. Khi `mobile_video` không có poster, `mobile_poster` trống: `<img>` của `<picture>` chính là poster desktop.
 **`adapt`:** `slide_ratio = poster_image.aspect_ratio` chỉ cho slide 1 (có kiểm `if poster_image.aspect_ratio`), neo `--stf-slideshow-ratio`.
 **Ưu điểm.** Merchant kiểm soát ảnh LCP; fallback an toàn. Ba nhánh poster đã kiểm (R01-N4).
 **Nhược điểm.** Hành vi mobile phụ thuộc `mobile_video`: không đặt thì không có poster riêng cho mobile. Poster tự sinh vẫn có thể trống nếu merchant không đặt `image` (info của setting khuyên đặt).

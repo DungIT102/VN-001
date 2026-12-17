@@ -1,7 +1,7 @@
 {%- doc -%}
   Frame of one slideshow slide: slide root, media (picture, optional link, placeholder), overlay and content.
   Shared by the _slide-image and _slide-video blocks. Owns the LCP rule: the picture is eager with
-  fetchpriority high only when `priority` is true (slide 1 and the section's image_priority setting).
+  fetchpriority high only when `loading` is 'high'. The value comes from the 'image-loading' snippet for slide 1 and is 'lazy' for later slides.
 
   @param {object} block - The slide block (settings: link, content_width, content_position_*, overlay_*).
   @param {number} slide_index - 1-based position of the slide in the section.
@@ -10,7 +10,7 @@
   @param {image} [image] - Picture shown as the slide image or the video poster.
   @param {image} [mobile_image] - Picture used below 48em.
   @param {boolean} [decorative] - True for a video poster: the picture gets alt="".
-  @param {boolean} [priority] - True to load the picture eager with fetchpriority high.
+  @param {string} [loading] - 'high' (eager + fetchpriority high), 'eager' or 'lazy' (default).
   @param {number} [ratio] - Aspect ratio of slide 1's image, for the "adapt" height mode.
   @param {string} [section_id] - section.id, the anchor of the ratio variable.
   @param {string} [media] - Markup placed inside the link, after the picture (the video element).
@@ -23,7 +23,11 @@
 {%- liquid
   assign widths_list = '375, 550, 750, 1100, 1500, 1800, 2200'
   assign image_loading = 'lazy'
-  if priority
+  assign image_fetchpriority = nil
+  if loading == 'high'
+    assign image_loading = 'eager'
+    assign image_fetchpriority = 'high'
+  elsif loading == 'eager'
     assign image_loading = 'eager'
   endif
 
@@ -136,30 +140,17 @@
             height="{{ mobile_image.height }}"
           >
         {%- endif -%}
-        {%- if priority -%}
-          {{
-            image
-            | image_url: width: 2800
-            | image_tag:
-              class: 'slide__image',
-              widths: widths_list,
-              sizes: '100vw',
-              loading: image_loading,
-              fetchpriority: 'high',
-              alt: slide_alt
-          }}
-        {%- else -%}
-          {{
-            image
-            | image_url: width: 2800
-            | image_tag:
-              class: 'slide__image',
-              widths: widths_list,
-              sizes: '100vw',
-              loading: image_loading,
-              alt: slide_alt
-          }}
-        {%- endif -%}
+        {{
+          image
+          | image_url: width: 2800
+          | image_tag:
+            class: 'slide__image',
+            widths: widths_list,
+            sizes: '100vw',
+            loading: image_loading,
+            fetchpriority: image_fetchpriority,
+            alt: slide_alt
+        }}
       </picture>
     {%- endif -%}
     {%- if has_media -%}

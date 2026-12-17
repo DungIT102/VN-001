@@ -25,7 +25,7 @@ Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, n
 | B: slide xếp chồng + JS | Không vuốt sẵn, thêm ~0,8 KB JS để vuốt; không JS chỉ thấy slide 1 |
 | CSS thuần `::scroll-marker`/`::scroll-button` | Chỉ Chromium; autoplay vẫn cần JS |
 
-## 2. Tham số `render` (13 tham số)
+## 2. Tham số `render` (14 tham số, thêm `glide` ở FIX-25)
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
 | `id` | string | Có | — | Id duy nhất trong trang; id track là `<id>-track` (cho `aria-controls`) |
@@ -41,6 +41,7 @@ Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, n
 | `landmark` | **boolean** | Không | true | Thêm 2026-12-09 (PRD-08). Chỉ `false` (boolean) đổi root từ `role="region"` sang `role="group"` (code: `landmark == false`). Dùng khi nhiều carousel lặp trên một trang (thẻ sản phẩm) để tránh axe `landmark-unique`. **Bẫy:** chuỗi `'false'` không tắt, như `autoplay` |
 | `thumbnails` | list media | Không | — | Thêm 2026-12-13 (PRD-17a). Media theo thứ tự slide (`media.preview_image`, `media.media_type`). Có truyền thì mỗi chấm thành ô thumbnail (`carousel__dot--thumb`) có ảnh nhỏ và `data-media-type`, KHÔNG render bộ nút thứ hai. **Chỉ dùng với `controls_position: 'bottom'`**: với `end`/`start` cột thumbnail dọc tràn khung (đo 1440: điều khiển cao 400px trong khung 320px). Phần tử thiếu → chấm thường |
 | `follow` | **boolean** | Không | false | Thêm 2026-12-14. Chỉ `true` mới in `data-carousel-follow` trên root. JS: carousel trong `<dialog>` nhảy tới slide khớp `data-media-id` của carousel cạnh nút mở khi `overlay:open` ([carousel-slider-js.md](carousel-slider-js.md) mục 12) |
+| `glide` | **boolean** | Không | false | Thêm 2026-12-17 (FIX-25). Chỉ `glide == true` **và** có điều khiển (`has_controls`, tức `count > 1`) mới in `data-glide` trên root. Có `data-glide`, mỗi bước trượt đúng một khung theo hướng đi, kể cả cuối → đầu; không truyền thì giữ cuộn như cũ. **Bẫy:** chuỗi `'true'` không bật. Cơ chế: [carousel-slider-js.md](carousel-slider-js.md) mục 13 |
 
 Quy tắc suy ra (trong khối `liquid` đầu file): `count <= 1` → không điều khiển, không autoplay, không thẻ script. Autoplay cần `count > 1`. `aria-live` của track: `off` nếu có autoplay, `polite` nếu không (JS đổi lại lúc chạy).
 
@@ -54,6 +55,9 @@ Nơi gọi (Grep 2026-11-29): chỉ fixture `sections/qa-carousel.liquid` (gitig
 carousel-slider#id.carousel.carousel--{variant}[.carousel--controls-{pos}]  role=region aria-roledescription=carousel aria-label
   [data-label-slide="{{ index }} of N" với [i] thay chỗ index]   ← chỉ khi count > 1
   [data-autoplay data-interval data-label-pause data-label-play] ← chỉ khi có autoplay
+  [data-glide]                                                   ← chỉ khi glide: true và count > 1 (FIX-25)
+  [data-sliding]                                                 ← JS ghi trong lúc trượt, gỡ sau (FIX-25)
+  (slide) [data-slide-move] + --stf-carousel-move-from/-to       ← JS ghi lên 2 slide trong lúc trượt (FIX-25)
   .carousel__controls                                            ← chỉ khi count > 1
     button.carousel__button.carousel__prev
     [.carousel__dots > button.carousel__dot[aria-current] × count]
@@ -88,6 +92,14 @@ Track đọc `block-size: var(--stf-carousel-height, auto)`. **Nơi gọi tự k
 | 1 base.css | Chỉ đọc | `--stf-size-*`, `--stf-space-*`, `--stf-radius-full`, `--stf-border-bold/thin`, `:focus-visible`, `.visually-hidden` |
 | 3 `{% stylesheet %}` | Có | Toàn bộ luật |
 | 5 `{% style %}` | Không | Chiều cao do nơi gọi khai |
+
+**FIX-25: ba luật glide trong `{% stylesheet %}` (tầng 3).**
+| Selector | Làm gì | Vì sao |
+|---|---|---|
+| `.carousel[data-sliding] .carousel__track` | `scroll-snap-type: none; overflow-anchor: none` | Còn snap thì trình duyệt kéo track giữa hiệu ứng; còn anchoring thì Firefox trôi tới 900 px ở slideshow dọc (đo 2026-12-17). Độ đặc hiệu 0,3,0 bằng luật snap dọc `:defined`, thắng nhờ đứng sau, không `!important` |
+| `.carousel__slide[data-slide-move]` | `animation: carousel-slide-move calc(2 * var(--stf-duration-base)) var(--stf-ease-out) both` | 600 ms (2 × base) khai ở MỘT nơi; `both`: slide đi giữ điểm cuối tới khi JS dọn (không nháy một khung), slide đến giữ điểm đầu. Luật reduced-motion của `base.css` đã rút `animation-duration`, không thêm luật riêng |
+| `@keyframes carousel-slide-move` | `from { translate: var(--stf-carousel-move-from) } to { translate: var(--stf-carousel-move-to) }` | Chỉ `translate` (compositor). Hai biến do JS ghi dạng giá trị đầy đủ |
+CSS carousel 5.447 → 5.771 B min sau FIX-25 vòng 1 (số lead ghi trong Lịch sử `docs/tasks/fix-motion.md`; ghi nhận, tôi chưa đo lại).
 
 Biến: `--stf-carousel-height` (nơi gọi khai). **Từ PRD-17a, `--stf-carousel-fg` và `--stf-carousel-dim` không còn được khai trên `.carousel--hero`**: luật đọc `var(--stf-carousel-fg, var(--stf-color-on-media))` và `var(--stf-carousel-dim, var(--stf-color-scrim))`, nên nơi gọi đặt biến ở bất kỳ tổ tiên nào cũng thắng. Mặc định giữ nguyên `rgb(255 255 255)` / `rgb(0 0 0 / 0.7)`. Xem mục 5.7 cho 5 biến công khai.
 
@@ -179,7 +191,8 @@ axe 0 vi phạm (112 lượt, T07-A1). Nút ≥ 36 px (thiết kế 36, chấm 2
 |---|---|---|
 | CSS snippet, minified | 3482 B (đã nâng 1843 → 3277 → 3482 B, người dùng "ok" mỗi lần) | 3435 B min (trước FR-TOKENS: 3400 B, +35 B); gzip chưa đo lại |
 | CSS sau PRD-17a | 5.450 B min / 1.410 B gzip | 5.447 / 1.410 (`docs/reports/main-product.md`) |
-| JS | xem [carousel-slider-js.md](carousel-slider-js.md) | 1916 B gzip trước PRD-17a; 2.050 B gzip sau |
+| CSS sau FIX-25 | không còn trần cứng (trần ước tính cũ không áp) | 5.771 B min (lead, Lịch sử fix-motion); gzip chưa đo |
+| JS | không còn trần (bỏ 2026-12-17); xem [carousel-slider-js.md](carousel-slider-js.md) | 1916 B gzip trước PRD-17a; 2.050 B sau; 2.418 B sau FIX-25 |
 | Request | 1 module dù n instance | 1 request / 7 instance; trang không carousel: 0 |
 | CLS thuộc carousel | 0 | 0 sau sửa chấm. Tải trang QA 0.0296 là do BODY dịch 24 px (thanh preview Shopify + font fallback), không do carousel |
 | Lighthouse mobile (1 lần, tham khảo) | — | trang QA perf 0.90, a11y 0.98, LCP 1.0 s; home perf 0.88, a11y 1.00; TBT ~430 ms từ script Shopify |
@@ -213,9 +226,10 @@ Gọi `snippets/icon.liquid` với `arrow-left`, `arrow-right`, `pause`, `play` 
 10. FIX-17: chạy từ `tools/`: `node qa/carousel-controls-rects.cjs <out.json> <imgDir>` (10 ô). Mong đợi: quick view 320 `.overlay-dialog__body` scrollWidth = clientWidth = 273; mọi nút nằm trong khung; các ô đủ chỗ lệch ≤ 1 px so với baseline.
 
 11. (PRD-17a) `controls_position: 'bottom'` + `thumbnails` ở 1440: mỗi chấm là `.carousel__dot--thumb` có `data-media-type`, tối đa 8 ô hiện; ở 375 `.carousel__thumb` là `display: none`, 0 request ảnh thumbnail; ô chọn có gạch chân và `aria-current="true"`. Không truyền `thumbnails`/`follow`: HTML như trước (kiểm lại 10 ô FIX-17 Δ0 cho slideshow, announcement-bar, quick view). `follow: true` → root có `data-carousel-follow`.
-12. CSS snippet ≤ 5.450 B min / 1.410 B gzip.
+12. Ghi nhận byte CSS snippet (5.771 B min sau FIX-25; PRD-17a: 5.447 B). Không còn trần.
+13. FIX-25: `glide: true`, `count: 3` → root có `data-glide`; `count: 1` hoặc không truyền → không có. Bấm Tiếp ở slide cuối: ~600 ms (595–632 ms đo của lead, Chromium + Firefox), slide 1 đi vào từ cùng phía, track không tua qua slide giữa. Trong lúc trượt root có `data-sliding`; xong thì mất, cùng `data-slide-move`. Reduced-motion: đổi ngay, không `data-sliding`. Gallery sản phẩm và quick-view (không `glide`): cách chuyển không đổi.
 
-Cập nhật tài liệu này khi: đổi tham số/mặc định, đổi class hoặc `data-*`, đổi tên token FR-CAR-1/2 (đã áp 2026-11-29), đổi trần byte, hoặc PRD-03/PRD-11 có nơi gọi thật.
+Cập nhật tài liệu này khi: đổi tham số/mặc định (kể cả `glide`), đổi hợp đồng `data-glide`/`data-sliding`/`data-slide-move`/`--stf-carousel-move-*`, đổi class hoặc `data-*`, đổi tên token FR-CAR-1/2 (đã áp 2026-11-29), đổi trần byte, hoặc PRD-03/PRD-11 có nơi gọi thật.
 
 ## Câu hỏi mở
 - Nội dung các kiểu nút a, b, c2 (mục 5.2): chưa đọc được bản ghi; hỏi lead hoặc người dùng.

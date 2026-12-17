@@ -9,9 +9,12 @@
   assign slide_count = section.blocks.size | at_most: 5
 
   assign slide_image = block.settings.image
-  assign is_priority = false
-  if section.settings.image_priority and slide_index == 1
-    assign is_priority = true
+  assign slide_loading = 'lazy'
+  if slide_index == 1
+    capture slide_loading
+      render 'image-loading', index: section.index
+    endcapture
+    assign slide_loading = slide_loading | strip
   endif
   assign slide_ratio = ''
   if slide_index == 1 and section.settings.image_size == 'adapt' and slide_image != blank
@@ -30,7 +33,7 @@
     content: slide_content,
     image: slide_image,
     mobile_image: block.settings.mobile_image,
-    priority: is_priority,
+    loading: slide_loading,
     ratio: slide_ratio,
     section_id: section.id
   -%}

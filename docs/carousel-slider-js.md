@@ -24,8 +24,9 @@ Custom element `<carousel-slider>` điều khiển track `scroll-snap` do [carou
 | `data-label-pause` / `data-label-play` | `sync()` | `aria-label` nút tạm dừng |
 | `data-label-slide` | `show()` | Mẫu "[i] of N"; thay `[i]` bằng số slide |
 | `data-carousel-follow` | connect | PRD-17a: carousel trong `<dialog>` nghe `overlay:open` trên `this.closest('dialog')` và nhảy tới slide của carousel nguồn (mục 12) |
+| `data-glide` | mỗi `go()` (`hasAttribute`) | FIX-25: mỗi bước trượt đúng một khung bằng CSS keyframes (mục 13). Liquid in khi tham số `glide: true` và có điều khiển |
 
-Không phát custom event công khai. Nhận thêm (PRD-17a): `overlay:open` (chỉ khi có `data-carousel-follow`). Nhận: `click`, `keydown`, `pointerdown/wheel/touchstart` (track), `focusin/out`, `pointerenter/leave`, `visibilitychange`, `change` của `prefers-reduced-motion` và `(min-width: 48em)`, `shopify:block:select`, `shopify:section:select/deselect`, `shopify:block:deselect`.
+Không phát custom event công khai. Nhận thêm (PRD-17a): `overlay:open` (chỉ khi có `data-carousel-follow`). Nhận thêm (FIX-25): `animationend`, `animationcancel` (bubble từ slide lên root), `change` của `prefers-reduced-motion` (gọi `endSlide()`). Nhận: `click`, `keydown`, `pointerdown/wheel/touchstart` (track), `focusin/out`, `pointerenter/leave`, `visibilitychange`, `change` của `prefers-reduced-motion` và `(min-width: 48em)`, `shopify:block:select`, `shopify:section:select/deselect`, `shopify:block:deselect`.
 
 Nếu `track` không có hoặc `< 2` slide: `connectedCallback` thoát sớm (không nghe gì).
 
@@ -37,7 +38,9 @@ Nếu `track` không có hoặc `< 2` slide: `connectedCallback` thoát sớm (k
 ## 4. `go(index, behavior, isAuto)` và phím
 - Lặp vòng: `((index % count) + count) % count`.
 - `behavior` mặc định `smooth`, hoặc `instant` khi reduced-motion.
-- Chỉ đọc layout ở đây: `slide.offsetTop/Left − track.offsetTop/Left` (offsetParent là `.carousel`, không phải track). RTL ngang: trừ `scrollWidth − clientWidth`. Sau đó `track.scrollTo({ top|left, behavior })`.
+- Chỉ đọc layout ở đây. **Đổi ở FIX-25 (lead, 2026-12-17):** công thức điểm cuộn mới = chênh lệch rect + cuộn hiện tại: `left = track.scrollLeft + slideBox.left − trackBox.left` (và `top` tương tự với `scrollTop`). Công thức cũ (`offsetLeft` trừ `offsetLeft`, RTL trừ `scrollWidth − clientWidth`) hiện sai slide ở RTL (đo gallery sản phẩm 1440: lệch > 5.000 px; lỗi có sẵn). Công thức mới đúng ở LTR lẫn RTL vì rect đã gồm cả dấu của offset (Chromium báo `offsetLeft` âm ở RTL). LTR cho kết quả như cũ. Áp cho MỌI carousel, không chỉ glide. Sau đó `track.scrollTo({ top|left, behavior })`.
+- Khi `data-glide`, không có `behavior` truyền vào, không reduced-motion và `goal !== from`: nhánh glide (mục 13) dùng `behavior: 'instant'`.
+- **Qua 48em (FIX-25):** handler `change` của `(min-width: 48em)` nay gọi `endSlide()` → `readAxis()` → `go(this.index, 'instant')`: căn lại slide hiện tại sau khi trục đổi (trước đó chỉ `readAxis()`, mọi carousel). `endSlide()` phải chạy TRƯỚC `readAxis()`: khi snap đang tắt, `scroll-snap-type` đọc ra `none` nên trục sẽ bị đọc sai.
 - Phím trên root (`keydown`): ngang ← →, dọc ↑ ↓; RTL ngang đảo chiều; bỏ qua khi có Alt/Ctrl/Meta/Shift hoặc đích là `input, textarea, select, [contenteditable]`. `preventDefault()` khi khớp phím.
 
 ## 5. Autoplay: cờ → trạng thái
@@ -73,7 +76,7 @@ Người dùng bấm Play (kể cả khi focus trong carousel) thì xóa `still/
 - Mới kiểm bằng mô phỏng; **editor thật chưa kiểm**, nợ ở PRD-03.
 
 ## 8. Dọn vòng đời
-`disconnectedCallback`: `clearTimeout(timer)`, `abort.abort()` (gỡ mọi listener, kể cả trên `document` và `matchMedia`), `disconnect()` hai observer, đặt về `null`. Đo: mô phỏng Section Rendering, số listener 78 → 78 sau thay markup (T04-N4). Connect lại chạy đúng vì `connectedCallback` dựng lại từ đầu. **Bẫy:** `customElements.get('carousel-slider')` bảo vệ khỏi định nghĩa hai lần nếu module nạp lại.
+`disconnectedCallback`: `clearTimeout(timer)`, `endSlide()` (FIX-25: gỡ `data-sliding`, `data-slide-move` và hai biến khỏi DOM còn sót), `abort.abort()` (gỡ mọi listener, kể cả trên `document` và `matchMedia`), `disconnect()` hai observer, đặt về `null`. Đo: mô phỏng Section Rendering, số listener 78 → 78 sau thay markup (T04-N4). Connect lại chạy đúng vì `connectedCallback` dựng lại từ đầu. **Bẫy:** `customElements.get('carousel-slider')` bảo vệ khỏi định nghĩa hai lần nếu module nạp lại.
 
 ## 9. Byte và cách kiểm
 | Đo | Giá trị |
@@ -81,8 +84,10 @@ Người dùng bấm Play (kể cả khi focus trong carousel) thì xóa `still/
 | Raw (`wc -c`, 2026-11-29) | 8338 B; 2026-12-14: 9499 B |
 | Minified (báo cáo) | 4748 B |
 | gzip minified (báo cáo) | 1916 B trước PRD-17a; **2.050 B** sau (`docs/reports/main-product.md`) |
-| gzip của file raw (đo bằng `gzip -c` rồi đếm byte) | 2809 B; 2026-12-14: 3173 B |
-Trần kế hoạch 1843 B gzip là **trần mềm**; người dùng cho phép vượt tới ~20% (≈ 2.2 KB) nếu phần vượt là chức năng đã chốt. Tổng JS theme ≈ 3 KB / 16 KB. Hiệu năng: connect ≤ 5.3 ms CPU (4× throttle), 1 request cho 7 instance, home 0 request carousel.
+| gzip của file raw (đo bằng `gzip -c` rồi đếm byte) | 2809 B; 2026-12-14: 3173 B; **2026-12-17 (sau FIX-25): 4.253 B** |
+| Raw sau FIX-25 (`wc -c`, 2026-12-17) | 12.968 B |
+| gzip minified sau FIX-25 (lead, Lịch sử `docs/tasks/fix-motion.md`) | 2.050 → 2.418 B (sau vòng sửa 1) |
+**Không còn trần byte JS** (người dùng bỏ 2026-12-17; trần mềm 1843 B và "~2.2 KB", "16 KB" trong tài liệu cũ hết hiệu lực): byte chỉ là số ghi nhận để lần ra nguyên nhân khi điểm tụt. Hiệu năng: connect ≤ 5.3 ms CPU (4× throttle), 1 request cho 7 instance, home 0 request carousel.
 Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carousel-autoplay`, `carousel-longtask`, `minify-stylesheet`).
 
 ## 10. Hành vi đã biết (P2 trong báo cáo, chưa sửa)
@@ -92,6 +97,7 @@ Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carous
 - Status "x of y" trùng chuỗi tên group của slide: chưa nghe thử bằng trình đọc.
 - Safari: Tab bỏ qua link trong slide (cần Option+Tab).
 - Chế độ dọc: focus vào link trong slide ẩn làm trình duyệt tự cuộn track (rủi ro kế hoạch §12); IntersectionObserver cập nhật chấm.
+- **Nợ P2 về Tab (có sẵn, không do FIX-25; a11y-auditor 2026-12-17).** Trong ~1 s sau khi chuyển slide, Tab tới link ở slide ngoài khung thì trình duyệt cuộn slide đó vào nhưng `index`/chấm chưa theo, vì cửa sổ `until` bỏ qua IntersectionObserver. Đề xuất (chưa làm): nghe `focusin` trong track rồi `show()` slide chứa phần tử.
 - NVDA/VoiceOver: **CHỜ NGƯỜI**.
 
 ## 11. Tự kiểm tra khi sửa
@@ -102,7 +108,7 @@ Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carous
 5. Reduced-motion bật → không tự chạy, `go()` dùng `instant`.
 6. Khi tự chạy, `[data-carousel-status]` rỗng/không đổi trong 15 s; khi dừng bấm Next → ghi "2 of 3".
 7. Thay `outerHTML` section 3 lần: số listener không tăng (78 → 78).
-8. `gzip` minified ≤ ~2.2 KB (hiện 2.050 B); tổng JS theme ≤ 16 KB.
+8. Ghi nhận byte: `wc -c assets/carousel-slider.js` = 12.968 B raw (không còn trần).
 9. (PRD-17a) Trang sản phẩm ≥ 5 ảnh, 1440: chọn slide 4, bấm Zoom → carousel dialog ở ảnh 4 (không về 1, không nhảy sau 1 s); lặp 40 lần: 0 lần sai. Sản phẩm có video ở vị trí 2: slide dialog khớp theo `data-media-id`. Đóng bằng Esc → focus về nút Zoom.
 
 ## 12. Chế độ follow (hợp đồng J1, PRD-17a, 2026-12-14)
@@ -124,7 +130,53 @@ Khớp theo `data-media-id`, KHÔNG theo số thứ tự, vì carousel nguồn c
 **Ưu.** Không custom event mới, không file mới, thêm ~130 B gzip (1.916 → 2.050). **Nhược.** Coupling ngầm với DOM của nơi gọi (bảng trên); carousel `follow` đặt ngoài `<dialog>` thì không gắn gì (helper `on` bỏ qua phần tử null) nên follow im lặng không chạy.
 **Cách khác (kế hoạch §5–7).** Chỉ dựa Liquid/CSS: loại vì không biết slide đang xem. Kế hoạch cho phép ≤ +150 B gzip khi Liquid/CSS không đủ.
 
-Cập nhật tài liệu này khi: đổi cờ autoplay, đổi hợp đồng follow (mục 12), thêm sự kiện, đổi tên class/`data-*`, hoặc kiểm editor thật (PRD-03) cho kết quả khác.
+## 13. Glide: mỗi bước trượt đúng một khung (FIX-25, 2026-12-17)
+**Vấn đề (đo `docs/plans/fix-motion.md` mục 1, Chromium).** Từ slide cuối về đầu, `scrollTo` mượt tua ngược qua mọi slide giữa: 703 ms ở slideshow 1440, 838 ms ở thanh thông báo 1440; một bước thường ~500–580 ms ở 1440, ~280–320 ms ở 375. Người dùng muốn trượt mượt, mỗi bước một slide, đúng hướng bấm kể cả cuối → đầu.
+**Giải pháp (Biên bản "ok" phương án A; người dùng: "Chuyển động nào có thể dùng transition trong css thì dùng, không được mới dùng js").** JS chỉ ghi trạng thái, CSS chạy hiệu ứng.
+
+Hợp đồng DOM (Liquid in một, JS ghi ba, CSS đọc):
+| Tên | Ai ghi | Ai đọc | Ý nghĩa |
+|---|---|---|---|
+| `data-glide` (root) | Liquid (`glide: true`, [carousel-liquid.md](carousel-liquid.md)) | JS `go()` | Bật chế độ glide |
+| `data-sliding` (root) | JS `go()` | CSS | Đang trượt: tắt `scroll-snap-type` và `overflow-anchor` của track |
+| `data-slide-move` (hai slide) | JS `startMove()` | CSS | Slide đi và slide đến; áp `animation: carousel-slide-move` |
+| `--stf-carousel-move-from`, `--stf-carousel-move-to` (inline trên hai slide) | JS `startMove()` | CSS `@keyframes` | Giá trị `translate` đầy đủ (ví dụ `100%` hoặc `0 -100%`) |
+
+Trình tự một bước (`go()`):
+1. `canGlide = data-glide && !behavior && !reducedMotion && goal !== from` (`behavior` rỗng = người dùng bấm; autoplay gọi `go(index + 1, '', true)` nên cũng glide).
+2. `endSlide()` (kết thúc bước trước, nếu có).
+3. Tính điểm cuộn (mục 4). Nếu `canGlide` và slide đích có hộp > 0 thì `setAttribute('data-sliding', '')`. Hộp rỗng (carousel/slide đang ẩn) thì không glide, cuộn thường, vì không animation nào bắt đầu nên không có sự kiện kết thúc.
+4. `track.scrollTo({..., behavior: 'instant'})`: track nhảy tới slide đích ngay, đã tắt snap nên trình duyệt không hoàn tác.
+5. `startMove(from, goal, direction)`: đặt `data-slide-move` và hai biến lên slide đi và slide đến; CSS chạy keyframes 600 ms (`calc(2 * var(--stf-duration-base))`, `var(--stf-ease-out)`, `both`).
+6. `animationend` (tên `carousel-slide-move`) của slide đến → `endSlide()`: gỡ mọi thứ, CSS tự bật lại snap.
+
+Công thức `translate` (`direction = sign(index − this.index)`, tức "tiếp" luôn +1 kể cả cuối → đầu vì `index` chưa chuẩn hóa vòng):
+- Slide đi: từ `(to − from) × 100%` đến `(to − from − direction) × 100%`.
+- Slide đến: từ `direction × 100%` đến `0`.
+- Ngang RTL: đổi dấu (`isRtl ? −steps : steps`). Dọc: `0 <steps×100>%`.
+Ví dụ 3 slide, đang ở slide 3 (`from = 2`), bấm Tiếp (`index = 3`, `goal = 0`, `direction = +1`): slide đi chạy `−200% → −300%`, slide đến `100% → 0`. Track đã nhảy về slide 1 nên slide 3 thật sự nằm cách khung 2 slide về bên phải; `translate −200%` kéo nó về đúng chỗ khung nhìn, rồi `−300%` đẩy tiếp sang trái ra ngoài; slide 1 vào từ bên phải (`100% → 0`). Nhìn như đi tiếp đúng một khung. Ví dụ này tôi suy từ công thức trong code (LTR, ngang), chưa đo.
+
+**Vì sao tắt `scroll-snap` và `overflow-anchor` (Biên bản fix-motion mục 4, lead thử bằng script chèn tạm).** Còn snap thì trình duyệt kéo track giữa hiệu ứng; còn scroll anchoring thì Firefox trôi tới 900 px ở slideshow dọc (đo 2026-12-17). Bắt buộc cả hai. Selector `.carousel[data-sliding] .carousel__track` có độ đặc hiệu 0,3,0, bằng luật snap dọc `:defined`, nên thắng nhờ đứng sau trong file, không cần `!important`.
+**Vì sao `@keyframes`, không phải `transition` hay `element.animate()`.** `transition` cần điểm xuất phát khác 0 sau khi track vừa nhảy, tức phải ép trình duyệt tính lại bố cục; `@keyframes` có điểm đầu riêng nên không cần. WAAPI (`element.animate()`), `requestAnimationFrame`, bộ đếm: cấm bởi `CLAUDE.md` §6 và yêu cầu của người dùng ngày 2026-12-17.
+
+`endSlide()` (an toàn khi gọi nhiều lần): gỡ `data-sliding`; nếu có `this.moving` thì gỡ `data-slide-move` và hai biến trên hai slide, đặt `this.moving = null`. Các đường gọi:
+| Đường | Lý do |
+|---|---|
+| `animationend` của slide đến | Kết thúc bình thường |
+| `animationcancel` của slide đến (khi slide không còn animation nào) | Hiệu ứng bị hủy (ví dụ phần tử bị ẩn) |
+| `pointerdown`, `wheel`, `touchstart` trên track | Khách chạm/vuốt/lăn: hủy hiệu ứng, trả quyền cho khách |
+| Đầu `go()` | Bấm nhanh: kết thúc bước cũ rồi chạy bước mới |
+| `go(..., 'instant')` (có `behavior` → `canGlide` sai) | Nhảy tức thì (editor, follow, đổi biến thể): `endSlide()` vẫn chạy ở đầu `go()` và không glide |
+| Đổi qua 48em | Trục đổi (mục 4) |
+| `change` của `prefers-reduced-motion` | Giảm chuyển động bật giữa chừng |
+| `disconnectedCallback` | Dọn |
+
+**Bẫy: `animationcancel` trễ (vòng sửa 1, AC-F25-N2).** Đổi chiều giữa chừng làm bước hai nhảy cụt (1–13 ms): `animationcancel` của lượt cũ tới trễ, khi lượt mới đã bắt đầu, và nêu cùng một slide (slide đó đi ở bước 1, đến ở bước 2) nên `endSlide()` kết thúc nhầm bước mới. Cách xử lý trong `handleEvent`: sự kiện của slide không phải `this.moving[1]` bị bỏ; `animationend` chỉ tính khi `animationName === 'carousel-slide-move'` (animation con bubble lên không được tính); `animationcancel` chỉ kết thúc khi `slide.getAnimations()` rỗng. Đo lại: 595–632 ms, Chromium và Firefox (lead, Lịch sử fix-motion).
+**Ưu.** Đúng hướng kể cả cuối → đầu, không tua ngược, chạy trên compositor (chỉ `translate`), không thêm DOM, không nhân bản slide. **Nhược.** Thêm ~370 B gzip (2.050 → 2.418 B gzip minified) và CSS carousel 5.447 → 5.771 B min (ghi nhận); một bộ trạng thái mới (`this.moving`, ba thuộc tính) mà mọi đường thoát phải gọi `endSlide()`; 600 ms cố định mọi thiết bị (Biên bản mục 0: "slide 0,6 s ở mọi máy").
+**Cách khác (Biên bản mục 0).** B mờ dần: loại (chữ hai thông báo chồng nhau, không khớp vuốt). C chỉ sửa lúc quay về đầu: loại (tốc độ vẫn do trình duyệt quyết).
+**Giữ nguyên:** gallery sản phẩm, lightbox, quick-view (không `data-glide`) vẫn cuộn mượt như cũ; reduced-motion đổi ngay; vuốt tay, autoplay, Pause, `aria-live`, slide-video, RTL.
+
+Cập nhật tài liệu này khi: đổi cờ autoplay, đổi hợp đồng follow (mục 12) hoặc hợp đồng glide (mục 13), thêm sự kiện, đổi tên class/`data-*`, hoặc kiểm editor thật (PRD-03) cho kết quả khác.
 
 ## Câu hỏi mở
 - Kết quả editor thật (`shopify:block:select`) — chờ PRD-03.
