@@ -357,5 +357,8 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `header-tab-scroll.cjs [chromium|firefox]` — FIX-24 A2: Tab trong header dính không cuộn trang (1440/375, y=136/1500)
 - `carousel-glide.cjs [engine] [step|interrupt|all]` — FIX-25: trượt một khung đúng hướng (cuối→đầu, lùi, RTL), bấm nhanh, ngắt, đổi cỡ, gắn lại, autoplay, reduced motion; mã thoát 1 khi trượt
 - `carousel-glide-cls.cjs` — FIX-25 P2: CLS (kể cả ngay sau thao tác), long task, request khi slideshow/thanh thông báo trượt; mã thoát 1 khi CLS > 0
-- `shopify-account.cjs [chromium|firefox]` — PRD-04b: nút tài khoản nạp khi bấm (`<account-loader>`): request lúc tải, chuột/Enter/Space/Esc, focus, CLS, chặn script, tắt JS, không có `AbortSignal.any`.
+- **WebKit phải chạy qua HTTPS** (cookie phiên Secure không được gửi qua http): chạy nền `H2=1 node qa/gzip-proxy.mjs 9242`, rồi `QA_BASE=https://127.0.0.1:9242 … node qa/<script>.cjs webkit`
+- `shopify-account.cjs [chromium|firefox|webkit]` — PRD-04b: nút tài khoản nạp khi bấm (`<account-loader>`): request lúc tải, chuột/Enter/Space/Esc, focus, CLS, chặn script, tắt JS, không có `AbortSignal.any`.
+- `header-below-solid.cjs [chromium|firefox|webkit] [thư mục ảnh]` — FIX-28: header có nền khi mở menu Below, trong suốt lại khi đóng, Sidebar không đổi; đổi kiểu bằng page.route, không sửa JSON của người dùng
+- `product-card-size-add.cjs [chromium|firefox|webkit]` — PRD-08b: nút cỡ trên thẻ thêm vào giỏ (chuột, Enter), Esc trả focus, axe khi focus
 - `header-sticky-nohide.cjs` — header dính khi cuộn xuống/lên với "Hide on scroll" bật và tắt (giả lập, không đổi cài đặt cửa hàng). `site-header-transparent.cjs` mục N2 cần setting này BẬT.
