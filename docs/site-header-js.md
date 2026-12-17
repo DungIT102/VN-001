@@ -22,6 +22,7 @@ Custom element `<site-header>` (PRD-04). Viết tay, không minify trong repo (T
 | Phụ thuộc DOM | Cha `.shopify-section` (wrapper) để tính `heightAbove(sectionWrapper)` (tổng `offsetHeight` các `.shopify-section` phía trên) |
 | Phương thức | `heightAbove(sectionWrapper)` (nội bộ, dùng bởi `update`) |
 | Hằng | `DIRECTION_CHANGE_THRESHOLD = 8` (px) |
+| Vị trí hằng (FIX-29) | trong khối `if (!customElements.get(…))`: hai header in script hai lần, khai báo ở cấp cao nhất sẽ ném SyntaxError. Kiểm: `tools/qa/script-redeclare.cjs` |
 | Trạng thái ban đầu | Do CSS: section đầu mang `data-transparent-header-ready` và header chưa có `data-stuck` thì trong suốt (không cần JS) |
 | Trạng thái nội bộ | `this.abortController`, `this.resizeObserver`, `this.frameId` (id rAF) |
 

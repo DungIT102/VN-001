@@ -122,3 +122,5 @@ Chỉ `sections/site-footer.liquid` (thẻ `<script defer>` và markup). Không 
 3. **Chưa xác minh:** hỗ trợ `::details-content` ở các trình duyệt (WebKit chưa kiểm).
 
 Cập nhật tài liệu này khi: đổi breakpoint `48em`, đổi tên thẻ `footer-accordion`, đổi markup `<details>`/`<summary>` của block Links, chuyển sang phương án C1, hoặc đổi byte (raw, min, gzip) hay ngân sách JS.
+
+**FIX-29.** Class nằm trong khối `if (!customElements.get(…))`: trang có hai footer in script hai lần, class ở cấp cao nhất sẽ ném SyntaxError ở lần hai. Kiểm: `tools/qa/script-redeclare.cjs`.
