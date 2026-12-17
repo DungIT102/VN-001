@@ -367,3 +367,4 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `header-layouts-a11y.cjs <outDir> <matrix|extra> [S|H] [widths,csv]` — PRD-04c: axe F0–F3, dropdown mở, 320 không cuộn ngang, drawer ở 1024, ảnh forced-colors
 - `header-nav-behavior.cjs <chromium|firefox|webkit> <hover|click|touch|close|nojs|lifecycle|keyboard|regress>` — PRD-04c: hành vi dropdown; `firefox nojs` bị treo (Playwright tắt JS), luôn chạy với `timeout 110`
 - `header-layouts-regress-extra.cjs` — PRD-04c: mở chọn khu vực/tài khoản thì dropdown đóng; nút Menu bên phải ở 375 với Below và Sidebar, Esc trả đúng focus
+- `script-redeclare.cjs` — FIX-29: nạp mỗi asset JS cổ điển (defer, không module) hai lần, và mở `/?view=qa-header-layouts`: 0 lỗi "already been declared". Chạy sau khi thêm script mới
