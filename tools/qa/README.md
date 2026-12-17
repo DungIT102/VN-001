@@ -356,6 +356,13 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `site-header-transparent.cjs [chromium|firefox|webkit]` — FIX-24: trong suốt chỉ ở vị trí gốc, chuyển dần, ngưỡng 8 px, sticky/hide_on_scroll tắt, không thanh thông báo, reduced motion; mã thoát 1 khi trượt
 - `header-tab-scroll.cjs [chromium|firefox]` — FIX-24 A2: Tab trong header dính không cuộn trang (1440/375, y=136/1500)
 - `carousel-glide.cjs [engine] [step|interrupt|all]` — FIX-25: trượt một khung đúng hướng (cuối→đầu, lùi, RTL), bấm nhanh, ngắt, đổi cỡ, gắn lại, autoplay, reduced motion; mã thoát 1 khi trượt
+- `slideshow-controls-regress.cjs capture|compare <dir> [--parts H,C,T,A]`: hồi quy điều khiển carousel (PRD-11c): H HTML thô, C computed + rect, T mốc đổi slide, A chạy carousel-autoplay với noPopup (baseline 12-17: 22 đạt, 6 trượt có sẵn); compare thoát 0/1; dir là đường dẫn tuyệt đối; mỗi phần một lệnh < 110 s
+- `slideshow-controls-visual.cjs <outDir> rest|motion|full` — PRD-11c T02: computed nghỉ/hover/chạm, khe dot từng 60 ms (dọc, ngang, RTL) + chạy thật 1→2, 5→1, thanh sáng 56px sau 2 s; chạy từng phần riêng, mã thoát 1 khi trượt
+- `slideshow-controls-a11y.cjs <outDir> contrast|axe|focus|forced` — PRD-11c: tương phản pixel trên nền trắng/đen, axe + target-size khi dot hiện tại 1/3/5, vòng focus theo Tab, forced-colors
+- `slideshow-controls-progress.cjs cycle|hold|reset|nextmouse|resize|remount|touch [idx]` — PRD-11c T03: thanh tiến độ khớp nhịp tự chuyển; idx 0 = end_on, 1 = bottom_on; env ENGINE, BLUR=1 (nextmouse); mã thoát 1 khi trượt
+- `slideshow-controls-motion.cjs <outDir> keys|reduced|tab|click|axemid` — PRD-11c T03-A1: Enter/Space Pause↔Play, status khi tự chuyển, giảm chuyển động, Tab thật và chuột rồi Tab phải dừng 6 s, axe lúc thanh đang chạy
+- `slideshow-controls-reflow.cjs <outDir> [path]` — PRD-11c T07-A1: 320x256 không cuộn ngang và text spacing (1.4.10, 1.4.12)
+- `slideshow-controls-cls.cjs` — PRD-11c T03-P2: layout shift trong .carousel__controls khi thanh chạy 12 s + Next x3 + Pause/Play; mã thoát 1 khi > 0
 - `carousel-glide-cls.cjs` — FIX-25 P2: CLS (kể cả ngay sau thao tác), long task, request khi slideshow/thanh thông báo trượt; mã thoát 1 khi CLS > 0
 - **WebKit phải chạy qua HTTPS** (cookie phiên Secure không được gửi qua http): chạy nền `H2=1 node qa/gzip-proxy.mjs 9242`, rồi `QA_BASE=https://127.0.0.1:9242 … node qa/<script>.cjs webkit`
 - `shopify-account.cjs [chromium|firefox|webkit]` — PRD-04b: nút tài khoản nạp khi bấm (`<account-loader>`): request lúc tải, chuột/Enter/Space/Esc, focus, CLS, chặn script, tắt JS, không có `AbortSignal.any`.
