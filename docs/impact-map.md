@@ -310,4 +310,11 @@ Ghi chú PRD-17d: Grep `render 'product-card'` và `product-card.js` ngày 2026-
 | `snippets/quantity-input.liquid` (nơi gọi `/cart` nay có stepper, qua `cart-line-item`) | `snippets/cart-line-item.liquid` (drawer và `/cart`); `snippets/product-form.liquid` | R3 (giữ) | `/cart`: nút −/+ và ô số chạy qua `cart-drawer-update.js`; không JS: nút Update cart vẫn gửi `updates[]`. Script: `tools/qa/cart-nojs.cjs`, `tools/qa/main-cart-a11y.cjs`, `tools/qa/main-cart-scripting.cjs`. Xem [quantity-input-liquid.md](quantity-input-liquid.md) | PRD-18 · 2026-12-16 |
 | `locales/en.default.json`, `locales/en.default.schema.json` (+ `cart.page.product/quantity/total/subtotal/summary/payment_title`, `main_cart.blocks.*.name`) | `sections/main-cart.liquid`, `blocks/_cart-totals.liquid`, `blocks/_cart-payment-icons.liquid`, 4 block `_cart-*` (tên schema) | R1 | Editor không hiện khóa thô. Xem [en-default-json.md](en-default-json.md), [en-default-schema-json.md](en-default-schema-json.md) | PRD-18 · 2026-12-16 |
 
+### FIX-22 header-shadow (2026-12-17, Grep lại ngày này)
+| File | Nơi gọi (Grep) | Mức | Trang/trạng thái cần kiểm lại | PRD/ngày |
+|---|---|---|---|---|
+| `assets/site-header.js` (thuộc tính mới `data-stuck`, phương thức `heightAbove`) | Chỉ `sections/site-header.liquid` (`<script src defer>` khi `sticky` bật); `data-stuck` chỉ CSS site-header đọc | R1 | `hide_on_scroll` bật và tắt; sticky tắt (không JS, không bóng); trang nạp giữa chừng. Xem [site-header-js.md](site-header-js.md) mục 2.6 | FIX-22 · 2026-12-17 |
+| `sections/site-header.liquid` (bỏ `border-bottom`, thêm bóng `--stf-shadow-sm` khi `data-stuck`) | `sections/header-group.json` | R3 (header ở mọi trang) | Trang có hero trong suốt (không bóng); trang không hero; `menu-drawer` kiểu below; `hide_on_scroll` bật/tắt; sticky tắt. 1440 và 375. Xem [site-header-liquid.md](site-header-liquid.md) mục 4.3 | FIX-22 · 2026-12-17 |
+| `--stf-sh-height` (giá trị KHÔNG đổi: header vẫn 56 px) | Đọc ở `sections/site-header.liquid`, `snippets/menu-drawer.liquid`, `sections/collection-banner.liquid` (Grep 2026-12-17) | R0 | Chỉ kiểm lại nếu chiều cao header đổi | FIX-22 · 2026-12-17 |
+
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).
