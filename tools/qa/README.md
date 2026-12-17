@@ -351,6 +351,7 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `localization-search-a11y.cjs <outDir>` — PRD-06b T03-04 A1–A3: tên ô tìm, status, axe 3 trạng thái, tương phản scheme 1–4, Tab/Esc, reflow 320, forced-colors
 - `localization-search-perf.cjs` — PRD-06b T03-04 P1/P2: request module, CLS tải + mở/đóng ×3, hộp không nhảy khi lọc (1440 header/footer, 375 từ menu)
 - `image-priority.cjs` — FIX-23: mức ưu tiên ảnh (loading/fetchpriority) theo vị trí section, đọc HTML thô; trang thử qa-fix-23 + trang thật + Section Rendering API; mã thoát 1 khi lệch
+- `slide-sharpness.cjs [thư mục ảnh]` — FIX-27: px ảnh slide đầu tiên được tải so với px cần (iPhone, Android, MacBook, desktop 1920); in tỷ lệ, không chấm đạt/trượt
 - `motion-trace.cjs [path]` — FIX-24/25: ghi từng khung khi header ẩn/hiện, trong suốt, rung cuộn ±2 px, và khi slideshow/announcement bar đổi slide
 - `site-header-transparent.cjs [chromium|firefox|webkit]` — FIX-24: trong suốt chỉ ở vị trí gốc, chuyển dần, ngưỡng 8 px, sticky/hide_on_scroll tắt, không thanh thông báo, reduced motion; mã thoát 1 khi trượt
 - `header-tab-scroll.cjs [chromium|firefox]` — FIX-24 A2: Tab trong header dính không cuộn trang (1440/375, y=136/1500)
