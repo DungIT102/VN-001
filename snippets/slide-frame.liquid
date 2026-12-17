@@ -135,7 +135,7 @@
           <source
             media="(max-width: 47.99em)"
             srcset="{{ mobile_srcset }}"
-            sizes="100vw"
+            sizes="75vw"
             width="{{ mobile_image.width }}"
             height="{{ mobile_image.height }}"
           >
@@ -146,7 +146,7 @@
           | image_tag:
             class: 'slide__image',
             widths: widths_list,
-            sizes: '100vw',
+            sizes: '(min-width: 48em) 100vw, 75vw',
             loading: image_loading,
             fetchpriority: image_fetchpriority,
             alt: slide_alt
@@ -195,6 +195,7 @@
   - @media (forced-colors: active): the overlay is a system-colored fill here and would hide the media; the content gets a system background to stay readable
   - .slide:has(.slide__link:focus-visible) .slide__overlay: only while the link has focus the overlay comes back, transparent, as the carrier of a system-color ring
   - .slide:has(.slide__link:focus-visible) .slide__overlay: the dark scrim halo would sit beside the Highlight ring and cut its contrast
+  - img/source sizes: below 48em sizes says 75vw so the browser picks a ~550 px candidate to cut LCP, trading some sharpness (FIX-26; same approach as collection-banner)
 {% endcomment %}
 {%- stylesheet -%}
   .slide {
