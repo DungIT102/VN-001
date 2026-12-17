@@ -362,3 +362,8 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `header-below-solid.cjs [chromium|firefox|webkit] [thư mục ảnh]` — FIX-28: header có nền khi mở menu Below, trong suốt lại khi đóng, Sidebar không đổi; đổi kiểu bằng page.route, không sửa JSON của người dùng
 - `product-card-size-add.cjs [chromium|firefox|webkit]` — PRD-08b: nút cỡ trên thẻ thêm vào giỏ (chuột, Enter), Esc trả focus, axe khi focus
 - `header-sticky-nohide.cjs` — header dính khi cuộn xuống/lên với "Hide on scroll" bật và tắt (giả lập, không đổi cài đặt cửa hàng). `site-header-transparent.cjs` mục N2 cần setting này BẬT.
+- `header-layouts-fixture.cjs` — PRD-04c: thư viện `openLayout({key:f0..f4, path, synth, items, noParentLink, drawerStyle, viewport, browserName, contextOptions})`, thay header của trang bằng bố cục F0–F4 từ `/?view=qa-header-layouts`, không sửa JSON của người dùng
+- `header-layouts-rects.cjs <save|html|rects> [path=/] [dir]` — PRD-04c: baseline và so sánh HTML, vị trí header đã lưu ở 375/768/1199/1440 (dung sai 0,5 px)
+- `header-layouts-a11y.cjs <outDir> <matrix|extra> [S|H] [widths,csv]` — PRD-04c: axe F0–F3, dropdown mở, 320 không cuộn ngang, drawer ở 1024, ảnh forced-colors
+- `header-nav-behavior.cjs <chromium|firefox|webkit> <hover|click|touch|close|nojs|lifecycle|keyboard|regress>` — PRD-04c: hành vi dropdown; `firefox nojs` bị treo (Playwright tắt JS), luôn chạy với `timeout 110`
+- `header-layouts-regress-extra.cjs` — PRD-04c: mở chọn khu vực/tài khoản thì dropdown đóng; nút Menu bên phải ở 375 với Below và Sidebar, Esc trả đúng focus
