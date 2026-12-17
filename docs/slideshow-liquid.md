@@ -45,7 +45,7 @@ Mặc định in đậm. Tất cả hiệu lực **Ngay** (section đọc trực
 | (paragraph) `limit_note` | Nhắc tối đa 5 slide | — | Chỉ nhãn |
 | `accessibility_info` | Nhãn region | text, trống → `slideshow.label` ("Slideshow") | `label` của carousel; cần khác nhau khi 2 slideshow cùng trang (axe `landmark-unique`) |
 | `image_size` | Chiều cao | **fit_screen** (100svh) · adapt (tỉ lệ ảnh slide 1) | class `slideshow--{…}`; giá trị khác → `fit_screen` |
-| `controls_position` | Vị trí điều khiển | **end** · start · bottom | tham số `controls_position` của carousel; < 48em luôn đáy; giá trị khác → `end` |
+| `controls_position` | Vị trí điều khiển | **end** (nhãn "Right") · bottom (nhãn "Bottom") | tham số `controls_position` của carousel; < 48em luôn đáy; giá trị khác (kể cả `start` đã lưu trước PRD-11c) → `end`. `end` là phía CUỐI dòng chữ (`inset-inline-end`), nên ở ngôn ngữ phải-sang-trái cột nằm bên TRÁI. PRD-11c: người dùng bỏ vị trí `start` ("bỏ vị trí bên trái đi"); mất: merchant đã chọn `start` nay thấy cột ở phía cuối; section không còn nhánh `start`. Section còn truyền `controls_style: 'minimal'` cho carousel (điều khiển phẳng + thanh tiến độ từ 48em, [carousel-liquid.md](carousel-liquid.md) mục 5.8), không phải setting của merchant |
 | `autoplay` | Tự chuyển | checkbox, **true** | carousel (boolean thật, không chuỗi) |
 | `interval` | Chu kỳ | range 3–10 s bước 1, **5** | carousel |
 | ~~`image_priority`~~ | (đã bỏ ở FIX-23) | — | Mức ưu tiên ảnh slide 1 nay tự quyết theo `section.index`, xem [image-loading-liquid.md](image-loading-liquid.md). Giá trị cũ còn trong JSON template là dữ liệu mồ côi vô hại |
@@ -126,14 +126,14 @@ Xem [impact-map.md](impact-map.md): `snippets/carousel.liquid` (giả định ca
 ## 11. Tự kiểm tra khi sửa
 1. `shopify theme check --path .` → 0 error.
 2. `/` ở 1440: slideshow cao = viewport ±1 px (`fit_screen`); đặt `adapt` với ảnh 2800×1000: ≈ 514 px (tính tay, chưa đo).
-3. Đủ 3 vị trí điều khiển; ở 375 luôn đáy, ngang.
+3. Đủ 2 vị trí điều khiển (Right = `end`, Bottom); ở 375 luôn đáy, ngang. Giá trị `start` cũ trong dữ liệu đã lưu → hiện như `end`.
 4. Nút Prev/Next/Pause click được và thấy vòng focus (kiểm z-index).
 5. HTML thô khi slideshow là section 1: đúng 1 h1; `fetchpriority="high"` ×1; ở vị trí > 3 slide 1 `lazy`.
 6. Thêm 6 slide: chỉ 5 hiện.
 7. Editor: chọn slide → carousel tới slide đó (CHỜ NGƯỜI cho editor thật).
 8. CLS = 0 khi tải (1 instance).
 
-Cập nhật tài liệu này khi: đổi setting section, đổi giả định carousel (con trực tiếp của track, lớp định vị), hoặc template bắt đầu dùng `_slide-video`.
+Cập nhật tài liệu này khi: đổi setting section (kể cả vị trí điều khiển hoặc `controls_style`), đổi giả định carousel (con trực tiếp của track, lớp định vị), hoặc template bắt đầu dùng `_slide-video`.
 
 ## Câu hỏi mở
 - 13 câu designer ở spec §12 vẫn giữ mặc định spec (Biên bản "Còn mở").

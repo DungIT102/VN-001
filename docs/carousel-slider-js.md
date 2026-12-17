@@ -25,6 +25,7 @@ Custom element `<carousel-slider>` điều khiển track `scroll-snap` do [carou
 | `data-label-slide` | `show()` | Mẫu "[i] of N"; thay `[i]` bằng số slide |
 | `data-carousel-follow` | connect | PRD-17a: carousel trong `<dialog>` nghe `overlay:open` trên `this.closest('dialog')` và nhảy tới slide của carousel nguồn (mục 12) |
 | `data-glide` | mỗi `go()` (`hasAttribute`) | FIX-25: mỗi bước trượt đúng một khung bằng CSS keyframes (mục 13). Liquid in khi tham số `glide: true` và có điều khiển |
+| `data-progress` | mỗi `sync()` (`hasAttribute`), connect | PRD-11c: bật thanh tiến độ ở dot hiện tại. Liquid in khi `controls_style: 'minimal'` có autoplay (mục 14). JS ghi `--stf-carousel-interval` (ms) và `data-running` chỉ khi có thuộc tính này |
 
 Không phát custom event công khai. Nhận thêm (PRD-17a): `overlay:open` (chỉ khi có `data-carousel-follow`). Nhận thêm (FIX-25): `animationend`, `animationcancel` (bubble từ slide lên root), `change` của `prefers-reduced-motion` (gọi `endSlide()`). Nhận: `click`, `keydown`, `pointerdown/wheel/touchstart` (track), `focusin/out`, `pointerenter/leave`, `visibilitychange`, `change` của `prefers-reduced-motion` và `(min-width: 48em)`, `shopify:block:select`, `shopify:section:select/deselect`, `shopify:block:deselect`.
 
@@ -50,7 +51,7 @@ Nếu `track` không có hoặc `< 2` slide: `connectedCallback` thoát sớm (k
 | `user` | Bấm nút Pause | Bấm Play |
 | `still` | Reduced-motion hoặc `Shopify.designMode` (editor) | Đổi media; **Play xóa** |
 | `hover` | `pointerenter` chuột (chỉ `pointerType === 'mouse'`) | `pointerleave` |
-| `focus` | `focusin` | `focusout` sang ngoài carousel |
+| `focus` | `focusin` (có `data-progress` và ≥ 48em: chỉ khi phần tử `:focus-visible`, mục 14) | `focusout` sang ngoài carousel |
 | `off` | Carousel ra khỏi viewport (IntersectionObserver trên root) | Vào lại |
 | `hid` | `document.hidden` | `visibilitychange` |
 | `sel` | Chọn block/section trong editor | `deselect` |
@@ -59,9 +60,10 @@ Kết quả `sync()`: `shown = user || still`; `isRunning = !(mọi cờ)`.
 | Đầu ra | Giá trị |
 |---|---|
 | `data-paused` trên root | Có khi `shown` (hiện icon Play) |
+| `data-running` trên root | PRD-11c, chỉ khi có `data-progress`: có khi `isRunning` (mục 14) |
 | `aria-label` nút pause | `data-label-play` khi `shown`, ngược lại `data-label-pause` |
 | `aria-live` của track | `off` khi `isRunning`, `polite` khi không |
-| Timer | `setTimeout(go(index+1, '', true) rồi sync())`, đặt lại mỗi `sync()` |
+| Timer | `setTimeout(go(index+1, '', true) rồi sync())`; không `data-progress` thì đặt lại đủ `interval` mỗi `sync()`; chế độ progress giữ thời gian còn lại (mục 14) |
 
 Người dùng bấm Play (kể cả khi focus trong carousel) thì xóa `still/hover/focus/sel` để chạy ngay; chúng bật lại ở lần vào kế (Biên bản (5)). `handleEvent` là một hàm xử lý chung cho mọi sự kiện autoplay (giảm số closure; listener gắn bằng `on(el, type, this)`).
 
@@ -87,6 +89,8 @@ Người dùng bấm Play (kể cả khi focus trong carousel) thì xóa `still/
 | gzip của file raw (đo bằng `gzip -c` rồi đếm byte) | 2809 B; 2026-12-14: 3173 B; **2026-12-17 (sau FIX-25): 4.253 B** |
 | Raw sau FIX-25 (`wc -c`, 2026-12-17) | 12.968 B |
 | gzip minified sau FIX-25 (lead, Lịch sử `docs/tasks/fix-motion.md`) | 2.050 → 2.418 B (sau vòng sửa 1) |
+| Sau PRD-11c (báo cáo `docs/reports/slideshow-controls.md`) | gzip minified 2.418 → 2.644 B |
+| Sau PRD-11c (tôi đo 2026-12-17) | raw 15.882 B (`wc -c`); gzip của file raw 5.148 B |
 **Không còn trần byte JS** (người dùng bỏ 2026-12-17; trần mềm 1843 B và "~2.2 KB", "16 KB" trong tài liệu cũ hết hiệu lực): byte chỉ là số ghi nhận để lần ra nguyên nhân khi điểm tụt. Hiệu năng: connect ≤ 5.3 ms CPU (4× throttle), 1 request cho 7 instance, home 0 request carousel.
 Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carousel-autoplay`, `carousel-longtask`, `minify-stylesheet`).
 
@@ -176,7 +180,33 @@ Ví dụ 3 slide, đang ở slide 3 (`from = 2`), bấm Tiếp (`index = 3`, `go
 **Cách khác (Biên bản mục 0).** B mờ dần: loại (chữ hai thông báo chồng nhau, không khớp vuốt). C chỉ sửa lúc quay về đầu: loại (tốc độ vẫn do trình duyệt quyết).
 **Giữ nguyên:** gallery sản phẩm, lightbox, quick-view (không `data-glide`) vẫn cuộn mượt như cũ; reduced-motion đổi ngay; vuốt tay, autoplay, Pause, `aria-live`, slide-video, RTL.
 
-Cập nhật tài liệu này khi: đổi cờ autoplay, đổi hợp đồng follow (mục 12) hoặc hợp đồng glide (mục 13), thêm sự kiện, đổi tên class/`data-*`, hoặc kiểm editor thật (PRD-03) cho kết quả khác.
+## 14. Chế độ progress: thanh tiến độ ở dot hiện tại (PRD-11c, 2026-12-17)
+Nguồn lý do: Biên bản chốt `docs/plans/slideshow-controls.md` mục 0 và mục 3; số đo `docs/reports/slideshow-controls.md`. CSS của thanh ở [carousel-liquid.md](carousel-liquid.md) mục 5.8. Nguyên tắc người dùng: hiệu ứng bằng CSS, JS chỉ ghi trạng thái.
+
+**Hợp đồng.**
+| Tên | Ai ghi | Ai đọc | Ý nghĩa |
+|---|---|---|---|
+| `data-progress` (root) | Liquid (`controls_style: 'minimal'` + autoplay) | JS, CSS | Bật chế độ. Không có thì hành vi hẹn giờ như cũ |
+| `--stf-carousel-interval` (root, inline) | JS lúc connect, giá trị `<interval>ms` | CSS (`animation-duration` của lớp sáng) | Thời lượng thanh = chu kỳ autoplay. JS không đặt thời lượng hiệu ứng nào khác |
+| `data-running` (root) | JS trong `sync()`, `toggleAttribute('data-running', isRunning)` | CSS (`animation-play-state`) | Có = thanh đang chạy; thiếu và không `data-paused` = đứng yên tại chỗ |
+| `data-paused` (có sẵn) | JS | CSS | Dừng hẳn (Pause, giảm chuyển động, editor): không animation, thanh đầy |
+| `this.isProgress` (getter) | — | JS | `data-progress` **và** `matchMedia('(min-width: 48em)')` khớp |
+| `this.interval`, `this.remaining`, `this.startedAt` | JS | JS | Chu kỳ, thời gian còn lại, mốc bắt đầu của timer đang chạy (0 = không chạy) |
+
+**Vấn đề.** Thanh CSS chạy theo animation còn slide đổi theo `setTimeout`. Bản cũ đặt lại timer đủ `interval` mỗi `sync()`, nên rê chuột vào rồi ra thì thanh tiếp tục từ chỗ dừng nhưng slide đợi thêm đủ chu kỳ: hai thứ lệch nhau.
+**Giải pháp.** Ở chế độ progress, `sync(isRestart)` giữ thời gian còn lại: khi đang chạy mà dừng thì `remaining = max(0, remaining - (Date.now() - startedAt))`; khi chạy tiếp thì `setTimeout(..., this.remaining)`. Đổi slide (`show()` gọi `sync(true)`), bấm Play, hoặc đổi qua 48em → `remaining = interval`, thanh về 0. Gọi `sync()` lại khi trạng thái không đổi (observer, focus nhảy giữa hai nút) thì để timer chạy, không đặt lại. Timer hết hạn tự đặt `startedAt = 0` và `remaining = interval` trước khi `go()` để `sync()` kế thấy "chưa chạy" và đặt timer mới đủ chu kỳ. Lần báo đầu của observer (`isFirst`) không restart vì thanh dot 0 đã chạy từ lúc connect.
+**Ưu.** Thanh và slide khớp nhau (chu kỳ 5000 ± 17 ms, từ dừng tới đầy ≤ 34 ms; 5 kiểu dừng đều đo). Hiệu ứng vẫn thuần CSS, JS chỉ ghi trạng thái.
+**Nhược.** `sync()` có hai chế độ (đường cũ và đường giữ thời gian), phải kiểm cả hai. Mọi cách đổi slide kể cả khi đang dừng đều đặt lại đếm. Thêm ~226 B gzip minified (2.418 → 2.644 B).
+**Cách khác.** Chuyển slide theo `animationend` của lớp sáng: loại, vì khi khách bật giảm chuyển động, `base.css` rút thời lượng animation còn 0,01 ms nên sự kiện nổ gần như ngay, và nhịp autoplay sẽ phụ thuộc vào CSS. `setTimeout` giữ quyền quyết định thời điểm; CSS chỉ hiển thị (task PRD-11c, LƯU Ý 5 của Task.03).
+
+**Focus chuột không dừng (từ 48em, chỉ khi có `data-progress`).** Hàm `isKeyFocus(element)` trả `!this.isProgress || element.matches(':focus-visible')`; `focusin` ghi `f.focus = isKeyFocus(event.target)`. Khi qua 48em, JS tính lại `f.focus` theo `document.activeElement` rồi `sync(true)`.
+**Vấn đề.** Bấm Next bằng chuột để lại focus trên nút; rời chuột mà `f.focus` vẫn bật thì thanh đứng ở 0 tới khi bấm chỗ khác, trái lời đã nói với người dùng "rời chuột thì chạy tiếp" (Biên bản, lead sau đo T03, đã báo người dùng).
+**Được / Mất.** Được: thanh chạy tiếp sau khi bấm chuột. Mất: sau khi bấm chuột, slideshow tự chạy dù nút còn focus; vẫn có nút Pause (WCAG 2.2.2). Focus bàn phím vẫn dừng.
+
+**Dọn dẹp.** `disconnectedCallback` đặt `startedAt = 0` cùng `clearTimeout`; listener vẫn qua `signal`. Không `requestAnimationFrame`, không `element.animate()`.
+**Kiểm lại.** Script `tools/qa/slideshow-controls-progress.cjs` (chưa chạy lại trong lượt viết tài liệu này).
+
+Cập nhật tài liệu này khi: đổi cờ autoplay, đổi hợp đồng `data-progress`/`data-running`/`--stf-carousel-interval` (mục 14), đổi hợp đồng follow (mục 12) hoặc hợp đồng glide (mục 13), thêm sự kiện, đổi tên class/`data-*`, hoặc kiểm editor thật (PRD-03) cho kết quả khác.
 
 ## Câu hỏi mở
 - Kết quả editor thật (`shopify:block:select`) — chờ PRD-03.
