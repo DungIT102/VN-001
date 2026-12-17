@@ -1,9 +1,14 @@
 {%- doc -%}
-  Country/region, currency and language selector (Shopify Markets). Renders in two parts that share one dialog:
+  Country/region, currency (3-letter code only) and language selector (Shopify Markets). Renders in two parts that share one dialog:
   'toggle' = the button that opens the dialog (header desktop, drawer footer); 'dialog' = ONE modal dialog with the
   Shopify localization form, rendered once per page outside <site-header> and the drawer dialog.
   Outputs nothing (0 nodes) when the selector is off, or when there is a single country and a single language.
   Each toggle is a native Invoker Command button (command="show-modal"), so no JS is needed.
+  From 48em the dialog is a dropdown anchored to the toggle; below 48em it stays a right-hand drawer.
+  With 8 or more choices (countries when the country selector is on, plus languages when more than one) the dialog also
+  holds a search box wrapped in <localization-search>. The box is hidden by default and needs JS to appear and filter;
+  without JS the option buttons still work. The list is printed once either way.
+  The dialog part sets one custom property, --stf-localization-anchor (the anchor name shared by toggle and dialog).
 
   @param {string} part - Required. 'toggle' or 'dialog'.
   @param {string} section_id - Required. Section id; the dialog id is "Localization-<section_id>".
@@ -46,9 +51,9 @@
       if toggle_location == 'drawer' or toggle_location == 'footer'
         assign flag_loading = 'lazy'
       endif
-      assign currency_text = 'localization_form.currency' | t: code: current_currency.iso_code, symbol: current_currency.symbol
+      assign currency_text = 'localization_form.currency' | t: code: current_currency.iso_code
       if has_countries
-        assign toggle_name = 'localization_form.toggle_label' | t: country: current_country.name, code: current_currency.iso_code, symbol: current_currency.symbol
+        assign toggle_name = 'localization_form.toggle_label' | t: country: current_country.name, code: current_currency.iso_code
       else
         assign toggle_name = 'localization_form.toggle_label_language' | t: language: current_language.endonym_name
       endif
@@ -101,78 +106,123 @@
       else
         assign dialog_title = 'localization_form.title_language' | t
       endif
+      assign choice_count = 0
+      if has_countries
+        assign choice_count = localization.available_countries.size
+      endif
+      if has_languages
+        assign choice_count = choice_count | plus: localization.available_languages.size
+      endif
+      comment
+        Search box from 8 choices: fewer fit on screen, so a filter adds nothing (owner decision).
+      endcomment
+      assign search_threshold = 8
+      assign has_search = false
+      assign dialog_class = 'localization-dialog'
+      if choice_count >= search_threshold
+        assign has_search = true
+        assign dialog_class = 'localization-dialog localization-dialog--search'
+      endif
+      assign search_id = dialog_id | append: '-search'
+      assign results_template = 'localization_form.results' | t: total: '[total]'
+      assign no_results_text = 'localization_form.no_results' | t
     -%}
     {%- capture dialog_body -%}
+      {%- if has_search -%}
+      <localization-search data-results="{{ results_template | escape }}" data-no-results="{{ no_results_text | escape }}">
+        <div class="localization-form__search" data-localization-search-field hidden>
+          <label class="visually-hidden" for="{{ search_id }}">{{ 'localization_form.search_label' | t }}</label>
+          <input
+            type="search"
+            id="{{ search_id }}"
+            class="localization-form__search-input body-sm"
+            placeholder="{{ 'localization_form.search_label' | t }}"
+            autocomplete="off"
+            data-localization-search-input
+          >
+        </div>
+      {%- endif -%}
       {%- form 'localization', id: form_id, class: 'localization-form localization-form--dialog' -%}
         {%- if has_countries -%}
           {%- assign list_label_id = dialog_id | append: '-title' -%}
-          {%- if has_languages -%}
-            {%- assign list_label_id = dialog_id | append: '-countries' -%}
-            <h3 class="localization-form__heading body-sm" id="{{ list_label_id }}">{{ 'localization_form.country_heading' | t }}</h3>
-          {%- endif -%}
-          <ul class="localization-form__list" role="list" aria-labelledby="{{ list_label_id }}">
-            {%- for country in localization.available_countries -%}
-              <li class="localization-form__item">
-                <button
-                  type="submit"
-                  class="localization-form__option body-sm"
-                  name="country_code"
-                  value="{{ country.iso_code }}"
-                  {%- if country.iso_code == current_country.iso_code %} aria-current="true"{% endif -%}
-                >
-                  {%- if show_country_flag -%}
-                    {{
-                      country
-                      | image_url: width: 40
-                      | image_tag:
-                        class: 'localization-form__flag',
-                        alt: '',
-                        width: 20,
-                        height: 15,
-                        widths: '20, 40',
-                        sizes: '20px',
-                        loading: 'lazy'
-                    }}
-                  {%- endif -%}
-                  <span class="localization-form__option-name">{{ country.name | escape }}</span>
-                  <span class="localization-form__option-currency">{{ 'localization_form.currency' | t: code: country.currency.iso_code, symbol: country.currency.symbol }}</span>
-                </button>
-              </li>
-            {%- endfor -%}
-          </ul>
+          <div data-localization-search-group>
+            {%- if has_languages -%}
+              {%- assign list_label_id = dialog_id | append: '-countries' -%}
+              <h3 class="localization-form__heading body-sm" id="{{ list_label_id }}">{{ 'localization_form.country_heading' | t }}</h3>
+            {%- endif -%}
+            <ul class="localization-form__list" role="list" aria-labelledby="{{ list_label_id }}">
+              {%- for country in localization.available_countries -%}
+                <li class="localization-form__item" data-localization-search-item>
+                  <button
+                    type="submit"
+                    class="localization-form__option body-sm"
+                    name="country_code"
+                    value="{{ country.iso_code }}"
+                    {%- if country.iso_code == current_country.iso_code %} aria-current="true"{% endif -%}
+                  >
+                    {%- if show_country_flag -%}
+                      {{
+                        country
+                        | image_url: width: 40
+                        | image_tag:
+                          class: 'localization-form__flag',
+                          alt: '',
+                          width: 20,
+                          height: 15,
+                          widths: '20, 40',
+                          sizes: '20px',
+                          loading: 'lazy'
+                      }}
+                    {%- endif -%}
+                    <span class="localization-form__option-name">{{ country.name | escape }}</span>
+                    <span class="localization-form__option-currency">{{ 'localization_form.currency' | t: code: country.currency.iso_code }}</span>
+                  </button>
+                </li>
+              {%- endfor -%}
+            </ul>
+          </div>
         {%- endif -%}
         {%- if has_languages -%}
           {%- assign list_label_id = dialog_id | append: '-title' -%}
-          {%- if has_countries -%}
-            {%- assign list_label_id = dialog_id | append: '-languages' -%}
-            <h3 class="localization-form__heading body-sm" id="{{ list_label_id }}">{{ 'localization_form.language_heading' | t }}</h3>
-          {%- endif -%}
-          <ul class="localization-form__list" role="list" aria-labelledby="{{ list_label_id }}">
-            {%- for language in localization.available_languages -%}
-              <li class="localization-form__item">
-                <button
-                  type="submit"
-                  class="localization-form__option body-sm"
-                  name="language_code"
-                  value="{{ language.iso_code }}"
-                  lang="{{ language.iso_code }}"
-                  {%- if language.iso_code == current_language.iso_code %} aria-current="true"{% endif -%}
-                >
-                  <span class="localization-form__option-name">{{ language.endonym_name | escape }}</span>
-                </button>
-              </li>
-            {%- endfor -%}
-          </ul>
+          <div data-localization-search-group>
+            {%- if has_countries -%}
+              {%- assign list_label_id = dialog_id | append: '-languages' -%}
+              <h3 class="localization-form__heading body-sm" id="{{ list_label_id }}">{{ 'localization_form.language_heading' | t }}</h3>
+            {%- endif -%}
+            <ul class="localization-form__list" role="list" aria-labelledby="{{ list_label_id }}">
+              {%- for language in localization.available_languages -%}
+                <li class="localization-form__item" data-localization-search-item>
+                  <button
+                    type="submit"
+                    class="localization-form__option body-sm"
+                    name="language_code"
+                    value="{{ language.iso_code }}"
+                    lang="{{ language.iso_code }}"
+                    {%- if language.iso_code == current_language.iso_code %} aria-current="true"{% endif -%}
+                  >
+                    <span class="localization-form__option-name">{{ language.endonym_name | escape }}</span>
+                  </button>
+                </li>
+              {%- endfor -%}
+            </ul>
+          </div>
         {%- endif -%}
       {%- endform -%}
+      {%- if has_search -%}
+        <p class="localization-form__status" role="status" data-localization-search-status></p>
+      </localization-search>
+      {%- endif -%}
     {%- endcapture -%}
     {%- render 'overlay-dialog',
       id: dialog_id,
       title: dialog_title,
       variant: 'drawer-end',
-      class: 'localization-dialog',
+      class: dialog_class,
       content: dialog_body
     -%}
+    {%- style -%}
+      #shopify-section-{{ section_id }} { --stf-localization-anchor: --localization-{{ section_id }}; }
+    {%- endstyle -%}
   {%- endif -%}
 {%- endif -%}
 
@@ -188,7 +238,26 @@
   - .localization-form__trigger--drawer: position (panel bottom) and the 32px gap above the rule are set by menu-drawer (flex column + spacer)
   - .localization-form__trigger--drawer: cancels the drawer body bottom padding (overlay-dialog --stf-od-pad, first value)
   - .localization-form__trigger--drawer: keeps the 44px toggle off the panel edge
+  - .localization-form__trigger--drawer: stays visible at every width (owner decision: keep the region picker in the desktop menu too)
   - .localization-form--dialog: dialog
+  - .localization-form__search: sticky on top of the scroll area with a solid background; the dialog body top padding is 0 (see .localization-dialog--search .overlay-dialog__body) so no text shows above it while scrolling
+  - .localization-form__search-input: the .body-sm class beats base.css iOS rule (font-size max(1em,1rem)), so the rule is repeated here to stop iOS zooming on focus; border uses the input token
+  - .localization-dialog--search .overlay-dialog__body: scroll-padding = input height + the 2 paddings of .localization-form__search; keeps the focused row out from under the sticky box (WCAG 2.4.11)
+  - .localization-dialog--search .overlay-dialog__body: body top padding 0 at every width (also the mobile drawer), the search box carries its own padding
+  - @media (min-width: 48em) + @supports: dropdown only when anchor positioning exists; otherwise the drawer stays (also from 48em, the header toggle then still opens the drawer)
+  - .localization-form__toggle (header, drawer): anchor-name on the button, not the wrapper (header wrapper also holds the divider, which would shift the right edge); header and drawer toggles share one name on purpose: the browser takes the last element that has a box, so menu open = the drawer button (later in the DOM), menu closed = the header button
+  - .localization-form__option: padding-inline keeps the inside focus ring (offset -2px) off the flag and the currency code
+  - .overlay-dialog.localization-dialog: two classes beat .overlay-dialog--drawer-end (height 100%, max-height none, margin auto-left, width) without !important; bundle order is not guaranteed
+  - .overlay-dialog.localization-dialog: --stf-od-from none: shown with opacity only, because the flip direction is unknown
+  - .overlay-dialog.localization-dialog: width is a fixed token, height uses 50dvh minus 32px: percentages here resolve against the anchor area (a 46px-wide area at the footer, and a box that always "fits" would never flip). Fixed width is also what lets flip-inline work for the footer button at the left edge
+  - .overlay-dialog.localization-dialog: margin-block 8px = gap between button and box; position-area block-end span-inline-start = box under the button, right edges aligned; fallbacks flip-block, flip-inline, both (footer button touches left and bottom)
+  - .overlay-dialog.localization-dialog: --stf-od-pad compact (12/16) so the title row is slim; the close button keeps 36x36
+  - .overlay-dialog.localization-dialog--search: fixed height so filtering does not shrink the box; without search the box follows content up to max-height
+  - .overlay-dialog.localization-dialog: border thin scheme-border, because a white box on a white page shows no edge; two classes beat .overlay-dialog border 0 and the forced-colors CanvasText rule (forced colors still recolours it)
+  - .overlay-dialog.localization-dialog::backdrop: no dim and no blur for the dropdown; the backdrop still receives clicks, so click-outside closes
+  - .localization-dialog .overlay-dialog__title: base.css h2 is Heading/5xl; the dropdown title uses the sm heading tokens (same font-size, line-height and letter-spacing as .heading-sm; font-weight is not set because every text preset gives heading-5xl and heading-sm the same weight) because the class cannot be added to the shared snippet
+  - [hidden] (search box, rows, groups): base.css `[hidden]:not([hidden='until-found'])` uses !important, so a display set here never un-hides them
+  - .localization-form__option:focus-visible: outline-offset is negative (inside the row) because the scroll area (.overlay-dialog__body, overflow) clips a 2px outline plus 2px offset on rows touching its top/bottom edge (WCAG 2.4.7); same fix as .overlay-dialog__body:focus-visible
   - .localization-form__option[aria-current='true'] .localization-form__option-name: current item: thick (2px) underline, hover keeps the thin default one, so the two differ by shape, not colour (WCAG 1.4.1; also in forced-colors)
   - @media (hover: hover): hover: underline only (no opacity, no size change); fixed offset like site-header
   - @media (forced-colors: active): forced colors: a background is dropped, so the divider takes a system colour; the toggle gets a frame
@@ -278,7 +347,74 @@
     gap: var(--stf-size-24);
   }
 
+  .localization-form__search {
+    position: sticky;
+    inset-block-start: 0;
+    padding-block: var(--stf-size-8);
+    background-color: var(--stf-scheme-bg);
+  }
+
+  .localization-form__search-input {
+    width: 100%;
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-size-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+    border-radius: var(--stf-radius-sm);
+  }
+
+  .localization-dialog--search .overlay-dialog__body {
+    padding-block-start: 0;
+    scroll-padding-block-start: calc(var(--stf-size-44) + 2 * var(--stf-size-8));
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    .localization-form__search-input {
+      font-size: max(1em, 1rem);
+    }
+  }
+
+  @media (min-width: 48em) {
+    @supports (position-area: block-end) and (position-try-fallbacks: flip-block) {
+      .localization-form__toggle {
+        anchor-name: var(--stf-localization-anchor);
+      }
+
+      .overlay-dialog.localization-dialog {
+        --stf-od-from: none;
+        --stf-od-pad: var(--stf-space-12) var(--stf-space-16);
+        --stf-localization-max: min(var(--stf-size-480), 50dvh - var(--stf-size-32));
+        position-anchor: var(--stf-localization-anchor);
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+        inset: auto;
+        width: var(--stf-size-360);
+        height: auto;
+        max-height: var(--stf-localization-max);
+        margin: var(--stf-size-8) 0;
+        border: var(--stf-border-thin) solid var(--stf-scheme-border);
+        border-radius: var(--stf-radius-md);
+        box-shadow: var(--stf-shadow-lg);
+      }
+
+      .overlay-dialog.localization-dialog--search {
+        height: var(--stf-localization-max);
+      }
+
+      .overlay-dialog.localization-dialog::backdrop {
+        background: none;
+        backdrop-filter: none;
+      }
+
+      .localization-dialog .overlay-dialog__title {
+        font-size: var(--stf-fs-sm);
+        --stf-lh-text: var(--stf-lh-sm);
+        --stf-ls-text: var(--stf-ls-text-heading-sm);
+      }
+    }
+  }
+
   .localization-form__heading {
+    padding-block-start: var(--stf-size-8);
     margin-block-end: var(--stf-size-8);
     color: var(--stf-scheme-text-secondary);
   }
@@ -293,7 +429,12 @@
     gap: var(--stf-size-12);
     width: 100%;
     min-height: var(--stf-size-44);
+    padding-inline: var(--stf-size-4);
     text-align: start;
+  }
+
+  .localization-form__option:focus-visible {
+    outline-offset: calc(-1 * var(--stf-border-bold));
   }
 
   .localization-form__option-name {

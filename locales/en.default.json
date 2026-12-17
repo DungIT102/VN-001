@@ -207,14 +207,17 @@
     "page_status": "Page {{ current }} of {{ total }}"
   },
   "localization_form": {
-    "toggle_label": "Country/region and currency: {{ country }}, {{ code }} {{ symbol }}",
-    "currency": "{{ code }} {{ symbol }}",
+    "toggle_label": "Country/region and currency: {{ country }}, {{ code }}",
+    "currency": "{{ code }}",
     "toggle_label_language": "Language: {{ language }}",
     "title_both": "Country/region and language",
     "title_country": "Country/region",
     "title_language": "Language",
     "country_heading": "Country/region",
-    "language_heading": "Language"
+    "language_heading": "Language",
+    "search_label": "Search this list",
+    "results": "Results: {{ total }}",
+    "no_results": "No results found"
   },
   "quick_view": {
     "title": "Quick view",
