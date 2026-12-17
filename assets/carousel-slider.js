@@ -1,6 +1,11 @@
 /* carousel-slider: prev/next/dots/keys over a scroll-snap track, loops around.
    Axis comes from the computed scroll-snap-type (CSS decides), read on connect and when 48em flips.
    Layout is read only inside go(); IntersectionObserver callbacks read no layout.
+   Glide: data-glide on the root = every step slides exactly one frame (CSS keyframes, JS only writes state). go() sets
+   data-sliding on the root (CSS turns snap off), jumps the track to the target, then puts data-slide-move plus
+   --stf-carousel-move-from/-to (full translate values) on the leaving and arriving slide. endSlide() removes all of it;
+   it runs on animationend/animationcancel of the arriving slide, any user input, a new step, instant moves,
+   axis change, reduced motion and disconnect. Reduced motion, 'instant' and gallery (no data-glide) keep plain scrolling.
    Hooks for state code (autoplay): this.go(index, behavior), this.index, this.slides, this.signal.
    Follow: data-carousel-follow inside a <dialog> jumps on overlay:open to the slide (data-media-id) shown by the
    carousel next to the [commandfor=dialog.id] opener, read via its public index/slides; no match = slide 0. */
@@ -24,8 +29,15 @@ if (!customElements.get('carousel-slider')) {
 
       this.readAxis();
       const wide = matchMedia('(min-width: 48em)');
-      on(wide, 'change', () => this.readAxis());
+      // endSlide first: while snap is off scroll-snap-type reads as none, which would give the wrong axis
+      on(wide, 'change', () => {
+        this.endSlide();
+        this.readAxis();
+        this.go(this.index, 'instant');
+      });
       this.motion = matchMedia('(prefers-reduced-motion: reduce)');
+      on(this.motion, 'change', () => this.endSlide());
+      ['animationend', 'animationcancel'].forEach((type) => on(this, type, this));
 
       on(this.querySelector('.carousel__prev'), 'click', () => this.go(this.index - 1));
       on(this.querySelector('.carousel__next'), 'click', () => this.go(this.index + 1));
@@ -67,6 +79,7 @@ if (!customElements.get('carousel-slider')) {
 
     disconnectedCallback() {
       clearTimeout(this.timer);
+      this.endSlide();
       if (this.abort) this.abort.abort();
       if (this.observer) this.observer.disconnect();
       if (this.viewObserver) this.viewObserver.disconnect();
@@ -82,6 +95,15 @@ if (!customElements.get('carousel-slider')) {
       const f = this.f;
       if (type === 'pointerdown' || type === 'wheel' || type === 'touchstart') {
         this.until = 0; // user takes over the track: follow what they land on
+        this.endSlide();
+        return;
+      }
+      if (type === 'animationend' || type === 'animationcancel') {
+        // Child animations bubble up. A cancel from the previous step can arrive after a new step started and name the same
+        // slide (it left in step 1, arrives in step 2): it only counts once that slide has no animation running
+        const slide = this.moving && this.moving[1];
+        if (event.target !== slide) return;
+        if (type === 'animationend' ? event.animationName === 'carousel-slide-move' : !slide.getAnimations().length) this.endSlide();
         return;
       }
       if (type === 'overlay:open') {
@@ -165,19 +187,56 @@ if (!customElements.get('carousel-slider')) {
       const track = this.track;
       if (!slide || !track) return;
       const goal = this.slides.indexOf(slide);
+      const direction = Math.sign(index - this.index);
+      const from = this.index;
+      const canGlide = this.hasAttribute('data-glide') && !behavior && !this.motion.matches && goal !== from;
+      this.endSlide();
       behavior = behavior || (this.motion.matches ? 'instant' : 'smooth');
       // Any move to another slide needs the "wait for target" window, instant too: the observer may still report the old slide
       this.goal = goal;
       this.until = goal !== this.dotIndex ? Date.now() + 1000 : 0;
       this.show(goal, isAuto);
-      // offsetParent is .carousel, not the track: subtract the track offset
-      const top = slide.offsetTop - track.offsetTop;
-      let left = slide.offsetLeft - track.offsetLeft;
-      if (this.isRtl) left -= track.scrollWidth - track.clientWidth;
+      // Rect delta plus current scroll works in LTR and RTL alike (Chromium reports negative offsetLeft in RTL)
+      const slideBox = slide.getBoundingClientRect();
+      const trackBox = track.getBoundingClientRect();
+      const top = track.scrollTop + slideBox.top - trackBox.top;
+      const left = track.scrollLeft + slideBox.left - trackBox.left;
+      // Snap off before the jump, so the instant scrollTo is not undone by the browser
+      // A hidden carousel/slide has an empty box: no animation would start and no end event come, so scroll plainly
+      const isGliding = canGlide && slideBox.width > 0 && slideBox.height > 0;
+      if (isGliding) this.setAttribute('data-sliding', '');
       track.scrollTo({
         [this.isVertical ? 'top' : 'left']: this.isVertical ? top : left,
-        behavior,
+        behavior: isGliding ? 'instant' : behavior,
       });
+      if (isGliding) this.startMove(from, goal, direction);
+    }
+
+    // Leaving slide: (to-from)*100% -> (to-from-dir)*100%; arriving slide: dir*100% -> 0. Horizontal RTL flips the sign
+    startMove(from, to, direction) {
+      const translate = (steps) => {
+        if (this.isVertical) return '0 ' + steps * 100 + '%';
+        return (this.isRtl ? -steps : steps) * 100 + '%';
+      };
+      const ranges = [[this.slides[from], to - from, to - from - direction], [this.slides[to], direction, 0]];
+      this.moving = ranges.map(([slide, start, end]) => {
+        slide.style.setProperty('--stf-carousel-move-from', translate(start));
+        slide.style.setProperty('--stf-carousel-move-to', translate(end));
+        slide.setAttribute('data-slide-move', '');
+        return slide;
+      });
+    }
+
+    // Safe to call any number of times
+    endSlide() {
+      this.removeAttribute('data-sliding');
+      if (!this.moving) return;
+      this.moving.forEach((slide) => {
+        slide.removeAttribute('data-slide-move');
+        slide.style.removeProperty('--stf-carousel-move-from');
+        slide.style.removeProperty('--stf-carousel-move-to');
+      });
+      this.moving = null;
     }
 
     onKey(event) {

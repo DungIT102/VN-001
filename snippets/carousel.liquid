@@ -17,6 +17,7 @@
   @param {string} [controls_position] - 'end' (default), 'start', 'bottom' or 'sides' (previous/next on both sides, centered on the frame; use with show_dots: false, not together with thumbnails: the thumbnail layout wins); ignored for 'bar'
   @param {object} [thumbnails] - Media in slide order (media.preview_image, media.media_type). When passed, each dot becomes a thumbnail button (carousel__dot--thumb) with a small image and data-media-type; no second set of buttons. Use only with controls_position 'bottom': with 'end'/'start' the vertical thumbnail column overflows the frame (measured at 1440: controls 400px tall in a 320px frame)
   @param {boolean} [follow] - Adds data-carousel-follow on the root (hook for zoom/scroll-follow behavior); defaults to false
+  @param {boolean} [glide] - Seamless glide: when true (and the carousel has controls) the root carries data-glide and every step slides exactly one frame in the direction of travel, including last to first; false keeps the current scrolling; defaults to false
   @param {boolean} [autoplay] - Autoplay with a pause button; defaults to true
   @param {number} [interval] - Seconds between slides; defaults to 5 (blank or <= 0 also gives 5)
   @param {boolean} [show_dots] - Show dots; defaults to true for 'hero', false for 'bar'
@@ -85,7 +86,7 @@
   aria-label="{{ label | escape }}"
   {%- if has_controls %}
   data-label-slide="{{ 'carousel.slide_label' | t: index: '[i]', count: carousel_count }}"
-  {%- endif %}{%- if follow == true %} data-carousel-follow{% endif %}
+  {%- endif %}{%- if follow == true %} data-carousel-follow{% endif %}{%- if glide == true and has_controls %} data-glide{% endif %}
   {%- if has_autoplay %}
   data-autoplay
   data-interval="{{ interval_ms }}"
@@ -158,6 +159,9 @@
   - :is(.carousel--controls-end, .carousel--controls-start) .carousel__controls: controls move to a vertical column at the side (does not depend on :defined)
   - :is(.carousel--controls-end, .carousel--controls-start) :is(.carousel__prev, .carousel__next) .icon: arrow-left / arrow-right turn into up / down
   - :is(.carousel--controls-end, .carousel--controls-start):defined .carousel__track: vertical track only once the script runs; wheel keeps scrolling the page
+  - .carousel[data-sliding] .carousel__track: glide in progress: snap off (else the browser drags the track mid-effect) and overflow-anchor off (Firefox drifted up to 900px on the vertical slideshow). Specificity 0,3,0 equals the :defined vertical snap rule, so it wins by coming later in the file, no !important
+  - .carousel__slide[data-slide-move]: the two slides that move (leaving and arriving); JS sets --stf-carousel-move-from / -to as full translate values and only listens to animationend/animationcancel. 'both' keeps the leaving slide at its end point until JS cleans up (no one-frame flash) and the arriving one at its start. Duration = 2 x base (600ms); base.css reduced-motion rule already shortens animation-duration, so no extra rule here
+  - @keyframes carousel-slide-move: only translate (compositor)
 {% endcomment %}
 {%- stylesheet -%}
   .carousel {
@@ -402,6 +406,25 @@
       inline-size: 100%;
       block-size: 100%;
       object-fit: cover;
+    }
+  }
+
+  .carousel[data-sliding] .carousel__track {
+    scroll-snap-type: none;
+    overflow-anchor: none;
+  }
+
+  .carousel__slide[data-slide-move] {
+    animation: carousel-slide-move calc(2 * var(--stf-duration-base)) var(--stf-ease-out) both;
+  }
+
+  @keyframes carousel-slide-move {
+    from {
+      translate: var(--stf-carousel-move-from);
+    }
+
+    to {
+      translate: var(--stf-carousel-move-to);
     }
   }
 
