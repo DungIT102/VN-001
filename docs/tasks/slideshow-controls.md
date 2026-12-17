@@ -129,4 +129,4 @@ Nhóm N, P, R: không áp dụng, chỉ rà soát.
 2. Vòng focus của dot hiện tại: ô 24px (thanh 56px thò ra) hay ôm cả thanh? Mặc định: ô 24px, vì KH giữ vòng hiện có.
 3. Bấm Next khi thanh mới đầy một phần: lớp sáng của dot cũ bật đầy rồi co. Mặc định: chấp nhận, người dùng xem ở T07-A2.
 
-Lịch sử: 2026-12-17 bản đầu. 2026-12-17 (lead): người dùng bỏ vị trí bên trái → thêm 1b, 2b, sửa N1, R1, fixture còn 3 section. 2026-12-17 (lead): P1 nâng trần CSS lên 9.500 B; N4 phần H: slideshow ở `/` được khác đúng như fixture.
+Lịch sử: 2026-12-17 bản đầu. 2026-12-17 (lead): người dùng bỏ vị trí bên trái → thêm 1b, 2b, sửa N1, R1, fixture còn 3 section. 2026-12-17 (lead): P1 nâng trần CSS lên 9.500 B; N4 phần H: slideshow ở `/` được khác đúng như fixture. 2026-12-17 (lead): T03-N3 thêm ca bấm Next bằng chuột thật rồi rời chuột (`slideshow-controls-progress.cjs nextmouse 0`, không BLUR) → chạy tiếp từ 0, chuyển sau 5000 ± 200 ms; focus bàn phím vẫn dừng (N2b).
