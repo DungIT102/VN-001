@@ -69,12 +69,15 @@ Locale khác: chỉ có `en.default*`, chưa có việc "cần dịch".
 Dùng ở `snippets/localization-form.liquid` ([localization-form-liquid.md](localization-form-liquid.md)).
 | Khóa | Giá trị | Nội suy |
 |---|---|---|
-| `localization_form.toggle_label` | `Country/region and currency: {{ country }}, {{ code }} {{ symbol }}` | `country`, `code`, `symbol`: tên truy cập nút mở |
-| `localization_form.currency` | `{{ code }} {{ symbol }}` | `code`, `symbol`: chữ tiền tệ trong nút và mỗi dòng danh sách |
+| `localization_form.toggle_label` | `Country/region and currency: {{ country }}, {{ code }}` | `country`, `code`: tên truy cập nút mở (PRD-06b bỏ biến `symbol`) |
+| `localization_form.currency` | `{{ code }}` | `code`: chữ tiền tệ trong nút và mỗi dòng (PRD-06b bỏ biến `symbol`) |
+| `localization_form.search_label` | `Search this list` | Nhãn ẩn và placeholder ô tìm (PRD-06b) |
+| `localization_form.results` | `Results: {{ total }}` | `total`: snippet truyền chuỗi `[total]`, `localization-search.js` thay bằng số |
+| `localization_form.no_results` | `No results found` | Vùng `role="status"` khi 0 kết quả |
 | `localization_form.toggle_label_language` | `Language: {{ language }}` | `language`: nút khi chỉ có ngôn ngữ |
 | `localization_form.title_both` / `title_country` / `title_language` | `Country/region and language` / `Country/region` / `Language` | Tiêu đề dialog |
 | `localization_form.country_heading` / `language_heading` | `Country/region` / `Language` | `h3` trong dialog |
-**Bẫy.** Giá trị nội suy đã được `t` escape: không thêm `| escape` sau (escape kép). `code`/`symbol` là mã (VND) và ký hiệu (₫) của market hiện tại. Locale ngôn ngữ khác: chỉ có `en.default*`, chưa có việc "cần dịch".
+**Bẫy.** Giá trị nội suy đã được `t` escape: không thêm `| escape` sau (escape kép). `code` là mã (VND) của market hiện tại; ký hiệu (₫) không còn dùng. **Bẫy:** code viết tay theo bản cũ (`t: code:, symbol:`) KHÔNG báo lỗi, biến thừa bị bỏ qua. Dùng ở [localization-search-js.md](localization-search-js.md) cho 3 khóa mới. Locale ngôn ngữ khác: chỉ có `en.default*`, chưa có việc "cần dịch".
 
 ## 1g. Khối `cart_drawer` và `cart` (PRD-07)
 Dùng ở `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid`.

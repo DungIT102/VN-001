@@ -58,6 +58,11 @@ Section header khung (PRD-04): nút "Menu" (mở ngăn kéo điều hướng c�
 **Cách khác.** Chỉnh SVG ngay: loại vì `assets/*.svg` là vùng không động trong PRD-04/05 (kế hoạch). "MENU" in hoa: không ép trong code, chờ FR-SH-3.
 **Bẫy đổi tên.** Khi FR-SH-5 đổi `hamberger` → `hamburger`, `render 'icon', name: 'hamberger'` vẫn KHÔNG báo lỗi: `icon.liquid` rơi về `arrow-right.svg` khi không tìm thấy file, nên nút Menu sẽ hiện mũi tên thay vì icon. Đổi tên file thì đổi cả chỗ gọi cùng lượt.
 
+### 1.6 Chữ "Menu" ẩn dưới 48em (PRD-06b, commit 5446abb)
+**Vấn đề.** Chủ dự án muốn mobile chỉ còn icon.
+**Giải pháp (chủ dự án quyết).** `.site-header__menu-label` mặc định `display: none`, hiện lại từ `@media (min-width: 48em)`. Vì `display: none` cũng gỡ chữ khỏi cây truy cập, nút có `aria-label="{{ 'site_header.menu' | t | escape }}"` làm tên. **Bẫy:** gỡ `aria-label` thì mobile mất tên nút.
+**Đo.** CSS section **3.371 B min** (`tools/qa/css-size.cjs`; số 2.878 B ở mục 0 là bản cũ 2026-12-01). Ở 375: nút 44×44, header 56 px, axe 0 (Chromium, Firefox); WebKit CHƯA KIỂM.
+
 ## 2. Schema
 ### 2.1 Setting
 Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
@@ -95,7 +100,7 @@ Cột "Hiệu lực": **Ngay** = đã có CSS/markup đọc.
   <header.site-header__bar>                 // landmark banner
     {% if has_drawer %}
     <button.site-header__menu.body-sm [data-site-header-menu] commandfor="MenuDrawer-<section.id>" command="show-modal" aria-haspopup="dialog">
-      span.icon (hamberger, aria-hidden) + span.site-header__menu-label "Menu"
+      span.icon (hamberger, aria-hidden) + span.site-header__menu-label "Menu"   // button có aria-label = site_header.menu; chữ ẩn dưới 48em (xem 1.6)
     {% endif %}
     <a.site-header__logo href="/">
       <img.site-header__logo-image>  (+ img--transparent nếu có)  |  <span.site-header__logo-text>
@@ -219,7 +224,7 @@ Chi tiết ở [impact-map.md](impact-map.md).
 8. Tab đầu tiên là "Skip to content", Enter đưa focus vào `#MainContent`.
 9. Giỏ có 2 món: tên link cart "Cart 2 items", không đọc lặp số.
 10. CLS = 0 (chặn font) ở 1440 và 375.
-11. Nút Menu: `/` ở 1440 có icon 16×16 nằm trái chữ, khoảng cách icon-chữ = 12 px (`--stf-size-12`), nút ≥ 44×44; tên truy cập = "Menu".
+11. Nút Menu: `/` ở 1440 có icon 16×16 nằm trái chữ, khoảng cách icon-chữ = 12 px (`--stf-size-12`), nút ≥ 44×44; tên truy cập = "Menu". Ở 375 chỉ thấy icon, tên truy cập vẫn "Menu" (mục 1.6).
 12. Bấm Menu: `dialog#MenuDrawer-<section.id>` mở (xem [menu-drawer-liquid.md](menu-drawer-liquid.md) mục 10). Đặt cả 3 menu rỗng: 0 `[data-site-header-menu]` và 0 `dialog.menu-drawer`.
 13. Header dùng `settings.header_color_scheme`: đổi trong Theme settings → Colors thì class `color-<id>` của `<site-header>` đổi theo (mặc định `scheme-1` → class `color-scheme-1`).
 14. `node tools/qa/minify-stylesheet.cjs sections/site-header.liquid` → ≈ 2.878 B (≤ 3.200) trước FIX-06; FIX-06 thêm +65 B min (so HEAD @e530038; giá trị tuyệt đối sau FIX-06 chưa đo trong tài liệu này).

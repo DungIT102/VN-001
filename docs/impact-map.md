@@ -73,6 +73,15 @@ Ghi chú về code-reviewer: trong `docs/reports/progress-history-2026-11-30.md`
 | `assets/countdown-timer.js` (mới) | `sections/countdown-timer.liquid` (nạp script cho section) | R0 khi section `disabled`; R1 khi bật (+1 request mọi trang) | Plan: 1.735 B min / 872 B gzip (báo cáo T06). Tab ẩn, editor tải lại section, nhiều instance | PRD-05c · 2026-12-01 |
 | `locales/en.default.json` + `en.default.schema.json` (khóa `countdown_timer.*`, `settings.countdown_color_scheme`) | `sections/countdown-timer.liquid`, `config/settings_schema.json` | R2 | Đổi khóa: chỉ hiện chuỗi thiếu dịch, không báo lỗi. Xem [en-default-json.md](en-default-json.md), [en-default-schema-json.md](en-default-schema-json.md) | PRD-05c · 2026-12-01 |
 
+### PRD-06b localization-dropdown (2026-12-17, Grep lại ngày này)
+| File | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `snippets/localization-form.liquid` (dropdown, ô tìm) | 5 lời gọi `render 'localization-form'`: `sections/site-header.liquid` ×2 (toggle, dialog), `sections/site-footer.liquid` ×2, `snippets/menu-drawer.liquid` ×1 (toggle drawer). Thay thế các dòng PRD-06 và PRD-12b bên dưới về số nơi gọi | R3 | Mở bộ chọn ở header, footer, menu × 1440/375; neo đúng nút khi menu mở/đóng; 1 market → 0 node. [localization-form-liquid.md](localization-form-liquid.md) | PRD-06b · 2026-12-17 |
+| `assets/localization-search.js` (mới) | Thẻ `<script type="module">` do snippet in sau dialog khi ≥ 8 lựa chọn (header và footer có thể cùng in; 1 request). Không file nào khác nạp | R1 | Lọc có dấu/"đ", reset khi đóng. [localization-search-js.md](localization-search-js.md) | PRD-06b · 2026-12-17 |
+| `snippets/overlay-dialog.liquid` (phụ thuộc ngầm) | `localization-form` ghi đè bằng `.overlay-dialog.localization-dialog` và đọc `--drawer-end`, `__body`, `__title`, `--stf-od-from`, `--stf-od-pad` | R2 | Đổi class/biến này thì dropdown gãy mà không báo lỗi: kiểm lại bộ chọn desktop và drawer mobile | PRD-06b · 2026-12-17 |
+| `sections/site-header.liquid` (chữ Menu) | Chỉ chính nó | R1 | Mobile 375: icon Menu, tên truy cập "Menu" | PRD-06b · 2026-12-17 |
+| `locales/en.default.json` (`localization_form.search_label/results/no_results`; bỏ `symbol`) | snippet localization-form | R2 | [en-default-json.md](en-default-json.md) | PRD-06b · 2026-12-17 |
+
 ### PRD-06 localization (2026-12-02, Grep lại ngày này)
 | File | Nơi gọi | Mức | Trang/trạng thái cần kiểm lại | PRD · ngày |
 |---|---|---|---|---|
