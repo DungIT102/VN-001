@@ -95,7 +95,7 @@ Nhóm N, A, R: không áp dụng, chỉ đo.
 | ID | Nhóm | Tiêu chuẩn | Cách kiểm, ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|---|
 | AC-T07-A1 | A | Tích hợp | F2: `slideshow-t07-a11y.cjs <out> axe\|tab\|forced <F2>` 375, 1440: axe 0 vi phạm mọi mức trong `.slideshow`, Tab tới mọi nút không bị che; `slideshow-controls-reflow.cjs <out> <F2>`: 320×256 không cuộn ngang (1.4.10) | a11y-auditor | log, ảnh | AC-6 |
-| AC-T07-A2 | A | Người kiểm | iPhone thật (Safari + VoiceOver) ở `/`: Right vuốt dọc cuộn trang, không đổi slide; đọc đúng tên nút, slide hiện tại, Pause/Play, im khi tự chạy | người dùng | xác nhận | AC-2, AC-6 |
+| AC-T07-A2 | A | Người kiểm | iPhone thật (Safari + VoiceOver) ở `/`: Right vuốt dọc cuộn trang, không đổi slide; Bottom vuốt ngang sang slide 2 (vế của T03-N3 mà CDP không mô phỏng được snap, 2026-12-18); đọc đúng tên nút, slide hiện tại, Pause/Play, im khi tự chạy | người dùng | xác nhận | AC-2, AC-6 |
 
 Nhóm N, P, R: không áp dụng, chỉ rà soát.
 
@@ -107,4 +107,4 @@ Nhóm N, P, R: không áp dụng, chỉ rà soát.
 ## 5. Câu hỏi mở
 Không còn; hai câu cũ đã quyết (Biên bản KH §0, G2a).
 
-Lịch sử: 2026-12-18 bản đầu. 2026-12-18 (G2a): `end` dọc mọi viewport (AC-7 loại `qa-car-hero-end` < 48em, CSS trần 200 B), thêm `slide-frame.liquid` + biến inline-end, N3 rộng 230/285, R3; đóng Câu hỏi 1, 2. 2026-12-18 (T02): P1 trần 220 B (người dùng); N3 ngoại lệ S4 nội dung vượt khung adapt + bề rộng = vùng chữ thật isMobile (người dùng "A"); N5 U1 hai cách hiểu: H lệch chỉ ở khoảng trắng trong thẻ mở `<carousel-slider>` (`\r\n` → `\n\n`, do css-builder dựng lại file từ blob LF; blob commit giống nhau vì autocrlf) → lead quyết hiểu theo ngữ nghĩa HTML (DOM, thuộc tính, class 0 khác) = ĐẠT.
+Lịch sử: 2026-12-18 bản đầu. 2026-12-18 (G2a): `end` dọc mọi viewport (AC-7 loại `qa-car-hero-end` < 48em, CSS trần 200 B), thêm `slide-frame.liquid` + biến inline-end, N3 rộng 230/285, R3; đóng Câu hỏi 1, 2. 2026-12-18 (T02): P1 trần 220 B (người dùng); N3 ngoại lệ S4 nội dung vượt khung adapt + bề rộng = vùng chữ thật isMobile (người dùng "A"); N5 U1 hai cách hiểu: H lệch chỉ ở khoảng trắng trong thẻ mở `<carousel-slider>` (`\r\n` → `\n\n`, do css-builder dựng lại file từ blob LF; blob commit giống nhau vì autocrlf) → lead quyết hiểu theo ngữ nghĩa HTML (DOM, thuộc tính, class 0 khác) = ĐẠT. 2026-12-18 (T03): N3 vế Bottom vuốt ngang → slide 2 chuyển T07-A2 (CDP không chốt snap, F1 PRD-11c cũng vậy). N4 U1 lead quyết: (a) T `fixture-end_on@767` lệch mốc đầu −1,47 s và hover → chạy tiếp phần còn lại là thay đổi CÓ CHỦ ĐÍCH (F1 có `data-progress`, nay chế độ tiến độ PRD-11c áp < 48em: dừng tạm giữ thời gian còn lại; khoảng giữa các mốc 5003/5002 ms) → ĐẠT, baseline T@767 cũ hết hiệu lực; (b) `carousel-glide.cjs` N2 kỳ vọng cũ "ngang dưới 48em" lỗi thời theo G2a → lead sửa script (end giữ dọc), chạy lại thoát 0.
