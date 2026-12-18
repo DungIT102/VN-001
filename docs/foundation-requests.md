@@ -317,6 +317,12 @@ html {
 - **Cần:** thêm SVG còn thiếu theo quy ước `snippets/icon.liquid`; khi có, builder nối setting vào `snippets/product-card.liquid` (một task nhỏ). Hoặc chủ dự án gỡ hai setting nếu không cần cho merchant chọn.
 - **Block dùng:** product-card (thẻ sản phẩm, mọi lưới).
 
+## FR-PCR-1: card_image_hover thay hai checkbox ảnh hover (product-card-refine, PRD-08d)
+- **Trạng thái:** CHỜ CHỦ DỰ ÁN. **Tầng đích:** `docs/design-system/theme-settings.csv` (dòng 110 `card_image_hover_zones`, và dòng `card_secondary_image_hover` nếu có).
+- **Đổi:** gỡ hai checkbox `card_secondary_image_hover`, `card_image_hover_zones`; thêm MỘT dòng ngay sau `card_image_ratio`: Product cards / Images / "Image on hover" / `card_image_hover` / select `none = None | second_image = Second image | zones = Hover zones` / mặc định `second_image` (khớp hành vi hiện tại). Không thể bật hai kiểu cùng lúc.
+- **Lưu ý:** `config/settings_data.json` (chưa commit) còn hai khóa cũ mồ côi; code không đọc (Biên bản G2a mục 1).
+- **Block dùng:** product-card (collection, search, recommendations, quick view).
+
 ## FR-PM-1: Token màu/kích thước thư viện media sản phẩm (main-product, PRD-17a T02)
 - **Trạng thái:** CHỜ CHỦ DỰ ÁN. **Tầng đích:** `docs/design-system/token-map.csv`, `assets/base.css` mục token. Spec `docs/specs/pre-order-product.md` §4.
 - **CM2** nền khung media #EFF1F5: dùng tạm `--stf-scheme-bg-secondary` (#F9F9F9). **CM13/CM14** nền nút đóng/trước #EDEDED, nút sau #1C1C1C: nút đóng dùng `--stf-scheme-bg-secondary`; nút trước/sau do carousel (scrim). **CM16** thumbnail 58x72: carousel dùng `--stf-size-56`; cần token 58 và 72 nếu muốn khớp. **CM19** thời lượng/easing: `--stf-duration-base`, `--stf-ease-out` có trong base.css nhưng thiếu token-map (T02 chưa dùng; T04 dùng).

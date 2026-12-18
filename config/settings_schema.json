@@ -1341,16 +1341,24 @@
         "default": "adapt"
       },
       {
-        "type": "checkbox",
-        "id": "card_secondary_image_hover",
-        "label": "t:settings.show_second_image_on_hover",
-        "default": true
-      },
-      {
-        "type": "checkbox",
-        "id": "card_image_hover_zones",
-        "label": "t:settings.image_hover_zones",
-        "default": true
+        "type": "select",
+        "id": "card_image_hover",
+        "label": "t:settings.image_on_hover",
+        "options": [
+          {
+            "value": "none",
+            "label": "t:options.none"
+          },
+          {
+            "value": "second_image",
+            "label": "t:options.second_image"
+          },
+          {
+            "value": "zones",
+            "label": "t:options.hover_zones"
+          }
+        ],
+        "default": "second_image"
       },
       {
         "type": "header",

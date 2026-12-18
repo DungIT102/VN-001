@@ -1,6 +1,6 @@
 {%- doc -%}
-  Renders one product card: image, hover zones (2 to 5 images, setting card_image_hover_zones; otherwise the second image on
-  hover), badges, color swatches, vendor, title link, price, rating, a quick view icon and a "+" quick add icon.
+  Renders one product card: image, hover image (setting card_image_hover: none, the second image, or hover zones for 2 to 5
+  images), badges, color swatches, vendor, title link, price, rating, a quick view icon and a "+" quick add icon.
   Reads the global product card settings (settings.card_*, settings.badge_*); it has no settings of its own.
   Place it inside a list item: <li>{% render 'product-card', product: product %}</li>.
   The title link covers the whole card (CSS pseudo-element); the card has no heading, the caller owns the page outline.
@@ -47,7 +47,7 @@
   assign card_images = product.images
   assign images_count = card_images.size
 
-  # Images: hover zones (one per image, at most 5, needs 2+ images); with zones off, the second image shows on hover
+  # Images: setting card_image_hover = none | second_image | zones (one zone per image, at most 5, needs 2+ images)
   assign max_zones = 5
   assign max_secondary_swatch_images = 2
   assign zone_count = images_count | at_most: max_zones
@@ -55,14 +55,14 @@
   assign swatch_match_limit = 1
   assign swatch_image_classes = 'product-card__image product-card__image--primary product-card__image--swatch' | split: '|'
   assign has_zones = false
-  if settings.card_image_hover_zones and zone_count > 1
+  if settings.card_image_hover == 'zones' and zone_count > 1
     assign has_zones = true
     assign swatch_match_limit = max_zones
     # One entry per zone: keep exactly max_zones entries.
     assign swatch_image_classes = 'product-card__image product-card__image--swatch|product-card__image product-card__image--swatch|product-card__image product-card__image--swatch|product-card__image product-card__image--swatch|product-card__image product-card__image--swatch' | split: '|'
   endif
   assign has_secondary = false
-  if settings.card_secondary_image_hover and images_count > 1 and has_zones == false
+  if settings.card_image_hover == 'second_image' and images_count > 1
     assign has_secondary = true
     assign swatch_match_limit = max_secondary_swatch_images
     assign swatch_image_classes = 'product-card__image product-card__image--primary product-card__image--swatch|product-card__image product-card__image--secondary product-card__image--swatch' | split: '|'
@@ -200,6 +200,15 @@
   endif
   assign size_grid_jobs = ''
   assign root_class = 'product-card color-' | append: card_scheme
+  # Under 48em the size grid only fits this many sizes (3 columns x 2 rows); with more, CSS hides the grid (product-card--sizes-many)
+  assign mobile_size_grid_max = 6
+  if has_size_grid and size_value_count > mobile_size_grid_max
+    assign root_class = root_class | append: ' product-card--sizes-many'
+  endif
+  assign swatch_more_key = 'product_card.swatch_more_view'
+  if has_quick_view
+    assign swatch_more_key = 'product_card.swatch_more_quick_view'
+  endif
   if settings.card_title_max_lines > 0
     assign root_class = root_class | append: ' product-card--lines-' | append: settings.card_title_max_lines
   endif
@@ -316,7 +325,7 @@
         <legend class="visually-hidden">{{ swatch_option.name | escape }}</legend>
         {{- swatch_items -}}
         {%- if swatch_hidden > 0 -%}
-          <span class="product-card__swatch-more"><span class="visually-hidden">{{ 'product_card.swatch_more_label' | t: count: swatch_hidden }}</span><span aria-hidden="true">{{ 'product_card.swatch_more' | t: count: swatch_hidden }}</span></span>
+          <a class="product-card__swatch-more" href="{{ product.url }}"{% if has_quick_view %} data-quick-view{% endif %}>{{ 'product_card.swatch_more' | t: count: swatch_hidden }}<span class="visually-hidden"> {{ swatch_more_key | t: count: swatch_hidden, product: product.title }}</span></a>
         {%- endif -%}
       </fieldset>
     {%- endif -%}
