@@ -112,6 +112,18 @@ Bẫy:
 
 Byte CSS min (R02): snippet 2.446 B; tổng slideshow 3.920 B (trần chốt lại 2026-12-05), trang chỉ slide ảnh 2.840 B.
 
+### 8.1 Biến `--stf-slide-px-end` (PRD-11d, 2026-12-18)
+Nguồn lý do: Biên bản chốt `docs/plans/slideshow-controls-all.md` mục 0 (G2a, 2026-12-18).
+**Vấn đề.** Slideshow Right ở < 48em đặt cột điều khiển 36px cách mép 16px (chiếm ~52px) lên slide; lề chữ 24px hai bên làm chữ chui dưới cột.
+**Giải pháp.** Biến công khai `--stf-slide-px-end`, do nơi gọi đặt trên tổ tiên. `.slide__content` đọc `var(--stf-slide-px-end, var(--stf-slide-px))` cho cả `padding-inline` (`padding-inline: var(--stf-slide-px) var(--stf-slide-px-end, …)`) và `width` (`slide-w + px + px-end`). Không đặt thì bằng `--stf-slide-px`: mọi nơi gọi khác tính như trước. `sections/slideshow.liquid` đặt `--stf-space-64` khi Right và < 48em.
+**Ưu.** Chữ rộng 232/287 px ở 320/375 thay vì 192/247 (đo T02-N3). HTML không đổi.
+**Nhược.** Chữ căn giữa lệch trái ~20px ở Right mobile (cái mất đã chấp nhận, Biên bản). Hai biến lề thay một: sửa công thức `width` phải sửa cả hai.
+
+| Lựa chọn | Được | Mất | Hợp bối cảnh dự án? |
+|---|---|---|---|
+| **Chỉ nới inline-end (đã chọn)** | Chữ rộng hơn (232/287) | Chữ căn giữa lệch ~20px | Có: người dùng "ok" G2a |
+| Nới cả hai bên lên 64 | Chữ vẫn cân giữa | Chữ chỉ 192/247 px ở 320/375 | Không (Biên bản nêu số 192/247 làm lý do không chọn) |
+
 ## 9. Placeholder và P2 đã biết
 Không ảnh và không media: `placeholder_svg_tag: 'slide__placeholder'`, thêm `aria-hidden="true" focusable="false"` bằng `replace`. **P2 đã biết:** SVG do Shopify tạo có id `clip0_779_1238` trùng khi nhiều slide trống cùng trang (axe best-practice). Chỉ hiện khi merchant chưa chọn ảnh; chưa sửa (ghi nợ, báo cáo nghiệm thu mục P2). Placeholder ~63 node/slide, **không tính vào ngân sách DOM** (≤ 30 + 20/slide, Biên bản 2026-12-04 T06).
 
@@ -140,8 +152,10 @@ Không ảnh và không media: `placeholder_svg_tag: 'slide__placeholder'`, thê
 7. Tab vào link ảnh: vòng focus hiện ở mép slide; bật forced-colors: viền `Highlight`.
 8. Đổi tham số: sửa cả hai block, rồi lặp bước 2.
 
-Cập nhật tài liệu này khi: đổi tham số `render`, mặc định lớp phủ 60, nhà của CSS video, hoặc FR-SL-1/FR-SL-2 đổi.
+Cập nhật tài liệu này khi: đổi `--stf-slide-px-end` hoặc công thức `width` của `.slide__content`, đổi tham số `render`, mặc định lớp phủ 60, nhà của CSS video, hoặc FR-SL-1/FR-SL-2 đổi.
 
 ## Câu hỏi mở
+- (PRD-11d) Lỗi có sẵn: dòng `overflow-wrap: anywhere; p */` trong luật `.slide__content` có `p */` dư (từ commit c5e3538) làm mất `--stf-parent-align`, nên header-text/header-button trong slide luôn căn trái. **Chưa sửa**; sửa ở FIX-30 ngay sau PRD-11d.
+- (PRD-11d) Chữ lệch trái ~20px ở Right mobile: cần designer xác nhận.
 - Lý do cụ thể chọn snippet thay vì dùng lại `_slide` một block có `type`: chưa ghi nhận ngoài "theo `Sources/slideshow_04/05_setting.png`". Hỏi chủ dự án.
 - Mặc định lớp phủ 60% lệch thiết kế 20%: cần designer xác nhận.

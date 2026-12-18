@@ -42,7 +42,7 @@ Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, n
 | `thumbnails` | list media | Không | — | Thêm 2026-12-13 (PRD-17a). Media theo thứ tự slide (`media.preview_image`, `media.media_type`). Có truyền thì mỗi chấm thành ô thumbnail (`carousel__dot--thumb`) có ảnh nhỏ và `data-media-type`, KHÔNG render bộ nút thứ hai. **Chỉ dùng với `controls_position: 'bottom'`**: với `end` cột thumbnail dọc tràn khung (đo 1440: điều khiển cao 400px trong khung 320px). Phần tử thiếu → chấm thường |
 | `follow` | **boolean** | Không | false | Thêm 2026-12-14. Chỉ `true` mới in `data-carousel-follow` trên root. JS: carousel trong `<dialog>` nhảy tới slide khớp `data-media-id` của carousel cạnh nút mở khi `overlay:open` ([carousel-slider-js.md](carousel-slider-js.md) mục 12) |
 | `glide` | **boolean** | Không | false | Thêm 2026-12-17 (FIX-25). Chỉ `glide == true` **và** có điều khiển (`has_controls`, tức `count > 1`) mới in `data-glide` trên root. Có `data-glide`, mỗi bước trượt đúng một khung theo hướng đi, kể cả cuối → đầu; không truyền thì giữ cuộn như cũ. **Bẫy:** chuỗi `'true'` không bật. Cơ chế: [carousel-slider-js.md](carousel-slider-js.md) mục 13 |
-| `controls_style` | string | Không | `default` | Thêm 2026-12-17 (PRD-11c). `default` · `minimal`. Chỉ khi `minimal` **và** `variant: 'hero'` **và** có điều khiển **và** `controls_position` là `end`/`bottom` **và** không truyền `thumbnails` thì `is_minimal` bật: root thêm class `carousel--controls-minimal`; có thêm autoplay thì thêm `data-progress`. Thiếu điều kiện nào thì bỏ qua êm, HTML y như cũ. Chỉ `sections/slideshow.liquid` truyền `'minimal'`. Hiệu lực chỉ từ 48em (mục 5.8) |
+| `controls_style` | string | Không | `default` | Thêm 2026-12-17 (PRD-11c). `default` · `minimal`. Chỉ khi `minimal` **và** `variant: 'hero'` **và** có điều khiển **và** `controls_position` là `end`/`bottom` **và** không truyền `thumbnails` thì `is_minimal` bật: root thêm class `carousel--controls-minimal`; có thêm autoplay thì thêm `data-progress`. Thiếu điều kiện nào thì bỏ qua êm, HTML y như cũ. Chỉ `sections/slideshow.liquid` truyền `'minimal'`. Hiệu lực ở MỌI viewport từ PRD-11d (2026-12-18, mục 5.9); trước PRD-11d chỉ từ 48em |
 
 Quy tắc suy ra (trong khối `liquid` đầu file): `count <= 1` → không điều khiển, không autoplay, không thẻ script. Autoplay cần `count > 1`. `aria-live` của track: `off` nếu có autoplay, `polite` nếu không (JS đổi lại lúc chạy).
 
@@ -110,13 +110,13 @@ Biến: `--stf-carousel-height` (nơi gọi khai). **Từ PRD-17a, `--stf-carous
 | `controls_position` | < 48em | ≥ 48em | Hướng track |
 |---|---|---|---|
 | `bottom` | Hàng ngang giữa đáy | Như < 48em | Ngang (`scroll-snap-type: x`) |
-| `end` (mặc định) | Đáy, ngang | Cột dọc mép cuối (`inset-inline-end: --stf-space-32`) | Dọc (`y`), chỉ khi `:defined` |
+| `end` (mặc định) | **Từ PRD-11d:** cột dọc mép cuối, `inset-inline-end: --stf-space-16`; trước PRD-11d là hàng ngang ở đáy | Cột dọc mép cuối (`inset-inline-end: --stf-space-32`) | Dọc (`y`), chỉ khi `:defined`, ở mọi viewport; `overflow: hidden` nên khách không vuốt được (mục 5.9) |
 | `bar` | Lưới `auto minmax(0,1fr) auto auto`: prev \| track \| next \| pause; chấm hàng 2 | Như < 48em | Ngang |
 
 - Dọc: mũi tên xoay `rotate(90deg)` (không xuất icon mới), `writing-mode: vertical-lr` cho dải chấm, `overflow: hidden` để cuộn chuột vẫn cuộn trang.
 - `:defined` (chỉ chọn custom element đã đăng ký): không JS hoặc module lỗi → track vẫn ngang, vuốt được. Điều khiển `:not(:defined)` là `visibility: hidden` (giữ chỗ, CLS 0, ra khỏi thứ tự Tab).
 - `.carousel--bar:has(> .carousel__controls)`: bar 1 slide (không điều khiển) vẫn là block thường, không có cột trống.
-- Track dọc luôn có ở ≥ 48em; JS đọc lại trục khi media query `(min-width: 48em)` đổi.
+- Track dọc của `end` có ở mọi viewport (PRD-11d; trước đó chỉ ≥ 48em); JS vẫn đọc lại trục khi media query `(min-width: 48em)` đổi.
 
 ### 5.2 Kiểu nút hero: a/b/c/c1/c2 (lịch sử c → c1)
 Biên bản chỉ ghi các kiểu "c" và "c1"; nội dung a, b, c2 trong nguồn tôi đọc **chưa được ghi nhận** (xem Câu hỏi mở).
@@ -186,7 +186,7 @@ Hành vi từ 48em khi có thumbnail: hàng nằm 28px từ mép đầu và 28px
 **Cách khác (Biên bản 2026-12-13).** Gallery riêng không JS: lặp logic carousel (§0.5 P1). Loại.
 
 ### 5.8 Biến thể `minimal` cho slideshow (PRD-11c, 2026-12-17)
-Nguồn lý do: Biên bản chốt `docs/plans/slideshow-controls.md` mục 0; số đo: `docs/reports/slideshow-controls.md`. Hình mẫu: `Desktop/Sources/carousel__controls_style.png`. Chỉ từ 48em; dưới 48em và mọi nơi gọi khác giữ HTML, computed style như trước (AC-6).
+Nguồn lý do: Biên bản chốt `docs/plans/slideshow-controls.md` mục 0; số đo: `docs/reports/slideshow-controls.md`. Hình mẫu: `Desktop/Sources/carousel__controls_style.png`. Khi viết (PRD-11c) chỉ từ 48em; **PRD-11d (2026-12-18) mở ra mọi viewport, xem mục 5.9**. Nơi gọi khác (không truyền `controls_style`) vẫn giữ HTML như trước.
 
 **Quyết định đã chốt (chép từ Biên bản).**
 | Quyết định | Được | Mất |
@@ -209,6 +209,23 @@ Nguồn lý do: Biên bản chốt `docs/plans/slideshow-controls.md` mục 0; s
 
 **Đo (báo cáo, Chromium).** CSS carousel 5.771 → 9.472 B min. Lighthouse `/` phần theme (trung vị 5): mobile 93, desktop 95; A11y 100; axe 0; chu kỳ lớp sáng 5000 ± 17 ms. Nợ: NVDA/VoiceOver, editor thật, iPhone thật, Firefox.
 **Đã biết (P2 chấp nhận, báo cáo).** Viền focus chỉ ôm 24px đầu thanh; bấm Next giữa chừng thì lớp sáng của dot cũ bật đầy rồi co.
+
+### 5.9 Minimal và cột `end` ở mọi viewport (PRD-11d, 2026-12-18)
+Nguồn lý do: Biên bản chốt `docs/plans/slideshow-controls-all.md` mục 0 (2026-12-18); số đo: `docs/reports/slideshow-controls-all.md`.
+
+**Vấn đề.** Sau PRD-11c, kiểu minimal và cột `end` chỉ có từ 48em. Trên mobile slideshow vẫn dùng hàng điều khiển cũ có nền, không có thanh tiến độ; setting Controls position không có tác dụng (`info` cũ: "On small screens the controls are always at the bottom.").
+**Giải pháp.** (1) Mọi luật `.carousel--controls-minimal …` ra khỏi `@media (min-width: 48em)`; hover minimal chỉ còn `@media (hover: hover)`. (2) Luật `.carousel--controls-end` (cột dọc, xoay glyph 90°, dot dọc, track dọc) cũng ra khỏi media. `inset-inline-end` = `--stf-space-16` mặc định, `--stf-space-32` từ 48em. (3) Hai khối `@media (min-width: 48em)` liền kề được gộp (giữ CSS +217 B, trần 220 B). Luật minimal phải đứng SAU khối `controls-end` vì cùng độ đặc hiệu trên `scale` của dot.
+**Ưu.** Một bộ luật cho mọi viewport, không khai lặp riêng cho minimal (Biên bản G2a, §0.5 luật 4, ước ~−250 B). Right giống nhau ở mọi màn hình.
+**Nhược.** Luật `end` áp cho MỌI nơi gọi `end`: **fixture `qa-car-hero-end` đổi hình ở < 48em** (production chỉ slideshow dùng `end`; Grep `render 'carousel'` 2026-12-18: announcement-bar `bar`, quick-view `bottom`, `_product-media` bottom/sides). Ở Right mobile khách **không vuốt được** ảnh, chỉ bấm nút (WCAG 2.5.1 vẫn đạt vì có thao tác một điểm chạm); vuốt dọc vẫn cuộn trang. Bottom + `adapt` + nội dung cao hơn khung 3/4 ở mobile vẫn bị nút đè (ngoại lệ AC-4, có sẵn từ trước; vào `docs/refactor-backlog.md`).
+
+| Lựa chọn (Right trên mobile) | Được | Mất | Hợp bối cảnh dự án? |
+|---|---|---|---|
+| **Dọc, không vuốt (đã chọn)** | Giống desktop; vuốt dọc cuộn trang | Khách mobile không vuốt ảnh được | Có: a11y giữ (có nút), người dùng chốt |
+| Right mobile vẫn hàng ngang như trước | Không đổi hành vi | Setting không có tác dụng ở mobile, trái ý "áp dụng cả mobile" | Không |
+Biên bản chỉ ghi phương án đã chọn ("phương án B có chỉnh") và cái được/mất của nó; các phương án bị loại là cách tôi diễn đạt lại từ bối cảnh, **chưa xác minh với lead** ngoài hai dòng trên. Cái mất đã chấp nhận: ở Right khách mobile không vuốt được.
+
+**Không đổi chỗ khác.** Quick view, gallery, thanh thông báo: HTML và computed style như trước (T02-N5: 0 khác biệt ở 375 và 1440).
+**Lề chữ slide.** Right ở < 48em: slideshow đặt `--stf-slide-px-end` (xem [slide-frame-liquid.md](slide-frame-liquid.md), [slideshow-liquid.md](slideshow-liquid.md)) để chữ không nằm dưới cột.
 
 ## 6. Khả năng truy cập (tóm tắt, số đo trong báo cáo)
 axe 0 vi phạm (112 lượt, T07-A1). Nút ≥ 36 px (thiết kế 36, chấm 24). `prefers-reduced-motion`: JS chuyển `instant`, không autoplay. NVDA/VoiceOver: **CHỜ NGƯỜI** (kịch bản 10 bước trong báo cáo).
@@ -245,7 +262,7 @@ Gọi `snippets/icon.liquid` với `arrow-left`, `arrow-right`, `pause`, `play` 
 2. Gọi `count: 1` → DOM không có `.carousel__controls`, không `<script>`, không `data-autoplay`.
 3. Gọi `count: 3` mặc định → 1 request `carousel-slider.js`; `data-interval="5000"`; track `aria-live="off"`.
 4. `autoplay: false` → không có `.carousel__pause`, track `aria-live="polite"`.
-5. 1440 px, `controls_position: end` → cột dọc ở mép cuối, track cuộn dọc khi `:defined`; 375 px → hàng ngang ở đáy.
+5. `controls_position: end` (PRD-11d): 1440 px → cột dọc cách mép cuối 32px; 375 px → cũng cột dọc, cách mép 16px, track `overflow: hidden` (vuốt không đổi slide). `bottom` ở 375 → hàng ngang ở đáy, vuốt ngang được. (Trước PRD-11d: 375 px `end` là hàng ngang ở đáy.)
 6. CLS từ phần tử `.carousel*` qua 5 tick autoplay = 0.
 7. CSS minified ≤ 3482 B (vượt thì báo người dùng).
 8. Chấm thường vẫn ≥ 3:1 (đo hiện tại 3.53).
@@ -253,12 +270,14 @@ Gọi `snippets/icon.liquid` với `arrow-left`, `arrow-right`, `pause`, `play` 
 10. FIX-17: chạy từ `tools/`: `node qa/carousel-controls-rects.cjs <out.json> <imgDir>` (10 ô). Mong đợi: quick view 320 `.overlay-dialog__body` scrollWidth = clientWidth = 273; mọi nút nằm trong khung; các ô đủ chỗ lệch ≤ 1 px so với baseline.
 
 11. (PRD-17a) `controls_position: 'bottom'` + `thumbnails` ở 1440: mỗi chấm là `.carousel__dot--thumb` có `data-media-type`, tối đa 8 ô hiện; ở 375 `.carousel__thumb` là `display: none`, 0 request ảnh thumbnail; ô chọn có gạch chân và `aria-current="true"`. Không truyền `thumbnails`/`follow`: HTML như trước (kiểm lại 10 ô FIX-17 Δ0 cho slideshow, announcement-bar, quick view). `follow: true` → root có `data-carousel-follow`.
-12. Ghi nhận byte CSS snippet (9.472 B min sau PRD-11c; 5.771 B min sau FIX-25; PRD-17a: 5.447 B). Không còn trần.
+12. Ghi nhận byte CSS snippet (PRD-11d: +217 B min so với trước block, bundle styles 12312 → 12529 B theo `docs/reports/slideshow-controls-all.md`, phạm vi bundle chưa xác minh; 9.472 B min sau PRD-11c; 5.771 B min sau FIX-25; PRD-17a: 5.447 B). Không còn trần.
 13. FIX-25: `glide: true`, `count: 3` → root có `data-glide`; `count: 1` hoặc không truyền → không có. Bấm Tiếp ở slide cuối: ~600 ms (595–632 ms đo của lead, Chromium + Firefox), slide 1 đi vào từ cùng phía, track không tua qua slide giữa. Trong lúc trượt root có `data-sliding`; xong thì mất, cùng `data-slide-move`. Reduced-motion: đổi ngay, không `data-sliding`. Gallery sản phẩm và quick-view (không `glide`): cách chuyển không đổi.
 
-Cập nhật tài liệu này khi: đổi tham số/mặc định (kể cả `glide`, `controls_style`), đổi luật `carousel--controls-minimal` hoặc `data-progress`, đổi hợp đồng `data-glide`/`data-sliding`/`data-slide-move`/`--stf-carousel-move-*`, đổi class hoặc `data-*`, đổi tên token FR-CAR-1/2 (đã áp 2026-11-29), đổi trần byte, hoặc PRD-03/PRD-11 có nơi gọi thật.
+Cập nhật tài liệu này khi: đổi lề cột `end` (16/32px) hoặc cho `end`/minimal quay lại chỉ ≥ 48em, đổi tham số/mặc định (kể cả `glide`, `controls_style`), đổi luật `carousel--controls-minimal` hoặc `data-progress`, đổi hợp đồng `data-glide`/`data-sliding`/`data-slide-move`/`--stf-carousel-move-*`, đổi class hoặc `data-*`, đổi tên token FR-CAR-1/2 (đã áp 2026-11-29), đổi trần byte, hoặc PRD-03/PRD-11 có nơi gọi thật.
 
 ## Câu hỏi mở
+- (PRD-11d) Bottom + `adapt` + mobile + chữ rất dài vẫn bị nút đè (ngoại lệ AC-4 đã chốt, backlog ưu tiên cao). Lý do chưa sửa: cần khung adapt giãn theo nội dung, ngoài phạm vi block. Cần designer xác nhận có chấp nhận tạm không.
+- (PRD-11d) Lề cột 16px trên mobile do người dùng chốt, chưa có hình mẫu Figma. Cần designer xác nhận.
 - Nội dung các kiểu nút a, b, c2 (mục 5.2): chưa đọc được bản ghi; hỏi lead hoặc người dùng.
 - Tên track lặp tên carousel: NVDA/VoiceOver có đọc thừa không (CHỜ NGƯỜI, AC-T07-A2).
 - Setting tên gì ở PRD-03/PRD-11 để truyền `controls_position`/`autoplay` (mục 8 chỉ là ví dụ).
