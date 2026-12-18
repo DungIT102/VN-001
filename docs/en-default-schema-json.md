@@ -256,6 +256,16 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn giữa `p
 6. (PRD-09) Editor: nhóm "Overlay" có "Search drawer" với 4 setting (menu, 2 tiêu đề, sản phẩm nổi bật), template Search có "Search page"; không khóa thô.
 5. (PRD-07) Editor: nhóm "Overlay" có "Cart drawer"; template Cart có "Cart page"; không khóa thô.
 
+## 1o. Khóa `info.page_width` (FIX-33, 2026-12-18)
+
+Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (mục 4). Mục THÊM, không đổi số mục cũ.
+
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `info.page_width` | "Sets the maximum content width on product pages, the collection list page and the announcement bar." | `config/settings_schema.json`, setting `page_width` (`"info": "t:info.page_width"`) |
+
+Lý do và phương án A/B: [settings-schema-json.md](settings-schema-json.md) mục 3e. **Bẫy:** nếu sau này `page_width` áp thêm nơi (phương án A), chữ này phải đổi cùng lúc, nếu không merchant đọc sai phạm vi. Chỉ có `en.default.schema.json`, không có ngôn ngữ khác cần dịch.
+
 Cập nhật tài liệu này khi: thêm khóa hoặc ngôn ngữ, đổi giá trị `shop_now`, hoặc đã tài liệu hóa các khối còn lại.
 
 ## Câu hỏi mở

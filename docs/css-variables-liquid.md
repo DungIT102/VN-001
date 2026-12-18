@@ -52,4 +52,22 @@ Khối css-variables trên home: +131 B (render, trước/sau FR-TOKENS). Chưa 
 3. Đọc nhánh Liquid: blur 0 cho `none`.
 4. Không có `for` mới trong snippet; `shopify theme check --path .` 0 error.
 
+## 1c. FIX-33 (2026-12-18): `grid_gap` none = `0px`
+
+Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (dòng 5); báo cáo `docs/reports/settings-audit-fixes.md`. Quyền sửa file chỉ cho một dòng này. Mục THÊM, không đổi số mục cũ.
+
+**Vấn đề:** nhánh `when 'none'` gán `grid_gap = '0'`. `--stf-product-grid-gap: 0` trong `calc()` cùng độ dài (placeholder của product-recommendations) là **không hợp lệ**: khai báo vô hiệu, placeholder mất chiều cao, CLS 0,25–0,83 ở gap none.
+
+**Giải pháp:** `assign grid_gap = '0px'`.
+
+| | |
+|---|---|
+| Ưu | Sửa gốc: mọi `calc` dùng biến hưởng; không đổi nơi đọc |
+| Nhược | Chạm file nền tảng. `--stf-product-grid-border-width` (dòng sau) vẫn dùng `0` trần ở nhánh khác none: an toàn vì Grep không thấy nơi nào đọc nó |
+| Cách khác | Vá từng nơi dùng `calc`: xem [product-recommendations-liquid.md](product-recommendations-liquid.md) mục 11 |
+
+**Đo (báo cáo):** vòng 1 trước sửa KHÔNG ĐẠT (CLS 0,25–0,83); sau sửa product 375 = 0, 1440 = 0,0117 (mốc 0,0118); collection 0.
+
+**Kiểm:** đặt `listing_column_gap` none, xem nguồn trang tìm `--stf-product-grid-gap: 0px`.
+
 Cập nhật tài liệu này khi: đổi 2 biến trên, đổi setting overlay, hoặc có tài liệu phủ toàn file.

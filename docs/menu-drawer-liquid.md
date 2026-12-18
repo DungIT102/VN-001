@@ -337,6 +337,29 @@ Lệch thiết kế đã biết (chờ designer): thanh trên 69 so với 61 (PR
 
 4d. FIX-06 chữ hoa: `type_menu_uppercase` bật (đang bật): computed `text-transform` = `uppercase` ở cấp 1 (cả `button.menu-drawer__open` "Collections"), "MENU", Back/mục/tiêu đề panel Below, tiêu đề panel Sidebar; menu phụ/tài khoản và mục panel Sidebar = `none`. Tắt setting: cả sáu chỗ = `none`.
 4e. FIX-06 vị trí: Below đóng rồi mở lại: `getComputedStyle(dialog).height` = innerHeight − top; Sidebar: top 0, cao = innerHeight, không có `--stf-md-*`; chặn JS: top 0, cao = viewport.
+## 11. FIX-33 (2026-12-18): drawer theo `type_menu_weight` và `type_menu_letter_spacing`
+
+Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (mục 2 F5; dòng "ok phương án B"); báo cáo `docs/reports/settings-audit-fixes.md`. Mục THÊM, không đổi số mục cũ.
+
+**Vấn đề:** `--stf-fw-menu`/`--stf-ls-menu` được in nhưng chưa nơi nào đọc (impact-map FR-SH-3), nên đổi hai setting không làm drawer đổi.
+
+**Giải pháp:** trong `{% liquid %}` đầu snippet, biến `content_class` = `menu-drawer__content` + `menu-drawer__content--menu-weight` khi `settings.type_menu_weight != 'inherit'` + `menu-drawer__content--menu-spacing` khi `settings.type_menu_letter_spacing != 0`. Hai luật cuối `{% stylesheet %}`:
+```css
+.menu-drawer__content--menu-weight :is(.menu-drawer__link, .menu-drawer__summary, .menu-drawer__open, .menu-drawer__back, .menu-drawer__panel-title) { font-weight: var(--stf-fw-menu); }
+.menu-drawer__content--menu-spacing :is(<cùng danh sách>) { letter-spacing: var(--stf-ls-menu); }
+```
+Điều kiện phản chiếu `css-variables.liquid` (chỉ in biến khi khác mặc định). **Bẫy:** lệch điều kiện giữa hai file thì class có mà biến chưa in: `font-weight: var(--stf-fw-menu)` thành không hợp lệ lúc tính giá trị, rơi về kế thừa.
+
+**Cách khác đã cân nhắc (Biên bản dòng "ok phương án B"):**
+| Lựa chọn | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| `var(--stf-fw-menu, <fallback theo preset>)` cho từng luật | Không cần class | Danh sách fallback theo preset dài: đo lần đầu CSS +2276 B, vượt trần 200 B | Không |
+| Class modifier bằng Liquid (chọn) | 1–2 luật; mặc định không đổi | Điều kiện Liquid phải khớp css-variables | Có (người dùng "ok") |
+
+**Số đo (báo cáo):** mặc định = trước sửa (fw 500, ls normal, không class); `type_menu_weight` 700 + ls 2px: 4 link fw 700, ls 2px; axe drawer 375 0 vi phạm. CSS +1082 B toàn block.
+
+**Nợ (báo cáo):** menu desktop (`sections/site-header.liquid`, `snippets/header-nav.liquid`) chưa theo hai setting; làm cùng PRD-04c vì hai file đang có thay đổi chưa commit (Biên bản mục 2). `.overlay-dialog__title` ("MENU") không theo setting (P2). Menu cấp 2 chưa đo (menu thử không có menu con).
+
 Cập nhật tài liệu này khi: đổi tham số `render`, id dialog hoặc class `menu-drawer__*` (và `menu-drawer.js` đổi cùng lượt), `overlay-dialog` đổi cấu trúc header, đổi tên `--stf-md-top`/`--stf-md-bottom`/`--stf-tt-menu`, đổi selector cấp 1 hoặc thêm chỗ `text-transform`, FR-MD-1 áp, thêm kiểu drawer thứ ba hoặc layout inline desktop, hoặc CSS vượt trần 6,8 KB.
 
 ## Câu hỏi mở
