@@ -1,6 +1,6 @@
 {%- doc -%}
   Renders one product card: image, hover image (setting card_image_hover: none, the second image, or hover zones for 2 to 5
-  images), badges, color swatches, vendor, title link, price, rating, a quick view icon and a "+" quick add icon.
+  images), badges, color swatches, vendor, title link, price, rating, a quick view icon and a quick add icon (both icons follow settings.card_quick_view_icon / card_quick_add_icon).
   Reads the global product card settings (settings.card_*, settings.badge_*); it has no settings of its own.
   Place it inside a list item: <li>{% render 'product-card', product: product %}</li>.
   The title link covers the whole card (CSS pseudo-element); the card has no heading, the caller owns the page outline.
@@ -8,7 +8,7 @@
   their <img> inside <template> in .product-card__zone-image, so those images are not requested on load.
   Icons: a[data-quick-view] (needs the quick_view parameter and settings.card_quick_view_show; the swatch "+N" link,
   a.product-card__swatch-more, carries data-quick-view under the same condition, else it links to the product page) and, for a product with one available
-  variant and settings.card_quick_add_show, a "+" submit button in form[data-product-card-form] (works without JS: posts to /cart/add).
+  variant and settings.card_quick_add_show, a quick add submit button (icon from settings.card_quick_add_icon) in form[data-product-card-form] (works without JS: posts to /cart/add).
   Size grid: a product whose option "Size" has 2 to 10 values (alone, or with one color option) shows form.product-card__sizes
   (data-product-card-form) instead of the "+": a fieldset of button[name=id] per size, sold out sizes disabled. Each swatch
   color also ships its own grid in <template data-swatch-sizes="<radio id>"> (not when the product has more than 250 variants).
@@ -106,7 +106,10 @@
     assign show_soldout_badge = true
   endif
 
-  # Actions: "+" quick add (one available variant) and the quick view icon (only when the page prints the quick view shell)
+  # Actions: quick add (one available variant) and the quick view icon (only when the page prints the quick view shell)
+  # Icon names come from settings.card_quick_add_icon / card_quick_view_icon by string filters (no case/if: LiquidComplexity stays put),
+  # so an unknown value falls through unchanged. NO-SVG DEBT (waiting for the designer): "eye" prints zoom-in, "tote-bag-minimal" prints cart.
+  # ASSUMED mapping (designer to confirm): basket-minimal = basket.svg, basket-classic = basket-modern.svg.
   assign can_add_to_cart = false
   if settings.card_quick_add_show and is_available and product.requires_selling_plan == false
     assign can_add_to_cart = true
@@ -121,6 +124,8 @@
   endif
   assign quick_add_scheme = settings.card_quick_add_color_scheme.id
   assign quick_view_scheme = settings.card_quick_view_color_scheme.id
+  assign quick_add_icon = settings.card_quick_add_icon | remove_first: 'icon-' | replace: 'header', 'cart' | replace: 'basket-minimal', 'basket' | replace: 'basket-classic', 'basket-modern' | replace: 'tote-bag-minimal', 'cart'
+  assign quick_view_icon = settings.card_quick_view_icon | replace: 'expand', 'zoom-in' | replace: 'magnifier', 'search' | replace: 'eye', 'zoom-in'
 
   # Rating (review app metafield); hidden when there is no rating
   assign rating_number = 0
@@ -449,7 +454,7 @@
       <div class="product-card__icons">
         {%- if has_quick_view -%}
           <a class="product-card__icon product-card__icon--quick-view color-{{ quick_view_scheme }}" href="{{ product.url }}" data-quick-view aria-label="{{ 'product_card.quick_view_named' | t: product: product.title }}">
-            {%- render 'icon', name: 'zoom-in' -%}
+            {%- render 'icon', name: quick_view_icon -%}
           </a>
         {%- endif -%}
         {%- if has_quick_add or has_size_grid -%}
@@ -460,7 +465,7 @@
               <form class="product-card__form" action="{{ routes.cart_add_url }}" method="post" data-product-card-form>
                 <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
                 <button type="submit" class="product-card__icon product-card__icon--add" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">
-                  {%- render 'icon', name: 'plus' -%}
+                  {%- render 'icon', name: quick_add_icon -%}
                 </button>
               </form>
             {%- endif -%}

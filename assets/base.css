@@ -379,6 +379,10 @@ select {
   background-color: var(--stf-input-bg);
 }
 
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=hidden]), select, textarea) {
+  border-radius: calc(var(--stf-input-radius-factor, 0) * var(--stf-button-r));
+}
+
 @supports (-webkit-touch-callout: none) {
   input,
   textarea,
