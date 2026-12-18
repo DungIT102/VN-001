@@ -8,7 +8,7 @@ Snippet thẻ sản phẩm. Viết tay. Không có schema và không có setting
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: code file này, rồi Biên bản chốt §0 của `docs/plans/product-card-hover.md` (PRD-08c), `docs/plans/product-card-swatch.md` (PRD-08b), `docs/plans/product-card.md` (PRD-08). Không có generator ghi đè.
 - Thẻ đọc biến CSS do `snippets/css-variables.liquid` sinh (`--stf-card-image-aspect-ratio`, `--stf-card-content-align`, `--stf-card-swatch-*`, `--stf-card-radius-factor`, `--stf-badge-radius-factor`). File nền tảng là của chủ dự án; thẻ chỉ đọc.
-- **Lệch đã biết (nền tảng):** `--stf-card-radius-factor` và `--stf-badge-radius-factor` được in nhưng `css-variables.liquid` chưa `assign` giá trị (Grep 2026-12-09, chưa Grep lại): ảnh và badge luôn vuông dù merchant chọn bo góc. Ở [foundation-requests.md](foundation-requests.md) mục "PRD-08 product-card (T02)".
+- **Lệch đã biết (nền tảng), ĐÃ ĐÓNG ở FIX-31 (2026-12-18):** trước đó `css-variables.liquid` chưa `assign` `--stf-card-radius-factor` và `--stf-badge-radius-factor`, nên ảnh và badge luôn vuông. Nay hai biến có giá trị số (0 / 1 / 9999 cho badge): xem mục 1.9 và [css-variables-liquid.md](css-variables-liquid.md) mục 1b. Ghi chú cũ ở [foundation-requests.md](foundation-requests.md) mục "PRD-08 product-card (T02)" lỗi thời.
 - **Trần CSS thẻ (PRD-08d, mới nhất):** 14.400 B min cho `product-card.liquid` + `product-card-sizes.liquid`; đo 14.396 B (báo cáo, T02-P1). Chuỗi: 13.600 (PRD-08c) → 14.300 → 14.400 (mục 1.8). Còn dư 4 B: thêm CSS vào hai snippet này phải báo lead.
 - **Trần CSS thẻ (PRD-08c, lịch sử):** 13.600 B min cho `product-card.liquid` + `product-card-sizes.liquid` cộng lại; đo 13.536 B (báo cáo nghiệm thu). Trước PRD-08c: trần 10.650 B (đo 10.646 B).
 - **Tên cũ → tên mới (PRD-08c). Code viết tay theo tên cũ KHÔNG báo lỗi, chỉ ra sai kết quả:**
@@ -159,6 +159,35 @@ Không có spec Figma: nguồn sự thật là Biên bản chốt 2026-12-18 (ng
 
 Số đo (báo cáo): LiquidComplexity 0 → 123 (cảnh báo); CSS thẻ 14.396 B min (trần 14.400); không thêm request hay JS; CLS thẻ = 0 (mỗi tổ hợp 1 lần, chặn font); axe 0 trên collection 375/1440. Chưa kiểm: trình đọc màn hình và chạm thật (T07-A2, CHỜ NGƯỜI), Firefox/WebKit.
 
+### 1.9 FIX-31 (2026-12-18): icon quick add / quick view theo setting; bo góc media và badge nay có giá trị (Biên bản `docs/plans/settings-wiring.md` §0, người dùng "ok")
+- **Vấn đề.** `card_quick_add_icon` và `card_quick_view_icon` có trong schema nhưng thẻ in icon cố định `plus` và `zoom-in`. Ngoài ra `--stf-card-radius-factor` và `--stf-badge-radius-factor` rỗng nên media và badge luôn vuông (xem [css-variables-liquid.md](css-variables-liquid.md) mục 1b; CSS thẻ không đổi vì đã đọc sẵn hai biến).
+- **Giải pháp.** Hai dòng `assign` trong khối `{% liquid %}` có sẵn, tính một lần mỗi thẻ, bằng chuỗi filter:
+```liquid
+assign quick_add_icon = settings.card_quick_add_icon | remove_first: 'icon-' | replace: 'header', 'cart' | replace: 'basket-minimal', 'basket' | replace: 'basket-classic', 'basket-modern' | replace: 'tote-bag-minimal', 'cart'
+assign quick_view_icon = settings.card_quick_view_icon | replace: 'expand', 'zoom-in' | replace: 'magnifier', 'search' | replace: 'eye', 'zoom-in'
+```
+  Hai nơi `render 'icon', name: …` đổi từ chuỗi cố định sang `quick_view_icon` / `quick_add_icon`. Markup, class, `data-quick-view`, `aria-label` giữ nguyên.
+- **Bảng ánh xạ (kế hoạch §5).** Giá trị setting → tên SVG trong `assets/`:
+
+| `card_quick_add_icon` | SVG | `card_quick_view_icon` | SVG |
+|---|---|---|---|
+| `header` (mặc định) | `cart` | `expand` | `zoom-in` |
+| `icon-plus` | `plus` | `magnifier` | `search` |
+| `icon-cart` | `cart` | `eye` | `zoom-in` (**NỢ**) |
+| `icon-bag-modern` | `bag-modern` | | |
+| `icon-bag-classic` | `bag-classic` | | |
+| `icon-tote-bag-circle` | `tote-bag-circle` | | |
+| `icon-tote-bag-modern` | `tote-bag-modern` | | |
+| `icon-basket-minimal` | `basket` (**GIẢ ĐỊNH**) | | |
+| `icon-basket-classic` | `basket-modern` (**GIẢ ĐỊNH**) | | |
+| `icon-tote-bag-minimal` | `cart` (**NỢ**) | | |
+
+- **Nợ và giả định (chờ designer, chưa có link Figma).** (1) Option "Eye" và "Tote bag minimal" chưa có SVG: in icon mặc định của nút (`zoom-in` / `cart`), không bao giờ in `arrow-right` (fallback của `icon.liquid`). (2) basket-minimal → `basket.svg` và basket-classic → `basket-modern.svg` là **giả định của người làm**. **Lưu ý:** cần designer xác nhận cả hai, và gửi SVG cho hai option còn thiếu.
+- **Hệ quả thấy được (đúng theo `docs/design-system/theme-settings.csv`).** Mặc định `card_quick_add_icon` = `header`, mà header luôn dùng `cart.svg`: nút quick add đổi từ dấu `+` sang **icon giỏ hàng** ngay khi merge. Muốn giữ `+`: đổi `default` trong schema (chủ dự án quyết).
+- **Ưu.** Không thêm nhánh Liquid: `LiquidComplexity` giữ 123 (đã vượt 120 từ trước; 6 cảnh báo theme check không tăng); giá trị lạ đi qua nguyên vẹn thay vì rơi vào fallback. **Nhược.** Chuỗi `replace` dễ vỡ: **thêm option mới có tên chứa đoạn đang được thay (ví dụ "eye", "header") sẽ bị thay nhầm mà không báo lỗi**; không còn dư địa complexity (123 > 120, P2).
+- **Cách khác đã cân nhắc.** `case`/`if` phẳng cho từng option: loại vì tăng LiquidComplexity, kế hoạch §6b yêu cầu không tăng số cảnh báo; tách snippet ánh xạ: kế hoạch cấm tự tách (báo lead nếu vượt). Phương án B/C của Biên bản (agent sửa `settings_data.json` khi kiểm) không liên quan code này.
+- **Số đo (T0102-N4/N5).** Mỗi lượt đổi setting: S0 quick add `cart` + `zoom-in`; L1 `plus` + `search`; L2 `basket` + `zoom-in`; L3 `cart`; L4 `basket-modern`; 0 lần in `arrow-right`; `aria-label` = trước FIX-31; 13/13 option có SVG (kể cả 2 option NỢ in icon mặc định). Radius: media = factor × 12px, badge = factor × 6px (375, 1440).
+
 ## 2. Tham số `render` (khớp khối `{% doc %}`)
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
@@ -244,7 +273,8 @@ Hiệu lực: **Ngay** = snippet đọc và đổi là thấy (Grep `settings.<i
 | `card_quick_add_show` (default `true`), `card_quick_add_color_scheme` | "+" và lưới size; class `color-<id>` ở `.product-card__action` | Ngay |
 | `card_quick_view_show` (default `true`), `card_quick_view_color_scheme` | icon kính lúp (cùng tham số `quick_view`); class `color-<id>` | **Ngay** (PRD-08c: snippet nay đọc trực tiếp; trước đó chỉ nơi gọi đọc) |
 | `badge_sale_show`, `badge_sale_type`, `badge_soldout_show`, `badge_card_position`, `badge_card_direction`, `badge_card_size` | badge sale và hết hàng | Ngay |
-| `card_quick_add_icon`, `card_quick_view_icon` | chọn icon: **Chưa nối**, thẻ dùng icon cố định `plus`/`zoom-in` (FR-PCH-1, chờ chủ dự án) | **Chưa nối** |
+| `card_quick_add_icon` (mặc định `header` = icon giỏ hàng), `card_quick_view_icon` (mặc định `expand`) | chọn SVG cho nút quick add / quick view qua `render 'icon'` (bảng ánh xạ mục 1.9; 2 option NỢ SVG, 2 ánh xạ giả định) | **Ngay** (FIX-31, 2026-12-18; Grep `settings.card_quick_` trong snippet) |
+| `radius_product_cards`, `radius_product_badges` (qua biến 2a) | bo góc media thẻ (`--stf-card-radius-factor` × `--stf-radius-md`) và badge (`--stf-badge-radius-factor` × `--stf-radius-xs`) | **Ngay** (FIX-31; trước đó rỗng) |
 | `card_quick_view_action` | **ĐÃ XÓA** (2026-12-11) | — |
 
 Khóa dịch: `product_card.*` (18 khóa, bảng ngay dưới). Khóa schema: xem [en-default-schema-json.md](en-default-schema-json.md) mục 1h.
@@ -319,7 +349,8 @@ Kết quả báo cáo nghiệm thu (T07-A1, Chromium + Firefox): axe 0 trên `/c
 | Template swatch nặng | Thẻ nặng nhất 12,5 KB HTML ảnh swatch (5 ảnh/màu) | Ghi nhận, cân nhắc cắt |
 | Cảnh báo console `shop_events_listener … findProductAndVariantInCollection` khi form thẻ submit | Script analytics của Shopify, chưa đối chiếu trên `dev` | Ghi nhận |
 | Thứ tự nguồn quanh `hover:none` | Xem bảng CSS mục 6: đảo hai khối làm mất việc giữ ảnh 1 trên cảm ứng, không báo lỗi; chưa có chú thích | P2, mở |
-| Bo góc ảnh/badge vô hiệu | Biến factor rỗng (mục 0) | FR chờ chủ dự án |
+| ~~Bo góc ảnh/badge vô hiệu~~ | Đã nối ở FIX-31 (mục 1.9). Pill trên badge kín; card chỉ square/rounded | ĐÃ ĐÓNG |
+| NỢ SVG và giả định icon | "Eye", "Tote bag minimal" chưa có SVG; basket-minimal/classic ánh xạ giả định (mục 1.9) | Chờ designer |
 | Nợ PRD-08b | T01-N1…, profile Liquid T06-P2, Firefox/WebKit, thẻ ≥ 3 màu | XONG-NỢ-KIỂM |
 | Một `<script>` mỗi thẻ | Tải một lần; HTML lặp | Giữ, ghi chú PRD-16 |
 
@@ -339,8 +370,10 @@ Kết quả báo cáo nghiệm thu (T07-A1, Chromium + Firefox): axe 0 trên `/c
 13. (PRD-08d) Thẻ có `swatch_hidden > 0`: `a.product-card__swatch-more[href]`; tên truy cập bắt đầu bằng "+N" (báo cáo T07: "+23 more colors, quick view QA Over 250 variants" khi có quick view; "+23 more colors, view …" khi không). Enter mở quick view, Esc trả focus về "+N" (T07-A1, Chromium 1440).
 14. (PRD-08d) 375 px: sản phẩm 2–6 size hiện lưới 3 cột × 2 hàng, ô ~43,8×32 px (F-6); 7–10 size không hiện lưới và kính lúp không lệch lên. ≥ 48em: lưới 5 cột như cũ.
 15. (PRD-08d) HTML mặc định trên `/collections/all` giống hệt trước PRD-08d trừ "+N" và class `--sizes-many` (T01-N3: 24 + 10 thẻ, 0 khác).
+16. (FIX-31) Mặc định: nút `.product-card__icon--add` in SVG giỏ hàng (không còn `+`), `--quick-view` in `zoom-in`; `aria-label` không đổi. Đổi `card_quick_add_icon` sang `icon-plus` → `plus`; `card_quick_view_icon` sang `magnifier` → `search`. 0 lần in `arrow-right`. `theme check --path .`: 6 cảnh báo, LiquidComplexity product-card = 123.
+17. (FIX-31) Media thẻ computed `border-radius` = factor × 12px; badge = factor × 6px (Square 0, Rounded 1×, Pill 9999× chỉ badge).
 
-Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-slides-ready`, `data-product-card-form`, đổi tham số `{% doc %}`, class hoặc `data-*`, thêm/đổi/nối setting `card_*` (kể cả FR-PCH-1), đổi `max_zones` hay ngưỡng 10 size, đổi trần byte (hiện 14.400 B), đổi `mobile_size_grid_max`, đổi giá trị của select `card_image_hover`, thêm nơi gọi production (PRD-16 `search-result-card`), hoặc foundation áp hệ số bo góc.
+Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-slides-ready`, `data-product-card-form`, đổi tham số `{% doc %}`, class hoặc `data-*`, thêm/đổi/nối setting `card_*` (kể cả FR-PCH-1; FIX-31 đã nối icon), designer gửi SVG "Eye"/"Tote bag minimal" hoặc xác nhận ánh xạ basket, đổi `max_zones` hay ngưỡng 10 size, đổi trần byte (hiện 14.400 B), đổi `mobile_size_grid_max`, đổi giá trị của select `card_image_hover`, thêm nơi gọi production (PRD-16 `search-result-card`), hoặc foundation áp hệ số bo góc.
 
 ## Câu hỏi mở
 - (PRD-08d) Trần 6 size và 3 cột chỉ có lý do là số đo (ô ~44 px) + người dùng "ok"; designer xác nhận cách hiển thị 7–10 size trên mobile (không lưới) và vùng bấm "+N" 27×24 px (do người làm chọn).

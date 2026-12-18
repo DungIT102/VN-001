@@ -24,6 +24,22 @@ Hai biến cũ vẫn giữ: `--stf-overlay-backdrop-blur`, `--stf-overlay-backdr
 ### 1.2 FR-OD-5: blur 0 → `none` (đổi có chủ đích)
 **Vấn đề.** Trước đây `blur(0px)` vẫn tạo lớp lọc (backdrop root) dù merchant muốn tắt. **Giải pháp.** Nhánh Liquid `if > 0`. **Kết quả.** Blur mặc định 12 → `blur(12px)` như cũ; blur 0 → `none` (khác trước). **Nhược:** nhánh 0 chỉ kiểm bằng đọc code (không sửa `settings_data.json` để thử). Đo 2026-11-29: blur không gây long task lần mở, nên đây là tùy chọn cho merchant/GPU yếu (theo FR-OD-5).
 
+## 1b. FIX-31 (2026-12-18): nối 4 hệ số bo góc (người dùng "ok" phương án A; quyền sửa file này chỉ cho block này)
+Bốn biến `--stf-input-radius-factor`, `--stf-badge-radius-factor`, `--stf-card-radius-factor`, `--stf-block-radius-factor` vẫn được in ra `:root` (khối cuối snippet) nhưng trước FIX-31 không có `assign` nào, nên giá trị in ra là rỗng. Mỗi biến nay có một khối `case` đặt cạnh khối `button_radius_factor`.
+
+| Setting | Biến Liquid → biến CSS | square | rounded | pill | Ai đọc biến |
+|---|---|---|---|---|---|
+| `radius_inputs` | `input_radius_factor` → `--stf-input-radius-factor` | **0** | 1 | 9999 | luật `:where(input…)` trong [base-css.md](base-css.md) |
+| `radius_product_badges` | `badge_radius_factor` → `--stf-badge-radius-factor` | **0** | 1 | 9999 | `.product-card__badge` ([product-card-liquid.md](product-card-liquid.md)) |
+| `radius_product_cards` | `card_radius_factor` → `--stf-card-radius-factor` | **0** | 1 | (schema không có) | media thẻ sản phẩm |
+| `radius_blocks` | `block_radius_factor` → `--stf-block-radius-factor` | **0** | 1 | (schema không có) | **chưa phần tử nào** |
+
+- **Vấn đề.** `--x: ;` (giá trị rỗng) là khai báo hợp lệ, nên `var(--x, 0)` KHÔNG rơi về dự phòng `0`. `calc(var(--stf-card-radius-factor, 0) * var(--stf-radius-md))` thành `calc( * 12px)`, không hợp lệ lúc tính giá trị, và `border-radius` về giá trị khởi đầu 0. Merchant chọn "Rounded" nhưng ảnh, badge, ô nhập luôn vuông. Lỗi không báo gì, kể cả `theme check`.
+- **Giải pháp.** Cùng mẫu `case` như `button_radius_factor`; `else` = 0 để giá trị lạ cũng ra số. Pill = 9999 như nút: nhân với bán kính cơ sở ra giá trị đủ lớn để bo kín. `radius_product_cards` và `radius_blocks` chỉ có square/rounded trong `config/settings_schema.json`, nên không có nhánh `pill`.
+- **Ưu.** Sửa một chỗ cho cả bốn; CSS nơi dùng (thẻ, badge) không phải sửa; mặc định (square) cho 0 nên hình không đổi (T0102-N2: 0 khác biệt). **Nhược.** Sửa vùng nền tảng (chỉ được phép trong block này). `radius_blocks` mới có biến, chưa có phần tử dùng: chọn Rounded chưa thấy gì, kiểm sau khi có block dùng (Biên bản). Ô nhập pill thành "sân vận động" trên `textarea`/`select` cao: designer cần xem (mục Câu hỏi mở của báo cáo).
+- **Cách khác đã cân nhắc (Biên bản FIX-31 §0).** B: để chủ dự án tự sửa `css-variables`: được là chủ dự án giữ quyền file nền tảng; mất là thêm một vòng chờ và hai block thay vì một. Không hợp vì perf gần như không đổi và sửa gốc tại một chỗ. **Mất được chấp nhận:** agent sửa vùng nền tảng. Giữ bản `dev` làm bản đối chiếu.
+- **Số đo (báo cáo FIX-31, 375 và 1440).** Thứ tự input / card / badge / block: S0 (mặc định) 0 / 0 / 0 / 0; L1 1 / 1 / 9999 / 1; L2 9999 / 1 / 1 / 1 (đúng giá trị mong đợi). Ô nhập, media thẻ = factor × 6px / × 12px, badge = factor × 6px. Kích thước byte `<style>` chưa đo riêng (biến đã in sẵn, chỉ đổi giá trị).
+
 ## 2. Số đo
 Khối css-variables trên home: +131 B (render, trước/sau FR-TOKENS). Chưa có gzip riêng.
 

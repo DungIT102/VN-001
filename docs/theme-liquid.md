@@ -94,7 +94,21 @@ Dòng thêm, giữa `</main>` và `{% sections 'overlay-group' %}`:
 - **Cách khác:** `<footer>` trong section: lý do loại chưa được ghi nhận.
 - Chi tiết block: [trust-icons-liquid.md](trust-icons-liquid.md).
 
+## 1g. Favicon (FIX-31, 2026-12-18)
+Dòng thêm, trong `<head>`, ngay sau `<meta name="viewport">`:
+```liquid
+{%- if settings.favicon != blank -%}
+  <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 32, height: 32 }}">
+{%- endif -%}
+```
+- **Vấn đề.** Setting `favicon` (`config/settings_schema.json`) có sẵn nhưng không file nào đọc: merchant tải ảnh lên mà tab trình duyệt không đổi.
+- **Giải pháp.** Thẻ `<link rel="icon">` chỉ in khi có ảnh (không ảnh thì 0 thẻ). `image_url` với `width: 32, height: 32` cho ảnh 32×32. **Không `preload`** (kế hoạch §5); CLAUDE.md giới hạn resource hint ≤ 2 mỗi template, nên preload favicon cũng tốn một suất.
+- **Ưu.** 1 node trong `<head>`, 0 request chặn render. **Nhược.** R4: nằm ở layout mọi trang; `type="image/png"` cố định, chưa kiểm khi ảnh nguồn là định dạng khác. Ảnh nguồn nhỏ hơn 32 px: chưa xác minh.
+- **Cách khác.** Biên bản FIX-31 không ghi phương án thay thế cho favicon. Lý do chọn 32×32 chưa được ghi nhận, cần hỏi chủ dự án.
+- **Số đo (báo cáo FIX-31, T0102-N3).** Lượt L1 (có ảnh): đúng 1 `link[rel=icon]`, đứng sau meta viewport, URL có `width=32&height=32`, 0 `preload`. Lượt S0 và R (không ảnh): 0 thẻ. **CHỜ NGƯỜI:** nhìn favicon thật trên tab.
+
 ## 2. Tự kiểm tra
+0f. (FIX-31) Có ảnh `favicon`: đúng 1 `link[rel=icon]` trong `<head>`, `href` chứa `width=32&height=32`, 0 `link[rel=preload]` cho nó. Không ảnh: 0 `link[rel=icon]`.
 0e. (PRD-12a) `/`, `/cart`, `/search`: đúng 1 `<footer>` sau `</main>`, trước overlay-group, chứa 1 `.trust-icons`; overlay-group vẫn đứng sau footer.
 0d. (PRD-09) Mọi trang: đúng 1 `script[src*="search-drawer.js"]` có `defer`; Network không có `search-drawer-results.js` trước khi mở drawer.
 0b. (PRD-07) Mọi trang: đúng 1 `script[src*="cart-drawer.js"]` có `defer`; Network không có `cart-drawer-update.js` trước khi mở drawer; đúng 1 `#CartDrawer`.
@@ -104,4 +118,4 @@ Dòng thêm, giữa `</main>` và `{% sections 'overlay-group' %}`:
 4. Mọi template: đúng 1 `.announcement-bar` nằm trước `<main>` (với header group mặc định).
 5. Tab lần đầu (đóng banner cookie trước): focus ở `.skip-link`, Enter đưa focus vào `#MainContent`; trang có đúng 1 phần tử `id="MainContent"`.
 
-Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}`, đổi `<footer>`/`{% sections 'footer-group' %}`, hoặc thẻ `cart-drawer.js`/`search-drawer.js`, hoặc FR-SH-2 được áp (skip link chuyển sang base.css).
+Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}`, đổi `<footer>`/`{% sections 'footer-group' %}`, hoặc thẻ `cart-drawer.js`/`search-drawer.js`, FR-SH-2 được áp (skip link chuyển sang base.css), hoặc đổi thẻ favicon (mục 1g).
