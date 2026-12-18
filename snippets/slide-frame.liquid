@@ -192,6 +192,7 @@
   - .slide__content: container holds non-p/h* text; base.css sets break-word only on h
   - [data-mpos^='top_']: 9 positions = 3 vertical x 3 horizontal values, read from data-mpos (mobile) and data-pos (desktop, inside @media)
   - .slide: inline band clears the vertical controls column (32 + 36)
+  - .slide__content: --stf-slide-px-end (public, set by a caller on an ancestor, e.g. slideshow Right below 48em) widens only the end padding and the width formula; unset = --stf-slide-px, so other callers compute as before
   - @media (forced-colors: active): the overlay is a system-colored fill here and would hide the media; the content gets a system background to stay readable
   - .slide:has(.slide__link:focus-visible) .slide__overlay: only while the link has focus the overlay comes back, transparent, as the carrier of a system-color ring
   - .slide:has(.slide__link:focus-visible) .slide__overlay: the dark scrim halo would sit beside the Highlight ring and cut its contrast
@@ -255,8 +256,9 @@
     gap: var(--stf-space-24);
     align-self: var(--stf-slide-y, center);
     justify-self: var(--stf-slide-x, center);
-    width: min(100%, calc(var(--stf-slide-w, var(--stf-size-576)) + 2 * var(--stf-slide-px)));
-    padding: var(--stf-space-64) var(--stf-slide-px);
+    width: min(100%, calc(var(--stf-slide-w, var(--stf-size-576)) + var(--stf-slide-px) + var(--stf-slide-px-end, var(--stf-slide-px))));
+    padding-block: var(--stf-space-64);
+    padding-inline: var(--stf-slide-px) var(--stf-slide-px-end, var(--stf-slide-px));
     text-align: var(--stf-slide-x, center);
     overflow-wrap: anywhere; p */
     --stf-parent-align: var(--stf-slide-x, center);

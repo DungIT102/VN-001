@@ -72,7 +72,7 @@ Nằm trong khối `settings` (cấp gốc, không phải `site_header.settings`
 - **Bẫy:** `custom_icon.info` nhúng kích thước "128 × 128 px"; đổi cách hiển thị ảnh thì sửa chuỗi, hệ thống không báo lệch. Editor hiện đúng nhãn: CHƯA kiểm (T05-N2, CHỜ NGƯỜI).
 
 **Khối `slideshow` và `slide` (PRD-11, 2026-12-05):**
-- `slideshow.name` "Slideshow"; `slideshow.settings.*`: `limit_note.content`, `accessibility_info.{label,info}`, `image_size.{label,options.fit_screen|adapt}`, `controls_position.{label,info,options.end|bottom}` (PRD-11c 2026-12-17: gỡ `options.start`; nhãn `end` từ "End (vertical)" thành "Right"; `info` giữ nguyên), `autoplay.{label,info}`, `interval.label`, `transparent_header.{label,info}`, `background.{label,info}` (dùng ở `sections/slideshow.liquid`).
+- `slideshow.name` "Slideshow"; `slideshow.settings.*`: `limit_note.content`, `accessibility_info.{label,info}`, `image_size.{label,options.fit_screen|adapt}`, `controls_position.{label,info,options.end|bottom}` (`info` = "Applies on all screen sizes." từ PRD-11d 2026-12-18; trước đó "On small screens the controls are always at the bottom."; lý do: Controls position nay có tác dụng ở mọi viewport, Biên bản `docs/plans/slideshow-controls-all.md` mục 0) (PRD-11c 2026-12-17: gỡ `options.start`; nhãn `end` từ "End (vertical)" thành "Right"; `info` giữ nguyên), `autoplay.{label,info}`, `interval.label`, `transparent_header.{label,info}`, `background.{label,info}` (dùng ở `sections/slideshow.liquid`).
 - `slide.image_name` "Image" và `slide.video_name` "Video": tên + tên preset của `_slide-image`, `_slide-video`.
 - `slide.settings.*`: `media_header.content`, `image`, `mobile_image`, `video`, `mobile_video`, `poster` (label "Poster image", info "Shown before the video plays. Leave blank to use the video's preview image."), `link`, `content_header.content`, `content_width`, `content_position_desktop`, `content_position_mobile`, `overlay_header.content`, `overlay_color`, `overlay_opacity` (info: giữ ≥ 60% với ảnh sáng); `slide.positions.*` (9 vị trí). Hai block dùng chung các khóa này.
 - **Khóa bị bỏ (từ `_slide` cũ):** `slide.name`, `slide.settings.color_scheme`. Còn tham chiếu thì editor hiện khóa thô, `theme check` không phải lúc nào cũng báo (chưa xác minh). Grep hiện không còn nơi dùng.
@@ -257,3 +257,6 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn giữa `p
 5. (PRD-07) Editor: nhóm "Overlay" có "Cart drawer"; template Cart có "Cart page"; không khóa thô.
 
 Cập nhật tài liệu này khi: thêm khóa hoặc ngôn ngữ, đổi giá trị `shop_now`, hoặc đã tài liệu hóa các khối còn lại.
+
+## Câu hỏi mở
+- (PRD-11d) Chuỗi `info` mới chỉ có ở `en.default.schema.json`; `locales/` hiện chỉ có `en.default.json` và `en.default.schema.json` (ls 2026-12-18), nên không có ngôn ngữ khác cần đồng bộ.

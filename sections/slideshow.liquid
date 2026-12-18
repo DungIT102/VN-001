@@ -51,7 +51,8 @@
   - .slideshow: unset = transparent
   - .slideshow .carousel__controls: controls precede the track in DOM and are absolute (hero, every controls_position); the slides' positioned media/overlay/content would paint over them
   - .slideshow .carousel__track > .shopify-block: content_for 'blocks' wraps each slide in div.shopify-block; without this the wrapper, not .carousel__slide, is the flex item of the track
-  - .slideshow--fit_screen: the track needs a definite height: the vertical track (>= 48em) stacks slides in a column
+  - .slideshow--fit_screen: the track needs a definite height: the vertical track (Right controls, every viewport) stacks slides in a column
+  - .slideshow .carousel--controls-end (below 48em): --stf-slide-px-end = 64px (read by slide-frame) so slide text clears the Right column (16 inset + 36 button = 52); start padding stays 24px; Bottom sets nothing
   - .slideshow--adapt .carousel__track: adapt: ratio of slide 1 image (set by slide-frame), 16/9 when slide 1 has none; 3/4 on mobile
 {% endcomment %}
 {%- stylesheet -%}
@@ -73,6 +74,12 @@
 
   .slideshow--adapt .carousel__track {
     aspect-ratio: 3 / 4;
+  }
+
+  @media (width < 48em) {
+    .slideshow .carousel--controls-end {
+      --stf-slide-px-end: var(--stf-space-64);
+    }
   }
 
   @media (min-width: 48em) {

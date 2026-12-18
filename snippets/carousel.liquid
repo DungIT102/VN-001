@@ -21,7 +21,7 @@
   @param {boolean} [autoplay] - Autoplay with a pause button; defaults to true
   @param {number} [interval] - Seconds between slides; defaults to 5 (blank or <= 0 also gives 5)
   @param {boolean} [show_dots] - Show dots; defaults to true for 'hero', false for 'bar'
-  @param {string} [controls_style] - 'default' (default) or 'minimal'. 'minimal' adds the class carousel--controls-minimal (flat controls, long dot bar) and, with autoplay, data-progress (the current dot shows the time to the next slide). Only applies to variant 'hero' with controls, controls_position 'end' or 'bottom' and no thumbnails; otherwise ignored
+  @param {string} [controls_style] - 'default' (default) or 'minimal'. 'minimal' adds the class carousel--controls-minimal (flat controls, long dot bar) and, with autoplay, data-progress (the current dot shows the time to the next slide). Only applies to variant 'hero' with controls, controls_position 'end' or 'bottom' and no thumbnails; otherwise ignored. Applies at every viewport. With 'end', below 48em the track also scrolls vertically and cannot be swiped: slides change only through the controls; with 'bottom' the track can be swiped horizontally
   @param {string} [class] - Extra CSS classes on the carousel
   @param {boolean} [landmark] - Root role: true (default) gives role="region"; false gives role="group" (use when many carousels repeat on one page, for example inside product cards, to avoid duplicate landmarks)
 
@@ -148,7 +148,7 @@
   - .carousel__dot: logical sizes: the vertical column only flips writing-mode on .carousel__dots. The 1.5rem box is the touch target, the dot is ::before
   - .carousel__dot::before: fixed box: the bar is 20px and the idle dot is the same bar scaled to 4px (transform only, no layout shift on slide change). scale is physical, so the vertical column swaps the axis
   - .carousel--hero: hero: controls float over the slides, 3 positions
-  - .carousel--hero .carousel__controls: max-inline-size + flex-wrap + justify-content: width max-content overflowed narrow frames (quick view at 320); the row now wraps (dots drop to a second line) and stays centered. Unchanged when it fits. The vertical column (controls-end/start, >= 48em) has height max-content, so it never wraps
+  - .carousel--hero .carousel__controls: max-inline-size + flex-wrap + justify-content: width max-content overflowed narrow frames (quick view at 320); the row now wraps (dots drop to a second line) and stays centered. Unchanged when it fits. The vertical column (controls-end) has height max-content, so it never wraps
   - .carousel--hero :is(.carousel__button, .carousel__dots): dim disc / pill behind every hero control: light glyphs stay legible on light and dark slides
   - .carousel--hero :is(.carousel__button, .carousel__dot):focus-visible: two-layer focus ring: light outline + dark halo, >= 3:1 on light and dark slides (overrides base.css :focus-visible color and offset)
   - .carousel--bar:has(> .carousel__controls): bar: prev | track | next | pause on one row, controls dissolve into the grid
@@ -164,17 +164,17 @@
   - .carousel__dot--thumb[aria-current='true']: selected thumb gets a 2px underline in the scheme text color (not currentColor: hero sets the on-media color); the others keep a transparent border so nothing shifts
   - .carousel__dot--thumb[aria-current='true']: box-shadow = 2px scheme-bg line under the underline: the underline sits over the photo and vanished on dark photos (1:1 measured); now it always has a light neighbour (PRD-17a T02, LUU Y 4)
   - .carousel__dot--thumb (forced-colors): transparent border would show as a system color, so idle = Canvas and selected = Highlight
-  - .carousel--controls-end .carousel__controls: controls move to a vertical column at the end side (does not depend on :defined)
+  - .carousel--controls-end .carousel__controls: controls move to a vertical column at the end side at every viewport (does not depend on :defined). Inset 16px below 48em, 32px from 48em (the min-width block right after). Slideshow Right below 48em widens the slide end padding (--stf-slide-px-end) so text never meets the column
   - .carousel--controls-end :is(.carousel__prev, .carousel__next) .icon: arrow-left / arrow-right turn into up / down
   - .carousel--controls-end:defined .carousel__track: vertical track only once the script runs; wheel keeps scrolling the page
   - .carousel[data-sliding] .carousel__track: glide in progress: snap off (else the browser drags the track mid-effect) and overflow-anchor off (Firefox drifted up to 900px on the vertical slideshow). Specificity 0,3,0 equals the :defined vertical snap rule, so it wins by coming later in the file, no !important
   - .carousel__slide[data-slide-move]: the two slides that move (leaving and arriving); JS sets --stf-carousel-move-from / -to as full translate values and only listens to animationend/animationcancel. 'both' keeps the leaving slide at its end point until JS cleans up (no one-frame flash) and the arriving one at its start. Duration = 2 x base (600ms); base.css reduced-motion rule already shortens animation-duration, so no extra rule here
   - @keyframes carousel-slide-move: only translate (compositor)
-  - .carousel--controls-minimal (>= 48em only): flat controls, long dot bar (PRD-11c). Variables --stf-carousel-bar-* are set once on the root and flip per axis: default horizontal LTR, :dir(rtl) mirrors, controls-end is the vertical column (direction ltr on the dots keeps the physical order)
+  - .carousel--controls-minimal (every viewport, PRD-11d; must stay AFTER the controls-end block: equal specificity on the dot scale, the later rule wins): flat controls, long dot bar (PRD-11c). Variables --stf-carousel-bar-* are set once on the root and flip per axis: default horizontal LTR, :dir(rtl) mirrors, controls-end is the vertical column (direction ltr on the dots keeps the physical order)
   - .carousel--controls-minimal .carousel__dot: the 24px box stays the touch target. The bar is a fixed 56px x 4px pseudo-element clipped by clip-path inset() (4px = idle dot, full = current); no width/height is animated. Dots after the current one shift by (56 - 4)px with translate, so the gap between neighbours is 20px at every moment: clip-path and translate share duration 2 x base and --stf-ease-out and start in the same style change (aria-current and the ~ selector flip together). .carousel__dots reserves the travel at its end with padding so its rect never changes
   - .carousel--controls-minimal .carousel__dot::before / ::after: ::before = dim bar (white 50% in the color, never opacity: the shadow is drawn from the alpha), ::after = bright layer, opacity 0 on idle dots. clip-path and opacity transition on both states, so growing and shrinking use the same rhythm. The shadow is one drop-shadow filter on .carousel__dots (clip-path would cut a box-shadow)
   - .carousel--controls-minimal[data-progress] ... ::after: bright layer fill, @keyframes carousel-bar-fill (scale only, linear, length = --stf-carousel-interval, written by JS with a unit). Without JS the interval falls back to 0s and fill both = full bar. No data-running and no data-paused = paused in place (hover, focus, off screen); data-paused = no animation = full bar. The scale origin follows the axis (--stf-carousel-bar-origin)
-  - .carousel--controls-minimal :is(.carousel__prev, .carousel__next): no disc, white glyph with a triple drop-shadow (3 layers, so the 50% idle dot still reaches 3:1 on white); .carousel__pause: black 50% disc (not --stf-color-scrim, which is 70%); hover (only with hover: hover) = white disc, gray glyph mixed from overlay and on-media (not --stf-scheme-*: dark schemes give light text), no shadow
+  - .carousel--controls-minimal :is(.carousel__prev, .carousel__next): no disc, white glyph with a triple drop-shadow (3 layers, so the 50% idle dot still reaches 3:1 on white); .carousel__pause: black 50% disc (not --stf-color-scrim, which is 70%); hover (only with hover: hover, any width) = white disc, gray glyph mixed from overlay and on-media (not --stf-scheme-*: dark schemes give light text), no shadow
   - .carousel--controls-minimal (forced-colors): bar = ButtonText, bright layer = Highlight, filter off, Canvas background on prev/next/dots (the minimal variant is transparent, so ButtonText would sit on the image); the buttons keep the ButtonText border of the shared rule
 {% endcomment %}
 {%- stylesheet -%}
@@ -332,36 +332,38 @@
     justify-self: center;
   }
 
-  @media (min-width: 48em) {
-    .carousel--controls-end .carousel__controls {
-      inset-block: 0;
-      inset-inline: auto var(--stf-space-32);
-      width: auto;
-      height: max-content;
-      margin: auto 0;
-      flex-direction: column;
-    }
+  .carousel--controls-end .carousel__controls {
+    inset-block: 0;
+    inset-inline: auto var(--stf-space-16);
+    width: auto;
+    height: max-content;
+    margin: auto 0;
+    flex-direction: column;
+  }
 
-    .carousel--controls-end :is(.carousel__prev, .carousel__next) .icon {
-      transform: rotate(90deg);
-    }
+  .carousel--controls-end :is(.carousel__prev, .carousel__next) .icon {
+    transform: rotate(90deg);
+  }
 
-    .carousel--controls-end .carousel__dots {
-      writing-mode: vertical-lr;
-    }
+  .carousel--controls-end .carousel__dots {
+    writing-mode: vertical-lr;
+  }
 
-    .carousel--controls-end .carousel__dot:not([aria-current='true'])::before {
-      scale: 1 0.2;
-    }
+  .carousel--controls-end .carousel__dot:not([aria-current='true'])::before {
+    scale: 1 0.2;
+  }
 
-    .carousel--controls-end:defined .carousel__track {
-      flex-direction: column;
-      overflow: hidden;
-      scroll-snap-type: y mandatory;
-    }
+  .carousel--controls-end:defined .carousel__track {
+    flex-direction: column;
+    overflow: hidden;
+    scroll-snap-type: y mandatory;
   }
 
   @media (min-width: 48em) {
+    .carousel--controls-end .carousel__controls {
+      inset-inline-end: var(--stf-space-32);
+    }
+
     .carousel--hero .carousel__controls:has(.carousel__dot--thumb) {
       inset-block-end: var(--stf-space-28);
       justify-content: flex-start;
@@ -415,105 +417,103 @@
     }
   }
 
-  @media (min-width: 48em) {
-    .carousel--controls-minimal {
-      --stf-carousel-bar-travel: calc(var(--stf-size-56) - var(--stf-size-4));
-      --stf-carousel-bar-motion: calc(2 * var(--stf-duration-base)) var(--stf-ease-out);
-      --stf-carousel-bar-full: inset(0 round var(--stf-size-2));
-      --stf-carousel-bar-idle: inset(0 calc(100% - var(--stf-size-4)) 0 0 round var(--stf-size-2));
-      --stf-carousel-bar-shift: var(--stf-carousel-bar-travel) 0;
-      --stf-carousel-bar-from: 0 1;
-      --stf-carousel-bar-origin: 0 50%;
-      --stf-carousel-shadow: var(--stf-color-overlay);
-    }
-
-    .carousel--controls-minimal:dir(rtl) {
-      --stf-carousel-bar-idle: inset(0 0 0 calc(100% - var(--stf-size-4)) round var(--stf-size-2));
-      --stf-carousel-bar-shift: calc(var(--stf-carousel-bar-travel) * -1) 0;
-      --stf-carousel-bar-origin: 100% 50%;
-    }
-
-    .carousel--controls-end.carousel--controls-minimal {
-      --stf-carousel-bar-idle: inset(0 0 calc(100% - var(--stf-size-4)) 0 round var(--stf-size-2));
-      --stf-carousel-bar-shift: 0 var(--stf-carousel-bar-travel);
-      --stf-carousel-bar-from: 1 0;
-      --stf-carousel-bar-origin: 50% 0;
-    }
-
-    .carousel--controls-minimal :is(.carousel__prev, .carousel__next, .carousel__dots) {
-      background-color: transparent;
-      filter: drop-shadow(0 0 var(--stf-size-1) var(--stf-carousel-shadow)) drop-shadow(0 0 var(--stf-size-2) var(--stf-carousel-shadow)) drop-shadow(0 0 var(--stf-size-2) var(--stf-carousel-shadow));
-    }
-
-    .carousel--controls-minimal .carousel__pause {
-      background-color: color-mix(in srgb, var(--stf-color-overlay) 50%, transparent);
-    }
-
-    .carousel--controls-minimal .carousel__button {
-      transition: background-color var(--stf-duration-base), color var(--stf-duration-base), filter var(--stf-duration-base);
-    }
-
-    .carousel--controls-minimal .carousel__dots {
-      padding-inline-end: var(--stf-carousel-bar-travel);
-    }
-
-    .carousel--controls-end.carousel--controls-minimal .carousel__dots {
-      direction: ltr;
-    }
-
-    .carousel--controls-minimal .carousel__dot {
-      position: relative;
-      transition: translate var(--stf-carousel-bar-motion);
-    }
-
-    .carousel--controls-minimal .carousel__dot[aria-current='true'] ~ .carousel__dot {
-      translate: var(--stf-carousel-bar-shift);
-    }
-
-    .carousel--controls-minimal .carousel__dots .carousel__dot::before,
-    .carousel--controls-minimal .carousel__dots .carousel__dot::after {
-      content: '';
-      position: absolute;
-      inset-block: 0;
-      inset-inline-start: var(--stf-size-10);
-      margin-block: auto;
-      inline-size: var(--stf-size-56);
-      block-size: var(--stf-size-4);
-      clip-path: var(--stf-carousel-bar-idle);
-      transform-origin: var(--stf-carousel-bar-origin);
-      transition: clip-path var(--stf-carousel-bar-motion), opacity var(--stf-carousel-bar-motion);
-    }
-
-    .carousel--controls-minimal .carousel__dots .carousel__dot::before {
-      background-color: color-mix(in srgb, var(--stf-color-on-media) 50%, transparent);
-      opacity: 1;
-      scale: none;
-    }
-
-    .carousel--controls-minimal .carousel__dots .carousel__dot::after {
-      background-color: var(--stf-color-on-media);
-      opacity: 0;
-    }
-
-    .carousel--controls-minimal .carousel__dots .carousel__dot[aria-current='true']::before,
-    .carousel--controls-minimal .carousel__dots .carousel__dot[aria-current='true']::after {
-      clip-path: var(--stf-carousel-bar-full);
-    }
-
-    .carousel--controls-minimal .carousel__dots .carousel__dot[aria-current='true']::after {
-      opacity: 1;
-    }
-
-    .carousel--controls-minimal[data-progress]:not([data-paused]) .carousel__dot[aria-current='true']::after {
-      animation: carousel-bar-fill var(--stf-carousel-interval, 0s) linear both;
-    }
-
-    .carousel--controls-minimal[data-progress]:not([data-running], [data-paused]) .carousel__dot[aria-current='true']::after {
-      animation-play-state: paused;
-    }
+  .carousel--controls-minimal {
+    --stf-carousel-bar-travel: calc(var(--stf-size-56) - var(--stf-size-4));
+    --stf-carousel-bar-motion: calc(2 * var(--stf-duration-base)) var(--stf-ease-out);
+    --stf-carousel-bar-full: inset(0 round var(--stf-size-2));
+    --stf-carousel-bar-idle: inset(0 calc(100% - var(--stf-size-4)) 0 0 round var(--stf-size-2));
+    --stf-carousel-bar-shift: var(--stf-carousel-bar-travel) 0;
+    --stf-carousel-bar-from: 0 1;
+    --stf-carousel-bar-origin: 0 50%;
+    --stf-carousel-shadow: var(--stf-color-overlay);
   }
 
-  @media (min-width: 48em) and (hover: hover) {
+  .carousel--controls-minimal:dir(rtl) {
+    --stf-carousel-bar-idle: inset(0 0 0 calc(100% - var(--stf-size-4)) round var(--stf-size-2));
+    --stf-carousel-bar-shift: calc(var(--stf-carousel-bar-travel) * -1) 0;
+    --stf-carousel-bar-origin: 100% 50%;
+  }
+
+  .carousel--controls-end.carousel--controls-minimal {
+    --stf-carousel-bar-idle: inset(0 0 calc(100% - var(--stf-size-4)) 0 round var(--stf-size-2));
+    --stf-carousel-bar-shift: 0 var(--stf-carousel-bar-travel);
+    --stf-carousel-bar-from: 1 0;
+    --stf-carousel-bar-origin: 50% 0;
+  }
+
+  .carousel--controls-minimal :is(.carousel__prev, .carousel__next, .carousel__dots) {
+    background-color: transparent;
+    filter: drop-shadow(0 0 var(--stf-size-1) var(--stf-carousel-shadow)) drop-shadow(0 0 var(--stf-size-2) var(--stf-carousel-shadow)) drop-shadow(0 0 var(--stf-size-2) var(--stf-carousel-shadow));
+  }
+
+  .carousel--controls-minimal .carousel__pause {
+    background-color: color-mix(in srgb, var(--stf-color-overlay) 50%, transparent);
+  }
+
+  .carousel--controls-minimal .carousel__button {
+    transition: background-color var(--stf-duration-base), color var(--stf-duration-base), filter var(--stf-duration-base);
+  }
+
+  .carousel--controls-minimal .carousel__dots {
+    padding-inline-end: var(--stf-carousel-bar-travel);
+  }
+
+  .carousel--controls-end.carousel--controls-minimal .carousel__dots {
+    direction: ltr;
+  }
+
+  .carousel--controls-minimal .carousel__dot {
+    position: relative;
+    transition: translate var(--stf-carousel-bar-motion);
+  }
+
+  .carousel--controls-minimal .carousel__dot[aria-current='true'] ~ .carousel__dot {
+    translate: var(--stf-carousel-bar-shift);
+  }
+
+  .carousel--controls-minimal .carousel__dots .carousel__dot::before,
+  .carousel--controls-minimal .carousel__dots .carousel__dot::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--stf-size-10);
+    margin-block: auto;
+    inline-size: var(--stf-size-56);
+    block-size: var(--stf-size-4);
+    clip-path: var(--stf-carousel-bar-idle);
+    transform-origin: var(--stf-carousel-bar-origin);
+    transition: clip-path var(--stf-carousel-bar-motion), opacity var(--stf-carousel-bar-motion);
+  }
+
+  .carousel--controls-minimal .carousel__dots .carousel__dot::before {
+    background-color: color-mix(in srgb, var(--stf-color-on-media) 50%, transparent);
+    opacity: 1;
+    scale: none;
+  }
+
+  .carousel--controls-minimal .carousel__dots .carousel__dot::after {
+    background-color: var(--stf-color-on-media);
+    opacity: 0;
+  }
+
+  .carousel--controls-minimal .carousel__dots .carousel__dot[aria-current='true']::before,
+  .carousel--controls-minimal .carousel__dots .carousel__dot[aria-current='true']::after {
+    clip-path: var(--stf-carousel-bar-full);
+  }
+
+  .carousel--controls-minimal .carousel__dots .carousel__dot[aria-current='true']::after {
+    opacity: 1;
+  }
+
+  .carousel--controls-minimal[data-progress]:not([data-paused]) .carousel__dot[aria-current='true']::after {
+    animation: carousel-bar-fill var(--stf-carousel-interval, 0s) linear both;
+  }
+
+  .carousel--controls-minimal[data-progress]:not([data-running], [data-paused]) .carousel__dot[aria-current='true']::after {
+    animation-play-state: paused;
+  }
+
+  @media (hover: hover) {
     .carousel--controls-minimal .carousel__button:hover {
       background-color: var(--stf-color-on-media);
       color: color-mix(in srgb, var(--stf-color-overlay) 60%, var(--stf-color-on-media));

@@ -1,15 +1,15 @@
 /* carousel-slider: prev/next/dots/keys over a scroll-snap track, loops around.
-   Axis comes from the computed scroll-snap-type (CSS decides), read on connect and when 48em flips.
+   Axis comes from the computed scroll-snap-type (CSS decides), read on connect and when 48em flips (a carousel may change axis per viewport).
    Layout is read only inside go(); IntersectionObserver callbacks read no layout.
    Glide: data-glide on the root = every step slides exactly one frame (CSS keyframes, JS only writes state). go() sets
    data-sliding on the root (CSS turns snap off), jumps the track to the target, then puts data-slide-move plus
    --stf-carousel-move-from/-to (full translate values) on the leaving and arriving slide. endSlide() removes all of it;
    it runs on animationend/animationcancel of the arriving slide, any user input, a new step, instant moves,
    axis change, reduced motion and disconnect. Reduced motion, 'instant' and gallery (no data-glide) keep plain scrolling.
-   Progress (data-progress, wide only): the current dot bar shows time to the next slide. JS writes --stf-carousel-interval
+   Progress (data-progress, every viewport): the current dot bar shows time to the next slide. JS writes --stf-carousel-interval
    and data-running (CSS animates / holds). Pauses keep the time left (this.remaining) and resume from it; any slide change
    or Play restarts the full interval. Mouse focus does not pause here (a click leaves focus on the button, the bar would
-   stand still for good); only :focus-visible does. Under 48em or without data-progress the timer restarts in full on every sync, as before.
+   stand still for good); only :focus-visible does. Without data-progress the timer restarts in full on every sync, as before.
    Hooks for state code (autoplay): this.go(index, behavior), this.index, this.slides, this.signal.
    Follow: data-carousel-follow inside a <dialog> jumps on overlay:open to the slide (data-media-id) shown by the
    carousel next to the [commandfor=dialog.id] opener, read via its public index/slides; no match = slide 0. */
@@ -40,13 +40,8 @@ if (!customElements.get('carousel-slider')) {
       on(wide, 'change', () => {
         this.endSlide();
         this.readAxis();
+        // Same slide: show() returns early, so no sync() runs and the progress timer is not restarted or doubled
         this.go(this.index, 'instant');
-        if (this.f && this.hasAttribute('data-progress')) {
-          // The rule depends on the mode: a button focused by mouse at narrow width must not hold the bar once wide
-          const active = document.activeElement;
-          this.f.focus = this.contains(active) && this.isKeyFocus(active);
-          this.sync(true);
-        }
       });
       this.motion = matchMedia('(prefers-reduced-motion: reduce)');
       on(this.motion, 'change', () => this.endSlide());
@@ -170,7 +165,7 @@ if (!customElements.get('carousel-slider')) {
       this.go(Math.max(this.slides.findIndex((slide) => slide.dataset.mediaId === id), 0), 'instant');
     }
 
-    // isRestart: the slide changed (or 48em flipped), so the full interval counts again
+    // isRestart: the slide changed, so the full interval counts again
     sync(isRestart) {
       const f = this.f;
       const shown = f.user || f.still;
@@ -221,7 +216,7 @@ if (!customElements.get('carousel-slider')) {
 
     // Progress mode: the dot bar needs the timer to keep its time left, so the sync rules differ from the plain restart flow
     get isProgress() {
-      return this.hasAttribute('data-progress') && this.wide.matches;
+      return this.hasAttribute('data-progress');
     }
 
     go(index, behavior, isAuto) {
