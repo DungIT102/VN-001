@@ -26,7 +26,7 @@ Nhãn: khóa `settings.header_color_scheme`, `settings.announcement_color_scheme
 **Ưu.** Một nơi đổi màu cho toàn khung; group JSON gọn. **Nhược.** Mọi instance của cùng một section dùng chung scheme (ví dụ nhiều thanh thông báo); dữ liệu `color_scheme` cũ trong theme đã có merchant bị bỏ (chưa xác minh). **Cách khác.** Giữ `color_scheme` ở section: bị loại theo Biên bản, lý do chi tiết ngoài Biên bản chưa ghi nhận.
 
 ## 3b. Thẻ sản phẩm (PRD-08, 2026-12-09)
-Quyền sửa config CHỈ PRD-08 (Biên bản). Thêm vào nhóm `product_cards`: checkbox `card_secondary_image_hover` (true), checkbox `card_show_vendor` (false), range `card_title_max_lines` (0–3, bước 1, 0 = không giới hạn, đủ 4 bước), checkbox `card_show_rating` (true, `info` "chỉ khi có đánh giá"), và option `image_top_right` cho select `card_swatch_position` (default schema vẫn `top`). Lý do mỗi setting "không có sẵn": xem bảng §4 của `docs/plans/product-card.md`. Trạng thái hiệu lực: cả 4 **Ngay** (đọc trực tiếp ở `snippets/product-card.liquid`); bảng đầy đủ ở [product-card-liquid.md](product-card-liquid.md) mục 4. Khóa dịch: [en-default-schema-json.md](en-default-schema-json.md) mục 1h. `card_image_hover_zones`, `card_quick_add_icon`, `card_quick_view_*` vẫn **Chưa nối**.
+Quyền sửa config CHỈ PRD-08 (Biên bản). Thêm vào nhóm `product_cards`: checkbox `card_secondary_image_hover` (true), checkbox `card_show_vendor` (false), range `card_title_max_lines` (0–3, bước 1, 0 = không giới hạn, đủ 4 bước), checkbox `card_show_rating` (true, `info` "chỉ khi có đánh giá"), và option `image_top_right` cho select `card_swatch_position` (default schema vẫn `top`). Lý do mỗi setting "không có sẵn": xem bảng §4 của `docs/plans/product-card.md`. Trạng thái hiệu lực: cả 4 **Ngay** (đọc trực tiếp ở `snippets/product-card.liquid`); bảng đầy đủ ở [product-card-liquid.md](product-card-liquid.md) mục 4. Khóa dịch: [en-default-schema-json.md](en-default-schema-json.md) mục 1h. ~~`card_image_hover_zones`~~ (nối ở PRD-08c, gỡ ở PRD-08d: xem mục 3d), `card_quick_add_icon`, `card_quick_view_icon` vẫn **Chưa nối**. Checkbox `card_secondary_image_hover` ở đoạn trên cũng đã GỠ ở PRD-08d (mục 3d).
 
 ## 3c. Xóa `card_quick_view_action` (PRD-14, 2026-12-11)
 - **Vấn đề:** setting select `card_quick_view_action` (`drawer` mặc định / `modal`) buộc quick view hỗ trợ hai dạng; thiết kế chỉ có modal.
@@ -36,11 +36,30 @@ Quyền sửa config CHỈ PRD-08 (Biên bản). Thêm vào nhóm `product_cards
 - **Nhược:** `config/settings_data.json` trong repo không chứa khóa `card_quick_view_*` nào (Grep 2026-12-11), nên không có dữ liệu repo bị mồ côi; store đã lưu giá trị trong editor thì chưa kiểm. **Bảng nguồn `docs/design-system/theme-settings.csv` (dòng 126, "Quick view action") vẫn còn setting này** và thuộc chủ dự án: cần chủ dự án cập nhật (FR-QV-1 đã ghi "THAY THẾ").
 - **Cách khác:** giữ setting và hỗ trợ cả drawer, đề xuất mặc định `modal` (FR-QV-1 ban đầu): Biên bản 12-11 thay bằng quyết định bỏ hẳn; lý do ngoài yêu cầu người dùng chưa ghi.
 
+## 3d. Gộp hai checkbox ảnh hover thành select `card_image_hover` (PRD-08d, 2026-12-18)
+Quyền sửa: người dùng cho phép agent sửa `config/settings_schema.json` CHỈ cho việc này (Biên bản `docs/plans/product-card-refine.md` §0).
+
+**Tên cũ → mới. Code viết tay theo tên cũ KHÔNG báo lỗi, chỉ ra sai kết quả (Liquid đọc id thiếu ra rỗng/false):**
+| Cũ | Mới |
+|---|---|
+| checkbox `card_secondary_image_hover` (default `true`) | select `card_image_hover` = `second_image` |
+| checkbox `card_image_hover_zones` (default `true` trong schema) | select `card_image_hover` = `zones` |
+| (cả hai tắt) | `card_image_hover` = `none` |
+
+- **Vấn đề:** hai checkbox cho bật cả hai; zones thắng bằng code nên checkbox kia vô tác dụng.
+- **Giải pháp:** một `select` `card_image_hover`, đặt cùng vị trí trong nhóm Images (ngay sau `card_image_ratio`), `label` `t:settings.image_on_hover`, `info` `t:info.image_on_hover`, 3 option (`none`, `second_image`, `zones`; nhãn `t:options.none`, `t:options.second_image`, `t:options.hover_zones`), **default `second_image`** (khớp hành vi đang chạy: secondary bật, zones tắt).
+- **Hiệu lực:** **Ngay** (Grep: `snippets/product-card.liquid` đọc `settings.card_image_hover`; Grep id cũ trong `snippets/ sections/ blocks/ assets/ layout/ templates/` ra 0).
+- **Ưu:** không có tổ hợp vô nghĩa; một setting thay hai.
+- **Nhược:** **đổi id**: giá trị đã lưu của hai id cũ không chuyển. `config/settings_data.json` KHÔNG được sửa (có thay đổi editor chưa commit của người dùng), nên còn 2 khóa mồ côi (`card_secondary_image_hover: true`, `card_image_hover_zones: false`, Grep hiện tại). Giá trị khớp default mới, nên cửa hàng không đổi hành vi. Editor có bỏ khóa mồ côi khi lưu hay không: chưa kiểm chứng. `docs/design-system/theme-settings.csv` còn ghi hai checkbox: đã ghi `docs/foundation-requests.md` cho chủ dự án sửa CSV.
+- **Cách khác:** giữ hai checkbox và loại trừ bằng code: loại (còn tổ hợp bật cả hai).
+- Khóa dịch: [en-default-schema-json.md](en-default-schema-json.md) mục 1h. Nơi đọc: [product-card-liquid.md](product-card-liquid.md) mục 1.8, 4.
+
 ## 3. Tự kiểm tra
 0. (PRD-14) Grep `card_quick_view_action` trong `config/` và `locales/`: 0 kết quả; Grep `card_quick_view` trong `config/settings_schema.json`: đúng 3 id (`_show`, `_color_scheme`, `_icon`). Editor: nhóm Product cards không còn "Quick view action".
+0b. (PRD-08d) Grep `card_image_hover` trong `config/settings_schema.json`: 1 id, `type` select, 3 option, `default` `second_image`; Grep `card_secondary_image_hover\|card_image_hover_zones` trong `config/settings_schema.json`, `snippets/`, `sections/`, `blocks/`, `assets/`: 0 kết quả (còn trong `settings_data.json`, mồ côi). Editor: nhóm Product cards hiện "Image on hover" với None / Second image / Hover zones và dòng `info`; không khóa thô.
 1. Grep `header_color_scheme` và `announcement_color_scheme` trong `config/settings_schema.json`: mỗi id 1 lần; trong `settings_data.json`: `scheme-1` và `scheme-3`.
 2. Trang chủ: `<site-header>` có class `color-scheme-1`, `.announcement-bar` có `color-scheme-3` (nền computed `rgb(120, 92, 67)`).
 3. Editor: nhóm Colors có hai picker, đổi header sang `scheme-2` thì header đổi, thanh không đổi (CHƯA kiểm editor thật).
 4. `shopify theme check --path .`: 0 error (`ValidSchemaTranslations` cho hai nhãn).
 
-Cập nhật tài liệu này khi: đổi id/mặc định hai setting, thêm setting màu khung khác (footer…), hoặc chủ dự án đã thêm dòng vào `theme-settings.csv`.
+Cập nhật tài liệu này khi: đổi id/mặc định hai setting, đổi giá trị của `card_image_hover`, thêm setting màu khung khác (footer…), hoặc chủ dự án đã thêm dòng vào `theme-settings.csv`.

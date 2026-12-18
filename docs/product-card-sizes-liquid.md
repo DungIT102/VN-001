@@ -1,7 +1,7 @@
 # product-card-sizes.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `snippets/product-card-sizes.liquid`
-Liên quan: [product-card-liquid.md](product-card-liquid.md) · [product-card-js.md](product-card-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) · kế hoạch `docs/plans/product-card-hover.md` · báo cáo `docs/reports/product-card-hover.md` · spec `docs/specs/product-card-hover.md`
+Liên quan: [product-card-liquid.md](product-card-liquid.md) · [product-card-js.md](product-card-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) · kế hoạch `docs/plans/product-card-refine.md` (PRD-08d) · kế hoạch `docs/plans/product-card-hover.md` · báo cáo `docs/reports/product-card-hover.md` · spec `docs/specs/product-card-hover.md`
 
 Snippet MỚI của PRD-08c (mã tạm), viết tay. Nó render một lưới size: `form.product-card__sizes` gửi tới `/cart/add`, trong đó `fieldset` + `legend` ẩn + một `button[name=id]` cho mỗi size. Nó được `product-card.liquid` gọi ở hai chỗ: lưới của màu hiện tại (in trong `.product-card__action`) và lưới của từng màu swatch (bọc trong `<template data-swatch-sizes>`). `product-card.js` bắt submit của form này và thêm giỏ bằng `fetch`; không JS thì form gửi bình thường.
 
@@ -87,9 +87,12 @@ form.product-card__sizes[action=routes.cart_add_url][method=post][data-product-c
 | Hết hàng: `disabled` + class `--sold-out` | Không bấm được; gạch ngang bằng CSS; trạng thái cũng được nói ở `aria-label` nên không chỉ dựa vào màu/gạch |
 
 ## 4. CSS
-`{% stylesheet %}` riêng (tầng 3). KHÔNG `{% style %}`. Gộp CSS thẻ 13.536 B / trần 13.600 B min (báo cáo; riêng file này chưa đo).
+`{% stylesheet %}` riêng (tầng 3). KHÔNG `{% style %}`. Gộp CSS thẻ (hai snippet) **14.396 B / trần 14.400 B min** (PRD-08d, báo cáo T02-P1; trước đó 13.536 / 13.600; riêng file này chưa đo).
+
+**PRD-08d (Biên bản 2026-12-18, người dùng "ok" phương án A): số cột là biến.** Vấn đề: lưới cố định 5 cột; ở 375 px ô F-6 chỉ 24,7×32 px. Giải pháp: `.product-card__size` khai `--stf-product-card-size-cols: 5`, `flex: 0 0 calc((100% - var(--stf-space-4) * (var(--stf-product-card-size-cols) - 1)) / var(--stf-product-card-size-cols))`, và `@media (width < 48em)` đặt `--stf-product-card-size-cols: 3`: ô ~43,8×32 px ở 375 (3 + 3 ô, đo F-6). `min-height` không đổi. `product-card.liquid` ẩn hẳn lưới dưới 48em khi sản phẩm có > 6 size (class gốc `product-card--sizes-many`), nên ở mobile chỉ có tối đa 2 hàng × 3 cột. Từ 48em: 5 cột, trần 10 như cũ. **Bẫy:** 3 cột chỉ đủ 2 hàng khi ≤ 6 size; ngưỡng 6 (`mobile_size_grid_max`) nằm ở `product-card.liquid`, số cột nằm ở file này. Đổi một nơi mà không đổi nơi kia thì lưới mobile thành 3 hàng hoặc ẩn sớm, không báo lỗi. Cách khác (Biên bản): B 4 cột/trần 8 (ô ~32 px), C giữ 5 cột (24,7 px): loại vì nhỏ hơn khuyến nghị 44 px. Chi tiết: [product-card-liquid.md](product-card-liquid.md) mục 1.8.
 | Quy tắc | Lý do (comment trong code) |
 |---|---|
+| `.product-card__size` `--stf-product-card-size-cols` (5; 3 dưới 48em) | PRD-08d: ô rộng 1/3 hàng ở mobile, vùng chạm rộng hơn (T02) |
 | `.product-card__sizes-set` flex wrap + `justify-content: var(--stf-card-content-align, left)`; ô `flex: 0 0 calc((100% - gap*4) / 5)` | Hàng 5 ô bằng nhau, không giãn; 10 size = 2 dòng; hàng thiếu căn theo setting (FIX-13) |
 | Viền `transparent` (1 px) + `box-shadow: var(--stf-shadow-sm)` | Không còn viền đen/quầng trắng (FIX-14); viền trong suốt giữ độ dày để forced-colors vẽ lại |
 | `min-height: var(--stf-size-32)`, `padding-inline: 0` | Ô cao 32 px; vùng chạm ≥ 24 px (WCAG 2.5.8): cao 32, rộng 24,69 ở 375 |
@@ -123,9 +126,10 @@ Xem [impact-map.md](impact-map.md).
 5. Bấm một ô còn hàng: ô có `data-loading` + `aria-disabled="true"`, chữ ẩn, 3 chấm; ô khác không đổi; POST `/cart/add.js` gồm đúng `id` của ô.
 6. `prefers-reduced-motion: reduce`: 3 chấm đứng yên.
 7. Tắt JS: bấm ô → trang `/cart` có đúng variant.
-8. CSS thẻ (cả hai file) ≤ 13.600 B min (đo 13.536).
+8. CSS thẻ (cả hai file) ≤ 14.400 B min (đo 14.396, PRD-08d).
+9. (PRD-08d) 375 px, sản phẩm 6 size: 3 + 3 ô, mỗi ô ~43,8×32 px (F-6); 1440: 5 cột như cũ. Sản phẩm 7–10 size ở 375: không có lưới (do `product-card--sizes-many`).
 
-Cập nhật tài liệu này khi: đổi tham số `{% doc %}`, định dạng `size_map`/`map_token`, class, `data-*`, khóa `product_card.size_*`, CSS 3 chấm hoặc trần byte, hoặc có nơi gọi mới.
+Cập nhật tài liệu này khi: đổi tham số `{% doc %}`, định dạng `size_map`/`map_token`, class, `data-*`, khóa `product_card.size_*`, CSS 3 chấm hoặc trần byte, hoặc có nơi gọi mới, hoặc đổi số cột/ngưỡng `mobile_size_grid_max`.
 
 ## Câu hỏi mở
 - Cách khác cho việc tách snippet (1.1) và cho ô là nút submit (1.3): Biên bản không ghi; hỏi lead.
