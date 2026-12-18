@@ -124,9 +124,9 @@ AC-B1 được nới (người dùng chốt hướng A, 2026-12-12) thành giả
 ### 2.6 PRD-14: loader quick view theo ý định (PRD-08c đổi đích sang icon)
 Code: hàm `qv` và ba `addEventListener` (`pointerenter` capture passive, `focusin` passive, `click`).
 - **Vấn đề:** `quick-view.js` (~5 KB min) không được nằm trong JS lúc tải, nhưng click phải mở nhanh.
-- **Giải pháp:** `qv(e)` tìm `a[data-quick-view]` từ `e.target` (PRD-08c: đó là icon kính lúp `a.product-card__icon--quick-view`, không còn nút "Choose options"), đọc `data-quick-view-src` của `[data-quick-view-root]`; không có vỏ hoặc link thì không làm gì. `pointerenter`/`focusin` gọi `import(src)` rồi `prefetch(link)`; `click` (bỏ qua `defaultPrevented`, nút khác trái, Ctrl/Meta/Shift) `preventDefault()` rồi `open(link, e.detail)`; import lỗi: `location.assign(link.href)`.
+- **Giải pháp:** `qv(e)` tìm `a[data-quick-view]` từ `e.target` (PRD-08c: đó là icon kính lúp `a.product-card__icon--quick-view`, không còn nút "Choose options"), đọc `data-quick-view-src` của `[data-quick-view-root]`; không có vỏ hoặc link thì không làm gì. **PRD-08d: `a[data-quick-view]` nay gồm cả `a.product-card__swatch-more` ("+N") khi thẻ có quick view; code JS KHÔNG đổi** (selector chung bắt luôn link mới). Hệ quả: click/Enter trên "+N" mở quick view; chọn màu thì `href` của "+N" đổi theo `radio.dataset.swatchUrl` (như kính lúp) nên quick view mở đúng màu đang chọn. Quyết định lead (T01 P2-3), nhất quán với kính lúp. Khi thẻ không có quick view (ví dụ `product-recommendations`), "+N" không có `data-quick-view`, JS không đụng tới: link thường tới trang sản phẩm. `pointerenter`/`focusin` gọi `import(src)` rồi `prefetch(link)`; `click` (bỏ qua `defaultPrevented`, nút khác trái, Ctrl/Meta/Shift) `preventDefault()` rồi `open(link, e.detail)`; import lỗi: `location.assign(link.href)`.
 - **Ưu:** 0 B quick view lúc tải; link vẫn là `<a href>` thật.
-- **Nhược:** ý định tính theo link: Tab qua N icon = N request HTML. Loader nằm trong file mọi thẻ đều nạp.
+- **Nhược:** ý định tính theo link: Tab qua N icon = N request HTML (PRD-08d: "+N" là thêm một link như vậy trên thẻ có quick view; chưa đo số request prefetch tăng thêm). Loader nằm trong file mọi thẻ đều nạp.
 - **Cách khác:** nạp `quick-view.js` bằng `<script type="module">` ở vỏ (loại, Biên bản PRD-14: 0 B JS lúc tải).
 
 ### 2.7 PRD-08c: ô size là nút submit, trạng thái gắn trên nút bấm
@@ -181,7 +181,7 @@ Xem [product-card-liquid.md](product-card-liquid.md) mục 9. Riêng JS: (1) ref
 9. (FIX-18) Long task Add, Chromium CPU ×4: `node tools/qa/fix18-quickadd.cjs` (quick view → Add và quick add thẻ) và `TRACE=1 VW=1440 node tools/qa/product-form-core-t06-longtask.cjs` (lặp `VW=375`). Mong đợi: trung vị quick view ≤ 176 ms @1440 và ≤ 155 ms @375 (giảm ≥ 20% so với 223/207); quick add thẻ ≈ 132/125 ms. Chưa đo lại ở bước viết tài liệu. Kiểm thêm: quick view Add xong thì dialog đóng, drawer mở, Esc trả focus về opener.
 8. `wc -c` raw ≈ 7.285 B; minified ≤ 3.300 B (đo 3.193); tổng JS theme ≤ 16.384 B gzip (đo 15.630).
 
-Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-slides-ready`, `data-swatch-selected`, `data-product-card-form`, đổi luồng thêm giỏ, đổi chữ ký `load()`/`refresh()` của cart-drawer hoặc `productCardQuickAdd.drawer/add`, đổi bộ chọn `a[data-quick-view]`, đổi trần byte, hoặc PRD-16 dùng chung thẻ.
+Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-slides-ready`, `data-swatch-selected`, `data-product-card-form`, đổi luồng thêm giỏ, đổi chữ ký `load()`/`refresh()` của cart-drawer hoặc `productCardQuickAdd.drawer/add`, đổi bộ chọn `a[data-quick-view]` (đang gồm kính lúp và "+N", xem [product-card-liquid.md](product-card-liquid.md) mục 1.8), đổi trần byte, hoặc PRD-16 dùng chung thẻ.
 
 ## 8. Nợ kiểm
 AC-T06-P3 (long task CPU ×4 khi nạp ảnh vùng: lượt 2 = 9 long task 50–70 ms, lượt 3 = 0 trong 6 lần; đo lại ≥ 5 lần), INP click "+" CPU ×4, Firefox/WebKit cảm ứng thật, theme editor thật.

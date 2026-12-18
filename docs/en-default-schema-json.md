@@ -139,7 +139,11 @@ Nguồn: Grep `locales/en.default.schema.json` (chèn sau `predictive_search`, t
 Nguồn: Grep `locales/en.default.schema.json`. Dùng trong `config/settings_schema.json` (nhóm Product cards).
 | Khóa | Giá trị | Setting |
 |---|---|---|
-| `settings.show_second_image_on_hover` | `Show second image on hover` | `card_secondary_image_hover` |
+| `settings.image_on_hover` | `Image on hover` | nhãn của select `card_image_hover` (PRD-08d, MỚI) |
+| `options.second_image` | `Second image` | option `second_image` của `card_image_hover` (MỚI) |
+| `options.hover_zones` | `Hover zones` | option `zones` của `card_image_hover` (MỚI; option `none` dùng lại `options.none` có sẵn) |
+| `info.image_on_hover` | `Second image swaps in on hover. Hover zones show up to 5 images as the pointer moves across.` | `info` của `card_image_hover` (MỚI) |
+| ~~`settings.show_second_image_on_hover`~~, ~~`settings.image_hover_zones`~~ | ĐÃ XÓA (PRD-08d): checkbox `card_secondary_image_hover`, `card_image_hover_zones` đã gỡ khỏi schema. Khóa cũ trong locale mà không nơi nào dùng sẽ không báo lỗi, chỉ là chuỗi thừa | — |
 | `settings.show_vendor` | `Show vendor` | `card_show_vendor` |
 | `settings.title_maximum_lines` | `Title maximum lines` | `card_title_max_lines` |
 | `settings.show_product_rating` | `Show product rating` | `card_show_rating` |
@@ -231,6 +235,8 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn giữa `p
 
 **Bẫy:** `info` của `show_gift_card_recipient` nói ví bị ẩn với gift card khi bật; khớp `snippets/product-form.liquid` (không in `payment_button` khi `product.gift_card?` và tham số bật). Đổi hành vi thì sửa `info`. Chuỗi storefront của form người nhận: [en-default-json.md](en-default-json.md) mục 1s. Chỉ có `en.default.schema.json`.
 
+**Bẫy PRD-08d.** `options.none` ('None') là khóa dùng chung: đổi nghĩa là đổi nhãn mọi select dùng nó. `info.image_on_hover` ghi sẵn "up to 5 images": đổi `max_zones` trong `snippets/product-card.liquid` thì sửa cả chữ này (hệ thống không báo lệch).
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.
@@ -243,6 +249,7 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn giữa `p
 4b. Editor: mở section "Header": ba nhóm "Logo", "Icons", "Transparent header" hiện đủ nhãn, không có khóa thô; `info` của "Overlay opacity" nói 80%.
 4. Đổi giá trị `announcement_bar.shop_now` (nếu cần) và `info` của `link_label` cùng lượt.
 10. (PRD-17c) Editor, template Product: block "Buy buttons" có 3 checkbox kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `product_buy_buttons.*`.
+11. (PRD-08d) Editor, Theme settings > Product cards: "Image on hover" hiện None / Second image / Hover zones kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations`; Grep `image_hover_zones\|show_second_image_on_hover` trong `locales/` = 0.
 9. (PRD-17b) Editor, template Product: block "Product info" có checkbox "Show vendor"; block "Variant picker" hiện đúng tên; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `product_info.*`, `product_variant_picker.*`.
 8. (PRD-17a) Editor, template Product: section "Product page" có "Color scheme"; static block "Product media" có "Show thumbnails" và "Enable zoom" kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `main_product.*`, `product_media.*`.
 7. (PRD-14) Grep `quick_view_action\|open_quick_view_drawer\|open_modal` trong `locales/` và `config/`: 0 kết quả; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `quick_view.name`.

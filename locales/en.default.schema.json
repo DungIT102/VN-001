@@ -728,8 +728,7 @@
     "badge_tag_prefix": "Badge tag prefix",
     "direction": "Direction",
     "image_ratio": "Image ratio",
-    "image_hover_zones": "Image hover zones",
-    "show_second_image_on_hover": "Show second image on hover",
+    "image_on_hover": "Image on hover",
     "show_vendor": "Show vendor",
     "title_maximum_lines": "Title maximum lines",
     "show_product_rating": "Show product rating",
@@ -878,6 +877,8 @@
     "magnifier": "Magnifier",
     "eye": "Eye",
     "none": "None",
+    "second_image": "Second image",
+    "hover_zones": "Hover zones",
     "2xs_4px": "2XS (4px)",
     "extra_small_8px": "Extra small (8px)",
     "small_12px": "Small (12px)",
@@ -932,6 +933,7 @@
     "button_spacing_lg_32px": "LG (32px)"
   },
   "info": {
+    "image_on_hover": "Second image swaps in on hover. Hover zones show up to 5 images as the pointer moves across.",
     "will_be_scaled_down_to_32_x_32px": "Will be scaled down to 32 x 32px",
     "sizes_automatically_scale_based_on_the_font_base": "Sizes automatically scale based on the font base",
     "1_2_use_the_line_heights_of_the": "1 2 use the line heights of the",
