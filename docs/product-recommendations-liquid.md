@@ -182,4 +182,27 @@ Lịch sử nâng trần (từ Biên bản): JS product 7.220 → 7.800 (12-14) 
 4. Quick view trên thẻ gợi ý: PDP không in `quick-view-dialog`, nên không truyền `quick_view`. Mặc định của Câu hỏi 2 trong tasks; người dùng chưa xác nhận riêng.
 5. Lỗi href swatch hai dấu `?` ở `snippets/product-card.liquid` (mục swatch) ngoài phạm vi block; sẽ làm FIX riêng (người dùng quyết 12-15).
 
+## 11. FIX-33 (2026-12-18): viền khi gap = none, và nguồn gốc CLS ở gap none
+
+Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (dòng 2 "product-recommendations có viền nếu là grid", dòng 5 "sửa gốc lỗi CLS"); báo cáo `docs/reports/settings-audit-fixes.md`. Mục THÊM, không đổi số mục cũ.
+
+**Thay đổi:**
+| Việc | Chi tiết |
+|---|---|
+| Class | `<ul class="product-recommendations__grid">` thêm `product-recommendations__grid--bordered` khi `settings.listing_column_gap == 'none'` (biến Liquid `pr_grid_class`) |
+| CSS | Cùng mẫu main-collection: `border-inline-end`/`border-block-end` 1px `--stf-border-thin` trên `.product-recommendations__item` dưới `--bordered`, `clip-path` cắt mép ngoài |
+| Giữ chỗ | Công thức `calc(... var(--stf-product-grid-gap) ...)` của placeholder KHÔNG đổi |
+
+**Vấn đề đo được (vòng 1):** ở gap none, product CLS 0,25–0,83. Nguyên nhân (Biên bản dòng 5): `--stf-product-grid-gap` là `0` trần; `calc()` trộn số trần với độ dài không hợp lệ nên khai báo mất hiệu lực, placeholder mất chiều cao.
+
+**Cách khác đã cân nhắc:**
+| Lựa chọn | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| Vá riêng trong block này (bọc `calc`, giá trị dự phòng) | Không chạm file nền tảng | Nơi khác dùng `calc` với biến còn lỗi tiềm ẩn | Không: Biên bản chọn sửa gốc; lý do loại riêng phương án này chưa ghi nhận |
+| Sửa `0` → `0px` ở `css-variables.liquid` (chọn) | 1 ký tự, đúng gốc | Chạm file nền tảng (người dùng "ok" riêng) | Có |
+
+**Số đo (báo cáo):** sau sửa: product CLS 375 = 0, 1440 = 0,0117 (mốc mặc định 0,0118). Axe 0 vi phạm.
+
+**Nhược:** khối viền lặp với main-collection (P2, FR trong `docs/foundation-requests.md`). Xem [css-variables-liquid.md](css-variables-liquid.md) mục 1c.
+
 Cập nhật tài liệu này khi: đổi setting/giá trị mặc định, đổi công thức giữ chỗ, đổi `product-card` (chiều cao chữ), đổi ngân sách byte, hoặc editor thật được kiểm (nợ AC-17d-6).

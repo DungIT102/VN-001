@@ -221,4 +221,38 @@ Khóa `facets.price_from`, `price_to`, `price_highest` do snippet dùng. Danh s�
 - Dấu −/+ ở summary nhóm lọc: chuyển sang T04 (Biên bản). Code hiện có dấu −/+ trong `facet-filters` (xem tài liệu snippet).
 - Ngôn ngữ khác ngoài `en`: chưa có file `locales/` nào khác, nên chuỗi nối "nhãn: giá trị" và "(count)" chưa được dịch (xem mục 7).
 
+## 13. FIX-33 (2026-12-18): viền lưới khi gap = none, bỏ biến menu khỏi count/nhãn lọc
+
+Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (mục 1 F1, mục 3 F5b, dòng "ok phương án B"); báo cáo `docs/reports/settings-audit-fixes.md`. Mục này THÊM, không đổi số mục cũ.
+
+**Thay đổi (3 việc, đều trong file này):**
+| Việc | Cách làm (tên thật trong code) |
+|---|---|
+| Viền ngăn thẻ | Liquid gán class `main-collection__grid--bordered` lên `<ul class="main-collection__grid">` CHỈ khi `settings.listing_column_gap == 'none'`. CSS: `.main-collection__grid--bordered > .main-collection__item` có `border-inline-end` + `border-block-end` 1px `var(--stf-border-thin)` màu `--stf-scheme-border`; `clip-path: inset(...)` trên `<ul>` cắt vệt viền ở mép phải và mép dưới |
+| `.main-collection__count`, `.main-collection__filter-button` | Bỏ `text-transform: var(--stf-tt-menu, none)` và `letter-spacing: var(--stf-ls-menu, normal)`; cố định `text-transform: uppercase`. Hai phần tử này KHÔNG còn đọc `--stf-tt-menu`/`--stf-ls-menu` |
+| `--stf-product-grid-gap` | Vẫn đọc ở `.main-collection__grid { gap }`; giá trị none nay là `0px` (xem [css-variables-liquid.md](css-variables-liquid.md) mục 1c) |
+
+**Vì sao mỗi ô chỉ vẽ 2 đường (cuối và dưới):** hai thẻ kề nhau dùng CHUNG một đường (không viền đôi); `clip-path` cắt đường ở mép ngoài (cột cuối, hàng cuối). Đây là lựa chọn "viền chỉ giữa thẻ" trong câu hỏi mở 2–5 của task (Biên bản dòng 2).
+
+**Lý do:** theme-settings.csv dòng 127 ghi "If set to none, a border will be added" (Biên bản mục 1). Count/nhãn lọc: người dùng chốt tách khỏi setting menu, giữ giao diện mặc định (store đang bật `type_menu_uppercase`) (Biên bản mục 3 và dòng "ok phương án B").
+
+**Ưu / nhược:**
+| | Ưu | Nhược |
+|---|---|---|
+| Class modifier chỉ khi none | Gap khác: 0 byte viền chạy, DOM không đổi | Điều kiện Liquid lặp ở 2 section + css-variables (P2, FR trong `docs/foundation-requests.md`) |
+| `clip-path` cắt mép ngoài | Mép ngoài sạch bằng pixel (đo) | **Mép dưới lưới cao lẻ hiện vệt 243–249/255 (P2, đo trong báo cáo)**; `clip-path` chừa `-space-16` ở trái/trên để không cắt vòng focus/hover của thẻ |
+| Count/nhãn lọc cố định uppercase | Đổi setting menu không làm hai thứ này lệch | Merchant tắt uppercase menu thì count/nhãn lọc VẪN in hoa (đo N3: uppercase/normal cả khi tắt uppercase + ls 2) |
+
+**Cách khác đã cân nhắc:**
+| Lựa chọn | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| Viền ở MỌI giá trị gap | Đồng nhất | Trái csv (chỉ none) | Không: lý do ngoài csv chưa được ghi nhận |
+| Chỉ none (chọn) | Đúng csv, 0 chi phí ở gap khác | Phải có class điều kiện | Có |
+
+**Lưu ý lệch code/báo cáo:** báo cáo ghi "`--stf-product-grid-border-width` nay được đọc ở main-collection", nhưng Grep `var(--stf-product-grid-border-width` trong `sections snippets blocks assets` KHÔNG thấy; CSS dùng thẳng `var(--stf-border-thin)` (chú thích trong file: "Same condition as --stf-product-grid-border-width"). Biến chỉ được in ở `css-variables.liquid`. Tin code.
+
+**Số đo (báo cáo; theme UNPUBLISHED qua theme dev, Chromium, 375/1440):** gap none: 1px giữa thẻ kề, mép ngoài sạch; gap xs/md: 0 viền, clip-path none; hover cột cuối không bị cắt; axe 5 tag 0 vi phạm; 320px không cuộn ngang; CSS +1082 B toàn block (trần 1200 B); CLS collection = 0.
+
+**Kiểm:** đặt `listing_column_gap` = none, mở `/collections/all` ở 1440: giữa hai thẻ kề đúng 1px, cột cuối không có viền phải. Đổi sang xs: computed `border-inline-end-width` = 0px, `clip-path` = none.
+
 Cập nhật tài liệu này khi: đổi id setting hoặc khóa `main_collection.*`/`facets.*`, đổi cách in vỏ Quick view (PRD-14, mục 5b; PRD-08c đổi điểm mở sang icon) hoặc thêm JS lọc (phương án B), đổi tham số gọi `facet-filters`/`product-card`/`pagination`/`overlay-dialog`, đổi token lề trang (ảnh hưởng `sizes`), hoặc có số đo mốc template mới.

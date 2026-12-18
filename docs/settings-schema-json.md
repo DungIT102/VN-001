@@ -62,4 +62,19 @@ Quyền sửa: người dùng cho phép agent sửa `config/settings_schema.json
 3. Editor: nhóm Colors có hai picker, đổi header sang `scheme-2` thì header đổi, thanh không đổi (CHƯA kiểm editor thật).
 4. `shopify theme check --path .`: 0 error (`ValidSchemaTranslations` cho hai nhãn).
 
+## 3e. FIX-33 (2026-12-18): `info` cho `page_width`
+
+Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (mục 4 F2, dòng "có"). Quyền sửa: đúng 1 dòng `"info": "t:info.page_width"`. Mục THÊM, không đổi số mục cũ.
+
+**Vấn đề:** nhãn `page_width` gợi ý độ rộng cả trang nhưng chỉ áp ở trang sản phẩm, danh sách collection, thanh thông báo (Biên bản mục 4).
+
+**Giải pháp (phương án B):** sửa chữ `info` cho đúng phạm vi; không đổi hành vi. Giá trị: [en-default-schema-json.md](en-default-schema-json.md) mục 1o.
+
+| Lựa chọn | Được | Mất | Hợp? |
+|---|---|---|---|
+| A: khung chung toàn trang | Setting đúng nghĩa nhãn | Chạm layout mọi trang, cần kế hoạch riêng | Hoãn: block riêng sau |
+| B: sửa `info` (chọn) | 1 dòng, không đổi hành vi | Merchant vẫn không có độ rộng toàn trang | Có |
+
+Trạng thái hiệu lực `page_width`: **Ngay** ở các nơi trên (theo báo cáo; chưa Grep lại toàn bộ trong lượt này).
+
 Cập nhật tài liệu này khi: đổi id/mặc định hai setting, đổi giá trị của `card_image_hover`, thêm setting màu khung khác (footer…), hoặc chủ dự án đã thêm dòng vào `theme-settings.csv`.

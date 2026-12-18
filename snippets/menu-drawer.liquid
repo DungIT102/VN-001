@@ -49,10 +49,21 @@
     assign class_leaf = 'body-lg'
     assign class_secondary = 'body-lg'
   endif
+  comment
+    Modifier classes exist only when the merchant changes the global menu type settings, so the default
+    CSS is untouched. Conditions mirror css-variables.liquid, which emits --stf-fw-menu / --stf-ls-menu only then.
+  endcomment
+  assign content_class = 'menu-drawer__content'
+  if settings.type_menu_weight != 'inherit'
+    assign content_class = content_class | append: ' menu-drawer__content--menu-weight'
+  endif
+  if settings.type_menu_letter_spacing != 0
+    assign content_class = content_class | append: ' menu-drawer__content--menu-spacing'
+  endif
 -%}
 
 {%- capture drawer_content -%}
-  <menu-drawer class="menu-drawer__content" data-style="{{ style_name }}">
+  <menu-drawer class="{{ content_class }}" data-style="{{ style_name }}">
     {%- if style_name == 'sidebar' -%}
       <div class="menu-drawer__logo">
         {%- if logo != blank -%}
@@ -183,6 +194,7 @@
       short and follows the last item in the scroll flow when it is long (sticky would cover a nav item). Without it, block as before.
   - .menu-drawer__content:has(> .localization-form__trigger--drawer)::after: spacer: grows to push the footer down, never below 32px; order keeps the footer after the drill-down panels menu-drawer.js appends
   - .menu-drawer .menu-drawer__link, .menu-drawer .menu-drawer__summary: menu font setting replaces the preset font (heading-6xl uses --stf-ff-heading)
+  - .menu-drawer__content--menu-weight :is(...), .menu-drawer__content--menu-spacing :is(...): the modifier classes exist only when the menu weight/tracking settings differ from default (same condition as css-variables.liquid emitting --stf-fw-menu/--stf-ls-menu), so default CSS is unchanged; two classes (0,2,0) beat the single-class text presets without !important; placed last so they also win the equal-specificity panel-title rules; the list = elements inside the drawer content that read --stf-ff-menu/--stf-tt-menu (panel-title is appended by menu-drawer.js inside the content); the overlay-dialog title sits outside the content and is not covered
   - .menu-drawer__link, .menu-drawer__summary: base.css a { accent color }
   - .menu-drawer__link, .menu-drawer__summary: fixed offset for current/hover underline: an em offset on large text is not painted in forced-colors
   - .menu-drawer__nav > .menu-drawer__list > .menu-drawer__item > :is(.menu-drawer__link, .menu-drawer__open, .menu-drawer__details > .menu-drawer__summary): level 1 of the main nav follows the menu uppercase setting (Below + Sidebar); secondary/account keep their own case
@@ -522,5 +534,13 @@
     --stf-lh-text: var(--stf-lh-lg);
     --stf-ls-text: var(--stf-ls-text-heading-lg);
     text-transform: var(--stf-tt-menu, none);
+  }
+
+  .menu-drawer__content--menu-weight :is(.menu-drawer__link, .menu-drawer__summary, .menu-drawer__open, .menu-drawer__back, .menu-drawer__panel-title) {
+    font-weight: var(--stf-fw-menu);
+  }
+
+  .menu-drawer__content--menu-spacing :is(.menu-drawer__link, .menu-drawer__summary, .menu-drawer__open, .menu-drawer__back, .menu-drawer__panel-title) {
+    letter-spacing: var(--stf-ls-menu);
   }
 {%- endstylesheet -%}

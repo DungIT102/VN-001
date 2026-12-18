@@ -1095,6 +1095,7 @@
         "type": "range",
         "id": "page_width",
         "label": "t:settings.page_width",
+        "info": "t:info.page_width",
         "min": 1000,
         "max": 1800,
         "step": 10,
