@@ -7,6 +7,11 @@
  *   focus    A2: Tab qua prev, 5 dot, pause, next trên nền trắng và đen (slide nghỉ: autoplay đã dừng); đo vòng focus + ảnh
  *   forced   A2: forced-colors: active; đủ 8 nút thấy được, dot hiện tại / dot nghỉ >= 10
  * Fixture /?view=qa-slideshow-controls: section 0 end_on, 1 bottom_on, 2 bottom_off. Thoát 1 nếu có FAIL.
+ * Env tùy chọn (không đặt = hành vi cũ):
+ *   VW, VH      viewport; mặc định các vòng cố định (1440, 768) và cao 900. Đặt VW = chỉ chạy đúng VW đó.
+ *   TOUCH=1     hasTouch + isMobile cho mọi ngữ cảnh (mặc định tắt)
+ *   FIXTURE     đường dẫn trang; mặc định /?view=qa-slideshow-controls (F1); F2 = "/?view=qa-slideshow-controls-all"
+ *   SECTION     chỉ số carousel-slider.carousel--hero (0 = đầu trang) để đo đúng MỘT section thay cho danh sách cố định của F1; trục dọc/ngang lấy theo class carousel--controls-end (tên ca = sec<N>; contrast chạy trên SECTION hoặc 0)
  */
 const path = require('path');
 const fs = require('fs');
@@ -20,7 +25,17 @@ let fails = 0;
 const chk = (ok, msg) => { if (!ok) fails++; console.log((ok ? 'PASS ' : 'FAIL ') + msg); };
 const NAMES = ['end_on', 'bottom_on', 'bottom_off'];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'];
-const open = (w, ctx = {}) => openPreview({ path: '/?view=qa-slideshow-controls', viewport: { width: w, height: 900 }, contextOptions: { deviceScaleFactor: 2, ...ctx }, noPopup: true });
+const VW = process.env.VW ? +process.env.VW : 0;
+const VH = process.env.VH ? +process.env.VH : 900;
+const TOUCH = process.env.TOUCH === '1';
+const FIXTURE = process.env.FIXTURE || '/?view=qa-slideshow-controls';
+const SECTION = process.env.SECTION ? +process.env.SECTION : null;
+const open = (w, ctx = {}) => openPreview({ path: FIXTURE, viewport: { width: VW || w, height: VH }, contextOptions: { deviceScaleFactor: 2, ...(TOUCH ? { hasTouch: true, isMobile: true } : {}), ...ctx }, noPopup: true });
+const WIDTHS = VW ? [VW] : [1440, 768];
+const axisOf = (page, i) => (SECTION == null ? Promise.resolve(i === 0 ? 'y' : 'x') : page.evaluate((n) => (document.querySelectorAll('carousel-slider.carousel--hero')[n].classList.contains('carousel--controls-end') ? 'y' : 'x'), i));
+const SECS = SECTION == null ? null : [SECTION];
+const nameOf = (i) => (SECTION == null ? NAMES[i] : 'sec' + i);
+const FIRST = SECTION == null ? 0 : SECTION;
 const inject = (page, bg) => page.addStyleTag({ content: '.slide__overlay{background:' + bg + '!important;opacity:1!important}.slide__content{display:none!important}.carousel__slide img,.carousel__slide video,.carousel__slide picture{visibility:hidden!important}.carousel__track,.carousel__slide{background:' + bg + '!important}' });
 const car = 'document.querySelectorAll("carousel-slider.carousel--hero")';
 async function focusCar(page, i) {
@@ -59,12 +74,12 @@ const clip = (r, p) => ({ x: r.x - p, y: r.y - p, width: r.w + 2 * p, height: r.
 
 async function contrast() {
   const { browser, page } = await open(1440);
-  const axis = 'y';
-  await focusCar(page, 0);
+  const axis = await axisOf(page, FIRST);
+  await focusCar(page, FIRST);
   for (const mode of ['black', 'white']) {
     const bg = mode === 'black' ? '#000' : '#fff', bgLum = mode === 'black' ? 0 : 255;
     await inject(page, bg); await page.mouse.move(2, 2); await settle(page);
-    const dots = await rectOf(page, 0, '.carousel__dots');
+    const dots = await rectOf(page, FIRST, '.carousel__dots');
     const buf = await page.screenshot({ clip: clip(dots, 8) });
     fs.writeFileSync(OUT + '/a1-' + mode + '-dots.png', buf);
     // vị trí thanh: lấy từ ảnh nền đen (đoạn sáng) lưu lại để dùng chung cho nền trắng
@@ -83,7 +98,7 @@ async function contrast() {
       chk(c >= 3, 'A1 ' + mode + ' ' + label + ' ' + c.toFixed(2) + ':1');
     }
     for (const kk of ['.carousel__prev', '.carousel__next']) {
-      const r = await rectOf(page, 0, kk);
+      const r = await rectOf(page, FIRST, kk);
       fs.writeFileSync(OUT + '/a1-' + mode + kk.replace('.carousel__', '-') + '.png', await page.screenshot({ clip: clip(r, 4) }));
       const ex = await extremes(page, await page.screenshot({ clip: clip(r, 3) }));
       const v = mode === 'white' ? ex.mn : ex.mx; const c = ratioLum(v, bgLum);
@@ -91,7 +106,7 @@ async function contrast() {
       chk(c >= 3, 'A1 ' + mode + ' ' + kk + (mode === 'white' ? ' bóng tối nhất' : ' glyph sáng nhất') + ' ' + c.toFixed(2) + ':1');
     }
     // pause: glyph (sáng nhất trong nút) so với đĩa (mẫu ở mép đĩa trong)
-    const p = await rectOf(page, 0, '.carousel__pause');
+    const p = await rectOf(page, FIRST, '.carousel__pause');
     const pb = await page.screenshot({ clip: { x: p.x, y: p.y, width: p.w, height: p.h } });
     fs.writeFileSync(OUT + '/a1-' + mode + '-pause.png', await page.screenshot({ clip: clip(p, 6) }));
     const disc = await extremes(page, await page.screenshot({ clip: { x: p.x + 2, y: p.y + p.h / 2 - 1, width: 5, height: 2 } }));
@@ -105,17 +120,18 @@ async function contrast() {
 }
 
 async function axe() {
-  for (const w of [1440, 768]) {
+  for (const w of WIDTHS) {
     const { browser, page } = await open(w);
-    for (let i = 0; i < 3; i++) {
+    for (const i of (SECS || [0, 1, 2])) {
       const id = await page.evaluate((n) => document.querySelectorAll('carousel-slider.carousel--hero')[n].closest('.shopify-section').id, i);
       await focusCar(page, i);
       const r = await new AxeBuilder({ page }).include('#' + id).withTags(TAGS).analyze();
       const v = r.violations;
-      chk(v.length === 0, 'A2 axe ' + NAMES[i] + '@' + w + ' violations=' + v.length + ' passes=' + r.passes.length + ' ' + v.map((x) => x.id + '(' + x.impact + ') ' + x.nodes.map((n) => n.target.join(' ')).join(' | ')).join('; '));
+      const dotCount = await page.evaluate((n) => document.querySelectorAll('carousel-slider.carousel--hero')[n].querySelectorAll('.carousel__dot').length, i);
+      chk(v.length === 0, 'A2 axe ' + nameOf(i) + '@' + w + ' violations=' + v.length + ' passes=' + r.passes.length + ' ' + v.map((x) => x.id + '(' + x.impact + ') ' + x.nodes.map((n) => n.target.join(' ')).join(' | ')).join('; '));
       v.forEach((x) => x.nodes.forEach((n) => console.log('   ', x.id, n.html.slice(0, 160), '|', (n.any[0] || {}).message)));
       // target-size khi dot hiện tại = 1, 3, 5
-      for (const j of [0, 2, 4]) {
+      for (const j of [0, 2, 4].filter((k) => k < dotCount)) {
         await page.evaluate(({ n, j }) => { const c = document.querySelectorAll('carousel-slider.carousel--hero')[n]; const p = c.querySelector('.carousel__pause'); if (p && !c.hasAttribute('data-paused') && p.getAttribute('aria-pressed') !== 'true' && !/play/i.test(p.getAttribute('aria-label') || '')) p.click(); c.querySelectorAll('.carousel__dot')[j].click(); }, { n: i, j });
         await page.mouse.move(2, 2);
         await page.evaluate((n) => document.querySelectorAll('carousel-slider.carousel--hero')[n].querySelector('.carousel__dots').scrollIntoView({ block: 'center' }), i);
@@ -123,7 +139,7 @@ async function axe() {
         const t = await new AxeBuilder({ page }).include('#' + id).withRules(['target-size']).analyze();
         const info = await page.evaluate((n) => { const c = document.querySelectorAll('carousel-slider.carousel--hero')[n]; const ds = [...c.querySelectorAll('.carousel__dot')].map((d) => { const r = d.getBoundingClientRect(); return { cx: r.x + r.width / 2, cy: r.y + r.height / 2, w: r.width, h: r.height, cur: d.getAttribute('aria-current') === 'true' }; }); const gaps = []; for (let k = 1; k < ds.length; k++) gaps.push(Math.hypot(ds[k].cx - ds[k - 1].cx, ds[k].cy - ds[k - 1].cy)); const btn = ['.carousel__prev', '.carousel__next', '.carousel__pause'].map((s) => { const e = c.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [s.slice(11), +r.width.toFixed(1), +r.height.toFixed(1)]; }); return { cur: ds.findIndex((d) => d.cur), minGap: Math.min(...gaps), sizes: [...new Set(ds.map((d) => d.w.toFixed(1) + 'x' + d.h.toFixed(1)))], btn }; }, i);
         const ok = t.violations.length === 0 && info.minGap >= 24;
-        chk(ok, 'A2 target-size ' + NAMES[i] + '@' + w + ' current=' + (info.cur + 1) + ' violations=' + t.violations.length + ' incomplete=' + t.incomplete.length + ' minCenterGap=' + info.minGap.toFixed(1) + ' dotBox=' + info.sizes.join(',') + ' btn=' + JSON.stringify(info.btn));
+        chk(ok, 'A2 target-size ' + nameOf(i) + '@' + w + ' current=' + (info.cur + 1) + ' violations=' + t.violations.length + ' incomplete=' + t.incomplete.length + ' minCenterGap=' + info.minGap.toFixed(1) + ' dotBox=' + info.sizes.join(',') + ' btn=' + JSON.stringify(info.btn));
         t.violations.forEach((x) => x.nodes.forEach((n) => console.log('   ', n.html.slice(0, 140), '|', (n.any[0] || {}).message)));
       }
     }
@@ -133,7 +149,7 @@ async function axe() {
 
 async function focusRun() {
   const { browser, page } = await open(1440);
-  for (const [i, nm] of [[0, 'end_on'], [1, 'bottom_on']]) {
+  for (const [i, nm] of (SECTION == null ? [[0, 'end_on'], [1, 'bottom_on']] : [[SECTION, 'sec' + SECTION]])) {
     for (const mode of ['white', 'black']) {
       const bg = mode === 'white' ? '#fff' : '#000', bgLum = mode === 'white' ? 255 : 0;
       await inject(page, bg);
@@ -183,14 +199,14 @@ async function focusRun() {
 async function forced() {
   const { browser, page } = await open(1440, { forcedColors: 'active' });
   console.log('forced-colors matches =', await page.evaluate(() => matchMedia('(forced-colors: active)').matches));
-  for (let i = 0; i < 3; i++) {
+  for (const i of (SECS || [0, 1, 2])) {
     await focusCar(page, i);
-    const axis = i === 0 ? 'y' : 'x';
+    const axis = await axisOf(page, i);
     const dots = await rectOf(page, i, '.carousel__dots');
     const buf = await page.screenshot({ clip: clip(dots, 8) });
-    fs.writeFileSync(OUT + '/forced-' + NAMES[i] + '-dots.png', buf);
+    fs.writeFileSync(OUT + '/forced-' + nameOf(i) + '-dots.png', buf);
     const ctl = await rectOf(page, i, '.carousel__controls');
-    fs.writeFileSync(OUT + '/forced-' + NAMES[i] + '-controls.png', await page.screenshot({ clip: clip(ctl, 10) }));
+    fs.writeFileSync(OUT + '/forced-' + nameOf(i) + '-controls.png', await page.screenshot({ clip: clip(ctl, 10) }));
     const mk = await page.evaluate(async ({ b64, axis }) => {
       const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
       const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
@@ -204,11 +220,11 @@ async function forced() {
     const cur = Math.max(0, ...mk.hi), idleRuns = mk.dark.filter((l) => l >= 1 && l <= 8), idle = idleRuns.length ? idleRuns.reduce((x, y) => x + y, 0) / idleRuns.length : 0;
     const lens = ['Highlight ' + JSON.stringify(mk.hi), 'ButtonText ' + JSON.stringify(idleRuns)];
     const btn = await page.evaluate((n) => { const c = document.querySelectorAll('carousel-slider.carousel--hero')[n]; return ['.carousel__prev', '.carousel__next', '.carousel__pause'].map((s) => { const e = c.querySelector(s); if (!e) return [s, null]; const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return [s, cs.borderTopWidth + ' ' + cs.borderTopStyle + ' ' + cs.borderTopColor, Math.round(r.width) + 'x' + Math.round(r.height)]; }); }, i);
-    console.log(NAMES[i], 'dot runs', JSON.stringify(lens), 'buttons', JSON.stringify(btn));
+    console.log(nameOf(i), 'dot runs', JSON.stringify(lens), 'buttons', JSON.stringify(btn));
     const hasPause = btn[2][1] !== null;
     const buttonsOk = btn.filter((b) => b[1]).every((b) => /solid/.test(b[1]) && !/^0px/.test(b[1]));
     const need = hasPause ? 8 : 7;
-    chk(mk.hi.length >= 1 && idleRuns.length === 4 && buttonsOk && cur / idle >= 10, 'A2 forced ' + NAMES[i] + ' thấy ' + (1 + idleRuns.length + btn.filter((b) => b[1]).length) + '/' + need + ' (1 dot dài + ' + idleRuns.length + ' dot nghỉ + ' + btn.filter((b) => b[1]).length + ' nút có viền) dot hiện tại ' + cur + ' / nghỉ ' + idle + ' = ' + (cur / idle).toFixed(1) + (hasPause ? '' : ' [section không có pause]'));
+    chk(mk.hi.length >= 1 && idleRuns.length === 4 && buttonsOk && cur / idle >= 10, 'A2 forced ' + nameOf(i) + ' thấy ' + (1 + idleRuns.length + btn.filter((b) => b[1]).length) + '/' + need + ' (1 dot dài + ' + idleRuns.length + ' dot nghỉ + ' + btn.filter((b) => b[1]).length + ' nút có viền) dot hiện tại ' + cur + ' / nghỉ ' + idle + ' = ' + (cur / idle).toFixed(1) + (hasPause ? '' : ' [section không có pause]'));
   }
   await browser.close();
 }
