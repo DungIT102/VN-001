@@ -155,7 +155,7 @@ Không ảnh và không media: `placeholder_svg_tag: 'slide__placeholder'`, thê
 Cập nhật tài liệu này khi: đổi `--stf-slide-px-end` hoặc công thức `width` của `.slide__content`, đổi tham số `render`, mặc định lớp phủ 60, nhà của CSS video, hoặc FR-SL-1/FR-SL-2 đổi.
 
 ## Câu hỏi mở
-- (PRD-11d) Lỗi có sẵn: dòng `overflow-wrap: anywhere; p */` trong luật `.slide__content` có `p */` dư (từ commit c5e3538) làm mất `--stf-parent-align`, nên header-text/header-button trong slide luôn căn trái. **Chưa sửa**; sửa ở FIX-30 ngay sau PRD-11d.
+- (PRD-11d) Lỗi có sẵn: dòng `overflow-wrap: anywhere; p */` trong luật `.slide__content` có `p */` dư (từ commit c5e3538) làm mất `--stf-parent-align`, nên header-text/header-button trong slide luôn căn trái. **Đã sửa ở FIX-30 (2026-12-18)**: xóa ` p */`; `.slide__content` đặt lại `--stf-parent-align: var(--stf-slide-x, center)`, header-text/header-button căn start/center/end theo slide (đo `tools/qa/slide-parent-align.cjs`: 30/30 khớp ở 1440 và 375; axe 0). Block `header` ngoài slideshow tự khai biến này nên không đổi. Bài học: mảnh chú thích lạc trong `{% stylesheet %}` không bị `theme check` hay `stylesheet-comments.cjs` bắt (không có `/*` mở) — trình duyệt lặng lẽ bỏ khai báo kế tiếp.
 - (PRD-11d) Chữ lệch trái ~20px ở Right mobile: cần designer xác nhận.
 - Lý do cụ thể chọn snippet thay vì dùng lại `_slide` một block có `type`: chưa ghi nhận ngoài "theo `Sources/slideshow_04/05_setting.png`". Hỏi chủ dự án.
 - Mặc định lớp phủ 60% lệch thiết kế 20%: cần designer xác nhận.
