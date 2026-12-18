@@ -539,6 +539,10 @@
   - .product-card__swatch-input:focus-visible + .product-card__swatch::after: Focus ring overlay, outside the checked rings; only created while focused
   - @media (forced-colors: active): forced-color-adjust: none on the swatch is inherited by ::after, so system colors are set explicitly here;
       the swatch fill keeps its real color. Unchecked cells get no outline.
+  - .product-card__swatch-more::before: Hit area (WCAG 2.5.8): the 16px "+N" sits under the title overlay's 24px circle, so a transparent box 4px taller on each side (16 + 2 x 4 = 24, width unchanged: the link is 27px wide) keeps the target; the swatch row height does not change (absolute); position: relative anchors it; no paint, so nothing shows in forced-colors
+  - .product-card__swatch-more: a link to quick view (or the product): no underline; hover swaps the two media colors, focus-visible shares the wide bg halo of .product-card__icon over the base outline (forced-colors keeps the outline)
+  - .product-card--sizes-many .product-card__icons: gap 0 because the grid is hidden, so the zero-height .product-card__action would still add one column gap above the quick view and push it 8px up
+  - .product-card--sizes-many .product-card__sizes: under 48em more than 6 sizes do not fit 3 x 2: grid hidden by the root class (the JS clone of the grid inherits it); the icons column gets its end-only anchor back
   - .product-card__info: Info
   - .product-card__title: WCAG 2.5.8: keeps the link box >= 24px; it is a flex item of .product-card__info, so min-height applies
   - .product-card__title: a { color: accent } of base.css
@@ -743,6 +747,7 @@
   }
 
   .product-card__swatch-more {
+    position: relative;
     display: grid;
     place-items: center;
     height: var(--stf-card-swatch-height);
@@ -752,6 +757,13 @@
     background-color: var(--stf-color-scrim);
     font-size: var(--stf-fs-xs);
     line-height: var(--stf-lh-xs);
+    text-decoration: none;
+  }
+
+  .product-card__swatch-more::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--stf-space-4) * -1) 0;
   }
 
   .product-card__info {
@@ -950,12 +962,17 @@
     box-shadow: var(--stf-shadow-sm);
     color: var(--stf-scheme-text);
     background-color: var(--stf-scheme-bg);
+  }
+
+  .product-card__icon,
+  .product-card__swatch-more {
     transition-property: color, background-color;
     transition-duration: var(--stf-duration-base);
     transition-timing-function: var(--stf-ease-out);
   }
 
-  .product-card__icon:focus-visible {
+  .product-card__icon:focus-visible,
+  .product-card__swatch-more:focus-visible {
     box-shadow: 0 0 0 calc(var(--stf-border-bold) * 3) var(--stf-scheme-bg);
   }
 
@@ -1029,6 +1046,11 @@
       color: var(--stf-scheme-bg);
       background-color: var(--stf-scheme-text);
     }
+
+    .product-card__swatch-more:hover {
+      color: var(--stf-color-scrim);
+      background-color: var(--stf-color-on-media);
+    }
   }
 
   @media (hover: none) {
@@ -1048,6 +1070,17 @@
 
     .product-card__zone::after {
       display: none;
+    }
+  }
+
+  @media (width < 48em) {
+    .product-card--sizes-many .product-card__sizes {
+      display: none;
+    }
+
+    .product-card--sizes-many .product-card__icons {
+      inset-inline-start: auto;
+      gap: 0;
     }
   }
 

@@ -12,6 +12,10 @@ Không có node Figma; kế hoạch này thay spec (như PRD-11c). Đối tượ
 - `docs/design-system/theme-settings.csv` (nguồn sự thật của chủ dự án) vẫn ghi hai checkbox: ghi `docs/foundation-requests.md` để chủ dự án cập nhật CSV; agent không sửa CSV.
 - Nguyên tắc người dùng: hiệu ứng bằng CSS `transition`; JS chỉ ghi trạng thái.
 
+- 2026-12-18 (T02, đổi hướng), người dùng "ok" phương án A: đo thật lưới size là 5 cột (`product-card-sizes.liquid:65`), ô F-6 ở 375 = 24,7×32 px, không phải ~44 px như (c) giả định. Chốt: dưới 48em lưới 3 cột × 2 hàng (ô ~44×32 px ở 375), trần 6 giữ nguyên; ≥ 48em giữ 5 cột, trần 10. Thêm `snippets/product-card-sizes.liquid` (CHỈ `{% stylesheet %}` + comment trên nó) vào file của Task.02. Ngân sách AC-5 nâng: CSS thêm ≤ 550 B min, tổng 2 snippet thẻ ≤ 14.300 B (đo trước: 13.732 B). Đã cân nhắc: B 4 cột/trần 8 (~32 px), C giữ 5 cột (24,7 px); loại vì nút nhỏ hơn khuyến nghị 44 px.
+
+- 2026-12-18 (T02, a11y 2.5.8), người dùng "ok" A: "+N" 27×16 px, vòng 24 px giao `::after` của link tiêu đề phủ thẻ → đọc nghiêm là KHÔNG ĐẠT miễn trừ khoảng cách. Chốt: nới vùng bấm "+N" lên ≥ 24 px cao bằng pseudo-element trong suốt (hình dáng và chiều cao hàng swatch không đổi). Ngân sách tổng 2 snippet nâng lên ≤ 14.400 B (tăng so với dev ≤ 670 B). Đã cân nhắc B (giữ nguyên, coi `::after` không phải đích chồng): loại vì a11y số 1, dễ bấm nhầm. Swatch 16 px có sẵn cùng tình huống → ghi `docs/refactor-backlog.md`, không làm ở 08d.
+
 ## 1. Hành vi
 | Mục | Hiện tại | Sau |
 |---|---|---|
