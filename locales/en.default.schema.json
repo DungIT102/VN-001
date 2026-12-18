@@ -278,7 +278,7 @@
       },
       "controls_position": {
         "label": "Controls position",
-        "info": "On small screens the controls are always at the bottom.",
+        "info": "Applies on all screen sizes.",
         "options": { "end": "Right", "bottom": "Bottom" }
       },
       "autoplay": {
