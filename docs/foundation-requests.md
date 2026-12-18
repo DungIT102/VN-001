@@ -328,3 +328,8 @@ html {
 - **CM2** nền khung media #EFF1F5: dùng tạm `--stf-scheme-bg-secondary` (#F9F9F9). **CM13/CM14** nền nút đóng/trước #EDEDED, nút sau #1C1C1C: nút đóng dùng `--stf-scheme-bg-secondary`; nút trước/sau do carousel (scrim). **CM16** thumbnail 58x72: carousel dùng `--stf-size-56`; cần token 58 và 72 nếu muốn khớp. **CM19** thời lượng/easing: `--stf-duration-base`, `--stf-ease-out` có trong base.css nhưng thiếu token-map (T02 chưa dùng; T04 dùng).
 - **Tầng 4 tạm:** tỷ lệ khung `5 / 6` (= 580x695 P01) và bề rộng ảnh zoom 55% (= 711/1303 P06) là custom property có tên trong `_product-media.liquid`; khoảng cách cột 64 (thiết kế 90, CM17 không token).
 - **Block dùng:** main-product, product-media.
+
+## FR (FIX-33, 2026-12-18): khối viền lưới sản phẩm dùng chung khi listing_column_gap = none
+- Tầng đích: 1 (base.css) hoặc snippet tầng 3 dùng chung cho lưới thẻ sản phẩm.
+- Lý do: `sections/main-collection.liquid` và `sections/product-recommendations.liquid` lặp y hệt khối (~380 B mỗi file): lưới `clip-path: inset(calc(-1 * var(--stf-space-16)) var(--stf-product-grid-border-width) var(--stf-product-grid-border-width) calc(-1 * var(--stf-space-16)))` + item `border-inline-end`/`border-block-end: var(--stf-product-grid-border-width) solid var(--stf-scheme-border)`. Khi có class lưới chung (ví dụ `.product-grid` / `.product-grid__item`), hai section bỏ khối riêng.
+- Block dùng: FIX-33 (main-collection, product-recommendations); các lưới sản phẩm sau này.

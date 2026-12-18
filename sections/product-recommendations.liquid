@@ -29,8 +29,16 @@
       assign pr_sizes = '(min-width: 75em) calc((100vw - 64px) / ' | append: pr_cols_desktop | append: '), '
       assign pr_sizes = pr_sizes | append: '(min-width: 48em) calc((100vw - 48px) / ' | append: pr_cols_desktop | append: '), '
       assign pr_sizes = pr_sizes | append: 'calc((100vw - 40px) / ' | append: pr_cols_mobile | append: ')'
+
+      comment
+        Same condition as --stf-product-grid-border-width in css-variables: border and edge clip apply only when gap is none.
+      endcomment
+      assign pr_grid_class = 'product-recommendations__grid'
+      if settings.listing_column_gap == 'none'
+        assign pr_grid_class = pr_grid_class | append: ' product-recommendations__grid--bordered'
+      endif
     -%}
-    <ul class="product-recommendations__grid" role="list">
+    <ul class="{{ pr_grid_class }}" role="list">
       {%- for recommended_product in recommendations.products -%}
         <li class="product-recommendations__item">
           {%- render 'product-card',
@@ -57,6 +65,8 @@
   .product-recommendations:not(:has(ul))::after: margin-block-end = rows x card info + (rows - 1) x row gap, where card info = space-24 (2 x space-12 padding) + space-8 (2 x space-4 gap) + 2 x lh-md (title + price) = 72px measured on the fixture; margin not padding so aspect-ratio stays exact
   .product-recommendations:not(:has(ul))::after: rows = ceil(products_to_show / columns) per breakpoint, computed in Liquid (--stf-pr-rows-*). aspect-ratio cannot be multiplied and the ratio token is a "4 / 5" string, not a number, so width = rows x one column (height = rows x image height)
   .product-recommendations: overflow: clip hides the wide empty placeholder box (no visible content; root padding exceeds the card outline offset)
+  MOVE→base.css: .main-collection__grid--bordered, .product-recommendations__grid--bordered (khối viền lưới dùng chung, docs/foundation-requests.md FIX-33)
+  .product-recommendations__grid--bordered: same single-line scheme as main-collection (gap "none" only): end and bottom line per cell, clip-path crops the outer edge line
   @media (scripting: none): no JS = no fetch, hide the placeholder root instead of leaving a gap (FIX-01 Q5 = D)
 {% endcomment %}
 {%- stylesheet -%}
@@ -80,6 +90,15 @@
     grid-template-columns: repeat(var(--stf-pr-cols), minmax(0, 1fr));
     gap: var(--stf-product-grid-gap);
     margin-block-start: var(--stf-space-44);
+  }
+
+  .product-recommendations__grid--bordered {
+    clip-path: inset(calc(-1 * var(--stf-space-16)) var(--stf-border-thin) var(--stf-border-thin) calc(-1 * var(--stf-space-16)));
+  }
+
+  .product-recommendations__grid--bordered > .product-recommendations__item {
+    border-inline-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
   }
 
   @media (min-width: 48em) {

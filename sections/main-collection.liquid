@@ -181,7 +181,16 @@
             echo 'calc((100vw - 40px) / ' | append: mc_cols_m | append: ')'
           endcapture
         -%}
-        <ul class="main-collection__grid" role="list">
+        {%- comment -%}
+          Same condition as --stf-product-grid-border-width in css-variables: border and edge clip apply only when gap is none.
+        {%- endcomment -%}
+        {%- liquid
+          assign mc_grid_class = 'main-collection__grid'
+          if settings.listing_column_gap == 'none'
+            assign mc_grid_class = mc_grid_class | append: ' main-collection__grid--bordered'
+          endif
+        -%}
+        <ul class="{{ mc_grid_class }}" role="list">
           {%- for product in collection.products -%}
             {%- liquid
               assign mc_loading = 'lazy'
@@ -305,6 +314,9 @@
   - .main-collection__chip: overrides base.css a colour
   - .main-collection__chip: overrides UA link underline: the chip is a bordered pill
   - .main-collection__active-clear, .main-collection__empty-clear: overrides base.css a colour; underline stays from the UA link style
+  - .main-collection__count, .main-collection__filter-button: uppercase is fixed on purpose (the look measured before FIX-33); they no longer follow the menu text settings, which belong to the menu
+  MOVE→base.css: .main-collection__grid--bordered, .product-recommendations__grid--bordered (khối viền lưới dùng chung, docs/foundation-requests.md FIX-33)
+  - .main-collection__grid--bordered: class set by Liquid only when listing gap is "none" (--stf-border-thin used directly, the rule never runs otherwise): each cell draws only its end and bottom line, so two cells share ONE line; clip-path crops the last column and last row line at the grid edge (outer frame stays off); top and start insets are negative so nothing else is cut
   - .main-collection__size + .main-collection__filter-button: divider between size selector and Filter button; only when the selector is visible
 {% endcomment %}
 {%- stylesheet -%}
@@ -322,8 +334,7 @@
 
   .main-collection__count {
     margin-inline-end: auto;
-    text-transform: var(--stf-tt-menu, none);
-    letter-spacing: var(--stf-ls-menu, normal);
+    text-transform: uppercase;
   }
 
   .main-collection__size {
@@ -367,8 +378,7 @@
     gap: var(--stf-space-8);
     min-height: var(--stf-size-44);
     padding-inline: var(--stf-space-8);
-    text-transform: var(--stf-tt-menu, none);
-    letter-spacing: var(--stf-ls-menu, normal);
+    text-transform: uppercase;
   }
 
   .main-collection__grid {
@@ -376,6 +386,15 @@
     display: grid;
     grid-template-columns: repeat(var(--stf-mc-cols), minmax(0, 1fr));
     gap: var(--stf-product-grid-gap);
+  }
+
+  .main-collection__grid--bordered {
+    clip-path: inset(calc(-1 * var(--stf-space-16)) var(--stf-border-thin) var(--stf-border-thin) calc(-1 * var(--stf-space-16)));
+  }
+
+  .main-collection__grid--bordered > .main-collection__item {
+    border-inline-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
   }
 
   .main-collection__apply,
