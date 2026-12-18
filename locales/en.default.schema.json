@@ -933,6 +933,7 @@
     "button_spacing_lg_32px": "LG (32px)"
   },
   "info": {
+    "image_on_hover": "Second image swaps in on hover. Hover zones show up to 5 images as the pointer moves across.",
     "will_be_scaled_down_to_32_x_32px": "Will be scaled down to 32 x 32px",
     "sizes_automatically_scale_based_on_the_font_base": "Sizes automatically scale based on the font base",
     "1_2_use_the_line_heights_of_the": "1 2 use the line heights of the",

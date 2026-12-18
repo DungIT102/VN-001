@@ -6,7 +6,8 @@
   The title link covers the whole card (CSS pseudo-element); the card has no heading, the caller owns the page outline.
   Zones: a.product-card__zone per image (at most 5, decorative: aria-hidden, tabindex -1). Zone 1 holds the first image; zones 2..n keep
   their <img> inside <template> in .product-card__zone-image, so those images are not requested on load.
-  Icons: a[data-quick-view] (needs the quick_view parameter and settings.card_quick_view_show) and, for a product with one available
+  Icons: a[data-quick-view] (needs the quick_view parameter and settings.card_quick_view_show; the swatch "+N" link,
+  a.product-card__swatch-more, carries data-quick-view under the same condition, else it links to the product page) and, for a product with one available
   variant and settings.card_quick_add_show, a "+" submit button in form[data-product-card-form] (works without JS: posts to /cart/add).
   Size grid: a product whose option "Size" has 2 to 10 values (alone, or with one color option) shows form.product-card__sizes
   (data-product-card-form) instead of the "+": a fieldset of button[name=id] per size, sold out sizes disabled. Each swatch

@@ -1344,6 +1344,7 @@
         "type": "select",
         "id": "card_image_hover",
         "label": "t:settings.image_on_hover",
+        "info": "t:info.image_on_hover",
         "options": [
           {
             "value": "none",
