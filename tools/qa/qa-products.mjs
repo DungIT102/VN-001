@@ -5,7 +5,7 @@
 //   node qa/qa-products.mjs plan                 → in danh sách sản phẩm sẽ tạo, KHÔNG gọi store
 //   node qa/qa-products.mjs create --store <x>.myshopify.com
 //   node qa/qa-products.mjs delete --store <x>.myshopify.com   → xóa mọi sản phẩm tag qa-test + collection qa-test
-//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video)
+//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-six-sizes, qa-seven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video)
 //    chỉ tạo/xóa các handle đó (xóa --only giữ collection)
 // Trước đó người dùng xác thực MỘT lần (mở trình duyệt):
 //   shopify store auth --store <x>.myshopify.com --scopes read_products,write_products,read_locations,read_inventory,write_inventory,read_publications,write_publications,read_markets_home
@@ -41,6 +41,10 @@ const PRODUCTS = [
     stock: (v) => (v[0] === 'Chocolate Floral Sequin' && v[1] === 'M' ? 0 : IN_STOCK) },
   { handle: 'qa-eleven-sizes', title: 'QA Eleven sizes', proves: 'PRD-08c (>10 size → chỉ icon quick view)',
     options: [['Size', SIZES_10.concat(['6XL'])]], images: [1, 2, 3].map((n) => DRESS(1, n)), stock: () => IN_STOCK },
+  { handle: 'qa-six-sizes', title: 'QA Six sizes', proves: 'PRD-08d AC-T02-N1 (dưới 48em: 6 size = trần, lưới 3×2 hiện; nhãn dài 2XL)',
+    options: [['Size', SIZES_10.slice(1, 7)]], images: [1, 2].map((n) => DRESS(1, n)), stock: () => IN_STOCK },
+  { handle: 'qa-seven-sizes', title: 'QA Seven sizes', proves: 'PRD-08d AC-T02-N1 (dưới 48em: 7 size > trần → ẩn lưới, chỉ quick view; ≥ 48em lưới hiện)',
+    options: [['Size', SIZES_10.slice(1, 8)]], images: [1, 2].map((n) => DRESS(2, n)), stock: () => IN_STOCK },
   { handle: 'qa-three-options', title: 'QA Three options', proves: 'PRD-08c (3 option → chỉ icon quick view)',
     options: [['Color', ['Chocolate', 'Black']], ['Size', ['S', 'M']], ['Material', ['Cotton', 'Linen']]],
     images: [1, 2].map((n) => DRESS(2, n)), stock: () => IN_STOCK },
