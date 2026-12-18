@@ -246,7 +246,7 @@
   - .localization-form__trigger--drawer: stays visible at every width (owner decision: keep the region picker in the desktop menu too)
   - .localization-form--dialog: dialog
   - .localization-form__search: sticky on top of the scroll area with a solid background; the dialog body top padding is 0 (see .localization-dialog--search .overlay-dialog__body) so no text shows above it while scrolling
-  - .localization-form__search-input: the .body-sm class beats base.css iOS rule (font-size max(1em,1rem)), so the rule is repeated here to stop iOS zooming on focus; border uses the input token
+  - .localization-form__search-input: the .body-sm class beats base.css iOS rule (font-size max(1em,1rem)), so the rule is repeated here to stop iOS zooming on focus; border uses the input token; border-radius comes from the base.css input rule (input radius factor)
   - .localization-dialog--search .overlay-dialog__body: scroll-padding = input height + the 2 paddings of .localization-form__search; keeps the focused row out from under the sticky box (WCAG 2.4.11)
   - .localization-dialog--search .overlay-dialog__body: body top padding 0 at every width (also the mobile drawer), the search box carries its own padding
   - @media (min-width: 48em) + @supports: dropdown only when anchor positioning exists; otherwise the drawer stays (also from 48em, the header toggle then still opens the drawer)
@@ -365,7 +365,6 @@
     min-height: var(--stf-size-44);
     padding-inline: var(--stf-size-12);
     border: var(--stf-border-thin) solid var(--stf-input-border);
-    border-radius: var(--stf-radius-sm);
   }
 
   .localization-dialog--search .overlay-dialog__body {

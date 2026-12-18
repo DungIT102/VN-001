@@ -71,6 +71,27 @@ Luật nằm trong khối `html` cùng `text-size-adjust` (mục reset).
 - **Cách khác.** (a) Chỉ gutter khi modal mở (hiện trạng cũ): loại vì popup tự mở gây CLS.- **Chủ dự án:** base.css là file nền tảng của bạn; luật này do agent áp theo cho phép 2026-12-03. Giữ bản `dev` làm bản đối chiếu nếu bạn muốn gỡ.
 - Số byte base.css sau FR-NP-2: **chưa đo lại** (thêm một khai báo ~28 B raw).
 
+### 2.6 FIX-31 (2026-12-18): một luật bo góc cho ô nhập (người dùng "ok" phương án A; quyền sửa base.css chỉ cho block này)
+Luật nằm ngay sau khối `input, textarea, select` (màu chữ và nền ô nhập):
+```css
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=hidden]), select, textarea) {
+  border-radius: calc(var(--stf-input-radius-factor, 0) * var(--stf-button-r));
+}
+```
+- **Vấn đề.** Setting `radius_inputs` không có tác dụng: biến `--stf-input-radius-factor` rỗng ([css-variables-liquid.md](css-variables-liquid.md) mục 1b), và chỉ `newsletter-form` tự đọc nó. Mỗi ô nhập khác (bộ lọc, số lượng, ghi chú giỏ, ô tìm) tự quyết bo góc hoặc không bo.
+- **Giải pháp.** Một luật tầng 1 cho mọi ô nhập chữ, `select`, `textarea`. Bán kính = hệ số × `--stf-button-r` (ô nhập bo theo nút): Square 0, Rounded 1 × `--stf-button-r`, Pill 9999 × `--stf-button-r`. Mẫu `:where()` cho **độ đặc hiệu 0**: mọi selector một class của snippet vẫn thắng nếu cần ghi đè, không cần `!important` (CLAUDE.md §3). Fallback `0` trong `var()` chỉ áp khi biến chưa khai (hiện luôn có giá trị, vì css-variables nay `assign` đủ).
+- **Loại trừ.** `checkbox`, `radio`, `range`, `hidden` không bo (hộp tick, thanh trượt, ẩn). **Bẫy:** các type khác như `submit`, `button`, `file`, `color` cũng khớp selector; chưa khảo sát theme có dùng chúng không.
+- **Ưu.** Một chỗ thay 7 snippet (Biên bản: facet-filters, quantity-input, product-form, localization-form, cart-drawer, main-collection, newsletter-form); thêm ô nhập mới tự theo setting. **Nhược.** R4: mọi trang có ô nhập; **một snippet đặt `border-radius` riêng cùng độ đặc hiệu trở lên sẽ đè và setting không còn tác dụng ở đó** (không báo lỗi). Pill trên `textarea` và `select` cao ra hình "sân vận động": designer cần xem.
+- **Cách khác đã cân nhắc (Biên bản FIX-31 §0).**
+
+| Lựa chọn | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| A (chọn): một luật `:where()` trong base.css | 1 chỗ, +185 B | sửa vùng nền tảng | Có |
+| B: từng snippet tự đọc `--stf-input-radius-factor` | không động base.css | lặp khoảng 7 file (§0.5 luật 4) | Không |
+
+- **Số đo (T0102-P1, T0102-A1/A2).** base.css raw (file nguồn, chưa minify, `wc -c`) 20.998 B → **21.183 B (+185 B)**, trần ước tính ≤ +200 B (bảng 4 đo minified, không so trực tiếp). Computed ở 375 và 1440: ô nhập (select bộ lọc, ô giá, số lượng, newsletter, ghi chú giỏ, ô tìm, ô tìm quốc gia) = factor × 6px; mặc định Square cho 0 px. axe 0 vi phạm ở Rounded và Pill (5 trang × 375/1440); focus ring 2 px theo bo góc, tương phản 18,88:1; forced-colors giữ viền. Lighthouse BLOCK=theme: `/` mobile 93, desktop 93; `/collections/all` mobile 93, desktop 94; A11y 100.
+- **Chủ dự án:** luật này do agent áp theo cho phép 2026-12-18. Giữ bản `dev` làm bản đối chiếu. Snippet đã bỏ luật riêng: [newsletter-form-liquid.md](newsletter-form-liquid.md) mục 5, [localization-form-liquid.md](localization-form-liquid.md) mục 6.
+
 ## 3. Chưa ánh xạ token-map.csv
 Cần chủ dự án thêm 4 tên `--stf-z-header`, `--stf-z-dropdown`, `--stf-z-overlay`, `--stf-z-skip` (FR-SH-1; Grep 2026-11-30 không thấy trong token-map) và: `--stf-size-600`, `--stf-opacity-50`, `--stf-duration-base`, `--stf-ease-out`, `--stf-color-on-media`, `--stf-color-scrim`, `--stf-color-divider` (FR-AB-2, cũng chưa có trong token-map), `--stf-overlay-backdrop-filter` (token thứ 7, css-variables). `--stf-overlay-backdrop-color` cũng không có trong token-map (Grep 2026-11-29), nên danh sách thực tế là 8 tên (kế hoạch ghi 7), cộng 4 tên `--stf-z-*` = 12 tên chưa ánh xạ.
 
@@ -93,5 +114,6 @@ Sau FR-SH (đo lại 2026-12-01, `esbuild` minify trên bản hiện tại): **1
 4. Mở `?view=qa-carousel` hero: nút trắng `rgb(255,255,255)`, nền `rgba(0,0,0,0.7)`, chấm thường opacity 0.5.
 5. `shopify theme check --path .`: 0 error.
 6. (FR-NP-2) Computed `html` `scrollbar-gutter` = `stable` ở mọi trang. Trang ngắn/404 ở 1440 (Chromium Windows, thanh cuộn cổ điển): dải 15 px bên phải, dự kiến. `/` mở popup: CLS = 0.
+7. (FIX-31) base.css raw = 21.183 B (`wc -c`). Square (mặc định): computed `border-radius` của ô nhập = 0px; Rounded: 6px; Pill: 9999 × 6px (cắt theo kích thước ô). Checkbox/radio luôn 0 theo luật này.
 
-Cập nhật tài liệu này khi: đổi `scrollbar-gutter` ở `html` (FR-NP-2), đổi tên/giá trị 11 token trên, đổi `.skip-link` hoặc wrapper header, dùng `--stf-z-dropdown`/`--stf-z-overlay` lần đầu, token-map.csv được thêm các tên, hoặc có tài liệu phủ toàn file.
+Cập nhật tài liệu này khi: đổi `scrollbar-gutter` ở `html` (FR-NP-2), đổi tên/giá trị 11 token trên, đổi `.skip-link` hoặc wrapper header, dùng `--stf-z-dropdown`/`--stf-z-overlay` lần đầu, đổi luật bo góc ô nhập (mục 2.6), token-map.csv được thêm các tên, hoặc có tài liệu phủ toàn file.

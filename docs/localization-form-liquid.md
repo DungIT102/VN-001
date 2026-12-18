@@ -154,6 +154,7 @@ Filter `t` tự escape giá trị nội suy: KHÔNG thêm `| escape` sau `| t:` 
 - Drawer: `margin-inline: calc(-1 * var(--stf-layout-padding))` cho vạch kẻ tràn mép; vị trí đáy và khoảng 32px do `menu-drawer` lo.
 - Vạch ngăn: `color-mix(in srgb, currentcolor 30%, transparent)` vì không có token độ mờ (đúng quy tắc thiết kế, chú thích trong code). Forced-colors: `CanvasText`, toggle có viền `ButtonText`.
 - Hover chỉ gạch chân (`@media (hover: hover)`), không đổi opacity hay cỡ.
+- **Ô tìm quốc gia theo `radius_inputs` (FIX-31, 2026-12-18; người dùng chọn B).** `.localization-form__search-input` mất dòng `border-radius: var(--stf-radius-sm)`; ô nay bo theo luật chung `:where(input…)` của [base-css.md](base-css.md) mục 2.6 (hệ số `radius_inputs` × `--stf-button-r`), giống mọi ô nhập. **Vấn đề:** ô tìm bo cố định, không theo setting merchant chọn. **Ưu:** mọi ô nhập một quy tắc; −1 dòng CSS. **Nhược (chấp nhận):** ở Square (mặc định) ô thành vuông góc (0 px) thay vì bo nhỏ; đây là thay đổi hình có chủ đích, ngoại lệ duy nhất của AC-2 "mặc định không đổi hình". **Cách khác (A, Biên bản FIX-31 §0):** giữ `--stf-radius-sm` cố định: được hình cũ, mất tính nhất quán với setting. Trần CSS 4.700 B min: số đo sau FIX-31 chưa có (chạy lại `minify-stylesheet.cjs`; chỉ giảm). Số đo T0102-N1: ô tìm quốc gia = factor × 6px ở 375 và 1440.
 - **Bẫy:** `.localization-form__trigger--header` và `--always` có cùng độ đặc hiệu; đổi thứ tự khai báo thì mobile không hiện toggle.
 
 ## 7. Khả năng truy cập và hiệu năng (theo báo cáo, chưa tự đo lại)
@@ -193,6 +194,7 @@ Gọi bởi `site-header.liquid` (mọi trang), `menu-drawer.liquid` và (PRD-12
 13. (PRD-06b) ≥ 8 lựa chọn: có `localization-search`, 1 thẻ `<script type="module">` mỗi dialog (1 request); < 8: không có cả hai. Gõ lọc xem [localization-search-js.md](localization-search-js.md).
 14. (PRD-06b) Nút header và nút trong menu: mở menu rồi mở bộ chọn, hộp neo vào nút trong menu; đóng menu, neo về nút header (CHƯA kiểm Menu mobile/WebKit).
 15. (PRD-06b) Tab tới dòng đầu/cuối: vòng focus nhìn thấy đủ (offset âm), dòng không nằm dưới ô tìm.
+16. (FIX-31) Ô `.localization-form__search-input` computed `border-radius`: Square 0px, Rounded 6px, Pill 9999×6px (theo `radius_inputs`).
 
 Cập nhật tài liệu này khi: đổi tham số `render` hoặc class `localization-form__trigger--footer`, id dialog/form, class `localization-form__*`, khóa `localization_form.*`, giá trị đầu `--stf-od-pad` của overlay-dialog, hoặc CSS vượt 4.700 B min.
 

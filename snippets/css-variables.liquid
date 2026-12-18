@@ -51,6 +51,39 @@
       assign button_radius_factor = 0
   endcase
 
+  case settings.radius_inputs
+    when 'pill'
+      assign input_radius_factor = 9999
+    when 'rounded'
+      assign input_radius_factor = 1
+    else
+      assign input_radius_factor = 0
+  endcase
+
+  case settings.radius_product_badges
+    when 'pill'
+      assign badge_radius_factor = 9999
+    when 'rounded'
+      assign badge_radius_factor = 1
+    else
+      assign badge_radius_factor = 0
+  endcase
+
+  # Cards và blocks trong schema chỉ có square/rounded
+  case settings.radius_product_cards
+    when 'rounded'
+      assign card_radius_factor = 1
+    else
+      assign card_radius_factor = 0
+  endcase
+
+  case settings.radius_blocks
+    when 'rounded'
+      assign block_radius_factor = 1
+    else
+      assign block_radius_factor = 0
+  endcase
+
   # Buttons and inputs > Height
   # Order: height, padding-inline, icon, icon-only icon, radius. Text: font-size, line-height, letter-spacing.
   case settings.button_input_height
