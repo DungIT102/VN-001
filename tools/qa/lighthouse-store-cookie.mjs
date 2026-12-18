@@ -12,8 +12,10 @@ const desktopConfig = (await import('lighthouse/core/config/desktop-config.js'))
 
 const [, , p = '/', form = 'mobile', runsArg = '3', outDir = '.'] = process.argv;
 const STORE = process.env.STORE_URL || 'https://dev-somehow.myshopify.com';
+// 12-18 (Lỗi lặp "thiếu STORE_PASSWORD", lần 7): không có STORE_PASSWORD thì dùng phiên đã lưu của preview.cjs (qa/.auth/storefront-<host>.json).
 const pass = process.env.STORE_PASSWORD;
-if (!pass) throw new Error('Thiếu STORE_PASSWORD');
+const authFile = new URL('./.auth/storefront-' + new URL(STORE).host.replace(/[^a-z0-9.-]/gi, '_') + '.json', import.meta.url);
+if (!pass && !fs.existsSync(authFile)) throw new Error('Thiếu STORE_PASSWORD và chưa có phiên đã lưu ' + authFile.pathname + ' (chạy một script dùng preview.cjs với QA_BASE=' + STORE + ' trước)');
 fs.mkdirSync(outDir, { recursive: true });
 const PORT = 9334;
 // https://127.0.0.1 = gzip-proxy H2: Chromium chỉ bỏ qua lỗi cert cho đúng khóa của proxy cục bộ; Node cần NODE_EXTRA_CA_CERTS=qa/.state/proxy-cert.pem.
@@ -22,17 +24,30 @@ const trust = STORE.startsWith('https://127.0.0.1') ? ['--ignore-certificate-err
 const udd = fs.mkdtempSync(path.join(process.env.TEMP || '.', 'lhprof-'));
 const ctx = await pw.chromium.launchPersistentContext(udd, { args: [`--remote-debugging-port=${PORT}`, ...trust] });
 const page = await ctx.newPage();
-const BLOCK = (process.env.BLOCK || '').split(',').map((x) => x.trim()).filter(Boolean);
+// BLOCK=theme → chặn script nền tảng Shopify (cổng Perf, CLAUDE §1, chốt 12-11); BLOCK=near → chỉ theme-hot-reload ("gần store thật", số THAM KHẢO); chuỗi khác = danh sách mẫu tùy ý, phân tách bằng dấu phẩy.
+const BLOCK_PRESETS = {
+  theme: ['*theme-hot-reload*', '*/cdn/wpm/*', '*web-pixels*', '*perf-kit*', '*shop-js*', '*/checkouts/*preload*', '*privacy-banner*', '*webmcp*', '*standard-actions*', '*shop_events_listener*', '*load_feature*', '*origin_trials*'],
+  near: ['*theme-hot-reload*'],
+};
+const BLOCK = BLOCK_PRESETS[process.env.BLOCK] || (process.env.BLOCK || '').split(',').map((x) => x.trim()).filter(Boolean);
 const PACE_MS = +(process.env.PACE_MS ?? 3000);
 const url = `${STORE}${p}${p.includes('?') ? '&' : '?'}pb=0`;
 async function login() {
   const jar = {};
   const take = (r) => { for (const c of r.headers.getSetCookie()) { const kv = c.split(';')[0]; const i = kv.indexOf('='); jar[kv.slice(0, i)] = kv.slice(i + 1); } };
   const ck = () => Object.entries(jar).map(([k, v]) => k + '=' + v).join('; ');
-  take(await fetch(STORE + '/password', { redirect: 'manual' }));
-  take(await fetch(STORE + '/password', { method: 'POST', redirect: 'manual', headers: { Cookie: ck(), 'content-type': 'application/x-www-form-urlencoded' }, body: 'form_type=storefront_password&utf8=%E2%9C%93&password=' + encodeURIComponent(pass) }));
-  for (let k = 0; k < 3; k++) { const r = await fetch(url, { redirect: 'manual', headers: { Cookie: ck() } }); take(r); if (r.status === 200) break; }
+  if (pass) {
+    take(await fetch(STORE + '/password', { redirect: 'manual' }));
+    take(await fetch(STORE + '/password', { method: 'POST', redirect: 'manual', headers: { Cookie: ck(), 'content-type': 'application/x-www-form-urlencoded' }, body: 'form_type=storefront_password&utf8=%E2%9C%93&password=' + encodeURIComponent(pass) }));
+  } else {
+    for (const c of JSON.parse(fs.readFileSync(authFile, 'utf8')).cookies) jar[c.name] = c.value;
+  }
+  let status = 0;
+  for (let k = 0; k < 3; k++) { const r = await fetch(url, { redirect: 'manual', headers: { Cookie: ck() } }); take(r); status = r.status; if (status === 200) break; }
+  if (status !== 200) throw new Error('Không vào được ' + url + ' (HTTP ' + status + '): ' + (pass ? 'mật khẩu sai?' : 'phiên đã lưu hết hạn — chạy lại một script preview.cjs hoặc đặt STORE_PASSWORD'));
   if (process.env.CART_VARIANT_IDS) {
+    if (!pass) take(await fetch(STORE + '/cart/clear.js', { method: 'POST', headers: { Cookie: ck() } })); // phiên dùng lại: xóa giỏ lượt trước
+
     const items = process.env.CART_VARIANT_IDS.split(',').map((id) => ({ id: Number(id.trim()), quantity: 1 }));
     const add = await fetch(STORE + '/cart/add.js', { method: 'POST', headers: { Cookie: ck(), 'content-type': 'application/json' }, body: JSON.stringify({ items }) });
     take(add);
@@ -80,7 +95,7 @@ const median = (key) => {
   return v.length ? v[Math.floor((v.length - 1) / 2)] : null;
 };
 const range = (key) => { const v = ok.map((x) => x[key]); return [Math.min(...v), Math.max(...v)]; };
-const summary = { path: p, form, runs: +runsArg, blocked: BLOCK, valid: ok.length,
+const summary = { path: p, form, runs: +runsArg, blockPreset: BLOCK_PRESETS[process.env.BLOCK] ? process.env.BLOCK : null, blocked: BLOCK, auth: pass ? 'password' : 'saved-session', valid: ok.length,
   median: { perf: median('perf'), a11y: median('a11y'), lcp: median('lcp'), tbt: median('tbt'), cls: median('cls') },
   range: { perf: range('perf'), lcp: range('lcp') }, res };
 fs.writeFileSync(path.join(outDir, 'summary-' + form + '.json'), JSON.stringify(summary, null, 1));

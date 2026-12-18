@@ -186,7 +186,9 @@ async function interrupts(width) {
       await page.waitForTimeout(150);
       await page.setViewportSize({ width: 600, height: 812 });
       const r = await rest(page, sel, 1200);
-      ok(`${width} slideshow N2 đổi cỡ qua 48em giữa chừng`, !r.vertical && settled(r), r);
+      // PRD-11d (G2a 2026-12-18): controls_position 'end' giữ track dọc ở MỌI viewport; chỉ 'bottom' về ngang dưới 48em
+      const isEnd = await page.evaluate((s) => document.querySelector(s).classList.contains('carousel--controls-end'), sel);
+      ok(`${width} slideshow N2 đổi cỡ qua 48em giữa chừng`, r.vertical === isEnd && settled(r), { ...r, isEnd });
     }
   } finally { await browser.close(); }
 }

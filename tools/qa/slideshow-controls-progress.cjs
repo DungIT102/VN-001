@@ -3,17 +3,22 @@
 //   mode: cycle (N1) | hold (N2) | reset (N3) | nextmouse | resize | remount | touch (ca bo sung, cam ung that qua CDP, chi chromium)
 //   nextmouse: BLUR=1 bo focus nut Next luc roi chuot (nut duoc focus khi bam that nen focus dang giu tam dung, hanh vi co san).
 //   idx : carousel.carousel--hero thu may (0 = end_on, 1 = bottom_on); mac dinh 0. ENGINE=chromium|firefox|webkit (mac dinh chromium).
+//   Env tuy chon (khong dat = hanh vi cu): VW, VH (viewport, mac dinh 1440x900; mode resize van co 1440->700->1440 theo VW), TOUCH=1 (them isMobile, hasTouch luon bat),
+//   FIXTURE (mac dinh /?view=qa-slideshow-controls; F2 = /?view=qa-slideshow-controls-all), SECTION (chi so carousel--hero; thay cho idx argv neu dat).
 // Thoat 1 neu co ca truot. Mat khau chi lay tu env STORE_PASSWORD.
 const { openPreview, settle } = require('./preview.cjs');
 const [mode = 'cycle', which = '0'] = process.argv.slice(2);
-const I = +which;
+const I = process.env.SECTION ? +process.env.SECTION : +which;
+const VW = process.env.VW ? +process.env.VW : 1440;
+const VH = process.env.VH ? +process.env.VH : 900;
+const FIXTURE = process.env.FIXTURE || '/?view=qa-slideshow-controls';
 const ENGINE = process.env.ENGINE || 'chromium';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fmt = (n) => Math.round(n);
 const near = (v, target, tol) => Math.abs(v - target) <= tol;
 
 (async () => {
-  const { browser, page, context } = await openPreview({ path: '/?view=qa-slideshow-controls', browserName: ENGINE, viewport: { width: 1440, height: 900 }, noPopup: true, contextOptions: { hasTouch: true } });
+  const { browser, page, context } = await openPreview({ path: FIXTURE, browserName: ENGINE, viewport: { width: VW, height: VH }, noPopup: true, contextOptions: { hasTouch: true, ...(process.env.TOUCH === '1' ? { isMobile: true } : {}) } });
   await page.evaluate((n) => document.querySelectorAll('carousel-slider.carousel--hero')[n].querySelector('.carousel__dots').scrollIntoView({ block: 'center' }), I);
   await page.mouse.move(2, 2); await settle(page);
   await page.evaluate((n) => {
@@ -139,7 +144,7 @@ const near = (v, target, tol) => Math.abs(v - target) <= tol;
     await waitChange(); await sleep(1000);
     const tShrink = await now(); await page.setViewportSize({ width: 700, height: 900 });
     await sleep(1500);
-    const tGrow = await now(); await page.setViewportSize({ width: 1440, height: 900 });
+    const tGrow = await now(); await page.setViewportSize({ width: VW, height: VH });
     await sleep(2000);
     const s = (await log()).slice(-1)[0]; const elapsed = (await now()) - tGrow;
     const nBefore = changes(await log()).length;
@@ -148,7 +153,7 @@ const near = (v, target, tol) => Math.abs(v - target) <= tol;
     await waitChange();
     const ch = changes(await log()); const next = ch[nBefore];
     add('resize 1440->700->1440', early === 0 && Math.abs(s[2] - elapsed / 5000) <= 0.1 && s[3] === 1 && near(next - tGrow, 5000, 400), { changesWithin4800AfterShrink: early, scaleAfterGrow: +s[2].toFixed(3), expected: +(elapsed / 5000).toFixed(3), msFromGrowToNextChange: fmt(next - tGrow), running: s[3] });
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: VW, height: VH });
   }
 
   if (mode === 'remount') {
