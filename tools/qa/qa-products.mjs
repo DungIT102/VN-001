@@ -5,7 +5,7 @@
 //   node qa/qa-products.mjs plan                 → in danh sách sản phẩm sẽ tạo, KHÔNG gọi store
 //   node qa/qa-products.mjs create --store <x>.myshopify.com
 //   node qa/qa-products.mjs delete --store <x>.myshopify.com   → xóa mọi sản phẩm tag qa-test + collection qa-test
-//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-six-sizes, qa-seven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video)
+//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-six-sizes, qa-seven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video, qa-price-range-rating)
 //    chỉ tạo/xóa các handle đó (xóa --only giữ collection)
 // Trước đó người dùng xác thực MỘT lần (mở trình duyệt):
 //   shopify store auth --store <x>.myshopify.com --scopes read_products,write_products,read_locations,read_inventory,write_inventory,read_publications,write_publications,read_markets_home
@@ -53,6 +53,13 @@ const PRODUCTS = [
   { handle: 'qa-over-250', title: 'QA Over 250 variants', proves: 'PRD-08c (>250 biến thể: đổi màu → ẩn lưới, mua qua quick view)',
     linkedColor: true, options: [['Color', 26], ['Size', SIZES_10]],
     images: [1, 2].map((n) => DRESS(1, n)), stock: () => IN_STOCK },
+  { handle: 'qa-price-range-rating', title: 'QA Price range rating', proves: 'FIX-32 card_show_price_range (giá biến thể khác nhau → "From") + card_show_rating (metafield reviews.rating 4.5/5, rating_count 12)',
+    options: [['Size', ['S', 'M', 'L']]], images: [BAG(3)], stock: () => IN_STOCK,
+    price: (v) => ({ S: '200000', M: '250000', L: '300000' })[v[0]],
+    metafields: [
+      { namespace: 'reviews', key: 'rating', type: 'rating', value: JSON.stringify({ value: '4.5', scale_min: '1.0', scale_max: '5.0' }) },
+      { namespace: 'reviews', key: 'rating_count', type: 'number_integer', value: '12' },
+    ] },
   { handle: 'qa-no-media', title: 'QA No media', proves: 'PRD-17a main-product (0 ảnh/0 media, 1 biến thể, có hàng)',
     options: [], images: [], stock: () => IN_STOCK },
   { handle: 'qa-video', title: 'QA Video', proves: 'PRD-17a main-product (media: ảnh, video ngoài, ảnh; slide video ở giữa)',
@@ -80,6 +87,7 @@ function productInput(p, locationId, colors) {
   const linked = (optionName) => p.linkedColor && optionName === 'Color';
   return {
     title: p.title, handle: p.handle, tags: [TAG], status: 'ACTIVE',
+    ...(p.metafields ? { metafields: p.metafields } : {}),
     ...(p.linkedColor ? { category: DRESS_CATEGORY } : {}),
     productOptions: opts.map(([name, values]) => (linked(name)
       ? { name, linkedMetafield: { namespace: 'shopify', key: 'color-pattern', values: values.map((v) => colors.get(v)) } }
@@ -90,7 +98,7 @@ function productInput(p, locationId, colors) {
         optionValues: v.map((name, i) => (linked(opts[i][0])
           ? { optionName: opts[i][0], linkedMetafieldValue: colors.get(name) }
           : { optionName: opts[i][0], name })),
-        price: PRICE, inventoryPolicy: 'DENY', inventoryItem: { tracked: true },
+        price: p.price ? p.price(v) : PRICE, inventoryPolicy: 'DENY', inventoryItem: { tracked: true },
         inventoryQuantities: [{ locationId, name: 'available', quantity: p.stock(v) }],
       };
       if (p.variantImage) variant.file = image(p.variantImage(v), `${p.title} ${v.join(' / ')}`);
@@ -122,6 +130,7 @@ function run(store, query, variables, label) {
 
 const Q = {
   setup: 'query QaSetup { locations(first: 5) { nodes { id name isActive } } publications(first: 10) { nodes { id catalog { title } } } collections(first: 1, query: "handle:qa-test") { nodes { id } } }',
+  metafieldsSet: 'mutation QaMetafields($metafields: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $metafields) { metafields { key } userErrors { field message code } } }',
   productSet: 'mutation QaProductSet($input: ProductSetInput!) { productSet(input: $input, synchronous: true) { product { id handle variantsCount { count } } userErrors { field message code } } }',
   publish: 'mutation QaPublish($id: ID!, $input: [PublicationInput!]!) { publishablePublish(id: $id, input: $input) { userErrors { field message } } }',
   collection: 'mutation QaCollection($input: CollectionInput!) { collectionCreate(input: $input) { collection { id handle } userErrors { field message } } }',
@@ -154,6 +163,8 @@ function create(store) {
     const data = run(store, Q.productSet, { input: productInput(p, location.id, colors) }, p.handle).productSet;
     assertNoErrors(p.handle, data.userErrors);
     publish(data.product.id, `${p.handle}-publish`);
+    // 12-18: productSet trả OK nhưng không lưu metafield reviews.* → đặt lại bằng metafieldsSet
+    if (p.metafields) assertNoErrors(`${p.handle}-metafields`, run(store, Q.metafieldsSet, { metafields: p.metafields.map((m) => ({ ...m, ownerId: data.product.id })) }, `${p.handle}-metafields`).metafieldsSet.userErrors);
     console.log(`OK ${p.handle} ${data.product.id} variants=${data.product.variantsCount.count}`);
   }
   if (!setup.collections.nodes.length) {
