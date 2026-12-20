@@ -14,11 +14,12 @@ const report = (ok, name, info) => { if (!ok) failures++; console.log(ok ? 'PASS
     page.on('pageerror', (e) => errors.push(e.message.slice(0, 150)));
     const origin = new URL(page.url()).origin;
     await page.context().request.post(origin + '/cart/clear.js');
-    const size = page.locator('.product-card__size:not([disabled]):not([aria-disabled="true"])').first();
+    // PRD-08d: dưới 48em thẻ > 6 cỡ ẩn lưới → chỉ chọn nút cỡ đang hiển thị
+    const size = page.locator('.product-card__size:not([disabled]):not([aria-disabled="true"]):visible').first();
     const isOpen = () => page.evaluate(() => !!document.querySelector('cart-drawer dialog[open]'));
     const count = async () => (await (await page.context().request.get(origin + '/cart.js')).json()).item_count;
     const waitOpen = () => page.waitForSelector('cart-drawer dialog[open]', { timeout: 10000 }).catch(() => {});
-    await page.evaluate(() => document.querySelector('.product-card__size').closest('.product-card').scrollIntoView({ block: 'center' }));
+    await size.evaluate((el) => el.closest('.product-card').scrollIntoView({ block: 'center' }));
 
     await size.focus();
     await settle(page, '.product-card');

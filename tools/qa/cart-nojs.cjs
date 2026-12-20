@@ -20,7 +20,8 @@ async function main() {
   const { browser, context: ctxJs, page: pageJs } = await openPreview({ path: home, browserName: engine });
   const seeded = await seedCart(pageJs, { lines: 3 });
   const state = await ctxJs.storageState();
-  const ctx = await browser.newContext({ javaScriptEnabled: false, storageState: { cookies: state.cookies, origins: [] } });
+  // proxy HTTPS cục bộ (cert tự ký) cho WebKit: như preview.cjs
+  const ctx = await browser.newContext({ javaScriptEnabled: false, ...(STORE.startsWith('https://127.0.0.1') ? { ignoreHTTPSErrors: true } : {}), storageState: { cookies: state.cookies, origins: [] } });
   const page = await ctx.newPage();
   const cartJs = async (label) => {
     await sleep(1500);

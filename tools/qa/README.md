@@ -377,6 +377,7 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `slideshow-controls-cls.cjs` — PRD-11c T03-P2: layout shift trong .carousel__controls khi thanh chạy 12 s + Next x3 + Pause/Play; mã thoát 1 khi > 0
 - `carousel-glide-cls.cjs` — FIX-25 P2: CLS (kể cả ngay sau thao tác), long task, request khi slideshow/thanh thông báo trượt; mã thoát 1 khi CLS > 0
 - **WebKit phải chạy qua HTTPS** (cookie phiên Secure không được gửi qua http): chạy nền `H2=1 node qa/gzip-proxy.mjs 9242`, rồi `QA_BASE=https://127.0.0.1:9242 … node qa/<script>.cjs webkit`
+- **Popup newsletter che nút khi kiểm thứ khác** (lỗi lặp 12-15, 12-20): đặt env `QA_NO_POPUP=1` (preview.cjs gỡ <newsletter-popup> mọi trang) cho MỌI script không kiểm chính popup. Context tạo tay bằng `browser.newContext` (JS tắt) phải có `ignoreHTTPSErrors` khi QA_BASE là https://127.0.0.1 (đã sửa cart-nojs, search-drawer-t01-n).
 - `shopify-account.cjs [chromium|firefox|webkit]` — PRD-04b: nút tài khoản nạp khi bấm (`<account-loader>`): request lúc tải, chuột/Enter/Space/Esc, focus, CLS, chặn script, tắt JS, không có `AbortSignal.any`.
 - `header-below-solid.cjs [chromium|firefox|webkit] [thư mục ảnh]` — FIX-28: header có nền khi mở menu Below, trong suốt lại khi đóng, Sidebar không đổi; đổi kiểu bằng page.route, không sửa JSON của người dùng
 - `product-card-size-add.cjs [chromium|firefox|webkit]` — PRD-08b: nút cỡ trên thẻ thêm vào giỏ (chuột, Enter), Esc trả focus, axe khi focus

@@ -48,6 +48,10 @@ const PRODUCTS = [
   { handle: 'qa-three-options', title: 'QA Three options', proves: 'PRD-08c (3 option → chỉ icon quick view)',
     options: [['Color', ['Chocolate', 'Black']], ['Size', ['S', 'M']], ['Material', ['Cotton', 'Linen']]],
     images: [1, 2].map((n) => DRESS(2, n)), stock: () => IN_STOCK },
+  // exclude: tổ hợp KHÔNG tạo biến thể (khác hết hàng: biến thể không tồn tại)
+  { handle: 'qa-missing-combo', title: 'QA Missing combo', proves: 'PRD-17b AC-T01-N2 vế tổ hợp không tồn tại; PRD-14 AC-T02a-N1 ca 3 (Black/L không có biến thể)',
+    options: [['Color', ['Chocolate', 'Black']], ['Size', ['S', 'M', 'L']]], exclude: (v) => v[0] === 'Black' && v[1] === 'L',
+    images: [1, 2].map((n) => DRESS(2, n)), stock: () => IN_STOCK },
   { handle: 'qa-sold-out', title: 'QA Sold out', proves: 'PRD-08c + PRD-14 (hết hàng toàn bộ: ẩn "+"/lưới, giữ badge)',
     options: [['Size', ['S', 'M', 'L']]], images: [2, 3].map((n) => BAG(n)), stock: () => 0 },
   { handle: 'qa-over-250', title: 'QA Over 250 variants', proves: 'PRD-08c (>250 biến thể: đổi màu → ẩn lưới, mua qua quick view)',
@@ -93,7 +97,7 @@ function productInput(p, locationId, colors) {
       ? { name, linkedMetafield: { namespace: 'shopify', key: 'color-pattern', values: values.map((v) => colors.get(v)) } }
       : { name, values: values.map((v) => ({ name: v })) })),
     files: p.images.map((m, i) => mediaFile(m, `${p.title} ${i + 1}`)),
-    variants: combos(opts).map((v) => {
+    variants: combos(opts).filter((v) => !(p.exclude && p.exclude(v))).map((v) => {
       const variant = {
         optionValues: v.map((name, i) => (linked(opts[i][0])
           ? { optionName: opts[i][0], linkedMetafieldValue: colors.get(name) }
@@ -198,7 +202,7 @@ const store = storeIdx > 0 ? process.argv[storeIdx + 1] : '';
 if (mode === 'plan') {
   for (const p of PRODUCTS) {
     const shape = (p.options.length ? p.options : [['Title', ['x']]]).map(([k, v]) => [k, typeof v === 'number' ? Array(v).fill(k) : v]);
-    const n = combos(shape).length;
+    const n = combos(shape).filter((v) => !(p.exclude && p.exclude(v))).length;
     console.log(`${p.handle}: ${n} biến thể, ${p.images.length} ảnh — ${p.proves}`);
   }
 } else if ((mode === 'create' || mode === 'delete') && /\.myshopify\.com$/.test(store)) {
