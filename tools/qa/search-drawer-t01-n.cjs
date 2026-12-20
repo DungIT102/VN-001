@@ -40,7 +40,8 @@ async function n2() {
   const state = await context.storageState();
   await browser.close();
   const br = await require('@playwright/test')[engine].launch();
-  const ctx = await br.newContext({ javaScriptEnabled: false, storageState: state, viewport: { width: 1440, height: 900 } });
+  // proxy HTTPS cục bộ (cert tự ký) cho WebKit: như preview.cjs
+  const ctx = await br.newContext({ javaScriptEnabled: false, ...(STORE.startsWith('https://127.0.0.1') ? { ignoreHTTPSErrors: true } : {}), storageState: state, viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage();
   const r0 = await safeGoto(p, `${STORE}/`, { waitUntil: 'load' });
   log('home', { status: r0.status(), url: p.url() });

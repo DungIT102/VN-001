@@ -85,7 +85,8 @@ async function n2(session) {
   }
   // JS tắt
   const state = { cookies: (await ctx.storageState()).cookies, origins: [] }; // chỉ cookie: Firefox crash khi nạp origins với JS tắt
-  const ctx2 = await session.browser.newContext({ storageState: state, javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+  // proxy HTTPS cục bộ (cert tự ký) cho WebKit: như preview.cjs
+  const ctx2 = await session.browser.newContext({ storageState: state, javaScriptEnabled: false, ...(STORE.startsWith('https://127.0.0.1') ? { ignoreHTTPSErrors: true } : {}), viewport: { width: 1440, height: 900 } });
   const p = await ctx2.newPage();
   await p.route(/\/contact(\?|$)/, (r) => { if (r.request().method() === 'POST') { R.posts.push(r.request().url()); return r.abort(); } return r.continue(); });
   await safeGoto(p, STORE + '/?customer_posted=true', { waitUntil: 'load' });

@@ -84,7 +84,8 @@ function check429(status, url) { if (status === 429) markBlocked(url); }
 
 // noPopup (opt-in, lỗi lặp PRD-18 T03a 2026-12-15): gỡ <newsletter-popup> lúc DOMContentLoaded ở MỌI trang của context,
 // vì popup tự mở theo hẹn giờ che nút (TimeoutError khi click mở drawer). Mặc định false để script kiểm chính popup không đổi.
-async function openPreview({ path = '/', browserName = 'chromium', viewport, launchOptions = {}, contextOptions = {}, reuseAuth = true, noPopup = false } = {}) {
+// Env QA_NO_POPUP=1 bật cho script cũ không truyền noPopup (lần 2, mốc template 2026-12-20: drawer WebKit lệch vì popup).
+async function openPreview({ path = '/', browserName = 'chromium', viewport, launchOptions = {}, contextOptions = {}, reuseAuth = true, noPopup = process.env.QA_NO_POPUP === '1' } = {}) {
   assertNotBlocked(STORE);
   const af = authFile();
   const hasAuth = reuseAuth && fs.existsSync(af);
