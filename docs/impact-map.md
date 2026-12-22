@@ -421,4 +421,19 @@ Các dòng PRD-17b về `variant-options` ở trên được bổ sung bởi b�
 | `snippets/icon.liquid` (nơi gọi mới, không sửa file) | `blocks/_product-variant-picker.liquid`: `name: 'size-guide'` (nơi gọi duy nhất của tên này); đọc `assets/size-guide.svg` | R3 | Tên sai rơi về `arrow-right.svg` mà không báo lỗi | PRD-19b · 2026-12-22 |
 | `locales/en.default.json` (+ `products.product.tax_*`, `stock_*`, `size_chart`, `model_info`, `fit_guide.*`), `en.default.schema.json` (+ 6 setting) | `_product-info`, `_product-variant-picker`, `product-stock`, `product-fit`, `size-chart` | R2 | Editor không hiện khóa thô; chỉ có `en.default*` | PRD-19b · 2026-12-22 |
 
+## PRD-19c product-support (2026-12-22, Grep lại ngày này)
+
+Danh sách gom từ code-reviewer, đối chiếu với Grep. Phần chưa kiểm ghi rõ.
+
+| File | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `snippets/variant-options.liquid` (nhánh `pdp`: ô hết hàng bấm được) | `blocks/_product-variant-picker.liquid` (PDP), `sections/quick-view.liquid` (không truyền `pdp`) | R2 | PDP: ô hết hàng chọn được, tổ hợp không tồn tại vẫn `disabled`; quick view: mọi ô hết hàng vẫn `disabled`. Script QA không được coi ô `--sold-out` là ô tắt | PRD-19c · 2026-12-22 |
+| `snippets/notify-form.liquid` (mới) | `blocks/_product-buy-buttons.liquid` | R1 | Các ca in. Gửi thật với bản có kiểu dáng: CHƯA KIỂM. Form contact khác trên trang sẽ lẫn trạng thái | PRD-19c · 2026-12-22 |
+| `blocks/_product-buy-buttons.liquid` (+ `show_notify`; vùng `buy` có thể không có `[data-product-form]`; `data-sold-out`) | `sections/main-product.liquid` | R1 | JS hay script nào giả định vùng `buy` luôn có `[data-product-form]` hoặc `[name=id]` | PRD-19c · 2026-12-22 |
+| `sections/main-product.liquid` (vùng block + `@app`, `data-soldout`) | `templates/product.json` | R1 | Thêm, kéo, xóa block trong editor: CHƯA KIỂM. App block: CHƯA KIỂM (không có app) | PRD-19c · 2026-12-22 |
+| `assets/main-product.js` (vùng `pickup` nhiều thẻ, `data-soldout`) | `assets/main-product-loader.js` | R1 | Đổi biến thể với 0/1/2 block Pickup; `[data-status]` khi sang biến thể hết hàng | PRD-19c · 2026-12-22 |
+| `assets/product-share.js` (mới) | `blocks/_product-share.liquid` | R1 | Bảng chia sẻ thật trên điện thoại, WebKit: CHƯA KIỂM | PRD-19c · 2026-12-22 |
+| `snippets/icon.liquid` (nơi gọi mới, không sửa file) | `_product-share` (`share`), `_product-pickup` (`pickup-available`, `pickup-unavailable`), `_product-perks` (giá trị select `icon_N`, trừ `none`) | R3 | Tên sai rơi về `arrow-right` mà không báo lỗi; đổi tên hay xóa SVG thì kiểm Perks | PRD-19c · 2026-12-22 |
+| `locales/en.default.json` (+ `products.notify`, `.share`, `.pickup`), `locales/en.default.schema.json` (+ khóa 4 block, `show_notify`) | `snippets/notify-form.liquid`, 4 block mới, `_product-buy-buttons` | R2 | Editor không hiện khóa thô (editor thật CHƯA KIỂM); chỉ có `en.default*` | PRD-19c · 2026-12-22 |
+
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).

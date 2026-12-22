@@ -29,7 +29,7 @@ Block riêng tư, viết tay, PRD-17b. Nó dựng bộ chọn biến thể: mỗ
 - **Cách khác.** Không có phương án nào khác được ghi trong Biên bản/tasks (lead sửa theo mục 3 của tasks). Lý do chọn `select` thay vì link `?variant=` chưa được ghi nhận, cần hỏi lead/kiến trúc sư.
 
 ### 1.2 Biến thể hết hàng
-Ô giá trị hết hàng giữ như quick view: radio `disabled`, gạch ngang, chữ cho trình đọc (mặc định 2 của Biên bản). Viền ô dùng token viền input (≥ 3:1).
+Ô giá trị hết hàng giữ như quick view: radio `disabled`, gạch ngang, chữ cho trình đọc (mặc định 2 của Biên bản). **PRD-19c đã đổi:** ở trang sản phẩm, ô hết hàng bấm được nếu biến thể tồn tại ([variant-options-liquid.md](variant-options-liquid.md) mục 8). Viền ô dùng token viền input (≥ 3:1).
 
 ### 1.3 Nút Size chart (PRD-19b)
 - **Vấn đề.** Thiết kế đặt nút cuối hàng tên option "Size".

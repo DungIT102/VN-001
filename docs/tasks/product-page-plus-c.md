@@ -166,3 +166,4 @@ N/A: T04 (trạng thái gửi form ở T01a, sao chép link ở T03), T05 (chỉ
 - 2026-12-22 (T02 xong): N1, N2, N3, P1, P2 (5.399 B min), A1, A2, R1 ĐẠT. axe 0 vi phạm Chromium và Firefox.
 - 2026-12-22 (lead, T03): T03-A1 "đổi đúng 1 lần" chỉ áp cho ca sao chép hoặc lỗi; có bảng chia sẻ của máy và thành công thì không ghi gì. Vòng 1 từ code-reviewer: thẻ pickup không có thẻ tương ứng trong phản hồi thì làm rỗng (không giữ dữ liệu biến thể cũ); `product-share` chỉ nhận `variant` toàn chữ số.
 - 2026-12-22 (T03 xong): N1, N2, N3, A1, A2, R1 ĐẠT; P1 đo ở T06. Gzip: `product-share.js` 586 B, `main-product.js` 1.088 B (+109).
+- 2026-12-22 (T06 xong, lead chạy, trung vị 5, BLOCK=theme): Perf/A11y/LCP: qa-support Black/S mobile 95/100/2578 (một lượt lẻ 86), Red/S có form mobile 95/100/2567, short-sequinned mobile 96/100/2456, desktop 98/100/1009; CLS ≤ 0,015. T03-P1 ĐẠT: đúng 1 script theme thêm (`product-share.js`); không thấy script captcha trước khi tương tác. T06-N1 ĐẠT.
