@@ -285,6 +285,10 @@
       "error_generic": "Could not send your request. Please try again.",
       "error_retry": "Your request was not sent. Choose your option again and check your email address."
     },
+    "sticky_bar": {
+      "label": "Quick buy",
+      "change_options": "Change options"
+    },
     "share": {
       "button": "Share",
       "copied": "Link copied",

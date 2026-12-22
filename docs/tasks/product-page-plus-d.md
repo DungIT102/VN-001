@@ -118,7 +118,7 @@ N/A: T04 (nằm trong T01b, T03), T05 (chỉ `en`, khóa ở T01). C2: doc-write
 ### Task.03b: hành vi thanh dính
 - **File:** `assets/sticky-buy.js` (mới), `assets/main-product.js`, `snippets/sticky-buy.liquid` (chỉ thẻ script, `data-*`).
 - **Làm:** (1) `main-product.js`: thêm `sticky` vào `REGIONS`, tùy chọn như `buy`. (2) `sticky-buy`: theo dõi vùng `buy` cùng section, đặt/gỡ `data-visible` khi vùng đã trôi HẾT lên trên mép dưới header dính. (3) Nút chọn: cuộn tới vùng `picker`, focus ô đang chọn. (4) Notify me: mở `<details>` chứa phần tử mang id đích, cuộn tới, focus ô email; không có `<details>` (vừa gửi xong) thì focus phần tử mang id đó.
-- **LƯU Ý:** (1) Phím End nhảy qua vùng `buy` thì `isIntersecting` không đổi, observer im lặng. Đặt `rootMargin` đáy rất lớn để "còn ở dưới" cũng là giao; hết giao = đã qua. (2) Đổi biến thể thay thẻ `buy`, observer cũ hỏng. Nghe `product-form:variant-change` trên `[data-main-product]` rồi quan sát lại. (3) Loader chỉ đón sớm `picker` và `buy`; bấm Add trên thanh khi chưa chạm gì đi qua nhánh giữ `submit` (N3), không sửa loader. (4) Không đọc class `.notify-form__*`: dùng id đích, `closest('details')`, ô email theo `type`.
+- **LƯU Ý:** (1) Phím End nhảy qua vùng `buy` thì `isIntersecting` không đổi, observer im lặng. Đặt `rootMargin` đáy rất lớn để "còn ở dưới" cũng là giao; hết giao = đã qua. (2) Đổi biến thể thay thẻ `buy`, observer cũ hỏng. Nghe `product-form:variant-change` trên `[data-main-product]` rồi quan sát lại. (3) Loader chỉ đón sớm `picker` và `buy`; bấm Add trên thanh khi chưa chạm gì đi qua nhánh giữ `submit` (N3), không sửa loader. (4) Không đọc class `.notify-form__*`: dùng id đích, `closest('details')`, ô email theo `type`. (5) Hai section main-product cùng trang: mỗi lúc chỉ MỘT `sticky-buy` mang `data-visible` (thanh của vùng `buy` vừa cuộn qua gần nhất).
 
 | ID | Tiêu chuẩn, cách kiểm, ngưỡng | Người kiểm |
 |---|---|---|
@@ -170,5 +170,6 @@ Vạch Home iPhone: `padding-bottom: max(…, env(safe-area-inset-bottom))`; ch�
 3. Có cần gắn video vào sản phẩm thật nào không? Mặc định: chỉ sản phẩm thử.
 
 ## 5. Lịch sử
+- 2026-12-22, lead: T01b-N2 "thêm đúng 1 `sticky-buy`" đếm PHẦN TỬ CON CHÁU trong `.main-product__info` (thanh nằm trong khối buy-buttons), không phải con trực tiếp. T01b không merge riêng vào `dev`.
 - 2026-12-22, lead: duyệt; QN đổi sang sản phẩm mới `qa-action`; mức LCP theo quyết định hai mức của người dùng.
 - 2026-12-22: lập; đã tra shopify.dev (`.value.count`, `video_tag`, `files`).

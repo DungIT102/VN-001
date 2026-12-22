@@ -1,0 +1,90 @@
+{%- doc -%}
+  Sticky buy bar of the product page: image, title and price, a button that leads back to the option picker, and one buy button for the selected variant (add to cart, notify me, or a disabled sold out).
+  The product page script replaces the inner element marked data-product-region="sticky" when the variant changes; the <sticky-buy> host stays.
+
+  @param {product} product - Required. Product being bought.
+  @param {variant} [variant] - Selected variant. Nil when the chosen combination does not exist.
+  @param {boolean} [show_notify] - A sold-out variant gets "Notify me" instead of "Sold out". Default false.
+  @param {string} form_id - Required. Id of the buying form the "Add to cart" button submits.
+  @param {string} notify_form_id - Required. Id of the "Notify me" form or of its result notice.
+
+  @example
+  {% render 'sticky-buy', product: product, variant: product.selected_or_first_available_variant, show_notify: true, form_id: 'ProductForm-123', notify_form_id: 'NotifyForm-123' %}
+{%- enddoc -%}
+
+{%- liquid
+  # Same condition as variant-options: a single variant prints no option rows, so there is nothing to change
+  assign has_options = true
+  if product.has_only_default_variant or product.variants.size == 1
+    assign has_options = false
+  endif
+
+  # From the options, not the variant: a combination that does not exist has no variant
+  assign options_text = ''
+  if has_options
+    for option in product.options_with_values
+      unless forloop.first
+        assign options_text = options_text | append: ' / '
+      endunless
+      assign options_text = options_text | append: option.selected_value
+    endfor
+  endif
+
+  # Variant image, else the first image of its color, else the first product image
+  assign bar_image = variant.featured_media.preview_image
+  if bar_image == blank and variant
+    capture color_media_ids
+      render 'media-for-color', product: product, variant: variant
+    endcapture
+    if color_media_ids != blank
+      for media in product.media limit: 50
+        assign media_token = ',' | append: media.id | append: ','
+        if color_media_ids contains media_token
+          assign bar_image = media.preview_image
+          break
+        endif
+      endfor
+    endif
+  endif
+  if bar_image == blank
+    assign bar_image = product.featured_media.preview_image
+  endif
+-%}
+
+<sticky-buy class="sticky-buy">
+  <div data-product-region="sticky">
+    <div class="sticky-buy__bar" role="group" aria-label="{{ 'products.sticky_bar.label' | t }}">
+      {%- if bar_image != blank -%}
+        {{- bar_image | image_url: width: 200 | image_tag: class: 'sticky-buy__media', alt: '', loading: 'lazy', widths: '100, 200', sizes: '64px' -}}
+      {%- endif -%}
+      <div class="sticky-buy__info">
+        <p class="sticky-buy__title body-sm">{{ product.title | escape }}</p>
+        {%- if variant -%}
+          {%- render 'product-price', product: product, variant: variant, text_class: 'body-sm', compare_class: 'body-sm' -%}
+        {%- endif -%}
+      </div>
+      {%- if has_options -%}
+        <button type="button" class="sticky-buy__options body-sm" data-sticky-options>
+          <span class="sticky-buy__options-value">{{ options_text | escape }}</span>
+          <span class="visually-hidden">{{ 'products.sticky_bar.change_options' | t }}</span>
+          {%- render 'icon', name: 'chevron-down-small' -%}
+        </button>
+      {%- endif -%}
+      {%- if variant.available -%}
+        <button type="submit" class="sticky-buy__button" form="{{ form_id }}">
+          {%- render 'icon', name: 'cart' -%}
+          <span class="sticky-buy__label">{{ 'products.product.add_to_cart' | t }}</span>
+        </button>
+      {%- elsif variant and show_notify -%}
+        <button type="button" class="sticky-buy__button" data-notify-target="{{ notify_form_id }}">
+          {%- render 'icon', name: 'email' -%}
+          <span class="sticky-buy__label">{{ 'products.notify.toggle' | t }}</span>
+        </button>
+      {%- else -%}
+        <button type="button" class="sticky-buy__button" disabled>
+          <span class="sticky-buy__label">{{ 'products.product.sold_out' | t }}</span>
+        </button>
+      {%- endif -%}
+    </div>
+  </div>
+</sticky-buy>

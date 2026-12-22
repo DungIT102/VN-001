@@ -93,6 +93,10 @@
       "show_notify": {
         "label": "Show \"Notify me\" on sold-out options",
         "info": "Customers can leave their email for a sold-out size or color. The request is emailed to your store; customers are not notified automatically."
+      },
+      "show_sticky_bar": {
+        "label": "Show sticky buy bar",
+        "info": "A bar at the bottom of the screen with the product and a buy button. It appears after customers scroll past the buy buttons."
       }
     }
   },
