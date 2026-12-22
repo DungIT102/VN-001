@@ -1,113 +1,98 @@
 # product-recommendations.js — lý do, giải pháp, ưu nhược điểm
 
 File: `assets/product-recommendations.js`
-Liên quan: [product-recommendations-liquid.md](product-recommendations-liquid.md) · [product-card-js.md](product-card-js.md) · [main-product-js.md](main-product-js.md) · [main-product-loader-js.md](main-product-loader-js.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/product-recommendations.md` · tasks `docs/tasks/product-recommendations.md` · báo cáo `docs/reports/product-recommendations.md`
+Liên quan: [product-recommendations-liquid.md](product-recommendations-liquid.md) · [recently-viewed-js.md](recently-viewed-js.md) · [product-tabs-js.md](product-tabs-js.md) · [scroll-row-js.md](scroll-row-js.md) · [product-card-js.md](product-card-js.md) · [impact-map.md](impact-map.md)
 
-JS cổ điển dạng module (không phải custom element), viết tay. Người nạp: `sections/product-recommendations.liquid` in `<script type="module" src>` ngay sau `</section>`. Một lần chạy phục vụ mọi instance, kể cả section do theme editor thêm hoặc nạp lại. Việc duy nhất: khi section sắp vào màn hình thì lấy HTML gợi ý từ API và thay ruột khung.
+Module viết tay, không phải custom element. Section in `<script type="module">`; một lần chạy phục vụ mọi instance. Việc: nạp gợi ý khi section gần màn hình, và (nếu bật) ghép hai module kia để ghi lịch sử, gắn tab, tải thẻ đã xem.
+
+```
+load → recently-viewed.js (ghi lịch sử)
+gần màn hình → fetch data-url → thay ruột → import product-card.js, scroll-row.js
+  → có lịch sử? import product-tabs.js → đưa template ra trang
+  → chọn tab 2 → history.fetchCards() → chèn hàng
+```
 
 ## 0. Trước khi sửa tay
-- Nguồn sự thật: file thật. Không generator. Số byte min lấy từ báo cáo (repo không có bản minified).
-- **Phụ thuộc ngầm (đổi là gãy mà không báo lỗi):** `[data-product-recommendations]`, `.shopify-section` (wrapper do Shopify tạo), `.product-recommendations__grid`, `root.id` phải trùng id trong phản hồi, `data-url`, `data-product-card-src`.
-- **Trạng thái cuối:** `root.hidden = true` chỉ đặt ở đây; CSS giữ chỗ nằm trong section, xem [product-recommendations-liquid.md](product-recommendations-liquid.md) mục 1.2. Đổi chỗ đặt `hidden` thì CSS giữ chỗ lệch.
-- **Lệch với kế hoạch:** `docs/plans/product-recommendations.md` §6b/§7 mô tả "bỏ `hidden` sau khi fetch". Code thật không bỏ `hidden` (gốc không có `hidden` lúc tải; Biên bản 12-15).
+- Nguồn sự thật: file thật.
+- **Phụ thuộc ngầm (đổi là gãy mà không báo lỗi):** `[data-product-recommendations]`, `.shopify-section`, `.product-recommendations__grid`, id gốc trùng id trong phản hồi, `template[data-pr-tabs]`, `template[data-pr-recent]`, `[data-pr-header]`, `[data-pr-status]`, `[data-row-list]`, `data-card-sizes`.
 
 ## 1. Giao diện công khai
 | Mục | Giá trị |
 |---|---|
-| Cách nạp | `<script type="module" src>` trong section. Không `defer` (đã bỏ vì thừa: module mặc định deferred, commit 4420867) |
-| Thuộc tính đọc trên gốc | `data-product-recommendations` (selector), `data-url` (địa chỉ API), `data-product-card-src` (URL `product-card.js`), `id` |
-| Thuộc tính ghi | chỉ `hidden` trên gốc (khi lỗi hoặc rỗng) |
-| Sự kiện nhận | `window` `load` (nếu trang chưa `complete`), `shopify:section:load`, `shopify:section:unload` (trên `document`) |
-| Sự kiện phát | không |
-| Phương thức công khai | không (không gắn gì lên `window`) |
-| Người gọi | chỉ `sections/product-recommendations.liquid` |
-| Phụ thuộc đi | `fetch`, `DOMParser`, `IntersectionObserver`, `import()` của `assets/product-card.js` |
+| Đọc trên gốc | `data-url`, `data-product-card-src`, `data-scroll-row-src`, `data-product-id`, `data-recent-src`, `data-tabs-src`, `data-recent-url` |
+| Ghi | `hidden` trên gốc; `data-busy` trên panel đã xem; class `visually-hidden` trên header |
+| Nghe | `load`, `shopify:section:load`, `shopify:section:unload`, `product-tabs:select` |
+| Export | không |
 
 ## 2. Quyết định
+### 2.1 Chờ `load` rồi mới quan sát
+Request gợi ý không được nằm trên đường LCP (đã đo: quan sát ngay thì fetch đi trước LCP). Giá: thẻ hiện trễ tới `load`.
 
-### 2.1 Chờ `load` rồi mới quan sát (Biên bản 2026-12-15 "ok B", T03-04-P2 vế 4)
-- **Vấn đề:** ở fixture 1440, section nằm trong khoảng `rootMargin`, nên fetch phát trước LCP (332 ms). Request gợi ý không được nằm trên đường LCP.
-- **Giải pháp:** `start()` kiểm `document.readyState === 'complete'`; chưa thì chờ `window.addEventListener('load', …, { once: true, signal })`. Chỉ sau đó mới tạo `IntersectionObserver`. Section vẫn nằm trong vùng ngay lúc `load` thì request đi lúc đó, sau LCP.
-- **Ưu:** request nằm sau `load`; tiêu chí "không trên đường LCP" đo bằng request sau `load` VÀ sau `responseEnd` ảnh LCP (người dùng "ok A", vế 4 trượt lần 2).
-- **Nhược:** thẻ hiện trễ thêm tới `load`; tăng trần JS 600 → 640 → 660 B gz; trần JS lúc tải product 7.800 → 7.850 → 7.870 B (đo thật 647 B nên người dùng "Có" theo §14).
-- **Cách khác đã cân nhắc:** quan sát ngay, fetch sớm (loại: trượt vế 4); `requestIdleCallback`/`setTimeout`: không có trong Biên bản, chưa xác minh.
+### 2.2 IntersectionObserver trên `.shopify-section`, `rootMargin: '100% 0px'`
+Quan sát wrapper vì gốc có thể bị `hidden`, mà phần tử ẩn không có hộp. Vì tải sớm một màn hình, ở 1440 request có thể đi khi chưa cuộn (lead 12-23: không phải lỗi).
 
-### 2.2 IntersectionObserver trên wrapper `.shopify-section`, `rootMargin: '100% 0px'`
-- **Vấn đề:** cần nạp trước khi khách tới (không thấy khung trống), mà không nạp khi chưa cần.
-- **Giải pháp:** hằng `LOAD_MARGIN = '100% 0px'` (một viewport theo chiều dọc). Quan sát `root.closest('.shopify-section')`, không phải gốc: gốc có thể bị `hidden` sau đó, và phần tử `hidden` không có hộp để quan sát. Lần đầu `isIntersecting` thì `observer.disconnect()` rồi `load`.
-- **Ưu:** một lần fetch; khung giữ chỗ (không `hidden`) vẫn quan sát được.
-- **Nhược:** phụ thuộc wrapper do Shopify tạo (`closest` trả `null` thì `observe(null)` ném lỗi; wrapper luôn có trong storefront và editor, chưa xác minh trường hợp khác).
+### 2.3 Thay ruột, import lười, chỉ ẩn khi lỗi
+`<script>` chèn bằng `replaceChildren` không chạy, nên phải `import()` `product-card.js` và `scroll-row.js`; lỗi import bị nuốt để thẻ vẫn thấy. Không có `.product-recommendations__grid` hoặc lỗi mạng thì `root.hidden = true`; abort thì không đổi gì. Gắn tab chạy SAU bước này, và lỗi ở tab cũng bị nuốt vì tab là phần thêm.
 
-### 2.3 Thay ruột, import `product-card.js` lười, chỉ ẩn khi lỗi thật
-- **Vấn đề:** `<script>` trong HTML chèn bằng `replaceChildren` KHÔNG chạy, nên thẻ chèn vào mất hành vi (quick add, swatch).
-- **Giải pháp:** `fetch(root.dataset.url, { signal })` → `DOMParser` → `doc.getElementById(root.id)` → nếu không có `.product-recommendations__grid` thì `throw 0` → `root.replaceChildren(...source.childNodes)` → `await import(root.dataset.productCardSrc).catch(() => {})`. URL `data-product-card-src` là cùng `asset_url` với host `main-product` nên trình duyệt chỉ có một module; guard `window.productCardQuickAdd` trong `product-card.js` chặn listener nhân đôi (xem [product-card-js.md](product-card-js.md) mục 1).
-- Lỗi import bị nuốt: thẻ đã chèn, phải còn thấy.
-- `catch` ngoài: `if (!signal.aborted) root.hidden = true`. 404/422 (trang lỗi không có lưới), phản hồi rỗng và lỗi mạng đều vào đây. Abort do editor gỡ section không đổi gì.
-- **Ưu:** quick add, swatch dùng nguyên `product-card`; không dựng chuỗi markup trong JS (máy chủ render, §0.5-2).
-- **Nhược:** (a) `throw 0` là cách ép vào `catch` cho gọn byte; code có chú thích nhưng là mùi (P2 ghi nợ); (b) `response.ok` không kiểm, dựa vào "không có lưới" để nhận biết lỗi; (c) không có chú thích ở nơi phân biệt 404 và 422.
-- **Cách khác đã cân nhắc:** (Biên bản) dùng `<template>`/Section Rendering API đều là cùng cơ chế; gắn `<script>` thủ công: không có trong Biên bản.
+### 2.4 AbortController theo instance
+`instances = new Map()` (root → controller). `start` bỏ qua gốc đã có; `stop` gọi `abort()`, gỡ observer và listener của tab.
 
-### 2.4 AbortController theo instance, `Map` trong module
-- **Giải pháp:** `instances = new Map()` (root → controller). `start(root)` bỏ qua nếu đã có. `stop(root)` gọi `abort()` rồi xóa. `signal` truyền cho `fetch`, listener `load` (`{ signal }`) và `signal.onabort = () => observer.disconnect()`.
-- **Vì sao Map:** một lần chạy module phục vụ n instance; editor bắn `shopify:section:load` nhiều lần cho cùng gốc mà không có `disconnectedCallback`.
-- **Nhược:** không phải custom element nên không có `disconnectedCallback`; việc dọn dựa vào sự kiện editor. Gỡ section ngoài editor (ví dụ JS khác xóa node) không dọn (chưa xác minh có nơi nào làm vậy).
-- **Cách khác:** custom element (kế hoạch §7 cho js-builder tự chọn "custom element hoặc gắn theo `[data-…]`"; lý do chọn cách gắn selector chưa được ghi riêng, cần hỏi js-builder).
+### 2.5 Ghi lịch sử sau `load`, không chờ cuộn
+Mọi lượt xem đều tính, kể cả khách không cuộn tới section. Setting tắt (không có `data-recent-src`) thì không nạp, không ghi.
 
-### 2.5 Bảng Được/Mất cho thời điểm fetch (Biên bản 12-15, "ok B" rồi "ok A")
-| Lựa chọn | Được | Mất | Hợp bối cảnh dự án? |
-|---|---|---|---|
-| Quan sát ngay khi module chạy | Code ngắn hơn | Fetch 332 ms trước LCP ở fixture 1440: trượt P2 vế 4 | Không (perf) |
-| **Chờ `load` rồi quan sát (chọn)** | Request sau LCP | trần file 600 → 660 B gz; thẻ trễ tới `load` | Có (người dùng chấp nhận) |
-| Nạp trong `main-product-loader.js` | Không file mới | Phạm §0.5-1; JS lúc tải tăng | Không |
+### 2.6 Gắn tab (`addTabs`, `insertTabs`)
+- Chỉ gắn cho phần tử đầu tiên khớp `[data-product-recommendations][data-tabs-src]`: thẻ đã xem ở section thứ hai sẽ lặp id.
+- Không có id xem trước đó thì dừng, giữ tiêu đề.
+- **Gỡ `scroll-row` khỏi panel trước khi đưa panel ra trang**, chỉ gắn lại khi đã đủ `<li>`: `<scroll-row>` bỏ cuộc khi danh sách rỗng.
+- Tiêu đề thành `visually-hidden` (giữ `h2` cho dàn ý). **Có `a[href]` hoặc `button` thì không ẩn:** ẩn đi, focus sẽ vào phần tử không ai thấy.
 
-## 3. Vòng đời và editor
+### 2.7 Tải thẻ đã xem (`showRecent`)
+- Đã có hàng hoặc đang tải thì không request lại. Sau lỗi hay 0 kết quả, hàng chưa gắn nên bấm lại tab sẽ tải lại.
+- **`data-busy`, không phải `aria-busy`:** vùng `role="status"` nằm trong panel; trong vùng `aria-busy`, trình đọc màn hình có thể bỏ câu "đang tải".
+- Chờ hai khung hình rồi mới ghi chữ: chữ đến cùng lúc với vùng live có thể không được đọc.
+- Trước khi chèn: chép `data-card-sizes` vào `sizes` của mọi `img`.
+- Lỗi → `data-error`; 0 thẻ → `data-empty`; có thẻ → xóa câu.
+
+### 2.8 Tab kích hoạt ngay theo phím mũi tên (lead 12-23)
+Chỉ có hai tab và AC đợt e yêu cầu thao tác bằng phím mũi tên. **Được:** một phím là chuyển và chọn. **Mất:** lướt qua tab đã xem là tải một request (chỉ lần đầu). Chi tiết phím: [product-tabs-js.md](product-tabs-js.md).
+
+### 2.9 File này là điều phối
+Phần lịch sử (`recently-viewed.js`) và phần tab (`product-tabs.js`) đã tách module. File này nạp gợi ý và nối hai module đó; lead chấp nhận như vậy (12-23).
+
+## 3. Vòng đời và theme editor
 | Sự kiện | Hành vi |
 |---|---|
 | Module chạy | `eachRoot(document, start)` |
-| `shopify:section:load` | `eachRoot(event.target, start)`: gốc mới (đã giữ chỗ, chưa có gợi ý) được nạp |
-| `shopify:section:unload` | `eachRoot(event.target, stop)`: abort fetch, ngắt observer |
-| Sửa setting trong editor | Shopify render lại section → gốc mới → fetch lại (đã mô phỏng ĐẠT bằng `tools/qa/product-recommendations-editor.cjs`; editor thật: nợ kiểm AC-17d-6) |
-| Chèn lại thẻ | `product-card.js` đã chạy thì guard chặn nhân listener |
+| `shopify:section:load` | start gốc mới |
+| `shopify:section:unload` | abort, ngắt observer |
+
+Phát `unload` rồi `load` 3 lần: vẫn 1 tablist, chọn tab 1 lần = 1 request (AC T03-N5).
 
 ## 4. Byte và cách kiểm
 | Hạng mục | Số | Điều kiện |
 |---|---|---|
-| File thô | 2.580 B (`wc -c`, có chú thích) | 2026-12-15 |
-| Gzip của file thô | 1.212 B (`gzip -c`) | không phải số ngân sách |
-| Minified + gzip (số ngân sách) | **656 / 660 B** | báo cáo G5 |
-| JS lúc tải product | **7.867 / 7.870 B gz** (7.211 + 656) | `node tools/qa/js-size.cjs` |
-| `product-card.js` | nạp lười, không cộng vào trần | CLAUDE §1 (chốt 12-12) |
+| File thô / gzip thô | 6.847 / 2.627 B | `wc -c`, `gzip -c` |
+| Gzip (số lead cung cấp) | ba file JS của đợt e: 1.356 + 695 + 682 B | nguồn không ghi số nào của file nào |
+| Trần JS | không còn (người dùng bỏ 12-17); các trần 660 / 7.870 B cũ hết hiệu lực | |
+| Kiểm chứng đợt e | 10/10 AC Task.03 ĐẠT; Chromium 7 ca, Firefox 3 ca sạch | `tools/qa/prd19e-recent.cjs` |
+| Lighthouse | trang sản phẩm mobile: Perf 96, A11y 100, CLS 0, LCP 2.568 ms; desktop: Perf 98, LCP 968 ms. Trang chủ thử Shop more đứng đầu, mobile: Perf 93, LCP 2.990 ms | task `product-page-plus-e` §5, T06 |
 
 ## 5. Ưu và nhược tổng
-- **Ưu:** 656 B gz; không CLS thêm; thẻ dùng nguyên hành vi `product-card`; không `console.log`; dọn bằng AbortController.
-- **Nhược:** thẻ trễ tới `load`; trần byte sát (còn 4 B ở file, 3 B ở trang: **thêm vài byte là vượt, phải hỏi người dùng, không tự nâng**); `throw 0`; không có đường thử lại sau lỗi (lỗi thì ẩn vĩnh viễn trong phiên).
+- **Ưu:** module tab và lịch sử chỉ nạp khi cần; thẻ do máy chủ render; dọn bằng AbortController.
+- **Nhược:** `throw 0` để ép vào `catch`; fetch gợi ý không kiểm `response.ok`; gợi ý lỗi thì ẩn luôn, không thử lại.
 
-## 6. Nợ và P2 (từ báo cáo G5)
-| Mục | Trạng thái |
-|---|---|
-| Theme editor thật (AC-17d-6, AC-T03-04-N4) | NỢ KIỂM; mô phỏng sự kiện đã ĐẠT |
-| Ảnh thẻ `adapt` lệch giữ chỗ | P2 |
-| API trả ít hơn `limit` (vùng co lại); count 10 chưa kiểm | P2 / nợ kiểm |
-| Tiêu đề nhiều dòng, vendor, rating lệch giữ chỗ | P2 |
-| `throw 0` | P2 |
-| NVDA/VoiceOver | CHỜ NGƯỜI |
-| Firefox/WebKit, dark mode, preset chữ 2–4 | Chưa phủ |
-| Href swatch hai dấu `?` (`snippets/product-card.liquid`) | Ngoài phạm vi; FIX riêng (người dùng quyết 12-15) |
+## 6. Nợ và P2
+Theme editor thật; NVDA/VoiceOver (chờ người); `throw 0`; panel chưa có `tabindex` khi rỗng (`docs/refactor-backlog.md`).
 
 ## 7. Tự kiểm tra khi sửa file này
-1. `node tools/qa/js-size.cjs`: tổng JS lúc tải product ≤ 7.870 B gz; file ≈ 656 B (≤ 660).
-2. Mở `/products/qa-three-options` 1440, mạng bình thường: Network thấy đúng 1 request `/recommendations/products` và nó bắt đầu sau `load` và sau `responseEnd` ảnh LCP (`tools/qa/product-recommendations-lcp-order.cjs`).
-3. Cuộn tới: 4 thẻ (mặc định `products_to_show` 4), `document.querySelector('[data-product-recommendations]').hidden === false`, `product-card.js` đúng 1 request.
-4. Chặn request (404 hoặc offline): gốc `hidden === true`, 0 lỗi console ngoài "Failed to load resource".
-5. Mô phỏng `shopify:section:unload` giữa lúc fetch: gốc KHÔNG `hidden`, không lỗi (`product-recommendations-editor.cjs`).
-6. Bắn `shopify:section:load` hai lần cho cùng gốc: chỉ 1 fetch.
-7. Quick add trên thẻ gợi ý bằng Space: `POST /cart/add.js` 200, drawer mở.
-8. Không `console.log`, không `style` inline trong file.
+1. Cache tắt: trước `load` có 0 request `recently-viewed.js`, `product-tabs.js`, `/recommendations`.
+2. Chưa chọn tab 2: 0 `/search`; chọn: đúng 1; qua lại hai tab: không thêm.
+3. Có 4 id lịch sử: 4 thẻ đúng thứ tự, 0 id trùng.
+4. `/search` trả 500: câu lỗi; bấm lại tab: 4 thẻ.
+5. Gợi ý trả 404: gốc `hidden`, 0 tab.
+6. Hai section: đúng 1 tablist, ở section đầu.
 
 ## Câu hỏi mở
-1. Vì sao chọn "gắn theo selector" thay vì custom element: chưa ghi nhận, cần hỏi js-builder.
-2. Có thêm kiểm `response.ok` hoặc đường thử lại không: chưa ai quyết (P2 ghi nợ); cần chủ dự án.
-3. `requestIdleCallback` thay cho chờ `load`: chưa có trong Biên bản, không xác minh.
-4. Số byte min của file: lấy từ báo cáo, chưa tự đo lại (repo không có minifier chạy tại đây).
+1. Vì sao gắn theo selector thay vì custom element: chưa ghi nhận.
 
-Cập nhật tài liệu này khi: đổi selector/`data-*`, đổi `LOAD_MARGIN`, đổi thời điểm quan sát, đổi chỗ đặt `hidden`, đổi ngân sách byte, hoặc editor thật được kiểm.
+Cập nhật tài liệu này khi: đổi `data-*`, `LOAD_MARGIN`, thời điểm nạp, hoặc hợp đồng với hai module kia.
