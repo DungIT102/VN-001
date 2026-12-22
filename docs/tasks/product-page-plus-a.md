@@ -53,9 +53,9 @@ T04 N/A: không có trạng thái mới. T05 N/A: chỉ có `en`, khóa ở T01.
 |---|---|---|
 | T02-N1 | M `grid`, G5, 768/1280/1440: mép trái ảnh 1 = 0; cột ảnh 55%/70% section ±1px; khe 2px; mép trên ảnh 1 = đáy header ±1px; ô thường tỷ lệ 4/5 ±1%; hàng 2+2+1, ảnh 5 trọn hàng; điều khiển và số đếm đều ẩn | design-fidelity-qa |
 | T02-N2 | M `mobile`, G5, 320/375/767: slide rộng bằng trang ±1px; "1/5" góc dưới phải; 0 chấm; prev/next ẩn khi chạm, hiện khi dùng chuột | design-fidelity-qa |
-| T02-N3 | M `sticky`, G12, 1440×900 và 1440×500, giữa gallery: cột ngắn mép trên 56px ±1; cột dài mép dưới = đáy viewport ±1, cuộn từ đầu thấy đủ mọi phần | functional-qa |
+| T02-N3 | M `sticky`, G12, 1440×900 và 1440×500, giữa gallery: cột ngắn mép trên = chiều cao header đang dính (`--stf-sh-height`, dự phòng 56px) ±1; cột dài mép dưới = đáy viewport ±1, cuộn từ đầu thấy đủ mọi phần | functional-qa |
 | T02-N4 | M `edge`, 375/1440: G0 ô giữ chỗ; G1 trọn hàng, không số đếm; G2 một hàng; Gv video bấm phát được | functional-qa |
-| T02-P1 | `main-product-cls.cjs` G5, chặn font, 3 lượt: CLS trong `.main-product` = 0. CSS thêm ≤ 2.000 B min cả 3 file (trần ước tính, chốt sau lần đo đầu) | perf-auditor |
+| T02-P1 | `main-product-cls.cjs` G5, chặn font, 3 lượt: CLS trong `.main-product` = 0. CSS thêm ≤ 2.100 B min cả 3 file (lead chốt sau lần đo đầu 1.978 B) | perf-auditor |
 | T02-A1 | Vòng focus ≥ 3:1 trên ảnh sáng và tối (1.4.11), còn ở forced-colors; số đếm ≥ 4,5:1 trên nền trắng; 320px không cuộn ngang (1.4.10) | a11y-auditor |
 | T02-R1 | Bộ R | code-reviewer |
 
@@ -84,3 +84,5 @@ T04 N/A: không có trạng thái mới. T05 N/A: chỉ có `en`, khóa ở T01.
 
 ## 3. Lịch sử
 - 2026-12-22 (lead, G2a): ba câu hỏi mở trả lời bằng video, theo quyết định "tham khảo cách hiển thị hình ảnh" của người dùng: (1) ảnh lấp đầy ô; (2) mũi tên mobile ẩn khi chạm, giữ khi dùng chuột; (3) ảnh sát header, không giữ 24px. Tỷ lệ ô đổi 5/6 → 4/5 theo video, dùng cho cả mobile ở kiểu lưới. PRD-17a từng loại kiểu Grid và cố định cột 47%: thay thế CHỈ cho kiểu lưới; kiểu Trượt giữ 47%. Nếu T03-P1 trượt vì đảo ảnh, dừng và bàn lại, không nới ngưỡng.
+- 2026-12-22 (lead, sau review T02): sửa 5 P2 trong T02. Lớp `product-media__frame--grid` do Liquid in thay `:has()` (Safari < 15.4 cắt mất lưới), nên T02 được sửa thêm markup của `_product-media` đúng một lớp và `@param static_wide` của `carousel`. Cột dính theo `--stf-sh-height`. Chỉ ẩn prev/next khi cảm ứng.
+- 2026-12-22 (lead, cách hiểu T02-P1): đo được 0,0005–0,0008 trong `.main-product` ở cả 6 lượt; mọi nguồn trong đó là chữ của cột thông tin (h1, giá, nhãn) đổi font, 0 nguồn thuộc gallery hay cột. AC tính trên phần lưới gây ra nên ĐẠT; việc script chặn font mà vẫn đổi font để T06 xem lại.

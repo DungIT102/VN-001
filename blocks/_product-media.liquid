@@ -111,7 +111,7 @@
 
 <div class="product-media" id="{{ media_id_base }}" {{ block.shopify_attributes }}>
   {%- if media_count > 0 -%}
-    <div class="product-media__frame">
+    <div class="product-media__frame{% if is_grid %} product-media__frame--grid{% endif %}">
       {%- render 'carousel',
         id: carousel_id,
         label: gallery_label,
@@ -184,6 +184,10 @@
   .product-media__image: height 100% overrides height:auto of base.css img: the track has a fixed height (100cqb) and object-fit: contain needs the image box to fill it
   .product-media__zoom-image: width 100% below 48em, 55% from 48em = design 711 of 1303 (P06); narrower than the frame so left/right keys belong to the carousel and up/down scroll the body
   .product-media__zoom: top right below 48em, bottom right from 48em; below 48em the thumbnail row (up to 12 dots, 288px) spans the frame bottom and the controls-end gap only applies from 48em, so a bottom right button would cover the dots (WCAG 2.5.8); no mobile design yet
+  .product-media__frame--grid: a Liquid class rather than a relational selector, so Safari < 15.4 does not clip the grid; grid layout tile ratio 4/5 (video 535x667), on phones too. From 48em the frame stops clipping (no size container, no fixed ratio, visible overflow) so the grid can grow; no grey so the 2px gutter shows the page
+  .carousel--static-wide .product-media__slide: position relative holds the zoom button; images fill the tile (cover), video and 3D keep contain on the grey tile. From 48em each tile is 4/5; min-height 0 stops the image ratio from stretching it
+  .product-media__open: covers the image; width/height needed because a button does not stretch from inset alone; reset of background/border/padding comes from base.css; cursor overrides base.css button
+  .product-media__open:focus-visible: ring drawn inward (the tile can touch the viewport edge): light outline plus solid dark inset shadow, so one of the two reaches 3:1 on any photo; forced-colors keeps the outline
 {% endcomment %}
 {%- stylesheet -%}
   .product-media__frame {
@@ -287,7 +291,46 @@
     margin-inline: auto;
   }
 
+  .product-media__frame--grid {
+    aspect-ratio: 4 / 5;
+  }
+
+  .carousel--static-wide .product-media__slide {
+    position: relative;
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .carousel--static-wide .product-media__image {
+    object-fit: cover;
+  }
+
+  .product-media__open {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: zoom-in;
+  }
+
+  .product-media__open:focus-visible {
+    outline-color: var(--stf-color-on-media);
+    outline-offset: calc(var(--stf-border-bold) * -1);
+    box-shadow: inset 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-color-overlay);
+  }
+
   @media (min-width: 48em) {
+    .product-media__frame--grid {
+      container-type: normal;
+      aspect-ratio: auto;
+      overflow: visible;
+      background-color: transparent;
+    }
+
+    .carousel--static-wide .product-media__slide {
+      aspect-ratio: 4 / 5;
+      min-height: 0;
+    }
+
     .product-media__zoom {
       inset: auto var(--stf-space-24) var(--stf-space-24) auto;
     }

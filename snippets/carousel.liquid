@@ -24,7 +24,7 @@
   @param {string} [controls_style] - 'default' (default) or 'minimal'. 'minimal' adds the class carousel--controls-minimal (flat controls, long dot bar) and, with autoplay, data-progress (the current dot shows the time to the next slide). Only applies to variant 'hero' with controls, controls_position 'end' or 'bottom' and no thumbnails; otherwise ignored. Applies at every viewport. With 'end', below 48em the track also scrolls vertically and cannot be swiped: slides change only through the controls; with 'bottom' the track can be swiped horizontally
   @param {string} [class] - Extra CSS classes on the carousel
   @param {boolean} [landmark] - Root role: true (default) gives role="region"; false gives role="group" (use when many carousels repeat on one page, for example inside product cards, to avoid duplicate landmarks)
-  @param {boolean} [static_wide] - The caller lays the slides out as a static list on wide screens: adds the class carousel--static-wide and data-static-wide on the root (hooks for the caller CSS and the script). With count <= 1 the track also gets no tabindex, since no script is there to remove it; defaults to false
+  @param {boolean} [static_wide] - Static list on wide screens: from 48em this snippet itself lays the slides out in a two-column grid and hides the controls and counter; on touch devices prev/next are hidden below 48em too. Adds the class carousel--static-wide and data-static-wide on the root (hooks for the caller CSS and the script). With count <= 1 the track also gets no tabindex, since no script is there to remove it; defaults to false
   @param {boolean} [counter] - Adds a visual "1/N" counter (data-carousel-counter, aria-hidden) after the track, only when count > 1; defaults to false
 
   Public CSS variables: set them on the carousel-slider element or any ancestor; all optional (default = the standard look):
@@ -188,6 +188,9 @@
   - .carousel--controls-minimal[data-progress] ... ::after: bright layer fill, @keyframes carousel-bar-fill (scale only, linear, length = --stf-carousel-interval, written by JS with a unit). Without JS the interval falls back to 0s and fill both = full bar. No data-running and no data-paused = paused in place (hover, focus, off screen); data-paused = no animation = full bar. The scale origin follows the axis (--stf-carousel-bar-origin)
   - .carousel--controls-minimal :is(.carousel__prev, .carousel__next): no disc, white glyph with a triple drop-shadow (3 layers, so the 50% idle dot still reaches 3:1 on white); .carousel__pause: black 50% disc (not --stf-color-scrim, which is 70%); hover (only with hover: hover, any width) = white disc, gray glyph mixed from overlay and on-media (not --stf-scheme-*: dark schemes give light text), no shadow
   - .carousel--controls-minimal (forced-colors): bar = ButtonText, bright layer = Highlight, filter off, Canvas background on prev/next/dots (the minimal variant is transparent, so ButtonText would sit on the image); the buttons keep the ButtonText border of the shared rule
+  - .carousel__counter: visual "1/N" at the bottom end, dim pill behind white text (>= 4.5:1 on any photo); pointer-events none so taps reach the slide under it
+  - .carousel--static-wide: below 48em prev/next exist only for a mouse (hover and fine pointer); touch swipes
+  - .carousel--static-wide from 48em: static two-column list, no controls or counter, an odd last slide takes the whole row; block-size auto drops the caller height; overflow-anchor none so reordering slides does not scroll the page. Must stay AFTER the .carousel--hero rules (equal specificity on display)
 {% endcomment %}
 {%- stylesheet -%}
   .carousel {
@@ -432,6 +435,24 @@
       block-size: 100%;
       object-fit: cover;
     }
+
+    .carousel--static-wide :is(.carousel__controls, .carousel__counter) {
+      display: none;
+    }
+
+    .carousel--static-wide .carousel__track {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--stf-size-2);
+      block-size: auto;
+      overflow: visible;
+      scroll-snap-type: none;
+      overflow-anchor: none;
+    }
+
+    .carousel--static-wide .carousel__slide:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
   }
 
   .carousel--controls-minimal {
@@ -600,6 +621,22 @@
     .carousel--controls-minimal :is(.carousel__prev, .carousel__next, .carousel__dots) {
       filter: none;
       background-color: Canvas;
+    }
+  }
+
+  .carousel__counter {
+    position: absolute;
+    inset: auto var(--stf-space-16) var(--stf-space-16) auto;
+    padding: var(--stf-space-4) var(--stf-space-8);
+    border-radius: var(--stf-radius-full);
+    color: var(--stf-carousel-fg, var(--stf-color-on-media));
+    background-color: var(--stf-carousel-dim, var(--stf-color-scrim));
+    pointer-events: none;
+  }
+
+  @media not all and (hover: hover) and (pointer: fine) {
+    .carousel--static-wide :is(.carousel__prev, .carousel__next) {
+      display: none;
     }
   }
 {%- endstylesheet -%}
