@@ -144,7 +144,7 @@
       "heading": {
         "label": "Heading",
         "info": "Videos come from each product. In Settings > Metafields and metaobjects > Products, add a definition for a list of video files and type custom.action_videos in its \"Namespace and key\" field. Then add videos under Metafields on each product page in your admin. A product without videos shows nothing.",
-        "default": "See it in action <em>@stylist</em>"
+        "default": "See it in action @stylist"
       }
     }
   },

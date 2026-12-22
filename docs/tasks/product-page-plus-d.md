@@ -130,6 +130,19 @@ N/A: T04 (nằm trong T01b, T03), T05 (chỉ `en`, khóa ở T01). C2: doc-write
 | T03b-A1 | M `focus`, Fd và Fdgrid, 375×667 và 1440×500: thanh ẩn thì Tab không vào thanh; thanh hiện thì Tab và Shift+Tab hết trang: mọi phần tử focus không bị thanh hay header che hết (2.4.11; ghi riêng ca bị che một phần), không kẹt (2.1.2); Tab giữa các nút trong thanh: `scrollY` đổi ≤ 1px | a11y-auditor |
 | T03b-R1 | Bộ R; diff `main-product.js` chỉ thêm vùng `sticky` và chú thích; listener, observer được gỡ | code-reviewer |
 
+### Task.06a: giảm tải LCP (người dùng "Làm cả 2" 2026-12-22)
+File được phép sửa: `locales/en.default.schema.json` (liquid-builder), `snippets/product-card.liquid` chỉ vùng `{% stylesheet %}` và chú thích CSS ngay trên nó (css-builder).
+Làm: (1) `product_videos.settings.heading.default` thành `See it in action @stylist`. (2) Trong `@media (hover: none)` có sẵn: `.product-card .product-card__image--secondary { display: none; }`, THAY luật `opacity: 0` của `.product-card__image--swatch.product-card__image--secondary` (luật mới bao trùm); sửa chú thích tương ứng.
+LƯU Ý: ảnh `loading="lazy"` không có hộp thì trình duyệt không tải. Không đổi máy có chuột (`hover: hover`), vùng ảnh `zones`, hay ảnh chính.
+
+| ID | Tiêu chuẩn, cách kiểm, ngưỡng | Người kiểm |
+|---|---|---|
+| T06a-N1 | Fd, cảm ứng 375 (`isMobile`+`hasTouch`), tải trang rồi cuộn hết hàng Style it with: số request ảnh `--secondary` của thẻ = 0, ảnh chính của cả 4 thẻ hiện. Chọn một màu ở thẻ có ô màu: ảnh đúng màu hiện, không có ô trống. Đếm trong `.product-style-with`; Không tính: ảnh gallery cùng sản phẩm (width=720) | functional-qa |
+| T06a-N2 | Hồi quy có chuột, 1440, Fd và một trang collection: rê chuột vào thẻ thì ảnh thứ hai hiện (opacity 1 sau `settle`), rời ra thì về ảnh một; Tab vào thẻ như trước khi sửa | functional-qa |
+| T06a-P1 | Fd, cảm ứng: không request `dmsans_i4` khi tiêu đề dùng mặc định. LCP theo T06-P1, đo xen kẽ với `qa-action-none`, ≥ 9 lượt mỗi bên: chênh trung vị ≤ 100 ms | perf-auditor |
+| T06a-A1 | axe mọi mức, Fd 375 cảm ứng, vị trí nghỉ, hàng Style it with và một thẻ sau khi chọn màu: 0 vi phạm | a11y-auditor |
+| T06a-R1 | Bộ R; diff chỉ gồm hai chỗ trên; không luật thừa còn lại; chú thích khớp luật; `theme check` 0 lỗi, `stylesheet-comments.cjs` 0 | code-reviewer |
+
 ### Task.06, 07: rà soát (không đổi file: không nhóm R)
 | ID | Tiêu chuẩn, cách kiểm, ngưỡng | Người kiểm |
 |---|---|---|
@@ -170,6 +183,8 @@ Vạch Home iPhone: `padding-bottom: max(…, env(safe-area-inset-bottom))`; ch�
 3. Có cần gắn video vào sản phẩm thật nào không? Mặc định: chỉ sản phẩm thử.
 
 ## 5. Lịch sử
+- 2026-12-23, lead (U1, T06-N1): "thêm giỏ từ một thẻ" hiểu là thêm ngay trên thẻ ở nơi thẻ có nút. Dưới 48em ô size ẩn theo thiết kế (`product-card-sizes.liquid:85`), khách chạm thẻ sang trang sản phẩm: ở 375 chỉ cần sang đúng trang. Nút "+" của thẻ một biến thể ở 375: hàng thử không có thẻ loại này, chưa kiểm trong đợt d.
+- 2026-12-22, lead: thêm Task.06a sau khi tách nguyên nhân LCP; "T06 không đổi file" không còn đúng, nhánh `perf/…-t06`.
 - 2026-12-22, T03a, 1 vòng sửa: `reveal` khi `ul` nhận focus (Firefox), hộp thoại mở trước khi module nạp, script trong phần tử gốc, `scroll-margin-top` cho mũi tên (header che vòng focus). `reveal` thêm ngoài mục "Làm" để đạt A1. Trần CSS 7.350 B min (đo khoảng 7.331).
 - 2026-12-22, T02, 1 vòng sửa: axe `image-alt` ở ảnh dự phòng của `video_tag` (gốc: markup T01a); z-index thanh; tên một dòng. Tiêu đề hai hàng theo kiểu `.product-accordion__title` như video. Trần CSS chốt lại 7.300 B min (đo 7.294; ước tính 6.000): lead chấp nhận, T06 đo ảnh hưởng LCP.
 - 2026-12-22, lead: T01b-N2 "thêm đúng 1 `sticky-buy`" đếm PHẦN TỬ CON CHÁU trong `.main-product__info` (thanh nằm trong khối buy-buttons), không phải con trực tiếp. T01b không merge riêng vào `dev`.
