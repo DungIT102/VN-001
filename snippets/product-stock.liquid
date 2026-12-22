@@ -1,0 +1,45 @@
+{%- doc -%}
+  Prints the stock status of one variant: a line of text and, when the quantity is tracked and above zero, a bar showing how full the stock is.
+  The quantity is printed only when it is tracked and below full_at. Prints nothing without a variant.
+
+  @param {variant} [variant] - Variant to describe.
+  @param {number} full_at - Required. Quantity from which the bar is full and no number is shown.
+
+  @example
+  {% render 'product-stock', variant: product.selected_or_first_available_variant, full_at: 20 %}
+{%- enddoc -%}
+
+{%- liquid
+  # The order matters: for untracked variants inventory_quantity is the number sold, so it must never be read for them
+  assign stock_state = ''
+  assign stock_level = blank
+  if variant
+    if variant.available == false
+      assign stock_state = 'out'
+      assign stock_text = 'products.product.stock_out' | t
+    elsif variant.inventory_management == blank
+      assign stock_state = 'in'
+      assign stock_text = 'products.product.stock_in' | t
+    elsif variant.inventory_quantity <= 0
+      assign stock_state = 'backorder'
+      assign stock_text = 'products.product.stock_backorder' | t
+    elsif variant.inventory_quantity >= full_at
+      assign stock_state = 'in'
+      assign stock_text = 'products.product.stock_in' | t
+      assign stock_level = 100
+    else
+      assign stock_state = 'low'
+      assign stock_text = 'products.product.stock_low' | t: count: variant.inventory_quantity
+      assign stock_level = variant.inventory_quantity | times: 100 | divided_by: full_at
+    endif
+  endif
+-%}
+
+{%- if stock_state != '' -%}
+  <div class="product-stock product-stock--{{ stock_state }}">
+    <p class="product-stock__text body-sm">{{ stock_text }}</p>
+    {%- if stock_level != blank -%}
+      <div class="product-stock__bar" style="--stf-product-stock-level: {{ stock_level }}%" aria-hidden="true"></div>
+    {%- endif -%}
+  </div>
+{%- endif -%}

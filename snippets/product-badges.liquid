@@ -1,0 +1,43 @@
+{%- doc -%}
+  Prints the badges of one variant: "Sold out" first, then the sale badge; both show when both apply. Prints nothing when no badge applies or without a variant.
+  Reads the global settings badge_soldout_show, badge_sale_show and badge_sale_type.
+
+  @param {variant} [variant] - Variant the badges describe.
+
+  @example
+  {% render 'product-badges', variant: product.selected_or_first_available_variant %}
+{%- enddoc -%}
+
+{%- liquid
+  assign show_soldout_badge = false
+  assign sale_badge_text = ''
+  if variant
+    if variant.available == false and settings.badge_soldout_show
+      assign show_soldout_badge = true
+    endif
+    if variant.compare_at_price > variant.price and settings.badge_sale_show
+      assign saving = variant.compare_at_price | minus: variant.price
+      case settings.badge_sale_type
+        when 'percentage'
+          assign percent = saving | times: 100.0 | divided_by: variant.compare_at_price | round
+          assign sale_badge_text = 'product_card.badge_percent_off' | t: percent: percent
+        when 'amount'
+          assign saving_money = saving | money
+          assign sale_badge_text = 'product_card.badge_amount_off' | t: amount: saving_money
+        else
+          assign sale_badge_text = 'product_card.badge_sale' | t
+      endcase
+    endif
+  endif
+-%}
+
+{%- if show_soldout_badge or sale_badge_text != '' -%}
+  <p class="product-badges">
+    {% if show_soldout_badge %}
+      <span class="product-badges__badge product-badges__badge--sold-out">{{ 'product_card.sold_out' | t }}</span>
+    {% endif %}
+    {% if sale_badge_text != '' %}
+      <span class="product-badges__badge product-badges__badge--sale">{{ sale_badge_text }}</span>
+    {% endif %}
+  </p>
+{%- endif -%}

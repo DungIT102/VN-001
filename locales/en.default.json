@@ -243,7 +243,18 @@
       "status_loading": "Updating product…",
       "status_error": "Couldn't update the product. Please try again.",
       "status_adding": "Adding to cart…",
-      "status_failed": "Could not add to cart. Please try again."
+      "status_failed": "Could not add to cart. Please try again.",
+      "tax_included": "Taxes included. Shipping calculated at checkout.",
+      "tax_included_html": "Taxes included. <a href=\"{{ url }}\">Shipping</a> calculated at checkout.",
+      "tax_excluded": "Taxes and shipping calculated at checkout.",
+      "tax_excluded_html": "Taxes and <a href=\"{{ url }}\">shipping</a> calculated at checkout.",
+      "stock_in": "In stock",
+      "stock_low": {
+        "one": "Only {{ count }} left",
+        "other": "Only {{ count }} left"
+      },
+      "stock_out": "Out of stock",
+      "stock_backorder": "Available on backorder"
     },
     "gift_card_recipient": {
       "legend": "Gift card recipient",
