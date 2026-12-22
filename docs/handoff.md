@@ -23,7 +23,7 @@ Theme Shopify Online Store 2.0 (theme block, HTML/CSS trước, JS khi thật c�
 ## 4. Trạng thái hiện tại (lead THAY tại chỗ; cập nhật 2026-12-23)
 - `dev` @a8ef406. theme check 0 lỗi, 5 cảnh báo cũ. Không có việc dở trong code.
 - **PRD-19 `product-page-plus` ĐANG-LÀM**, 5 đợt a–e (`docs/plans/product-page-plus.md`); 19a–19d đã merge, đều XONG-NỢ-KIỂM. 19d: hàng video "See it in action", "Style it with", thanh mua dính.
-- **VIỆC KẾ:** (1) đề xuất chờ người dùng chốt: hiện giá theo đơn vị (`unit_price`), Theme Store có kiểm, theme chưa có (`docs/refactor-backlog.md`); (2) đợt 19e.
+- **FIX-37 giá theo đơn vị XONG-NỢ-KIỂM 12-23** (Theme Store mục 8). **VIỆC KẾ:** đợt 19e (tab gợi ý / đã xem, Shop more); cách làm ở `docs/plans/product-page-plus.md` §0, dòng 2026-12-23.
 - **LCP mobile:** trang sản phẩm thử 2,57 s, có đủ 19d 2,64 s; cổng 2,5 s xử lý ở đợt refactor toàn bộ. Trước đó chỉ cấm làm chậm thêm quá nhiễu đo.
 - **Đợt refactor toàn bộ CHƯA mở**, chỉ người dùng mở. Subagent `refactor` đã chạy thử; ứng viên ở `docs/refactor-backlog.md`.
 - **CHỜ NGƯỜI:** iPhone thật, NVDA/VoiceOver, theme editor; menu 3 cấp; nghe 5 video `Video-inaction` xem có cần phụ đề; banner cookie trên store thật. Nợ từng block: bảng trong `docs/progress.md`.
