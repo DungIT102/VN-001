@@ -53,7 +53,7 @@ Host lười của trang sản phẩm: ES module do loader nạp khi khách ch�
 | | `data-product-form-src` | URL `product-form.js`, cùng `asset_url` với quick view → một instance module |
 | | `data-product-card-src` | URL `product-card.js` (17c), cùng `asset_url` với thẻ script của card nên một instance |
 | | `data-product-region` | `info`, `picker`, `buy` (17c; `buy` tùy chọn) |
-| | `data-variant-id` | trên picker sau khi thay (`data-featured-media-id` vẫn được Liquid in nhưng file này không còn đọc) |
+| | `data-variant-id` | trên picker sau khi thay (`data-featured-media-id` đã gỡ ở PRD-19b) |
 | | `data-media-key` | trên `.product-media`, so trước khi thay |
 | | `[data-status]` + `data-loading/-error/-adding/-failed` | vùng `role="status"`, host truyền `say` |
 | | `script[src*="carousel-slider"]` | trong gallery mới, để `import()` |
