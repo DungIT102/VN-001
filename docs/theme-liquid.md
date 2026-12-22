@@ -107,7 +107,17 @@ Dòng thêm, trong `<head>`, ngay sau `<meta name="viewport">`:
 - **Cách khác.** Biên bản FIX-31 không ghi phương án thay thế cho favicon. Lý do chọn 32×32 chưa được ghi nhận, cần hỏi chủ dự án.
 - **Số đo (báo cáo FIX-31, T0102-N3).** Lượt L1 (có ảnh): đúng 1 `link[rel=icon]`, đứng sau meta viewport, URL có `width=32&height=32`, 0 `preload`. Lượt S0 và R (không ảnh): 0 thẻ. **CHỜ NGƯỜI:** nhìn favicon thật trên tab.
 
+## 1h. Meta mạng xã hội (FIX-36, 2026-12-22)
+Dòng thêm, trong `<head>`, ngay sau `</title>` và trước `base.css`:
+```liquid
+{% render 'social-meta' %}
+```
+- **Vấn đề.** Link chia sẻ đúng sản phẩm nhưng trang thiếu mô tả, `og:title`, `og:url`, `og:type`.
+- **Giải pháp.** Một snippet gọi ở layout: [social-meta-liquid.md](social-meta-liquid.md).
+- **Ưu.** Mọi trang dùng layout này có thẻ, không CSS/JS. **Nhược.** R4: thêm vài trăm byte HTML mỗi trang (ước tính ở task, chưa đo).
+
 ## 2. Tự kiểm tra
+0g. (FIX-36) Trang dùng layout: đúng 1 thẻ `og:title` và đúng 1 `og:url` trong `<head>`.
 0f. (FIX-31) Có ảnh `favicon`: đúng 1 `link[rel=icon]` trong `<head>`, `href` chứa `width=32&height=32`, 0 `link[rel=preload]` cho nó. Không ảnh: 0 `link[rel=icon]`.
 0e. (PRD-12a) `/`, `/cart`, `/search`: đúng 1 `<footer>` sau `</main>`, trước overlay-group, chứa 1 `.trust-icons`; overlay-group vẫn đứng sau footer.
 0d. (PRD-09) Mọi trang: đúng 1 `script[src*="search-drawer.js"]` có `defer`; Network không có `search-drawer-results.js` trước khi mở drawer.
@@ -118,4 +128,4 @@ Dòng thêm, trong `<head>`, ngay sau `<meta name="viewport">`:
 4. Mọi template: đúng 1 `.announcement-bar` nằm trước `<main>` (với header group mặc định).
 5. Tab lần đầu (đóng banner cookie trước): focus ở `.skip-link`, Enter đưa focus vào `#MainContent`; trang có đúng 1 phần tử `id="MainContent"`.
 
-Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}`, đổi `<footer>`/`{% sections 'footer-group' %}`, hoặc thẻ `cart-drawer.js`/`search-drawer.js`, FR-SH-2 được áp (skip link chuyển sang base.css), hoặc đổi thẻ favicon (mục 1g).
+Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}`, đổi `<footer>`/`{% sections 'footer-group' %}`, hoặc thẻ `cart-drawer.js`/`search-drawer.js`, FR-SH-2 được áp (skip link chuyển sang base.css), đổi thẻ favicon (mục 1g), hoặc đổi dòng render `social-meta` (mục 1h).

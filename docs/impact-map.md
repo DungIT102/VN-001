@@ -436,4 +436,11 @@ Danh sách gom từ code-reviewer, đối chiếu với Grep. Phần chưa kiể
 | `snippets/icon.liquid` (nơi gọi mới, không sửa file) | `_product-share` (`share`), `_product-pickup` (`pickup-available`, `pickup-unavailable`), `_product-perks` (giá trị select `icon_N`, trừ `none`) | R3 | Tên sai rơi về `arrow-right` mà không báo lỗi; đổi tên hay xóa SVG thì kiểm Perks | PRD-19c · 2026-12-22 |
 | `locales/en.default.json` (+ `products.notify`, `.share`, `.pickup`), `locales/en.default.schema.json` (+ khóa 4 block, `show_notify`) | `snippets/notify-form.liquid`, 4 block mới, `_product-buy-buttons` | R2 | Editor không hiện khóa thô (editor thật CHƯA KIỂM); chỉ có `en.default*` | PRD-19c · 2026-12-22 |
 
+### FIX-36 social-meta (2026-12-22, Grep lại ngày này)
+
+| File | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `snippets/social-meta.liquid` (mới) | `layout/theme.liquid` (`render 'social-meta'`, sau `<title>`) | R4 | Chạy ở mọi trang dùng layout (`/`, sản phẩm, collection, `/cart`): mỗi thẻ `og:*` đúng 1, không trùng `og:image`/`canonical` của Shopify. Trang 404 mặc định không qua layout. Khung xem trước trên ứng dụng thật CHƯA KIỂM. Xem [social-meta-liquid.md](social-meta-liquid.md) | FIX-36 · 2026-12-22 |
+| `layout/theme.liquid` (dòng render `social-meta`) | Mọi template | R4 | Thẻ nằm trong `<head>`; `content_for_header` không đổi. Xem [theme-liquid.md](theme-liquid.md) mục 1h | FIX-36 · 2026-12-22 |
+
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).
