@@ -1,0 +1,19 @@
+{%- doc -%}
+  Size chart drawer: a modal dialog titled "Size chart" showing a page (its title as heading, then its content).
+  Open it with a button: command="show-modal" commandfor="<id>" aria-haspopup="dialog".
+  The page title is an h3: the dialog title is already the h2 above it, and headings written inside the page content may go back up to h2 without skipping a level.
+  Images of the page content load lazily, so nothing is fetched while the dialog is closed.
+
+  @param {page} page - Required. Published page with content; the caller checks this.
+  @param {string} id - Required. Unique dialog id on the page: include the section id.
+
+  @example
+  {% render 'size-chart', page: size_chart_page, id: 'SizeChart-123' %}
+{%- enddoc -%}
+
+{%- capture size_chart_body -%}
+  <h3 class="size-chart__heading">{{ page.title | escape }}</h3>
+  <div class="size-chart__content">{{ page.content | replace: '<img ', '<img loading="lazy" ' }}</div>
+{%- endcapture -%}
+{%- assign size_chart_title = 'products.product.size_chart' | t -%}
+{%- render 'overlay-dialog', id: id, title: size_chart_title, content: size_chart_body, class: 'size-chart' -%}

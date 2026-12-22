@@ -254,7 +254,22 @@
         "other": "Only {{ count }} left"
       },
       "stock_out": "Out of stock",
-      "stock_backorder": "Available on backorder"
+      "stock_backorder": "Available on backorder",
+      "size_chart": "Size chart",
+      "model_info": "Model: {{ info }}",
+      "fit_guide": {
+        "label": "Fit guide",
+        "small": "Small",
+        "true_to_size": "True to size",
+        "large": "Large",
+        "summary": {
+          "small": "Fit guide: Small",
+          "slightly_small": "Fit guide: Slightly small",
+          "true_to_size": "Fit guide: True to size",
+          "slightly_large": "Fit guide: Slightly large",
+          "large": "Fit guide: Large"
+        }
+      }
     },
     "gift_card_recipient": {
       "legend": "Gift card recipient",

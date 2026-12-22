@@ -1,6 +1,8 @@
 {%- doc -%}
-  Option picker of the product page: one group of radio buttons per product option.
-  Rendered as the static block "picker" of the main-product section. The product page script replaces the element marked data-product-region="picker" when the variant changes and reads data-variant-id and data-featured-media-id from it.
+  Option picker of the product page: one group of radio buttons per product option, then the fit guide and the model line.
+  A "Size chart" button opens a drawer with the page of the size_chart product metafield. It sits in the row of the option named "Size", or below the groups when there is no such row.
+  Fit guide reads the fit_guide product metafield (1 to 5); the model line reads model_info of the variant, else of the product. Each part is left out when its data is missing.
+  Rendered as the static block "picker" of the main-product section. The product page script replaces the element marked data-product-region="picker" when the variant changes and reads data-variant-id from it.
 
   Needs closest.product from the caller (falls back to the global product). The radios belong to the form "ProductForm-<section id>".
 
@@ -13,27 +15,84 @@
   assign picker_variant = picker_product.selected_or_first_available_variant
   assign picker_form_id = 'ProductForm-' | append: section.id
   assign picker_id_prefix = 'MainProduct-' | append: section.id
+
+  assign size_chart_page = picker_product.metafields.custom.size_chart.value
+  assign size_chart_id = 'SizeChart-' | append: section.id
+  assign has_size_chart = false
+  if block.settings.show_size_chart and size_chart_page.content != blank and size_chart_page.published_at != blank
+    assign has_size_chart = true
+  endif
+
+  # Same condition as variant-options: a single variant prints no option rows
+  assign has_size_row = false
+  unless picker_product.has_only_default_variant or picker_product.variants.size == 1
+    for option_name in picker_product.options
+      assign option_key = option_name | downcase
+      if option_key == 'size'
+        assign has_size_row = true
+      endif
+    endfor
+  endunless
+
+  assign fit_value = picker_product.metafields.custom.fit_guide.value
+  assign model_info = picker_variant.metafields.custom.model_info.value | default: picker_product.metafields.custom.model_info.value
 -%}
+
+{%- capture size_chart_button -%}
+  {%- if has_size_chart -%}
+    <button type="button" class="product-variant-picker__size-chart body-xs" command="show-modal" commandfor="{{ size_chart_id }}" aria-haspopup="dialog">
+      {%- render 'icon', name: 'size-guide' -%}
+      <span class="product-variant-picker__size-chart-label">{{ 'products.product.size_chart' | t }}</span>
+    </button>
+  {%- endif -%}
+{%- endcapture -%}
 
 <div
   class="product-variant-picker"
   data-product-region="picker"
   data-variant-id="{{ picker_variant.id }}"
-  data-featured-media-id="{{ picker_variant.featured_media.id }}"
   {{ block.shopify_attributes }}
 >
   {%- render 'variant-options',
     product: picker_product,
     form_id: picker_form_id,
     id_prefix: picker_id_prefix,
-    variant: 'pdp'
+    variant: 'pdp',
+    size_action: size_chart_button
   -%}
-
+  {%- unless has_size_row -%}
+    {{- size_chart_button -}}
+  {%- endunless -%}
+  {%- if block.settings.show_fit_guide -%}
+    {%- render 'product-fit', value: fit_value -%}
+  {%- endif -%}
+  {%- if model_info != blank -%}
+    <p class="product-variant-picker__model body-xs">{{ 'products.product.model_info' | t: info: model_info }}</p>
+  {%- endif -%}
+  {%- if has_size_chart -%}
+    {%- render 'size-chart', page: size_chart_page, id: size_chart_id -%}
+  {%- endif -%}
 </div>
 
 {% schema %}
 {
   "name": "t:product_variant_picker.name",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_size_chart",
+      "label": "t:product_variant_picker.settings.show_size_chart.label",
+      "info": "t:product_variant_picker.settings.show_size_chart.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_fit_guide",
+      "label": "t:product_variant_picker.settings.show_fit_guide.label",
+      "info": "t:product_variant_picker.settings.show_fit_guide.info",
+      "default": true
+    }
+  ],
   "presets": [
     {
       "name": "t:product_variant_picker.name"

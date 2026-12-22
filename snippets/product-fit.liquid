@@ -1,0 +1,43 @@
+{%- doc -%}
+  Fit guide: a five step scale with the chosen step marked and the labels Small, True to size, Large under it.
+  The visible parts are hidden from screen readers, which get one sentence naming the level instead.
+  Prints nothing when the value is blank or outside 1 to 5.
+
+  @param {number} [value] - 1 small, 2 slightly small, 3 true to size, 4 slightly large, 5 large.
+
+  @example
+  {% render 'product-fit', value: product.metafields.custom.fit_guide.value %}
+{%- enddoc -%}
+
+{%- liquid
+  assign fit_summary = ''
+  case value
+    when 1
+      assign fit_summary = 'products.product.fit_guide.summary.small' | t
+    when 2
+      assign fit_summary = 'products.product.fit_guide.summary.slightly_small' | t
+    when 3
+      assign fit_summary = 'products.product.fit_guide.summary.true_to_size' | t
+    when 4
+      assign fit_summary = 'products.product.fit_guide.summary.slightly_large' | t
+    when 5
+      assign fit_summary = 'products.product.fit_guide.summary.large' | t
+  endcase
+-%}
+
+{%- if fit_summary != '' -%}
+  <div class="product-fit">
+    <p class="product-fit__label body-xs" aria-hidden="true">{{ 'products.product.fit_guide.label' | t }}</p>
+    <div class="product-fit__scale" aria-hidden="true">
+      {%- for step in (1..5) -%}
+        <span class="product-fit__step{% if step == value %} product-fit__step--active{% endif %}"></span>
+      {%- endfor -%}
+    </div>
+    <p class="product-fit__legend body-xs" aria-hidden="true">
+      <span>{{ 'products.product.fit_guide.small' | t }}</span>
+      <span>{{ 'products.product.fit_guide.true_to_size' | t }}</span>
+      <span>{{ 'products.product.fit_guide.large' | t }}</span>
+    </p>
+    <p class="visually-hidden">{{ fit_summary }}</p>
+  </div>
+{%- endif -%}

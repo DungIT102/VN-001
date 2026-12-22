@@ -6,6 +6,7 @@
   @param {string} id_prefix - Required. Prefix of the radio ids: "<id_prefix>-<option position>-<value index>". Must be unique on the page: include the section id or product id.
   @param {string} [name_prefix] - Prefix of the radio names: "<name_prefix><option position>"; defaults to 'option-'.
   @param {string} [variant] - Pass 'pdp' on the product page: the selected value is wrapped in its own span inside the legend so it can be styled apart from the option name. Omit for quick view.
+  @param {string} [size_action] - HTML (use capture) printed right after the legend of the option named "Size", any letter case. Omit or pass blank to leave the markup unchanged.
 
   @example
   {% render 'variant-options', product: product, form_id: 'ProductForm-123', id_prefix: 'Product-123' %}
@@ -30,6 +31,12 @@
         <legend class="variant-options__legend body-xs">{{ 'products.product.option_name_label' | t: name: option.name }} <span class="variant-options__legend-value">{{ option.selected_value | escape }}</span></legend>
       {%- else -%}
         <legend class="variant-options__legend body-xs">{{ 'products.product.option_label' | t: name: option.name, value: option.selected_value }}</legend>
+      {%- endif -%}
+      {%- if size_action != blank -%}
+        {%- assign option_key = option.name | downcase -%}
+        {%- if option_key == 'size' -%}
+          {{- size_action -}}
+        {%- endif -%}
       {%- endif -%}
       {%- for value in option.values -%}
         {%- liquid

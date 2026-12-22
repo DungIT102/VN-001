@@ -123,3 +123,4 @@ N/A: T03 (JS sẵn có đã thay vùng `info`, `picker`; dialog mở bằng `com
 ## 4. Lịch sử
 - 2026-12-22: lập.
 - 2026-12-22 (lead, G2a): sửa theo video: nhãn trên tên và hiện cả hai; chữ tồn kho; icon và tiêu đề Size chart; cách in fit guide.
+- 2026-12-22 (lead): T01b xong. Tên Page là `h3` trong dialog; "Model: " là khóa dịch, metafield chỉ chứa nội dung. T02: nút Size chart có hai vị trí, `position: absolute` chỉ khi nằm trong `.variant-options__option`.
