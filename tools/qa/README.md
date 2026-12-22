@@ -425,3 +425,5 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `social-meta-check.cjs "" products/<h> collections/all cart`: FIX-36 thẻ mạng xã hội trong head (đường dẫn bỏ / đầu); SHOW=<đường dẫn> in nguyên văn
 - `prd19d-action.cjs <ca>`: PRD-19d video, Style it with, thanh mua dính; `rows`, `dialog`, `network`, `bar`, `barvariant`, `barnotify`, `layout`, `shift`, `focus`; env QA_VIEW, QA_VIEW_GRID, QA_VIEW_OFF; thoát 0/1/2; không gửi POST /contact
 | `theme-graph.cjs` | Sơ đồ phụ thuộc theme, chỉ đọc file (không cần storefront): `summary`, `file <path>`, `tree <path>`, `ledger`, `coverage <md>`, `check` (mã thoát 1 khi có vòng hoặc ngược hướng). Tên động liệt kê riêng, đọc tay |
+| `unit-price.cjs` | FIX-37: .unit-price ở 7 nơi (places), sản phẩm đối chứng (control), đổi biến thể (switch), thẻ (card) | `node qa/unit-price.cjs <ca> [thư mục ảnh]` |
+| `cart-price-wrap.cjs` | FIX-37: giá dòng và giá đơn vị ở /cart có bị bẻ giữa số ở 600, 768, 1024, 1440 (chuỗi giả trong DOM) | `node qa/cart-price-wrap.cjs` |

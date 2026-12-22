@@ -5,7 +5,7 @@
 //   node qa/qa-products.mjs plan                 → in danh sách sản phẩm sẽ tạo, KHÔNG gọi store
 //   node qa/qa-products.mjs create --store <x>.myshopify.com
 //   node qa/qa-products.mjs delete --store <x>.myshopify.com   → xóa mọi sản phẩm tag qa-test + collection qa-test
-//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-six-sizes, qa-seven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video, qa-price-range-rating, qa-five-images, qa-stock-states, qa-support, qa-action)
+//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-six-sizes, qa-seven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video, qa-unit-price, qa-price-range-rating, qa-five-images, qa-stock-states, qa-support, qa-action)
 //    chỉ tạo/xóa các handle đó (xóa --only giữ collection)
 // Trước đó người dùng xác thực MỘT lần (mở trình duyệt):
 //   shopify store auth --store <x>.myshopify.com --scopes read_products,write_products,read_locations,read_inventory,write_inventory,read_publications,write_publications,read_markets_home
@@ -88,6 +88,12 @@ const PRODUCTS = [
     options: [['Color', ['Black', 'Red']], ['Size', ['S', 'M', 'L']]], exclude: (v) => v[0] === 'Black' && v[1] === 'L',
     images: [DRESS(2, 1), DRESS(2, 2)], stock: (v) => (['Black/S', 'Red/M'].includes(v.join('/')) ? IN_STOCK : 0),
     sku: (v) => ('QA-ACT-' + v.join('-')).toUpperCase(), templateSuffix: 'qa-action' },
+  // Biến thể ĐẦU (1 L) không phải giá thấp nhất: thẻ phải in đơn vị của 500 ml, giá đang hiện
+  { handle: 'qa-unit-price', title: 'QA Unit price', proves: 'FIX-37 (giá theo đơn vị: hai số đo khác nhau, một biến thể không có số đo)',
+    options: [['Size', ['1 L', '500 ml', 'Sample']]], images: [BAG(2)], stock: () => IN_STOCK,
+    price: (v) => ({ '1 L': '200000', '500 ml': '120000', Sample: '250000' })[v[0]],
+    compareAt: (v) => (v[0] === '500 ml' ? '150000' : null),
+    unitPrice: (v) => ({ '1 L': { quantityValue: 1, quantityUnit: 'L', referenceValue: 1, referenceUnit: 'L' }, '500 ml': { quantityValue: 500, quantityUnit: 'ML', referenceValue: 100, referenceUnit: 'ML' } })[v[0]] },
   { handle: 'qa-no-media', title: 'QA No media', proves: 'PRD-17a main-product (0 ảnh/0 media, 1 biến thể, có hàng)',
     options: [], images: [], stock: () => IN_STOCK },
   { handle: 'qa-video', title: 'QA Video', proves: 'PRD-17a main-product (media: ảnh, video ngoài, ảnh; slide video ở giữa)',
@@ -133,6 +139,7 @@ function productInput(p, locationId, colors) {
         inventoryItem: { tracked: !isUntracked, ...(p.sku ? { sku: p.sku(v) } : {}) },
         ...(isUntracked ? {} : { inventoryQuantities: [{ locationId, name: 'available', quantity: p.stock(v) }] }),
         ...(p.compareAt && p.compareAt(v) ? { compareAtPrice: p.compareAt(v) } : {}),
+        ...(p.unitPrice && p.unitPrice(v) ? { showUnitPrice: true, unitPriceMeasurement: p.unitPrice(v) } : {}),
       };
       if (p.variantImage) variant.file = image(p.variantImage(v));
       return variant;

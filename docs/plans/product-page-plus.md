@@ -18,6 +18,19 @@ Nguồn thiết kế: 3 video ở `C:\Users\Le Dung\Desktop\Sources` (desktop, m
 - **2026-12-22, lead (đợt c; video không cho thấy form Notify me):** form mở ngay dưới nút bằng `<details>`, gửi bằng tải trang, không JS. Được: không phụ thuộc JS, captcha của Shopify chạy bình thường. Mất: trang tải lại khi gửi. Perks là một block tối đa 4 ô; mỗi mục đóng/mở là một block.
 - **2026-12-22, lead (đợt d):** hai hàng cuộn dùng `snippets/scroll-row.liquid` + `assets/scroll-row.js` mới. Được: hiện nhiều mục cùng lúc, tắt JS vẫn cuộn, đợt e dùng lại. Mất: thêm 2 file ngoài §3 (`carousel` chỉ đúng khi mỗi lần hiện một slide). Thanh mua dính chỉ hiện khi khách đã cuộn QUA nút mua, theo video.
 - **2026-12-22, người dùng "ok" (đợt d):** thanh mua dính không có ô màu và ô số lượng (chữ "Rust Brown / M", số lượng lấy ở phần mua); không chừa chỗ cho nút chat; video chỉ gắn vào sản phẩm thử. Mất (chấp nhận): khác video desktop, đổi số lượng phải cuộn lên.
+- **2026-12-23, lead (đợt e; phạm vi người dùng đã chốt 12-22, đây là cách làm; người dùng ngủ, sẽ báo sáng):**
+  - **Thấy trong video:** hai tab căn giữa, chữ hoa, tab đang chọn gạch chân; thẻ trên MỘT hàng vuốt ngang, mũi tên trái/phải nằm đè hai mép giữa ảnh; desktop 4 thẻ, mobile 1 thẻ + một phần thẻ kế; mobile hàng tab dài hơn màn hình thì cuộn ngang. "Shop more": tiêu đề căn giữa, 3 ảnh bộ sưu tập dọc cạnh nhau, tên dưới ảnh căn giữa, rê chuột gạch chân; mobile 1 ô + một phần ô kế, vuốt ngang.
+  - **Hàng thẻ:** `product-recommendations` đổi từ lưới sang hàng cuộn (dùng `scroll-row.js`, hợp đồng `data-row-*`). Được: đúng video, đủ chỗ cho tới 10 thẻ. Mất: mobile không còn xếp dọc như trước. `columns_desktop`, `columns_mobile` giữ id và nghĩa "số thẻ thấy cùng lúc".
+  - **Tab:** chỉ hiện khi bật `show_recently_viewed` VÀ trình duyệt có lịch sử (trừ sản phẩm đang xem); không có thì giữ tiêu đề (block `header`) như cũ. Tên tab là setting; mặc định "You may also like" và "Recently viewed", KHÔNG dùng "Customers also bought" vì dữ liệu là gợi ý liên quan của Shopify, không phải lịch sử mua (tránh nói sai với khách; merchant tự đổi được).
+  - **Đã xem gần đây:** lưu id sản phẩm trong `localStorage` của trình duyệt (tối đa 10, mới nhất trước), không gửi đi đâu, lỗi/không cho lưu thì coi như không có. Thẻ lấy bằng MỘT request `/search?q=id:A OR id:B&type=product&section_id=recently-viewed` tới section tĩnh mới (chỉ in `<li>` + `product-card`), JS xếp lại theo thứ tự xem. Đo 12-23: 4 id trả đúng 4 sản phẩm.
+
+  | Lựa chọn | Được | Mất |
+  |---|---|---|
+  | **A. `/search` + section tĩnh** (chọn) | một request; thẻ do Liquid in, giống mọi nơi; đúng tài liệu Section Rendering | thêm 1 file section; section tĩnh không đọc được setting của section cha |
+  | B. Mỗi sản phẩm một request | không cần tìm kiếm | tới 10 request |
+  | C. Gọi `/search` với id động của section cha | dùng được setting | tài liệu Shopify nói không chạy ở trang khác (thử thì chạy, nhưng không dựa vào) |
+  - **Perf:** không tải gì trước khi section gần màn hình; thẻ "đã xem" chỉ tải khi tab được chọn lần đầu. Ghi lịch sử sau `load`.
+  - **Shop more:** section `featured-collections` mới, setting `collection_list` (tối đa 6), dùng lại block `_collection-card` và `scroll-row`. Dùng được ở mọi trang.
 - Thứ tự: bắt đầu code SAU khi FIX-34 merge vào `dev`. Mỗi đợt là một block theo CLAUDE §12.5, có `docs/tasks/product-page-plus-<a…e>.md` riêng, merge xong mới mở đợt kế.
 
 ## 1. AC của cụm
@@ -48,7 +61,7 @@ Mục đóng/mở: setting `richtext`, nối metafield bất kỳ bằng nguồn
 | b | `snippets/product-badges.liquid`, `snippets/product-stock.liquid`, `snippets/product-fit.liquid`, `snippets/size-chart.liquid` | `blocks/_product-info.liquid`, `blocks/_product-variant-picker.liquid`, `snippets/variant-options.liquid` (chỗ đặt link Size chart) |
 | c | `snippets/notify-form.liquid`, `blocks/_product-share.liquid`, `blocks/_product-pickup.liquid`, `blocks/_product-perks.liquid`, `blocks/_product-accordion.liquid`, `assets/product-share.js` | `sections/main-product.liquid` (vùng `content_for 'blocks'`), `blocks/_product-buy-buttons.liquid`, `snippets/product-form.liquid`, `snippets/variant-options.liquid`, `assets/main-product.js` |
 | d | `blocks/_product-videos.liquid`, `blocks/_product-style-with.liquid`, `snippets/sticky-buy.liquid`, `assets/product-videos.js`, `assets/sticky-buy.js` | `sections/main-product.liquid`, `assets/main-product.js` |
-| e | `sections/featured-collections.liquid`, `assets/recently-viewed.js` | `sections/product-recommendations.liquid`, `assets/product-recommendations.js` |
+| e | `sections/featured-collections.liquid`, `sections/recently-viewed.liquid`, `assets/recently-viewed.js`, tab: `assets/product-tabs.js` (nếu cần) | `sections/product-recommendations.liquid`, `assets/product-recommendations.js` |
 
 Mọi đợt: `locales/en.default.json`, `en.default.schema.json`. `templates/product.json` có thay đổi chưa commit của người dùng: không sửa, không stage; block mới người dùng thêm trong theme editor hoặc kiểm bằng fixture `product.qa-*.json`. Tài liệu: C2 mỗi đợt.
 
