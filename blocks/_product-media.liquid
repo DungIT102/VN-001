@@ -5,7 +5,7 @@
   when none matches. The media of the selected variant comes first. The first media shown is the likely LCP: it loads
   eagerly with high priority. The root carries data-media-key, the ids of the media shown, in order.
   In the grid layout the same markup is a two-column grid on wide screens and a swipeable carousel on phones:
-  no thumbnails or dots, a "1/N" counter, one zoom button per image slide, and the second media also loads eagerly.
+  no thumbnails or dots, a "1/N" counter, and one zoom button per image slide.
   Rendered as the static block "media" of the main-product section.
 
   Needs closest.product from the caller (falls back to the global product).
@@ -65,6 +65,11 @@
   # Half and full width of the grid media column (55%, 70% from 75em) in sections/main-product.liquid CSS; change both together
   assign grid_half_sizes = '(min-width: 75em) 35vw, (min-width: 48em) 27.5vw, 100vw'
   assign grid_full_sizes = '(min-width: 75em) 70vw, (min-width: 48em) 55vw, 100vw'
+  # Grid uses 750, not 720: on phones it is 100vw, and 412px at DPR 1.75 needs 721px, which would pick 1080
+  assign image_widths = '360, 540, 720, 1080, 1500'
+  if is_grid
+    assign image_widths = '360, 540, 750, 1080, 1500'
+  endif
   assign odd_remainder = media_count | modulo: 2
   assign gallery_has_dots = true
   assign thumbnail_list = blank
@@ -95,8 +100,6 @@
     if forloop.first
       assign media_loading = 'eager'
       assign media_priority = 'high'
-    elsif is_grid and forloop.index == 2
-      assign media_loading = 'eager'
     endif
     assign slide_sizes = main_sizes
     if is_grid
@@ -112,7 +115,7 @@
     elsif media.media_type == 'external_video'
       assign main_html = media | external_video_tag: class: 'product-media__video', loading: media_loading
     else
-      assign main_html = media.preview_image | image_url: width: 1500 | image_tag: widths: '360, 540, 720, 1080, 1500', sizes: slide_sizes, loading: media_loading, fetchpriority: media_priority, alt: media_alt, class: 'product-media__image'
+      assign main_html = media.preview_image | image_url: width: 1500 | image_tag: widths: image_widths, sizes: slide_sizes, loading: media_loading, fetchpriority: media_priority, alt: media_alt, class: 'product-media__image'
     endif
 
     assign open_button = ''
