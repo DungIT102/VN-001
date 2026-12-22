@@ -145,7 +145,7 @@
   - .carousel__track:focus-visible: inset outline: the track edge can sit at the viewport edge (overrides the offset of base.css :focus-visible)
   - .carousel:not(:defined) .carousel__controls: no script yet: buttons would be dead; the box keeps its place (CLS 0)
   - .carousel[data-paused] .carousel__pause .icon:last-child: restores what display:none above removed; the icon snippet sets display with :where (specificity 0)
-  - .carousel__dot: logical sizes: the vertical column only flips writing-mode on .carousel__dots. The 1.5rem box is the touch target, the dot is ::before
+  - .carousel__dot: logical sizes: the vertical column only flips writing-mode on .carousel__dots and on the dot pseudo-elements (see the controls-end note). The 1.5rem box is the touch target, the dot is ::before
   - .carousel__dot::before: fixed box: the bar is 20px and the idle dot is the same bar scaled to 4px (transform only, no layout shift on slide change). scale is physical, so the vertical column swaps the axis
   - .carousel--hero: hero: controls float over the slides, 3 positions
   - .carousel--hero .carousel__controls: max-inline-size + flex-wrap + justify-content: width max-content overflowed narrow frames (quick view at 320); the row now wraps (dots drop to a second line) and stays centered. Unchanged when it fits. The vertical column (controls-end) has height max-content, so it never wraps
@@ -166,6 +166,7 @@
   - .carousel__dot--thumb (forced-colors): transparent border would show as a system color, so idle = Canvas and selected = Highlight
   - .carousel--controls-end .carousel__controls: controls move to a vertical column at the end side at every viewport (does not depend on :defined). Inset 16px below 48em, 32px from 48em (the min-width block right after). Slideshow Right below 48em widens the slide end padding (--stf-slide-px-end) so text never meets the column
   - .carousel--controls-end :is(.carousel__prev, .carousel__next) .icon: arrow-left / arrow-right turn into up / down
+  - .carousel--controls-end .carousel__dot::before / ::after: older Safari forces writing-mode on button back to horizontal, so the vertical-lr of .carousel__dots never reaches the bars; declared on the pseudo-elements themselves
   - .carousel--controls-end:defined .carousel__track: vertical track only once the script runs; wheel keeps scrolling the page
   - .carousel[data-sliding] .carousel__track: glide in progress: snap off (else the browser drags the track mid-effect) and overflow-anchor off (Firefox drifted up to 900px on the vertical slideshow). Specificity 0,3,0 equals the :defined vertical snap rule, so it wins by coming later in the file, no !important
   - .carousel__slide[data-slide-move]: the two slides that move (leaving and arriving); JS sets --stf-carousel-move-from / -to as full translate values and only listens to animationend/animationcancel. 'both' keeps the leaving slide at its end point until JS cleans up (no one-frame flash) and the arriving one at its start. Duration = 2 x base (600ms); base.css reduced-motion rule already shortens animation-duration, so no extra rule here
@@ -346,6 +347,11 @@
   }
 
   .carousel--controls-end .carousel__dots {
+    writing-mode: vertical-lr;
+  }
+
+  .carousel--controls-end .carousel__dot::before,
+  .carousel--controls-end .carousel__dot::after {
     writing-mode: vertical-lr;
   }
 
