@@ -32,7 +32,12 @@
   "main_product": {
     "name": "Product page",
     "settings": {
-      "color_scheme": { "label": "Color scheme" }
+      "color_scheme": { "label": "Color scheme" },
+      "media_layout": {
+        "label": "Product image layout",
+        "info": "The two-column grid shows on tablets and computers. Phones always swipe through the images.",
+        "options": { "carousel": "Slideshow", "grid": "Two-column grid" }
+      }
     }
   },
   "product_info": {
@@ -66,11 +71,11 @@
     "settings": {
       "show_thumbnails": {
         "label": "Show thumbnails",
-        "info": "Small previews along the bottom edge of the main image on large screens. Phones show dots instead."
+        "info": "Small previews along the bottom edge of the main image on large screens. Phones show dots instead. Only used when the product image layout is Slideshow."
       },
       "enable_zoom": {
         "label": "Enable zoom",
-        "info": "Shows a button that opens the images full screen."
+        "info": "Lets shoppers open the images full screen."
       }
     }
   },

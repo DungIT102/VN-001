@@ -6,7 +6,7 @@
 -%}
 
 <div
-  class="main-product color-{{ mp_scheme }}"
+  class="main-product{% if section.settings.media_layout == 'grid' %} main-product--grid{% endif %} color-{{ mp_scheme }}"
   id="MainProduct-{{ section.id }}"
   data-main-product
   data-section-url="{{ product.url }}?section_id={{ section.id }}"
@@ -15,7 +15,7 @@
   data-src="{{ 'main-product.js' | asset_url }}"
 >
   <div class="main-product__media">
-    {%- content_for 'block', type: '_product-media', id: 'media', closest.product: product -%}
+    {%- content_for 'block', type: '_product-media', id: 'media', closest.product: product, media_layout: section.settings.media_layout -%}
   </div>
   <div class="main-product__info">
     <p
@@ -72,6 +72,23 @@
       "id": "color_scheme",
       "label": "t:main_product.settings.color_scheme.label",
       "default": "scheme-1"
+    },
+    {
+      "type": "select",
+      "id": "media_layout",
+      "label": "t:main_product.settings.media_layout.label",
+      "info": "t:main_product.settings.media_layout.info",
+      "options": [
+        {
+          "value": "carousel",
+          "label": "t:main_product.settings.media_layout.options.carousel"
+        },
+        {
+          "value": "grid",
+          "label": "t:main_product.settings.media_layout.options.grid"
+        }
+      ],
+      "default": "carousel"
     }
   ],
   "presets": [

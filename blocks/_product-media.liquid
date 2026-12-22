@@ -2,12 +2,16 @@
   Product gallery: a carousel of the product media (images, videos, 3D previews) with optional thumbnails,
   and an optional zoom button that opens a full-screen dialog holding a second carousel with the images only.
   The media of the selected variant comes first. The first media is the likely LCP: it loads eagerly with high priority.
+  In the grid layout the same markup is a two-column grid on wide screens and a swipeable carousel on phones:
+  no thumbnails or dots, a "1/N" counter, one zoom button per image slide, and the second media also loads eagerly.
   Rendered as the static block "media" of the main-product section.
 
   Needs closest.product from the caller (falls back to the global product).
 
+  @param {string} [media_layout] - 'grid' for the grid layout; anything else (default) is the slideshow
+
   @example
-  {%- content_for 'block', type: '_product-media', id: 'media', closest.product: product -%}
+  {%- content_for 'block', type: '_product-media', id: 'media', closest.product: product, media_layout: section.settings.media_layout -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -36,8 +40,19 @@
   # Equals 2 x --stf-space-20, the mobile page margin (--stf-layout-padding) in assets/base.css; sizes cannot read CSS variables, change both together
   assign mobile_page_margins_px = 40
   assign main_sizes = '(min-width: 48em) min(' | append: media_column_percent | append: 'vw, ' | append: page_width_px | append: 'px), calc(100vw - ' | append: mobile_page_margins_px | append: 'px)'
+  assign is_grid = false
+  if media_layout == 'grid'
+    assign is_grid = true
+  endif
+  # Half and full width of the grid media column (55%, 70% from 75em) in sections/main-product.liquid CSS; change both together
+  assign grid_half_sizes = '(min-width: 75em) 35vw, (min-width: 48em) 27.5vw, 100vw'
+  assign grid_full_sizes = '(min-width: 75em) 70vw, (min-width: 48em) 55vw, 100vw'
+  assign odd_remainder = media_count | modulo: 2
+  assign gallery_has_dots = true
   assign thumbnail_list = blank
-  if block.settings.show_thumbnails
+  if is_grid
+    assign gallery_has_dots = false
+  elsif block.settings.show_thumbnails
     assign thumbnail_list = ordered_media
   endif
   assign show_zoom = false
@@ -57,6 +72,16 @@
     if forloop.first
       assign media_loading = 'eager'
       assign media_priority = 'high'
+    elsif is_grid and forloop.index == 2
+      assign media_loading = 'eager'
+    endif
+    assign slide_sizes = main_sizes
+    if is_grid
+      assign slide_sizes = grid_half_sizes
+      # An odd last media takes the whole grid row
+      if forloop.last and odd_remainder == 1
+        assign slide_sizes = grid_full_sizes
+      endif
     endif
 
     if media.media_type == 'video'
@@ -64,17 +89,23 @@
     elsif media.media_type == 'external_video'
       assign main_html = media | external_video_tag: class: 'product-media__video', loading: media_loading
     else
-      assign main_html = media.preview_image | image_url: width: 1500 | image_tag: widths: '360, 540, 720, 1080, 1500', sizes: main_sizes, loading: media_loading, fetchpriority: media_priority, alt: media_alt, class: 'product-media__image'
+      assign main_html = media.preview_image | image_url: width: 1500 | image_tag: widths: '360, 540, 720, 1080, 1500', sizes: slide_sizes, loading: media_loading, fetchpriority: media_priority, alt: media_alt, class: 'product-media__image'
     endif
-    assign main_slides = main_slides | append: slide_open | append: main_html | append: '</div>'
 
+    assign open_button = ''
     if show_zoom and media.media_type == 'image'
       assign zoom_index = zoom_index | plus: 1
+      if is_grid
+        # A sibling of the image, not a wrapper, so the image alt stays readable
+        assign open_label = 'product_media.zoom_image' | t: index: zoom_index, count: zoom_count
+        assign open_button = '<button type="button" class="product-media__open" command="show-modal" commandfor="' | append: dialog_id | append: '" aria-haspopup="dialog" aria-label="' | append: open_label | append: '"></button>'
+      endif
       assign zoom_label = 'carousel.slide_label' | t: index: zoom_index, count: zoom_count
       assign zoom_open = '<div class="carousel__slide product-media__slide" role="group" aria-roledescription="slide" aria-label="' | append: zoom_label | append: '" data-media-id="' | append: media.id | append: '">'
       assign zoom_html = media.preview_image | image_url: width: 2400 | image_tag: widths: '720, 1080, 1440, 1920, 2400', sizes: '100vw', loading: 'lazy', alt: media_alt, class: 'product-media__zoom-image'
       assign zoom_slides = zoom_slides | append: zoom_open | append: zoom_html | append: '</div>'
     endif
+    assign main_slides = main_slides | append: slide_open | append: main_html | append: open_button | append: '</div>'
   endfor
 -%}
 
@@ -88,10 +119,13 @@
         count: media_count,
         controls_position: 'bottom',
         thumbnails: thumbnail_list,
+        show_dots: gallery_has_dots,
+        static_wide: is_grid,
+        counter: is_grid,
         autoplay: false,
         landmark: false
       -%}
-      {%- if show_zoom -%}
+      {%- if show_zoom and is_grid == false -%}
         <button
           type="button"
           class="product-media__zoom"

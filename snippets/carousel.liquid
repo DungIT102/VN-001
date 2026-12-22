@@ -24,6 +24,8 @@
   @param {string} [controls_style] - 'default' (default) or 'minimal'. 'minimal' adds the class carousel--controls-minimal (flat controls, long dot bar) and, with autoplay, data-progress (the current dot shows the time to the next slide). Only applies to variant 'hero' with controls, controls_position 'end' or 'bottom' and no thumbnails; otherwise ignored. Applies at every viewport. With 'end', below 48em the track also scrolls vertically and cannot be swiped: slides change only through the controls; with 'bottom' the track can be swiped horizontally
   @param {string} [class] - Extra CSS classes on the carousel
   @param {boolean} [landmark] - Root role: true (default) gives role="region"; false gives role="group" (use when many carousels repeat on one page, for example inside product cards, to avoid duplicate landmarks)
+  @param {boolean} [static_wide] - The caller lays the slides out as a static list on wide screens: adds the class carousel--static-wide and data-static-wide on the root (hooks for the caller CSS and the script). With count <= 1 the track also gets no tabindex, since no script is there to remove it; defaults to false
+  @param {boolean} [counter] - Adds a visual "1/N" counter (data-carousel-counter, aria-hidden) after the track, only when count > 1; defaults to false
 
   Public CSS variables: set them on the carousel-slider element or any ancestor; all optional (default = the standard look):
   --stf-carousel-fg: hero control glyph color (default: on-media color)
@@ -84,17 +86,25 @@
   if has_autoplay
     assign live_mode = 'off'
   endif
+  assign has_track_tabindex = true
+  if static_wide == true and has_controls == false
+    assign has_track_tabindex = false
+  endif
+  assign has_counter = false
+  if counter == true and has_controls
+    assign has_counter = true
+  endif
 -%}
 
 <carousel-slider
   id="{{ carousel_id }}"
-  class="carousel carousel--{{ carousel_variant }}{% if carousel_variant == 'hero' %} carousel--controls-{{ carousel_pos }}{% endif %}{% if is_minimal %} carousel--controls-minimal{% endif %}{% if class != blank %} {{ class | escape }}{% endif %}"
+  class="carousel carousel--{{ carousel_variant }}{% if carousel_variant == 'hero' %} carousel--controls-{{ carousel_pos }}{% endif %}{% if is_minimal %} carousel--controls-minimal{% endif %}{% if static_wide == true %} carousel--static-wide{% endif %}{% if class != blank %} {{ class | escape }}{% endif %}"
   role="{% if landmark == false %}group{% else %}region{% endif %}"
   aria-roledescription="carousel"
   aria-label="{{ label | escape }}"
   {%- if has_controls %}
   data-label-slide="{{ 'carousel.slide_label' | t: index: '[i]', count: carousel_count }}"
-  {%- endif %}{%- if follow == true %} data-carousel-follow{% endif %}{%- if glide == true and has_controls %} data-glide{% endif %}
+  {%- endif %}{%- if follow == true %} data-carousel-follow{% endif %}{%- if glide == true and has_controls %} data-glide{% endif %}{%- if static_wide == true %} data-static-wide{% endif %}
   {%- if has_autoplay %}
   data-autoplay
   data-interval="{{ interval_ms }}"{% if is_minimal %} data-progress{% endif %}
@@ -133,7 +143,8 @@
     </div>
     <div class="visually-hidden" role="status" data-carousel-status></div>
   {%- endif -%}
-  <div class="carousel__track" id="{{ carousel_id }}-track" role="group" aria-label="{{ label | escape }}" tabindex="0" aria-live="{{ live_mode }}">{{ slides }}</div>
+  <div class="carousel__track" id="{{ carousel_id }}-track" role="group" aria-label="{{ label | escape }}"{% if has_track_tabindex %} tabindex="0"{% endif %} aria-live="{{ live_mode }}">{{ slides }}</div>{% if has_counter %}
+  <div class="carousel__counter" data-carousel-counter aria-hidden="true">1/{{ carousel_count }}</div>{% endif %}
 </carousel-slider>
 {%- if has_controls -%}
   <script src="{{ 'carousel-slider.js' | asset_url }}" type="module"></script>
