@@ -30,6 +30,7 @@
     {%- else -%}
       <span class="product-price__current">{{ price_variant.price | money }}</span>
     {%- endif -%}
+    {%- render 'unit-price', item: price_variant -%}
   </p>
 {%- endif -%}
 
