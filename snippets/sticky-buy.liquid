@@ -88,3 +88,159 @@
     </div>
   </div>
 </sticky-buy>
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .sticky-buy: STATE: sticky-buy[data-visible] shows the bar (the script only toggles it). Hidden = off screen and visibility hidden, so no Tab; transform only, no layout shift; base.css shortens the transition under reduced motion
+  - .sticky-buy:is([data-visible], :has(:focus-visible)): also shown while it holds keyboard focus; :is() is forgiving, so a browser without :has keeps the data-visible half
+  - .sticky-buy (z-index): one below the header, so header dropdowns cover the bar; still above the page content
+  - .sticky-buy__bar (overflow-wrap): inherited by the info and options texts, so long strings cannot widen the bar at 320px
+  - .sticky-buy__title: one line with an ellipsis, so a long name cannot make the bar taller than --stf-sticky-buy-space; the full name is at the top of the page and in the DOM
+  - :root:has(.sticky-buy) --stf-sticky-buy-space: bar height = 64 image + 8 + bottom padding + 1 border; fixed end-of-page room (not tied to data-visible, so nothing moves), scroll-padding while the bar shows (2.4.11) and, negated, so Tab inside the bar does not scroll the page
+  - .sticky-buy__bar: content capped at container-md on wide screens; safe area for the iPhone home bar
+  - .sticky-buy__info: phones show the options instead of title and price (as in the reference); with no options they stay
+  - .sticky-buy__button:has(.icon) .sticky-buy__label: phones: icon button, the text stays as its name (visually hidden, not display none); "Sold out" has no icon and keeps the text. From 48em text only
+  - .sticky-buy__button: same button tokens as .product-form__submit, copied because that class belongs to snippets/product-form.liquid (debt recorded)
+{% endcomment %}
+{%- stylesheet -%}
+  :root:has(.sticky-buy) {
+    --stf-sticky-buy-space: calc(var(--stf-size-64) + var(--stf-space-8) + max(var(--stf-space-8), env(safe-area-inset-bottom)) + var(--stf-border-thin));
+  }
+
+  :root:has(.sticky-buy[data-visible]) {
+    scroll-padding-bottom: var(--stf-sticky-buy-space);
+  }
+
+  body:has(.sticky-buy) {
+    padding-block-end: var(--stf-sticky-buy-space);
+  }
+
+  .sticky-buy {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: calc(var(--stf-z-header) - 1);
+    visibility: hidden;
+    transform: translateY(100%);
+    transition: transform var(--stf-duration-base) var(--stf-ease-out), visibility var(--stf-duration-base);
+  }
+
+  .sticky-buy:is([data-visible], :has(:focus-visible)) {
+    visibility: visible;
+    transform: none;
+  }
+
+  .sticky-buy__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-12);
+    padding: var(--stf-space-8) max(var(--stf-layout-padding), (100% - var(--stf-container-md)) / 2) max(var(--stf-space-8), env(safe-area-inset-bottom));
+    border-block-start: var(--stf-border-thin) solid var(--stf-scheme-border);
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
+    overflow-wrap: anywhere;
+  }
+
+  .sticky-buy__bar button {
+    scroll-margin-block-end: calc(-1 * var(--stf-sticky-buy-space));
+  }
+
+  .sticky-buy__media {
+    flex: none;
+    width: var(--stf-size-48);
+    height: var(--stf-size-64);
+    object-fit: cover;
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .sticky-buy__info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sticky-buy__title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .sticky-buy__options {
+    --stf-icon-size: var(--stf-size-16);
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-4);
+    min-width: 0;
+    min-height: var(--stf-size-44);
+    text-align: start;
+  }
+
+  .sticky-buy__button {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--stf-size-48);
+    min-height: var(--stf-size-48);
+    margin-inline-start: auto;
+    padding: var(--stf-space-4) var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-button-primary-bg);
+    border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
+    color: var(--stf-button-primary-text);
+    background-color: var(--stf-button-primary-bg);
+    font-family: var(--stf-ff-button);
+    font-size: var(--stf-button-fs);
+    font-weight: var(--stf-fw-button, var(--stf-fw-regular));
+    line-height: var(--stf-button-lh);
+    letter-spacing: var(--stf-ls-button, var(--stf-button-ls));
+    text-transform: var(--stf-tt-button);
+  }
+
+  .sticky-buy__button:disabled {
+    border-color: var(--stf-scheme-border);
+    color: var(--stf-scheme-text-secondary);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  @media (hover: hover) {
+    .sticky-buy__button:enabled:hover {
+      border-color: var(--stf-button-primary-bg-hover);
+      color: var(--stf-button-primary-text-hover);
+      background-color: var(--stf-button-primary-bg-hover);
+    }
+  }
+
+  @media (width < 48em) {
+    .sticky-buy__bar:has(.sticky-buy__options) .sticky-buy__info {
+      display: none;
+    }
+
+    .sticky-buy__button:has(.icon) .sticky-buy__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .sticky-buy__button {
+      padding-inline: var(--stf-space-32);
+    }
+
+    .sticky-buy__button .icon {
+      display: none;
+    }
+  }
+
+  @media (scripting: none) {
+    .sticky-buy {
+      display: none;
+    }
+
+    body:has(.sticky-buy) {
+      padding-block-end: 0;
+    }
+  }
+{%- endstylesheet -%}

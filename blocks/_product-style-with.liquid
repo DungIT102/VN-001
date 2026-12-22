@@ -46,6 +46,27 @@
   </div>
 {%- endif -%}
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .product-style-with__row: cards almost touch, as in the reference
+  - .product-style-with__item: 78% of the column below 48em, 44% from 48em; matches card_sizes above
+{% endcomment %}
+{%- stylesheet -%}
+  .product-style-with__row {
+    --stf-scroll-row-gap: var(--stf-size-2);
+  }
+
+  .product-style-with__item {
+    width: 78%;
+  }
+
+  @media (min-width: 48em) {
+    .product-style-with__item {
+      width: 44%;
+    }
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:product_style_with.name",

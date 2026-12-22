@@ -170,6 +170,7 @@ Vạch Home iPhone: `padding-bottom: max(…, env(safe-area-inset-bottom))`; ch�
 3. Có cần gắn video vào sản phẩm thật nào không? Mặc định: chỉ sản phẩm thử.
 
 ## 5. Lịch sử
+- 2026-12-22, T02, 1 vòng sửa: axe `image-alt` ở ảnh dự phòng của `video_tag` (gốc: markup T01a); z-index thanh; tên một dòng. Tiêu đề hai hàng theo kiểu `.product-accordion__title` như video. Trần CSS chốt lại 7.300 B min (đo 7.294; ước tính 6.000): lead chấp nhận, T06 đo ảnh hưởng LCP.
 - 2026-12-22, lead: T01b-N2 "thêm đúng 1 `sticky-buy`" đếm PHẦN TỬ CON CHÁU trong `.main-product__info` (thanh nằm trong khối buy-buttons), không phải con trực tiếp. T01b không merge riêng vào `dev`.
 - 2026-12-22, lead: duyệt; QN đổi sang sản phẩm mới `qa-action`; mức LCP theo quyết định hai mức của người dùng.
 - 2026-12-22: lập; đã tra shopify.dev (`.value.count`, `video_tag`, `files`).

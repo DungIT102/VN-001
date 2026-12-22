@@ -67,7 +67,7 @@
       {%- capture video_templates -%}
         {{- video_templates -}}
         <template data-video-index="{{ video_index }}">
-          {{- video | video_tag: image_size: '1200x', controls: true, autoplay: false, preload: 'none', playsinline: true, class: 'product-videos__video' -}}
+          {{- video | video_tag: image_size: '1200x', controls: true, autoplay: false, preload: 'none', playsinline: true, class: 'product-videos__video' | replace: '<img ', '<img alt="" ' -}}
         </template>
       {%- endcapture -%}
     {%- endif -%}
@@ -103,6 +103,163 @@
     -%}
   </product-videos>
 {%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .product-videos__item: 96px circles below 48em (three whole and part of the fourth at 375); from 48em five share the column, 128px at most, 56px at least
+  - .product-videos__row .scroll-row__list (mask): phone-only edge fade while there is more to the end; off at the end (next aria-disabled), when the row is static and while an item holds focus so the ring is not faded. A browser without :has drops the whole rule, so no fade there
+  - html:has(.product-videos__dialog[open]): base.css keeps a stable scrollbar gutter, which a dialog cannot cover (classic scrollbars: a light strip beside the black screen). Dropped only while this full-screen dialog is open; the page behind is hidden by it
+  - .overlay-dialog.product-videos__dialog: two classes beat the .overlay-dialog--modal size whatever the bundle order; only this dialog is full screen and dark
+  - .product-videos__dialog :focus-visible: base.css rings use the scheme text color, invisible on black
+  - .product-videos__video: auto width and height with inset 0 keep the video's own ratio inside the stage (base.css already gives max-width 100%)
+  - .product-videos__player: below 48em the two buttons sit under the video; from 48em beside it, never on top
+  - .product-videos__dialog .product-videos__thumbs: two classes beat ul[role='list'] { padding: 0 }; safe center keeps the first thumbnail reachable when the row overflows
+  - .product-videos__thumb-button[aria-current='true']: STATE written by the script; forced-colors would paint the transparent border of the others
+  - @media (scripting: none): the buttons open nothing that plays without script
+{% endcomment %}
+{%- stylesheet -%}
+  .product-videos {
+    display: block;
+  }
+
+  .product-videos__item {
+    width: calc(var(--stf-size-48) * 2);
+  }
+
+  .product-videos__button {
+    width: 100%;
+    padding: var(--stf-space-4);
+    border: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .product-videos__button,
+  .product-videos__thumb,
+  .product-videos__nav {
+    border-radius: var(--stf-radius-full);
+  }
+
+  html:has(.product-videos__dialog[open]) {
+    scrollbar-gutter: auto;
+  }
+
+  .overlay-dialog.product-videos__dialog {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    color: var(--stf-color-on-media);
+    background-color: var(--stf-color-overlay);
+  }
+
+  .product-videos__dialog :focus-visible {
+    outline-color: var(--stf-color-on-media);
+  }
+
+  .product-videos__dialog .overlay-dialog__close,
+  .product-videos__nav {
+    background-color: color-mix(in srgb, var(--stf-color-on-media) 20%, transparent);
+  }
+
+  .product-videos__dialog .overlay-dialog__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-space-16);
+    padding-block-start: 0;
+  }
+
+  .product-videos__player {
+    display: grid;
+    flex: 1 0 var(--stf-size-200);
+    grid-template-areas: 'stage stage' 'prev next';
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--stf-space-12);
+  }
+
+  .product-videos__stage {
+    grid-area: stage;
+    position: relative;
+  }
+
+  .product-videos__video {
+    position: absolute;
+    inset: 0;
+    max-height: 100%;
+    margin: auto;
+  }
+
+  .product-videos__nav {
+    display: grid;
+    place-items: center;
+    align-self: center;
+    width: var(--stf-size-44);
+    height: var(--stf-size-44);
+    border: var(--stf-border-thin) solid transparent;
+  }
+
+  .product-videos__nav--prev {
+    grid-area: prev;
+    justify-self: end;
+  }
+
+  .product-videos__nav--next {
+    grid-area: next;
+  }
+
+  .product-videos__dialog .product-videos__thumbs {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: safe center;
+    gap: var(--stf-space-8);
+    padding: var(--stf-space-4);
+    overflow-x: auto;
+  }
+
+  .product-videos__thumb-button {
+    display: block;
+    width: var(--stf-size-64);
+    padding: var(--stf-space-4);
+    border: var(--stf-border-bold) solid transparent;
+    border-radius: var(--stf-radius-sm);
+  }
+
+  .product-videos__thumb-button[aria-current='true'] {
+    border-color: var(--stf-color-on-media);
+  }
+
+  @media (width < 48em) {
+    .product-videos__row:not([data-static], :has([data-row-next][aria-disabled='true'])) .scroll-row__list:not(:focus-within) {
+      mask-image: linear-gradient(90deg,var(--stf-color-overlay) calc(100% - var(--stf-size-24)), transparent);
+    }
+  }
+
+  @media (min-width: 48em) {
+    .product-videos__item {
+      width: clamp(var(--stf-size-56), (100% - var(--stf-space-8) * 4) / 5, var(--stf-size-120) + var(--stf-space-8));
+    }
+
+    .product-videos__player {
+      grid-template-areas: 'prev stage next';
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-rows: minmax(0, 1fr);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .product-videos__thumb-button {
+      border-color: Canvas;
+    }
+
+    .product-videos__thumb-button[aria-current='true'] {
+      border-color: Highlight;
+    }
+  }
+
+  @media (scripting: none) {
+    .product-videos {
+      display: none;
+    }
+  }
+{%- endstylesheet -%}
 
 {% schema %}
 {
