@@ -78,6 +78,11 @@ const PRODUCTS = [
     stock: (v) => ({ XS: 50, S: 3, M: 0, L: 0, XL: 0, '2XL': 20 })[v[0]],
     untracked: (v) => v[0] === 'L', oversell: (v) => v[0] === 'XL',
     compareAt: (v) => (['S', 'M'].includes(v[0]) ? '69.00' : null) },
+  // Đổi biến thể gọi section_id không kèm view: templateSuffix để máy chủ trả đúng block của templates/product.qa-support.json
+  { handle: 'qa-support', title: 'QA Support', proves: 'PRD-19c (hết hàng chọn được, tổ hợp không tồn tại Black/L, SKU, pickup)',
+    options: [['Color', ['Black', 'Red']], ['Size', ['S', 'M', 'L']]], exclude: (v) => v[0] === 'Black' && v[1] === 'L',
+    images: [DRESS(2, 1)], stock: (v) => (['Black/S', 'Red/M'].includes(v.join('/')) ? IN_STOCK : 0),
+    sku: (v) => ('QA-SUP-' + v.join('-')).toUpperCase(), templateSuffix: 'qa-support' },
   { handle: 'qa-no-media', title: 'QA No media', proves: 'PRD-17a main-product (0 ảnh/0 media, 1 biến thể, có hàng)',
     options: [], images: [], stock: () => IN_STOCK },
   { handle: 'qa-video', title: 'QA Video', proves: 'PRD-17a main-product (media: ảnh, video ngoài, ảnh; slide video ở giữa)',
@@ -106,6 +111,7 @@ function productInput(p, locationId, colors) {
   return {
     title: p.title, handle: p.handle, tags: [TAG], status: 'ACTIVE',
     ...(p.metafields ? { metafields: p.metafields } : {}),
+    ...(p.templateSuffix ? { templateSuffix: p.templateSuffix } : {}),
     ...(p.linkedColor ? { category: DRESS_CATEGORY } : {}),
     productOptions: opts.map(([name, values]) => (linked(name)
       ? { name, linkedMetafield: { namespace: 'shopify', key: 'color-pattern', values: values.map((v) => colors.get(v)) } }
@@ -119,7 +125,7 @@ function productInput(p, locationId, colors) {
           : { optionName: opts[i][0], name })),
         price: p.price ? p.price(v) : PRICE,
         inventoryPolicy: p.oversell && p.oversell(v) ? 'CONTINUE' : 'DENY',
-        inventoryItem: { tracked: !isUntracked },
+        inventoryItem: { tracked: !isUntracked, ...(p.sku ? { sku: p.sku(v) } : {}) },
         ...(isUntracked ? {} : { inventoryQuantities: [{ locationId, name: 'available', quantity: p.stock(v) }] }),
         ...(p.compareAt && p.compareAt(v) ? { compareAtPrice: p.compareAt(v) } : {}),
       };

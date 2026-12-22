@@ -421,3 +421,5 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `prd19b-tab.cjs`: PRD-19b T07-A2: Tab hết cột thông tin ở 1440x500, in tọa độ từng điểm dừng, kiểm thứ tự nhìn và bị che. Mốc focus chèn vào phải `position: absolute` để không thành ô lưới
 - `prd19b-axe-dialog.cjs`: PRD-19b T07-A1: axe khi hộp thoại bảng size đang mở, 375/1440
 - `quick-view-t03b-func.cjs` (12-22): dữ liệu mẫu làm trang mặc định không còn sản phẩm hợp lệ; chạy với `QV_SEL=".product-card__icon[data-quick-view]" QV_HANDLE=qa-ten-sizes QV_PATH="/collections/all?view=qa-quick-view"`
+- `prd19c-support.cjs <ca>`: PRD-19c hỗ trợ mua; `base [compare] <thư mục mốc>`, `select`, `notify <mốc>`, `posted`, `blocks`, `layout`, `shift`, `share`, `pickup`; thoát 0/1/2; không gửi POST /contact. Mốc: `qa/.state/prd19c-base`
+- `social-meta-check.cjs "" products/<h> collections/all cart`: FIX-36 thẻ mạng xã hội trong head (đường dẫn bỏ / đầu); SHOW=<đường dẫn> in nguyên văn

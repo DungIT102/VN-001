@@ -72,6 +72,14 @@ function compare(st, pj) {
   return res;
 }
 
+// Phim mui ten toi o khong co --sold-out (o het hang co bien the bam duoc tu PRD-19c)
+const arrowKey = (page) => page.evaluate((PICKER) => {
+  const checked = document.querySelector(PICKER + ' input[type=radio]:checked');
+  const group = [...document.querySelectorAll(PICKER + ' input[type=radio]')].filter((r) => r.name === checked.name && !r.disabled);
+  const next = group[(group.indexOf(checked) + 1) % group.length];
+  return next.labels[0].classList.contains('variant-options__label--sold-out') ? 'ArrowLeft' : 'ArrowRight';
+}, PICKER);
+
 async function runChange(page, label, how, target, results, pj, consoleErrs) {
   const before = await page.evaluate(() => performance.getEntriesByType('navigation').length);
   let navs = 0;
@@ -82,7 +90,7 @@ async function runChange(page, label, how, target, results, pj, consoleErrs) {
     await page.locator(PICKER + ' label').filter({ hasText: exact(target.text) }).first().click();
   } else {
     await page.locator(`${PICKER} input[type=radio]:checked`).first().focus();
-    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press(await arrowKey(page));
   }
   const resp = await sect.catch((e) => { throw new Error(label + ': no section response (' + e.message.split('\n')[0] + ')'); });
   await page.waitForFunction((prev) => { const p = document.querySelector('[data-product-region="picker"]'); return p && p.dataset.variantId !== prev && !document.querySelector('[aria-busy="true"]'); }, target.prevId, { timeout: 15000 }).catch(() => {});
@@ -123,7 +131,7 @@ async function runChange(page, label, how, target, results, pj, consoleErrs) {
   // buoc 1: click mot gia tri khac cua option dau (mau), roi option 2 (size); buoc 2: ArrowRight tren radio dang chon
   let st = await readState(page);
   out.initial = { variantId: st.variantId, legends: st.legends.map((l) => l.value), cmp: compare(st, pj) };
-  const labelOf = (opt, notChecked) => st.radios.filter((r) => r.name === opt && !r.checked && !r.disabled).map((r) => r.label)[0];
+  const labelOf = (opt, notChecked) => st.radios.filter((r) => r.name === opt && !r.checked && !r.disabled && !r.labelClass.includes('--sold-out')).map((r) => r.label)[0];
   const c1 = labelOf('option-1');
   if (c1) st = await runChange(page, 'click option-1 -> ' + c1, 'click', { text: c1, prevId: st.variantId }, out.steps, pj, consoleErrs).catch((e) => { out.steps.push({ label: 'click option-1', error: e.message }); return readState(page); });
   const c2 = labelOf('option-2');

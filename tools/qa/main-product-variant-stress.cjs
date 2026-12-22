@@ -38,7 +38,7 @@ const isSection = (u) => u.includes('section_id=');
 
   // lowest-level helpers
   const state = () => page.evaluate((P) => { const p = document.querySelector(P); return { variantId: p.dataset.variantId, checked: [...p.querySelectorAll('input:checked')].map((r) => r.value), legends: [...p.querySelectorAll('.variant-options__legend-value')].map((l) => l.textContent.trim()), url: location.href, status: (document.querySelector('[data-status]') || {}).textContent }; }, PICKER);
-  const others = async () => page.evaluate((P) => { const p = document.querySelector(P); return [...p.querySelectorAll('fieldset')].map((f) => [...f.querySelectorAll('input[type=radio]:not(:checked):not(:disabled)')].map((r) => r.labels[0].textContent.trim())); }, PICKER);
+  const others = async () => page.evaluate((P) => { const p = document.querySelector(P); return [...p.querySelectorAll('fieldset')].map((f) => [...f.querySelectorAll('input[type=radio]:not(:checked):not(:disabled)')].filter((r) => !r.labels[0].classList.contains('variant-options__label--sold-out')).map((r) => r.labels[0].textContent.trim())); }, PICKER);
   const click = (t) => page.locator(PICKER + ' label').filter({ hasText: exact(t) }).first().click({ noWaitAfter: true });
 
   // (B) 3 quick changes with a 1 s delayed route. Observer counts picker node replacements.
