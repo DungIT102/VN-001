@@ -7,11 +7,12 @@
   Zones: a.product-card__zone per image (at most 5, decorative: aria-hidden, tabindex -1). Zone 1 holds the first image; zones 2..n keep
   their <img> inside <template> in .product-card__zone-image, so those images are not requested on load.
   Icons: a[data-quick-view] (needs the quick_view parameter and settings.card_quick_view_show; the swatch "+N" link,
-  a.product-card__swatch-more, carries data-quick-view under the same condition, else it links to the product page) and, for a product with one available
+  a.product-card__swatch-more, carries data-quick-view under the same condition; under 48em, or without it, it is a plain link to the product page) and, for a product with one available
   variant and settings.card_quick_add_show, a quick add submit button (icon from settings.card_quick_add_icon) in form[data-product-card-form] (works without JS: posts to /cart/add).
   Size grid: a product whose option "Size" has 2 to 10 values (alone, or with one color option) shows form.product-card__sizes
   (data-product-card-form) instead of the "+": a fieldset of button[name=id] per size, sold out sizes disabled. Each swatch
   color also ships its own grid in <template data-swatch-sizes="<radio id>"> (not when the product has more than 250 variants).
+  Under 48em the quick view icon and the size grid are hidden; from 48em both show as described above.
   Behavior: product-card.js (the script tag is printed when the card has an icon, hover zones or color swatches).
   Styles live in the stylesheet tag at the end of this file.
 
@@ -19,7 +20,7 @@
   @param {string} [id_prefix] - Prefix for element ids (for example section.id); a "-" and the product id follow. Needed when the same product can appear twice on the page.
   @param {string} [sizes] - Image sizes attribute; defaults to "(min-width: 768px) 25vw, 50vw".
   @param {string} [loading] - 'lazy' (default) or 'eager'. Applies to the first image only; the other images are always lazy.
-  @param {boolean} [quick_view] - True when the page prints the Quick view shell (quick-view-dialog); the quick view icon (data-quick-view) is then printed. Blank prints no icon.
+  @param {boolean} [quick_view] - True when the page prints the Quick view shell (quick-view-dialog); the quick view icon (data-quick-view) is then printed; under 48em it is hidden and "+N" goes to the product page. Blank prints no icon.
   @param {string} [fetchpriority] - 'high' for the likely LCP image; any other value prints nothing.
 
   @example
@@ -206,15 +207,6 @@
   endif
   assign size_grid_jobs = ''
   assign root_class = 'product-card color-' | append: card_scheme
-  # Under 48em the size grid only fits this many sizes (3 columns x 2 rows); with more, CSS hides the grid (product-card--sizes-many)
-  assign mobile_size_grid_max = 6
-  if has_size_grid and size_value_count > mobile_size_grid_max
-    assign root_class = root_class | append: ' product-card--sizes-many'
-  endif
-  assign swatch_more_key = 'product_card.swatch_more_view'
-  if has_quick_view
-    assign swatch_more_key = 'product_card.swatch_more_quick_view'
-  endif
   if settings.card_title_max_lines > 0
     assign root_class = root_class | append: ' product-card--lines-' | append: settings.card_title_max_lines
   endif
@@ -331,7 +323,7 @@
         <legend class="visually-hidden">{{ swatch_option.name | escape }}</legend>
         {{- swatch_items -}}
         {%- if swatch_hidden > 0 -%}
-          <a class="product-card__swatch-more" href="{{ product.url }}"{% if has_quick_view %} data-quick-view{% endif %}>{{ 'product_card.swatch_more' | t: count: swatch_hidden }}<span class="visually-hidden"> {{ swatch_more_key | t: count: swatch_hidden, product: product.title }}</span></a>
+          <a class="product-card__swatch-more" href="{{ product.url }}"{% if has_quick_view %} data-quick-view{% endif %}>{{ 'product_card.swatch_more' | t: count: swatch_hidden }}<span class="visually-hidden"> {{ 'product_card.swatch_more_view' | t: count: swatch_hidden, product: product.title }}</span></a>
         {%- endif -%}
       </fieldset>
     {%- endif -%}
@@ -547,8 +539,8 @@
       the swatch fill keeps its real color. Unchecked cells get no outline.
   - .product-card__swatch-more::before: Hit area (WCAG 2.5.8): the 16px "+N" sits under the title overlay's 24px circle, so a transparent box 4px taller on each side (16 + 2 x 4 = 24, width unchanged: the link is 27px wide) keeps the target; the swatch row height does not change (absolute); position: relative anchors it; no paint, so nothing shows in forced-colors
   - .product-card__swatch-more: a link to quick view (or the product): no underline; hover swaps the two media colors, focus-visible shares the wide bg halo of .product-card__icon over the base outline (forced-colors keeps the outline)
-  - .product-card--sizes-many .product-card__icons: gap 0 because the grid is hidden, so the zero-height .product-card__action would still add one column gap above the quick view and push it 8px up
-  - .product-card--sizes-many .product-card__sizes: under 48em more than 6 sizes do not fit 3 x 2: grid hidden by the root class (the JS clone of the grid inherits it); the icons column gets its end-only anchor back
+  - .product-card__icon--quick-view: hidden under 48em (a phone card keeps only the quick add); same specificity as .product-card__icon, so this rule must stay after its display: grid
+  - .product-card__action[data-error] .product-card__status: under 48em there is no icon above the "+", so the error line sits one gap above the button
   - .product-card__info: Info
   - .product-card__title: WCAG 2.5.8: keeps the link box >= 24px; it is a flex item of .product-card__info, so min-height applies
   - .product-card__title: a { color: accent } of base.css
@@ -1080,13 +1072,12 @@
   }
 
   @media (width < 48em) {
-    .product-card--sizes-many .product-card__sizes {
+    .product-card__icon--quick-view {
       display: none;
     }
 
-    .product-card--sizes-many .product-card__icons {
-      inset-inline-start: auto;
-      gap: 0;
+    .product-card__action[data-error] .product-card__status {
+      inset-block-end: calc(100% + var(--stf-space-8));
     }
   }
 

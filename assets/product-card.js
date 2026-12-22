@@ -82,11 +82,14 @@ if (!window.productCardQuickAdd) {
     action?.querySelector('.product-card__status')?.replaceChildren();
   });
 
-  /* Quick view loader (no shell on the page: links behave normally). Intent (hover/focus) prefetches; click opens. */
+  /* Quick view loader (no shell on the page: links behave normally). Intent (hover/focus) prefetches; click opens.
+     Below 48em there is no quick view, so links go to the product page and quick-view.js is never requested. The query is read
+     per event, not once at load, because rotating or resizing the device crosses the breakpoint. */
   const qv = (e) => {
     const go = e.type === 'click';
     const link = e.target.closest?.('a[data-quick-view]');
-    const src = link && document.querySelector('[data-quick-view-root]')?.dataset.quickViewSrc;
+    if (!link || !matchMedia('(min-width: 48em)').matches) return;
+    const src = document.querySelector('[data-quick-view-root]')?.dataset.quickViewSrc;
     if (!src || (go && (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey))) return;
     if (go) e.preventDefault();
     import(src).then((m) => m[go ? 'open' : 'prefetch'](link, e.detail)).catch(() => go && location.assign(link.href));

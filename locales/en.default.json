@@ -269,10 +269,6 @@
     "sale_price": "Sale price",
     "regular_price": "Regular price",
     "swatch_more": "+{{ count }}",
-    "swatch_more_quick_view": {
-      "one": "more color, quick view {{ product }}",
-      "other": "more colors, quick view {{ product }}"
-    },
     "swatch_more_view": {
       "one": "more color, view {{ product }}",
       "other": "more colors, view {{ product }}"
