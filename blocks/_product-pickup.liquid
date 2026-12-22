@@ -42,6 +42,22 @@
   {%- endif -%}
 </div>
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .product-pickup__line: the spacing sits on the line, so the empty root takes no room
+{% endcomment %}
+{%- stylesheet -%}
+  .product-pickup__line {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-12);
+    margin-block-start: var(--stf-space-20);
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+    overflow-wrap: anywhere;
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:product_pickup.name",

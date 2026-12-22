@@ -92,3 +92,112 @@
     {{- form_markup -}}
   </details>
 {%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .notify-form__form, __success, __failure: targets of the URL fragment after posting; the margin keeps them clear of the sticky header
+  - .notify-form__toggle: same height, radius and type as the "Add to cart" button it replaces, outlined; the ::-webkit-details-marker rule removes the Safari triangle
+  - .notify-form__submit: filled primary button; width because a flex button still shrinks to its text
+  - .notify-form__success / __failure: focus lands here on page load, the base.css focus ring applies
+  - .notify-form__input[aria-invalid]: thicker error-colored edge in addition to the message text
+  - .notify-form__intro, __label, __error, __success, __failure: same size as the pickup line and accordion content around them
+  - .notify-form__error, __failure: error color of the scheme; the message text stays the main cue
+  - __failure has no fill: on the secondary background the scheme-2 error color drops below 4.5:1
+{% endcomment %}
+{%- stylesheet -%}
+  .notify-form__form,
+  .notify-form__success,
+  .notify-form__failure {
+    scroll-margin-block-start: var(--stf-sh-height, var(--stf-size-56));
+  }
+
+  .notify-form__toggle,
+  .notify-form__submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--stf-bh);
+    padding: var(--stf-space-4) var(--stf-space-16);
+    border: var(--stf-border-thin) solid var(--stf-scheme-text);
+    border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
+    font-family: var(--stf-ff-button);
+    font-size: var(--stf-button-fs);
+    font-weight: var(--stf-fw-button, var(--stf-fw-regular));
+    line-height: var(--stf-button-lh);
+    letter-spacing: var(--stf-ls-button, var(--stf-button-ls));
+    text-align: center;
+    text-transform: var(--stf-tt-button);
+    transition: var(--stf-duration-base) var(--stf-ease-out);
+    transition-property: background-color, border-color, color;
+  }
+
+  .notify-form__toggle::-webkit-details-marker {
+    display: none;
+  }
+
+  .notify-form__submit {
+    width: 100%;
+    border-color: var(--stf-button-primary-bg);
+    color: var(--stf-button-primary-text);
+    background-color: var(--stf-button-primary-bg);
+  }
+
+  .notify-form__intro,
+  .notify-form__form {
+    margin-block-start: var(--stf-space-16);
+  }
+
+  .notify-form__form {
+    display: grid;
+    gap: var(--stf-space-8);
+  }
+
+  .notify-form__input {
+    width: 100%;
+    min-height: var(--stf-bh);
+    padding: var(--stf-space-8) var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
+  .notify-form__input[aria-invalid='true'] {
+    border: var(--stf-border-bold) solid var(--stf-status-danger);
+  }
+
+  .notify-form__intro,
+  .notify-form__label,
+  .notify-form__error,
+  .notify-form__success,
+  .notify-form__failure {
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+  }
+
+  .notify-form__error,
+  .notify-form__failure {
+    color: var(--stf-status-danger);
+  }
+
+  .notify-form__success,
+  .notify-form__failure {
+    margin-block-end: var(--stf-space-16);
+    padding: var(--stf-space-16);
+    border: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .notify-form__success {
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  @media (hover: hover) {
+    .notify-form__toggle:hover {
+      color: var(--stf-button-secondary-text-hover);
+      background-color: var(--stf-button-secondary-bg-hover);
+    }
+
+    .notify-form__submit:hover {
+      border-color: var(--stf-button-primary-bg-hover);
+      color: var(--stf-button-primary-text-hover);
+      background-color: var(--stf-button-primary-bg-hover);
+    }
+  }
+{%- endstylesheet -%}

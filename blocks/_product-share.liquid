@@ -36,6 +36,51 @@
   <script src="{{ 'product-share.js' | asset_url }}" type="module"></script>
 </product-share>
 
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .product-share__button: the line under icon and label is the button border (base.css already resets the rest); ::before widens the hit area to 48 without moving the line
+  - .product-share__button: text-transform because the UA resets it on buttons
+  - .product-share__status: stays in the tree while empty (live region), takes space only with a message
+  - @media (scripting: none) .product-share: the button does nothing without JS
+{% endcomment %}
+{%- stylesheet -%}
+  .product-share {
+    display: block;
+    margin-block-start: var(--stf-space-24);
+  }
+
+  .product-share__button {
+    --stf-icon-size: var(--stf-size-16);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+    min-height: var(--stf-size-24);
+    border-block-end: var(--stf-border-thin) solid currentColor;
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+    text-transform: uppercase;
+  }
+
+  .product-share__button::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--stf-space-12)) 0;
+  }
+
+  .product-share__status:not(:empty) {
+    margin-block-start: var(--stf-space-12);
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+  }
+
+  @media (scripting: none) {
+    .product-share {
+      display: none;
+    }
+  }
+{%- endstylesheet -%}
+
 {% schema %}
 {
   "name": "t:product_share.name",

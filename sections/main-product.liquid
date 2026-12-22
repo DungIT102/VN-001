@@ -39,6 +39,7 @@
 {% comment %}
   .main-product: 47% media column from 48em must equal the sizes hint in blocks/_product-media.liquid (47vw); change both together
   .main-product: gap 64 = nearest token to the design 90 (CM17, no token)
+  .main-product__info > .shopify-app-block: app blocks added below the buy buttons only get the common spacing
   .main-product__info: min-width 0 lets the grid item shrink so wrapping option rows stay inside the column
   .main-product--grid: grid layout (PRD-19a). Full-bleed section, images flush under the header, the info column carries its own padding. Columns 55% from 48em and 70% from 75em (70% at 768 leaves about 180px for the form) must equal grid_half_sizes / grid_full_sizes in blocks/_product-media.liquid; change both together
   .main-product--grid .main-product__info: sticky by the bottom edge with align-self end: a short column is as tall as the viewport minus the header (--stf-sh-height written by the sticky header, fallback --stf-size-56) so it holds under the header; a tall column scrolls with the page until its end is visible (a fixed top would hide the end)
@@ -52,6 +53,10 @@
 
   .main-product__info {
     min-width: 0;
+  }
+
+  .main-product__info > .shopify-app-block {
+    margin-block-start: var(--stf-space-24);
   }
 
   .main-product--grid {
