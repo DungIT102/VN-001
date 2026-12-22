@@ -142,3 +142,4 @@ N/A: T04 (nằm trong T01a, T02, T03), T05 (khóa ở T01).
 - 2026-12-23: lập.
 - 2026-12-23, lead (G2a): duyệt; B0 đổi: lead lưu mốc, M viết theo ca (fixture chưa có trước T01a).
 - 2026-12-23, lead (T01a): P1 không tính ruột icon (hai `scroll-row` đã 26 thẻ nếu tính); đo 22. T03: gắn `role=tabpanel` cho cả hai panel khi có tab, cùng lúc gắn `aria-labelledby` cho panel gợi ý (T01a không in); gỡ `theme-check-disable` MissingAsset.
+- 2026-12-23, lead (T01b): N1, P1, A1 lead đo HTML; ô nền của thẻ không ảnh là nợ kiểm (store không có bộ sưu tập rỗng không ảnh; nhánh code cũ, không đổi). Bộ sưu tập không tồn tại: Shopify tự bỏ (3 chọn, 2 thẻ). Thêm ngoài mục Làm, từ code-reviewer P2: `heading_size` ẩn khi tên nằm dưới ảnh; section không thêm được vào header, footer, overlay.

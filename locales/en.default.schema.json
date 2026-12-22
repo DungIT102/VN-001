@@ -296,6 +296,21 @@
   "recently_viewed": {
     "name": "Recently viewed cards"
   },
+  "featured_collections": {
+    "name": "Featured collections",
+    "settings": {
+      "heading": {
+        "label": "Heading",
+        "info": "Leave empty to hide the heading.",
+        "default": "Shop more"
+      },
+      "collections": {
+        "label": "Collections",
+        "info": "Each card shows the collection image and name. A collection without an image uses a product photo."
+      },
+      "color_scheme": { "label": "Color scheme" }
+    }
+  },
   "main_collection": {
     "name": "Collection products",
     "settings": {

@@ -1,0 +1,105 @@
+{%- liquid
+  assign fc_collections = section.settings.collections
+  assign fc_count = fc_collections.size
+  assign fc_heading = section.settings.heading
+  assign fc_scheme = section.settings.color_scheme.id
+  if fc_scheme == blank
+    assign fc_scheme = 'scheme-1'
+  endif
+
+  assign fc_label = fc_heading
+  if fc_label == blank
+    assign fc_label = 'featured_collections.label' | t
+  endif
+
+  # Same breakpoints and page padding as product-recommendations: 3 cards from 48em, 1 card and part of the next below.
+  # sizes cannot read var(): keep these px in step with the page padding tokens.
+  assign fc_sizes = '(min-width: 75em) calc((100vw - 64px) / 3), (min-width: 48em) calc((100vw - 48px) / 3), calc((100vw - 40px) / 1.2)'
+
+  # The card gives fetchpriority="high" to index 1, so only the first section of the page counts from 1.
+  # section.index is nil in the editor and static renders: those count from 2 and stay eager.
+  assign fc_index_offset = 1
+  if section.index == 1
+    assign fc_index_offset = 0
+  endif
+  assign fc_eager_count = 3 | plus: fc_index_offset
+  if section.index > 3
+    assign fc_eager_count = 0
+  endif
+-%}
+
+{%- if fc_count > 0 or request.design_mode -%}
+  <section class="featured-collections color-{{ fc_scheme }}" id="FeaturedCollections-{{ section.id }}">
+    {%- if fc_heading != blank -%}
+      <h2 class="featured-collections__heading heading-5xl">{{ fc_heading | escape }}</h2>
+    {%- endif -%}
+
+    {%- if fc_count > 0 -%}
+      {%- capture fc_items -%}
+        {%- for fc_collection in fc_collections -%}
+          {%- assign fc_card_index = forloop.index | plus: fc_index_offset -%}
+          <li class="scroll-row__item featured-collections__item">
+            {%- content_for 'block',
+              type: '_collection-card',
+              id: 'collection-card',
+              closest.collection: fc_collection,
+              index: fc_card_index,
+              eager_count: fc_eager_count,
+              position: 'outside',
+              ratio: 'portrait_3_4',
+              columns_desktop: 3,
+              columns_mobile: 1,
+              sizes: fc_sizes
+            -%}
+          </li>
+        {%- endfor -%}
+      {%- endcapture -%}
+      {%- assign fc_row_id = 'FeaturedCollections-' | append: section.id | append: '-row' -%}
+      {%- render 'scroll-row', id: fc_row_id, label: fc_label, items: fc_items, class: 'featured-collections__row', arrows: 'over' -%}
+    {%- else -%}
+      <p class="featured-collections__hint body-lg">{{ 'featured_collections.editor_empty' | t }}</p>
+    {%- endif -%}
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:featured_collections.name",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:featured_collections.settings.heading.label",
+      "info": "t:featured_collections.settings.heading.info",
+      "default": "t:featured_collections.settings.heading.default"
+    },
+    {
+      "type": "collection_list",
+      "id": "collections",
+      "label": "t:featured_collections.settings.collections.label",
+      "info": "t:featured_collections.settings.collections.info",
+      "limit": 6
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:featured_collections.settings.color_scheme.label",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:featured_collections.name",
+      "blocks": {
+        "collection-card": {
+          "type": "_collection-card",
+          "static": true
+        }
+      }
+    }
+  ]
+}
+{% endschema %}

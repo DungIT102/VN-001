@@ -30,6 +30,10 @@
   "collection_banner": {
     "nav_label": "Quick links"
   },
+  "featured_collections": {
+    "label": "Collections",
+    "editor_empty": "Choose collections in the section settings to show them here."
+  },
   "product_media": {
     "label": "Product images",
     "zoom": "Zoom",

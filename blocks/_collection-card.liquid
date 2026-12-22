@@ -9,6 +9,7 @@
   @param {string} ratio - Required. Image ratio key: square, portrait_3_4, portrait_2_3 or landscape_4_3.
   @param {number} columns_desktop - Required. Columns on large screens, used for the image sizes attribute.
   @param {number} columns_mobile - Required. Columns on small screens (1 or 2).
+  @param {string} [sizes] - Image sizes attribute for a caller whose cards are not a column grid; replaces the one built from the columns.
 
   @example
   {%- content_for 'block', type: '_collection-card', id: 'collection-card', closest.collection: collection, index: 1, eager_count: 3, position: 'outside', ratio: 'portrait_3_4', columns_desktop: 3, columns_mobile: 1 -%}
@@ -22,6 +23,9 @@
     assign card_sizes = card_sizes | append: '50vw'
   else
     assign card_sizes = card_sizes | append: '100vw'
+  endif
+  if sizes != blank
+    assign card_sizes = sizes
   endif
   assign card_loading = 'lazy'
   assign card_priority = false
@@ -205,7 +209,8 @@
         { "value": "4xl", "label": "t:collection_card.settings.heading_size.options.medium" },
         { "value": "5xl", "label": "t:collection_card.settings.heading_size.options.large" }
       ],
-      "default": "5xl"
+      "default": "5xl",
+      "visible_if": "{{ section.settings.content_position == 'inside' }}"
     },
     {
       "type": "range",
