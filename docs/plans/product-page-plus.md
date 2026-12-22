@@ -11,6 +11,9 @@ Nguồn thiết kế: 3 video ở `C:\Users\Le Dung\Desktop\Sources` (desktop, m
 - 2026-12-22, người dùng: video See it in action ĐÃ có trong Content > Files của Shopify, tên bắt đầu bằng `Video-inaction`. Đợt d gắn các file này vào `action_videos`, KHÔNG tải lên lại.
 - Kiểu lưới thay quyết định PRD-17a (loại Grid, cố định cột 47%) CHỈ khi chọn kiểu lưới; ảnh sát header, ô 4/5 theo video. `carousel-slider.js` bắt buộc sửa.
 - **2026-12-22, người dùng (đang làm 19a):** "phần ảnh đi với các màu thì lọc qua tên ảnh hoặc alt do người dùng cung cấp khi thêm ảnh"; "Chỉ cần kiểm tra là trong alt và tên ảnh có chứa màu đó không thôi". Thay vế "ảnh của biến thể lên đầu lưới" của AC-19a: chọn màu nào thì gallery chỉ hiện ảnh có alt hoặc tên file chứa tên màu đó (cùng luật với `snippets/product-card.liquid`: handleize, khớp theo từ); không ảnh nào khớp thì hiện đủ ảnh. Người dùng cùng ngày: "Có, áp dụng cả kiểu Trượt". Mất (chấp nhận): kiểu Trượt khác trước ở sản phẩm có ảnh khớp màu; tên màu phải có ĐỦ trong alt hoặc tên file ("brown" không khớp "Chocolate Brown"). Người dùng cùng ngày: "làm luôn quick view lọc theo màu nhé" ⇒ Task.03b, `sections/quick-view.liquid`.
+- 2026-12-22, lead (đợt b, theo khung video): nhãn đặt trên tên sản phẩm, Sold out và giảm giá hiện cùng lúc; tồn kho ghi "In stock", chỉ in số khi dưới mức `stock_full_at` ("Only 3 left").
+- **2026-12-22, người dùng (đợt b):** "Giữ như hiện tại": hàng nhãn không chừa chỗ sẵn. Mất (chấp nhận): phần chọn size dịch 38px khi đổi giữa size có nhãn và không nhãn.
+- **2026-12-22, FIX-35 (đợt a):** ảnh thứ hai của lưới bỏ `eager`, thêm mức ảnh 750 px, vì LCP mobile 2,9 s vượt 2,5 s. Thay câu "ảnh hai `eager`" ở §5.
 - Thứ tự: bắt đầu code SAU khi FIX-34 merge vào `dev`. Mỗi đợt là một block theo CLAUDE §12.5, có `docs/tasks/product-page-plus-<a…e>.md` riêng, merge xong mới mở đợt kế.
 
 ## 1. AC của cụm
@@ -38,7 +41,7 @@ Mục đóng/mở: setting `richtext`, nối metafield bất kỳ bằng nguồn
 | Đợt | Mới | Sửa |
 |---|---|---|
 | a | — | `sections/main-product.liquid`, `blocks/_product-media.liquid`, `snippets/carousel.liquid` (số đếm i/N), `assets/main-product.js`, có thể `assets/carousel-slider.js` |
-| b | `snippets/product-stock.liquid`, `snippets/product-fit.liquid`, `snippets/size-chart.liquid` | `blocks/_product-info.liquid`, `blocks/_product-variant-picker.liquid`, `snippets/variant-options.liquid` (chỗ đặt link Size chart) |
+| b | `snippets/product-badges.liquid`, `snippets/product-stock.liquid`, `snippets/product-fit.liquid`, `snippets/size-chart.liquid` | `blocks/_product-info.liquid`, `blocks/_product-variant-picker.liquid`, `snippets/variant-options.liquid` (chỗ đặt link Size chart) |
 | c | `snippets/notify-form.liquid`, `blocks/_product-share.liquid`, `blocks/_product-pickup.liquid`, `blocks/_product-perks.liquid`, `blocks/_product-accordion.liquid`, `assets/product-share.js` | `sections/main-product.liquid` (vùng `content_for 'blocks'`), `blocks/_product-buy-buttons.liquid`, `snippets/product-form.liquid`, `snippets/variant-options.liquid`, `assets/main-product.js` |
 | d | `blocks/_product-videos.liquid`, `blocks/_product-style-with.liquid`, `snippets/sticky-buy.liquid`, `assets/product-videos.js`, `assets/sticky-buy.js` | `sections/main-product.liquid`, `assets/main-product.js` |
 | e | `sections/featured-collections.liquid`, `assets/recently-viewed.js` | `sections/product-recommendations.liquid`, `assets/product-recommendations.js` |
@@ -52,7 +55,7 @@ Mọi đợt: `locales/en.default.json`, `en.default.schema.json`. `templates/pr
 - Dùng lại: `badge_sale_*`, `badge_soldout_*`, color scheme.
 
 ## 5. Hợp đồng
-- **DOM/CSS a:** lớp gốc `main-product--grid`; block media đọc kiểu từ section, một bộ markup cho hai kiểu (không in ảnh hai lần). Bề rộng cột và `sizes` phải khớp ở cả hai kiểu; hai ảnh đầu lưới là ứng viên LCP: ảnh đầu `fetchpriority="high"`, ảnh hai `eager` không ưu tiên.
+- **DOM/CSS a:** lớp gốc `main-product--grid`; block media đọc kiểu từ section, một bộ markup cho hai kiểu (không in ảnh hai lần). Bề rộng cột và `sizes` phải khớp ở cả hai kiểu; hai ảnh đầu lưới là ứng viên LCP: ảnh đầu `eager` + `fetchpriority="high"`, từ ảnh hai `lazy` (FIX-35).
 - **JS:** `main-product.js` giữ cơ chế thay vùng `data-product-region`; thêm tên vùng `pickup`, `sticky` (tùy chọn như `buy`). Tồn kho nằm trong vùng `info`; fit guide, model nằm trong `picker`, nên tự đổi theo biến thể. Nút trên thanh dính gửi chính form gốc qua thuộc tính `form`.
 - **Lọc ảnh theo màu:** `snippets/media-for-color.liquid` (nhận `product`, `variant`; in `,id,id,`) dùng ở `_product-media` và `quick-view`. Gốc `.product-media` mang `data-media-key` (id media đang hiện); `main-product.js` thay cả khối khi khóa đổi, không đọc ruột carousel.
 - **Biến thể hết hàng:** `variant-options` bật chọn khi biến thể TỒN TẠI nhưng hết hàng và caller là `pdp`; tổ hợp không tồn tại vẫn `disabled`. Quick view giữ nguyên.

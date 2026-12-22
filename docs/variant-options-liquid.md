@@ -18,6 +18,7 @@ Snippet in mỗi option của sản phẩm thành một `<fieldset>` radio (nút
 | `id_prefix` | string | có | — | Tiền tố id radio: `<id_prefix>-<option.position>-<chỉ số giá trị>`. **Duy nhất trên trang** |
 | `name_prefix` | string | không | `'option-'` | Tiền tố `name`: `<name_prefix><option.position>` |
 | `variant` | string | không | trống | **PRD-17b (2026-12-14).** `'pdp'` trên trang sản phẩm: thêm modifier `variant-options__option--pdp` và bọc giá trị đang chọn trong `<span class="variant-options__legend-value">`. Bỏ trống (quick view) thì markup và CSS không đổi. Giá trị khác `'pdp'` bị bỏ qua, không báo lỗi |
+| `size_action` | string (HTML, dùng `capture`) | không | trống | **PRD-19b.** In ngay sau `<legend>` của option tên "size" (không phân biệt hoa thường). Trống thì markup không đổi |
 
 Đầu ra: 0 phần tử nếu sản phẩm một biến thể (`has_only_default_variant` hoặc `variants.size == 1` thì `options_to_print | slice: 0, 0`); ngược lại mỗi option một fieldset.
 
@@ -25,6 +26,7 @@ Snippet in mỗi option của sản phẩm thành một `<fieldset>` radio (nút
 ```
 fieldset.variant-options__option
   legend.variant-options__legend.body-xs   "Tên: giá trị đang chọn"
+  [size_action]                                (chỉ fieldset của option "Size")
   input.variant-options__radio.visually-hidden[type=radio][form][data-option-input]
   label.variant-options__label.body-sm[for]
 ```
@@ -45,6 +47,8 @@ Vì sao `fieldset`+`legend`: nhóm radio cần tên nhóm cho trình đọc màn
 | Class | Vai trò |
 |---|---|
 | `.variant-options__option` | flex wrap, `gap` 12, margin dưới 28 (token `--stf-space-28`) |
+| `.variant-options__option > button` (19b) | nút `size_action`: `position: absolute` ở cuối hàng legend |
+| `.variant-options__option:has(> button)` (19b) | đặt `--stf-variant-options-legend-share: 60%`; legend dài xuống dòng trước khi đụng nút |
 | `.variant-options__label` | ô nút min 64×36 (token `--stf-size-64`, `--stf-size-36`) |
 | `.variant-options__radio:checked + .variant-options__label` | vòng chọn |
 | `.variant-options__radio:focus-visible + …` | focus ring `--stf-border-bold` |
@@ -71,7 +75,7 @@ Inline style chỉ khai custom property (CLAUDE §3), `escape` toàn chuỗi.
 | File | Tham số |
 |---|---|
 | `sections/quick-view.liquid` | `form_id: 'QuickViewForm-<product.id>'`, `id_prefix: 'QuickView-<product.id>'`, `name_prefix: 'quick-view-option-'` |
-| `blocks/_product-variant-picker.liquid` (PRD-17b, Grep 2026-12-14) | truyền `variant: 'pdp'` |
+| `blocks/_product-variant-picker.liquid` (PRD-17b, Grep 2026-12-14) | truyền `variant: 'pdp'`, `size_action` (19b) |
 | `sections/qa-product-info-qv.liquid` | fixture QA gitignored, không tính |
 
 ## 6. PRD-17b (2026-12-14): nhánh `pdp`
@@ -81,6 +85,13 @@ Inline style chỉ khai custom property (CLAUDE §3), `escape` toàn chuỗi.
 - **Nhược.** **Bẫy:** span giá trị nằm NGOÀI chuỗi dịch, nên ngôn ngữ cần đảo thứ tự "giá trị trước tên" không làm được (chỉ có `en.default.json`; locale khác chưa xác minh). Giá trị phải `escape` tay vì không đi qua filter `t`.
 - **Cách khác đã cân nhắc.** Tô cả chuỗi `option_label`: không tách được màu. Vì sao khóa mới thay vì `t` với `_html`: lý do chưa được ghi nhận, hỏi liquid-builder T05.
 - Sau khi đổi biến thể, `product-form.js` thay `[data-product-region="picker"]` bằng markup server, nên legend và span luôn do server vẽ lại.
+
+## 7. PRD-19b (2026-12-22): `size_action`
+- **Vấn đề.** Nút "Size chart" phải nằm cùng hàng với tên option Size, mà hàng đó do snippet này in.
+- **Giải pháp.** Nhận HTML qua `size_action`, in SAU `</legend>` (đặt trong legend thì tên nhóm radio dính chữ nút). Luật đặt vị trí nằm ở đây vì snippet là chủ của chỗ in. Positioned box trong fieldset bắt đầu dưới legend, nên nút được nâng lên bằng `inset-block-end: calc(100% + var(--stf-space-8))`.
+- **Ưu.** Quick view không truyền nên không đổi; snippet không biết nội dung nút.
+- **Nhược.** **Bẫy:** selector `> button` bắt mọi `button` là con trực tiếp của fieldset; sau này in thêm nút khác ở đây là nó bị kéo lên hàng legend. Chỉ nhận tên option "size": tên đã dịch thì không in, người gọi phải tự in nút (picker đang làm vậy).
+- **Cách khác đã cân nhắc.** Để snippet tự in `size_action` sau các nhóm khi chưa in được (gỡ điều kiện lặp ở người gọi): chưa làm, ghi ở `docs/refactor-backlog.md`.
 
 ## Câu hỏi mở
 - Không JS: chọn option khác rồi Add có thêm đúng biến thể? Chưa xác minh; hỏi chủ dự án nếu AC-B1 cần.
@@ -96,5 +107,7 @@ Inline style chỉ khai custom property (CLAUDE §3), `escape` toàn chuỗi.
 5. Quick view: id `QuickView-<id>-<pos>-<i>` và name `quick-view-option-<pos>` giữ nguyên; đổi biến thể, focus quay về đúng radio.
 6. (17b) PDP: mỗi fieldset có `--pdp` và đúng 1 `.variant-options__legend-value`; quick view: 0 phần tử `--pdp`, legend vẫn "Color: Red".
 7. Vùng chạm (đo T07): radio màu 64×24, size 64×36 (>= 24×24).
+
+8. (19b) Quick view: 0 `button` trong `fieldset`. PDP có Size chart: đúng 1 nút, cùng hàng legend "Size", mép phải trùng mép fieldset ±1px; tên option 30 ký tự không đè nút.
 
 Cập nhật tài liệu này khi: đổi công thức id/name, thêm tham số, hoặc đổi kiểu swatch hoặc nhánh `pdp` (17b đã gọi snippet, 2026-12-14).

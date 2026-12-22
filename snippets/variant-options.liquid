@@ -6,6 +6,7 @@
   @param {string} id_prefix - Required. Prefix of the radio ids: "<id_prefix>-<option position>-<value index>". Must be unique on the page: include the section id or product id.
   @param {string} [name_prefix] - Prefix of the radio names: "<name_prefix><option position>"; defaults to 'option-'.
   @param {string} [variant] - Pass 'pdp' on the product page: the selected value is wrapped in its own span inside the legend so it can be styled apart from the option name. Omit for quick view.
+  @param {string} [size_action] - HTML (use capture) printed right after the legend of the option named "Size", any letter case. Omit or pass blank to leave the markup unchanged.
 
   @example
   {% render 'variant-options', product: product, form_id: 'ProductForm-123', id_prefix: 'Product-123' %}
@@ -30,6 +31,12 @@
         <legend class="variant-options__legend body-xs">{{ 'products.product.option_name_label' | t: name: option.name }} <span class="variant-options__legend-value">{{ option.selected_value | escape }}</span></legend>
       {%- else -%}
         <legend class="variant-options__legend body-xs">{{ 'products.product.option_label' | t: name: option.name, value: option.selected_value }}</legend>
+      {%- endif -%}
+      {%- if size_action != blank -%}
+        {%- assign option_key = option.name | downcase -%}
+        {%- if option_key == 'size' -%}
+          {{- size_action -}}
+        {%- endif -%}
       {%- endif -%}
       {%- for value in option.values -%}
         {%- liquid
@@ -80,6 +87,8 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .variant-options__option: anchors the visually hidden radios; 20 + the 8 gap of the buying form below = 28 between rows (token 28 used directly)
+  - .variant-options__option > button: the size_action button sits at the end of the legend row; positioned boxes in a fieldset start below the legend, so it is lifted from the bottom edge
+  - .variant-options__option:has(> button) > .variant-options__legend: a long option name wraps before it reaches the button, which leaves the gap out of its own share
   - .variant-options__radio:checked + .variant-options__label: selected: ring, same size
   - .variant-options__label--swatch: swatch: painted by inline --stf-variant-options-swatch(-image); light swatches need an edge
   - .variant-options__label--swatch.variant-options__label--sold-out: sold out: diagonal bar over the swatch
@@ -101,6 +110,23 @@
     margin-block-end: var(--stf-space-12);
     color: var(--stf-scheme-text-secondary);
     text-transform: uppercase;
+  }
+
+  .variant-options__option:has(> button) {
+    --stf-variant-options-legend-share: 60%;
+  }
+
+  .variant-options__option > button {
+    position: absolute;
+    inset-block-end: calc(100% + var(--stf-space-8));
+    inset-inline-end: 0;
+    max-width: calc(100% - var(--stf-variant-options-legend-share) - var(--stf-space-8));
+    margin: 0;
+  }
+
+  .variant-options__option:has(> button) > .variant-options__legend {
+    max-width: var(--stf-variant-options-legend-share);
+    overflow-wrap: anywhere;
   }
 
   .variant-options__label {

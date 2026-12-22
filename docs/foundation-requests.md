@@ -333,3 +333,9 @@ html {
 - Tầng đích: 1 (base.css) hoặc snippet tầng 3 dùng chung cho lưới thẻ sản phẩm.
 - Lý do: `sections/main-collection.liquid` và `sections/product-recommendations.liquid` lặp y hệt khối (~380 B mỗi file): lưới `clip-path: inset(calc(-1 * var(--stf-space-16)) var(--stf-product-grid-border-width) var(--stf-product-grid-border-width) calc(-1 * var(--stf-space-16)))` + item `border-inline-end`/`border-block-end: var(--stf-product-grid-border-width) solid var(--stf-scheme-border)`. Khi có class lưới chung (ví dụ `.product-grid` / `.product-grid__item`), hai section bỏ khối riêng.
 - Block dùng: FIX-33 (main-collection, product-recommendations); các lưới sản phẩm sau này.
+
+## FR-PB-1: Luật nhãn Sale / Sold out dùng chung (product-info, PRD-19b T02)
+- **Trạng thái:** CHỜ CHỦ DỰ ÁN. **Tầng đích:** 1 (`assets/base.css`), một class nhãn chung.
+- **Lý do:** `snippets/product-badges.liquid` (`.product-badges__badge`) và `snippets/product-card.liquid` (`.product-card__badge`) lặp cùng bộ kiểu chữ, đệm, bo góc `--stf-badge-*`. Đoạn CSS sẵn để dán: khối `.product-badges__badge` và hai modifier trong `product-badges.liquid`.
+- **Cách khác không cần sửa nền tảng:** thẻ sản phẩm gọi `product-badges` (ghi ở `docs/refactor-backlog.md`).
+- **Block dùng:** product-card, _product-info.

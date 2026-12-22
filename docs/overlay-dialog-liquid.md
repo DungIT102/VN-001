@@ -39,7 +39,7 @@ Snippet này render một thẻ `<dialog>` modal (tiêu đề, nút đóng, thâ
 
 Scheme mặc định: biến thể chứa chữ `drawer` → `settings.drawer_color_scheme.id`; còn lại (modal, popup) → `settings.modal_color_scheme.id`. Hai setting này có trong `config/settings_schema.json`.
 
-Đầu ra: một `<dialog>` (không in gì khác). Nơi gọi (Grep `render 'overlay-dialog'` 2026-12-03): `sections/announcement-bar.liquid`, `sections/cart-drawer.liquid`, `sections/search-drawer.liquid`, `snippets/menu-drawer.liquid`, `snippets/localization-form.liquid` (+ fixture gitignored). Chỉ `search-drawer` truyền `header`.
+Đầu ra: một `<dialog>` (không in gì khác). Nơi gọi (Grep `render 'overlay-dialog'` 2026-12-03): `sections/announcement-bar.liquid`, `sections/cart-drawer.liquid`, `sections/search-drawer.liquid`, `snippets/menu-drawer.liquid`, `snippets/localization-form.liquid` (+ fixture gitignored). Chỉ `search-drawer` truyền `header`. Grep lại 2026-12-22 (PRD-19b) còn có thêm: `blocks/_product-media.liquid`, `sections/main-collection.liquid`, `sections/newsletter-popup.liquid`, `snippets/quick-view-dialog.liquid`, và nơi gọi mới `snippets/size-chart.liquid` (`class: 'size-chart'`, variant mặc định `drawer-end`).
 
 **`header` (PRD-09).** Lý do (Biên bản search-drawer §0, lead): thanh trên cần ô nhập cùng hàng nút đóng. Code: `</h2>{% if header != blank %}{{ header }}{% endif %}` viết liền nhau trên một dòng, không thêm khoảng trắng nên khi không truyền thì đầu ra giống hệt cũ (T01-R2: diff 3 trang chỉ thêm section + 1 thuộc tính). **Bẫy:** `header` in thô (không escape): người gọi chịu trách nhiệm; phần tử truyền vào phải tự `flex: 1 1 auto` để nằm giữa tiêu đề ẩn và nút đóng (search-drawer làm ở `.search-drawer__form`). Xem [search-drawer-liquid.md](search-drawer-liquid.md).
 
@@ -162,6 +162,8 @@ Nguyên nhân long task: Layout lần đầu của cây dialog + cache chữ, kh
 
 ## 9. Phạm vi ảnh hưởng
 Chi tiết ở [impact-map.md](impact-map.md). Nơi gọi (Grep `render 'overlay-dialog'` 2026-12-01): `sections/announcement-bar.liquid`, `snippets/menu-drawer.liquid` (hai kiểu; ghi đè `.overlay-dialog__header|__close|__title|__body` trong `.menu-drawer`, xem [menu-drawer-liquid.md](menu-drawer-liquid.md)), `sections/qa-overlay-dialog.liquid` (fixture, gitignored). Mức R2. Luật ring body của PRD-05b áp cho mọi nơi gọi: kiểm modal announcement-bar. Luật `html:has(dialog[data-overlay-dialog]:modal)` ảnh hưởng mọi trang có dialog mở. PRD-10: thêm nơi gọi `sections/newsletter-popup.liquid` (`variant: 'popup'`, Grep 2026-12-04; nơi duy nhất dùng variant này): kiểm lại cart, search, menu, localization không đổi (T02-R2 đã kiểm). PRD-09: thêm nơi gọi `sections/search-drawer.liquid` với tham số `header` (R2): kiểm lại cart-drawer, menu-drawer, localization không đổi HTML khi không truyền. Ghi nhận T06: trên trang KHÔNG cuộn có thanh cuộn cổ điển (Windows), mở dialog làm header dịch 15 px (cart cùng hiện tượng, CLS 0 vì `hadRecentInput`); người dùng chỉ ghi nhận, không FR. P2: `overlay-dialog__body` có `tabindex=0` thành điểm dừng Tab không tên (nợ mốc template). Tên khóa `accessibility.close` dùng chung locale.
+
+PRD-19b (2026-12-22): thêm nơi gọi `snippets/size-chart.liquid`. Nó đè `.size-chart .overlay-dialog__title` (cỡ chữ, viết hoa) và đặt `overflow-wrap: normal` cho ô bảng để chống `overflow-wrap: anywhere` của body. Đổi `__title` hoặc `__body` thì kiểm lại [size-chart-liquid.md](size-chart-liquid.md).
 
 ## 10. Tự kiểm tra khi sửa
 1. `shopify theme check --path .` → 0 error.
