@@ -1,7 +1,8 @@
 {%- comment -%}
   Quick view content. Not placed in templates: fetched by script as
   <product url>?section_id=quick-view (optionally &option_values=<ids>) and inserted into the quick view dialog.
-  Media order: the selected variant's image first, then the rest (max 8).
+  Only the images matching the selected variant's color are shown (see snippets/media-for-color.liquid); all of them
+  when none matches. Media order: the selected variant's image first, then the rest (max 8, counted after the filter).
 {%- endcomment -%}
 
 {%- liquid
@@ -13,13 +14,42 @@
   endif
   assign form_id = 'QuickViewForm-' | append: product.id
   assign option_id_prefix = 'QuickView-' | append: product.id
-  assign media_count = product.images.size
+  assign images = product.images
+  assign first_image_id = current_variant.featured_image.id
+
+  capture matched_media_ids
+    render 'media-for-color', product: product, variant: current_variant
+  endcapture
+  assign matched_media_ids = matched_media_ids | strip
+  if matched_media_ids != ''
+    # The snippet returns media ids, which differ from the image ids of product.images: work on product.media
+    assign matched_images = '' | split: ','
+    for media in product.media limit: 50
+      assign media_token = ',' | append: media.id | append: ','
+      if matched_media_ids contains media_token and media.media_type == 'image'
+        assign matched_media = product.media | where: 'id', media.id
+        assign matched_images = matched_images | concat: matched_media
+      endif
+    endfor
+    # Only videos or 3D models matched: keep every image
+    if matched_images.size > 0
+      assign images = matched_images
+      assign first_image_id = current_variant.featured_media.id
+      if first_image_id != blank
+        # Moved to the front before the limit of 8, so it is kept even when it comes later in the set
+        assign lead_images = images | where: 'id', first_image_id
+        assign other_images = images | reject: 'id', first_image_id
+        assign images = lead_images | concat: other_images
+      endif
+    endif
+  endif
+
+  assign media_count = images.size
   if media_count > 8
     assign media_count = 8
   endif
-  assign first_image_id = current_variant.featured_image.id
   if first_image_id == blank
-    assign first_image_id = product.images.first.id
+    assign first_image_id = images.first.id
   endif
 -%}
 
@@ -29,7 +59,7 @@
       assign slide_index = 0
       capture carousel_slides
         for pass in (1..2)
-          for image in product.images limit: 8
+          for image in images limit: 8
             assign is_first = false
             if image.id == first_image_id
               assign is_first = true

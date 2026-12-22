@@ -242,6 +242,7 @@ Dùng ở `blocks/_product-media.liquid` ([_product-media-liquid.md](_product-me
 | `product_media.label` | `Product images` | tên truy cập của carousel gallery (`label:` truyền cho `render 'carousel'`) |
 | `product_media.zoom` | `Zoom` | chữ trong nút zoom (`.product-media__zoom-label`), cũng là tên truy cập của nút |
 | `product_media.zoom_title` | `Product images, zoomed` | tên dialog (tiêu đề ẩn) và `label` của carousel trong dialog |
+| `product_media.zoom_image` | `Zoom image {{ index }} of {{ count }}` | PRD-19a: `aria-label` của `.product-media__open` (kiểu Lưới). `index`/`count` chỉ đếm ảnh, đúng thứ tự trong dialog; `t` tự escape, không thêm `escape` |
 
 Dùng lại, không thêm: `carousel.slide_label` (nhãn "i of N" mỗi slide, cả carousel chính và zoom), `carousel.go_to_slide` (tên mỗi ô thumbnail), `carousel.previous/next`, `accessibility.close`. **Lệch với ghi chú giao việc:** `carousel.slide_label` KHÔNG mới; nó đã có từ PRD-02 (mục 1b). Diff `dev..HEAD` của `locales/en.default.json` chỉ thêm khối `product_media`.
 **Bẫy:** đổi chữ `product_media.zoom` đổi luôn tên truy cập của nút (WCAG 2.5.3: nhãn hiển thị phải nằm trong tên); chữ hiển thị là hoa (CSS `text-transform`), khóa giữ `Zoom`. Locale ngôn ngữ khác: chưa xác minh có file nào cần thêm 3 khóa (Grep `locales/`).

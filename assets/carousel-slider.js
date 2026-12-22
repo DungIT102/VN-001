@@ -11,8 +11,11 @@
    or Play restarts the full interval. Mouse focus does not pause here (a click leaves focus on the button, the bar would
    stand still for good); only :focus-visible does. Without data-progress the timer restarts in full on every sync, as before.
    Hooks for state code (autoplay): this.go(index, behavior), this.index, this.slides, this.signal.
-   Follow: data-carousel-follow inside a <dialog> jumps on overlay:open to the slide (data-media-id) shown by the
-   carousel next to the [commandfor=dialog.id] opener, read via its public index/slides; no match = slide 0. */
+   Follow: data-carousel-follow inside a <dialog> jumps on overlay:open to the slide (data-media-id) holding the clicked
+   [commandfor=dialog.id] opener; an opener outside any slide: the slide shown by the carousel next to it, read via its
+   public index/slides; no match = slide 0.
+   Static: data-static-wide from 48em = a plain list laid out by CSS. No observer, go() and keys do nothing, the track
+   is not a Tab stop and nothing is announced as a carousel or slide; below 48em it is a carousel again. */
 if (!customElements.get('carousel-slider')) {
   customElements.define('carousel-slider', class CarouselSlider extends HTMLElement {
     connectedCallback() {
@@ -28,6 +31,7 @@ if (!customElements.get('carousel-slider')) {
       this.remaining = this.interval;
       this.startedAt = 0;
       this.status = this.querySelector('[data-carousel-status]');
+      this.counter = this.querySelector('[data-carousel-counter]');
       if (!track || this.slides.length < 2) return;
 
       const abort = (this.abort = new AbortController());
@@ -39,6 +43,7 @@ if (!customElements.get('carousel-slider')) {
       // endSlide first: while snap is off scroll-snap-type reads as none, which would give the wrong axis
       on(wide, 'change', () => {
         this.endSlide();
+        if (this.hasAttribute('data-static-wide')) this.applyMode();
         this.readAxis();
         // Same slide: show() returns early, so no sync() runs and the progress timer is not restarted or doubled
         this.go(this.index, 'instant');
@@ -61,11 +66,15 @@ if (!customElements.get('carousel-slider')) {
           this.show(i, true);
         }
       }, { root: track, threshold: 0.6 });
-      this.slides.forEach((slide) => this.observer.observe(slide));
+      this.applyMode();
       ['pointerdown', 'wheel', 'touchstart'].forEach((type) => on(track, type, this, { passive: true }));
 
       on(document, 'shopify:block:select', this);
-      if (this.hasAttribute('data-carousel-follow')) on(this.closest('dialog'), 'overlay:open', this);
+      if (this.hasAttribute('data-carousel-follow')) {
+        on(this.closest('dialog'), 'overlay:open', this);
+        // Capture: runs before anything opens the dialog, so the opener is known when overlay:open arrives
+        on(document, 'click', (event) => this.rememberOpener(event), { capture: true });
+      }
       if (!this.hasAttribute('data-autoplay')) return;
       // Autoplay state: user (Pause button), still (reduced motion / editor), hover (mouse), focus,
       // off (outside viewport), hid (tab hidden), sel (selected in editor). Any flag set = paused.
@@ -90,10 +99,47 @@ if (!customElements.get('carousel-slider')) {
       clearTimeout(this.timer);
       this.startedAt = 0;
       this.endSlide();
+      // Server attributes back, so a reconnect saves them again
+      this.setStaticAttributes(false);
       if (this.abort) this.abort.abort();
       if (this.observer) this.observer.disconnect();
       if (this.viewObserver) this.viewObserver.disconnect();
       this.abort = this.observer = this.viewObserver = null;
+    }
+
+    get isStatic() {
+      return this.hasAttribute('data-static-wide') && !!this.wide && this.wide.matches;
+    }
+
+    // Also the first observe of every carousel: without data-static-wide nothing else here has an effect
+    applyMode() {
+      const isStatic = this.isStatic;
+      this.setStaticAttributes(isStatic);
+      this.observer.disconnect();
+      if (isStatic) {
+        if (this.status) this.status.textContent = '';
+        return;
+      }
+      this.dotIndex = -1; // the next show() rewrites the counter and announces nothing
+      this.slides.forEach((slide) => this.observer.observe(slide));
+    }
+
+    setStaticAttributes(isStatic) {
+      if (isStatic === !!this.savedAttributes) return;
+      const write = ([element, name, value]) => (value === null ? element.removeAttribute(name) : element.setAttribute(name, value));
+      if (!isStatic) {
+        this.savedAttributes.forEach(write);
+        this.savedAttributes = null;
+        return;
+      }
+      const changes = [this, ...this.slides].map((element) => [element, 'aria-roledescription', null]);
+      changes.push([this.track, 'tabindex', null]);
+      this.savedAttributes = changes.map((change) => {
+        const [element, name] = change;
+        const saved = [element, name, element.getAttribute(name)];
+        write(change);
+        return saved;
+      });
     }
 
     stillMode() {
@@ -157,11 +203,17 @@ if (!customElements.get('carousel-slider')) {
       return !this.isProgress || element.matches(':focus-visible');
     }
 
-    // Follow mode: land on the slide the opener's carousel shows, matched by data-media-id (video can shift indexes)
+    rememberOpener(event) {
+      const button = event.target.closest?.('[command="show-modal"]');
+      if (button && button.getAttribute('commandfor') === this.closest('dialog')?.id) this.opener = button;
+    }
+
+    // Follow mode: land on the media the opener stands for, matched by data-media-id (video can shift indexes)
     followSource() {
-      const opener = document.querySelector(`[commandfor="${CSS.escape(this.closest('dialog').id)}"]`);
-      const source = opener?.parentElement.querySelector('carousel-slider');
-      const id = source?.slides?.[source.index]?.dataset.mediaId;
+      const opener = this.opener || document.querySelector(`[commandfor="${CSS.escape(this.closest('dialog').id)}"]`);
+      const own = opener?.closest('.carousel__slide');
+      const source = own ? null : opener?.parentElement.querySelector('carousel-slider');
+      const id = (own || source?.slides?.[source.index])?.dataset.mediaId;
       this.go(Math.max(this.slides.findIndex((slide) => slide.dataset.mediaId === id), 0), 'instant');
     }
 
@@ -205,6 +257,7 @@ if (!customElements.get('carousel-slider')) {
       if (index < 0 || index === this.dotIndex) return;
       const isFirst = this.dotIndex < 0;
       this.index = this.dotIndex = index;
+      if (this.counter) this.counter.textContent = index + 1 + '/' + this.slides.length;
       // Say the slide only for user moves or while stopped; never while autoplay runs (WCAG 2.2.2)
       const text = this.status && this.dataset.labelSlide.replace('[i]', index + 1);
       if (text && !isFirst && (!isAuto || !this.isRunning) && this.status.textContent !== text) this.status.textContent = text;
@@ -223,7 +276,7 @@ if (!customElements.get('carousel-slider')) {
       const count = this.slides.length;
       const slide = this.slides[((index % count) + count) % count];
       const track = this.track;
-      if (!slide || !track) return;
+      if (!slide || !track || this.isStatic) return;
       const goal = this.slides.indexOf(slide);
       const direction = Math.sign(index - this.index);
       const from = this.index;
@@ -279,6 +332,7 @@ if (!customElements.get('carousel-slider')) {
 
     onKey(event) {
       const target = event.target;
+      if (this.isStatic) return; // nothing to step through: the keys keep their default
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (target.closest && target.closest('input, textarea, select, [contenteditable]')) return;
       const keys = this.isVertical ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];

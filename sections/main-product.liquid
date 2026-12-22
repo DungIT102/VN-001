@@ -6,7 +6,7 @@
 -%}
 
 <div
-  class="main-product color-{{ mp_scheme }}"
+  class="main-product{% if section.settings.media_layout == 'grid' %} main-product--grid{% endif %} color-{{ mp_scheme }}"
   id="MainProduct-{{ section.id }}"
   data-main-product
   data-section-url="{{ product.url }}?section_id={{ section.id }}"
@@ -15,7 +15,7 @@
   data-src="{{ 'main-product.js' | asset_url }}"
 >
   <div class="main-product__media">
-    {%- content_for 'block', type: '_product-media', id: 'media', closest.product: product -%}
+    {%- content_for 'block', type: '_product-media', id: 'media', closest.product: product, media_layout: section.settings.media_layout -%}
   </div>
   <div class="main-product__info">
     <p
@@ -38,6 +38,8 @@
   .main-product: 47% media column from 48em must equal the sizes hint in blocks/_product-media.liquid (47vw); change both together
   .main-product: gap 64 = nearest token to the design 90 (CM17, no token)
   .main-product__info: min-width 0 lets the grid item shrink so wrapping option rows stay inside the column
+  .main-product--grid: grid layout (PRD-19a). Full-bleed section, images flush under the header, the info column carries its own padding. Columns 55% from 48em and 70% from 75em (70% at 768 leaves about 180px for the form) must equal grid_half_sizes / grid_full_sizes in blocks/_product-media.liquid; change both together
+  .main-product--grid .main-product__info: sticky by the bottom edge with align-self end: a short column is as tall as the viewport minus the header (--stf-sh-height written by the sticky header, fallback --stf-size-56) so it holds under the header; a tall column scrolls with the page until its end is visible (a fixed top would hide the end)
 {% endcomment %}
 {%- stylesheet -%}
   .main-product {
@@ -50,12 +52,40 @@
     min-width: 0;
   }
 
+  .main-product--grid {
+    max-width: none;
+    padding-block-start: 0;
+    padding-inline: 0;
+  }
+
+  .main-product--grid .main-product__info {
+    padding: var(--stf-space-16) var(--stf-layout-padding) 0;
+  }
+
   @media (min-width: 48em) {
     .main-product {
       display: grid;
       grid-template-columns: 47% minmax(0, 1fr);
       gap: var(--stf-space-64);
       align-items: start;
+    }
+
+    .main-product--grid {
+      grid-template-columns: 55% minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .main-product--grid .main-product__info {
+      position: sticky;
+      bottom: 0;
+      align-self: end;
+      min-height: calc(100svh - var(--stf-sh-height, var(--stf-size-56)));
+    }
+  }
+
+  @media (min-width: 75em) {
+    .main-product--grid {
+      grid-template-columns: 70% minmax(0, 1fr);
     }
   }
 {%- endstylesheet -%}
@@ -72,6 +102,23 @@
       "id": "color_scheme",
       "label": "t:main_product.settings.color_scheme.label",
       "default": "scheme-1"
+    },
+    {
+      "type": "select",
+      "id": "media_layout",
+      "label": "t:main_product.settings.media_layout.label",
+      "info": "t:main_product.settings.media_layout.info",
+      "options": [
+        {
+          "value": "carousel",
+          "label": "t:main_product.settings.media_layout.options.carousel"
+        },
+        {
+          "value": "grid",
+          "label": "t:main_product.settings.media_layout.options.grid"
+        }
+      ],
+      "default": "carousel"
     }
   ],
   "presets": [

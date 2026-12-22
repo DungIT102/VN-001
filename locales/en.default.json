@@ -29,6 +29,7 @@
   "product_media": {
     "label": "Product images",
     "zoom": "Zoom",
+    "zoom_image": "Zoom image {{ index }} of {{ count }}",
     "zoom_title": "Product images, zoomed"
   },
   "slideshow": {

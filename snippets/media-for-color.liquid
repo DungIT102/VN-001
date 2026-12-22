@@ -1,0 +1,62 @@
+{%- doc -%}
+  Ids of the product media that belong to the color of a variant, printed as `,id,id,` in the product's media order.
+  Prints nothing when the product has no color option, when the color name has no letter or digit left after handleize,
+  or when no media matches.
+
+  The color option is the first option with a swatch on any of its values. A media matches when the color name appears,
+  as whole words, in the alt text or the file name of its preview image (so videos and 3D models follow the same rule).
+  An alt equal to the product title is ignored, because it may stand in for an empty alt.
+
+  Same rule as the card swatch images in snippets/product-card.liquid; change both together.
+  Only the first 50 media are checked: a Liquid `for` stops there without pagination.
+
+  @param {product} product - the product that owns the media
+  @param {variant} variant - the variant whose color is looked for
+
+  @example
+  {%- capture matched_media_ids -%}
+    {%- render 'media-for-color', product: product, variant: product.selected_or_first_available_variant -%}
+  {%- endcapture -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign color_position = 0
+  for option in product.options_with_values
+    for option_value in option.values
+      if option_value.swatch != blank
+        assign color_position = option.position
+        break
+      endif
+    endfor
+    if color_position > 0
+      break
+    endif
+  endfor
+
+  assign color_handle = ''
+  if color_position > 0
+    assign color_index = color_position | minus: 1
+    assign color_handle = variant.options[color_index] | handleize
+  endif
+
+  assign matched_ids = ''
+  if color_handle != ''
+    # Wrapped in "-" so a color only matches whole words: "red" is not found in "textured"
+    assign color_needle = color_handle | prepend: '-' | append: '-'
+    for media in product.media limit: 50
+      assign alt_key = ''
+      if media.preview_image.alt != product.title
+        assign alt_key = media.preview_image.alt | handleize
+      endif
+      assign file_key = media.preview_image | image_url: width: 100 | split: '?' | first | split: '/' | last | handleize
+      assign media_key = '-' | append: alt_key | append: '--' | append: file_key | append: '-'
+      if media_key contains color_needle
+        assign matched_ids = matched_ids | append: ',' | append: media.id
+      endif
+    endfor
+  endif
+  if matched_ids != ''
+    assign matched_ids = matched_ids | append: ','
+    echo matched_ids
+  endif
+-%}

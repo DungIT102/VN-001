@@ -206,9 +206,13 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json`.
 | `main_product.settings.color_scheme.label` | `Color scheme` | nhãn setting `color_scheme` |
 | `product_media.name` | `Product media` | tên block và tên preset, `blocks/_product-media.liquid` ([_product-media-liquid.md](_product-media-liquid.md)) |
 | `product_media.settings.show_thumbnails.label` | `Show thumbnails` | nhãn setting `show_thumbnails` |
-| `product_media.settings.show_thumbnails.info` | `Small previews along the bottom edge of the main image on large screens. Phones show dots instead.` | `info` (ngôn ngữ merchant, không thuật ngữ kỹ thuật) |
+| `product_media.settings.show_thumbnails.info` | `Small previews along the bottom edge of the main image on large screens. Phones show dots instead. Only used when the product image layout is Slideshow.` | `info` (ngôn ngữ merchant, không thuật ngữ kỹ thuật) |
 | `product_media.settings.enable_zoom.label` | `Enable zoom` | nhãn setting `enable_zoom` |
-| `product_media.settings.enable_zoom.info` | `Shows a button that opens the images full screen.` | `info` |
+| `product_media.settings.enable_zoom.info` | `Lets shoppers open the images full screen.` | `info` (đổi ở PRD-19a) |
+| `main_product.settings.media_layout.label` | `Product image layout` | PRD-19a, nhãn select `media_layout` |
+| `main_product.settings.media_layout.info` | `The two-column grid shows on tablets and computers. Phones always swipe through the images.` | `info` |
+| `main_product.settings.media_layout.options.carousel` | `Slideshow` | lựa chọn mặc định |
+| `main_product.settings.media_layout.options.grid` | `Two-column grid` | lựa chọn lưới |
 **Bẫy:** `info` của `show_thumbnails` nói "Phones show dots instead": đúng với code (thumbnail `display: none` dưới 48em, chấm hiện). Đổi breakpoint ở carousel thì sửa `info` này. Khối nằm giữa `main_cart` và `search_drawer` trong file (xếp theo alphabet id).
 
 ## 1m. Khối `product_info`, `product_variant_picker` (PRD-17b, 2026-12-14)
@@ -252,7 +256,7 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn giữa `p
 10. (PRD-17c) Editor, template Product: block "Buy buttons" có 3 checkbox kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `product_buy_buttons.*`.
 11. (PRD-08d) Editor, Theme settings > Product cards: "Image on hover" hiện None / Second image / Hover zones kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations`; Grep `image_hover_zones\|show_second_image_on_hover` trong `locales/` = 0.
 9. (PRD-17b) Editor, template Product: block "Product info" có checkbox "Show vendor"; block "Variant picker" hiện đúng tên; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `product_info.*`, `product_variant_picker.*`.
-8. (PRD-17a) Editor, template Product: section "Product page" có "Color scheme"; static block "Product media" có "Show thumbnails" và "Enable zoom" kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `main_product.*`, `product_media.*`.
+8. (PRD-17a) Editor, template Product: section "Product page" có "Color scheme"; section còn có "Product image layout" (Slideshow / Two-column grid) kèm `info`; static block "Product media" có "Show thumbnails" và "Enable zoom" kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `main_product.*`, `product_media.*`.
 7. (PRD-14) Grep `quick_view_action\|open_quick_view_drawer\|open_modal` trong `locales/` và `config/`: 0 kết quả; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `quick_view.name`.
 6. (PRD-09) Editor: nhóm "Overlay" có "Search drawer" với 4 setting (menu, 2 tiêu đề, sản phẩm nổi bật), template Search có "Search page"; không khóa thô.
 5. (PRD-07) Editor: nhóm "Overlay" có "Cart drawer"; template Cart có "Cart page"; không khóa thô.

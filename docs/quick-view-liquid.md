@@ -46,8 +46,12 @@ Section này KHÔNG nằm trong template nào. Nó là một "điểm cuối" (e
 - **Nhược (người dùng chấp nhận):** theme dev local không cắt bundle nên KHÔNG chứng minh được thẻ style có trong phản hồi; chỉ preview online chứng minh (AC-T03a-N3, nợ kiểm: "kiểm tay preview online khi giỏ rỗng"). Thẻ style không có trong phản hồi thì quick view mất style.
 - **Cách khác:** CSS ở stylesheet của vỏ (đã chọn lúc đầu, rồi bỏ). Biên bản ghi: không có thẻ style thì "quay về vỏ (chỉ dời khối CSS)".
 
-### 1.3 Thứ tự ảnh: ảnh của biến thể đang chọn đứng đầu
-Hai lượt `for pass in (1..2)` trong `capture carousel_slides`: lượt 1 chỉ lấy ảnh có `id == first_image_id` (ảnh `featured_image` của biến thể đang chọn, rơi về ảnh đầu sản phẩm), lượt 2 lấy phần còn lại; tối đa 8 ảnh. Nhờ đó đổi màu thì ảnh màu đó lên đầu (D9 spec, máy chủ render). Ảnh đầu `loading="eager"`, còn lại `lazy`.
+### 1.3 Ảnh: lọc theo màu, ảnh của biến thể đang chọn đứng đầu
+- **Vấn đề.** Đổi màu mà còn ảnh màu khác thì khách phải tự tìm (PRD-19a, người dùng: "làm luôn quick view lọc theo màu nhé").
+- **Giải pháp.** Gọi `media-for-color` ([media-for-color-liquid.md](media-for-color-liquid.md)) với `current_variant`. Snippet trả id MEDIA, khác id ảnh của `product.images`, nên section duyệt `product.media` (50 đầu) và chỉ lấy `media_type == 'image'`. Có ảnh khớp thì `images` là tập đó, ảnh gắn biến thể (`featured_media`) được đưa lên đầu TRƯỚC khi cắt còn 8. Không ảnh nào khớp (kể cả khi chỉ video/3D khớp) thì giữ `product.images` và `featured_image` như cũ.
+- Hai lượt `for pass in (1..2)` trong `capture carousel_slides`: lượt 1 chỉ lấy `id == first_image_id`, lượt 2 lấy phần còn lại, trên `images`, `limit: 8`. Ảnh đầu `eager`, còn lại `lazy`.
+- **Ưu.** Không thêm JS: `quick-view.js` đã thay cả nội dung mỗi lần đổi biến thể.
+- **Nhược.** Vòng dựng tập khớp lặp với `_product-media` (backlog). Khác gallery trang sản phẩm: ở đây chỉ có ảnh.
 
 ## 2. Setting và tham số
 Section **không có setting**: schema chỉ có `"name": "t:quick_view.name"`. Dữ liệu vào là `product` do URL `?section_id=` quyết định, cộng hai query:
@@ -63,7 +67,7 @@ Setting liên quan nằm ở nơi khác: `card_quick_view_show` (bật vỏ và 
 ```
 div.quick-view[data-quick-view-content]
 ├─ div.quick-view__media            (chỉ khi có ảnh)
-│   └─ snippet 'carousel' (variant hero, landmark false, autoplay false) → .carousel__slide.quick-view__slide ×≤8
+│   └─ snippet 'carousel' (variant hero, landmark false, autoplay false) → .carousel__slide.quick-view__slide ×≤8 (đếm sau khi lọc màu)
 └─ div.quick-view__info
     ├─ p.quick-view__vendor         (nếu có vendor)
     ├─ h2#QuickViewTitle-<id>.quick-view__title
@@ -73,6 +77,8 @@ div.quick-view[data-quick-view-content]
     │   └─ [snippet 'product-form']     (form#QuickViewForm-<id>[data-product-form]: id ẩn, quantity-input, Add / Buy it now / Sold out)
     └─ a.quick-view__details href=current_variant.url
 ```
+Ngoài ba lời gọi dưới đây, section gọi `render 'media-for-color'` (`product`, `variant: current_variant`) để lọc ảnh (mục 1.3), không in markup.
+
 Ba lời gọi trong section (Grep `render 'product-price'|'variant-options'|'product-form'` ở `sections/quick-view.liquid`):
 | Snippet | Tham số section truyền | Ghi chú |
 |---|---|---|
@@ -134,7 +140,9 @@ Section tự dùng `quick_view.view_details` (Grep `sections/quick-view.liquid`)
 | Trạng thái | Hành vi (code) |
 |---|---|
 | Không ảnh | Không in `.quick-view__media`; ≥ 48em `.quick-view__info:only-child` chiếm cả hàng |
-| > 8 ảnh | Cắt ở 8 (`limit: 8`, `media_count`) |
+| > 8 ảnh | Lọc màu trước, rồi cắt ở 8 (`limit: 8`, `media_count`) |
+| Có ảnh khớp màu | Chỉ ảnh khớp, nhãn "i of N" theo tập đó |
+| Không ảnh nào khớp màu | Đủ ảnh sản phẩm như trước |
 | Một biến thể | Không in fieldset option |
 | Biến thể đang chọn hết hàng | Chỉ nút "Sold out" disabled, không Buy it now |
 | Không có `current_variant` | Không in giá; `details_url` rơi về `product.url` |
@@ -146,6 +154,7 @@ Nợ kiểm: biến thể hết hàng THẬT (store không có dữ liệu; đã
 |---|---|
 | `snippets/product-price`, `variant-options`, `product-form` | Đổi tên tham số (`form_id`, `id_prefix`, `name_prefix`) thì quick view gãy không báo lỗi; kiểm lại giá thường/giảm, sản phẩm 1 biến thể (0 fieldset), nhiều option, còn/hết hàng; xem [impact-map.md](impact-map.md) |
 | `snippets/quantity-input.liquid` (gián tiếp qua `product-form`) | `name: 'quantity'` đổi thành `updates[]` thì form giỏ nhận sai tên; xem [impact-map.md](impact-map.md) |
+| `snippets/media-for-color.liquid` | Đổi luật khớp hoặc định dạng `,id,id,`: kiểm số ảnh theo từng màu |
 | `assets/product-form.js` | Hợp đồng `data-product-form`, `data-option-input`, `data-quantity-*` ở mục 0 |
 | `snippets/carousel.liquid` | Đổi class/tham số: carousel `hero` trong quick view; `landmark: false` bắt buộc (nhiều carousel/trang) |
 | `assets/quick-view.js` | Hợp đồng ở mục 0 |
@@ -159,6 +168,7 @@ Nợ kiểm: biến thể hết hàng THẬT (store không có dữ liệu; đã
 5. Mở dialog ở 1440 px: 2 cột 50/50, chỉ cột phải cuộn; 375 px: 1 cột, ảnh trên.
 6. Preview ONLINE, giỏ rỗng: phản hồi SRA có `style[data-section-stylesheet]` (nợ AC-T03a-N3).
 7. CSS: 8.543 B raw là số TRƯỚC PRD-17r; đo lại bằng `wc -c` khối stylesheet (kỳ vọng nhỏ hơn vì luật giá/option/form đã chuyển); min chưa đo.
+8. `?section_id=quick-view&variant=<id>` của `strappy-back-midi-dress`: Red 6, Ivory 6, Black 5 ảnh; mở quick view rồi đổi màu: ảnh đổi đúng tập, focus ở ô màu vừa chọn, 0 lỗi console.
 
 ## Đã biết, ngoài phạm vi (người dùng chốt 2026-12-12; `docs/reports/product-form-core.md`)
 - **Tràn ngang 7 px ở 320 px** trong dialog do `.carousel--hero .carousel__controls { width: max-content }` của `snippets/carousel.liquid`, có từ PRD-14 (WCAG 1.4.10). Xử lý ở FIX carousel riêng.
