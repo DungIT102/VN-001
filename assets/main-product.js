@@ -3,13 +3,17 @@
    imported from the same asset_url (data-product-form-src) so one module instance serves the page.
    Scope = .main-product__info: the gallery is never aria-busy. Render swaps only [data-product-region="info"|"picker"];
    17c adds "buy" (optional: hidden in the editor or absent from the response = skipped; the wallet is upgraded by importNode).
+   Gallery: the server filters the media by colour and lists the ids shown in data-media-key on .product-media. Another key =
+   the whole block is replaced in the same task as the regions (the new carousel-slider sets itself up, the old one cleans up
+   on disconnect); same key (another size) = not touched; no block here or in the response = skipped.
    Before binding, the host imports product-card.js (data-product-card-src, same URL as the card script so one module
-   instance) when window.productCardQuickAdd is missing; a failed import leaves the normal submit. After a swap: URL gets ?variant=<id> (replaceState, other params kept) and the gallery carousel goes to
-   the slide whose data-media-id equals the picker's data-featured-media-id. */
+   instance) when window.productCardQuickAdd is missing; a failed import leaves the normal submit. After a swap: URL gets ?variant=<id>
+   (replaceState, other params kept). */
 const ROOT = '[data-main-product]';
 const SCOPE = '.main-product__info';
 const REGIONS = ['info', 'picker', 'buy']; // 'buy' is optional
 const PICKER_REGION = '[data-product-region="picker"]';
+const GALLERY = '.product-media';
 const STATUS = '[data-status]';
 
 const firstRoot = document.querySelector(ROOT); // the loader only imports us on a page with a root
@@ -18,7 +22,21 @@ const { bindProductForm } = await import(firstRoot.dataset.productFormSrc);
 await quickAddReady;
 const controllers = new WeakMap(); // root -> AbortController of its bindings
 
-const swapRegions = (scope, html) => {
+// A gallery of one media ships no carousel script, and the page may have started with one
+const loadCarousel = (gallery) => {
+  const script = gallery.querySelector('script[src*="carousel-slider"]');
+  if (script && !customElements.get('carousel-slider')) import(script.src).catch(() => {});
+};
+
+const swapGallery = (root, doc) => {
+  const current = root.querySelector(GALLERY);
+  const next = doc.querySelector(GALLERY);
+  if (!current || !next || current.dataset.mediaKey === next.dataset.mediaKey) return;
+  current.replaceWith(document.importNode(next, true));
+  loadCarousel(next);
+};
+
+const swapRegions = (root, scope, html) => {
   const doc = new DOMParser().parseFromString(html, 'text/html'); // inert
   const pairs = REGIONS.map((name) => {
     const selector = `[data-product-region="${name}"]`;
@@ -26,6 +44,7 @@ const swapRegions = (scope, html) => {
   });
   if (pairs.some(([name, current, next]) => name !== 'buy' && !(current && next))) throw new Error('product region missing');
   pairs.forEach(([, current, next]) => current && next && current.replaceWith(document.importNode(next, true)));
+  swapGallery(root, doc);
 };
 
 const sectionUrl = (root, optionValues) => {
@@ -44,19 +63,9 @@ const updateUrl = (variantId) => {
   history.replaceState(history.state, '', url);
 };
 
-const showMedia = (root, mediaId) => {
-  const gallery = Array.from(root.querySelectorAll('carousel-slider')).find((slider) => !slider.closest('dialog'));
-  const slides = gallery && gallery.slides; // undefined until the element is defined
-  if (!slides || slides.length < 2 || typeof gallery.go !== 'function') return;
-  const index = slides.findIndex((slide) => slide.dataset.mediaId === mediaId);
-  if (index >= 0 && index !== gallery.index) gallery.go(index); // no behavior: the carousel honours reduced motion
-};
-
-const onVariantChange = (root, scope) => {
-  const picker = scope.querySelector(PICKER_REGION);
-  if (!picker) return;
-  if (picker.dataset.variantId) updateUrl(picker.dataset.variantId);
-  if (picker.dataset.featuredMediaId) showMedia(root, picker.dataset.featuredMediaId);
+const onVariantChange = (scope) => {
+  const variantId = scope.querySelector(PICKER_REGION)?.dataset.variantId;
+  if (variantId) updateUrl(variantId);
 };
 
 const bind = (root) => {
@@ -68,10 +77,10 @@ const bind = (root) => {
   bindProductForm(scope, {
     signal: controller.signal,
     sectionUrl: (optionValues) => sectionUrl(root, optionValues),
-    render: (html) => swapRegions(scope, html),
+    render: (html) => swapRegions(root, scope, html),
     say: sayInto(scope.querySelector(STATUS))
   });
-  scope.addEventListener('product-form:variant-change', () => onVariantChange(root, scope), { signal: controller.signal });
+  scope.addEventListener('product-form:variant-change', () => onVariantChange(scope), { signal: controller.signal });
 };
 
 const unbind = (root) => {

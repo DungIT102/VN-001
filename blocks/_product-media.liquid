@@ -1,7 +1,9 @@
 {%- doc -%}
   Product gallery: a carousel of the product media (images, videos, 3D previews) with optional thumbnails,
   and an optional zoom button that opens a full-screen dialog holding a second carousel with the images only.
-  The media of the selected variant comes first. The first media is the likely LCP: it loads eagerly with high priority.
+  Only the media matching the selected variant's color are shown (see snippets/media-for-color.liquid); all of them
+  when none matches. The media of the selected variant comes first. The first media shown is the likely LCP: it loads
+  eagerly with high priority. The root carries data-media-key, the ids of the media shown, in order.
   In the grid layout the same markup is a two-column grid on wide screens and a swipeable carousel on phones:
   no thumbnails or dots, a "1/N" counter, one zoom button per image slide, and the second media also loads eagerly.
   Rendered as the static block "media" of the main-product section.
@@ -19,11 +21,27 @@
   assign media_variant = media_product.selected_or_first_available_variant
   assign lead_media_id = media_variant.featured_media.id
   assign ordered_media = media_product.media
+  capture matched_media_ids
+    render 'media-for-color', product: media_product, variant: media_variant
+  endcapture
+  assign matched_media_ids = matched_media_ids | strip
+  if matched_media_ids != ''
+    assign ordered_media = '' | split: ','
+    for media in media_product.media limit: 50
+      assign media_token = ',' | append: media.id | append: ','
+      if matched_media_ids contains media_token
+        assign matched_media = media_product.media | where: 'id', media.id
+        assign ordered_media = ordered_media | concat: matched_media
+      endif
+    endfor
+  endif
   if lead_media_id != blank
-    assign lead_media = media_product.media | where: 'id', lead_media_id
-    assign other_media = media_product.media | reject: 'id', lead_media_id
+    # A variant media outside the matched set is not added back: both filters then leave the set as it is
+    assign lead_media = ordered_media | where: 'id', lead_media_id
+    assign other_media = ordered_media | reject: 'id', lead_media_id
     assign ordered_media = lead_media | concat: other_media
   endif
+  assign media_key = ordered_media | map: 'id' | join: ','
   assign media_count = ordered_media.size
   assign image_media = ordered_media | where: 'media_type', 'image'
   assign zoom_count = image_media.size
@@ -65,7 +83,12 @@
   assign zoom_index = 0
   for media in ordered_media
     assign slide_label = 'carousel.slide_label' | t: index: forloop.index, count: media_count
-    assign slide_open = '<div class="carousel__slide product-media__slide" role="group" aria-roledescription="slide" aria-label="' | append: slide_label | append: '" data-media-id="' | append: media.id | append: '" data-media-type="' | append: media.media_type | append: '">'
+    assign slide_roledescription = ' aria-roledescription="slide"'
+    # A one-media grid has nothing to scroll, so it is not announced as a slide
+    if is_grid and media_count == 1
+      assign slide_roledescription = ''
+    endif
+    assign slide_open = '<div class="carousel__slide product-media__slide" role="group"' | append: slide_roledescription | append: ' aria-label="' | append: slide_label | append: '" data-media-id="' | append: media.id | append: '" data-media-type="' | append: media.media_type | append: '">'
     assign media_alt = media.alt | default: media_product.title
     assign media_loading = 'lazy'
     assign media_priority = nil
@@ -109,7 +132,7 @@
   endfor
 -%}
 
-<div class="product-media" id="{{ media_id_base }}" {{ block.shopify_attributes }}>
+<div class="product-media" id="{{ media_id_base }}" data-media-key="{{ media_key }}" {{ block.shopify_attributes }}>
   {%- if media_count > 0 -%}
     <div class="product-media__frame{% if is_grid %} product-media__frame--grid{% endif %}">
       {%- render 'carousel',
