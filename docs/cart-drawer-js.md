@@ -8,7 +8,7 @@ Custom element `<cart-drawer>` (PRD-07). Nó là phần JS NHỎ chạy ở mọ
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật. Không có generator, không có bản minified trong repo (Theme Store cấm file minified).
 - Tên thuộc tính/sự kiện mà `sections/cart-drawer.liquid`, `sections/site-header.liquid` và `cart-drawer-update.js` phụ thuộc: xem mục 2. Đổi là gãy mà **Liquid/JS không báo lỗi**.
-- **Cập nhật 2026-12-09:** listener `cart:refresh` (trong `connectedCallback`, ~dòng 33) hiện KHÔNG còn bên phát nào trong theme. Kế hoạch ban đầu để PRD-08 phát sự kiện này, nhưng Biên bản C1-FIX2 chuyển sang `product-card.js` gọi thẳng `drawer.load()` rồi `api.refresh()` rồi `open()` ([product-card-js.md](product-card-js.md)), vì phát `cart:refresh` làm drawer tải đôi. Listener giữ làm API công khai. `load()` và `open()` nay có người gọi ngoài file: `assets/product-card.js`; đổi chữ ký là gãy quick add.
+- **Cập nhật 2026-12-23:** listener `cart:refresh` (trong `connectedCallback`) có MỘT bên phát: `assets/cart-page.js`, ở trang `/cart`. Khi nghe `cart:updated` có `detail.source` bằng `id` của chính `<cart-page>` (trang vừa đổi số lượng hay xóa dòng thành công, qua `cart-drawer-update.js`), nó gọi `document.dispatchEvent(new Event('cart:refresh'))` để drawer và bong bóng số lượng ở header cập nhật theo. **Đừng bỏ listener:** không có nó thì sau khi sửa giỏ ở `/cart`, drawer và số ở header giữ dữ liệu cũ, và không có lỗi nào báo. Riêng `assets/product-card.js` KHÔNG phát sự kiện này mà gọi thẳng `drawer.load()`, `api.refresh()`, `open()` (Biên bản C1-FIX2, tránh tải đôi; [product-card-js.md](product-card-js.md)); đổi chữ ký `load()`/`open()` là gãy quick add.
 
 ## 1. Vì sao tách đôi: file nhỏ mọi trang + module nạp lười
 - **Vấn đề.** Kế hoạch gốc cho một file JS ≤ 3,5 KB min. Sau T03b, logic cập nhật giỏ đo **6.427 B min** (Biên bản 2026-12-03, T03b) — vượt trần, và phần lớn trang không bao giờ mở giỏ.
@@ -35,7 +35,7 @@ Custom element `<cart-drawer>` (PRD-07). Nó là phần JS NHỎ chạy ở mọ
 | Click | `closest(trigger)`; bỏ qua nếu đã `preventDefault`, chuột không phải trái, hoặc có Meta/Ctrl/Shift/Alt; ngược lại `preventDefault()` + `open()` | Chuột giữa/Ctrl+click vẫn mở `/cart` trong tab mới (comment trong code) |
 | Keydown Space | `preventDefault()` + `open()` trên phần tử `[data-cart-drawer-trigger]` | `role="button"` kích hoạt bằng Space; Enter đã đi qua click của link |
 | `shopify:section:load` | gọi lại `upgrade()` | Editor nạp lại header → link mới mất `role` (comment trong code) |
-| `cart:refresh` | `load()` rồi `api.refresh()` | Không còn bên phát (2026-12-09): product-card gọi `load()` + `refresh()` trực tiếp; giữ làm API công khai |
+| `cart:refresh` | `load()` rồi `api.refresh()` | Bên phát: `assets/cart-page.js` sau khi `/cart` tự đổi giỏ (mục 0). Product-card không dùng, nó gọi `load()` + `refresh()` trực tiếp |
 | `close` trên dialog | `setTimeout` một tác vụ rồi `trigger.focus()` nếu focus còn ở `body`/trong dialog | WebKit đặt focus SAU sự kiện `close`; handler khác đã chuyển focus thì không giành lại |
 | `submit` | `preventDefault()` trừ khi `submitter.name === 'checkout'` | Enter trong ô số/ghi chú không được kích nút Checkout, kể cả khi module chưa tải (comment trong code) |
 

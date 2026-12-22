@@ -1,9 +1,9 @@
 # main-product.js — lý do, giải pháp, ưu nhược điểm
 
 File: `assets/main-product.js`
-Liên quan: [main-product-loader-js.md](main-product-loader-js.md) · [main-product-liquid.md](main-product-liquid.md) · [_product-info-liquid.md](_product-info-liquid.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [product-form-js.md](product-form-js.md) · [carousel-slider-js.md](carousel-slider-js.md) · kế hoạch `docs/plans/product-info.md` §6b, §7
+Liên quan: [main-product-loader-js.md](main-product-loader-js.md) · [main-product-liquid.md](main-product-liquid.md) · [_product-info-liquid.md](_product-info-liquid.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [product-form-js.md](product-form-js.md) · [carousel-slider-js.md](carousel-slider-js.md) · [sticky-buy-js.md](sticky-buy-js.md) · kế hoạch `docs/plans/product-info.md` §6b, §7
 
-Host lười của trang sản phẩm: ES module do loader nạp khi khách chạm vào vùng chọn biến thể hoặc vùng nút mua. Nó nạp `product-card.js` (đường thêm giỏ nhanh, từ 17c), gắn `bindProductForm` (từ `product-form.js`) vào mỗi `[data-main-product]`, thay vùng info/picker/buy bằng HTML của Section Rendering API (SRA), thay cả gallery khi tập ảnh đổi, và cập nhật URL. Không custom element.
+Host lười của trang sản phẩm: ES module do loader nạp khi khách chạm vào vùng chọn biến thể hoặc vùng nút mua. Nó nạp `product-card.js` (đường thêm giỏ nhanh, từ 17c), gắn `bindProductForm` (từ `product-form.js`) vào mỗi `[data-main-product]`, thay vùng info/picker/buy (và `pickup`, `sticky` nếu có) bằng HTML của Section Rendering API (SRA), thay cả gallery khi tập ảnh đổi, và cập nhật URL. Không custom element.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
@@ -56,6 +56,14 @@ Byte: 1.088 B gzip, +109 (lịch sử task T03); file nguồn 5.705 B raw, 2.198
 
 Kiểm: đổi sang biến thể hết hàng thì `[data-status]` kết thúc bằng "Sold out", đổi về thì rỗng; hai block Pickup thì cả hai đổi theo biến thể.
 
+### 1.5 PRD-19d: vùng `sticky` (thanh mua dính)
+- **Vấn đề.** [Thanh mua dính](sticky-buy-liquid.md) in ảnh, giá, nút theo biến thể. Không thay thì nó giữ nội dung của biến thể cũ.
+- **Giải pháp.** `REGIONS = ['info','picker','buy','pickup','sticky']`; `REQUIRED_REGIONS` vẫn chỉ `info`, `picker`. `sticky` tùy chọn như `buy`: thanh bị tắt (`show_sticky_bar`) hoặc block bị ẩn thì không có gì để thay; phản hồi không có vùng thì giữ nguyên. Chỉ `div` bên trong bị thay, thẻ `<sticky-buy>` và trạng thái `data-visible` còn lại.
+- **Ưu.** Dùng lại cơ chế thay vùng, host không biết gì về ruột thanh.
+- **Nhược.** Thêm một tên vùng là hợp đồng giữa snippet và host; gõ sai thì không báo lỗi, thanh đứng yên.
+
+[sticky-buy.js](sticky-buy-js.md) cũng nghe `product-form:variant-change` trên `[data-main-product]` để quan sát lại vùng `buy` mới. Đổi tên sự kiện thì sửa cả ở đó. Nguồn file sau 19d: 5.781 B raw (`wc -c`); gzip và minified chưa đo lại.
+
 ## 2. Giao diện
 | Loại | Tên | Chi tiết |
 |---|---|---|
@@ -63,7 +71,7 @@ Kiểm: đổi sang biến thể hết hàng thì `[data-status]` kết thúc b�
 | | `data-section-url` | `<product.url>?section_id=<section.id>`; host thêm `option_values` |
 | | `data-product-form-src` | URL `product-form.js`, cùng `asset_url` với quick view → một instance module |
 | | `data-product-card-src` | URL `product-card.js` (17c), cùng `asset_url` với thẻ script của card nên một instance |
-| | `data-product-region` | `info`, `picker`, `buy`, `pickup` (19c; `buy` và `pickup` tùy chọn) |
+| | `data-product-region` | `info`, `picker`, `buy`, `pickup` (19c), `sticky` (19d); `buy`, `pickup`, `sticky` tùy chọn |
 | | `data-sold-out` | trên vùng `buy` (19c) |
 | | `data-variant-id` | trên picker sau khi thay (`data-featured-media-id` đã gỡ ở PRD-19b) |
 | | `data-media-key` | trên `.product-media`, so trước khi thay |
@@ -103,6 +111,7 @@ Kiểm: đổi sang biến thể hết hàng thì `[data-status]` kết thúc b�
 6. Kích thước: bản minified ≈ 1.003 B gzip (≤ 1.500; đo 2026-12-14).
 7. Bấm Add ở tương tác đầu: 1 request `product-card.js` và 1 `product-form.js`, 1 POST `/cart/add.js`, drawer mở. Chặn `product-card.js`: Add vẫn thêm giỏ bằng POST thường, 0 lỗi chặn trang.
 8. Đổi biến thể: vùng `buy` được thay (nút Add/ví đúng biến thể mới); ẩn block buy-buttons trong editor: không ném lỗi.
+9. Đổi biến thể khi thanh dính bật: chữ, giá, ảnh, nút của thanh khớp trang mở thẳng `?variant=<id>`. Tắt `show_sticky_bar`: 0 `sticky-buy`, đổi biến thể 0 lỗi console.
 
 Cập nhật tài liệu này khi: đổi vùng thay (`REGIONS`), đổi tên `data-*`, đổi cách thay gallery (`data-media-key`), hoặc `product-form.js` đổi chữ ký `bindProductForm`.
 

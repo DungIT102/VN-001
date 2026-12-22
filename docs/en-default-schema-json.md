@@ -253,6 +253,19 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn giữa `p
 
 **Bẫy:** `default_1`, `default_2` là chữ mẫu hứa với khách; đổi ở đây chỉ ảnh hưởng block thêm mới.
 
+## 1q. Khối PRD-19d: `product_videos`, `product_style_with`, `show_sticky_bar`
+| Khóa | Giá trị / nội dung | Dùng ở |
+|---|---|---|
+| `product_buy_buttons.settings.show_sticky_bar.label` / `.info` | `Show sticky buy bar` / thanh ở đáy màn hình, hiện sau khi khách cuộn qua nút mua | `blocks/_product-buy-buttons.liquid` |
+| `product_videos.name` | `Product videos` | `blocks/_product-videos.liquid` |
+| `product_videos.settings.heading.label` / `.info` / `.default` | `Heading` / cách tạo metafield `custom.action_videos` / **`See it in action @stylist`** | như trên, setting `heading` kiểu `inline_richtext` |
+| `product_style_with.name` | `Style it with` | `blocks/_product-style-with.liquid` |
+| `product_style_with.settings.heading.label` / `.info` / `.default` | `Heading` / cách tạo metafield `custom.style_with` / `Style it with` | như trên, setting `heading` kiểu `text` |
+
+**Vì sao mặc định của video không có `<em>`** (người dùng chốt 2026-12-22, `docs/plans/product-page-plus.md` mục 0). Bản đầu là `See it in action <em>@stylist</em>`. Chỉ vì chữ nghiêng đó mà trang tải thêm một file phông nghiêng 32 KB ở ưu tiên `VeryHigh`, trong phép đo LCP của đợt d (`docs/reports/product-page-plus-d.md`). Cái mất: khác kiểu nghiêng của bản mặc định cũ. Merchant vẫn tự in nghiêng được trong ô tiêu đề; khi đó phông nghiêng lại được tải. **Đừng thêm `<em>` trở lại vào mặc định.**
+
+**`info` nói cần thêm gì, ở đâu:** sản phẩm chưa có metafield thì block không hiện gì, nên chữ `info` chỉ đường tạo metafield.
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.
@@ -281,6 +294,8 @@ Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (mục 4). 
 | `info.page_width` | "Sets the maximum content width on product pages, the collection list page and the announcement bar." | `config/settings_schema.json`, setting `page_width` (`"info": "t:info.page_width"`) |
 
 Lý do và phương án A/B: [settings-schema-json.md](settings-schema-json.md) mục 3e. **Bẫy:** nếu sau này `page_width` áp thêm nơi (phương án A), chữ này phải đổi cùng lúc, nếu không merchant đọc sai phạm vi. Chỉ có `en.default.schema.json`, không có ngôn ngữ khác cần dịch.
+
+11. (PRD-19d) Editor, template Product: block "Product videos" có "Heading" mặc định "See it in action @stylist" (không nghiêng), block "Style it with" mặc định "Style it with", "Buy buttons" có "Show sticky buy bar"; 0 khóa thô.
 
 Cập nhật tài liệu này khi: thêm khóa hoặc ngôn ngữ, đổi giá trị `shop_now`, hoặc đã tài liệu hóa các khối còn lại.
 

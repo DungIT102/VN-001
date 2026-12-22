@@ -443,4 +443,19 @@ Danh sách gom từ code-reviewer, đối chiếu với Grep. Phần chưa kiể
 | `snippets/social-meta.liquid` (mới) | `layout/theme.liquid` (`render 'social-meta'`, sau `<title>`) | R4 | Chạy ở mọi trang dùng layout (`/`, sản phẩm, collection, `/cart`): mỗi thẻ `og:*` đúng 1, không trùng `og:image`/`canonical` của Shopify. Trang 404 mặc định không qua layout. Khung xem trước trên ứng dụng thật CHƯA KIỂM. Xem [social-meta-liquid.md](social-meta-liquid.md) | FIX-36 · 2026-12-22 |
 | `layout/theme.liquid` (dòng render `social-meta`) | Mọi template | R4 | Thẻ nằm trong `<head>`; `content_for_header` không đổi. Xem [theme-liquid.md](theme-liquid.md) mục 1h | FIX-36 · 2026-12-22 |
 
+## PRD-19d product-action (2026-12-23, Grep lại ngày này)
+
+"3 bước" smoke test: (a) cảm ứng 375 (`hover: none`); (b) chuột 1440; (c) chọn màu khác, ở trang sản phẩm và trên thẻ. Fixture `qa-*` không tính là nơi gọi production.
+
+| File | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `snippets/product-card.liquid` (`hover: none`: ảnh phụ `display: none`) | `sections/main-collection.liquid`, `sections/product-recommendations.liquid`, `blocks/_product-style-with.liquid` | R3 | 3 bước. 375: chỉ ảnh 1, chạm không hiện và không tải ảnh phụ; 1440: rê vẫn đổi ảnh (hoặc vùng hover); chọn màu: ảnh theo màu đúng | PRD-19d · 2026-12-23 |
+| `snippets/scroll-row.liquid` + `assets/scroll-row.js` (mới) | `blocks/_product-videos.liquid`, `blocks/_product-style-with.liquid` (`render 'scroll-row'`); script do snippet in | R2 | 375 vuốt ngang được; 1440 mũi tên cuộn, ở đầu/cuối hàng có `aria-disabled="true"` mà focus còn, đủ chỗ thì mũi tên ẩn (`data-static`); tắt JS vẫn cuộn; hai hàng cùng trang | PRD-19d · 2026-12-23 |
+| `snippets/sticky-buy.liquid` + `assets/sticky-buy.js` (mới) | `blocks/_product-buy-buttons.liquid` (khi `show_sticky_bar`; block tĩnh của `main-product`) | R1 | 3 bước. Thanh chỉ hiện sau khi cuộn qua vùng mua; đổi màu: ảnh, chữ lựa chọn, giá, nút đổi theo; tổ hợp hết hàng; "Change options" đưa focus về bộ chọn | PRD-19d · 2026-12-23 |
+| `snippets/product-price.liquid` (thêm `text_class`, `compare_class`) | `blocks/_product-info.liquid`, `sections/quick-view.liquid`, `snippets/sticky-buy.liquid` | R2 (mục PRD-17r ghi R1) | Trang sản phẩm và quick view giữ cỡ `body-2xl`/`body-md`; thanh dính `body-sm`; sản phẩm giảm giá có chữ ẩn | PRD-19d · 2026-12-23 |
+| `assets/main-product.js` (`REGIONS` thêm `sticky`, tùy chọn) | `sections/main-product.liquid` in `data-src`; `assets/main-product-loader.js` `import()` | R1 | Đổi màu 3 lần khi thanh bật: thanh cập nhật; tắt `show_sticky_bar`: không lỗi console | PRD-19d · 2026-12-23 |
+| `snippets/media-for-color.liquid` (nơi gọi mới, không sửa file) | thêm `snippets/sticky-buy.liquid` | R2 | Đổi luật khớp màu: kiểm thêm ảnh trên thanh dính | PRD-19d · 2026-12-23 |
+| `snippets/overlay-dialog.liquid` (nơi gọi mới, không sửa file) | thêm `blocks/_product-videos.liquid` (`variant: 'modal'`) | giữ mức dòng riêng | Mở, đóng hộp thoại video; focus trả về nút đã mở | PRD-19d · 2026-12-23 |
+| `locales/en.default.json`, `en.default.schema.json` | khóa mới: [en-default-json.md](en-default-json.md) mục 1u, [en-default-schema-json.md](en-default-schema-json.md) mục 1q | R2 | 0 khóa thô ở trang và editor | PRD-19d · 2026-12-23 |
+
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).

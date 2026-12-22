@@ -1,7 +1,7 @@
 # main-product.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/main-product.liquid`
-Liên quan: [_product-info-liquid.md](_product-info-liquid.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [main-product-loader-js.md](main-product-loader-js.md) · [main-product-js.md](main-product-js.md) · [_product-media-liquid.md](_product-media-liquid.md) · [product-json.md](product-json.md) · [carousel-liquid.md](carousel-liquid.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/main-product.md` · spec `docs/specs/pre-order-product.md` (mục 2.1) · báo cáo `docs/reports/main-product.md`
+Liên quan: [_product-info-liquid.md](_product-info-liquid.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [main-product-loader-js.md](main-product-loader-js.md) · [main-product-js.md](main-product-js.md) · [_product-media-liquid.md](_product-media-liquid.md) · [product-json.md](product-json.md) · [carousel-liquid.md](carousel-liquid.md) · [sticky-buy-liquid.md](sticky-buy-liquid.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/main-product.md` · spec `docs/specs/pre-order-product.md` (mục 2.1) · báo cáo `docs/reports/main-product.md`
 
 Section của trang sản phẩm (`/products/<handle>`). Viết tay. Nó chọn color scheme, chia bố cục hai cột, và (từ PRD-17b) mang hợp đồng `data-*` cho JS. Cột trái chứa static block `_product-media` (gallery). Cột phải chứa vùng `role="status"`, static block `_product-info` (vendor, title, giá) và `_product-variant-picker` (chọn biến thể). Từ PRD-17c, static block `_product-buy-buttons` (số lượng, Add to cart, ví) nằm ngay dưới picker. Người đọc: Shopify (render theo `templates/product.json`) và merchant (editor).
 
@@ -15,6 +15,8 @@ Section của trang sản phẩm (`/products/<handle>`). Viết tay. Nó chọn 
 | Ngân sách CSS | 17a: 298 B min / 204 B gzip (`docs/reports/main-product.md`). Sau 17b: chưa đo lại riêng section (thêm `.main-product__info`) |
 
 **PRD-19c (2026-12-22).** Sau static block `buy-buttons` có `{% content_for 'blocks', closest.product: product %}` (không thẻ bọc). Schema `blocks`: `_product-share`, `_product-pickup`, `_product-perks`, `_product-accordion`, `@app` (Theme Store yêu cầu trang sản phẩm nhận app block; chưa có app để thử). Bốn block không nằm trong `presets`, chưa thêm thì trang như cũ. App block chỉ nhận `margin-block-start: var(--stf-space-24)`. Vùng status thêm `data-soldout` (khóa `products.product.sold_out`). Kiểm: thêm, kéo đổi chỗ, xóa 4 block trong editor, trang trả 200 (editor: CHỜ NGƯỜI). Xem [_product-share-liquid.md](_product-share-liquid.md) · [_product-pickup-liquid.md](_product-pickup-liquid.md) · [_product-perks-liquid.md](_product-perks-liquid.md) · [_product-accordion-liquid.md](_product-accordion-liquid.md).
+
+**PRD-19d (2026-12-23).** Schema `blocks` thêm `_product-videos` và `_product-style-with` (đặt trước `@app`), không nằm trong `presets`: chưa thêm thì không hiện. Kiểu lưới thêm `z-index` cho cột thông tin (mục 3.4). Thanh mua dính không khai ở section: block `buy-buttons` gọi [`sticky-buy`](sticky-buy-liquid.md), và section không có setting mới.
 
 ## 1. Trước khi sửa tay
 - Nguồn sự thật: code file này. Không generator.
@@ -67,6 +69,12 @@ Vùng status: `<p class="visually-hidden" role="status" data-status>` với `dat
 - **Nhược.** Đọc biến `--stf-sh-height` do header ghi (không có biến thì dùng 56px); % cột lặp ở hai file (mục 5).
 - **Cách khác.** `sticky` theo `top` cố định: giấu mất phần cuối của cột cao. 70% ở 768: chỉ chừa khoảng 180px cho form nên dùng 55%. Kiểu Trượt giữ 47% (mục 3.1).
 
+**19d: `z-index: calc(var(--stf-z-raised) + 1)` trên cột thông tin.**
+- **Vấn đề.** `position: sticky` tạo ngữ cảnh xếp lớp (`stacking context`: con bên trong không vượt được lớp của cha). Thanh mua dính nằm trong cột này nên các section sau sản phẩm vẽ đè lên nó.
+- **Giải pháp.** Nâng cả cột lên trên `--stf-z-raised` một bậc, vì slideshow đứng sau đưa nút điều khiển của nó lên đúng mức `raised`.
+- **Ưu.** Một dòng CSS, chỉ ở `.main-product--grid`.
+- **Nhược.** Cả cột thông tin nổi trên mọi thứ ở mức `raised` phía sau. **Bỏ dòng này thì chỉ kiểu lưới hỏng**, kiểu Trượt không lộ.
+
 ## 4. CSS: nhà của từng quy tắc
 | Tầng | Có | Nội dung |
 |---|---|---|
@@ -118,6 +126,7 @@ Nơi dùng: chỉ `templates/product.json`. Section gọi block `_product-media`
 8. Editor: section có 4 static block (Product media, Product info, Variant picker, Buy buttons); không block nào xóa được.
 9. Network lúc tải: không có `main-product.js`/`product-form.js`/`product-card.js`; bấm 1 radio hoặc nút +/− thì mỗi file 1 request, rồi `?variant=<id>` xuất hiện (radio).
 10. `media_layout` = Two-column grid, 1440: gốc có `main-product--grid`, mép trái ảnh 1 = 0, cột ảnh 70% (768: 55%); cuộn giữa gallery thì cột thông tin còn trên màn hình. Trả về Slideshow: class mất, cột 47%.
+11. Kiểu lưới 1440, thanh mua dính đang hiện, cuộn tới phần gợi ý/slideshow: `elementFromPoint` ở 5 điểm trên thanh đều thuộc thanh.
 
 Cập nhật tài liệu này khi: thêm/đổi block static của section, đổi điều kiện in loader, đổi cột media, thêm setting, hoặc tạo `{% style %}`.
 
