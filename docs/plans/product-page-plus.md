@@ -63,6 +63,7 @@ Mọi đợt: `locales/en.default.json`, `en.default.schema.json`. `templates/pr
 - **Lọc ảnh theo màu:** `snippets/media-for-color.liquid` (nhận `product`, `variant`; in `,id,id,`) dùng ở `_product-media` và `quick-view`. Gốc `.product-media` mang `data-media-key` (id media đang hiện); `main-product.js` thay cả khối khi khóa đổi, không đọc ruột carousel.
 - **Biến thể hết hàng:** `variant-options` bật chọn khi biến thể TỒN TẠI nhưng hết hàng và caller là `pdp`; tổ hợp không tồn tại vẫn `disabled`. Quick view giữ nguyên.
 - **Nạp:** hộp thoại dùng `overlay-dialog`; video trong `<template>`, chỉ gắn khi bấm; mục đóng/mở là `<details>`; đã xem gần đây: lưu id trong `localStorage`, lấy thẻ bằng MỘT request, chỉ khi tab được mở.
+- **Thanh mua dính (đợt d):** `sticky-buy` chỉ ghi `data-visible` trên chính nó. Đọc: vùng `buy` và ô đang chọn trong vùng `picker` của cùng `[data-main-product]`; `[data-sticky-options]`; `data-notify-target` = id form; chiều cao `site-header[data-sticky]`; nghe `product-form:variant-change`. Đổi một trong các tên này thì sửa `assets/sticky-buy.js`.
 
 ## 6. Module và trách nhiệm
 Mỗi snippet/block một mảnh nội dung, nhận `product`/`variant` qua tham số `{% doc %}`; mỗi file JS một hành vi, chỉ nạp khi trang có block đó.

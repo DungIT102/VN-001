@@ -2,8 +2,9 @@
    Binds every [data-main-product] (module evaluation, then shopify:section:load) with bindProductForm from product-form.js,
    imported from the same asset_url (data-product-form-src) so one module instance serves the page.
    Scope = .main-product__info: the gallery is never aria-busy. Render swaps only [data-product-region="info"|"picker"|
-   "buy"|"pickup"]. "buy" and "pickup" are optional (hidden in the editor = not there to swap; the wallet is upgraded by
-   importNode). A "buy" absent from the response is left as it is. Several "pickup" blocks are swapped in document order;
+   "buy"|"pickup"|"sticky"]. "buy", "pickup" and "sticky" (sticky buy bar) are optional (hidden in the editor or turned off =
+   not there to swap; the wallet is upgraded by importNode). A "buy" or "sticky" absent from the response is left as it is.
+   Several "pickup" blocks are swapped in document order;
    one with no counterpart in the response is emptied (tag and attributes kept). When a variant change ends on a
    sold-out "buy" region (data-sold-out), [data-status] says data-soldout.
    Gallery: the server filters the media by colour and lists the ids shown in data-media-key on .product-media. Another key =
@@ -14,7 +15,7 @@
    (replaceState, other params kept). */
 const ROOT = '[data-main-product]';
 const SCOPE = '.main-product__info';
-const REGIONS = ['info', 'picker', 'buy', 'pickup'];
+const REGIONS = ['info', 'picker', 'buy', 'pickup', 'sticky'];
 const REQUIRED_REGIONS = ['info', 'picker'];
 const SOLD_OUT_REGION = '[data-product-region="buy"][data-sold-out]';
 const PICKER_REGION = '[data-product-region="picker"]';
