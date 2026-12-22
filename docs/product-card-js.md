@@ -125,6 +125,7 @@ AC-B1 được nới (người dùng chốt hướng A, 2026-12-12) thành giả
 Code: hàm `qv` và ba `addEventListener` (`pointerenter` capture passive, `focusin` passive, `click`).
 - **Vấn đề:** `quick-view.js` (~5 KB min) không được nằm trong JS lúc tải, nhưng click phải mở nhanh.
 - **Giải pháp:** `qv(e)` tìm `a[data-quick-view]` từ `e.target` (PRD-08c: đó là icon kính lúp `a.product-card__icon--quick-view`, không còn nút "Choose options"), đọc `data-quick-view-src` của `[data-quick-view-root]`; không có vỏ hoặc link thì không làm gì. **PRD-08d: `a[data-quick-view]` nay gồm cả `a.product-card__swatch-more` ("+N") khi thẻ có quick view; code JS KHÔNG đổi** (selector chung bắt luôn link mới). Hệ quả: click/Enter trên "+N" mở quick view; chọn màu thì `href` của "+N" đổi theo `radio.dataset.swatchUrl` (như kính lúp) nên quick view mở đúng màu đang chọn. Quyết định lead (T01 P2-3), nhất quán với kính lúp. Khi thẻ không có quick view (ví dụ `product-recommendations`), "+N" không có `data-quick-view`, JS không đụng tới: link thường tới trang sản phẩm. `pointerenter`/`focusin` gọi `import(src)` rồi `prefetch(link)`; `click` (bỏ qua `defaultPrevented`, nút khác trái, Ctrl/Meta/Shift) `preventDefault()` rồi `open(link, e.detail)`; import lỗi: `location.assign(link.href)`.
+- **FIX-34 (2026-12-22): dưới 48em loader không làm gì.** `qv` tìm link trước, rồi `if (!link || !matchMedia('(min-width: 48em)').matches) return;`, đứng trước mọi `preventDefault()` và `import()`. Nhờ vậy kính lúp (CSS đã ẩn) và "+N" chạy như link thường, không prefetch, không tải `quick-view.js`. Mọi mô tả "mở quick view" trong mục này chỉ đúng từ 48em. Lý do: thẻ trên điện thoại bỏ quick view (Biên bản `docs/plans/mobile-real-device.md` mục 0, Phần 3). `matchMedia` đọc theo TỪNG sự kiện, không lưu lúc tải, vì xoay hoặc đổi cỡ máy có thể vượt mốc. **Bẫy:** mốc phải trùng CSS của thẻ (`48em`); lệch thì có nút hiện mà không mở quick view, hoặc ngược lại. Đừng bỏ `data-quick-view` khỏi "+N": mục 2.4 cần nó để đổi `href` theo màu. Tăng +28 B gzip (báo cáo).
 - **Ưu:** 0 B quick view lúc tải; link vẫn là `<a href>` thật.
 - **Nhược:** ý định tính theo link: Tab qua N icon = N request HTML (PRD-08d: "+N" là thêm một link như vậy trên thẻ có quick view; chưa đo số request prefetch tăng thêm). Loader nằm trong file mọi thẻ đều nạp.
 - **Cách khác:** nạp `quick-view.js` bằng `<script type="module">` ở vỏ (loại, Biên bản PRD-14: 0 B JS lúc tải).
@@ -147,8 +148,8 @@ submit form[data-product-card-form]
 pointerenter (chuột, lần đầu trên thẻ) → data-slides-ready; template → ảnh vùng 2..n
 change  input[data-swatch-url]        → href title/zone/kính lúp; ảnh swatch vào .product-card__zone-image;
                                         thay/ẩn lưới size; gỡ data-error
-pointerenter | focusin  a[data-quick-view] (cần [data-quick-view-root]) → import(src).prefetch(link)
-click                   a[data-quick-view] → preventDefault → import(src).open(link)  (lỗi → location.assign)
+pointerenter | focusin  a[data-quick-view] (từ 48em, cần [data-quick-view-root]) → import(src).prefetch(link)
+click                   a[data-quick-view] → (dưới 48em: link thường) → preventDefault → import(src).open(link)  (lỗi → location.assign)
 window.productCardQuickAdd.add(...)   ← gọi từ submit của thẻ VÀ từ quick-view.js
 ```
 
@@ -176,7 +177,7 @@ Xem [product-card-liquid.md](product-card-liquid.md) mục 9. Riêng JS: (1) ref
 3. Khi đang thêm: ô có `data-loading` + `aria-disabled="true"`; bấm lần hai không gửi POST thứ hai; ô khác không đổi. Lỗi (variant hết hàng, 422): `data-error` trên `.product-card__action`, `.product-card__status` = `error.description` hoặc `data-failed`.
 4. Thẻ ≥ 2 ảnh, chuột: trước hover có (n−1) `<template>` trong `.product-card__zone-image` và chưa có `data-slides-ready`; sau `pointerenter` đầu: 0 `<template>`, có `data-slides-ready`, Network +(n−1) ảnh; hover lần hai không đổi DOM. Cảm ứng/Tab: không nạp.
 5. Chọn màu có ảnh khớp: `data-swatch-selected`, `.product-card__image--swatch` nằm trong `.product-card__zone-image` thứ k, `href` title/zone/kính lúp chứa `?variant=`, lưới size đổi sang lưới của màu. Chọn màu không có ảnh: cờ tắt, ảnh gốc hiện, link đổi, không lỗi console.
-6. Trang không có `[data-quick-view-root]`: hover/click kính lúp không import gì, link đi tới trang sản phẩm. Trang có vỏ: hover MỘT icon → 1 request `quick-view.js` + 1 request `?section_id=quick-view`; click → dialog; Ctrl+click mở tab mới.
+6. Trang không có `[data-quick-view-root]`: hover/click kính lúp không import gì, link đi tới trang sản phẩm. Trang có vỏ, từ 48em: hover MỘT icon → 1 request `quick-view.js` + 1 request `?section_id=quick-view`; click → dialog; Ctrl+click mở tab mới. Dưới 48em (FIX-34): chạm hoặc Enter "+N" → sang trang sản phẩm (kèm `variant=` nếu đã chọn màu), 0 dialog, 0 request `quick-view.js` kể cả khi focus. Lệnh (từ `tools/`): `node qa/fix34-card.cjs n3`.
 7. Console: `typeof window.productCardQuickAdd.add === 'function'` và `.drawer()` trả `cart-drawer` hoặc `null`.
 9. (FIX-18) Long task Add, Chromium CPU ×4: `node tools/qa/fix18-quickadd.cjs` (quick view → Add và quick add thẻ) và `TRACE=1 VW=1440 node tools/qa/product-form-core-t06-longtask.cjs` (lặp `VW=375`). Mong đợi: trung vị quick view ≤ 176 ms @1440 và ≤ 155 ms @375 (giảm ≥ 20% so với 223/207); quick add thẻ ≈ 132/125 ms. Chưa đo lại ở bước viết tài liệu. Kiểm thêm: quick view Add xong thì dialog đóng, drawer mở, Esc trả focus về opener.
 8. `wc -c` raw ≈ 7.285 B; minified ≤ 3.300 B (đo 3.193); tổng JS theme ≤ 16.384 B gzip (đo 15.630).

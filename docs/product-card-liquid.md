@@ -106,7 +106,7 @@ Chi tiết ô size ở [product-card-sizes-liquid.md](product-card-sizes-liquid.
 - **Cột icon:** `.product-card__icons:has(.product-card__sizes)` chỉ còn `inset-inline-start: var(--stf-space-12)`; luật `margin-inline-end` bù của icon đã xóa. Lưới và icon cùng cách mép 12 px (đo 375: lệch phải 0).
 - **Icon kính lúp và "+" (`.product-card__icon`):** viền `transparent` 1 px + `--stf-shadow-sm`; forced-colors `border-color: ButtonText` (đo: bóng `rgba(0,0,0,.1) 0 1px 3px, rgba(0,0,0,.06) 0 1px 2px`). Hover "+" đảo màu (đo: chữ rgb 212, nền rgb 60).
 - **Swatch:** chưa chọn: viền `transparent` 2 px + vòng 1 px `color-mix(scrim 30%, transparent)` (đo: `color(srgb 0 0 0 / 0.21)`); đang chọn: `border-color: --stf-color-on-media` + vòng scrim + vòng on-media (đo: viền `rgb(255,255,255)`, bóng `rgba(0,0,0,.7) 2px, rgb(255,255,255) 3px`). `background-origin: border-box` để màu/ảnh nền phủ dưới viền trong suốt, nên màu thật thấy đến mép.
-- **Nhược (P2 còn mở):** vòng swatch chưa chọn ≈ **1,3:1** với màu nhạt (dưới 3:1 của WCAG 1.4.11; Biên bản chấp nhận, designer chưa xác nhận); `.product-card__status` còn tính offset theo size-36, dư 4 px.
+- **Nhược (P2 còn mở):** vòng swatch chưa chọn ≈ **1,3:1** với màu nhạt (dưới 3:1 của WCAG 1.4.11; Biên bản chấp nhận, designer chưa xác nhận); `.product-card__status` còn tính offset theo size-36, dư 4 px (từ 48em; dưới 48em xem mục 1.10).
 - **Cách khác đã cân nhắc (Biên bản):**
 
 | Lựa chọn | Được | Mất | Hợp bối cảnh? |
@@ -127,7 +127,7 @@ Không có spec Figma: nguồn sự thật là Biên bản chốt 2026-12-18 (ng
 | `settings.card_image_hover_zones` (checkbox) | `settings.card_image_hover == 'zones'` | Như trên |
 | `has_secondary` đòi `has_zones == false` | `has_secondary` chỉ đòi `card_image_hover == 'second_image'` và ≥ 2 ảnh | Loại trừ nay do giá trị select, không do code |
 | `<span class="product-card__swatch-more">` | `<a class="product-card__swatch-more" href>` | Selector `span.product-card__swatch-more` không còn khớp |
-| khóa `product_card.swatch_more_label` | `swatch_more_quick_view`, `swatch_more_view` | Dạng `one`/`other`, nhận `count` và `product` |
+| khóa `product_card.swatch_more_label` | `swatch_more_view` | Dạng `one`/`other`, nhận `count` và `product` (PRD-08d có thêm một khóa cho quick view; FIX-34 đã xóa, mục 1.10) |
 
 **(a) Một select thay hai checkbox**
 - **Vấn đề:** hai checkbox cho phép bật cả hai, khi đó "zones thắng" bằng code (`has_secondary` đòi `has_zones == false`), nên checkbox thứ hai bật mà không thấy tác dụng.
@@ -138,15 +138,15 @@ Không có spec Figma: nguồn sự thật là Biên bản chốt 2026-12-18 (ng
 
 **(b) "+N" là liên kết**
 - **Vấn đề:** "+N" là `<span>` không bấm được; khách thấy "còn nhiều màu" nhưng không có đường đi.
-- **Giải pháp:** `a.product-card__swatch-more[href="{{ product.url }}"]`, thêm `data-quick-view` khi `has_quick_view`. Chữ thấy được là `product_card.swatch_more` ("+N"); tên truy cập = "+N" + chữ ẩn `swatch_more_quick_view` hoặc `swatch_more_view` (biến `swatch_more_key`), để tên bắt đầu bằng chữ nhìn thấy (WCAG 2.5.3 label-in-name). Không thêm JS: `product-card.js` đã xử lý `a[data-quick-view]` và đổi `href` theo màu đã chọn ([product-card-js.md](product-card-js.md)); lead quyết giữ nguyên, nhất quán với kính lúp.
+- **Giải pháp:** `a.product-card__swatch-more[href="{{ product.url }}"]`, thêm `data-quick-view` khi `has_quick_view`. Chữ thấy được là `product_card.swatch_more` ("+N"); tên truy cập = "+N" + chữ ẩn `swatch_more_view`, để tên bắt đầu bằng chữ nhìn thấy (WCAG 2.5.3 label-in-name). **Từ FIX-34** tên này dùng cho cả hai hành vi (mục 1.10). Không thêm JS ở PRD-08d: `product-card.js` đã xử lý `a[data-quick-view]` và đổi `href` theo màu đã chọn ([product-card-js.md](product-card-js.md)); lead quyết giữ nguyên, nhất quán với kính lúp.
 - **Vùng bấm (WCAG 2.5.8):** "+N" cao 16 px, link rộng 27 px; vòng 24 px giao `::after` của link tiêu đề phủ cả thẻ, nên đọc nghiêm thì miễn trừ khoảng cách là KHÔNG ĐẠT. `::before` trong suốt `inset: calc(var(--stf-space-4) * -1) 0` nới thành 27×24 px; không vẽ gì (forced-colors không thấy) và không đổi chiều cao hàng swatch.
 - **Ưu:** có đường đi; không JS mới; tên truy cập đúng 2.5.3 (T07: Tab 21 → "+N", outline 2 px + halo 6 px; Enter mở dialog, Esc trả focus về "+N").
 - **Nhược:** (1) nơi không có quick view (`product-recommendations`) "+N" chỉ là link trang sản phẩm; (2) `product-card.js` đổi `href` theo màu nên link "+N" đổi theo màu đang chọn (đúng ý, nhưng là hợp đồng ngầm, nay đã ghi ở mục 3); (3) swatch 16 px có sẵn cùng vấn đề 2.5.8, chưa xử lý (`docs/refactor-backlog.md`, ngoài 08d); (4) LiquidComplexity của file lên **123** (> 120): theme check cảnh báo, người dùng chấp nhận, tách snippet swatch nằm ở backlog.
 - **Cách khác đã cân nhắc:** giữ khoảng cách miễn trừ, coi `::after` không phải đích chồng: loại vì a11y là nguyên tắc số 1 và dễ bấm nhầm (Biên bản T02, a11y 2.5.8).
 
-**(c) Lưới size dưới 48em**
+**(c) Lưới size dưới 48em (LỊCH SỬ: FIX-34 thay toàn bộ, nay dưới 48em không có lưới, mục 1.10)**
 - **Vấn đề:** lưới size là 5 cột; ở 375 px ô F-6 chỉ 24,7×32 px, dưới mức khuyến nghị 44 px.
-- **Giải pháp:** `product-card-sizes.liquid` đặt `--stf-product-card-size-cols` = 5, và 3 dưới 48em (`@media (width < 48em)`); ô ~43,8×32 px ở 375 (T02, F-6 3+3). Liquid gắn `product-card--sizes-many` lên gốc thẻ khi `has_size_grid` và `size_value_count > mobile_size_grid_max` (hằng `mobile_size_grid_max = 6` trong `{% liquid %}`); CSS ẩn lưới dưới 48em. Từ 48em giữ 5 cột, trần 10.
+- **Giải pháp (PRD-08d, ĐÃ GỠ ở FIX-34):** `product-card-sizes.liquid` đặt `--stf-product-card-size-cols` = 5, và 3 dưới 48em (`@media (width < 48em)`); ô ~43,8×32 px ở 375 (T02, F-6 3+3). Liquid gắn `product-card--sizes-many` lên gốc thẻ khi `has_size_grid` và `size_value_count > mobile_size_grid_max` (hằng `mobile_size_grid_max = 6` trong `{% liquid %}`); CSS ẩn lưới dưới 48em. Từ 48em giữ 5 cột, trần 10.
 - **Ưu:** nút rộng hơn; CSS thuần; bản sao lưới do JS dựng khi đổi màu thừa hưởng class gốc.
 - **Nhược:** 7–10 size trên mobile không còn lưới (chỉ kính lúp hoặc link); CSS thẻ tăng 13.732 → 14.396 B; lưới size sản phẩm > 250 biến thể vẫn nằm trong backlog.
 - **Cách khác đã cân nhắc (Biên bản T02):**
@@ -158,6 +158,20 @@ Không có spec Figma: nguồn sự thật là Biên bản chốt 2026-12-18 (ng
 | C: giữ 5 cột | Không đổi | Ô 24,7 px, sát ngưỡng 24 | Loại |
 
 Số đo (báo cáo): LiquidComplexity 0 → 123 (cảnh báo); CSS thẻ 14.396 B min (trần 14.400); không thêm request hay JS; CLS thẻ = 0 (mỗi tổ hợp 1 lần, chặn font); axe 0 trên collection 375/1440. Chưa kiểm: trình đọc màn hình và chạm thật (T07-A2, CHỜ NGƯỜI), Firefox/WebKit.
+
+### 1.10 FIX-34 (2026-12-22): dưới 48em bỏ quick view và lưới size (Biên bản `docs/plans/mobile-real-device.md` mục 0, Phần 3)
+- **Vấn đề.** Người dùng thử theme trên iPhone 8 Plus và chốt: thẻ trên điện thoại cần ảnh thoáng, ít nút.
+- **Giải pháp.**
+  - CSS dưới 48em: `.product-card__icon--quick-view { display: none }` (file này) và `.product-card__sizes { display: none }` ([product-card-sizes-liquid.md](product-card-sizes-liquid.md)). Nút giỏ "+" của sản phẩm một biến thể GIỮ.
+  - "+N" vẫn là `a.product-card__swatch-more[data-quick-view]`; `product-card.js` bỏ qua dưới 48em nên nó chạy như link thường tới trang sản phẩm ([product-card-js.md](product-card-js.md) mục 2.6).
+  - Chữ ẩn của "+N" luôn là `product_card.swatch_more_view` ("view <tên>"), đúng cho cả hai hành vi.
+  - Gỡ code chết: hằng ngưỡng 6 size, class gốc "nhiều size", biến chọn khóa dịch và khóa quick view của "+N".
+  - `.product-card__action[data-error] .product-card__status` dưới 48em: `inset-block-end: calc(100% + var(--stf-space-8))`, vì không còn icon kính lúp phía trên "+".
+- **Ưu.** Ảnh thoáng; CSS thuần cho phần hiển thị; hai snippet giảm 6 B min.
+- **Nhược.** Sản phẩm nhiều biến thể phải vào trang sản phẩm mới thêm vào giỏ. Icon và lưới vẫn nằm trong DOM, chỉ ẩn. Ở desktop tên "+N" đọc "view …" dù bấm vào mở quick view. Dòng lỗi thêm size còn hiện nếu lỗi xảy ra từ 48em rồi thu cửa sổ xuống dưới 48em (đã chấp nhận).
+- **Cách khác đã cân nhắc.** Lưới 3 cột, ≤ 6 size trên mobile (PRD-08d): bị FIX-34 thay. Biên bản không ghi phương án khác.
+- **Bẫy.** (1) `.product-card__icon` khai `display: grid`: luật ẩn cùng độ đặc hiệu nên phải đứng SAU nó trong file. (2) Ẩn lưới bằng class của chính lưới, để bản sao JS chèn từ `<template>` khi đổi swatch cũng ẩn. (3) Đừng bỏ `data-quick-view` khỏi "+N": JS dùng nó để đổi `href` theo màu.
+- **Kiểm** (báo cáo `docs/reports/mobile-real-device.md`): `tools/qa/fix34-card.cjs` n1, n2, n3 ĐẠT trên Chromium (n3 3/3); WebKit n2, n3 và n1 dưới 48em ĐẠT; axe 0. iPhone thật, trình đọc màn hình: chưa kiểm.
 
 ### 1.9 FIX-31 (2026-12-18): icon quick add / quick view theo setting; bo góc media và badge nay có giá trị (Biên bản `docs/plans/settings-wiring.md` §0, người dùng "ok")
 - **Vấn đề.** `card_quick_add_icon` và `card_quick_view_icon` có trong schema nhưng thẻ in icon cố định `plus` và `zoom-in`. Ngoài ra `--stf-card-radius-factor` và `--stf-badge-radius-factor` rỗng nên media và badge luôn vuông (xem [css-variables-liquid.md](css-variables-liquid.md) mục 1b; CSS thẻ không đổi vì đã đọc sẵn hai biến).
@@ -196,7 +210,7 @@ assign quick_view_icon = settings.card_quick_view_icon | replace: 'expand', 'zoo
 | `sizes` | string | Không | `(min-width: 768px) 25vw, 50vw` | Thuộc tính `sizes` của ảnh |
 | `loading` | string | Không | `lazy` | `lazy` hoặc `eager`; chỉ áp cho ảnh đầu, ảnh khác luôn lazy |
 | `fetchpriority` | string | Không | — | Chỉ `high` mới in `fetchpriority="high"` |
-| `quick_view` | boolean | Không | trống (falsy) | `true` khi trang đã in vỏ quick view ([quick-view-dialog-liquid.md](quick-view-dialog-liquid.md)): in icon kính lúp `a[data-quick-view]` (cần cả `settings.card_quick_view_show`). Trống: không có icon |
+| `quick_view` | boolean | Không | trống (falsy) | `true` khi trang đã in vỏ quick view ([quick-view-dialog-liquid.md](quick-view-dialog-liquid.md)): in icon kính lúp `a[data-quick-view]` (cần cả `settings.card_quick_view_show`). Dưới 48em icon bị ẩn và "+N" đi tới trang sản phẩm (FIX-34). Trống: không có icon |
 
 **Bẫy `quick_view`:** truyền mà trang KHÔNG in vỏ thì icon có `data-quick-view` nhưng loader không tìm thấy `[data-quick-view-root]`, click vẫn là link thường (không lỗi). In vỏ mà không truyền thì không icon nào mở được quick view. Nơi gọi production truyền `quick_view: settings.card_quick_view_show` ([main-collection-liquid.md](main-collection-liquid.md)).
 
@@ -207,7 +221,7 @@ Nơi gọi (Grep `render 'product-card'`, 2026-12-11): `sections/main-collection
 ## 3. Hợp đồng DOM
 Trách nhiệm: render MỘT thẻ (markup + CSS tầng 3 của nó). Không lấy dữ liệu ngoài `product` và `settings`; không cart/fetch (việc của JS).
 ```
-div.product-card.color-<scheme>[--lines-N][--sold-out][--sizes-many][data-product-card][data-slides-ready][data-swatch-selected]
+div.product-card.color-<scheme>[--lines-N][--sold-out][data-product-card][data-slides-ready][data-swatch-selected]
   div.product-card__media (aspect-ratio)
     div.product-card__zones                         (khi has_zones: card_image_hover == 'zones' và ≥ 2 ảnh)
       a.product-card__zone[href=product.url][aria-hidden=true][tabindex=-1]  × zone_count (≤ 5)
@@ -243,7 +257,7 @@ Hợp đồng DOM/JS (đổi là gãy mà không báo lỗi):
 | `template[data-swatch-images="<id>"]`, `template[data-swatch-sizes="<id>"]` | Liquid | JS (tìm theo `radio.id`) | Ảnh và lưới size của màu |
 | `[data-swatch-selected]` trên `.product-card` | JS | CSS | Cờ chỉ bật khi màu vừa chọn có template ảnh |
 | `.product-card__title`, `.product-card__zone`, `a[data-quick-view]` | Liquid | JS | JS đặt lại `href` khi đổi màu. PRD-08d: `a[data-quick-view]` gồm cả `a.product-card__swatch-more` (mục 1.8) |
-| `.product-card--sizes-many` (class gốc thẻ) | Liquid | CSS | Có `has_size_grid` và số size > `mobile_size_grid_max` (6): dưới 48em ẩn lưới. JS không đọc |
+| `a[data-quick-view]` dưới 48em | Liquid | CSS, JS | FIX-34: CSS ẩn icon kính lúp; JS bỏ qua mọi `a[data-quick-view]` nên "+N" là link thường (mục 1.10) |
 
 Chọn thế này | lý do (đã ghi nhận):
 | Chọn | Lý do |
@@ -287,8 +301,8 @@ Khóa dịch: `product_card.*` (18 khóa, bảng ngay dưới). Khóa schema: xe
 | `size_add_named`, `size_sold_out_named` | `aria-label` ô size (trong snippet sizes) |
 | `adding`, `added`, `add_error` | `data-adding/added/failed` của `.product-card__status` |
 | `sold_out`, `badge_*`, `from_price`, `sale_price`, `regular_price`, `swatch_more`, `rating*` | badge, giá, swatch, rating |
-| `swatch_more_quick_view`, `swatch_more_view` | phần chữ ẩn của "+N" (có/không có quick view); nhận `count` và `product` |
-**Đã xóa:** `swatch_more_label` (PRD-08d; thay bằng hai khóa ở trên), `add_to_cart`, `choose_options`, `choose_options_named` (nút chữ). Grep 2026-12-11 không còn nơi nào trong `snippets/ sections/ blocks/ assets/` dùng ba khóa này (`quick_view.add_to_cart` là khóa khác). Locale ngôn ngữ khác: chỉ có `en.default*.json`, không có gì cần đồng bộ.
+| `swatch_more_view` | phần chữ ẩn của "+N", dùng cho cả hai hành vi (FIX-34); nhận `count` và `product` |
+**Đã xóa:** khóa quick view của "+N" (FIX-34, mục 1.10), `swatch_more_label` (PRD-08d), `add_to_cart`, `choose_options`, `choose_options_named` (nút chữ). Grep 2026-12-11 không còn nơi nào trong `snippets/ sections/ blocks/ assets/` dùng ba khóa này (`quick_view.add_to_cart` là khóa khác). Locale ngôn ngữ khác: chỉ có `en.default*.json`, không có gì cần đồng bộ.
 
 ## 5. Ảnh
 `image_url: width: 1066` + `widths: '165, 250, 360, 533, 720, 940, 1066'`, `sizes` do nơi gọi. Ảnh 1: `loading` do nơi gọi, `fetchpriority: 'high'` chỉ khi `fetchpriority == 'high'`. Ảnh vùng 2..n và ảnh swatch: `lazy`, `decoding: async`, nằm trong `<template>` nên chưa request. Không có ảnh: `placeholder_svg_tag` `product-1`, giữ tỉ lệ bằng `aspect-ratio` của `.product-card__media`.
@@ -307,7 +321,7 @@ Tầng 3: một `{% stylesheet %}` cuối file; KHÔNG có `{% style %}` ngoài 
 | `.product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch))` → `display: none` | Màu có k < n ảnh: các vùng không có ảnh bị bỏ, k vùng còn chia đều; còn 1 vùng thì không vạch |
 | `@media (hover: none)`: `.product-card .product-card__image--swatch.product-card__image--secondary { opacity: 0 }` | Chạm để lại `:focus-within` sẽ hiện ảnh phụ; luật này giữ ảnh 1. **Thắng nhờ THỨ TỰ NGUỒN** (cùng độ đặc hiệu với `.product-card:focus-within .product-card__image--secondary`) |
 | `.product-card__swatch-more` (PRD-08d): `position: relative`, `text-decoration: none`; `::before` trong suốt `inset: calc(var(--stf-space-4) * -1) 0`; hover (trong `@media (hover: hover)`) đảo `color: scrim` / `background: on-media`; focus-visible dùng chung luật halo với `.product-card__icon` | Mục 1.8 |
-| `@media (width < 48em)`: `.product-card--sizes-many .product-card__sizes { display: none }` và `.product-card--sizes-many .product-card__icons { inset-inline-start: auto; gap: 0 }` | Ẩn lưới khi > 6 size; `gap: 0` vì `.product-card__action` cao 0 vẫn cộng một khoảng cột, đẩy kính lúp lên 8 px |
+| `@media (width < 48em)`: `.product-card__icon--quick-view { display: none }`; `.product-card__action[data-error] .product-card__status { inset-block-end: calc(100% + var(--stf-space-8)) }` | FIX-34: không quick view trên điện thoại (luật phải đứng sau `display: grid` của `.product-card__icon`); dòng lỗi nằm cách nút "+" một khoảng |
 | `.product-card__swatch-input:focus-visible + .product-card__swatch::after` + `forced-colors` | Vòng focus hai tông; `forced-color-adjust: none` bị `::after` kế thừa nên màu hệ thống đặt tường minh |
 | Cỡ chữ tiêu đề/giá `--stf-fs-md`/`--stf-lh-md` | Biên bản PRD-08 12-09 "A" (13/20). **Lưu ý:** giá trị do người làm chọn, designer chưa xác nhận trong tài liệu này |
 
@@ -329,8 +343,8 @@ Tầng 3: một `{% stylesheet %}` cuối file; KHÔNG có `{% style %}` ngoài 
 | 1 ảnh | Không `has_zones`: không chia vùng, không vạch. Nợ kiểm (AC-T02a-N1) |
 | ≥ 6 ảnh | `zone_count = at_most 5` |
 | Hết hàng toàn bộ | `can_add_to_cart` false: ẩn "+" và lưới, badge hết hàng giữ; kính lúp vẫn có |
-| 7–10 size, dưới 48em (PRD-08d) | Lưới ẩn (`display: none`, không focus được); chỉ còn kính lúp, đúng vị trí thẻ không lưới. Có quick view thì mở được; không có quick view (recommendations) thì chỉ còn link tên/"+N" tới trang sản phẩm. Từ 48em lưới vẫn hiện (trần 10) |
-| "+N" (PRD-08d) | Có quick view: mở quick view (đúng màu đang chọn vì JS đổi `href`); không có quick view hoặc tắt JS: link tới trang sản phẩm |
+| Có option Size, dưới 48em (FIX-34, mọi số cỡ) | Lưới ẩn (`display: none`, không focus được), không có kính lúp; muốn chọn size thì vào trang sản phẩm qua link tên hoặc "+N". Từ 48em lưới hiện (trần 10) |
+| "+N" (PRD-08d, FIX-34) | Từ 48em và có quick view: mở quick view (đúng màu đang chọn vì JS đổi `href`). Dưới 48em, không có quick view, hoặc tắt JS: link tới trang sản phẩm |
 | >10 size / không option Size / 3 option | chỉ kính lúp (chưa kiểm thật: AC-T01b-N1, AC-T02b-N2) |
 | Size hết hàng | ô `disabled`, gạch ngang, `aria-label` riêng |
 | >250 biến thể | `has_size_templates` false: ô size theo màu không có template; đổi màu thì JS ẩn lưới cũ (`grid.hidden`) |
@@ -358,25 +372,27 @@ Kết quả báo cáo nghiệm thu (T07-A1, Chromium + Firefox): axe 0 trên `/c
 1. `shopify theme check --path .` → 0 error.
 2. `?view=qa-product-card-hover` (Chromium, 1440, chuột): thẻ ≥ 2 ảnh có `a.product-card__zone` × min(ảnh, 5); HTML chưa có `<img>` ở vùng 2..n (còn `<template>`); chưa có `data-slides-ready`.
 3. Rê chuột vào thẻ: có `data-slides-ready`, 0 `<template>` trong `.product-card__zone-image`, Network thêm đúng (n−1) ảnh; rê từng vùng k: ảnh k hiện, vạch k đậm.
-4. 375 cảm ứng (`hover: none`): kính lúp và "+"/lưới luôn hiện; chỉ ảnh 1; không vạch.
-5. Thẻ 1 biến thể còn hàng: có "+" (không lưới). Thẻ option Size 2–10 giá trị: có `form.product-card__sizes` với đúng số `button[name=id]`; size hết hàng `disabled`. Thẻ >10 size hoặc không có Size: chỉ kính lúp.
+4. 375 cảm ứng (`hover: none`): "+" luôn hiện, không kính lúp, không lưới (FIX-34); chỉ ảnh 1; không vạch.
+5. Thẻ 1 biến thể còn hàng: có "+" (không lưới). Thẻ option Size 2–10 giá trị: có `form.product-card__sizes` với đúng số `button[name=id]`; size hết hàng `disabled`. Thẻ >10 size hoặc không có Size: chỉ kính lúp. (Các kỳ vọng về lưới và kính lúp là từ 48em; dưới 48em không thẻ nào hiện chúng.)
 6. Bấm ô size còn hàng khi có drawer: 1 POST `/cart/add.js` với id đúng (màu đang chọn + size), ô hiện 3 chấm (`data-loading`), drawer mở, Esc trả focus về ô.
 7. `card_image_hover` = `second_image` (mặc định): không `.product-card__zones`, ảnh 2 hiện khi hover; `zones`: có `.product-card__zones`, không ảnh phụ riêng; `none`: không đổi ảnh. Tắt `card_quick_add_show`: không "+" và không lưới. Tắt `card_quick_view_show`: không `a[data-quick-view]`. Console 0 lỗi.
 8. Chọn màu có ảnh khớp: `data-swatch-selected` có mặt; ảnh swatch nằm trong `.product-card__zone-image` thứ k; `href` của title/vùng/kính lúp chứa `?variant=`; lưới size được thay bằng lưới của màu. Chọn màu không có template ảnh: cờ tắt, ảnh gốc hiện, link vẫn đổi.
 9. Lúc tải: 0 request ảnh từ `template`. CSS thẻ ≤ 13.600 B min (đo 13.536); `product-card.js` ≤ 3.300 B min (đo 3.193); tổng JS ≤ 16.384 B gzip (đo 15.630).
 10. `.product-card__title` cao ≥ 24 px (computed).
-11. Kính lúp: trang có `quick_view` bật → mỗi thẻ có `a[data-quick-view]`; click mở quick view; Ctrl+click mở tab mới.
+11. Kính lúp: trang có `quick_view` bật → mỗi thẻ có `a[data-quick-view]`; từ 48em click mở quick view (dưới 48em kính lúp ẩn); Ctrl+click mở tab mới.
 12. CLS thẻ = 0 qua hover và thêm giỏ.
-13. (PRD-08d) Thẻ có `swatch_hidden > 0`: `a.product-card__swatch-more[href]`; tên truy cập bắt đầu bằng "+N" (báo cáo T07: "+23 more colors, quick view QA Over 250 variants" khi có quick view; "+23 more colors, view …" khi không). Enter mở quick view, Esc trả focus về "+N" (T07-A1, Chromium 1440).
-14. (PRD-08d) 375 px: sản phẩm 2–6 size hiện lưới 3 cột × 2 hàng, ô ~43,8×32 px (F-6); 7–10 size không hiện lưới và kính lúp không lệch lên. ≥ 48em: lưới 5 cột như cũ.
-15. (PRD-08d) HTML mặc định trên `/collections/all` giống hệt trước PRD-08d trừ "+N" và class `--sizes-many` (T01-N3: 24 + 10 thẻ, 0 khác).
+13. (PRD-08d) Thẻ có `swatch_hidden > 0`: `a.product-card__swatch-more[href]`; tên truy cập bắt đầu bằng "+N" (từ FIX-34 tên luôn dạng "+23 more colors, view …"). Từ 48em Enter mở quick view, Esc trả focus về "+N"; dưới 48em Enter/chạm đi tới trang sản phẩm, 0 dialog, 0 request `quick-view.js`.
+14. (FIX-34) 375/414/767 px: 0 `.product-card__icon--quick-view` và 0 `.product-card__sizes` có rect > 0, kể cả sau khi đổi swatch; nút "+" cách mép phải và dưới ảnh 12px (±0,5); dòng lỗi (422) cách nút 8px (±1). 768/1440: như trước, lưới 5 cột. Lệnh (từ `tools/`): `node qa/fix34-card.cjs n1|n2|n3`.
+15. (PRD-08d, lịch sử) HTML mặc định trên `/collections/all` giống hệt trước PRD-08d trừ "+N" và class `--sizes-many` (T01-N3: 24 + 10 thẻ, 0 khác).
 16. (FIX-31) Mặc định: nút `.product-card__icon--add` in SVG giỏ hàng (không còn `+`), `--quick-view` in `zoom-in`; `aria-label` không đổi. Đổi `card_quick_add_icon` sang `icon-plus` → `plus`; `card_quick_view_icon` sang `magnifier` → `search`. 0 lần in `arrow-right`. `theme check --path .`: 6 cảnh báo, LiquidComplexity product-card = 123.
 17. (FIX-31) Media thẻ computed `border-radius` = factor × 12px; badge = factor × 6px (Square 0, Rounded 1×, Pill 9999× chỉ badge).
 
-Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-slides-ready`, `data-product-card-form`, đổi tham số `{% doc %}`, class hoặc `data-*`, thêm/đổi/nối setting `card_*` (kể cả FR-PCH-1; FIX-31 đã nối icon), designer gửi SVG "Eye"/"Tote bag minimal" hoặc xác nhận ánh xạ basket, đổi `max_zones` hay ngưỡng 10 size, đổi trần byte (hiện 14.400 B), đổi `mobile_size_grid_max`, đổi giá trị của select `card_image_hover`, thêm nơi gọi production (PRD-16 `search-result-card`), hoặc foundation áp hệ số bo góc.
+Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-slides-ready`, `data-product-card-form`, đổi tham số `{% doc %}`, class hoặc `data-*`, thêm/đổi/nối setting `card_*` (kể cả FR-PCH-1; FIX-31 đã nối icon), designer gửi SVG "Eye"/"Tote bag minimal" hoặc xác nhận ánh xạ basket, đổi `max_zones` hay ngưỡng 10 size, đổi trần byte (hiện 14.400 B), đổi ngưỡng ẩn 48em (CSS và `product-card.js` phải cùng mốc), đổi giá trị của select `card_image_hover`, thêm nơi gọi production (PRD-16 `search-result-card`), hoặc foundation áp hệ số bo góc.
 
 ## Câu hỏi mở
-- (PRD-08d) Trần 6 size và 3 cột chỉ có lý do là số đo (ô ~44 px) + người dùng "ok"; designer xác nhận cách hiển thị 7–10 size trên mobile (không lưới) và vùng bấm "+N" 27×24 px (do người làm chọn).
+- (PRD-08d) Vùng bấm "+N" 27×24 px do người làm chọn: designer xác nhận. (Câu hỏi về trần 6 size đã hết hiệu lực từ FIX-34.)
+- (FIX-34) Tên "+N" đọc "view …" kể cả khi từ 48em bấm vào mở quick view: chủ dự án có chấp nhận lâu dài không? Kế hoạch chỉ ghi "một câu trung tính đúng cho cả hai".
+- (FIX-34) Chờ người: kiểm thẻ trên iPhone 8 Plus thật (AC-F34-8).
 - (PRD-08d) Hai khóa cũ trong `settings_data.json` có bị editor bỏ khi lưu không: chưa kiểm chứng; chủ dự án quyết có dọn tay không.
 - (PRD-08d) `product-card.liquid` LiquidComplexity 123 (> 120): có tách snippet swatch không, hỏi lead (backlog).
 - (PRD-08c) Lý do chọn trần **5** vùng/ảnh: Biên bản ghi là ràng buộc người dùng (spec §1.1) nhưng không nêu lý do; hỏi chủ dự án.

@@ -21,6 +21,7 @@ Chuỗi dùng TRONG schema (tên setting, `info`, tên block, giá trị `defaul
 | `announcement_bar.settings.interval.label` | `Change every` | Setting `interval` |
 | `announcement_bar.block.name` | `Announcement` | Tên block |
 | `announcement_bar.block.heading.label` / `.default` | `Heading` / `Hassle-free returns` | Setting `heading` (default là chuỗi dịch được) |
+| `announcement_bar.block.heading.info` | `Leave blank to hide this announcement.` | Giải thích `heading` (FIX-34): trống Heading thì thông báo không hiện ở đâu |
 | `announcement_bar.block.text.label` / `.default` | `Text` / `30-day postage paid returns` | Setting `text` |
 | `announcement_bar.block.link.label` | `Link` | Setting `link` |
 | `announcement_bar.block.link_label.label` | `Link label` | Setting `link_label` |

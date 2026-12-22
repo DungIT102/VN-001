@@ -14,7 +14,7 @@ Section thanh thông báo trên đầu mọi trang (PRD-03). Viết tay, không 
 ## 1. Quyết định kiến trúc
 ### 1.1 Vì sao là một section (không phải theme block) ghép hai snippet
 **Vấn đề.** Cần thanh một dòng, trượt nhiều thông báo, có nút mở danh sách đầy đủ. Carousel và dialog đều đã có (PRD-01, PRD-02), nên viết lại là lặp.
-**Giải pháp (phương án A, người dùng "chốt" 2026-11-29).** Section `announcement-bar` với section block `announcement`. Từ 2 thông báo: `render 'carousel'` (`variant: 'bar'`) cộng `render 'overlay-dialog'` (`variant: 'modal'`). Đúng 1 thông báo: một đoạn `<p>`, không điều khiển, không chevron, không dialog. Không JS mới, không sửa snippet.
+**Giải pháp (phương án A, người dùng "chốt" 2026-11-29).** Section `announcement-bar` với section block `announcement`. Từ 2 thông báo: `render 'carousel'` (`variant: 'bar'`) cộng `render 'overlay-dialog'` (`variant: 'modal'`). Đúng 1 thông báo: một đoạn `<p>`, không điều khiển carousel; **từ FIX-34** có thêm chevron và dialog khi thông báo đó có Text (mục 1.2). Không JS mới, không sửa snippet.
 **Ưu.** 0 JS mới của block; 1 thông báo không tải `carousel-slider.js` (đo T06-P2: 0 request ở trang chủ thật). **Nhược.** Phải ghi đè một phần lưới của carousel bằng selector `.announcement-bar .carousel--bar …` (mục 4.2), nên đổi lưới của carousel là phải kiểm lại bar. Mỗi slide có một nút chevron riêng (n nút cùng tên, cùng mở một modal): người dùng chấp nhận.
 **Cách khác đã cân nhắc (Biên bản).**
 | Phương án | Vì sao loại |
@@ -27,10 +27,36 @@ Section thanh thông báo trên đầu mọi trang (PRD-03). Viết tay, không 
 |---|---|---|
 | Gốc | `<div class="announcement-bar body-lg color-<scheme>" role="region" aria-label>` | `<div class="announcement-bar body-lg color-<scheme>">` **không** `role`/`aria-label` |
 | Vì sao | Cần landmark | `carousel` đã là `region`; hai landmark lồng trùng tên là lỗi (Biên bản 2026-11-30 (a)) |
-| Điều khiển | không | prev/next/pause (carousel), chevron mỗi slide |
-| Dialog | không | 1 `<dialog>` chung |
-| Script | không | `carousel-slider.js` (module) |
-Số thông báo `bar_count` chỉ đếm block có `heading` hoặc `text` không rỗng. **Bẫy:** block để trống cả hai bị bỏ qua (không vào thanh, không vào modal), và `aria-label` "x of y" dùng `bar_count`, không dùng số block.
+| Điều khiển | chỉ khi có Text: 1 chevron, thấy dưới 48em (từ 48em `display: none`) | prev/next/pause (carousel), chevron mỗi slide |
+| Dialog | chỉ khi có Text: 1 `<dialog>` | 1 `<dialog>` chung |
+| Script | không có `carousel-slider.js` (`overlay-dialog.js` vẫn nạp mọi trang) | `carousel-slider.js` (module) |
+
+**FIX-34: số thông báo `bar_count` chỉ đếm block có `heading` không rỗng.** **Bẫy:** block trống Heading (dù có Text và Link) bị bỏ ở cả ba vòng lặp: không vào thanh, không thành slide, không vào bảng, không được đếm, ở MỌI thiết bị. `aria-label` "x of y" dùng `bar_count`, không dùng số block. Còn 0 thông báo hợp lệ thì không có thanh; còn 1 thì dạng đơn.
+
+Dialog và `bar_list` chỉ dựng khi `bar_has_dialog` (`bar_count > 1`, hoặc thông báo duy nhất có Text). Nút chevron viết một lần trong `capture bar_more` cho cả hai dạng, danh sách viết một lần trong `capture bar_list`.
+
+### 1.4 FIX-34: dưới 48em thanh chỉ hiện Heading (Biên bản `docs/plans/mobile-real-device.md` mục 0)
+Nguồn: người dùng thử theme trên iPhone 8 Plus rồi chốt ngày 2026-12-22.
+
+**(a) Ẩn Text trên thanh**
+- **Giải pháp:** `@media (width < 48em) { .announcement-bar__text { display: none } }`. Chỉ tác động lên thanh; Text trong bảng (`.announcement-bar__list-text`) vẫn hiện.
+- **Ưu:** thanh một dòng.
+- **Nhược:** Text không hiện trên thanh ở mobile; muốn đọc phải mở bảng bằng chevron.
+
+**(b) Trống Heading thì không hiện ở đâu**
+- **Giải pháp:** điều kiện hợp lệ chỉ xét `heading`.
+- **Ưu:** quy tắc đơn giản, không có thanh trống.
+- **Nhược:** thông báo chỉ có Text trước đây hiện ở desktop nay biến mất. Vì thế setting Heading có `info` (mục 2.2).
+- **Cách khác đã cân nhắc:** đề xuất đầu của lead là vẫn hiện Text; người dùng thay bằng quy tắc này.
+
+**(c) Chevron cho cả thanh một thông báo**
+- **Vấn đề:** thanh đơn ẩn Text mà không có bảng thì Text không đọc được ở mobile, và ở desktop zoom 200% (a11y-auditor nêu WCAG 1.4.10, 1.4.4, tùy nội dung).
+- **Giải pháp:** thông báo duy nhất CÓ Text thì có chevron và dialog. Không có Text thì không có cả hai. Từ 48em chevron của thanh đơn ẩn.
+- **Ưu:** Text vẫn đọc được; dùng lại `overlay-dialog`, 0 JS mới.
+- **Nhược:** thêm DOM của một dialog khi có đúng một thông báo có Text.
+- **Cách khác đã cân nhắc:** giữ thanh đơn không có bảng (cách của vòng 1): bỏ vì lý do ở "Vấn đề".
+
+Font của Heading giữ nguyên (mặc định đã chốt cùng lượt).
 
 ### 1.3 Chữ dùng class preset trong markup, không khai tay
 **Vấn đề.** Khai `font-size` bằng token tay bỏ qua setting line-height của merchant (code-reviewer T02 P2 #2). **Giải pháp (Biên bản 2026-11-30).** Thêm class preset vào markup.
@@ -55,15 +81,15 @@ Khác: `"max_blocks": 5` (section được phép; theme block thì không, xem C
 ### 2.2 Block `announcement`
 | Setting · id | Chỉnh gì | Giá trị (mặc định đậm) | Ảnh hưởng ở đâu | Hiệu lực |
 |---|---|---|---|---|
-| `heading` | Chữ nhấn (hoa, đậm) | text, **`t:announcement_bar.block.heading.default`** = "Hassle-free returns" | Thanh + `<p>` đầu mục trong modal | Ngay |
-| `text` | Nội dung | text, **`t:announcement_bar.block.text.default`** = "30-day postage paid returns" | Thanh + đoạn trong modal | Ngay |
+| `heading` | Chữ nhấn (hoa, đậm). **Để trống là ẩn cả thông báo** (`info`: "Leave blank to hide this announcement.") | text, **`t:announcement_bar.block.heading.default`** = "Hassle-free returns" | Thanh + `<p>` đầu mục trong modal; quyết định thông báo có render không | Ngay |
+| `text` | Nội dung | text, **`t:announcement_bar.block.text.default`** = "30-day postage paid returns" | Thanh (chỉ từ 48em) + đoạn trong modal; thông báo duy nhất có Text thì sinh chevron + dialog | Ngay |
 | `link` | Địa chỉ | url, rỗng | Bọc heading+text bằng `<a>` ở thanh; thêm link ở modal | Ngay |
-| `link_label` | Nhãn link trong modal | text, rỗng → khóa `announcement_bar.shop_now` | Chỉ modal (thanh dùng chính chữ heading+text làm link) | Ngay |
+| `link_label` | Nhãn link trong modal | text, rỗng → khóa `announcement_bar.shop_now` | Chỉ modal (thanh dùng chính chữ của thanh làm link; dưới 48em tên link là Heading) | Ngay |
 Block `announcement` là loại khai trong section (`"blocks"`), không phải theme block. Tên block trong editor là tên cố định `t:announcement_bar.block.name`.
 Preset section: một block `announcement`. `sections/header-group.json` đặt sẵn một thông báo mặc định.
 
 ### 2.3 Chuỗi dịch trong schema
-Khóa nằm ở [en-default-schema-json.md](en-default-schema-json.md). Hai điểm bẫy:
+Khóa nằm ở [en-default-schema-json.md](en-default-schema-json.md). FIX-34 thêm `announcement_bar.block.heading.info` (lead tự quyết khi ghi kế hoạch: để merchant biết thông báo trống Heading bị ẩn); setting `text` không có `info`. Hai điểm bẫy:
 - `default` của `heading`/`text` dùng `t:` (Biên bản 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm khóa vào `en.default.schema.json` là đủ cho tiếng Anh.
 - `info` của `link_label` chứa chữ `"Shop now"` viết thẳng trong chuỗi. Đổi giá trị của `announcement_bar.shop_now` mà quên đổi `info` thì editor nói một đằng, storefront hiện một nẻo. Không báo lỗi.
 
@@ -73,7 +99,9 @@ Khóa nằm ở [en-default-schema-json.md](en-default-schema-json.md). Hai đi�
   div.announcement-bar.body-lg.color-X[role=region][aria-label]
     p.announcement-bar__item  {{ block.shopify_attributes }}
       a.announcement-bar__link?   (chỉ khi có link)
-        span.announcement-bar__heading + " " + span.announcement-bar__text
+        span.announcement-bar__heading + " " + span.announcement-bar__text?
+    button.announcement-bar__more   (chỉ khi có Text; anh em của p)
+    dialog                          (chỉ khi có Text; cùng cấu trúc như dưới, 1 li)
 
 ≥ 2 thông báo
   div.announcement-bar.body-lg.color-X
@@ -93,7 +121,8 @@ Khóa nằm ở [en-default-schema-json.md](en-default-schema-json.md). Hai đi�
 | `aria-label` của slide = `carousel.slide_label` với `index`, `count` | Hợp đồng slide của carousel |
 | `{{ block.shopify_attributes }}` trên `.carousel__slide` | Editor phát `shopify:block:select` với target nằm trong slide; `carousel-slider.js` tìm slide bằng `slide.contains(event.target)` rồi nhảy tới đó. Với 1 thông báo thì thuộc tính nằm trên `<p>` |
 | `data-block-id` trên slide | Section in thêm thuộc tính này; Grep `carousel-slider.js` không thấy nơi đọc nó. Mục đích chưa được ghi nhận (hỏi liquid-builder) |
-**Bẫy:** `p` ở slide dùng `display: inline` để chevron nằm cạnh dòng chữ cuối. Chữ trong `<p>` không được thêm khối (block) vào trong.
+**Bẫy:** từ 48em, `p` ở slide dùng `display: inline` để chevron nằm cạnh dòng chữ cuối (dưới 48em slide là lưới, mục 4.4). Chữ trong `<p>` không được thêm khối (block) vào trong.
+**Bẫy:** dialog phải là anh em của `<p>`, không nằm trong `<p>` (`ul`, `h2` làm trình phân tích HTML đóng `<p>` sớm). Dialog giữ trong `.announcement-bar`, id `announcement-<section.id>`.
 
 ## 4. CSS
 ### 4.1 Nhà của từng quy tắc (5 tầng)
@@ -115,6 +144,20 @@ Công thức cột giữa: `calc(var(--stf-page-width, var(--stf-container-xl)) 
 Ví dụ số (đo ở T02/fix P2 theo báo cáo, 1904px): mũi tên cách nhau ~1375px quanh tâm, pause nằm ngoài cặp mũi tên. Viewport hẹp hơn khung thì hai gutter về 0 và bố cục là prev | track | next | pause cạnh nhau (như trước fix).
 **Bẫy:** `display: none` ở mobile bị `.carousel__button` đặt lại `display`; bản ≥ 48em phải viết `display: grid` để khôi phục. Quên dòng này thì mũi tên mất vĩnh viễn trên desktop.
 **Bẫy:** cả bar mobile phụ thuộc `.carousel--bar .carousel__track { grid-area: 1 / 2 }` trong `snippets/carousel.liquid` (mobile section không tự đặt lại track). Đổi lưới carousel thì kiểm lại ([impact-map.md](impact-map.md)).
+
+### 4.4 FIX-34: bố cục dưới 48em (đọc cùng 4.2)
+**Vấn đề.** Chevron đứng sau chữ thì chạy theo độ dài Heading. Yêu cầu đã chốt: chevron ở vị trí cố định bên phải, cạnh nút tạm dừng; Heading ở giữa.
+**Giải pháp.** Lưới ba cột đối xứng cho slide và thanh đơn: cột trống rộng bằng chevron | chữ | chevron. Chỉ CSS trong section, không sửa `carousel`.
+| Selector (trong `@media (width < 48em)`) | Luật | Vì sao |
+|---|---|---|
+| `.announcement-bar__slide`, `.announcement-bar:has(> .announcement-bar__item)` | `grid-template-columns: var(--stf-size-24) minmax(0, 1fr) var(--stf-size-24)`, `align-items: center`, `min-height: var(--stf-size-36)` | `minmax(0, 1fr)` cho Heading dài xuống dòng; `:has` chỉ khớp thanh đơn; `min-height` giữ thanh đơn không chevron cao bằng slide |
+| `.announcement-bar > .announcement-bar__item` | `padding-block: var(--stf-space-4)` | `space-8` làm thanh cao 37px, cao hơn slide |
+| `.announcement-bar:has(> .announcement-bar__more)` | `padding-inline: var(--stf-size-36)` | Chừa lề bằng cột nút tạm dừng để chevron cùng hoành độ với thanh nhiều thông báo |
+| `.announcement-bar__item` / `.announcement-bar__more` | `grid-area: 1 / 2` / `1 / 3`; nút `margin-inline-start: 0` | Cột 1 trống không có phần tử nên phải gán ô; còn margin thì nút lệch khỏi mép cột |
+| `.announcement-bar__heading` | `margin-inline-end: 0` | Text đã ẩn; còn margin thì Heading lệch tâm |
+
+Từ 48em: `.announcement-bar > .announcement-bar__more { display: none }`. **Bẫy:** phải giữ selector con `>`; ẩn cả class `.announcement-bar__more` thì mất chevron của mọi slide.
+**Ưu:** chevron đứng cùng một chỗ ở mọi slide đang đứng yên. **Nhược:** chevron nằm trong slide nên khi đang trượt nó đi cùng slide. Cú pháp `(width < 48em)` cần Safari 16.4 trở lên; lead giữ, chờ xác nhận trên máy thật (`docs/tasks/mobile-real-device.md`, Lịch sử).
 
 ### 4.3 Các quyết định CSS nhỏ
 | Luật | Lý do ghi nhận |
@@ -149,6 +192,7 @@ Không có `{% javascript %}`. Trong theme editor, section render lại: `carous
 | Chuỗi dài 1,5× | 320px 0 cuộn ngang (T05-A1) |
 | Luồng Tab prev → pause → next → chevron → modal → đóng → về chevron | ĐẠT trên Chromium + WebKit, 1440/375 (T07-A1) |
 | NVDA / VoiceOver | **CHỜ NGƯỜI** (T07-A2) |
+**FIX-34** (báo cáo `docs/reports/mobile-real-device.md`): T01-A1…A3 ĐẠT trên Chromium (axe 0; chevron thanh đơn mở bằng Enter và chạm, Escape trả focus về nút; từ 48em không nhận Tab; 320px Heading dài không bị cắt, không đè chevron). NVDA/VoiceOver, theme editor, iPhone thật: chưa kiểm.
 reduced-motion: carousel không tự chạy. P2 đã biết: vùng chạm 24×36/36×36 < 44 khuyến nghị; chữ lệch tâm dọc ~1,5px (metric font); n chevron cùng tên.
 
 ## 7. Hiệu năng
@@ -162,15 +206,17 @@ reduced-motion: carousel không tự chạy. P2 đã biết: vùng chạm 24×36
 | CLS | ≤ 0,1 (AC: 0) | 0 (tính điểm); ≤ 0,0003 trang chủ | T04-P1, T06-P1 |
 | Lighthouse `/` mobile | không hồi quy vs baseline `dev` | 88 vs 88,5 (10 lần, Mann–Whitney p=0,85) | T06-P1 |
 | Lighthouse `/` desktop | | 100 | T06-P1 |
+**FIX-34:** CSS section tăng +627 B min (trần của block ≤ 650 B); đo lại lúc viết tài liệu bằng `node qa/minify-stylesheet.cjs`: **3.088 B min, 818 B gzip**. Con số này vượt trần ≤ 2,6 KB của PRD-03 ở bảng trên; trần tổng mới chưa được ghi nhận (Câu hỏi mở). 0 JS mới; CLS trong thanh = 0 (báo cáo FIX-34). DOM của dialog ở thanh một thông báo có Text: chưa đếm.
 Điều kiện: theme dev, Lighthouse 13.6.0, 10 lần mỗi thiết bị, trung vị. **Lưu ý:** TBT mobile ~426–458 ms gần như toàn bộ do script Shopify (wpm, perf-kit), nằm ngoài theme. Mục tiêu dự án mobile ≥ 90 chuyển sang mốc template (Biên bản dòng 15). LCP của trang chủ là chữ thanh (~1,85 s trong lượt đo T06).
 
 ## 8. Trạng thái và nội dung biên
 | Trạng thái | Kết quả |
 |---|---|
-| 0 block, hoặc mọi block rỗng | `bar_count` = 0: không in gì (cả `<div>` gốc) |
-| 1 block | Dạng một thông báo (mục 1.2) |
-| Block có link, không heading/text | Vẫn bị bỏ (điều kiện chỉ xét `heading`, `text`) |
-| Text dài (120 ký tự) ở 375/320 | Xuống dòng, không cắt; chiều cao thanh theo mục dài nhất (T02-N2) |
+| 0 block, hoặc mọi block trống Heading | `bar_count` = 0: không in gì (cả `<div>` gốc) |
+| 1 thông báo hợp lệ | Dạng một thông báo (mục 1.2); có Text thì thêm chevron + dialog |
+| Block trống Heading (có hoặc không Text, link) | Bị bỏ ở mọi thiết bị (FIX-34) |
+| Text dài (120 ký tự) ở 375/320 | Dưới 48em Text ẩn trên thanh, đọc trong bảng. Số đo T02-N2 (xuống dòng) là trước FIX-34 |
+| Heading dài ở 320 | Xuống dòng trong cột giữa, không cắt, không đè chevron (FIX-34, T01-A3) |
 | `link_label` rỗng | "Shop now" từ `announcement_bar.shop_now` |
 | Nhiều hơn 5 block | Editor chặn bằng `max_blocks: 5` |
 | `autoplay` tắt hoặc reduced-motion | Không tự chạy |
@@ -184,12 +230,12 @@ reduced-motion: carousel không tự chạy. P2 đã biết: vùng chạm 24×36
 
 ## 10. Tự kiểm tra / Checklist khi sửa file này
 1. `shopify theme check --path .` → 0 error (kể cả `ValidSchemaTranslations`, `TranslationKeyExists`).
-2. Header group với 1 thông báo: có `role="region"`, 0 `<button>`, 0 `<dialog>`, 0 request `carousel-slider.js`.
-3. Với 3 thông báo: gốc không có `role`; 3 `.announcement-bar__more`, 1 `<dialog id="announcement-<section.id>">`, 3 `<li>` đúng thứ tự.
-4. 1440px, `page_width` mặc định: hai mũi tên cách nhau đúng `page_width` (±2px); 375px: 0 mũi tên hiện, chevron + pause còn.
-5. Tab tới chevron, Enter mở modal, Esc đóng: focus về chính chevron; vòng focus đủ 4 cạnh.
+2. Header group với 1 thông báo CÓ Text: có `role="region"`, 1 `.announcement-bar__more`, 1 `<dialog>` (1 `<li>`), 0 request `carousel-slider.js`. Ở 375 chevron hiện; ở 1440 `display: none`, Tab không dừng ở đó. 1 thông báo KHÔNG Text: 0 nút, 0 `<dialog>`.
+3. Với 3 thông báo: gốc không có `role`; 3 `.announcement-bar__more`, 1 `<dialog id="announcement-<section.id>">`, 3 `<li>` đúng thứ tự. Xóa Heading của 1 trong 3: còn 2 slide, 2 `<li>`, nhãn "x of 2".
+4. 1440px, `page_width` mặc định: hai mũi tên cách nhau đúng `page_width` (±2px); 375px: 0 mũi tên hiện, chevron + pause còn; mọi `.announcement-bar__text` `display: none` (767px cũng vậy, 768px thì hiện); tâm Heading lệch tâm thanh ≤ 1px; mép phải chevron trong slide = mép phải slide (±0,5px), thanh đơn = mép phải thanh trừ 36px (±0,5px).
+5. Tab tới chevron (375px với thanh đơn), Enter mở modal, Esc đóng: focus về chính chevron; vòng focus đủ 4 cạnh.
 6. Rê chuột lên link ở thanh (thiết bị có hover): có gạch chân; chạm trên cảm ứng: không dính gạch chân.
-7. `node qa/minify-stylesheet.cjs ../sections/announcement-bar.liquid` (trong `tools/`) → ≤ 2.600 B (hiện 2.461 B).
+7. `node qa/minify-stylesheet.cjs ../sections/announcement-bar.liquid` (trong `tools/`) → `minBytes` 3.088 sau FIX-34 (trước đó 2.461; tăng quá con số này thì báo lead).
 8. Đếm DOM với 5 thông báo đủ link ≤ 100.
 10. FIX-25: từ 2 thông báo, `<carousel-slider>` có `data-glide`; bấm mũi tên ở thông báo cuối → ~600 ms, trượt đúng một khung sang thông báo đầu.
 9. Đổi giá trị khóa `announcement_bar.shop_now` → mở lại `info` của `link_label` trong editor và sửa cùng lượt.
@@ -200,5 +246,7 @@ reduced-motion: carousel không tự chạy. P2 đã biết: vùng chạm 24×36
 3. **Chủ dự án/lead:** lý do chọn tối đa 5 thông báo và khoảng `interval` 3–10 s chưa được ghi nhận ngoài Biên bản (dòng 8 chỉ ghi "tối đa 5"); cần hỏi người quyết định.
 4. **liquid-builder:** mục đích của `data-block-id` trên slide (không thấy JS đọc).
 5. Chưa xác minh: số node DOM thật của 5 thông báo đủ link (96 là suy ra, không đo trực tiếp).
+6. **Lead/chủ dự án (FIX-34):** CSS section 3.088 B min vượt trần 2,6 KB của PRD-03; trần tổng mới là bao nhiêu? Kế hoạch FIX-34 chỉ ghi trần phần tăng.
+7. **Người dùng (FIX-34, AC-F34-8):** xem thanh trên iPhone 8 Plus thật.
 
 Cập nhật tài liệu này khi: đổi schema/khóa dịch, đổi lưới carousel bar, áp FR-AB-3, thêm locale ngôn ngữ khác, hoặc trả nợ kiểm ở mục 9.

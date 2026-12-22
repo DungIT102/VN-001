@@ -89,10 +89,13 @@ form.product-card__sizes[action=routes.cart_add_url][method=post][data-product-c
 ## 4. CSS
 `{% stylesheet %}` riêng (tầng 3). KHÔNG `{% style %}`. Gộp CSS thẻ (hai snippet) **14.396 B / trần 14.400 B min** (PRD-08d, báo cáo T02-P1; trước đó 13.536 / 13.600; riêng file này chưa đo).
 
-**PRD-08d (Biên bản 2026-12-18, người dùng "ok" phương án A): số cột là biến.** Vấn đề: lưới cố định 5 cột; ở 375 px ô F-6 chỉ 24,7×32 px. Giải pháp: `.product-card__size` khai `--stf-product-card-size-cols: 5`, `flex: 0 0 calc((100% - var(--stf-space-4) * (var(--stf-product-card-size-cols) - 1)) / var(--stf-product-card-size-cols))`, và `@media (width < 48em)` đặt `--stf-product-card-size-cols: 3`: ô ~43,8×32 px ở 375 (3 + 3 ô, đo F-6). `min-height` không đổi. `product-card.liquid` ẩn hẳn lưới dưới 48em khi sản phẩm có > 6 size (class gốc `product-card--sizes-many`), nên ở mobile chỉ có tối đa 2 hàng × 3 cột. Từ 48em: 5 cột, trần 10 như cũ. **Bẫy:** 3 cột chỉ đủ 2 hàng khi ≤ 6 size; ngưỡng 6 (`mobile_size_grid_max`) nằm ở `product-card.liquid`, số cột nằm ở file này. Đổi một nơi mà không đổi nơi kia thì lưới mobile thành 3 hàng hoặc ẩn sớm, không báo lỗi. Cách khác (Biên bản): B 4 cột/trần 8 (ô ~32 px), C giữ 5 cột (24,7 px): loại vì nhỏ hơn khuyến nghị 44 px. Chi tiết: [product-card-liquid.md](product-card-liquid.md) mục 1.8.
+**FIX-34 (Biên bản `docs/plans/mobile-real-device.md` mục 0, Phần 3, 2026-12-22): dưới 48em không còn lưới.** Vấn đề: người dùng thử trên iPhone 8 Plus, muốn ảnh thoáng và ít nút. Giải pháp: `@media (width < 48em) { .product-card__sizes { display: none } }`, áp cho mọi số size; luật 3 cột trên mobile đã gỡ. `--stf-product-card-size-cols` chỉ còn giá trị 5. Luật đặt trên class của chính lưới nên bản sao `product-card.js` chèn từ `<template>` khi đổi swatch cũng ẩn. **Nhược:** sản phẩm nhiều biến thể phải vào trang sản phẩm mới thêm vào giỏ; lưới vẫn nằm trong DOM. Lý do về cỡ ô: CSS notes trong code ghi ô quá nhỏ để chạm trên thẻ điện thoại. Chi tiết: [product-card-liquid.md](product-card-liquid.md) mục 1.10. Đoạn PRD-08d dưới đây là LỊCH SỬ.
+
+**LỊCH SỬ (FIX-34 đã gỡ 3 cột và class "nhiều size"). PRD-08d (Biên bản 2026-12-18, người dùng "ok" phương án A): số cột là biến.** Vấn đề: lưới cố định 5 cột; ở 375 px ô F-6 chỉ 24,7×32 px. Giải pháp: `.product-card__size` khai `--stf-product-card-size-cols: 5`, `flex: 0 0 calc((100% - var(--stf-space-4) * (var(--stf-product-card-size-cols) - 1)) / var(--stf-product-card-size-cols))`, và `@media (width < 48em)` đặt `--stf-product-card-size-cols: 3`: ô ~43,8×32 px ở 375 (3 + 3 ô, đo F-6). `min-height` không đổi. `product-card.liquid` ẩn hẳn lưới dưới 48em khi sản phẩm có > 6 size (class gốc `product-card--sizes-many`), nên ở mobile chỉ có tối đa 2 hàng × 3 cột. Từ 48em: 5 cột, trần 10 như cũ. **Bẫy:** 3 cột chỉ đủ 2 hàng khi ≤ 6 size; ngưỡng 6 (`mobile_size_grid_max`) nằm ở `product-card.liquid`, số cột nằm ở file này. Đổi một nơi mà không đổi nơi kia thì lưới mobile thành 3 hàng hoặc ẩn sớm, không báo lỗi. Cách khác (Biên bản): B 4 cột/trần 8 (ô ~32 px), C giữ 5 cột (24,7 px): loại vì nhỏ hơn khuyến nghị 44 px. Chi tiết: [product-card-liquid.md](product-card-liquid.md) mục 1.8.
 | Quy tắc | Lý do (comment trong code) |
 |---|---|
-| `.product-card__size` `--stf-product-card-size-cols` (5; 3 dưới 48em) | PRD-08d: ô rộng 1/3 hàng ở mobile, vùng chạm rộng hơn (T02) |
+| `.product-card__size` `--stf-product-card-size-cols: 5` | Số ô mỗi hàng dùng trong công thức độ rộng |
+| `@media (width < 48em)`: `.product-card__sizes { display: none }` | FIX-34: ô quá nhỏ để chạm trên thẻ điện thoại |
 | `.product-card__sizes-set` flex wrap + `justify-content: var(--stf-card-content-align, left)`; ô `flex: 0 0 calc((100% - gap*4) / 5)` | Hàng 5 ô bằng nhau, không giãn; 10 size = 2 dòng; hàng thiếu căn theo setting (FIX-13) |
 | Viền `transparent` (1 px) + `box-shadow: var(--stf-shadow-sm)` | Không còn viền đen/quầng trắng (FIX-14); viền trong suốt giữ độ dày để forced-colors vẽ lại |
 | `min-height: var(--stf-size-32)`, `padding-inline: 0` | Ô cao 32 px; vùng chạm ≥ 24 px (WCAG 2.5.8): cao 32, rộng 24,69 ở 375 |
@@ -122,14 +125,14 @@ Xem [impact-map.md](impact-map.md).
 1. `shopify theme check --path .` → 0 error.
 2. Thẻ có option Size 2–10 giá trị: đúng `n` `button[name=id]` (n = số size có variant), thứ tự theo option; size hết hàng `disabled` + `--sold-out`; tên có ký tự đặc biệt (ví dụ `S/M`, `2XL`) hiện đúng.
 3. Map < 2 size → không in `<form>` (thẻ về chỉ kính lúp).
-4. Ô cao 32 px (computed); viền 1 px `rgba(0,0,0,0)`, bóng `--stf-shadow-sm`; ở 375 hàng 5 ô rộng 24,69 px, 10 size = 2 dòng; mép phải lưới = mép phải icon (lệch 0), cách mép media 12 px; hàng thiếu ô giữ cùng độ rộng và căn theo `card_content_alignment`; ô hết hàng: chữ mờ, gạch ngang, con trỏ `not-allowed`; forced-colors: viền ButtonText (hết hàng GrayText).
+4. (Đo từ 48em; dưới 48em lưới ẩn từ FIX-34.) Ô cao 32 px (computed); viền 1 px `rgba(0,0,0,0)`, bóng `--stf-shadow-sm`; 10 size = 2 dòng; mép phải lưới = mép phải icon (lệch 0), cách mép media 12 px; hàng thiếu ô giữ cùng độ rộng và căn theo `card_content_alignment`; ô hết hàng: chữ mờ, gạch ngang, con trỏ `not-allowed`; forced-colors: viền ButtonText (hết hàng GrayText).
 5. Bấm một ô còn hàng: ô có `data-loading` + `aria-disabled="true"`, chữ ẩn, 3 chấm; ô khác không đổi; POST `/cart/add.js` gồm đúng `id` của ô.
 6. `prefers-reduced-motion: reduce`: 3 chấm đứng yên.
 7. Tắt JS: bấm ô → trang `/cart` có đúng variant.
-8. CSS thẻ (cả hai file) ≤ 14.400 B min (đo 14.396, PRD-08d).
-9. (PRD-08d) 375 px, sản phẩm 6 size: 3 + 3 ô, mỗi ô ~43,8×32 px (F-6); 1440: 5 cột như cũ. Sản phẩm 7–10 size ở 375: không có lưới (do `product-card--sizes-many`).
+8. CSS thẻ (cả hai file): PRD-08d đo 14.396 B min (trần 14.400); FIX-34 giảm thêm 6 B min ở hai file (số tuyệt đối sau FIX-34 chưa đo).
+9. (FIX-34) 375/767 px: không thẻ nào có `.product-card__sizes` với rect > 0, kể cả sau khi đổi swatch; 768/1440: 5 cột như cũ.
 
-Cập nhật tài liệu này khi: đổi tham số `{% doc %}`, định dạng `size_map`/`map_token`, class, `data-*`, khóa `product_card.size_*`, CSS 3 chấm hoặc trần byte, hoặc có nơi gọi mới, hoặc đổi số cột/ngưỡng `mobile_size_grid_max`.
+Cập nhật tài liệu này khi: đổi tham số `{% doc %}`, định dạng `size_map`/`map_token`, class, `data-*`, khóa `product_card.size_*`, CSS 3 chấm hoặc trần byte, hoặc có nơi gọi mới, hoặc đổi số cột/ngưỡng ẩn 48em.
 
 ## Câu hỏi mở
 - Cách khác cho việc tách snippet (1.1) và cho ô là nút submit (1.3): Biên bản không ghi; hỏi lead.
