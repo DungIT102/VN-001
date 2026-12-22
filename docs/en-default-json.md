@@ -177,13 +177,14 @@ Nguồn: Grep `locales/en.default.json` (chèn trước `blocks`). Dùng ở `sn
 | `badge_sale`, `badge_percent_off`, `badge_amount_off` | `Sale`, `-{{ percent }}%`, `Save {{ amount }}` | badge giảm giá theo `badge_sale_type` |
 | `from_price`, `sale_price`, `regular_price` | `From {{ price }}`, `Sale price`, `Regular price` | giá (hai khóa sau là chữ ẩn) |
 | `swatch_more` | `+{{ count }}` | "+N" nhìn thấy (`aria-hidden` bỏ từ PRD-08d: chữ này nằm trong tên truy cập) |
-| `swatch_more_quick_view` | `one`/`other`: `more color, quick view {{ product }}` / `more colors, quick view {{ product }}`; biến `count`, `product` | chữ ẩn của `a.product-card__swatch-more` khi thẻ có quick view (PRD-08d, MỚI). Tên truy cập = "+N" + chữ này, ví dụ "+23 more colors, quick view QA Over 250 variants" (báo cáo T07) |
-| `swatch_more_view` | `one`/`other`: `more color, view {{ product }}` / `more colors, view {{ product }}`; biến `count`, `product` | như trên khi KHÔNG có quick view (PRD-08d, MỚI); ví dụ "+23 more colors, view …" (C1) |
+| `swatch_more_view` | `one`/`other`: `more color, view {{ product }}` / `more colors, view {{ product }}`; biến `count`, `product` | chữ ẩn của `a.product-card__swatch-more` (PRD-08d). Tên truy cập = "+N" + chữ này, ví dụ "+23 more colors, view …". Từ FIX-34 dùng cho mọi trường hợp, kể cả khi bấm mở quick view (từ 48em): một câu đúng cho cả hai hành vi |
 | `rating`, `rating_with_count` | `Rated {{ rating }} out of {{ max }}`; `one`/`other` kèm `from {{ count }} review(s)` | chữ ẩn của rating |
-**Đã XÓA ở PRD-08d (2026-12-18):** `product_card.swatch_more_label` (thay bằng hai khóa trên; Grep `swatch_more_label` trong `snippets/ sections/ blocks/ assets/ config/ locales/ templates/`: 0 kết quả). Số khóa `product_card.*`: 18 − 1 + 2 = **19** (tính từ con số 18 của doc này; chưa đếm lại trực tiếp trong file). Code viết tay theo `swatch_more_label` KHÔNG báo lỗi lúc chạy, chỉ hiện khóa thô/rỗng.
+**Đã XÓA ở FIX-34 (2026-12-22):** `product_card.swatch_more_quick_view` (khóa PRD-08d cho "+N" có quick view; "+N" nay luôn dùng `swatch_more_view`). Số khóa `product_card.*`: 19 − 1 = **18** (tính từ con số của doc này). Code viết tay theo khóa đã xóa KHÔNG báo lỗi lúc chạy.
+
+**Đã XÓA ở PRD-08d (2026-12-18):** `product_card.swatch_more_label` (khi đó thay bằng hai khóa, nay chỉ còn `swatch_more_view`; Grep `swatch_more_label` trong `snippets/ sections/ blocks/ assets/ config/ locales/ templates/`: 0 kết quả). Số khóa `product_card.*`: 18 − 1 + 2 = **19** (tính từ con số 18 của doc này; chưa đếm lại trực tiếp trong file). Code viết tay theo `swatch_more_label` KHÔNG báo lỗi lúc chạy, chỉ hiện khóa thô/rỗng.
 
 **Đã XÓA ở PRD-08c (2026-12-11, nhánh `feat/PRD-08c-product-card-hover-t05-i18n`):** `add_to_cart`, `choose_options`, `choose_options_named` (nút chữ không còn). Grep 2026-12-11: không còn nơi nào dùng ba khóa này (`quick_view.add_to_cart` là khóa khác). Số khóa vẫn là 18 (−3 +3). **Bẫy:** code viết tay theo khóa cũ không báo lỗi, chỉ in chuỗi thiếu dịch.
-**Bẫy.** `swatch_more_quick_view`, `swatch_more_view` và `rating_with_count` là số nhiều (`one`/`other`): truyền `count`. `t` đã escape giá trị nội suy: không thêm `| escape`. Thẻ KHÔNG còn dùng `carousel.slide_label` (PRD-08c bỏ carousel khỏi thẻ; khóa vẫn thuộc `carousel.liquid`). Locale ngôn ngữ khác: Glob `locales/` chỉ có `en.default*.json`, không có gì cần dịch.
+**Bẫy.** `swatch_more_view` và `rating_with_count` là số nhiều (`one`/`other`): truyền `count`. `t` đã escape giá trị nội suy: không thêm `| escape`. Thẻ KHÔNG còn dùng `carousel.slide_label` (PRD-08c bỏ carousel khỏi thẻ; khóa vẫn thuộc `carousel.liquid`). Locale ngôn ngữ khác: Glob `locales/` chỉ có `en.default*.json`, không có gì cần dịch.
 
 ## 1n. Khối `collection_banner` (PRD-15, 1 khóa, 2026-12-10)
 | Khóa | Giá trị | Dùng ở |
@@ -279,7 +280,7 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.json` (chỉ thêm khối nà
 Chỉ có `en.default*.json`: không có việc "cần dịch". Tài liệu snippet: `docs/snippet-product-form.md` hoặc tên tương ứng (chưa xác minh có file).
 
 ## 2. Tự kiểm tra
-0m. (PRD-08d) `theme check --path .` không báo `TranslationKeyExists` cho `product_card.swatch_more_quick_view`, `swatch_more_view`; thẻ có "+N": tên truy cập bắt đầu bằng "+23" và có "more colors" (số nhiều) hoặc "more color" khi `count` = 1; thẻ có quick view đọc thêm "quick view <tên>".
+0m. (PRD-08d) `theme check --path .` không báo `TranslationKeyExists` cho `product_card.swatch_more_view`; thẻ có "+N": tên truy cập bắt đầu bằng "+23" và có "more colors" (số nhiều) hoặc "more color" khi `count` = 1, đọc "view <tên>", không có "quick view" (FIX-34).
 0l. (PRD-17c) `theme check --path .` không báo `TranslationKeyExists` cho 6 khóa mục 1s; Grep `gift_card_recipient\.` trong `snippets/product-form.liquid` = 6 khóa khác nhau; sản phẩm gift card với `show_gift_card_recipient` bật: legend đọc "Gift card recipient", 5 nhãn hiện đủ.
 0k. (PRD-17b) `theme check --path .` không báo `TranslationKeyExists` cho 7 khóa mục 1r; trang product: legend đọc "Color: <giá trị>" (cùng nội dung với quick view); sản phẩm không bán được hiện "Unavailable"; bỏ JS/ép select dự phòng: label "Variant"; đổi biến thể lỗi mạng: vùng status đọc "Couldn't update the product. Please try again.".
 0j. (PRD-17a) `theme check --path .` không báo `TranslationKeyExists` cho `product_media.*`; trang sản phẩm: nút zoom đọc "Zoom", dialog có tên "Product images, zoomed", carousel gallery có tên "Product images".

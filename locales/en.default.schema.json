@@ -360,7 +360,7 @@
     },
     "block": {
       "name": "Announcement",
-      "heading": { "label": "Heading", "default": "Hassle-free returns" },
+      "heading": { "label": "Heading", "info": "Leave blank to hide this announcement.", "default": "Hassle-free returns" },
       "text": { "label": "Text", "default": "30-day postage paid returns" },
       "link": { "label": "Link" },
       "link_label": {
