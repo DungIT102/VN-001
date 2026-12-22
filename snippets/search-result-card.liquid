@@ -36,6 +36,7 @@
     <span class="search-result-card__body">
       <span class="search-result-card__title body-xs">{{ product.title | escape }}</span>
       <span class="search-result-card__price body-xs">{{ product.price | money }}</span>
+      {%- render 'unit-price', product: product -%}
     </span>
   </a>
 </li>

@@ -1,7 +1,7 @@
 # product-price.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `snippets/product-price.liquid`
-Liên quan: [variant-options-liquid.md](variant-options-liquid.md) · [product-form-liquid.md](product-form-liquid.md) · [product-form-js.md](product-form-js.md) · [quick-view-liquid.md](quick-view-liquid.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
+Liên quan: [variant-options-liquid.md](variant-options-liquid.md) · [product-form-liquid.md](product-form-liquid.md) · [product-form-js.md](product-form-js.md) · [quick-view-liquid.md](quick-view-liquid.md) · [en-default-json.md](en-default-json.md) · [unit-price-liquid.md](unit-price-liquid.md) · [impact-map.md](impact-map.md)
 
 Snippet in giá của MỘT biến thể: giá hiện tại và, khi đang giảm, giá gạch ngang kèm chữ ẩn cho trình đọc màn hình. Viết tay, tầng 3 (CSS nằm trong `{% stylesheet %}` của chính snippet). Tách từ `sections/quick-view.liquid` ở PRD-17r để trang product (17b) dùng lại.
 
@@ -11,7 +11,7 @@ Snippet in giá của MỘT biến thể: giá hiện tại và, khi đang giả
 - Khi đổi markup giá, so lại HTML endpoint `?section_id=quick-view` (đây là cách PRD-17r chứng minh B7, xem [báo cáo](reports/product-form-core.md) nếu còn trong sổ làm việc).
 
 ## 1. Trách nhiệm và giao diện
-Một trách nhiệm: in giá của một biến thể. Không in tiêu đề, không in badge, không tính thuế/đơn vị.
+Một trách nhiệm: in giá của một biến thể. Không in tiêu đề, không in badge, không tính thuế. Giá theo đơn vị (FIX-37) do `render 'unit-price', item: price_variant` in, đặt cuối trong `<p>` (xem [unit-price-liquid.md](unit-price-liquid.md)).
 
 | Tham số `render` | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
@@ -41,6 +41,7 @@ Vì sao có chữ ẩn: không có chúng, người dùng trình đọc màn hì
 |---|---|---|
 | `products.product.sale_price` | "Sale price" | chữ ẩn trước giá hiện tại (chỉ khi giảm) |
 | `products.product.regular_price` | "Regular price" | chữ ẩn trước giá gạch ngang |
+| `products.product.unit_price` | "Unit price" | chữ ẩn trong `snippets/unit-price.liquid` (chỉ khi có số đo) |
 
 ## 4. CSS và custom property
 | Quy tắc | Giá trị | Ghi chú |
@@ -71,7 +72,7 @@ Cỡ chữ lấy từ preset (mặc định `body-2xl`, `body-md`; nơi gọi đ
 
 ## Câu hỏi mở
 - Lý do chọn `<p>`/`<s>` và việc không dùng `<del>`/`<ins>`: chưa được ghi nhận, hỏi người viết T01.
-- Giá theo đơn vị (`unit_price`) chưa hỗ trợ: trang sản phẩm có cần không? Cần chủ dự án quyết.
+- ĐÃ ĐÓNG (FIX-37, người dùng chốt 2026-12-23): giá theo đơn vị đã hỗ trợ, xem [unit-price-liquid.md](unit-price-liquid.md).
 
 ## Tự kiểm tra / Checklist khi sửa
 1. Chạy `shopify theme check --path .`: 0 error.
@@ -79,5 +80,6 @@ Cỡ chữ lấy từ preset (mặc định `body-2xl`, `body-md`; nơi gọi đ
 3. Sản phẩm không giảm: chỉ 1 `span.product-price__current`, 0 `<s>`.
 4. Khoảng dưới giá trong quick view vẫn 28 px (12 + 16) ở 1440 và 375.
 5. `node tools/qa/stylesheet-comments.cjs`: 0 chú thích trong `{% stylesheet %}`.
+6. `qa-unit-price` biến thể `500 ml`: trong `p.product-price` có đúng 1 `.unit-price` chứa `24.000₫/100ml`; `Sample`: 0.
 
 Cập nhật tài liệu này khi: đổi tham số, đổi class, thêm trạng thái giá (đơn vị, khoảng giá), hoặc thêm/bớt nơi gọi.

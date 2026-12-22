@@ -488,6 +488,7 @@
             <s class="product-card__price-compare">{{ product.compare_at_price | money }}</s>
           {%- endif -%}
         {%- endif -%}
+        {%- render 'unit-price', product: product -%}
       </div>
     {%- endif -%}
     {%- if show_rating -%}

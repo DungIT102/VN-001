@@ -240,6 +240,7 @@
       "sold_out": "Sold out",
       "sale_price": "Sale price",
       "regular_price": "Regular price",
+      "unit_price": "Unit price",
       "option_label": "{{ name }}: {{ value }}",
       "option_name_label": "{{ name }}:",
       "unavailable": "Unavailable",

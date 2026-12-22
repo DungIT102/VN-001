@@ -66,7 +66,10 @@
       </a>
     </div>
   </div>
-  <div class="cart-line-item__price body-sm">{{ item.final_line_price | money_with_currency }}</div>
+  <div class="cart-line-item__price body-sm">
+    {{- item.final_line_price | money_with_currency -}}
+    {%- render 'unit-price', item: item -%}
+  </div>
   <p class="cart-line-item__error body-sm" id="{{ error_id | escape }}" role="alert"></p>
 </li>
 

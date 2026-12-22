@@ -1,0 +1,47 @@
+{%- doc -%}
+  Prints the unit price of a variant or cart line on its own row, with a hidden "Unit price" label for screen readers.
+  Prints nothing when there is no unit price measurement. Uses only spans, so it is valid inside a <p> or a link.
+  Pass one of item or product (item wins). With product only, the variant matching the card price is used:
+  the selected or first available one, or the cheapest one when their prices differ.
+  Also prints nothing when no variant with the displayed price is found (the variant list is capped at 250).
+
+  @param {object} [item] - A variant or a line_item. Required when product is not passed.
+  @param {product} [product] - A product, for cards. Required when item is not passed.
+
+  @example
+  {% render 'unit-price', item: product.selected_or_first_available_variant %}
+  {% render 'unit-price', product: product %}
+{%- enddoc -%}
+
+{%- liquid
+  assign priced_item = item
+  if priced_item == blank and product != blank
+    assign priced_item = product.selected_or_first_available_variant
+    if priced_item.price != product.price
+      assign variants_by_price = product.variants | sort: 'price'
+      assign priced_item = variants_by_price | first
+      if priced_item.price != product.price
+        assign priced_item = nil
+      endif
+    endif
+  endif
+-%}
+
+{%- if priced_item.unit_price_measurement != blank -%}
+  <span class="unit-price body-xs">
+    <span class="visually-hidden">{{ 'products.product.unit_price' | t }}</span>
+    {{ priced_item.unit_price | unit_price_with_measurement: priced_item.unit_price_measurement }}
+  </span>
+{%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .unit-price: flex-basis puts it on its own row inside the flex price rows of the callers
+{% endcomment %}
+{%- stylesheet -%}
+  .unit-price {
+    display: block;
+    flex-basis: 100%;
+    color: var(--stf-scheme-text-secondary);
+  }
+{%- endstylesheet -%}

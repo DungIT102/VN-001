@@ -203,6 +203,9 @@ assign quick_view_icon = settings.card_quick_view_icon | replace: 'expand', 'zoo
 - **Số đo (T0102-N4/N5).** Mỗi lượt đổi setting: S0 quick add `cart` + `zoom-in`; L1 `plus` + `search`; L2 `basket` + `zoom-in`; L3 `cart`; L4 `basket-modern`; 0 lần in `arrow-right`; `aria-label` = trước FIX-31; 13/13 option có SVG (kể cả 2 option NỢ in icon mặc định). Radius: media = factor × 12px, badge = factor × 6px (375, 1440).
 
 ## 2. Tham số `render` (khớp khối `{% doc %}`)
+
+**Giá theo đơn vị (FIX-37).** Cuối `.product-card__price` có `render 'unit-price', product: product`, nên tắt `card_show_price` thì dòng này cũng mất. Snippet tự chọn biến thể khớp giá đang hiện, kể cả dạng "From"; không có số đo thì không thêm phần tử nào. Chi tiết và giới hạn: [unit-price-liquid.md](unit-price-liquid.md). Kiểm: `node qa/unit-price.cjs card` (từ `tools/`) ra `24.000₫/100ml` cạnh giá 120.000₫.
+
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
 | `product` | product | Có | — | Sản phẩm cần hiện |
