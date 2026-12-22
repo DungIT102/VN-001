@@ -1,0 +1,34 @@
+{%- doc -%}
+  Renders a horizontally scrolling row: heading, previous and next buttons, and a list of items.
+  Behavior (arrow scrolling) belongs to the <scroll-row> custom element; without it the list still scrolls by itself.
+  The caller styles the items; each one must be an <li class="scroll-row__item">.
+
+  @param {string} id - Required. Unique id of the row on the page.
+  @param {string} label - Required. Plain text (no HTML, not escaped) naming the row in the arrow buttons.
+  @param {string} items - Required. The <li> elements of the row (use capture).
+  @param {string} [heading] - Heading HTML, already safe to print (escape plain text first); blank prints no heading.
+  @param {string} [class] - Extra CSS classes on the root.
+
+  @example
+  {%- capture row_items -%}<li class="scroll-row__item">One</li>{%- endcapture -%}
+  {%- render 'scroll-row', id: 'Row-1', heading: 'Looks', label: 'Looks', items: row_items -%}
+{%- enddoc -%}
+
+<scroll-row class="scroll-row{% if class != blank %} {{ class | escape }}{% endif %}" id="{{ id | escape }}">
+  <div class="scroll-row__header">
+    {%- if heading != blank -%}
+      <h2 class="scroll-row__heading heading-xl">{{ heading }}</h2>
+    {%- endif -%}
+    <div class="scroll-row__controls">
+      <button type="button" class="scroll-row__arrow scroll-row__arrow--prev" data-row-prev aria-label="{{ 'scroll_row.previous' | t: label: label }}">
+        {%- render 'icon', name: 'arrow-left' -%}
+      </button>
+      <button type="button" class="scroll-row__arrow scroll-row__arrow--next" data-row-next aria-label="{{ 'scroll_row.next' | t: label: label }}">
+        {%- render 'icon', name: 'arrow-right' -%}
+      </button>
+    </div>
+  </div>
+  <ul class="scroll-row__list" role="list" data-row-list>
+    {{- items -}}
+  </ul>
+</scroll-row>

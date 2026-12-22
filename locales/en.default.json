@@ -23,6 +23,10 @@
     "go_to_slide": "Go to slide {{ index }} of {{ count }}",
     "slide_label": "{{ index }} of {{ count }}"
   },
+  "scroll_row": {
+    "previous": "Previous: {{ label }}",
+    "next": "Next: {{ label }}"
+  },
   "collection_banner": {
     "nav_label": "Quick links"
   },
@@ -297,6 +301,17 @@
         "one": "Pickup currently unavailable at {{ count }} location",
         "other": "Pickup currently unavailable at {{ count }} locations"
       }
+    },
+    "videos": {
+      "title": "Videos",
+      "dialog_title": "Product videos",
+      "play": "Play video {{ index }} of {{ total }}",
+      "position": "Video {{ index }} of {{ total }}",
+      "previous": "Previous video",
+      "next": "Next video"
+    },
+    "style_with": {
+      "title": "Style it with"
     },
     "gift_card_recipient": {
       "legend": "Gift card recipient",

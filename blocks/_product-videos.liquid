@@ -1,0 +1,126 @@
+{%- doc -%}
+  "See it in action": one round button per video of the product (metafield custom.action_videos), opening a modal dialog.
+  The players wait in <template> elements, so no video is requested on load. With no usable video nothing is printed.
+  Added by the merchant in the block area of the main-product section.
+
+  Needs closest.product from the caller (falls back to the global product).
+
+  @example
+  {%- content_for 'blocks', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign videos_product = closest.product | default: product
+  assign videos = videos_product.metafields.custom.action_videos.value
+  comment
+    Count the usable videos first: the button names say "of n".
+  endcomment
+  assign video_total = 0
+  for video in videos
+    if video.media_type == 'video' and video.preview_image != blank
+      assign video_total = video_total | plus: 1
+    endif
+  endfor
+  assign dialog_id = 'ProductVideosDialog-' | append: block.id
+  assign row_label = block.settings.heading | strip_html | replace: '&nbsp;', ' ' | replace: '&amp;', '&' | strip
+  if row_label == blank
+    assign row_label = 'products.videos.title' | t
+  endif
+-%}
+
+{%- if video_total > 0 -%}
+  {%- liquid
+    assign video_index = 0
+    assign video_buttons = ''
+    assign video_thumbs = ''
+    assign video_templates = ''
+  -%}
+  {%- for video in videos -%}
+    {%- if video.media_type == 'video' and video.preview_image != blank -%}
+      {%- assign video_index = video_index | plus: 1 -%}
+      {%- capture video_buttons -%}
+        {{- video_buttons -}}
+        <li class="scroll-row__item product-videos__item">
+          <button
+            type="button"
+            class="product-videos__button"
+            data-index="{{ video_index }}"
+            command="show-modal"
+            commandfor="{{ dialog_id }}"
+            aria-haspopup="dialog"
+            aria-label="{{ 'products.videos.play' | t: index: video_index, total: video_total }}"
+          >
+            {{- video.preview_image | image_url: width: 300, height: 300, crop: 'center' | image_tag: class: 'product-videos__thumb', alt: '', loading: 'lazy', widths: '100, 150, 200, 300', sizes: '(min-width: 48em) 128px, 96px' -}}
+          </button>
+        </li>
+      {%- endcapture -%}
+      {%- if video_total > 1 -%}
+        {%- capture video_thumbs -%}
+          {{- video_thumbs -}}
+          <li>
+              <button type="button" class="product-videos__thumb-button" data-video-thumb data-index="{{ video_index }}" aria-label="{{ 'products.videos.position' | t: index: video_index, total: video_total }}">
+                {{- video.preview_image | image_url: width: 200, height: 200, crop: 'center' | image_tag: class: 'product-videos__thumb-image', alt: '', loading: 'lazy', widths: '80, 120, 200', sizes: '64px' -}}
+              </button>
+            </li>
+        {%- endcapture -%}
+      {%- endif -%}
+      {%- capture video_templates -%}
+        {{- video_templates -}}
+        <template data-video-index="{{ video_index }}">
+          {{- video | video_tag: image_size: '1200x', controls: true, autoplay: false, preload: 'none', playsinline: true, class: 'product-videos__video' -}}
+        </template>
+      {%- endcapture -%}
+    {%- endif -%}
+  {%- endfor -%}
+
+  {%- capture dialog_body -%}
+    <div class="product-videos__player">
+      <div class="product-videos__stage" data-video-stage></div>
+      {%- if video_total > 1 -%}
+        <button type="button" class="product-videos__nav product-videos__nav--prev" data-video-prev aria-label="{{ 'products.videos.previous' | t }}">
+          {%- render 'icon', name: 'arrow-left' -%}
+        </button>
+        <button type="button" class="product-videos__nav product-videos__nav--next" data-video-next aria-label="{{ 'products.videos.next' | t }}">
+          {%- render 'icon', name: 'arrow-right' -%}
+        </button>
+      {%- endif -%}
+    </div>
+    <p class="visually-hidden" role="status" data-video-status data-label="{{ 'products.videos.position' | t: index: '[index]', total: '[total]' }}"></p>
+    {%- if video_total > 1 -%}
+      <ul class="product-videos__thumbs" role="list">
+        {{- video_thumbs -}}
+      </ul>
+    {%- endif -%}
+    {{- video_templates -}}
+  {%- endcapture -%}
+
+  <product-videos class="product-videos" id="ProductVideos-{{ block.id }}" {{ block.shopify_attributes }}>
+    {%- liquid
+      assign row_id = 'ProductVideosRow-' | append: block.id
+      render 'scroll-row', id: row_id, heading: block.settings.heading, label: row_label, items: video_buttons, class: 'product-videos__row'
+      assign dialog_title = 'products.videos.dialog_title' | t
+      render 'overlay-dialog', id: dialog_id, title: dialog_title, title_hidden: true, variant: 'modal', content: dialog_body, class: 'product-videos__dialog'
+    -%}
+  </product-videos>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:product_videos.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:product_videos.settings.heading.label",
+      "info": "t:product_videos.settings.heading.info",
+      "default": "t:product_videos.settings.heading.default"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:product_videos.name"
+    }
+  ]
+}
+{% endschema %}

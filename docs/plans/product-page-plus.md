@@ -15,6 +15,8 @@ Nguồn thiết kế: 3 video ở `C:\Users\Le Dung\Desktop\Sources` (desktop, m
 - **2026-12-22, người dùng (đợt b):** "Giữ như hiện tại": hàng nhãn không chừa chỗ sẵn. Mất (chấp nhận): phần chọn size dịch 38px khi đổi giữa size có nhãn và không nhãn.
 - **2026-12-22, FIX-35 (đợt a):** ảnh thứ hai của lưới bỏ `eager`, thêm mức ảnh 750 px, vì LCP mobile 2,9 s vượt 2,5 s. Thay câu "ảnh hai `eager`" ở §5.
 - **2026-12-22, lead (đợt c; video không cho thấy form Notify me):** form mở ngay dưới nút bằng `<details>`, gửi bằng tải trang, không JS. Được: không phụ thuộc JS, captcha của Shopify chạy bình thường. Mất: trang tải lại khi gửi. Perks là một block tối đa 4 ô; mỗi mục đóng/mở là một block.
+- **2026-12-22, lead (đợt d):** hai hàng cuộn dùng `snippets/scroll-row.liquid` + `assets/scroll-row.js` mới. Được: hiện nhiều mục cùng lúc, tắt JS vẫn cuộn, đợt e dùng lại. Mất: thêm 2 file ngoài §3 (`carousel` chỉ đúng khi mỗi lần hiện một slide). Thanh mua dính chỉ hiện khi khách đã cuộn QUA nút mua, theo video.
+- **2026-12-22, người dùng "ok" (đợt d):** thanh mua dính không có ô màu và ô số lượng (chữ "Rust Brown / M", số lượng lấy ở phần mua); không chừa chỗ cho nút chat; video chỉ gắn vào sản phẩm thử. Mất (chấp nhận): khác video desktop, đổi số lượng phải cuộn lên.
 - Thứ tự: bắt đầu code SAU khi FIX-34 merge vào `dev`. Mỗi đợt là một block theo CLAUDE §12.5, có `docs/tasks/product-page-plus-<a…e>.md` riêng, merge xong mới mở đợt kế.
 
 ## 1. AC của cụm

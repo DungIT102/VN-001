@@ -134,6 +134,26 @@
       "open_by_default": { "label": "Open when the page loads" }
     }
   },
+  "product_videos": {
+    "name": "Product videos",
+    "settings": {
+      "heading": {
+        "label": "Heading",
+        "info": "Videos come from each product. In Settings > Metafields and metaobjects > Products, add a definition for a list of video files and type custom.action_videos in its \"Namespace and key\" field. Then add videos under Metafields on each product page in your admin. A product without videos shows nothing.",
+        "default": "See it in action <em>@stylist</em>"
+      }
+    }
+  },
+  "product_style_with": {
+    "name": "Style it with",
+    "settings": {
+      "heading": {
+        "label": "Heading",
+        "info": "The products shown are chosen on each product. In Settings > Metafields and metaobjects > Products, add a definition for a list of products and type custom.style_with in its \"Namespace and key\" field. Then pick matching items under Metafields on each product page in your admin. A product without picks shows nothing.",
+        "default": "Style it with"
+      }
+    }
+  },
   "product_media": {
     "name": "Product media",
     "settings": {
