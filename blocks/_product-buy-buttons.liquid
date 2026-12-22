@@ -1,5 +1,5 @@
 {%- doc -%}
-  Buying area of the product page: quantity control, "Add to cart" and Shopify's accelerated checkout buttons (wallets).
+  Buying area of the product page: quantity control, "Add to cart" and Shopify's accelerated checkout buttons (wallets). When the block setting is on, a sold-out variant shows the "Notify me" form instead, and the result of a posted request shows above the buying controls of any variant. The region carries data-sold-out when the variant is sold out or does not exist.
   Rendered as the static block "buy-buttons" of the main-product section. The product page script replaces the element marked data-product-region="buy" when the variant changes.
 
   Needs closest.product from the caller (falls back to the global product). The form id matches the one the variant picker points to.
@@ -13,20 +13,34 @@
   assign buy_variant = buy_product.selected_or_first_available_variant
   assign buy_form_id = 'ProductForm-' | append: section.id
   assign buy_id_prefix = 'MainProduct-' | append: section.id
+  assign notify_form_id = 'NotifyForm-' | append: section.id
+  assign is_sold_out = false
+  unless buy_variant.available
+    assign is_sold_out = true
+  endunless
+  assign notify_replaces_form = false
+  if block.settings.show_notify and buy_variant and is_sold_out
+    assign notify_replaces_form = true
+  endif
 -%}
 
-<div class="product-buy-buttons" data-product-region="buy" {{ block.shopify_attributes }}>
-  {%- render 'product-form',
-    product: buy_product,
-    variant: buy_variant,
-    show_quantity: block.settings.show_quantity,
-    show_dynamic: block.settings.show_dynamic_checkout,
-    use_payment_button: true,
-    show_gift_card_recipient: block.settings.show_gift_card_recipient,
-    show_variant_fallback: true,
-    form_id: buy_form_id,
-    id_prefix: buy_id_prefix
-  -%}
+<div class="product-buy-buttons" data-product-region="buy" {% if is_sold_out %}data-sold-out{% endif %} {{ block.shopify_attributes }}>
+  {%- if block.settings.show_notify -%}
+    {%- render 'notify-form', product: buy_product, variant: buy_variant, form_id: notify_form_id -%}
+  {%- endif -%}
+  {%- unless notify_replaces_form -%}
+    {%- render 'product-form',
+      product: buy_product,
+      variant: buy_variant,
+      show_quantity: block.settings.show_quantity,
+      show_dynamic: block.settings.show_dynamic_checkout,
+      use_payment_button: true,
+      show_gift_card_recipient: block.settings.show_gift_card_recipient,
+      show_variant_fallback: true,
+      form_id: buy_form_id,
+      id_prefix: buy_id_prefix
+    -%}
+  {%- endunless -%}
 </div>
 
 {% schema %}
@@ -52,6 +66,13 @@
       "id": "show_gift_card_recipient",
       "label": "t:product_buy_buttons.settings.show_gift_card_recipient.label",
       "info": "t:product_buy_buttons.settings.show_gift_card_recipient.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_notify",
+      "label": "t:product_buy_buttons.settings.show_notify.label",
+      "info": "t:product_buy_buttons.settings.show_notify.info",
       "default": true
     }
   ],

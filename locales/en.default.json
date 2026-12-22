@@ -271,6 +271,16 @@
         }
       }
     },
+    "notify": {
+      "toggle": "Notify me",
+      "intro": "Leave your email and our team will contact you when this item is back.",
+      "email_label": "Email",
+      "submit": "Send",
+      "success": "Thanks. Your request has been sent to our team.",
+      "error_email": "Enter a valid email address.",
+      "error_generic": "Could not send your request. Please try again.",
+      "error_retry": "Your request was not sent. Choose your option again and check your email address."
+    },
     "gift_card_recipient": {
       "legend": "Gift card recipient",
       "send_to_recipient": "Send gift card to a recipient by email",

@@ -14,6 +14,7 @@ Nguồn thiết kế: 3 video ở `C:\Users\Le Dung\Desktop\Sources` (desktop, m
 - 2026-12-22, lead (đợt b, theo khung video): nhãn đặt trên tên sản phẩm, Sold out và giảm giá hiện cùng lúc; tồn kho ghi "In stock", chỉ in số khi dưới mức `stock_full_at` ("Only 3 left").
 - **2026-12-22, người dùng (đợt b):** "Giữ như hiện tại": hàng nhãn không chừa chỗ sẵn. Mất (chấp nhận): phần chọn size dịch 38px khi đổi giữa size có nhãn và không nhãn.
 - **2026-12-22, FIX-35 (đợt a):** ảnh thứ hai của lưới bỏ `eager`, thêm mức ảnh 750 px, vì LCP mobile 2,9 s vượt 2,5 s. Thay câu "ảnh hai `eager`" ở §5.
+- **2026-12-22, lead (đợt c; video không cho thấy form Notify me):** form mở ngay dưới nút bằng `<details>`, gửi bằng tải trang, không JS. Được: không phụ thuộc JS, captcha của Shopify chạy bình thường. Mất: trang tải lại khi gửi. Perks là một block tối đa 4 ô; mỗi mục đóng/mở là một block.
 - Thứ tự: bắt đầu code SAU khi FIX-34 merge vào `dev`. Mỗi đợt là một block theo CLAUDE §12.5, có `docs/tasks/product-page-plus-<a…e>.md` riêng, merge xong mới mở đợt kế.
 
 ## 1. AC của cụm

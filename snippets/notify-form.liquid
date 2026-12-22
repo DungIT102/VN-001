@@ -1,0 +1,94 @@
+{%- doc -%}
+  The "Notify me" request of a product: a contact form that sends the customer's email, with the product details, to the store. Nothing is sent to the customer automatically.
+  Shopify returns to the page without the variant after posting, so call it for every variant and let it decide what to print:
+  - posted: a confirmation, for any variant;
+  - invalid, sold-out variant: the open disclosure, with the typed email and the error;
+  - invalid, available or missing variant: a notice that the request was not sent;
+  - otherwise: the closed disclosure for a sold-out variant, nothing for the others.
+
+  @param {product} product - Required. Product the request is about.
+  @param {variant} [variant] - Variant the page shows. Nil when the chosen combination does not exist.
+  @param {string} form_id - Required. Id of the form, also the URL fragment Shopify returns to; the result notice takes it over when it replaces the form. Must be unique on the page: include the section id.
+
+  @example
+  {% render 'notify-form', product: product, variant: product.selected_or_first_available_variant, form_id: 'NotifyForm-123' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign toggle_id = form_id | append: '-toggle'
+  assign email_id = form_id | append: '-email'
+  assign error_id = form_id | append: '-error'
+  assign result_text_id = form_id | append: '-result'
+  assign variant_full_url = request.origin | append: variant.url
+  assign is_posted = false
+  assign is_invalid = false
+  assign is_sold_out = false
+  if variant
+    unless variant.available
+      assign is_sold_out = true
+    endunless
+  endif
+-%}
+
+{%- capture form_markup -%}
+  {%- form 'contact', id: form_id, class: 'notify-form__form', tabindex: '-1', aria-labelledby: toggle_id, aria-describedby: error_id -%}
+    {%- liquid
+      assign error_message = ''
+      if form.posted_successfully?
+        assign is_posted = true
+      elsif form.errors
+        assign is_invalid = true
+        if form.errors.messages['email'] != blank
+          assign error_message = 'products.notify.error_email' | t
+        else
+          assign error_message = 'products.notify.error_generic' | t
+        endif
+      endif
+      assign email_value = form.email | default: customer.email
+    -%}
+    <input type="hidden" name="contact[Product]" value="{{ product.title | escape }}">
+    {%- unless product.has_only_default_variant -%}
+      <input type="hidden" name="contact[Variant]" value="{{ variant.title | escape }}">
+    {%- endunless -%}
+    {%- if variant.sku != blank -%}
+      <input type="hidden" name="contact[SKU]" value="{{ variant.sku | escape }}">
+    {%- endif -%}
+    <input type="hidden" name="contact[URL]" value="{{ variant_full_url | escape }}">
+    <label class="notify-form__label" for="{{ email_id }}">{{ 'products.notify.email_label' | t }}</label>
+    <input
+      class="notify-form__input"
+      type="email"
+      id="{{ email_id }}"
+      name="contact[email]"
+      value="{{ email_value | escape }}"
+      autocomplete="email"
+      required
+      {% if is_invalid %}aria-invalid="true" aria-describedby="{{ error_id }}" autofocus{% endif %}
+    >
+    <p class="notify-form__error" id="{{ error_id }}" {% unless is_invalid %}hidden{% endunless %}>{{ error_message }}</p>
+    <button type="submit" class="notify-form__submit">{{ 'products.notify.submit' | t }}</button>
+  {%- endform -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign result = ''
+  if is_posted
+    assign result = 'success'
+    assign result_message = 'products.notify.success' | t
+  elsif is_invalid and is_sold_out == false
+    assign result = 'failure'
+    assign result_message = 'products.notify.error_retry' | t
+  endif
+-%}
+
+{%- if result != '' -%}
+  <div class="notify-form__{{ result }}" id="{{ form_id }}" role="group" aria-labelledby="{{ result_text_id }}" tabindex="-1" autofocus>
+    <p id="{{ result_text_id }}">{{ result_message }}</p>
+  </div>
+{%- elsif is_sold_out -%}
+  <details class="notify-form" {% if is_invalid %}open{% endif %}>
+    <summary class="notify-form__toggle" id="{{ toggle_id }}">{{ 'products.notify.toggle' | t }}</summary>
+    <p class="notify-form__intro">{{ 'products.notify.intro' | t }}</p>
+    {{- form_markup -}}
+  </details>
+{%- endif -%}

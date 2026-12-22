@@ -5,7 +5,7 @@
   @param {string} form_id - Required. Id of the form the radios belong to (form attribute). Must be unique on the page: include the section id or product id.
   @param {string} id_prefix - Required. Prefix of the radio ids: "<id_prefix>-<option position>-<value index>". Must be unique on the page: include the section id or product id.
   @param {string} [name_prefix] - Prefix of the radio names: "<name_prefix><option position>"; defaults to 'option-'.
-  @param {string} [variant] - Pass 'pdp' on the product page: the selected value is wrapped in its own span inside the legend so it can be styled apart from the option name. Omit for quick view.
+  @param {string} [variant] - Pass 'pdp' on the product page: the selected value is wrapped in its own span inside the legend so it can be styled apart from the option name, and a sold-out value stays selectable while a variant exists for it with the current selection. Omit for quick view (every sold-out value is disabled).
   @param {string} [size_action] - HTML (use capture) printed right after the legend of the option named "Size", any letter case. Omit or pass blank to leave the markup unchanged.
 
   @example
@@ -51,8 +51,14 @@
             assign swatch_image_url = value.swatch.image | image_url: width: 64
             assign swatch_style = '--stf-variant-options-swatch-image: url(' | append: swatch_image_url | append: ')'
           endif
+          assign is_disabled = false
           unless value.available
             assign label_class = label_class | append: ' variant-options__label--sold-out'
+            assign is_disabled = true
+            # value.available is judged top-down only; on the product page an existing combination can still be picked
+            if variant == 'pdp' and value.variant
+              assign is_disabled = false
+            endif
           endunless
         -%}
         <input
@@ -64,7 +70,7 @@
           form="{{ form_id }}"
           data-option-input
           {% if value.selected %}checked{% endif %}
-          {% unless value.available %}disabled{% endunless %}
+          {% if is_disabled %}disabled{% endif %}
         >
         <label
           class="{{ label_class }}"
