@@ -41,3 +41,54 @@
     <p class="visually-hidden">{{ fit_summary }}</p>
   </div>
 {%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  .product-fit__step: drawn as a border, not a background, so the scale survives forced-colors; the chosen step is also thicker
+  .product-fit__legend: equal side columns keep the middle label under the third step
+{% endcomment %}
+{%- stylesheet -%}
+  .product-fit__label {
+    margin-block-end: var(--stf-space-8);
+  }
+
+  .product-fit__scale {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    gap: var(--stf-space-4);
+  }
+
+  .product-fit__step {
+    border-block-start: var(--stf-border-thin) solid var(--stf-scheme-text-secondary);
+  }
+
+  .product-fit__step--active {
+    border-block-start: var(--stf-border-bold) solid var(--stf-scheme-text);
+  }
+
+  .product-fit__legend {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: var(--stf-space-8);
+    margin-block-start: var(--stf-space-8);
+
+    & > :nth-child(2) {
+      text-align: center;
+    }
+
+    & > :last-child {
+      text-align: end;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .product-fit__step {
+      border-color: GrayText;
+    }
+
+    .product-fit__step--active {
+      border-color: Highlight;
+    }
+  }
+{%- endstylesheet -%}

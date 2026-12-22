@@ -54,6 +54,7 @@
 {% comment %}
   .product-info: divider under the price is a border (no node); 24 above + 32 below = spec 30..40 and 31..36 (nearest tokens, CM17)
   .product-info__title: letter spacing set to normal, the preset negative value is dropped (spec Q15); size and line height stay on the h1 preset
+  .product-info__tax: 16 under the price (video frame)
   .product-info__vendor: color of --stf-scheme-text-secondary replaces spec #74767A (plan default 3)
 {% endcomment %}
 {%- stylesheet -%}
@@ -72,6 +73,10 @@
   .product-info__title {
     --stf-ls-text: var(--stf-ls-normal);
     margin-block-end: var(--stf-space-16);
+  }
+
+  .product-info__tax {
+    margin-block-start: var(--stf-space-16);
   }
 {%- endstylesheet -%}
 

@@ -87,6 +87,8 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .variant-options__option: anchors the visually hidden radios; 20 + the 8 gap of the buying form below = 28 between rows (token 28 used directly)
+  - .variant-options__option > button: the size_action button sits at the end of the legend row; positioned boxes in a fieldset start below the legend, so it is lifted from the bottom edge
+  - .variant-options__option:has(> button) > .variant-options__legend: a long option name wraps before it reaches the button, which leaves the gap out of its own share
   - .variant-options__radio:checked + .variant-options__label: selected: ring, same size
   - .variant-options__label--swatch: swatch: painted by inline --stf-variant-options-swatch(-image); light swatches need an edge
   - .variant-options__label--swatch.variant-options__label--sold-out: sold out: diagonal bar over the swatch
@@ -108,6 +110,23 @@
     margin-block-end: var(--stf-space-12);
     color: var(--stf-scheme-text-secondary);
     text-transform: uppercase;
+  }
+
+  .variant-options__option:has(> button) {
+    --stf-variant-options-legend-share: 60%;
+  }
+
+  .variant-options__option > button {
+    position: absolute;
+    inset-block-end: calc(100% + var(--stf-space-8));
+    inset-inline-end: 0;
+    max-width: calc(100% - var(--stf-variant-options-legend-share) - var(--stf-space-8));
+    margin: 0;
+  }
+
+  .variant-options__option:has(> button) > .variant-options__legend {
+    max-width: var(--stf-variant-options-legend-share);
+    overflow-wrap: anywhere;
   }
 
   .variant-options__label {

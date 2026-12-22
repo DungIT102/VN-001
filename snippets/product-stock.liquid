@@ -43,3 +43,64 @@
     {%- endif -%}
   </div>
 {%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  .product-stock__text::before: dot drawn with a border so it survives forced-colors
+  .product-stock__text:only-child: no bar (out, untracked, backorder): keeps the bar height so nothing below moves on a variant change
+  .product-stock__bar::after: fill drawn with a border so it survives forced-colors
+  .product-stock__bar (forced-colors): the track background is dropped, an outline keeps the full width visible
+{% endcomment %}
+{%- stylesheet -%}
+  .product-stock {
+    --stf-product-stock-color: var(--stf-status-success);
+    --stf-product-stock-bar-size: var(--stf-border-bold);
+    --stf-product-stock-gap: var(--stf-space-8);
+    margin-block-start: var(--stf-space-16);
+  }
+
+  .product-stock--low,
+  .product-stock--backorder {
+    --stf-product-stock-color: var(--stf-status-warning);
+  }
+
+  .product-stock--out {
+    --stf-product-stock-color: var(--stf-status-danger);
+  }
+
+  .product-stock__text {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+
+    &::before {
+      content: '';
+      flex-shrink: 0;
+      border: calc(var(--stf-size-8) / 2) solid var(--stf-product-stock-color);
+      border-radius: var(--stf-radius-full);
+    }
+
+    &:only-child {
+      margin-block-end: calc(var(--stf-product-stock-gap) + var(--stf-product-stock-bar-size));
+    }
+  }
+
+  .product-stock__bar {
+    height: var(--stf-product-stock-bar-size);
+    margin-block-start: var(--stf-product-stock-gap);
+    background-color: var(--stf-scheme-border);
+
+    &::after {
+      content: '';
+      display: block;
+      width: var(--stf-product-stock-level);
+      border-block-start: var(--stf-product-stock-bar-size) solid var(--stf-product-stock-color);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .product-stock__bar {
+      outline: var(--stf-border-thin) solid CanvasText;
+    }
+  }
+{%- endstylesheet -%}
