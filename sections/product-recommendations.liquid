@@ -40,10 +40,8 @@
   data-scroll-row-src="{{ 'scroll-row.js' | asset_url }}"
   data-product-id="{{ product.id }}"
   {%- if pr_show_recent %}
-    {%- # theme-check-disable MissingAsset %}
     data-recent-src="{{ 'recently-viewed.js' | asset_url }}"
     data-tabs-src="{{ 'product-tabs.js' | asset_url }}"
-    {%- # theme-check-enable MissingAsset %}
     data-recent-url="{{ routes.search_url }}?type=product&amp;section_id=recently-viewed"
   {%- endif %}
 >
@@ -119,9 +117,9 @@
   - .product-recommendations: no display set, the root is visible from first paint; JS sets [hidden] only when the API returns empty or errors. overflow: clip keeps the section from ever widening the page
   - .product-recommendations: --stf-pr-card = width of one card: columns_* cards in view from 48em; below, the same plus --stf-pr-peek of the next card
   - .product-recommendations:not(:has(ul))::after: placeholder before the fetch, one row = header line + --stf-space-44 gap + one card (image by ratio token + card info = 2 x space-12 padding, 2 x space-4 gap, title and price lines). 0 DOM nodes, content "" (no text, no focus). Card ratio "adapt": the section prints --stf-pr-media-ratio, which the placeholder and the arrow layer use instead of the "auto" token
-  - .product-recommendations__panel[aria-busy='true']::after: same card placeholder while the recently viewed cards load (the script sets aria-busy); the header line is the tab row, so only the gap stays
+  - .product-recommendations__panel[data-busy]::after: same card placeholder while the recently viewed cards load (the script sets data-busy); the header line is the tab row, so only the gap stays
   - .product-recommendations__panel > scroll-row:not(:has(li)): an empty row (loading, error, no result) leaves no arrows. Its specificity (0,1,2) beats .scroll-row--over display in any bundle order
-  - .product-recommendations__panel[aria-busy='true'] > .product-recommendations__status: the loading text lies over the placeholder and adds no height (CLS)
+  - .product-recommendations__panel[data-busy] > .product-recommendations__status: the loading text lies over the placeholder and adds no height (CLS)
   - .product-recommendations__tabs: min-height of a tab = heading line, so tabs replace the heading without a shift; "safe" keeps the first tab reachable when the row overflows; 4px padding with the same negative margin keeps the focus ring inside the scroll box. A name longer than the whole row wraps (max-width), so the first tab is seen whole at 320px
   - .product-recommendations__grid: hook on the scroll-row root; margin-block-start = P09 heading-to-row gap. Two classes beat .scroll-row margin
   - .product-recommendations__grid--bordered: gap "none" only: one line between cards. No row inset, or 4px of the next card would show. The hairline clip on both sides (so RTL works too) hides the line of the first card in view once the row is scrolled (snap puts it on the outer edge)
@@ -137,7 +135,7 @@
   }
 
   .product-recommendations:not(:has(ul))::after,
-  .product-recommendations__panel[aria-busy='true']::after {
+  .product-recommendations__panel[data-busy]::after {
     content: '';
     display: block;
     width: var(--stf-pr-card);
@@ -149,7 +147,7 @@
     position: relative;
   }
 
-  .product-recommendations__panel[aria-busy='true']::after {
+  .product-recommendations__panel[data-busy]::after {
     margin-block-start: var(--stf-space-44);
   }
 
@@ -165,7 +163,7 @@
     margin-block-start: var(--stf-space-44);
   }
 
-  .product-recommendations__panel[aria-busy='true'] > .product-recommendations__status {
+  .product-recommendations__panel[data-busy] > .product-recommendations__status {
     position: absolute;
     inset-inline: 0;
   }

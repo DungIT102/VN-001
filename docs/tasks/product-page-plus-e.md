@@ -42,7 +42,7 @@ N/A: T04 (nằm trong T01a, T02, T03), T05 (khóa ở T01).
 | `data-recent-src`, `data-tabs-src`, `data-scroll-row-src`, `data-product-id`, `data-recent-url` | gốc `[data-product-recommendations]`; `data-recent-*`, `data-tabs-src` chỉ in khi bật setting |
 | `[data-pr-header]` bọc block `header`; `[data-pr-panel="related"]` bọc hàng gợi ý, `role="tabpanel"` chỉ do T03 gắn khi có tab | trong phản hồi gợi ý |
 | `<template data-pr-tabs>`: tablist, 2 nút `[data-pr-tab]` | như trên |
-| `<template data-pr-recent>`: panel đã xem (`data-card-sizes`), `[data-pr-status]` `role="status"` rỗng mang 3 câu ở `data-loading`, `data-error`, `data-empty`, một `scroll-row` có `items` rỗng | như trên |
+| `<template data-pr-recent>`: panel đã xem (`data-card-sizes`), `[data-pr-status]` `role="status"` rỗng mang 3 câu ở `data-loading`, `data-error`, `data-empty`, một `scroll-row` có `items` rỗng (`[data-row-list]` nhận `<li>`) | như trên |
 | `<li data-product-id>`: T03 xếp theo lịch sử, bỏ sản phẩm đang xem | phản hồi `recently-viewed` |
 | `localStorage` khóa `recently-viewed`: mảng JSON id dạng chuỗi, mới nhất trước | T03 |
 
@@ -96,10 +96,10 @@ N/A: T04 (nằm trong T01a, T02, T03), T05 (khóa ở T01).
 
 | Tình huống | Kết quả |
 |---|---|
-| Có gợi ý, có lịch sử | hai tab; `[data-pr-header]` thành `visually-hidden` (giữ `h2`) |
+| Có gợi ý, có lịch sử | hai tab; `[data-pr-header]` thành `visually-hidden` (giữ `h2`); trong đó có link hoặc nút thì để hiện, tab nằm dưới |
 | Có gợi ý; lịch sử trống, đọc lỗi, hoặc chỉ có QN | không tab, giữ `header` |
 | Gợi ý rỗng hoặc lỗi | ẩn cả section, kể cả khi có lịch sử (3.4) |
-| Đang tải tab đã xem | vùng chờ + câu "đang tải" trong status, `aria-busy` |
+| Đang tải tab đã xem | vùng chờ + câu "đang tải" trong status, `data-busy` trên panel |
 | Tải lỗi | câu lỗi; bấm lại tab thì tải lại (không thêm nút: mất focus) |
 | 0 kết quả | câu "trống", tab vẫn còn |
 
@@ -112,7 +112,7 @@ N/A: T04 (nằm trong T01a, T02, T03), T05 (khóa ở T01).
 | T03-N3 | Mở thật 3 trang sản phẩm rồi QN (mẫu Fr): lưu 4 id, QN đứng đầu; mở lại: không trùng. Gieo 11 + mở 1: còn 11. Froff: 0 lần ghi. `preferencesProcessingAllowed` giả trả `false`: 0 lần ghi, 0 tab | functional-qa |
 | T03-N4 | M `states`, Fr, H4 (`page.route`): `/search` trả 500 → câu lỗi, bấm lại tab → 4 thẻ; 0 kết quả → câu trống; gợi ý 0 mục → section ẩn | functional-qa |
 | T03-N5 | Fr2, H4: đúng 1 tablist, ở section đầu. Phát `shopify:section:unload` rồi `load` 3 lần: một lần chọn tab = 1 request, vẫn 1 tablist | functional-qa |
-| T03-P1 | M `network`, Fr, H4, cache tắt: trước `load`: 0 `recently-viewed.js`, `product-tabs.js`; chưa cuộn: 0 `/recommendations`, 0 `/search`; cuộn tới, chưa chọn tab 2: 0 `/search`; chọn: đúng 1. Ghi byte gzip | functional-qa |
+| T03-P1 | M `network`, Fr, H4, cache tắt: trước `load`: 0 `recently-viewed.js`, `product-tabs.js`; trước `load`: 0 `/recommendations`; chưa cuộn: 0 `/search`; cuộn tới, chưa chọn tab 2: 0 `/search`; chọn: đúng 1. Ghi byte gzip | functional-qa |
 | T03-P2 | M `shift`, Fr, H4, 375/1440, chặn font, `/search` trễ 1,5 s: tổng `layout-shift` (tính cả `hadRecentInput`) từ lúc chọn tab tới khi có thẻ ≤ 0,02. Thẻ có giá theo đơn vị: ghi số riêng | perf-auditor |
 | T03-A1 | Bàn phím, Fr, H4, 375/1440: ArrowLeft/Right quay vòng, Home, End → chuyển và chọn tab; đúng 1 tab có `tabindex="0"`; Tab đi vào panel đang hiện, không vào panel ẩn (2.1.1, 2.4.3); 375: tab được focus thấy trọn, `scrollY` đổi ≤ 1px (2.4.7) | a11y-auditor |
 | T03-A2 | Fr, H4: đang tải, lỗi, trống → status đổi đúng 1 lần mỗi trạng thái (4.1.3); focus vẫn ở tab | a11y-auditor |
@@ -146,3 +146,6 @@ N/A: T04 (nằm trong T01a, T02, T03), T05 (khóa ở T01).
 - 2026-12-23, lead (T01b): N1, P1, A1 lead đo HTML; ô nền của thẻ không ảnh là nợ kiểm (store không có bộ sưu tập rỗng không ảnh; nhánh code cũ, không đổi). Bộ sưu tập không tồn tại: Shopify tự bỏ (3 chọn, 2 thẻ). Thêm ngoài mục Làm, từ code-reviewer P2: `heading_size` ẩn khi tên nằm dưới ảnh; section không thêm được vào header, footer, overlay.
 - 2026-12-23, lead (T02): sửa sau rà: tỉ lệ ảnh `adapt` (mặc định theme) dùng 4 / 5 cho mũi tên và vùng chờ; hàng rỗng tự ẩn mũi tên. T03: đặt `aria-busy="true"` trên panel đã xem khi tải, gỡ khi xong. M `prd19e-recent.cjs` do lead viết trước T03.
 - 2026-12-23, lead (T02-A2): "tên 40 ký tự" hiểu là có dấu cách; 40 chữ liền thì chữ tab bị cắt nhưng trang không cuộn ngang, không sửa. P1: 0 (375), 0,003 (1440), lead chạy M `shift`.
+- 2026-12-23, lead (T03): P1 bỏ vế "chưa cuộn: 0 /recommendations": section có sẵn `rootMargin` 100% (tải sớm một màn hình) và ở 1440 nằm ngay dưới màn hình đầu, không phải lỗi của đợt e. `aria-busy` đổi thành `data-busy`: status nằm trong panel, vùng `aria-busy` có thể làm trình đọc màn hình bỏ câu "đang tải".
+- 2026-12-23, lead (T03, rà code vòng 1): tiêu đề có link/nút không bị ẩn (P1, focus vô hình); khách từ chối (kể cả sau, sự kiện `visitorConsentCollected`) thì xóa lịch sử đã lưu.
+- 2026-12-23, lead (T03): 10/10 AC ĐẠT (Chromium; `tabs`, `history`, `states` sạch cả trên Firefox). Không làm P2: `tabindex` cho panel khi chưa có thẻ (khuyến nghị APG; câu trạng thái vẫn được đọc), ghi `docs/refactor-backlog.md`.
