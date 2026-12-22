@@ -423,3 +423,5 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `quick-view-t03b-func.cjs` (12-22): dữ liệu mẫu làm trang mặc định không còn sản phẩm hợp lệ; chạy với `QV_SEL=".product-card__icon[data-quick-view]" QV_HANDLE=qa-ten-sizes QV_PATH="/collections/all?view=qa-quick-view"`
 - `prd19c-support.cjs <ca>`: PRD-19c hỗ trợ mua; `base [compare] <thư mục mốc>`, `select`, `notify <mốc>`, `posted`, `blocks`, `layout`, `shift`, `share`, `pickup`; thoát 0/1/2; không gửi POST /contact. Mốc: `qa/.state/prd19c-base`
 - `social-meta-check.cjs "" products/<h> collections/all cart`: FIX-36 thẻ mạng xã hội trong head (đường dẫn bỏ / đầu); SHOW=<đường dẫn> in nguyên văn
+- `prd19d-action.cjs <ca>`: PRD-19d video, Style it with, thanh mua dính; `rows`, `dialog`, `network`, `bar`, `barvariant`, `barnotify`, `layout`, `shift`, `focus`; env QA_VIEW, QA_VIEW_GRID, QA_VIEW_OFF; thoát 0/1/2; không gửi POST /contact
+| `theme-graph.cjs` | Sơ đồ phụ thuộc theme, chỉ đọc file (không cần storefront): `summary`, `file <path>`, `tree <path>`, `ledger`, `coverage <md>`, `check` (mã thoát 1 khi có vòng hoặc ngược hướng). Tên động liệt kê riêng, đọc tay |

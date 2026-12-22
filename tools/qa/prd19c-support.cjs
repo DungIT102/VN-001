@@ -55,6 +55,8 @@ async function start(width = 1440, height = 900) {
   // Chốt an toàn: không request POST /contact nào được rời trình duyệt
   await session.context.route(/\/contact([?#/]|$)/, (route) => (route.request().method() === 'POST' ? route.abort() : route.fallback()));
   session.page.on('pageerror', (e) => pageErrors.push('pageerror: ' + e.message));
+  // Kèm địa chỉ nguồn để phân biệt lỗi của theme (/assets/, trang) với script nền tảng Shopify
+  session.page.on('console', (m) => { if (m.type() === 'error') pageErrors.push(`console.error: ${m.text().slice(0, 160)} @ ${m.location().url.slice(0, 140)}`); });
   return session.page;
 }
 const stop = async () => {
