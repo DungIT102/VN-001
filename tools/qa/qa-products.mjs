@@ -5,7 +5,7 @@
 //   node qa/qa-products.mjs plan                 → in danh sách sản phẩm sẽ tạo, KHÔNG gọi store
 //   node qa/qa-products.mjs create --store <x>.myshopify.com
 //   node qa/qa-products.mjs delete --store <x>.myshopify.com   → xóa mọi sản phẩm tag qa-test + collection qa-test
-//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-six-sizes, qa-seven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video, qa-price-range-rating, qa-five-images)
+//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-six-sizes, qa-seven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video, qa-price-range-rating, qa-five-images, qa-stock-states)
 //    chỉ tạo/xóa các handle đó (xóa --only giữ collection)
 // Trước đó người dùng xác thực MỘT lần (mở trình duyệt):
 //   shopify store auth --store <x>.myshopify.com --scopes read_products,write_products,read_locations,read_inventory,write_inventory,read_publications,write_publications,read_markets_home
@@ -73,6 +73,11 @@ const PRODUCTS = [
   { handle: 'qa-five-images', title: 'QA Five images', proves: 'PRD-19a T03-N1/N3 (5 ảnh, 3 màu gắn ảnh 1, 3, 5: đảo ảnh lưới có ô lẻ cuối)',
     options: [['Color', ['Rust', 'Black', 'Sand']]], images: [1, 2, 3, 4, 5].map((n) => DRESS(1, n)),
     variantImage: (v) => DRESS(1, { Rust: 1, Black: 3, Sand: 5 }[v[0]]), stock: () => IN_STOCK },
+  { handle: 'qa-stock-states', title: 'QA Stock states', proves: 'PRD-19b T01a (tồn kho 50 / 3 / 0 / không theo dõi / 0 cho bán tiếp / 20; S và M có giá so sánh)',
+    options: [['Size', ['XS', 'S', 'M', 'L', 'XL', '2XL']]], images: [DRESS(1, 1)],
+    stock: (v) => ({ XS: 50, S: 3, M: 0, L: 0, XL: 0, '2XL': 20 })[v[0]],
+    untracked: (v) => v[0] === 'L', oversell: (v) => v[0] === 'XL',
+    compareAt: (v) => (['S', 'M'].includes(v[0]) ? '69.00' : null) },
   { handle: 'qa-no-media', title: 'QA No media', proves: 'PRD-17a main-product (0 ảnh/0 media, 1 biến thể, có hàng)',
     options: [], images: [], stock: () => IN_STOCK },
   { handle: 'qa-video', title: 'QA Video', proves: 'PRD-17a main-product (media: ảnh, video ngoài, ảnh; slide video ở giữa)',
@@ -107,12 +112,16 @@ function productInput(p, locationId, colors) {
       : { name, values: values.map((v) => ({ name: v })) })),
     files: p.images.map((m, i) => mediaFile(m, `${p.title} ${i + 1}`)),
     variants: combos(opts).filter((v) => !(p.exclude && p.exclude(v))).map((v) => {
+      const isUntracked = Boolean(p.untracked && p.untracked(v));
       const variant = {
         optionValues: v.map((name, i) => (linked(opts[i][0])
           ? { optionName: opts[i][0], linkedMetafieldValue: colors.get(name) }
           : { optionName: opts[i][0], name })),
-        price: p.price ? p.price(v) : PRICE, inventoryPolicy: 'DENY', inventoryItem: { tracked: true },
-        inventoryQuantities: [{ locationId, name: 'available', quantity: p.stock(v) }],
+        price: p.price ? p.price(v) : PRICE,
+        inventoryPolicy: p.oversell && p.oversell(v) ? 'CONTINUE' : 'DENY',
+        inventoryItem: { tracked: !isUntracked },
+        ...(isUntracked ? {} : { inventoryQuantities: [{ locationId, name: 'available', quantity: p.stock(v) }] }),
+        ...(p.compareAt && p.compareAt(v) ? { compareAtPrice: p.compareAt(v) } : {}),
       };
       if (p.variantImage) variant.file = image(p.variantImage(v));
       return variant;

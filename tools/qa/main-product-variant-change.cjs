@@ -1,7 +1,8 @@
 /**
  * main-product-variant-change.cjs - PRD-17b AC-T03a-N1: doi bien the tren trang san pham (main-product).
  * Ve: click label that va ArrowRight tren radio -> gia, legend, o het (so voi /products/<h>.js), URL variant=<id> giu view,
- * 0 navigation, 0 loi console; gallery carousel index = slide data-media-id = data-featured-media-id.
+ * 0 navigation, 0 loi console; slide hien tai cua gallery = featured_media.id cua bien the (/products/<h>.js).
+ * Gallery do may chu loc theo mau va thay ca khoi (19a) nen doc lai moi lan. Ma thoat: 0 dat, 1 khong dat, 2 loi script/moi truong.
  * Chay (tu tools/, qua proxy): QA_BASE=http://127.0.0.1:9239 STORE_PASSWORD=... MSYS_NO_PATHCONV=1 \
  *   node qa/main-product-variant-change.cjs <out.json> [handle=short-sequinned-strappy-dress] [gallery-handle=qa-ten-sizes]
  * (popup newsletter: chay qua wrapper dat stf-newsletter-dismissed, hoac script tu dat init script nhu duoi day.)
@@ -33,7 +34,7 @@ async function readState(page) {
       checked: (f.querySelector('input:checked').labels[0].textContent.trim())
     }));
     return {
-      variantId: p.dataset.variantId, featured: p.dataset.featuredMediaId,
+      variantId: p.dataset.variantId,
       priceText: price ? price.textContent.replace(/\s+/g, ' ').trim() : null,
       priceCurrentDigits: (() => { const c = price && (price.querySelector('[class*="current"],[class*="sale"]') || price); return c ? c.textContent : ''; })(),
       legends, radios, url: location.href, active: document.activeElement && document.activeElement.id
@@ -137,10 +138,11 @@ async function runChange(page, label, how, target, results, pj, consoleErrs) {
   const readGal = () => page.evaluate(() => {
     const g = [...document.querySelectorAll('[data-main-product] carousel-slider')].find((s) => !s.closest('dialog'));
     const p = document.querySelector('[data-product-region="picker"]');
-    return { index: g && g.index, slideMedia: g && g.slides[g.index] && g.slides[g.index].dataset.mediaId, featured: p.dataset.featuredMediaId, variantId: p.dataset.variantId, colorValue: p.querySelector('.variant-options__legend-value').textContent.trim(), slides: g && g.slides.map((s) => s.dataset.mediaId) };
+    return { index: g && g.index, slideMedia: g && g.slides && g.slides[g.index] && g.slides[g.index].dataset.mediaId, variantId: p.dataset.variantId, colorValue: p.querySelector('.variant-options__legend-value').textContent.trim(), slides: g && g.slides && g.slides.map((s) => s.dataset.mediaId) };
   });
   out.galleryInitial = await readGal();
-  for (const [color, expect] of [['Black', '47270049808680'], ['Chocolate Floral Sequin', '47270049939752'], ['Black', '47270049808680']]) {
+  const featuredOf = (id) => { const v = pjT.variants.find((x) => String(x.id) === String(id)); return v && v.featured_media ? String(v.featured_media.id) : null; };
+  for (const color of ['Black', 'Chocolate Floral Sequin', 'Black']) {
     const g0 = await readGal();
     if (g0.colorValue === color) { out.gallery.push({ color, skipped: 'already selected', g0 }); continue; }
     const sect = page.waitForResponse((r) => r.url().includes('section_id') || r.url().includes('sections='), { timeout: 15000 });
@@ -149,13 +151,29 @@ async function runChange(page, label, how, target, results, pj, consoleErrs) {
     await page.waitForFunction((c) => document.querySelector('.variant-options__legend-value').textContent.trim() === c, color, { timeout: 15000 });
     await page.waitForLoadState('networkidle').catch(() => {});
     await settle(page, '.main-product');
-    await page.waitForFunction((e) => { const g = [...document.querySelectorAll('[data-main-product] carousel-slider')].find((s) => !s.closest('dialog')); return g.slides[g.index].dataset.mediaId === e; }, expect, { timeout: 4000 }).catch(() => {});
+    const expect = featuredOf((await readGal()).variantId);
+    await page.waitForFunction((e) => { const g = [...document.querySelectorAll('[data-main-product] carousel-slider')].find((s) => !s.closest('dialog')); return g && g.slides && g.slides[g.index].dataset.mediaId === e; }, expect, { timeout: 4000 }).catch(() => {});
     const g1 = await readGal();
-    out.gallery.push({ color, expect, ...g1, ok: g1.slideMedia === expect && g1.featured === expect });
+    out.gallery.push({ color, expect, ...g1, ok: !!expect && g1.slideMedia === expect });
   }
   out.consoleErrors = consoleErrs;
   out.netErrors = reqs;
   fs.writeFileSync(outFile, JSON.stringify(out, null, 1));
   console.log(JSON.stringify(out, null, 1));
   await browser.close();
-})().catch((e) => { console.error(e.message); process.exit(1); });
+
+  const fails = [];
+  out.steps.forEach((s) => {
+    const c = s.cmp || {};
+    const isOk = !s.error && s.sectionStatus === 200 && s.urlOk && s.variantChanged && s.navigations === 0 && c.priceHasCurrent && c.priceHasCompare && c.legendOk && c.soldOutMismatch.length === 0;
+    if (!isOk) fails.push('buoc ' + s.label + (s.error ? ': ' + s.error : ''));
+  });
+  if (out.steps.length < 3) fails.push('chi co ' + out.steps.length + '/3 buoc');
+  const swaps = out.gallery.filter((g) => !g.skipped);
+  if (!swaps.length) fails.push('gallery: khong doi mau nao');
+  swaps.forEach((g) => { if (!g.ok) fails.push('gallery ' + g.color + ': slide ' + g.slideMedia + ', mong ' + g.expect); });
+  if (consoleErrs.length) fails.push('console: ' + consoleErrs.length);
+  if (reqs.length) fails.push('mang >= 400: ' + reqs.length);
+  console.log((fails.length ? 'FAIL ' : 'PASS ') + JSON.stringify(fails));
+  process.exit(fails.length ? 1 : 0);
+})().catch((e) => { console.error(e.message); process.exit(2); });

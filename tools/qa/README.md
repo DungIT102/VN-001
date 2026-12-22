@@ -416,3 +416,8 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `prd19a-media.cjs <base capture|compare <dir>|grid|mobile|sticky|edge|variant|zoom|resize> [browser]`: PRD-19a ảnh lưới, T02-N1..N4, T03-N1..N3, P1 và mốc kiểu Trượt; env `QA_VIEW` (mặc định qa-media-grid); vế "video phát" của `edge` luôn CHƯA KIỂM (YouTube headless); thoát 0/1/2.
 - `quick-view-color-media.cjs [chromium|firefox] [handle]`: PRD-19a T03b-N2, mở quick view từ thẻ, đổi màu, bộ ảnh theo màu và focus; tập mong đợi tính từ `/products/<handle>.js`; thoát 0/1/2.
 - `slideshow-controls-regress.cjs` phần T: mốc #0 là thời gian từ lúc bắt đầu đo tới lần chuyển đầu, lệch theo tốc độ tải trang (đo lặp 12-22: 2,37–2,69 s); chỉ so KHOẢNG giữa các lần (≈ 5,0 s).
+- `prd19-data.mjs plan|create|delete [--store dev-somehow.myshopify.com]`: PRD-19 đợt b, 4 định nghĩa metafield, Page `qa-size-chart`, giá trị cho sản phẩm qa-test; chạy sau `qa-products.mjs create --only qa-stock-states`; cần scope `write_content`.
+- `prd19b-info.cjs <ca>`: PRD-19b thông tin sản phẩm; `base|quickview|off <thư mục mốc>` (so HTML), `stock`, `badges`, `meta`, `dialog`, `layout`, `shift`; env QA_BASE, STORE_PASSWORD; thoát 0/1/2; chi tiết ở đầu file.
+- `prd19b-tab.cjs`: PRD-19b T07-A2: Tab hết cột thông tin ở 1440x500, in tọa độ từng điểm dừng, kiểm thứ tự nhìn và bị che. Mốc focus chèn vào phải `position: absolute` để không thành ô lưới
+- `prd19b-axe-dialog.cjs`: PRD-19b T07-A1: axe khi hộp thoại bảng size đang mở, 375/1440
+- `quick-view-t03b-func.cjs` (12-22): dữ liệu mẫu làm trang mặc định không còn sản phẩm hợp lệ; chạy với `QV_SEL=".product-card__icon[data-quick-view]" QV_HANDLE=qa-ten-sizes QV_PATH="/collections/all?view=qa-quick-view"`
