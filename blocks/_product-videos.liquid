@@ -101,6 +101,7 @@
       assign dialog_title = 'products.videos.dialog_title' | t
       render 'overlay-dialog', id: dialog_id, title: dialog_title, title_hidden: true, variant: 'modal', content: dialog_body, class: 'product-videos__dialog'
     -%}
+    <script src="{{ 'product-videos.js' | asset_url }}" type="module"></script>
   </product-videos>
 {%- endif -%}
 

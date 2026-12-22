@@ -32,6 +32,7 @@
     {{- items -}}
   </ul>
 </scroll-row>
+<script src="{{ 'scroll-row.js' | asset_url }}" type="module"></script>
 
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
@@ -83,6 +84,7 @@
     width: var(--stf-size-36);
     height: var(--stf-size-36);
     border-radius: var(--stf-radius-full);
+    scroll-margin-top: var(--stf-space-8);
   }
 
   .scroll-row__arrow[aria-disabled='true'] {
