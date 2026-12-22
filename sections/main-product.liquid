@@ -43,6 +43,7 @@
   .main-product__info: min-width 0 lets the grid item shrink so wrapping option rows stay inside the column
   .main-product--grid: grid layout (PRD-19a). Full-bleed section, images flush under the header, the info column carries its own padding. Columns 55% from 48em and 70% from 75em (70% at 768 leaves about 180px for the form) must equal grid_half_sizes / grid_full_sizes in blocks/_product-media.liquid; change both together
   .main-product--grid .main-product__info: sticky by the bottom edge with align-self end: a short column is as tall as the viewport minus the header (--stf-sh-height written by the sticky header, fallback --stf-size-56) so it holds under the header; a tall column scrolls with the page until its end is visible (a fixed top would hide the end)
+  .main-product--grid .main-product__info (z-index): sticky makes a stacking context, so the sections after the product would paint over the fixed buy bar (PRD-19d) that lives inside this column; one above raised, because a later slideshow raises its controls to that level
 {% endcomment %}
 {%- stylesheet -%}
   .main-product {
@@ -84,6 +85,7 @@
 
     .main-product--grid .main-product__info {
       position: sticky;
+      z-index: calc(var(--stf-z-raised) + 1);
       bottom: 0;
       align-self: end;
       min-height: calc(100svh - var(--stf-sh-height, var(--stf-size-56)));
@@ -140,6 +142,12 @@
     },
     {
       "type": "_product-accordion"
+    },
+    {
+      "type": "_product-videos"
+    },
+    {
+      "type": "_product-style-with"
     },
     {
       "type": "@app"

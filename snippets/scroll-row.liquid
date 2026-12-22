@@ -1,0 +1,128 @@
+{%- doc -%}
+  Renders a horizontally scrolling row: heading, previous and next buttons, and a list of items.
+  Behavior (arrow scrolling) belongs to the <scroll-row> custom element; without it the list still scrolls by itself.
+  The caller styles the items; each one must be an <li class="scroll-row__item">.
+
+  @param {string} id - Required. Unique id of the row on the page.
+  @param {string} label - Required. Plain text (no HTML, not escaped) naming the row in the arrow buttons.
+  @param {string} items - Required. The <li> elements of the row (use capture).
+  @param {string} [heading] - Heading HTML, already safe to print (escape plain text first); blank prints no heading.
+  @param {string} [class] - Extra CSS classes on the root.
+
+  @example
+  {%- capture row_items -%}<li class="scroll-row__item">One</li>{%- endcapture -%}
+  {%- render 'scroll-row', id: 'Row-1', heading: 'Looks', label: 'Looks', items: row_items -%}
+{%- enddoc -%}
+
+<scroll-row class="scroll-row{% if class != blank %} {{ class | escape }}{% endif %}" id="{{ id | escape }}">
+  <div class="scroll-row__header">
+    {%- if heading != blank -%}
+      <h2 class="scroll-row__heading">{{ heading }}</h2>
+    {%- endif -%}
+    <div class="scroll-row__controls">
+      <button type="button" class="scroll-row__arrow scroll-row__arrow--prev" data-row-prev aria-label="{{ 'scroll_row.previous' | t: label: label }}">
+        {%- render 'icon', name: 'arrow-left' -%}
+      </button>
+      <button type="button" class="scroll-row__arrow scroll-row__arrow--next" data-row-next aria-label="{{ 'scroll_row.next' | t: label: label }}">
+        {%- render 'icon', name: 'arrow-right' -%}
+      </button>
+    </div>
+  </div>
+  <ul class="scroll-row__list" role="list" data-row-list>
+    {{- items -}}
+  </ul>
+</scroll-row>
+<script src="{{ 'scroll-row.js' | asset_url }}" type="module"></script>
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .scroll-row[data-static]: STATE for the script: set data-static on <scroll-row> when every item is in view; both arrows hide, the header keeps its height. The end of the row is aria-disabled="true" on the arrow (not disabled: focus stays)
+  - .scroll-row__heading: same type as .product-accordion__title (design); it overrides the h2 preset of base.css
+  - .scroll-row:is(:not(:defined), ...): no script yet: the arrows would be dead; visibility keeps their place (CLS 0)
+  - .scroll-row .scroll-row__list: two classes beat ul[role='list'] { padding: 0 } of base.css; 4px padding with the same negative margin keeps the focus ring (2px + offset 2px) inside the scroll box
+  - .scroll-row__list (scroll-behavior): the script calls scrollBy without a behavior; with reduced motion the jump is instant
+  - --stf-scroll-row-gap: set on the root by the caller; default space-8
+  - @media (scripting: none): no arrows, so the native scrollbar comes back
+{% endcomment %}
+{%- stylesheet -%}
+  .scroll-row {
+    display: block;
+    margin-block-start: var(--stf-space-32);
+  }
+
+  .scroll-row__header {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-16);
+    margin-block-end: var(--stf-space-16);
+  }
+
+  .scroll-row__heading {
+    min-width: 0;
+    font-family: var(--stf-ff-body);
+    font-weight: var(--stf-fw-regular);
+    font-size: var(--stf-fs-lg);
+    line-height: var(--stf-lh-lg);
+    letter-spacing: var(--stf-ls-normal);
+    text-transform: uppercase;
+  }
+
+  .scroll-row__controls {
+    display: flex;
+    gap: var(--stf-space-8);
+    margin-inline-start: auto;
+  }
+
+  .scroll-row:is(:not(:defined), [data-static]) .scroll-row__controls {
+    visibility: hidden;
+  }
+
+  .scroll-row__arrow {
+    --stf-icon-size: var(--stf-size-16);
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-36);
+    height: var(--stf-size-36);
+    border-radius: var(--stf-radius-full);
+    scroll-margin-top: var(--stf-space-8);
+  }
+
+  .scroll-row__arrow[aria-disabled='true'] {
+    opacity: var(--stf-opacity-50);
+    cursor: default;
+  }
+
+  .scroll-row .scroll-row__list {
+    display: flex;
+    gap: var(--stf-scroll-row-gap, var(--stf-space-8));
+    margin: calc(var(--stf-space-4) * -1);
+    padding: var(--stf-space-4);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--stf-space-4);
+    scrollbar-width: none;
+  }
+
+  .scroll-row__item {
+    flex: none;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-row__list {
+      scroll-behavior: smooth;
+    }
+  }
+
+  @media (scripting: none) {
+    .scroll-row__controls {
+      display: none;
+    }
+
+    .scroll-row .scroll-row__list {
+      scrollbar-width: thin;
+    }
+  }
+{%- endstylesheet -%}

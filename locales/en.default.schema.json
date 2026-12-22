@@ -93,6 +93,10 @@
       "show_notify": {
         "label": "Show \"Notify me\" on sold-out options",
         "info": "Customers can leave their email for a sold-out size or color. The request is emailed to your store; customers are not notified automatically."
+      },
+      "show_sticky_bar": {
+        "label": "Show sticky buy bar",
+        "info": "A bar at the bottom of the screen with the product and a buy button. It appears after customers scroll past the buy buttons."
       }
     }
   },
@@ -132,6 +136,26 @@
         "default": "<p>Add details about this product here.</p>"
       },
       "open_by_default": { "label": "Open when the page loads" }
+    }
+  },
+  "product_videos": {
+    "name": "Product videos",
+    "settings": {
+      "heading": {
+        "label": "Heading",
+        "info": "Videos come from each product. In Settings > Metafields and metaobjects > Products, add a definition for a list of video files and type custom.action_videos in its \"Namespace and key\" field. Then add videos under Metafields on each product page in your admin. A product without videos shows nothing.",
+        "default": "See it in action @stylist"
+      }
+    }
+  },
+  "product_style_with": {
+    "name": "Style it with",
+    "settings": {
+      "heading": {
+        "label": "Heading",
+        "info": "The products shown are chosen on each product. In Settings > Metafields and metaobjects > Products, add a definition for a list of products and type custom.style_with in its \"Namespace and key\" field. Then pick matching items under Metafields on each product page in your admin. A product without picks shows nothing.",
+        "default": "Style it with"
+      }
     }
   },
   "product_media": {

@@ -3,6 +3,8 @@
 
   @param {product} product - Required. Product the variant belongs to.
   @param {variant} [variant] - Variant to price; defaults to product.selected_or_first_available_variant.
+  @param {string} [text_class] - Text preset class of the price. Default 'body-2xl'.
+  @param {string} [compare_class] - Text preset class of the compare-at price. Default 'body-md'.
 
   @example
   {% render 'product-price', product: product, variant: product.selected_or_first_available_variant %}
@@ -10,6 +12,8 @@
 
 {%- liquid
   assign price_variant = variant | default: product.selected_or_first_available_variant
+  assign price_text_class = text_class | default: 'body-2xl'
+  assign compare_text_class = compare_class | default: 'body-md'
   assign is_on_sale = false
   if price_variant.compare_at_price > price_variant.price
     assign is_on_sale = true
@@ -17,12 +21,12 @@
 -%}
 
 {%- if price_variant -%}
-  <p class="product-price body-2xl">
+  <p class="product-price {{ price_text_class }}">
     {%- if is_on_sale -%}
       <span class="visually-hidden">{{ 'products.product.sale_price' | t }}</span>
       <span class="product-price__current">{{ price_variant.price | money }}</span>
       <span class="visually-hidden">{{ 'products.product.regular_price' | t }}</span>
-      <s class="product-price__compare body-md">{{ price_variant.compare_at_price | money }}</s>
+      <s class="product-price__compare {{ compare_text_class }}">{{ price_variant.compare_at_price | money }}</s>
     {%- else -%}
       <span class="product-price__current">{{ price_variant.price | money }}</span>
     {%- endif -%}

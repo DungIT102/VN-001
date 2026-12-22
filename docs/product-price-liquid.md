@@ -17,8 +17,12 @@ Một trách nhiệm: in giá của một biến thể. Không in tiêu đề, k
 |---|---|---|---|---|
 | `product` | product | có | — | Sản phẩm chứa biến thể |
 | `variant` | variant | không | `product.selected_or_first_available_variant` | Biến thể cần in giá |
+| `text_class` | string | không | `'body-2xl'` | Class preset chữ của giá (thêm ở PRD-19d) |
+| `compare_class` | string | không | `'body-md'` | Class preset chữ của giá gạch ngang (PRD-19d) |
 
-Đầu ra: một thẻ `<p class="product-price body-2xl">`; không in gì nếu không có biến thể (`{%- if price_variant -%}`).
+Đầu ra: một thẻ `<p class="product-price {{ price_text_class }}">`; không in gì nếu không có biến thể (`{%- if price_variant -%}`).
+
+**Vì sao có hai tham số cỡ chữ.** Thanh mua dính (`snippets/sticky-buy.liquid`) cần giá nhỏ và truyền `text_class: 'body-sm', compare_class: 'body-sm'`. Cỡ vẫn lấy từ preset, snippet không tự khai `font-size`. Nơi gọi không truyền thì giữ `body-2xl`/`body-md`.
 
 ```liquid
 {% render 'product-price', product: product, variant: product.selected_or_first_available_variant %}
@@ -28,7 +32,7 @@ Một trách nhiệm: in giá của một biến thể. Không in tiêu đề, k
 | Trạng thái | Markup |
 |---|---|
 | Không giảm | `<span class="product-price__current">` |
-| Đang giảm (`compare_at_price > price`) | `span.visually-hidden` "Sale price" · `span.product-price__current` · `span.visually-hidden` "Regular price" · `<s class="product-price__compare body-md">` |
+| Đang giảm (`compare_at_price > price`) | `span.visually-hidden` "Sale price" · `span.product-price__current` · `span.visually-hidden` "Regular price" · `<s class="product-price__compare {{ compare_text_class }}">` |
 
 Vì sao có chữ ẩn: không có chúng, người dùng trình đọc màn hình nghe hai con số liền nhau mà không biết số nào là giá bán. Số gạch ngang chỉ là hiệu ứng thị giác. (Nguyên tắc a11y của dự án, CLAUDE §8; lý do chọn đúng thẻ `<p>`/`<s>` chưa được ghi nhận riêng, cần hỏi người viết T01.)
 
@@ -49,7 +53,7 @@ Vì sao có chữ ẩn: không có chúng, người dùng trình đọc màn hì
 |---|---|---|
 | `--stf-product-price-margin-end` | `0` | `.quick-view__info` đặt `var(--stf-space-12)` (12 + gap 16 của cột = 28 bên dưới giá) |
 
-Cỡ chữ lấy từ preset (`body-2xl`, `body-md`), snippet không tự định nghĩa font-size.
+Cỡ chữ lấy từ preset (mặc định `body-2xl`, `body-md`; nơi gọi đổi bằng `text_class`, `compare_class`), snippet không tự định nghĩa font-size.
 
 ## 5. Quyết định chính: tách thành snippet có CSS riêng
 **Vấn đề.** Giá nằm cứng trong `sections/quick-view.liquid`; trang product (17b) cần cùng markup. Nhân đôi là vi phạm §0.5 luật 4 (kế hoạch loại phương án "PDP viết riêng").
@@ -62,11 +66,12 @@ Cỡ chữ lấy từ preset (`body-2xl`, `body-md`), snippet không tự địn
 | File | Cách gọi |
 |---|---|
 | `sections/quick-view.liquid` | `render 'product-price', product: product, variant: current_variant` |
-| Trang product (17b) | chưa có |
+| `blocks/_product-info.liquid` | `render 'product-price', product: info_product, variant: info_variant` |
+| `snippets/sticky-buy.liquid` | `render 'product-price', product: product, variant: variant, text_class: 'body-sm', compare_class: 'body-sm'` |
 
 ## Câu hỏi mở
 - Lý do chọn `<p>`/`<s>` và việc không dùng `<del>`/`<ins>`: chưa được ghi nhận, hỏi người viết T01.
-- Giá theo đơn vị (`unit_price`) chưa hỗ trợ: có cần ở 17b không? Cần chủ dự án quyết.
+- Giá theo đơn vị (`unit_price`) chưa hỗ trợ: trang sản phẩm có cần không? Cần chủ dự án quyết.
 
 ## Tự kiểm tra / Checklist khi sửa
 1. Chạy `shopify theme check --path .`: 0 error.
@@ -75,4 +80,4 @@ Cỡ chữ lấy từ preset (`body-2xl`, `body-md`), snippet không tự địn
 4. Khoảng dưới giá trong quick view vẫn 28 px (12 + 16) ở 1440 và 375.
 5. `node tools/qa/stylesheet-comments.cjs`: 0 chú thích trong `{% stylesheet %}`.
 
-Cập nhật tài liệu này khi: đổi tham số, đổi class, thêm trạng thái giá (đơn vị, khoảng giá), hoặc 17b bắt đầu gọi snippet.
+Cập nhật tài liệu này khi: đổi tham số, đổi class, thêm trạng thái giá (đơn vị, khoảng giá), hoặc thêm/bớt nơi gọi.

@@ -289,7 +289,22 @@ Chỉ có `en.default*.json`: không có việc "cần dịch". Tài liệu snip
 
 Dùng lại `products.product.sold_out` cho `data-soldout` ở `sections/main-product.liquid`. **Bẫy:** `intro` nói đội ngũ sẽ liên hệ, không hứa báo tự động; đừng đổi thành lời hứa tự động. Chỉ có `en.default*`.
 
+## 1u. PRD-19d: `scroll_row.*`, `products.sticky_bar.*`, `products.videos.*`, `products.style_with.*`
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `scroll_row.previous`, `scroll_row.next` | `Previous: {{ label }}`, `Next: {{ label }}` | `aria-label` hai mũi tên, `snippets/scroll-row.liquid` |
+| `products.sticky_bar.label` | `Quick buy` | `snippets/sticky-buy.liquid` |
+| `products.sticky_bar.change_options` | `Change options` | `snippets/sticky-buy.liquid` |
+| `products.videos.title` | `Videos` | `blocks/_product-videos.liquid`: tên hàng khi tiêu đề để trống |
+| `products.videos.dialog_title` | `Product videos` | tiêu đề (ẩn) của hộp thoại video |
+| `products.videos.play`, `.position` | `Play video {{ index }} of {{ total }}`, `Video {{ index }} of {{ total }}` | `blocks/_product-videos.liquid` |
+| `products.videos.previous`, `.next` | `Previous video`, `Next video` | nút trong hộp thoại |
+| `products.style_with.title` | `Style it with` | `blocks/_product-style-with.liquid`: tên hàng khi tiêu đề để trống |
+
+`label` là tên hàng nơi gọi truyền vào `scroll-row`, nên hai hàng trên cùng trang có tên mũi tên khác nhau. Chỉ có `en.default*`.
+
 ## 2. Tự kiểm tra
+0n. (PRD-19d) `theme check --path .` không báo `TranslationKeyExists` cho các khóa mục 1u; trang sản phẩm có video, tiêu đề mặc định: mũi tên đọc "Previous: See it in action @stylist", nút đầu tiên đọc "Play video 1 of <số video>".
 0m. (PRD-08d) `theme check --path .` không báo `TranslationKeyExists` cho `product_card.swatch_more_view`; thẻ có "+N": tên truy cập bắt đầu bằng "+23" và có "more colors" (số nhiều) hoặc "more color" khi `count` = 1, đọc "view <tên>", không có "quick view" (FIX-34).
 0l. (PRD-17c) `theme check --path .` không báo `TranslationKeyExists` cho 6 khóa mục 1s; Grep `gift_card_recipient\.` trong `snippets/product-form.liquid` = 6 khóa khác nhau; sản phẩm gift card với `show_gift_card_recipient` bật: legend đọc "Gift card recipient", 5 nhãn hiện đủ.
 0k. (PRD-17b) `theme check --path .` không báo `TranslationKeyExists` cho 7 khóa mục 1r; trang product: legend đọc "Color: <giá trị>" (cùng nội dung với quick view); sản phẩm không bán được hiện "Unavailable"; bỏ JS/ép select dự phòng: label "Variant"; đổi biến thể lỗi mạng: vùng status đọc "Couldn't update the product. Please try again.".
@@ -308,4 +323,4 @@ Dùng lại `products.product.sold_out` cho `data-soldout` ở `sections/main-pr
 4b. Header (PRD-04): nút "Menu", link "Account"/"Search" có `aria-label`; giỏ 2 món đọc "Cart 2 items"; `theme check` không báo `TranslationKeyExists` cho `site_header.*` và `accessibility.skip_to_content`.
 4. Thanh thông báo ≥ 2 thông báo: chevron có `aria-label="View all announcements"`; dialog có tên "Announcements"; link modal không nhãn hiện "Shop now".
 
-Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.skip_to_content`, `carousel.*`, `site_header.*`, `cart_drawer.*` hoặc `cart.*`, `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`.
+Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.skip_to_content`, `carousel.*`, `site_header.*`, `cart_drawer.*` hoặc `cart.*`, `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`, `scroll_row.*`, `products.sticky_bar.*`, `products.videos.*`, `products.style_with.*`.

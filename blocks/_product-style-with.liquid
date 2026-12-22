@@ -1,0 +1,89 @@
+{%- doc -%}
+  "Style it with": a row of product cards for the products listed in the metafield custom.style_with of the product.
+  With no listed product nothing is printed. Added by the merchant in the block area of the main-product section.
+
+  Needs closest.product from the caller (falls back to the global product).
+
+  @example
+  {%- content_for 'blocks', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign main_product = closest.product | default: product
+  assign style_products = main_product.metafields.custom.style_with.value
+  comment
+    Card width: 78% of the column on phones, 44% from 48em. The column is about half of the page,
+    or with the grid media layout 45% of it from 48em and 30% from 75em (columns in main-product).
+    sizes cannot read var(): 40px is the page padding on phones.
+  endcomment
+  assign card_sizes = '(min-width: 48em) 22vw, calc((100vw - 40px) * 0.78)'
+  if section.settings.media_layout == 'grid'
+    assign card_sizes = '(min-width: 75em) 13vw, (min-width: 48em) 20vw, calc((100vw - 40px) * 0.78)'
+  endif
+  assign row_label = block.settings.heading
+  if row_label == blank
+    assign row_label = 'products.style_with.title' | t
+  endif
+-%}
+
+{%- capture style_items -%}
+  {%- for style_product in style_products -%}
+    {%- if style_product.title != blank -%}
+      <li class="scroll-row__item product-style-with__item">
+        {%- render 'product-card', product: style_product, id_prefix: block.id, loading: 'lazy', sizes: card_sizes -%}
+      </li>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- if style_items != blank -%}
+  <div class="product-style-with" id="ProductStyleWith-{{ block.id }}" {{ block.shopify_attributes }}>
+    {%- liquid
+      assign row_id = 'ProductStyleWithRow-' | append: block.id
+      assign row_heading = block.settings.heading | escape
+      render 'scroll-row', id: row_id, heading: row_heading, label: row_label, items: style_items, class: 'product-style-with__row'
+    -%}
+  </div>
+{%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .product-style-with__row: cards almost touch, as in the reference
+  - .product-style-with__item: 78% of the column below 48em, 44% from 48em; matches card_sizes above
+{% endcomment %}
+{%- stylesheet -%}
+  .product-style-with__row {
+    --stf-scroll-row-gap: var(--stf-size-2);
+  }
+
+  .product-style-with__item {
+    width: 78%;
+  }
+
+  @media (min-width: 48em) {
+    .product-style-with__item {
+      width: 44%;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:product_style_with.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:product_style_with.settings.heading.label",
+      "info": "t:product_style_with.settings.heading.info",
+      "default": "t:product_style_with.settings.heading.default"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:product_style_with.name"
+    }
+  ]
+}
+{% endschema %}

@@ -319,7 +319,7 @@ Tầng 3: một `{% stylesheet %}` cuối file; KHÔNG có `{% style %}` ngoài 
 | `.product-card__action { background-color: transparent }` | Class scheme chỉ truyền biến, không phủ nền lên ảnh |
 | `.product-card__status`: ẩn trực quan; `.product-card__action[data-error] .product-card__status` hiện dòng nhỏ phủ trên media | Lỗi thêm giỏ nhìn thấy mà không đẩy layout |
 | `.product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch))` → `display: none` | Màu có k < n ảnh: các vùng không có ảnh bị bỏ, k vùng còn chia đều; còn 1 vùng thì không vạch |
-| `@media (hover: none)`: `.product-card .product-card__image--swatch.product-card__image--secondary { opacity: 0 }` | Chạm để lại `:focus-within` sẽ hiện ảnh phụ; luật này giữ ảnh 1. **Thắng nhờ THỨ TỰ NGUỒN** (cùng độ đặc hiệu với `.product-card:focus-within .product-card__image--secondary`) |
+| `@media (hover: none)`: `.product-card .product-card__image--secondary { display: none }` | PRD-19d: cảm ứng không hover được nên giữ ảnh 1 (chạm để lại `:focus-within`). Dùng `display: none` thay vì ẩn bằng độ mờ: ảnh `lazy` không có hộp thì **không bị tải**. Áp cho cả ảnh phụ của màu đã chọn. Không còn phụ thuộc thứ tự nguồn vì luật khai `display`, không tranh thuộc tính với luật hiện ảnh. Cái mất (người dùng chốt 2026-12-22): chạm vào thẻ không còn thoáng hiện ảnh thứ hai |
 | `.product-card__swatch-more` (PRD-08d): `position: relative`, `text-decoration: none`; `::before` trong suốt `inset: calc(var(--stf-space-4) * -1) 0`; hover (trong `@media (hover: hover)`) đảo `color: scrim` / `background: on-media`; focus-visible dùng chung luật halo với `.product-card__icon` | Mục 1.8 |
 | `@media (width < 48em)`: `.product-card__icon--quick-view { display: none }`; `.product-card__action[data-error] .product-card__status { inset-block-end: calc(100% + var(--stf-space-8)) }` | FIX-34: không quick view trên điện thoại (luật phải đứng sau `display: grid` của `.product-card__icon`); dòng lỗi nằm cách nút "+" một khoảng |
 | `.product-card__swatch-input:focus-visible + .product-card__swatch::after` + `forced-colors` | Vòng focus hai tông; `forced-color-adjust: none` bị `::after` kế thừa nên màu hệ thống đặt tường minh |
@@ -362,7 +362,7 @@ Kết quả báo cáo nghiệm thu (T07-A1, Chromium + Firefox): axe 0 trên `/c
 | Lighthouse Perf mobile | 89 so mục tiêu ≥ 91 (CLAUDE §1): chênh với `dev` (91) không có ý nghĩa thống kê (p 0,78) nhưng số tuyệt đối dưới ngưỡng; phương án dự phòng B (mục 1.5) | Theo dõi ở mốc template |
 | Template swatch nặng | Thẻ nặng nhất 12,5 KB HTML ảnh swatch (5 ảnh/màu) | Ghi nhận, cân nhắc cắt |
 | Cảnh báo console `shop_events_listener … findProductAndVariantInCollection` khi form thẻ submit | Script analytics của Shopify, chưa đối chiếu trên `dev` | Ghi nhận |
-| Thứ tự nguồn quanh `hover:none` | Xem bảng CSS mục 6: đảo hai khối làm mất việc giữ ảnh 1 trên cảm ứng, không báo lỗi; chưa có chú thích | P2, mở |
+| ~~Thứ tự nguồn quanh `hover:none`~~ | PRD-19d thay luật bằng `display: none` (mục 6), việc giữ ảnh 1 trên cảm ứng không còn dựa vào thứ tự nguồn | ĐÃ ĐÓNG |
 | ~~Bo góc ảnh/badge vô hiệu~~ | Đã nối ở FIX-31 (mục 1.9). Pill trên badge kín; card chỉ square/rounded | ĐÃ ĐÓNG |
 | NỢ SVG và giả định icon | "Eye", "Tote bag minimal" chưa có SVG; basket-minimal/classic ánh xạ giả định (mục 1.9) | Chờ designer |
 | Nợ PRD-08b | T01-N1…, profile Liquid T06-P2, Firefox/WebKit, thẻ ≥ 3 màu | XONG-NỢ-KIỂM |
@@ -372,7 +372,7 @@ Kết quả báo cáo nghiệm thu (T07-A1, Chromium + Firefox): axe 0 trên `/c
 1. `shopify theme check --path .` → 0 error.
 2. `?view=qa-product-card-hover` (Chromium, 1440, chuột): thẻ ≥ 2 ảnh có `a.product-card__zone` × min(ảnh, 5); HTML chưa có `<img>` ở vùng 2..n (còn `<template>`); chưa có `data-slides-ready`.
 3. Rê chuột vào thẻ: có `data-slides-ready`, 0 `<template>` trong `.product-card__zone-image`, Network thêm đúng (n−1) ảnh; rê từng vùng k: ảnh k hiện, vạch k đậm.
-4. 375 cảm ứng (`hover: none`): "+" luôn hiện, không kính lúp, không lưới (FIX-34); chỉ ảnh 1; không vạch.
+4. 375 cảm ứng (`hover: none`): "+" luôn hiện, không kính lúp, không lưới (FIX-34); chỉ ảnh 1; không vạch. Khi `card_image_hover` = `second_image` (PRD-19d): `.product-card__image--secondary` computed `display: none`, Network có 0 request cho ảnh đó.
 5. Thẻ 1 biến thể còn hàng: có "+" (không lưới). Thẻ option Size 2–10 giá trị: có `form.product-card__sizes` với đúng số `button[name=id]`; size hết hàng `disabled`. Thẻ >10 size hoặc không có Size: chỉ kính lúp. (Các kỳ vọng về lưới và kính lúp là từ 48em; dưới 48em không thẻ nào hiện chúng.)
 6. Bấm ô size còn hàng khi có drawer: 1 POST `/cart/add.js` với id đúng (màu đang chọn + size), ô hiện 3 chấm (`data-loading`), drawer mở, Esc trả focus về ô.
 7. `card_image_hover` = `second_image` (mặc định): không `.product-card__zones`, ảnh 2 hiện khi hover; `zones`: có `.product-card__zones`, không ảnh phụ riêng; `none`: không đổi ảnh. Tắt `card_quick_add_show`: không "+" và không lưới. Tắt `card_quick_view_show`: không `a[data-quick-view]`. Console 0 lỗi.

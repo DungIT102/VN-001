@@ -575,7 +575,8 @@
   - .product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch)), .product-card[data-swatch-selected] .product-card__zones:not(:has(.product-card__zone:nth-child(2) .product-card__image--swatch)) .product-card__zone::after: A color with k images (k < zones): zones without a swatch image leave the grid, so the k left share the width; one left = no bar.
       Swatch images fill the zones in order, so k = 1 exactly when zone 2 holds none
   - .product-card:hover .product-card__image--secondary, .product-card__zone:hover .product-card__zone-image: only with a real pointer: touch :hover sticks after a tap
-  - .product-card .product-card__image--swatch.product-card__image--secondary: a tap leaves focus-within on the card: keep image 1
+  - .product-card .product-card__image--secondary: touch cannot hover, so image 1 stays (a tap leaves focus-within on the card); display none rather
+      than opacity 0 gives the lazy image no box, so it is never downloaded
   - .product-card__zone:not(:first-child): image 1 only, no zones
 {% endcomment %}
 {%- stylesheet -%}
@@ -1052,8 +1053,8 @@
   }
 
   @media (hover: none) {
-    .product-card .product-card__image--swatch.product-card__image--secondary {
-      opacity: 0;
+    .product-card .product-card__image--secondary {
+      display: none;
     }
 
     .product-card__icons {

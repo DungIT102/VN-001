@@ -1,5 +1,5 @@
 {%- doc -%}
-  Buying area of the product page: quantity control, "Add to cart" and Shopify's accelerated checkout buttons (wallets). When the block setting is on, a sold-out variant shows the "Notify me" form instead, and the result of a posted request shows above the buying controls of any variant. The region carries data-sold-out when the variant is sold out or does not exist.
+  Buying area of the product page: quantity control, "Add to cart" and Shopify's accelerated checkout buttons (wallets). When the block setting is on, a sold-out variant shows the "Notify me" form instead, and the result of a posted request shows above the buying controls of any variant. With the sticky bar setting on, the bar (snippets/sticky-buy.liquid) follows the region. The region carries data-sold-out when the variant is sold out or does not exist.
   Rendered as the static block "buy-buttons" of the main-product section. The product page script replaces the element marked data-product-region="buy" when the variant changes.
 
   Needs closest.product from the caller (falls back to the global product). The form id matches the one the variant picker points to.
@@ -43,6 +43,16 @@
   {%- endunless -%}
 </div>
 
+{%- if block.settings.show_sticky_bar -%}
+  {%- render 'sticky-buy',
+    product: buy_product,
+    variant: buy_variant,
+    show_notify: block.settings.show_notify,
+    form_id: buy_form_id,
+    notify_form_id: notify_form_id
+  -%}
+{%- endif -%}
+
 {% schema %}
 {
   "name": "t:product_buy_buttons.name",
@@ -73,6 +83,13 @@
       "id": "show_notify",
       "label": "t:product_buy_buttons.settings.show_notify.label",
       "info": "t:product_buy_buttons.settings.show_notify.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_sticky_bar",
+      "label": "t:product_buy_buttons.settings.show_sticky_bar.label",
+      "info": "t:product_buy_buttons.settings.show_sticky_bar.info",
       "default": true
     }
   ],
