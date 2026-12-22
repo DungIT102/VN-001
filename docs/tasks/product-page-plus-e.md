@@ -44,6 +44,7 @@ N/A: T04 (nằm trong T01a, T02, T03), T05 (khóa ở T01).
 | `<template data-pr-tabs>`: tablist, 2 nút `[data-pr-tab]` | như trên |
 | `<template data-pr-recent>`: panel đã xem (`data-card-sizes`), `[data-pr-status]` `role="status"` rỗng mang 3 câu ở `data-loading`, `data-error`, `data-empty`, một `scroll-row` có `items` rỗng | như trên |
 | `<li data-product-id>`: T03 xếp theo lịch sử, bỏ sản phẩm đang xem | phản hồi `recently-viewed` |
+| `localStorage` khóa `recently-viewed`: mảng JSON id dạng chuỗi, mới nhất trước | T03 |
 
 ## 2. Chi tiết
 ### Task.01a: khung hàng thẻ, tab, `recently-viewed` (không CSS, JS)
@@ -143,3 +144,5 @@ N/A: T04 (nằm trong T01a, T02, T03), T05 (khóa ở T01).
 - 2026-12-23, lead (G2a): duyệt; B0 đổi: lead lưu mốc, M viết theo ca (fixture chưa có trước T01a).
 - 2026-12-23, lead (T01a): P1 không tính ruột icon (hai `scroll-row` đã 26 thẻ nếu tính); đo 22. T03: gắn `role=tabpanel` cho cả hai panel khi có tab, cùng lúc gắn `aria-labelledby` cho panel gợi ý (T01a không in); gỡ `theme-check-disable` MissingAsset.
 - 2026-12-23, lead (T01b): N1, P1, A1 lead đo HTML; ô nền của thẻ không ảnh là nợ kiểm (store không có bộ sưu tập rỗng không ảnh; nhánh code cũ, không đổi). Bộ sưu tập không tồn tại: Shopify tự bỏ (3 chọn, 2 thẻ). Thêm ngoài mục Làm, từ code-reviewer P2: `heading_size` ẩn khi tên nằm dưới ảnh; section không thêm được vào header, footer, overlay.
+- 2026-12-23, lead (T02): sửa sau rà: tỉ lệ ảnh `adapt` (mặc định theme) dùng 4 / 5 cho mũi tên và vùng chờ; hàng rỗng tự ẩn mũi tên. T03: đặt `aria-busy="true"` trên panel đã xem khi tải, gỡ khi xong. M `prd19e-recent.cjs` do lead viết trước T03.
+- 2026-12-23, lead (T02-A2): "tên 40 ký tự" hiểu là có dấu cách; 40 chữ liền thì chữ tab bị cắt nhưng trang không cuộn ngang, không sửa. P1: 0 (375), 0,003 (1440), lead chạy M `shift`.

@@ -9,6 +9,8 @@
   @param {string} [heading] - Heading HTML, already safe to print (escape plain text first); blank prints no heading.
   @param {string} [class] - Extra CSS classes on the root.
   @param {string} [arrows] - 'over' adds scroll-row--over (arrows lie over the row); blank keeps them in the header.
+    With 'over' the caller must set --stf-scroll-row-item (item width) and --stf-scroll-row-media-ratio (image ratio) on the root;
+    optional: --stf-scroll-row-inset, --stf-scroll-row-justify, --stf-scroll-row-clip.
 
   @example
   {%- capture row_items -%}<li class="scroll-row__item">One</li>{%- endcapture -%}
@@ -44,6 +46,11 @@
   - .scroll-row__list (scroll-behavior): the script calls scrollBy without a behavior; with reduced motion the jump is instant
   - --stf-scroll-row-gap: set on the root by the caller; default space-8
   - @media (scripting: none): no arrows, so the native scrollbar comes back
+  - .scroll-row--over: the caller sets --stf-scroll-row-item (width of one item) and --stf-scroll-row-media-ratio (ratio of its image) on the root; optional --stf-scroll-row-inset (focus ring room, default space-4), --stf-scroll-row-justify (fewer items than a row) and --stf-scroll-row-clip (clip-path of the list; unset = none). flow-root keeps the list's negative margin inside, so the root top is the image top
+  - .scroll-row--over .scroll-row__header: lies over the row and takes no space; ::before is as tall as one image, so the arrows sit at half its height. pointer-events: the layer never blocks a card
+  - .scroll-row--over .scroll-row__controls: margin-inline-start: 0 undoes the auto margin of the header layout, so the arrows reach both edges
+  - .scroll-row--over .scroll-row__arrow: transparent border shows in forced-colors, where the solid background is gone
+  - .scroll-row--over .scroll-row__arrow:focus-visible: halo of the page background, the ring lies over a photo
 {% endcomment %}
 {%- stylesheet -%}
   .scroll-row {
@@ -109,6 +116,57 @@
     flex: none;
     min-width: 0;
     scroll-snap-align: start;
+  }
+
+  .scroll-row--over {
+    position: relative;
+    display: flow-root;
+  }
+
+  .scroll-row--over .scroll-row__header {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: var(--stf-z-raised);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    pointer-events: none;
+  }
+
+  .scroll-row--over .scroll-row__header::before {
+    content: '';
+    grid-area: 1 / 1;
+    width: var(--stf-scroll-row-item);
+    aspect-ratio: var(--stf-scroll-row-media-ratio);
+  }
+
+  .scroll-row--over .scroll-row__controls {
+    grid-area: 1 / 1;
+    align-self: center;
+    justify-content: space-between;
+    margin-inline-start: 0;
+  }
+
+  .scroll-row--over .scroll-row__arrow {
+    border: var(--stf-border-thin) solid transparent;
+    background-color: var(--stf-scheme-bg);
+    pointer-events: auto;
+  }
+
+  .scroll-row--over .scroll-row__arrow:focus-visible {
+    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 3) var(--stf-scheme-bg);
+  }
+
+  .scroll-row--over .scroll-row__list {
+    justify-content: var(--stf-scroll-row-justify, normal);
+    margin-inline: calc(var(--stf-scroll-row-inset, var(--stf-space-4)) * -1);
+    padding-inline: var(--stf-scroll-row-inset, var(--stf-space-4));
+    scroll-padding-inline: var(--stf-scroll-row-inset, var(--stf-space-4));
+    clip-path: var(--stf-scroll-row-clip);
+  }
+
+  .scroll-row--over .scroll-row__item {
+    flex-basis: var(--stf-scroll-row-item);
   }
 
   @media (prefers-reduced-motion: no-preference) {

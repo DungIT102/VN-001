@@ -114,53 +114,106 @@
 <script type="module" src="{{ 'product-recommendations.js' | asset_url }}"></script>
 
 {% comment %}
-  .product-recommendations: padding-inline = page padding token, keeps the card sizes formula above in step; padding-block = same section spacing as main-collection
-  .product-recommendations__grid: margin-block-start = --stf-space-44 (P09 heading-to-row gap); the shared header block has no bottom spacing of its own. The class sits on the scroll-row root (hook for the script and QA)
-  .product-recommendations: no display set, the root is visible from first paint; JS sets [hidden] only when the API returns empty or errors
-  .product-recommendations: --stf-pr-cols lives on the root so the placeholder and the grid share one media query
-  .product-recommendations:not(:has(ul))::after: placeholder = missing header + --stf-space-44 gap + rows x one card; 0 DOM nodes, content "" (no text, no focus, no accessible name). Matches :not(:has(ul)) because ul is shorter than the grid class (bytes), the header is absent before the fetch, and JS inserts header and grid in one pass, so the ul appearing means the placeholder is done
-  .product-recommendations:not(:has(ul))::after: width = rows x one grid column ((100% - (cols - 1) x gap) / cols); aspect-ratio box = rows x card image (card-image-aspect-ratio; adapt gives auto = 0 high image, P2 accepted, FIX-01 Q6)
-  .product-recommendations:not(:has(ul))::after: margin-block-start = one heading line (header block is absent before the fetch; .heading-5xl uses --stf-lh-5xl, measured 44px at 1440) + the --stf-space-44 gap
-  .product-recommendations:not(:has(ul))::after: margin-block-end = rows x card info + (rows - 1) x row gap, where card info = space-24 (2 x space-12 padding) + space-8 (2 x space-4 gap) + 2 x lh-md (title + price) = 72px measured on the fixture; margin not padding so aspect-ratio stays exact
-  .product-recommendations:not(:has(ul))::after: rows = ceil(products_to_show / columns) per breakpoint, computed in Liquid (--stf-pr-rows-*). aspect-ratio cannot be multiplied and the ratio token is a "4 / 5" string, not a number, so width = rows x one column (height = rows x image height)
-  .product-recommendations: overflow: clip hides the wide empty placeholder box (no visible content; root padding exceeds the card outline offset)
-  MOVE→base.css: .main-collection__grid--bordered, .product-recommendations__grid--bordered (khối viền lưới dùng chung, docs/foundation-requests.md FIX-33)
-  .product-recommendations__grid--bordered: same single-line scheme as main-collection (gap "none" only): end and bottom line per cell, clip-path crops the outer edge line
-  @media (scripting: none): no JS = no fetch, hide the placeholder root instead of leaving a gap (FIX-01 Q5 = D)
+  CSS notes (kept out of the shipped stylesheet):
+  - .product-recommendations: padding-inline = page padding token, keeps the card sizes formula above in step; padding-block = same section spacing as main-collection
+  - .product-recommendations: no display set, the root is visible from first paint; JS sets [hidden] only when the API returns empty or errors. overflow: clip keeps the section from ever widening the page
+  - .product-recommendations: --stf-pr-card = width of one card: columns_* cards in view from 48em; below, the same plus --stf-pr-peek of the next card
+  - .product-recommendations:not(:has(ul))::after: placeholder before the fetch, one row = header line + --stf-space-44 gap + one card (image by ratio token + card info = 2 x space-12 padding, 2 x space-4 gap, title and price lines). 0 DOM nodes, content "" (no text, no focus). Card ratio "adapt": the section prints --stf-pr-media-ratio, which the placeholder and the arrow layer use instead of the "auto" token
+  - .product-recommendations__panel[aria-busy='true']::after: same card placeholder while the recently viewed cards load (the script sets aria-busy); the header line is the tab row, so only the gap stays
+  - .product-recommendations__panel > scroll-row:not(:has(li)): an empty row (loading, error, no result) leaves no arrows. Its specificity (0,1,2) beats .scroll-row--over display in any bundle order
+  - .product-recommendations__panel[aria-busy='true'] > .product-recommendations__status: the loading text lies over the placeholder and adds no height (CLS)
+  - .product-recommendations__tabs: min-height of a tab = heading line, so tabs replace the heading without a shift; "safe" keeps the first tab reachable when the row overflows; 4px padding with the same negative margin keeps the focus ring inside the scroll box. A name longer than the whole row wraps (max-width), so the first tab is seen whole at 320px
+  - .product-recommendations__grid: hook on the scroll-row root; margin-block-start = P09 heading-to-row gap. Two classes beat .scroll-row margin
+  - .product-recommendations__grid--bordered: gap "none" only: one line between cards. No row inset, or 4px of the next card would show. The hairline clip on both sides (so RTL works too) hides the line of the first card in view once the row is scrolled (snap puts it on the outer edge)
+  - @media (scripting: none): no JS = no fetch, hide the placeholder root instead of leaving a gap (FIX-01 Q5 = D)
 {% endcomment %}
 {%- stylesheet -%}
   .product-recommendations {
     --stf-pr-cols: var(--stf-pr-cols-mobile, 1);
-    --stf-pr-rows: var(--stf-pr-rows-mobile, 4);
+    --stf-pr-peek: 0.2;
+    --stf-pr-card: calc((100% - var(--stf-pr-cols) * var(--stf-product-grid-gap)) / (var(--stf-pr-cols) + var(--stf-pr-peek)));
     padding: var(--stf-space-64) var(--stf-layout-padding);
     overflow: clip;
   }
 
-  .product-recommendations:not(:has(ul))::after {
-    content: "";
+  .product-recommendations:not(:has(ul))::after,
+  .product-recommendations__panel[aria-busy='true']::after {
+    content: '';
     display: block;
-    width: calc((100% - (var(--stf-pr-cols) - 1) * var(--stf-product-grid-gap)) / var(--stf-pr-cols) * var(--stf-pr-rows));
-    aspect-ratio: var(--stf-card-image-aspect-ratio);
-    margin-block: calc(var(--stf-lh-5xl) + var(--stf-space-44)) calc(var(--stf-pr-rows) * (var(--stf-space-24) + var(--stf-space-8) + var(--stf-lh-md) * 2 + var(--stf-product-grid-gap)) - var(--stf-product-grid-gap));
+    width: var(--stf-pr-card);
+    aspect-ratio: var(--stf-pr-media-ratio, var(--stf-card-image-aspect-ratio));
+    margin-block: calc(var(--stf-lh-5xl) + var(--stf-space-44)) calc(var(--stf-space-24) + var(--stf-space-8) + var(--stf-lh-md) * 2);
   }
 
-  .product-recommendations__grid {
+  .product-recommendations__panel {
+    position: relative;
+  }
+
+  .product-recommendations__panel[aria-busy='true']::after {
+    margin-block-start: var(--stf-space-44);
+  }
+
+  .product-recommendations__panel > scroll-row:not(:has(li)) {
+    display: none;
+  }
+
+  .product-recommendations__status {
+    text-align: center;
+  }
+
+  .product-recommendations__status:not(:empty) {
+    margin-block-start: var(--stf-space-44);
+  }
+
+  .product-recommendations__panel[aria-busy='true'] > .product-recommendations__status {
+    position: absolute;
+    inset-inline: 0;
+  }
+
+  .product-recommendations__tabs {
+    display: flex;
+    justify-content: safe center;
+    gap: var(--stf-space-32);
+    margin: calc(var(--stf-space-4) * -1);
+    padding: var(--stf-space-4);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--stf-space-4);
+    scrollbar-width: none;
+  }
+
+  .product-recommendations__tab {
+    flex: none;
+    min-height: var(--stf-lh-5xl);
+    max-width: 100%;
+    text-transform: uppercase;
+  }
+
+  .product-recommendations__tab[aria-selected='true'] {
+    text-decoration: underline var(--stf-border-thin);
+    text-underline-offset: var(--stf-space-8);
+  }
+
+  .product-recommendations .product-recommendations__grid {
+    --stf-scroll-row-item: var(--stf-pr-card);
+    --stf-scroll-row-media-ratio: var(--stf-pr-media-ratio, var(--stf-card-image-aspect-ratio));
+    --stf-scroll-row-gap: var(--stf-product-grid-gap);
     margin-block-start: var(--stf-space-44);
   }
 
   .product-recommendations__grid--bordered {
-    clip-path: inset(calc(-1 * var(--stf-space-16)) var(--stf-border-thin) var(--stf-border-thin) calc(-1 * var(--stf-space-16)));
+    --stf-scroll-row-inset: 0px;
+    --stf-scroll-row-clip: inset(0 var(--stf-border-thin));
   }
 
-  .product-recommendations__grid--bordered > .product-recommendations__item {
-    border-inline-end: var(--stf-border-thin) solid var(--stf-scheme-border);
-    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  .product-recommendations__grid--bordered .product-recommendations__item:not(:first-child) {
+    border-inline-start: var(--stf-border-thin) solid var(--stf-scheme-border);
   }
 
   @media (min-width: 48em) {
     .product-recommendations {
       --stf-pr-cols: var(--stf-pr-cols-desktop, 4);
-      --stf-pr-rows: var(--stf-pr-rows-desktop, 1);
+      --stf-pr-card: calc((100% - (var(--stf-pr-cols) - 1) * var(--stf-product-grid-gap)) / var(--stf-pr-cols));
     }
   }
 
@@ -173,16 +226,14 @@
 
 {%- liquid
   comment
-    keep in step with the schema default and the CSS var() fallback
+    keep in step with the schema default and the CSS var() fallback.
+    Card ratio "adapt" makes the global ratio token "auto", which gives the placeholder and the arrow layer no height:
+    they take 4 / 5 instead, the ratio product-card falls back to
   endcomment
   assign pr_default_desktop = 4
   assign pr_default_mobile = '1'
-  assign pr_rows_desktop = pr_limit | plus: pr_cols_desktop | minus: 1 | divided_by: pr_cols_desktop
-  assign pr_rows_mobile = pr_limit | plus: pr_cols_mobile | minus: 1 | divided_by: pr_cols_mobile
-  assign pr_rows_default_desktop = 1
-  assign pr_rows_default_mobile = 4
 -%}
-{%- if pr_cols_desktop != pr_default_desktop or pr_cols_mobile != pr_default_mobile or pr_rows_desktop != pr_rows_default_desktop or pr_rows_mobile != pr_rows_default_mobile -%}
+{%- if pr_cols_desktop != pr_default_desktop or pr_cols_mobile != pr_default_mobile or settings.card_image_ratio == 'adapt' -%}
   {%- style -%}
     #shopify-section-{{ section.id }} {
       {%- if pr_cols_desktop != pr_default_desktop %}
@@ -191,11 +242,8 @@
       {%- if pr_cols_mobile != pr_default_mobile %}
       --stf-pr-cols-mobile: {{ pr_cols_mobile }};
       {%- endif %}
-      {%- if pr_rows_desktop != pr_rows_default_desktop %}
-      --stf-pr-rows-desktop: {{ pr_rows_desktop }};
-      {%- endif %}
-      {%- if pr_rows_mobile != pr_rows_default_mobile %}
-      --stf-pr-rows-mobile: {{ pr_rows_mobile }};
+      {%- if settings.card_image_ratio == 'adapt' %}
+      --stf-pr-media-ratio: 4 / 5;
       {%- endif %}
     }
   {%- endstyle -%}
