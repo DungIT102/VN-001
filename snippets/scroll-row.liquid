@@ -8,13 +8,14 @@
   @param {string} items - Required. The <li> elements of the row (use capture).
   @param {string} [heading] - Heading HTML, already safe to print (escape plain text first); blank prints no heading.
   @param {string} [class] - Extra CSS classes on the root.
+  @param {string} [arrows] - 'over' adds scroll-row--over (arrows lie over the row); blank keeps them in the header.
 
   @example
   {%- capture row_items -%}<li class="scroll-row__item">One</li>{%- endcapture -%}
   {%- render 'scroll-row', id: 'Row-1', heading: 'Looks', label: 'Looks', items: row_items -%}
 {%- enddoc -%}
 
-<scroll-row class="scroll-row{% if class != blank %} {{ class | escape }}{% endif %}" id="{{ id | escape }}">
+<scroll-row class="scroll-row{% if arrows == 'over' %} scroll-row--over{% endif %}{% if class != blank %} {{ class | escape }}{% endif %}" id="{{ id | escape }}">
   <div class="scroll-row__header">
     {%- if heading != blank -%}
       <h2 class="scroll-row__heading">{{ heading }}</h2>

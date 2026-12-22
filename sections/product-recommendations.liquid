@@ -9,38 +9,65 @@
 
   assign pr_cols_desktop = section.settings.columns_desktop
   assign pr_cols_mobile = section.settings.columns_mobile
+
+  # Card image sizes, same breakpoints as main-collection (48em grid, 75em desktop; page padding 20/24/32px).
+  # sizes cannot read var(): keep these px in step with the page padding tokens.
+  # Below 48em part of the next card shows, hence the extra .2 of a card in the divisor.
+  assign pr_sizes = '(min-width: 75em) calc((100vw - 64px) / ' | append: pr_cols_desktop | append: '), '
+  assign pr_sizes = pr_sizes | append: '(min-width: 48em) calc((100vw - 48px) / ' | append: pr_cols_desktop | append: '), '
+  assign pr_sizes = pr_sizes | append: 'calc((100vw - 40px) / ' | append: pr_cols_mobile | append: '.2)'
+
+  # Same condition as --stf-product-grid-border-width in css-variables: border and edge clip apply only when gap is none.
+  assign pr_row_class = 'product-recommendations__row product-recommendations__grid'
+  if settings.listing_column_gap == 'none'
+    assign pr_row_class = pr_row_class | append: ' product-recommendations__grid--bordered'
+  endif
+
+  assign pr_show_recent = section.settings.show_recently_viewed
+  assign pr_id = 'ProductRecommendations-' | append: section.id
+  assign pr_default_related = 'products.recommendations.tab_related' | t
+  assign pr_default_recent = 'products.recommendations.tab_recent' | t
+  assign pr_tab_related = section.settings.tab_related | default: pr_default_related
+  assign pr_tab_recent = section.settings.tab_recent | default: pr_default_recent
 -%}
 
 <section
   class="product-recommendations color-{{ pr_scheme }}"
-  id="ProductRecommendations-{{ section.id }}"
+  id="{{ pr_id }}"
   data-product-recommendations
   data-url="{{ pr_url | escape }}"
   data-product-card-src="{{ 'product-card.js' | asset_url }}"
+  data-scroll-row-src="{{ 'scroll-row.js' | asset_url }}"
+  data-product-id="{{ product.id }}"
+  {%- if pr_show_recent %}
+    {%- # theme-check-disable MissingAsset %}
+    data-recent-src="{{ 'recently-viewed.js' | asset_url }}"
+    data-tabs-src="{{ 'product-tabs.js' | asset_url }}"
+    {%- # theme-check-enable MissingAsset %}
+    data-recent-url="{{ routes.search_url }}?type=product&amp;section_id=recently-viewed"
+  {%- endif %}
 >
   {%- if recommendations.performed? and recommendations.products_count > 0 -%}
-    {%- content_for 'block', type: 'header', id: 'header' -%}
+    <div class="product-recommendations__header" data-pr-header>
+      {%- content_for 'block', type: 'header', id: 'header' -%}
+    </div>
 
-    {%- comment -%}
-      Card image sizes, same breakpoints as main-collection (48em grid, 75em desktop; page padding 20/24/32px).
-      sizes cannot read var(): keep these px in step with the page padding tokens.
-    {%- endcomment -%}
-    {%- liquid
-      assign pr_sizes = '(min-width: 75em) calc((100vw - 64px) / ' | append: pr_cols_desktop | append: '), '
-      assign pr_sizes = pr_sizes | append: '(min-width: 48em) calc((100vw - 48px) / ' | append: pr_cols_desktop | append: '), '
-      assign pr_sizes = pr_sizes | append: 'calc((100vw - 40px) / ' | append: pr_cols_mobile | append: ')'
+    {%- if pr_show_recent -%}
+      <template data-pr-tabs>
+        <div class="product-recommendations__tabs" role="tablist" aria-label="{{ 'products.recommendations.tabs_label' | t }}">
+          <button type="button" role="tab" class="product-recommendations__tab" id="{{ pr_id }}-tab-related" aria-controls="{{ pr_id }}-panel-related" aria-selected="true" data-pr-tab="related">
+            {{- pr_tab_related | escape_once -}}
+          </button>
+          <button type="button" role="tab" class="product-recommendations__tab" id="{{ pr_id }}-tab-recent" aria-controls="{{ pr_id }}-panel-recent" aria-selected="false" tabindex="-1" data-pr-tab="recent">
+            {{- pr_tab_recent | escape_once -}}
+          </button>
+        </div>
+      </template>
+    {%- endif -%}
 
-      comment
-        Same condition as --stf-product-grid-border-width in css-variables: border and edge clip apply only when gap is none.
-      endcomment
-      assign pr_grid_class = 'product-recommendations__grid'
-      if settings.listing_column_gap == 'none'
-        assign pr_grid_class = pr_grid_class | append: ' product-recommendations__grid--bordered'
-      endif
-    -%}
-    <ul class="{{ pr_grid_class }}" role="list">
+    {%- capture pr_items -%}
       {%- for recommended_product in recommendations.products -%}
-        <li class="product-recommendations__item">
+        <li class="scroll-row__item product-recommendations__item">
           {%- render 'product-card',
             product: recommended_product,
             id_prefix: section.id,
@@ -49,14 +76,46 @@
           -%}
         </li>
       {%- endfor -%}
-    </ul>
+    {%- endcapture -%}
+    <div
+      class="product-recommendations__panel"
+      id="{{ pr_id }}-panel-related"
+      data-pr-panel="related"
+    >
+      {%- assign pr_row_id = pr_id | append: '-row-related' -%}
+      {%- render 'scroll-row', id: pr_row_id, label: pr_tab_related, items: pr_items, class: pr_row_class, arrows: 'over' -%}
+    </div>
+
+    {%- if pr_show_recent -%}
+      <template data-pr-recent>
+        <div
+          class="product-recommendations__panel"
+          id="{{ pr_id }}-panel-recent"
+          aria-labelledby="{{ pr_id }}-tab-recent"
+          data-pr-panel="recent"
+          data-card-sizes="{{ pr_sizes | escape }}"
+          hidden
+        >
+          <p
+            class="product-recommendations__status"
+            role="status"
+            data-pr-status
+            data-loading="{{ 'products.recommendations.loading' | t }}"
+            data-error="{{ 'products.recommendations.error' | t }}"
+            data-empty="{{ 'products.recommendations.empty' | t }}"
+          ></p>
+          {%- assign pr_row_id = pr_id | append: '-row-recent' -%}
+          {%- render 'scroll-row', id: pr_row_id, label: pr_tab_recent, items: '', class: pr_row_class, arrows: 'over' -%}
+        </div>
+      </template>
+    {%- endif -%}
   {%- endif -%}
 </section>
 <script type="module" src="{{ 'product-recommendations.js' | asset_url }}"></script>
 
 {% comment %}
   .product-recommendations: padding-inline = page padding token, keeps the card sizes formula above in step; padding-block = same section spacing as main-collection
-  .product-recommendations__grid: margin-block-start = --stf-space-44 (P09 heading-to-grid gap); the shared header block has no bottom spacing of its own
+  .product-recommendations__grid: margin-block-start = --stf-space-44 (P09 heading-to-row gap); the shared header block has no bottom spacing of its own. The class sits on the scroll-row root (hook for the script and QA)
   .product-recommendations: no display set, the root is visible from first paint; JS sets [hidden] only when the API returns empty or errors
   .product-recommendations: --stf-pr-cols lives on the root so the placeholder and the grid share one media query
   .product-recommendations:not(:has(ul))::after: placeholder = missing header + --stf-space-44 gap + rows x one card; 0 DOM nodes, content "" (no text, no focus, no accessible name). Matches :not(:has(ul)) because ul is shorter than the grid class (bytes), the header is absent before the fetch, and JS inserts header and grid in one pass, so the ul appearing means the placeholder is done
@@ -86,9 +145,6 @@
   }
 
   .product-recommendations__grid {
-    display: grid;
-    grid-template-columns: repeat(var(--stf-pr-cols), minmax(0, 1fr));
-    gap: var(--stf-product-grid-gap);
     margin-block-start: var(--stf-space-44);
   }
 
@@ -186,6 +242,33 @@
         { "value": "2", "label": "t:main_collection.settings.columns_mobile.options.two" }
       ],
       "default": "1"
+    },
+    {
+      "type": "header",
+      "content": "t:product_recommendations.settings.header_recent.content"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_recently_viewed",
+      "label": "t:product_recommendations.settings.show_recently_viewed.label",
+      "info": "t:product_recommendations.settings.show_recently_viewed.info",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "tab_related",
+      "label": "t:product_recommendations.settings.tab_related.label",
+      "info": "t:product_recommendations.settings.tab_related.info",
+      "default": "You may also like",
+      "visible_if": "{{ section.settings.show_recently_viewed }}"
+    },
+    {
+      "type": "text",
+      "id": "tab_recent",
+      "label": "t:product_recommendations.settings.tab_recent.label",
+      "info": "t:product_recommendations.settings.tab_recent.info",
+      "default": "Recently viewed",
+      "visible_if": "{{ section.settings.show_recently_viewed }}"
     }
   ],
   "presets": [
