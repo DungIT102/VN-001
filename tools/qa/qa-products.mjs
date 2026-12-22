@@ -5,7 +5,7 @@
 //   node qa/qa-products.mjs plan                 → in danh sách sản phẩm sẽ tạo, KHÔNG gọi store
 //   node qa/qa-products.mjs create --store <x>.myshopify.com
 //   node qa/qa-products.mjs delete --store <x>.myshopify.com   → xóa mọi sản phẩm tag qa-test + collection qa-test
-//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-six-sizes, qa-seven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video, qa-price-range-rating)
+//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-six-sizes, qa-seven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video, qa-price-range-rating, qa-five-images)
 //    chỉ tạo/xóa các handle đó (xóa --only giữ collection)
 // Trước đó người dùng xác thực MỘT lần (mở trình duyệt):
 //   shopify store auth --store <x>.myshopify.com --scopes read_products,write_products,read_locations,read_inventory,write_inventory,read_publications,write_publications,read_markets_home
@@ -25,10 +25,16 @@ const DRESS_CATEGORY = 'gid://shopify/TaxonomyCategory/aa-1-4';
 const SIZES_10 = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
 const WORK = join(dirname(fileURLToPath(import.meta.url)), '.state', 'qa-products');
 
-const image = (url, alt) => ({ originalSource: url, alt, contentType: 'IMAGE' });
+// File ảnh DÙNG CHUNG với sản phẩm thật: alt gửi ở đây ghi đè alt của họ (lỗi 2026-12-22), nên luôn gửi đúng alt gốc.
+const ORIGINAL_ALT = [[/product-01-01-/, 'Short sequinned strappy dress chocolate'], [/product-01-02-/, 'Short sequinned strappy dress black'], [/product-30-/, '']];
+const image = (url) => {
+  const known = ORIGINAL_ALT.find(([pattern]) => pattern.test(url));
+  if (!known) throw new Error('Thiếu alt gốc cho ' + url);
+  return { originalSource: url, alt: known[1], contentType: 'IMAGE' };
+};
 const VIDEO_URL = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
 // Mục media là chuỗi (ảnh) hoặc { video: url } (EXTERNAL_VIDEO).
-const mediaFile = (m, alt) => (typeof m === 'string' ? image(m, alt) : { originalSource: m.video, alt, contentType: 'EXTERNAL_VIDEO' });
+const mediaFile = (m, alt) => (typeof m === 'string' ? image(m) : { originalSource: m.video, alt, contentType: 'EXTERNAL_VIDEO' });
 
 // Mỗi mục: nợ kiểm mà sản phẩm phục vụ, option, ảnh, tồn kho theo biến thể.
 const PRODUCTS = [
@@ -64,6 +70,9 @@ const PRODUCTS = [
       { namespace: 'reviews', key: 'rating', type: 'rating', value: JSON.stringify({ value: '4.5', scale_min: '1.0', scale_max: '5.0' }) },
       { namespace: 'reviews', key: 'rating_count', type: 'number_integer', value: '12' },
     ] },
+  { handle: 'qa-five-images', title: 'QA Five images', proves: 'PRD-19a T03-N1/N3 (5 ảnh, 3 màu gắn ảnh 1, 3, 5: đảo ảnh lưới có ô lẻ cuối)',
+    options: [['Color', ['Rust', 'Black', 'Sand']]], images: [1, 2, 3, 4, 5].map((n) => DRESS(1, n)),
+    variantImage: (v) => DRESS(1, { Rust: 1, Black: 3, Sand: 5 }[v[0]]), stock: () => IN_STOCK },
   { handle: 'qa-no-media', title: 'QA No media', proves: 'PRD-17a main-product (0 ảnh/0 media, 1 biến thể, có hàng)',
     options: [], images: [], stock: () => IN_STOCK },
   { handle: 'qa-video', title: 'QA Video', proves: 'PRD-17a main-product (media: ảnh, video ngoài, ảnh; slide video ở giữa)',
@@ -105,7 +114,7 @@ function productInput(p, locationId, colors) {
         price: p.price ? p.price(v) : PRICE, inventoryPolicy: 'DENY', inventoryItem: { tracked: true },
         inventoryQuantities: [{ locationId, name: 'available', quantity: p.stock(v) }],
       };
-      if (p.variantImage) variant.file = image(p.variantImage(v), `${p.title} ${v.join(' / ')}`);
+      if (p.variantImage) variant.file = image(p.variantImage(v));
       return variant;
     }),
   };

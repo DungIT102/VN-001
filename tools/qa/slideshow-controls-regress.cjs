@@ -84,7 +84,7 @@ function measureInPage({ rootSel, i, skipId }) {
 async function captureC() {
   const out = {};
   for (const cell of C_CELLS) {
-    const { browser, page } = await openPreview({ path: cell.url, viewport: { width: cell.vw, height: cell.vh }, noPopup: true });
+    const { browser, page } = await openPreview({ path: cell.url, viewport: { width: cell.qv ? Math.max(cell.vw, 1440) : cell.vw, height: cell.vh }, noPopup: true });
     try {
       let rootSel = 'body';
       if (cell.qv) {
@@ -92,6 +92,8 @@ async function captureC() {
         await page.locator(DLG).waitFor({ state: 'visible', timeout: 15000 });
         await page.locator(DLG + ' carousel-slider').first().waitFor({ timeout: 10000 });
         rootSel = DLG;
+        // FIX-34: dưới 48em nút quick view ẩn → mở ở 1440 rồi thu về cỡ cần đo
+        if (page.viewportSize().width !== cell.vw) await page.setViewportSize({ width: cell.vw, height: cell.vh });
       }
       await settle(page, rootSel);
       const n = await page.evaluate(({ rootSel, skipId }) => [...document.querySelector(rootSel).querySelectorAll('carousel-slider')].filter((c) => c.id !== skipId).length, { rootSel, skipId: SKIP_ID });
