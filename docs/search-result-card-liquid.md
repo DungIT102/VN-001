@@ -17,6 +17,8 @@ Snippet thẻ sản phẩm GỌN (ảnh 4:5, tên, giá) dùng cho search. **T�
 Đầu ra: `<li class="search-result-card"><a class="search-result-card__link">` (ảnh `__media` + `__body` gồm `__title`, `__price`). Đặt trong `<ul role="list">`. Ảnh `alt=""` (trang trí; tên sản phẩm nằm ngay trong link).
 Ảnh: `image_url: width: 510`, `width: 255`, `height: 318` (4:5), `widths: '165, 255, 330, 510'`, `sizes: '(min-width: 600px) 255px, 50vw'`. Thiếu `featured_image` thì không in thẻ `img` (ô 4:5 vẫn giữ chỗ bằng `aspect-ratio`).
 
+**Giá theo đơn vị (FIX-37).** Sau `__price`, ngoài span giá (span đó viết hoa), có `render 'unit-price', product: product`. Dòng vẫn nằm trong `<a>` nên được đọc trong tên link. CSS của dòng nằm trong chính `snippets/unit-price.liquid` ([unit-price-liquid.md](unit-price-liquid.md)), không ở search-drawer. Không có số đo thì không in gì.
+
 ## 2. Nơi gọi (Grep `render 'search-result-card'` ngày 2026-12-03)
 | File | Ngữ cảnh |
 |---|---|
@@ -41,6 +43,7 @@ Snippet thẻ sản phẩm GỌN (ảnh 4:5, tên, giá) dùng cho search. **T�
 3. Tên 1,5× dài: không đè, không tràn.
 4. `/search?q=a`: thẻ có style đầy đủ.
 5. Grep nơi gọi vẫn là 3 file trên.
+6. Tìm `qa-unit-price`: thẻ có đúng 1 `.unit-price` chứa `24.000₫/100ml`.
 
 ## Câu hỏi mở
 Hover đổi giữa 2 ảnh đầu: người dùng chốt làm ở PRD-08; chưa có ở đây.

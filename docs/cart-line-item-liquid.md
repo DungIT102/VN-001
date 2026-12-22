@@ -39,6 +39,7 @@ Ví dụ:
 | `a.cart-line-item__remove` | `href="{{ item.url_to_remove }}"`, `aria-label` = `cart.line.remove` kèm `product` | update.js `preventDefault` → quantity 0 |
 | `p.cart-line-item__error` | `id="<id_prefix>-Error-<item.key>"`, `role="alert"`, rỗng | update.js ghi lỗi; ô số trỏ tới nó bằng `aria-describedby` |
 | giá | `item.final_line_price \| money_with_currency` | thành tiền dòng, không phải đơn giá |
+| `.unit-price` (trong `.cart-line-item__price`) | `render 'unit-price', item: item` | giá theo đơn vị (FIX-37), chỉ khi có số đo; xem [unit-price-liquid.md](unit-price-liquid.md) |
 
 ## 4. Quyết định
 ### 4.1 Nút xóa là `<a href="url_to_remove">`, không phải `<button>`
@@ -94,6 +95,7 @@ Tên link = tên sản phẩm; nút xóa có `aria-label` kèm tên; lỗi qua `
 5. Nút xóa JS tắt: `GET url_to_remove` xóa đúng dòng.
 6. CSS 3 file đường drawer ≤ 3.994 B min.
 7. Xóa dòng bằng JS: focus về `#CartDrawer-Items`.
+8. `node qa/cart-price-wrap.cjs` (từ `tools/`): ở `/cart` 600, 768, 1024, 1440, giá dòng và giá đơn vị mỗi chuỗi 1 dòng.
 
 Cập nhật tài liệu này khi: đổi tham số (kể cả `image_loading`), đổi class hoặc biến ở mục 5.1, đổi `data-*`/id lỗi, thêm nơi gọi (PRD-08), FR-CD-2/6 được áp.
 

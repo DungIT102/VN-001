@@ -458,4 +458,12 @@ Danh sách gom từ code-reviewer, đối chiếu với Grep. Phần chưa kiể
 | `snippets/overlay-dialog.liquid` (nơi gọi mới, không sửa file) | thêm `blocks/_product-videos.liquid` (`variant: 'modal'`) | giữ mức dòng riêng | Mở, đóng hộp thoại video; focus trả về nút đã mở | PRD-19d · 2026-12-23 |
 | `locales/en.default.json`, `en.default.schema.json` | khóa mới: [en-default-json.md](en-default-json.md) mục 1u, [en-default-schema-json.md](en-default-schema-json.md) mục 1q | R2 | 0 khóa thô ở trang và editor | PRD-19d · 2026-12-23 |
 
+## FIX-37 unit-price (2026-12-23, Grep lại ngày này)
+
+| File | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `snippets/unit-price.liquid` (mới, [unit-price-liquid.md](unit-price-liquid.md)) | Trực tiếp: `snippets/product-price.liquid`, `snippets/product-card.liquid`, `snippets/search-result-card.liquid`, `snippets/cart-line-item.liquid`. Gián tiếp: `sections/quick-view.liquid`, `blocks/_product-info.liquid`, `snippets/sticky-buy.liquid` (qua product-price); `sections/main-collection.liquid`, `sections/product-recommendations.liquid`, `blocks/_product-style-with.liquid` (qua product-card); `sections/search-drawer.liquid`, `sections/predictive-search.liquid`, `sections/main-search.liquid` (qua search-result-card); `sections/cart-drawer.liquid`, `sections/main-cart.liquid` (qua cart-line-item) | R3 | `tools/qa/unit-price.cjs` 4 ca, `tools/qa/cart-price-wrap.cjs`; sản phẩm không số đo không thêm phần tử | FIX-37 · 2026-12-23 |
+| `snippets/product-price.liquid`, `product-card.liquid`, `search-result-card.liquid`, `cart-line-item.liquid` (thêm `render 'unit-price'`) | như dòng trên | R2 đến R3 | Dòng đơn vị nằm dưới giá; 320px không cuộn ngang | FIX-37 · 2026-12-23 |
+| `locales/en.default.json` (`products.product.unit_price`) | `snippets/unit-price.liquid` | R3 | Chữ ẩn đọc "Unit price", không hiện khóa thô | FIX-37 · 2026-12-23 |
+
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).
