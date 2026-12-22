@@ -25,7 +25,7 @@ Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, n
 | B: slide xếp chồng + JS | Không vuốt sẵn, thêm ~0,8 KB JS để vuốt; không JS chỉ thấy slide 1 |
 | CSS thuần `::scroll-marker`/`::scroll-button` | Chỉ Chromium; autoplay vẫn cần JS |
 
-## 2. Tham số `render` (15 tham số, thêm `glide` ở FIX-25, `controls_style` ở PRD-11c)
+## 2. Tham số `render` (17 tham số; thêm `glide` ở FIX-25, `controls_style` ở PRD-11c, `static_wide` và `counter` ở PRD-19a)
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
 | `id` | string | Có | — | Id duy nhất trong trang; id track là `<id>-track` (cho `aria-controls`) |
@@ -43,6 +43,8 @@ Snippet này render khung carousel: vùng `region`, nút trước/sau, chấm, n
 | `follow` | **boolean** | Không | false | Thêm 2026-12-14. Chỉ `true` mới in `data-carousel-follow` trên root. JS: carousel trong `<dialog>` nhảy tới slide khớp `data-media-id` của carousel cạnh nút mở khi `overlay:open` ([carousel-slider-js.md](carousel-slider-js.md) mục 12) |
 | `glide` | **boolean** | Không | false | Thêm 2026-12-17 (FIX-25). Chỉ `glide == true` **và** có điều khiển (`has_controls`, tức `count > 1`) mới in `data-glide` trên root. Có `data-glide`, mỗi bước trượt đúng một khung theo hướng đi, kể cả cuối → đầu; không truyền thì giữ cuộn như cũ. **Bẫy:** chuỗi `'true'` không bật. Cơ chế: [carousel-slider-js.md](carousel-slider-js.md) mục 13 |
 | `controls_style` | string | Không | `default` | Thêm 2026-12-17 (PRD-11c). `default` · `minimal`. Chỉ khi `minimal` **và** `variant: 'hero'` **và** có điều khiển **và** `controls_position` là `end`/`bottom` **và** không truyền `thumbnails` thì `is_minimal` bật: root thêm class `carousel--controls-minimal`; có thêm autoplay thì thêm `data-progress`. Thiếu điều kiện nào thì bỏ qua êm, HTML y như cũ. Chỉ `sections/slideshow.liquid` truyền `'minimal'`. Hiệu lực ở MỌI viewport từ PRD-11d (2026-12-18, mục 5.9); trước PRD-11d chỉ từ 48em |
+| `static_wide` | **boolean** | Không | false | PRD-19a. Từ 48em CSS xếp slide thành lưới 2 cột và ẩn điều khiển, số đếm; thiết bị cảm ứng ẩn thêm prev/next dưới 48em. Root thêm class `carousel--static-wide` và `data-static-wide`. `count <= 1`: track không `tabindex` (không có script để gỡ), root không `aria-roledescription`. Chỉ `blocks/_product-media.liquid` truyền (kiểu Lưới) |
+| `counter` | **boolean** | Không | false | PRD-19a. In `div.carousel__counter[data-carousel-counter][aria-hidden]` "1/N" sau track, chỉ khi `count > 1`. JS cập nhật số |
 
 Quy tắc suy ra (trong khối `liquid` đầu file): `count <= 1` → không điều khiển, không autoplay, không thẻ script. Autoplay cần `count > 1`. `aria-live` của track: `off` nếu có autoplay, `polite` nếu không (JS đổi lại lúc chạy).
 
@@ -68,6 +70,8 @@ carousel-slider#id.carousel.carousel--{variant}[.carousel--controls-{pos}]  role
     button.carousel__button.carousel__next
   .visually-hidden[role=status][data-carousel-status]            ← vùng status rỗng, JS ghi "x of y"
   .carousel__track#id-track[role=group][aria-label=label][tabindex=0][aria-live]
+  .carousel__counter[data-carousel-counter][aria-hidden=true]  ← chỉ khi counter: true và count > 1 (PRD-19a)
+  (static_wide: root thêm class carousel--static-wide + data-static-wide)
 ```
 (Root là `role=region`, hoặc `role=group` khi `landmark: false`.)
 Thứ tự DOM cố định (trước → chấm → tạm dừng → sau → status → track); CSS sắp vị trí. Nút tạm dừng đến sớm trong thứ tự Tab (APG).
@@ -228,6 +232,12 @@ Biên bản chỉ ghi phương án đã chọn ("phương án B có chỉnh") v�
 **Không đổi chỗ khác.** Quick view, gallery, thanh thông báo: HTML và computed style như trước (T02-N5: 0 khác biệt ở 375 và 1440).
 **Lề chữ slide.** Right ở < 48em: slideshow đặt `--stf-slide-px-end` (xem [slide-frame-liquid.md](slide-frame-liquid.md), [slideshow-liquid.md](slideshow-liquid.md)) để chữ không nằm dưới cột.
 
+### 5.10 Danh sách tĩnh và số đếm (PRD-19a)
+- **Vấn đề.** Gallery kiểu lưới cần cùng một markup là lưới trên màn rộng và carousel trên điện thoại.
+- **Giải pháp.** Từ 48em: `.carousel--static-wide` ẩn `.carousel__controls`, `.carousel__counter`; track `display: grid` 2 cột, `gap: var(--stf-size-2)`, `block-size: auto`, `overflow-anchor: none`; slide lẻ cuối `grid-column: 1 / -1`. Khối này phải đứng SAU luật `.carousel--hero` (cùng độ đặc hiệu về `display`). `.carousel__counter` là viên thuốc ở góc dưới phía cuối, `pointer-events: none` để chạm xuyên xuống ảnh.
+- **Bẫy.** Nơi gọi đặt `position` cho slide (nút zoom) thì slide vẽ đè lên prev/next đứng trước nó trong DOM; nên có `.carousel--static-wide .carousel__button { z-index: 1 }`, đặt trên nút (không trên cả hàng) để khoảng giữa vẫn bấm được ảnh.
+- **Ưu.** Không in ảnh hai lần. **Nhược.** Snippet thêm luật chỉ một nơi dùng; hành vi phải tắt bằng JS ([carousel-slider-js.md](carousel-slider-js.md) mục 15).
+
 ## 6. Khả năng truy cập (tóm tắt, số đo trong báo cáo)
 axe 0 vi phạm (112 lượt, T07-A1). Nút ≥ 36 px (thiết kế 36, chấm 24). `prefers-reduced-motion`: JS chuyển `instant`, không autoplay. NVDA/VoiceOver: **CHỜ NGƯỜI** (kịch bản 10 bước trong báo cáo).
 
@@ -256,6 +266,7 @@ axe 0 vi phạm (112 lượt, T07-A1). Nút ≥ 36 px (thiết kế 36, chấm 2
 
 ## 9. Phạm vi ảnh hưởng
 **PRD-17a (Grep `render 'carousel'` 2026-12-14):** nơi gọi production gồm `sections/announcement-bar.liquid`, `sections/slideshow.liquid`, `sections/quick-view.liquid` và `blocks/_product-media.liquid` (×2: gallery `bottom` + `thumbnails`; zoom `sides` + `follow`). Grep không thấy `render 'carousel'` trong `snippets/product-card.liquid`, trái với đoạn "Cập nhật 2026-12-09" ở mục 2 (xem Câu hỏi mở).
+**PRD-19a (Grep 2026-12-22):** nơi gọi production không đổi (announcement-bar, slideshow, quick-view, `_product-media` ×2). Chỉ gallery của `_product-media` truyền `static_wide`/`counter`; không truyền thì HTML như cũ (T01-N1).
 Gọi `snippets/icon.liquid` với `arrow-left`, `arrow-right`, `pause`, `play` (`assets/*.svg` đã có). Dùng `.visually-hidden` của base.css. Khóa locale `carousel.*` ([en-default-json.md](en-default-json.md)). Chi tiết ở [impact-map.md](impact-map.md).
 
 ## 10. Tự kiểm tra khi sửa
@@ -273,6 +284,8 @@ Gọi `snippets/icon.liquid` với `arrow-left`, `arrow-right`, `pause`, `play` 
 11. (PRD-17a) `controls_position: 'bottom'` + `thumbnails` ở 1440: mỗi chấm là `.carousel__dot--thumb` có `data-media-type`, tối đa 8 ô hiện; ở 375 `.carousel__thumb` là `display: none`, 0 request ảnh thumbnail; ô chọn có gạch chân và `aria-current="true"`. Không truyền `thumbnails`/`follow`: HTML như trước (kiểm lại 10 ô FIX-17 Δ0 cho slideshow, announcement-bar, quick view). `follow: true` → root có `data-carousel-follow`.
 12. Ghi nhận byte CSS snippet (PRD-11d: +217 B min so với trước block, bundle styles 12312 → 12529 B theo `docs/reports/slideshow-controls-all.md`, phạm vi bundle chưa xác minh; 9.472 B min sau PRD-11c; 5.771 B min sau FIX-25; PRD-17a: 5.447 B). Không còn trần.
 13. FIX-25: `glide: true`, `count: 3` → root có `data-glide`; `count: 1` hoặc không truyền → không có. Bấm Tiếp ở slide cuối: ~600 ms (595–632 ms đo của lead, Chromium + Firefox), slide 1 đi vào từ cùng phía, track không tua qua slide giữa. Trong lúc trượt root có `data-sliding`; xong thì mất, cùng `data-slide-move`. Reduced-motion: đổi ngay, không `data-sliding`. Gallery sản phẩm và quick-view (không `glide`): cách chuyển không đổi.
+
+14. (PRD-19a) `static_wide: true`, `counter: true`, `count: 5`: 1440 lưới 2 cột, điều khiển và số đếm ẩn; 375 thấy "1/5", cảm ứng không có prev/next, chuột thì có. `count: 1`: không số đếm, track không `tabindex`, root không `aria-roledescription`.
 
 Cập nhật tài liệu này khi: đổi lề cột `end` (16/32px) hoặc cho `end`/minimal quay lại chỉ ≥ 48em, đổi tham số/mặc định (kể cả `glide`, `controls_style`), đổi luật `carousel--controls-minimal` hoặc `data-progress`, đổi hợp đồng `data-glide`/`data-sliding`/`data-slide-move`/`--stf-carousel-move-*`, đổi class hoặc `data-*`, đổi tên token FR-CAR-1/2 (đã áp 2026-11-29), đổi trần byte, hoặc PRD-03/PRD-11 có nơi gọi thật.
 

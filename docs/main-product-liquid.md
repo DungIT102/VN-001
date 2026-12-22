@@ -24,8 +24,9 @@ Section của trang sản phẩm (`/products/<handle>`). Viết tay. Nó chọn 
 | Setting · id | Chỉnh gì | Giá trị | Ảnh hưởng ở đâu | Hiệu lực |
 |---|---|---|---|---|
 | `color_scheme` | Bộ màu của cả section | **`scheme-1`** (mặc định schema); nếu rỗng, Liquid rơi về `scheme-1` | class `color-<scheme>` trên `.main-product`; con cháu đọc `--stf-scheme-*` (nền khung ảnh, chữ nút zoom) | Ngay |
+| `media_layout` | Kiểu ảnh sản phẩm ("Product image layout") | select: **`carousel`** (Slideshow) / `grid` (Two-column grid) | class `main-product--grid` trên gốc; truyền vào block `media` | Ngay |
 
-Một setting duy nhất, dùng lại kiểu `color_scheme` có sẵn (CLAUDE §0.2). Khóa dịch: `main_product.name`, `main_product.settings.color_scheme.label`.
+Hai setting. `color_scheme` dùng lại kiểu có sẵn; `media_layout` là setting mới vì không setting toàn cục nào biểu diễn được (kế hoạch `product-page-plus.md` §4). Khóa dịch: `main_product.name`, `main_product.settings.color_scheme.label`, `main_product.settings.media_layout.{label,info,options.carousel,options.grid}`.
 
 ## 3. Quyết định
 ### 3.1 Cột media 47%, khoảng cách 64
@@ -57,11 +58,18 @@ Hợp đồng trên `.main-product` (đã Grep khớp code):
 
 Vùng status: `<p class="visually-hidden" role="status" data-status>` với `data-loading`, `data-error`, `data-adding`, `data-failed` (khóa `products.product.status_loading/_error/_adding/_failed`). Nằm trong `.main-product__info` để cùng phạm vi `aria-busy`. Form id `ProductForm-<section.id>`: từ 17c do `snippets/product-form.liquid` (gọi trong `_product-buy-buttons`) render; radio của picker trỏ vào đó bằng thuộc tính `form=`.
 
+### 3.4 Kiểu lưới (PRD-19a)
+- **Vấn đề.** Thiết kế video: ảnh sát header và mép trang, 2 cột, cột thông tin giữ trên màn hình khi cuộn.
+- **Giải pháp.** `.main-product--grid`: bỏ `max-width`, đệm trên và đệm ngang; `.main-product__info` tự có đệm. Từ 48em cột ảnh 55%, từ 75em 70%, `gap: 0`. Cột thông tin `position: sticky; bottom: 0; align-self: end; min-height: calc(100svh - var(--stf-sh-height, var(--stf-size-56)))`.
+- **Ưu.** Cột ngắn dính ngay dưới header; cột cao cuộn theo trang tới khi thấy hết phần cuối.
+- **Nhược.** Đọc biến `--stf-sh-height` do header ghi (không có biến thì dùng 56px); % cột lặp ở hai file (mục 5).
+- **Cách khác.** `sticky` theo `top` cố định: giấu mất phần cuối của cột cao. 70% ở 768: chỉ chừa khoảng 180px cho form nên dùng 55%. Kiểu Trượt giữ 47% (mục 3.1).
+
 ## 4. CSS: nhà của từng quy tắc
 | Tầng | Có | Nội dung |
 |---|---|---|
 | 1 base.css | Chỉ đọc | `--stf-page-width`, `--stf-container-xl`, `--stf-layout-padding`, `--stf-space-24/64` |
-| 4 `{% stylesheet %}` | Có | `.main-product` (container, padding) + `.main-product__info { min-width: 0 }` (cho cột co lại, hàng ô option xuống dòng không tràn) + `@media (min-width: 48em)` lưới 2 cột |
+| 4 `{% stylesheet %}` | Có | `.main-product` (container, padding) + `.main-product__info { min-width: 0 }` (cho cột co lại, hàng ô option xuống dòng không tràn) + `@media (min-width: 48em)` lưới 2 cột; `.main-product--grid` (mục 3.4) và `@media (min-width: 75em)` |
 | 5 `{% style %}` | Không | — |
 
 Chú thích "vì sao" nằm trong `{% comment %}` ngay trên thẻ stylesheet (CLAUDE §3, không chú thích trong `{% stylesheet %}`). **Bẫy:** `max-width` đọc `var(--stf-page-width, var(--stf-container-xl))`; setting trang đổi thì cả cột media đổi, `sizes` ở block cũng phải theo (xem mục 5).
@@ -71,6 +79,7 @@ Chú thích "vì sao" nằm trong `{% comment %}` ngay trên thẻ stylesheet (C
 |---|---|---|---|
 | **47** (cột media, % từ 48em) | CSS `grid-template-columns: 47% …` ở file này | Liquid `media_column_percent = 47` trong `blocks/_product-media.liquid` (dựng `sizes`) | Không báo lỗi; trình duyệt chọn ảnh sai cỡ (mờ nếu `sizes` nhỏ, tải thừa nếu lớn) |
 | **40** (lề mobile = 2 × `--stf-space-20`) | `padding` của `.main-product` (qua `--stf-layout-padding`, file này + base.css) | Liquid `mobile_page_margins_px = 40` trong `blocks/_product-media.liquid` | Như trên, cho màn dưới 48em |
+| **55 / 70** (cột ảnh kiểu lưới) | `.main-product--grid` `grid-template-columns` ở file này | `grid_half_sizes`, `grid_full_sizes` trong `blocks/_product-media.liquid` | Ảnh sai cỡ, không báo lỗi |
 
 `sizes` không đọc được biến CSS nên buộc phải lặp số. Đây là P2 code-reviewer (T05/T06), ghi nợ, đã chấp nhận.
 
@@ -106,6 +115,7 @@ Nơi dùng: chỉ `templates/product.json`. Section gọi block `_product-media`
 7. Mọi sản phẩm (kể cả 1 biến thể): `view-source` có đúng 1 `<script …main-product-loader.js type="module">`, và `.main-product` có `data-product-card-src` kết thúc `product-card.js`.
 8. Editor: section có 4 static block (Product media, Product info, Variant picker, Buy buttons); không block nào xóa được.
 9. Network lúc tải: không có `main-product.js`/`product-form.js`/`product-card.js`; bấm 1 radio hoặc nút +/− thì mỗi file 1 request, rồi `?variant=<id>` xuất hiện (radio).
+10. `media_layout` = Two-column grid, 1440: gốc có `main-product--grid`, mép trái ảnh 1 = 0, cột ảnh 70% (768: 55%); cuộn giữa gallery thì cột thông tin còn trên màn hình. Trả về Slideshow: class mất, cột 47%.
 
 Cập nhật tài liệu này khi: thêm/đổi block static của section, đổi điều kiện in loader, đổi cột media, thêm setting, hoặc tạo `{% style %}`.
 

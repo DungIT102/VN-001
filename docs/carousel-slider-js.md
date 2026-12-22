@@ -7,7 +7,7 @@ Custom element `<carousel-slider>` điều khiển track `scroll-snap` do [carou
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: code. Không generator. Phần đầu file ghi "hooks" cho nơi gọi: `this.go(index, behavior)`, `this.index`, `this.slides`, `this.signal`.
-- Class, `data-*` mà JS đọc (đổi là gãy không báo lỗi): `.carousel__track`, `.carousel__slide`, `.carousel__dot`, `.carousel__prev`, `.carousel__next`, `.carousel__pause`, `[data-carousel-status]`, `data-autoplay`, `data-interval`, `data-label-slide`, `data-label-pause`, `data-label-play`.
+- Class, `data-*` mà JS đọc (đổi là gãy không báo lỗi): `.carousel__track`, `.carousel__slide`, `.carousel__dot`, `.carousel__prev`, `.carousel__next`, `.carousel__pause`, `[data-carousel-status]`, `data-autoplay`, `data-interval`, `data-label-slide`, `data-label-pause`, `data-label-play`; từ PRD-19a thêm `[data-carousel-counter]`, `data-static-wide`.
 - **Lệch kế hoạch:** §7 nói editor lọc theo `data-block-id`; code thật dùng `slide.contains(event.target)` và `this.contains(event.target)`. Tin code.
 
 ## 1. Vì sao custom element, không ủy quyền `document`
@@ -23,7 +23,9 @@ Custom element `<carousel-slider>` điều khiển track `scroll-snap` do [carou
 | `data-interval` | mỗi `sync()` | ms; `parseInt` rỗng/NaN → 5000 |
 | `data-label-pause` / `data-label-play` | `sync()` | `aria-label` nút tạm dừng |
 | `data-label-slide` | `show()` | Mẫu "[i] of N"; thay `[i]` bằng số slide |
-| `data-carousel-follow` | connect | PRD-17a: carousel trong `<dialog>` nghe `overlay:open` trên `this.closest('dialog')` và nhảy tới slide của carousel nguồn (mục 12) |
+| `data-static-wide` | connect, đổi media 48em, `go()`, phím | PRD-19a: từ 48em là danh sách tĩnh (mục 15) |
+| `[data-carousel-counter]` (phần tử con) | `show()` | ghi "i/N" (mục 15) |
+| `data-carousel-follow` | connect | PRD-17a: carousel trong `<dialog>` nghe `overlay:open` trên `this.closest('dialog')` và nhảy tới slide ứng với nút đã mở (mục 12) |
 | `data-glide` | mỗi `go()` (`hasAttribute`) | FIX-25: mỗi bước trượt đúng một khung bằng CSS keyframes (mục 13). Liquid in khi tham số `glide: true` và có điều khiển |
 | `data-progress` | mỗi `sync()` (`hasAttribute`), connect | PRD-11c: bật thanh tiến độ ở dot hiện tại. Liquid in khi `controls_style: 'minimal'` có autoplay (mục 14). JS ghi `--stf-carousel-interval` (ms) và `data-running` chỉ khi có thuộc tính này |
 
@@ -91,6 +93,7 @@ Người dùng bấm Play (kể cả khi focus trong carousel) thì xóa `still/
 | gzip minified sau FIX-25 (lead, Lịch sử `docs/tasks/fix-motion.md`) | 2.050 → 2.418 B (sau vòng sửa 1) |
 | Sau PRD-11c (báo cáo `docs/reports/slideshow-controls.md`) | gzip minified 2.418 → 2.644 B |
 | Sau PRD-11d (báo cáo `docs/reports/slideshow-controls-all.md`) | minified 7204 → 7042 B; gzip minified 2644 → 2602 B |
+| Sau PRD-19a (mô tả PR T03) | gzip 2605 → khoảng 2972 B |
 | Raw sau PRD-11d (`wc -c`, 2026-12-18) | 15.647 B |
 | Sau PRD-11c (tôi đo 2026-12-17) | raw 15.882 B (`wc -c`); gzip của file raw 5.148 B |
 **Không còn trần byte JS** (người dùng bỏ 2026-12-17; trần mềm 1843 B và "~2.2 KB", "16 KB" trong tài liệu cũ hết hiệu lực): byte chỉ là số ghi nhận để lần ra nguyên nhân khi điểm tụt. Hiệu năng: connect ≤ 5.3 ms CPU (4× throttle), 1 request cho 7 instance, home 0 request carousel.
@@ -119,20 +122,23 @@ Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carous
 
 ## 12. Chế độ follow (hợp đồng J1, PRD-17a, 2026-12-14)
 **Vấn đề.** Zoom mở dialog chứa carousel thứ hai; nếu không làm gì, dialog luôn mở ở ảnh 1 dù khách đang xem ảnh 5.
-**Giải pháp.** Root có `data-carousel-follow` (snippet in khi `follow: true`, [carousel-liquid.md](carousel-liquid.md)). `connectedCallback` gắn `overlay:open` trên `this.closest('dialog')`; handler gọi `followSource()`:
+**Giải pháp.** Root có `data-carousel-follow` (snippet in khi `follow: true`, [carousel-liquid.md](carousel-liquid.md)). `connectedCallback` gắn `overlay:open` trên `this.closest('dialog')`, và từ PRD-19a thêm một listener `click` trên `document` ở pha capture (`rememberOpener`) để nhớ nút `[command="show-modal"]` vừa bấm có `commandfor` đúng dialog này. Capture chạy trước khi dialog mở, nên lúc `overlay:open` tới thì đã biết nút. Handler gọi `followSource()`:
 ```js
-const opener = document.querySelector(`[commandfor="${CSS.escape(this.closest('dialog').id)}"]`);
-const source = opener?.parentElement.querySelector('carousel-slider');
-const id = source?.slides?.[source.index]?.dataset.mediaId;
+const opener = this.opener || document.querySelector(`[commandfor="${CSS.escape(this.closest('dialog').id)}"]`);
+const own = opener?.closest('.carousel__slide');
+const source = own ? null : opener?.parentElement.querySelector('carousel-slider');
+const id = (own || source?.slides?.[source.index])?.dataset.mediaId;
 this.go(Math.max(this.slides.findIndex((slide) => slide.dataset.mediaId === id), 0), 'instant');
 ```
-| Điều kiện hợp đồng | Nếu vi phạm |
+| Trường hợp | Đích |
 |---|---|
-| Nguồn = phần tử `[commandfor=<dialog id>]` ĐẦU TIÊN theo thứ tự DOM (nút zoom phải đứng trước nút đóng trong dialog; thêm `[command=show-modal]` vượt trần byte) | lấy nhầm nút đóng, nguồn rỗng → slide 0 |
-| Carousel nguồn là ANH EM của nút mở (cùng cha `.product-media__frame`) | `parentElement.querySelector` không thấy → slide 0. Bọc nút zoom hay tách khỏi carousel là gãy follow |
-| Slide hai carousel cùng `data-media-id` | không khớp → slide 0 (không lỗi) |
-| Đọc hook công khai `index` và `slides[].dataset.mediaId` của nguồn | đổi tên hook là gãy |
-Khớp theo `data-media-id`, KHÔNG theo số thứ tự, vì carousel nguồn có thể chứa video mà carousel zoom không có (chỉ số lệch). Không khớp thì về slide 0. `overlay:open` do `overlay-dialog.js` phát cả đường lệnh HTML gốc lẫn fallback, đã khử trùng ([overlay-dialog-js.md](overlay-dialog-js.md)).
+| Nút nằm TRONG một slide (kiểu Lưới) | slide có cùng `data-media-id` với slide chứa nút |
+| Nút ngoài slide (kiểu Trượt) | slide đang hiện của carousel là anh em của nút (đọc hook công khai `index`, `slides`). Bọc nút hay tách khỏi carousel là gãy |
+| Chưa ghi được nút bấm | dùng `[commandfor=<dialog id>]` đầu tiên trong DOM |
+| Không khớp `data-media-id` | slide 0, không lỗi |
+
+Khớp theo `data-media-id`, KHÔNG theo số thứ tự, vì carousel nguồn có thể chứa video mà carousel zoom không có. `overlay:open` do `overlay-dialog.js` phát cả đường lệnh HTML gốc lẫn fallback, đã khử trùng ([overlay-dialog-js.md](overlay-dialog-js.md)). Carousel chỉ có 1 slide thoát sớm ở `connectedCallback` nên không follow (không cần).
+
 **Ưu.** Không custom event mới, không file mới, thêm ~130 B gzip (1.916 → 2.050). **Nhược.** Coupling ngầm với DOM của nơi gọi (bảng trên); carousel `follow` đặt ngoài `<dialog>` thì không gắn gì (helper `on` bỏ qua phần tử null) nên follow im lặng không chạy.
 **Cách khác (kế hoạch §5–7).** Chỉ dựa Liquid/CSS: loại vì không biết slide đang xem. Kế hoạch cho phép ≤ +150 B gzip khi Liquid/CSS không đủ.
 
@@ -217,6 +223,22 @@ Nguồn lý do: Biên bản chốt `docs/plans/slideshow-controls-all.md` mục 
 **Kiểm lại.** Script `tools/qa/slideshow-controls-progress.cjs` (chưa chạy lại trong lượt viết tài liệu này).
 
 Cập nhật tài liệu này khi: đổi điều kiện `isProgress` hoặc handler đổi `wide` (mục 14.1), đổi cờ autoplay, đổi hợp đồng `data-progress`/`data-running`/`--stf-carousel-interval` (mục 14), đổi hợp đồng follow (mục 12) hoặc hợp đồng glide (mục 13), thêm sự kiện, đổi tên class/`data-*`, hoặc kiểm editor thật (PRD-03) cho kết quả khác.
+
+## 15. Chế độ tĩnh và số đếm (PRD-19a)
+**Vấn đề.** Ở lưới từ 48em không còn gì để trượt; nếu carousel vẫn chạy thì trình đọc màn hình nghe "carousel/slide", Tab dừng ở track và phím mũi tên bị chặn.
+
+**Giải pháp.** `isStatic` = có `data-static-wide` VÀ media `(min-width: 48em)` khớp.
+| Khi tĩnh | Khi về dưới 48em |
+|---|---|
+| `observer.disconnect()`, xóa chữ status | observe lại mọi slide; `dotIndex = -1` để lần `show()` kế ghi lại số đếm mà không đọc to |
+| Gỡ `aria-roledescription` (root và slide), gỡ `tabindex` của track; giá trị máy chủ được lưu | trả lại đúng giá trị đã lưu |
+| `go()` và phím không làm gì (phím giữ hành vi mặc định) | chạy như thường |
+
+`applyMode()` chạy lúc connect (cũng là chỗ observe của MỌI carousel) và khi media 48em đổi. `disconnectedCallback` trả thuộc tính máy chủ trước khi dọn, để connect lại lưu đúng. Số đếm: `show()` ghi `index + 1 + '/' + slides.length` vào `[data-carousel-counter]`.
+
+**Ưu.** Một phần tử cho cả hai dạng; CSS lo bố cục, JS chỉ ghi trạng thái. **Nhược.** Mốc 48em lặp ở CSS snippet và JS. Code không chặn tổ hợp `static_wide` với autoplay (hiện không nơi nào dùng).
+
+**Tự kiểm.** Lưới, 5 ảnh, 1440, sau tải 2 s: 0 `aria-roledescription`, track không nhận Tab, status rỗng, Tab qua 5 nút. 375: phím mũi tên đổi slide, số đếm khớp slide. 1440 → 375 → 1440: 0 lỗi console.
 
 ## Câu hỏi mở
 - (PRD-11d) Vuốt ngang ở Bottom trên thiết bị thật (iPhone Safari) và VoiceOver: CHỜ NGƯỜI (AC-T07-A2). Thay đổi nhịp ở F1@767 là có chủ đích theo Lịch sử task; tôi chưa đọc chi tiết, cần hỏi lead.

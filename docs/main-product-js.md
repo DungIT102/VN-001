@@ -3,7 +3,7 @@
 File: `assets/main-product.js`
 Liên quan: [main-product-loader-js.md](main-product-loader-js.md) · [main-product-liquid.md](main-product-liquid.md) · [_product-info-liquid.md](_product-info-liquid.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [product-form-js.md](product-form-js.md) · [carousel-slider-js.md](carousel-slider-js.md) · kế hoạch `docs/plans/product-info.md` §6b, §7
 
-Host lười của trang sản phẩm: ES module do loader nạp khi khách chạm vào vùng chọn biến thể hoặc vùng nút mua. Nó nạp `product-card.js` (đường thêm giỏ nhanh, từ 17c), gắn `bindProductForm` (từ `product-form.js`) vào mỗi `[data-main-product]`, thay vùng info/picker/buy bằng HTML của Section Rendering API (SRA), cập nhật URL và cuộn gallery. Không custom element.
+Host lười của trang sản phẩm: ES module do loader nạp khi khách chạm vào vùng chọn biến thể hoặc vùng nút mua. Nó nạp `product-card.js` (đường thêm giỏ nhanh, từ 17c), gắn `bindProductForm` (từ `product-form.js`) vào mỗi `[data-main-product]`, thay vùng info/picker/buy bằng HTML của Section Rendering API (SRA), thay cả gallery khi tập ảnh đổi, và cập nhật URL. Không custom element.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
@@ -12,6 +12,7 @@ Host lười của trang sản phẩm: ES module do loader nạp khi khách ch�
 | Nạp | `import()` từ loader; không có thẻ `<script>` |
 | Đầu vào | `data-section-url`, `data-product-form-src`, `data-product-card-src` trên `[data-main-product]`; `.main-product__info`, `[data-status]` |
 | Byte (đo 2026-12-14, `js-size.cjs`, báo cáo T06) | **2.178 B minified / 1.003 B gzip** (lười, ghi riêng, không cộng vào trần lúc tải); `product-form.js` 1.106 B gzip và `product-card.js` 1.283 B gzip nạp cùng. Nguồn có chú thích: 4.527 B raw, 1.796 B gzip (tôi đo bằng `wc -c`/`gzip -c`) |
+| Byte sau PRD-19a | gzip 902 → 868 B (mô tả PR T03) |
 | Ngân sách | ≤ 1,5 KB gzip, tính riêng (không cộng vào trần lúc tải) |
 
 **Trước khi sửa tay.** Code là nguồn sự thật. Tên `data-*` và `data-product-region` khớp [main-product-liquid.md](main-product-liquid.md); đổi một nơi mà quên nơi kia thì `swapRegions` ném lỗi (riêng vùng `buy`: vắng thì bỏ qua, xem 1.1).
@@ -33,8 +34,13 @@ Host lười của trang sản phẩm: ES module do loader nạp khi khách ch�
 - **Nhược.** Lần chạm đầu chờ thêm một file; hai import song song nhưng host chờ cả hai. Lỗi mạng ở `product-card.js` bị nuốt âm thầm (theo thiết kế: fallback POST thường).
 - **Cách khác.** Nạp `product-card.js` lúc tải trang: vi phạm trần JS lúc tải (7.220). Kế hoạch ghi hợp đồng "host, khi `productCardQuickAdd` chưa có, `import()` lười URL `data-product-card-src` trước khi submit; import lỗi → submit thường"; các phương án khác không được trình trong Biên bản.
 
-### 1.2 Gallery theo biến thể qua `go()`
-Host không chạm DOM carousel: tìm `carousel-slider` đầu tiên không nằm trong `dialog`, tìm slide có `data-media-id` bằng `data-featured-media-id` của picker, gọi `gallery.go(index)` nếu khác `gallery.index`. Không truyền `behavior`: carousel tự tôn trọng reduced-motion. Slide chưa định nghĩa hoặc < 2 slide thì bỏ qua. Lý do dùng hook công khai: hợp đồng §6b.
+### 1.2 Gallery: thay cả khối khi `data-media-key` khác (PRD-19a)
+- **Vấn đề.** Máy chủ lọc ảnh theo màu, nên đổi màu là đổi cả tập slide, số đếm, thumbnail và dialog zoom.
+- **Giải pháp.** `swapGallery(root, doc)` chạy ngay sau khi thay các vùng, cùng một lượt. So `data-media-key` (id media đang hiện, theo thứ tự) của `.product-media` hiện tại và trong phản hồi. Khác thì `replaceWith(document.importNode(next, true))`; giống thì không chạm (đổi size cùng màu, khách đang ở ảnh 4 vẫn ở ảnh 4). Thiếu khối ở một trong hai bên thì bỏ qua. Host không đọc ruột carousel: `carousel-slider` mới tự dựng, cái cũ tự dọn trong `disconnectedCallback`.
+- **Nạp carousel.** `<script>` trong markup chèn vào không chạy, và trang có thể bắt đầu với gallery 1 media (không có script). `loadCarousel` lấy `script[src*="carousel-slider"]` trong khối mới và `import()` nếu element chưa định nghĩa.
+- **Ưu.** Một luật lọc duy nhất ở Liquid; host đơn giản.
+- **Nhược.** Gallery dựng lại khi đổi màu. Khóa cũng đổi khi chỉ THỨ TỰ đổi (media của biến thể lên đầu), kể cả lúc không lọc. Bấm màu rồi mở zoom trước khi phản hồi về thì dialog bị đóng (backlog). Hàm nạp carousel lặp với `quick-view.js` (backlog).
+- **Cách khác.** Giữ gallery, sắp lại slide hoặc gọi `go()` tới slide: thay bằng cách này khi gallery chuyển sang lọc ở máy chủ (Lịch sử `docs/tasks/product-page-plus-a.md`).
 
 ### 1.3 URL
 `history.replaceState(history.state, '', url)` đặt `?variant=<id>`, giữ tham số khác. Dùng `replace` (không `push`) để nút Back không phải lùi qua từng lần chọn; lý do này suy ra từ cách dùng, Biên bản chỉ ghi "`?variant=` bằng `history.replaceState`".
@@ -47,16 +53,17 @@ Host không chạm DOM carousel: tìm `carousel-slider` đầu tiên không nằ
 | | `data-product-form-src` | URL `product-form.js`, cùng `asset_url` với quick view → một instance module |
 | | `data-product-card-src` | URL `product-card.js` (17c), cùng `asset_url` với thẻ script của card nên một instance |
 | | `data-product-region` | `info`, `picker`, `buy` (17c; `buy` tùy chọn) |
-| | `data-variant-id`, `data-featured-media-id` | trên picker sau khi thay |
+| | `data-variant-id` | trên picker sau khi thay (`data-featured-media-id` vẫn được Liquid in nhưng file này không còn đọc) |
+| | `data-media-key` | trên `.product-media`, so trước khi thay |
 | | `[data-status]` + `data-loading/-error/-adding/-failed` | vùng `role="status"`, host truyền `say` |
-| | `data-media-id` | trên slide carousel |
+| | `script[src*="carousel-slider"]` | trong gallery mới, để `import()` |
 | Sự kiện nhận | `product-form:variant-change` | bubbles từ `.main-product__info`, `detail.variantId` |
 | | `shopify:section:load` / `unload` | bind lại / gỡ |
 | Phương thức gọi | `bindProductForm(scope, { signal, sectionUrl, render, say })` | |
-| | `carousel-slider.go(index)`, `.slides`, `.index` | |
+| | `customElements.get('carousel-slider')` | kiểm đã định nghĩa chưa |
 | Sự kiện phát | không | |
 
-`scope = .main-product__info`: gallery không bao giờ `aria-busy`.
+`scope = .main-product__info`: gallery không bao giờ `aria-busy`, dù nay có thể bị thay.
 
 ## 3. Vòng đời và dọn dẹp
 - Top-level: bắt đầu `import(productCardSrc)` (nếu thiếu `productCardQuickAdd`), `await import(productFormSrc)`, `await quickAddReady`, rồi `document.querySelectorAll(ROOT).forEach(bind)`. Chỉ `firstRoot` (root đầu tiên) cung cấp hai URL.
@@ -73,11 +80,11 @@ Host không chạm DOM carousel: tìm `carousel-slider` đầu tiên không nằ
 | AC-T07-A2 NVDA/VoiceOver (status, legend) | CHỜ NGƯỜI |
 | AC-T01-N2 vế tổ hợp không tồn tại | NỢ KIỂM → mốc template |
 | SRA trả cả gallery | P2, xem 1.1 |
-| `showMedia` chỉ tìm carousel đầu không nằm trong `dialog` | nếu gallery đổi cấu trúc cần sửa selector |
+| Mở zoom trước khi phản hồi đổi màu về thì dialog đóng | backlog 2026-12-22 |
 
 ## 5. Tự kiểm tra
 1. Bấm radio ở `/products/<nhiều biến thể>`: giá đổi, trang không tải lại, URL có `?variant=<id>`, tham số khác giữ nguyên.
-2. Biến thể có featured media khác: gallery chuyển slide tương ứng; bật reduced-motion thì không animate.
+2. Đổi sang màu có ảnh khớp: `.product-media` bị thay, `data-media-key` đổi, chỉ còn ảnh màu đó, trang không cuộn. Đổi size cùng màu: node `.product-media` giữ nguyên.
 3. 3 lần bấm nhanh: Network chỉ áp 1 render cuối; ảnh LCP không nạp lại; CLS ≤ 0,01.
 4. Network giả lỗi: radio về giá trị cũ, `[data-status]` đọc `data-error`.
 5. Editor: đổi cài đặt section (nạp lại) rồi chọn biến thể: vẫn hoạt động, 1 listener (không lặp request).
@@ -85,7 +92,7 @@ Host không chạm DOM carousel: tìm `carousel-slider` đầu tiên không nằ
 7. Bấm Add ở tương tác đầu: 1 request `product-card.js` và 1 `product-form.js`, 1 POST `/cart/add.js`, drawer mở. Chặn `product-card.js`: Add vẫn thêm giỏ bằng POST thường, 0 lỗi chặn trang.
 8. Đổi biến thể: vùng `buy` được thay (nút Add/ví đúng biến thể mới); ẩn block buy-buttons trong editor: không ném lỗi.
 
-Cập nhật tài liệu này khi: đổi vùng thay (`REGIONS`), đổi tên `data-*`, đổi cách cuộn gallery, hoặc `product-form.js` đổi chữ ký `bindProductForm`.
+Cập nhật tài liệu này khi: đổi vùng thay (`REGIONS`), đổi tên `data-*`, đổi cách thay gallery (`data-media-key`), hoặc `product-form.js` đổi chữ ký `bindProductForm`.
 
 ## Câu hỏi mở
 - Chọn `replaceState` thay vì `pushState`: lý do chưa ghi riêng, hỏi lead.
