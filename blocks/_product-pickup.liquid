@@ -1,0 +1,61 @@
+{%- doc -%}
+  Store pickup line of the selected variant, from the real store availability data. Only locations with local pickup turned on are counted.
+  The root element is always printed, empty when there is nothing to say, so the product page script can replace it (data-product-region="pickup") when the variant changes.
+
+  Needs closest.product from the caller (falls back to the global product).
+
+  @example
+  {%- content_for 'blocks', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign pickup_product = closest.product | default: product
+  assign pickup_variant = pickup_product.selected_or_first_available_variant
+  assign pickup_locations = pickup_variant.store_availabilities | where: 'pick_up_enabled'
+  assign stocked_locations = pickup_locations | where: 'available'
+  assign pickup_icon = 'pickup-unavailable'
+  assign pickup_text = ''
+
+  if stocked_locations.size > 0
+    assign pickup_icon = 'pickup-available'
+    assign first_location = stocked_locations | first
+    assign more_count = stocked_locations.size | minus: 1
+    if more_count > 0
+      assign pickup_text = 'products.pickup.available_more' | t: count: more_count, location: first_location.location.name, time: first_location.pick_up_time
+    else
+      assign pickup_text = 'products.pickup.available' | t: location: first_location.location.name, time: first_location.pick_up_time
+    endif
+  elsif pickup_locations.size == 1
+    assign first_location = pickup_locations | first
+    assign pickup_text = 'products.pickup.unavailable' | t: location: first_location.location.name
+  elsif pickup_locations.size > 1
+    assign pickup_text = 'products.pickup.unavailable_count' | t: count: pickup_locations.size
+  endif
+-%}
+
+<div class="product-pickup" id="ProductPickup-{{ block.id }}" data-product-region="pickup" {{ block.shopify_attributes }}>
+  {%- if pickup_text != blank -%}
+    <p class="product-pickup__line">
+      {%- render 'icon', name: pickup_icon, class: 'product-pickup__icon' -%}
+      <span class="product-pickup__text">{{ pickup_text }}</span>
+    </p>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:product_pickup.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:product_pickup.paragraph"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:product_pickup.name"
+    }
+  ]
+}
+{% endschema %}

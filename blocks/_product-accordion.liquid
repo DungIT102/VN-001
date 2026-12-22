@@ -1,0 +1,55 @@
+{%- doc -%}
+  One collapsible section of product information, for example care or shipping. The content setting can be connected to a metafield.
+  Nothing is printed without a heading or when the content has no text.
+
+  @example
+  {%- content_for 'blocks', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign accordion_heading = block.settings.heading
+  assign accordion_content = block.settings.content
+  assign accordion_content_text = accordion_content | strip_html | strip
+-%}
+
+{%- if accordion_heading != blank and accordion_content_text != blank -%}
+  <details class="product-accordion" id="ProductAccordion-{{ block.id }}" {% if block.settings.open_by_default %}open{% endif %} {{ block.shopify_attributes }}>
+    <summary class="product-accordion__summary">
+      <h2 class="product-accordion__title">{{ accordion_heading | escape }}</h2>
+    </summary>
+    <div class="product-accordion__content">{{ accordion_content }}</div>
+  </details>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:product_accordion.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:product_accordion.settings.heading.label",
+      "default": "t:product_accordion.settings.heading.default"
+    },
+    {
+      "type": "richtext",
+      "id": "content",
+      "label": "t:product_accordion.settings.content.label",
+      "info": "t:product_accordion.settings.content.info",
+      "default": "t:product_accordion.settings.content.default"
+    },
+    {
+      "type": "checkbox",
+      "id": "open_by_default",
+      "label": "t:product_accordion.settings.open_by_default.label",
+      "default": false
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:product_accordion.name"
+    }
+  ]
+}
+{% endschema %}

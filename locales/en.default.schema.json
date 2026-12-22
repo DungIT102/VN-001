@@ -96,6 +96,44 @@
       }
     }
   },
+  "product_share": {
+    "name": "Share button"
+  },
+  "product_pickup": {
+    "name": "Store pickup",
+    "paragraph": "This line uses your real store data. It shows only when local pickup is turned on for a location, under Settings > Shipping and delivery."
+  },
+  "product_perks": {
+    "name": "Selling points",
+    "headers": {
+      "item_1": "Point 1",
+      "item_2": "Point 2",
+      "item_3": "Point 3",
+      "item_4": "Point 4"
+    },
+    "settings": {
+      "icon": { "label": "Icon" },
+      "text": {
+        "label": "Text",
+        "info": "Leave blank to hide this point. Change the sample text to match your store's policies.",
+        "default_1": "Free delivery on all orders",
+        "default_2": "20% student discount"
+      }
+    },
+    "options": { "discount": "Discount", "tag": "Price tag" }
+  },
+  "product_accordion": {
+    "name": "Collapsible section",
+    "settings": {
+      "heading": { "label": "Heading", "default": "Details" },
+      "content": {
+        "label": "Content",
+        "info": "The section is hidden when the heading or content is empty.",
+        "default": "<p>Add details about this product here.</p>"
+      },
+      "open_by_default": { "label": "Open when the page loads" }
+    }
+  },
   "product_media": {
     "name": "Product media",
     "settings": {

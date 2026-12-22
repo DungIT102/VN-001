@@ -281,6 +281,23 @@
       "error_generic": "Could not send your request. Please try again.",
       "error_retry": "Your request was not sent. Choose your option again and check your email address."
     },
+    "share": {
+      "button": "Share",
+      "copied": "Link copied",
+      "failed": "Couldn't copy the link. Please try again."
+    },
+    "pickup": {
+      "available": "Pickup available at {{ location }}. {{ time }}",
+      "available_more": {
+        "one": "Pickup available at {{ location }} and {{ count }} more location. {{ time }}",
+        "other": "Pickup available at {{ location }} and {{ count }} more locations. {{ time }}"
+      },
+      "unavailable": "Pickup currently unavailable at {{ location }}",
+      "unavailable_count": {
+        "one": "Pickup currently unavailable at {{ count }} location",
+        "other": "Pickup currently unavailable at {{ count }} locations"
+      }
+    },
     "gift_card_recipient": {
       "legend": "Gift card recipient",
       "send_to_recipient": "Send gift card to a recipient by email",

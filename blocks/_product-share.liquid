@@ -1,0 +1,50 @@
+{%- doc -%}
+  Share button of the product page: the script opens the device share sheet or copies the link of the selected variant, then writes the result into the status line.
+  Added by the merchant in the block area of the main-product section, below the buy buttons.
+
+  Needs closest.product from the caller (falls back to the global product).
+
+  @example
+  {%- content_for 'blocks', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign share_product = closest.product | default: product
+  assign share_path = share_product.selected_or_first_available_variant.url | default: share_product.url
+-%}
+
+<product-share
+  class="product-share"
+  id="ProductShare-{{ block.id }}"
+  data-share-url="{{ request.origin }}{{ share_path }}"
+  data-share-title="{{ share_product.title | escape }}"
+  {{ block.shopify_attributes }}
+>
+  <button type="button" class="product-share__button">
+    {%- render 'icon', name: 'share', class: 'product-share__icon' -%}
+    <span class="product-share__label">{{ 'products.share.button' | t }}</span>
+  </button>
+  <p
+    class="product-share__status"
+    role="status"
+    data-share-status
+    data-copied="{{ 'products.share.copied' | t }}"
+    data-failed="{{ 'products.share.failed' | t }}"
+  ></p>
+  {%- # The asset arrives with the behaviour task (PRD-19c T03); remove the next line with it -%}
+  {%- # theme-check-disable-next-line MissingAsset -%}
+  <script src="{{ 'product-share.js' | asset_url }}" type="module"></script>
+</product-share>
+
+{% schema %}
+{
+  "name": "t:product_share.name",
+  "tag": null,
+  "settings": [],
+  "presets": [
+    {
+      "name": "t:product_share.name"
+    }
+  ]
+}
+{% endschema %}

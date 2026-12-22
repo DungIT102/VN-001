@@ -26,10 +26,12 @@
       data-error="{{ 'products.product.status_error' | t }}"
       data-adding="{{ 'products.product.status_adding' | t }}"
       data-failed="{{ 'products.product.status_failed' | t }}"
+      data-soldout="{{ 'products.product.sold_out' | t }}"
     ></p>
     {%- content_for 'block', type: '_product-info', id: 'info', closest.product: product -%}
     {%- content_for 'block', type: '_product-variant-picker', id: 'picker', closest.product: product -%}
     {%- content_for 'block', type: '_product-buy-buttons', id: 'buy-buttons', closest.product: product -%}
+    {%- content_for 'blocks', closest.product: product -%}
   </div>
 </div>
 <script src="{{ 'main-product-loader.js' | asset_url }}" type="module"></script>
@@ -119,6 +121,23 @@
         }
       ],
       "default": "carousel"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "_product-share"
+    },
+    {
+      "type": "_product-pickup"
+    },
+    {
+      "type": "_product-perks"
+    },
+    {
+      "type": "_product-accordion"
+    },
+    {
+      "type": "@app"
     }
   ],
   "presets": [
