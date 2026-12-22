@@ -1,10 +1,11 @@
-// Dữ liệu mẫu đợt b của PRD-19 trên store DEV: 4 định nghĩa metafield, Page "QA size chart", giá trị cho sản phẩm tag qa-test.
+// Dữ liệu mẫu đợt b, d của PRD-19 trên store DEV: 6 định nghĩa metafield, Page "QA size chart", giá trị cho sản phẩm tag qa-test.
+// Video đợt d: chỉ GẮN file người dùng đã tải lên (tên Video-inaction…, kiểu Video, READY), không tải lên, không xóa.
 //
 // Cách chạy (từ tools/, sau `node qa/qa-products.mjs create --only qa-stock-states …`):
 //   node qa/prd19-data.mjs plan
 //   node qa/prd19-data.mjs create --store dev-somehow.myshopify.com   → chạy lại được: cái gì có rồi thì bỏ qua
 //   node qa/prd19-data.mjs delete --store dev-somehow.myshopify.com   → xóa Page mẫu; GIỮ định nghĩa metafield (giá trị mất cùng sản phẩm thử)
-// Cần scope write_products, write_content (pageCreate). Chỉ ghi vào sản phẩm tag qa-test; dừng nếu handle không mang tag đó.
+// Cần scope write_products, write_content (pageCreate), read_files. Chỉ ghi vào sản phẩm tag qa-test; dừng nếu handle không mang tag đó.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -20,14 +21,21 @@ const DEFINITIONS = [
   { ownerType: 'PRODUCT', key: 'fit_guide', name: 'Fit guide', type: 'number_integer', description: '1 = Small, 3 = True to size, 5 = Large.', validations: FIT_RANGE },
   { ownerType: 'PRODUCT', key: 'model_info', name: 'Model', type: 'single_line_text_field', description: 'Example: 173 cm tall / Size S' },
   { ownerType: 'PRODUCTVARIANT', key: 'model_info', name: 'Model', type: 'single_line_text_field', description: 'Overrides the product value for this variant.' },
+  { ownerType: 'PRODUCT', key: 'action_videos', name: 'See it in action videos', type: 'list.file_reference', description: 'Videos shown as circles on the product page.', validations: [{ name: 'file_type_options', value: '["Video"]' }] },
+  { ownerType: 'PRODUCT', key: 'style_with', name: 'Style it with', type: 'list.product_reference', description: 'Products to wear with this one.' },
 ];
 
 const PAGE_VALUE = Symbol('page');
+const VIDEO_QUERY = 'Video-inaction';
+const videos = (count = Infinity) => ({ videos: count });
+const refs = (...handles) => ({ refs: handles });
 const PRODUCT_VALUES = {
   'qa-stock-states': { size_chart: PAGE_VALUE, fit_guide: '3', model_info: '173 cm tall / Size S' },
-  'qa-one-image': { size_chart: PAGE_VALUE },
+  'qa-one-image': { size_chart: PAGE_VALUE, action_videos: videos(1), style_with: refs('platform-heel-sandals') },
   'qa-six-sizes': { fit_guide: '1' },
   'qa-three-options': { model_info: '178 cm tall / Size M' },
+  // Sản phẩm tham chiếu chỉ được TRỎ TỚI, không bị sửa
+  'qa-action': { action_videos: videos(), style_with: refs('platform-heel-sandals', 'qa-ten-sizes', 'qa-sold-out', 'ruched-short-dress-black') },
 };
 const VARIANT_VALUES = [{ handle: 'qa-stock-states', title: 'S', key: 'model_info', value: '165 cm tall / Size S' }];
 
@@ -52,6 +60,8 @@ const Q = {
     shop { taxesIncluded currencyCode }
   }`,
   page: `query Prd19Page { pages(first: 1, query: "handle:${PAGE_HANDLE}") { nodes { id handle isPublished } } }`,
+  videos: `query Prd19Videos { files(first: 30, query: "filename:${VIDEO_QUERY}*") { nodes { __typename id fileStatus ... on Video { filename } } } }`,
+  refs: 'query Prd19Refs { products(first: 100, query: "status:active") { nodes { id handle } } }',
   define: 'mutation Prd19Define($definition: MetafieldDefinitionInput!) { metafieldDefinitionCreate(definition: $definition) { createdDefinition { id key } userErrors { field message code } } }',
   pageCreate: 'mutation Prd19PageCreate($page: PageCreateInput!) { pageCreate(page: $page) { page { id handle } userErrors { field message code } } }',
   pageDelete: 'mutation Prd19PageDelete($id: ID!) { pageDelete(id: $id) { deletedPageId userErrors { field message code } } }',
@@ -79,6 +89,15 @@ function run(store, label, variables) {
   return json.data;
 }
 
+function readVideos(store) {
+  const files = run(store, 'videos').files.nodes.filter((f) => f.__typename === 'Video');
+  const waiting = files.filter((f) => f.fileStatus !== 'READY');
+  if (!files.length || waiting.length) throw new Error(`Video ${VIDEO_QUERY}*: ${files.length} file, chưa READY: ${waiting.map((f) => f.filename).join(', ') || 'không có'}`);
+  files.sort((a, b) => a.filename.localeCompare(b.filename, 'en', { numeric: true }));
+  console.log(`INFO ${files.length} video: ${files.map((f) => f.filename).join(', ')}`);
+  return files;
+}
+
 function create(store) {
   const state = run(store, 'state');
   console.log(`INFO taxesIncluded=${state.shop.taxesIncluded} currency=${state.shop.currencyCode}`);
@@ -101,9 +120,19 @@ function create(store) {
     console.log(`OK page ${page.id}`);
   }
 
+  const actionVideos = readVideos(store);
+  const ids = new Map(run(store, 'refs').products.nodes.map((n) => [n.handle, n.id]));
+  const resolve = (value) => {
+    if (value === PAGE_VALUE) return page.id;
+    if (value.videos) return JSON.stringify(actionVideos.slice(0, value.videos).map((v) => v.id));
+    if (!value.refs) return value;
+    const unknown = value.refs.filter((h) => !ids.has(h));
+    if (unknown.length) throw new Error(`Không thấy sản phẩm: ${unknown.join(', ')}`);
+    return JSON.stringify(value.refs.map((h) => ids.get(h)));
+  };
   const typeOf = Object.fromEntries(DEFINITIONS.map((d) => [d.key, d.type]));
   const metafields = Object.entries(PRODUCT_VALUES).flatMap(([handle, values]) => Object.entries(values).map(([key, value]) => (
-    { ownerId: products.get(handle).id, namespace: 'custom', key, type: typeOf[key], value: value === PAGE_VALUE ? page.id : value })));
+    { ownerId: products.get(handle).id, namespace: 'custom', key, type: typeOf[key], value: resolve(value) })));
   for (const v of VARIANT_VALUES) {
     const variant = products.get(v.handle).variants.nodes.find((n) => n.title === v.title);
     if (!variant) throw new Error(`Không thấy biến thể ${v.handle} / ${v.title}`);

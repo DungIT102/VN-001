@@ -15,7 +15,7 @@ const read = (page, id) => page.evaluate((id) => {
   return {
     selected: card.hasAttribute('data-swatch-selected'),
     carouselDisplay: g(car, 'display'), nSwatchImg: sw.length,
-    primOpacity: g(prim, 'opacity'), secOpacity: g(sec, 'opacity'),
+    primOpacity: g(prim, 'opacity'), secOpacity: g(sec, 'display') === 'none' ? '0' : g(sec, 'opacity'), // PRD-19d T06a: touch hides image 2 with display none
     origDisplays: orig.map(e => g(e, 'display') + '/' + g(e, 'opacity')),
     cardH: card.getBoundingClientRect().height, mediaH: li.querySelector('.product-card__media').getBoundingClientRect().height,
     hoverNone: matchMedia('(hover: none)').matches,

@@ -4,14 +4,17 @@
 | Công cụ | Trạng thái |
 |---|---|
 | Node / npm | v24.21.0 / 12.2.1 |
-| Shopify CLI | 5.2.1 (kiểm 2026-12-07; Theme Check 4.1.0) · MCP 2026-12-07: shopify-dev-mcp Connected + learn_shopify_api OK; figma "Disabled for this project" (không cần: dự án dùng Sources/) |
+| Shopify CLI | 5.2.1 (Theme Check 4.1.0) |
 | tools/ (`tools/package.json`) | lighthouse 13.6.0 · @playwright/test 1.65.1 · @axe-core/playwright 4.14.1 · esbuild 0.28.2 |
 | Trình duyệt Playwright | chromium-1255 (159), firefox-1572, webkit-2388 |
 | tools/qa/ | CÓ (lập 2026-11-29): preview, axe/a11y/focus/behavior/CLS/longtask/lighthouse cho dialog — xem tools/qa/README.md |
 | MCP figma | Connected, `whoami` OK (dự án hiện dùng ảnh Sources/, không Figma) |
-| MCP shopify-dev-mcp | Connected; `learn_shopify_api` OK; `validate_theme` chạy được (2026-11-29, phiên 2) |
+| MCP shopify-dev-mcp | Connected; `validate_theme` chạy được (2026-12-23) |
 | Preview | Theme dev 193003979048, cổng 9239, NGƯỜI DÙNG tự bật/tắt (lead không tự khởi động); probe `/` và `/cart.js` = 200 trước khi đo. Lighthouse: lead chạy nền `H2=1` gzip-proxy (https 9242) |
 | theme check | `.theme-check.yml` bỏ qua Sources/, tools/, docs/ → 22 file 0 offense |
+
+## Subagent refactor (2026-12-22)
+Agent `.claude/agents/refactor.md` + luật `.claude/knowledge/refactor.md`. **Đợt refactor CHƯA mở**, chờ lệnh người dùng. Chạy thử chế độ 1 XONG 12-22 (8 file, 22 vấn đề, 12 đã đối chiếu code), đã sửa hướng dẫn theo kết quả (người dùng "ok"). Chi tiết: progress-history-2026-12-23.md.
 
 ## Quyền đã cấp
 (Quyền phạm vi hẹp của block đã XONG chuyển sang docs/reports/progress-history-2026-12-09.md, Grep "Quyền".)
@@ -33,10 +36,11 @@
 | Đẩy bản `dev` mới lên theme A/B UNPUBLISHED 192388989224 (chỉ theme này, để đo A/B Lighthouse T06) | cả dự án | 2026-12-02 |
 
 ## Trạng thái repo
-- `dev` @3a6fb74 (12-22, đã merge PRD-19c + FIX-36). theme check 0 lỗi, 5 cảnh báo UnusedDocParam cũ. `site-header.liquid`, `header-nav.liquid` có thay đổi định dạng chưa commit của người dùng (VS Code): giữ, không commit. hide_on_scroll: người dùng TẮT ở header của mình, mặc định schema GIỮ BẬT (không hỏi lại). Theme dev 193003979048 cổng 9239, **người dùng tự bật/tắt**. Fixture `index.qa-slideshow*.json` làm mọi trang 500 → theme dev chạy kèm `--ignore "templates/index.qa-slideshow*.json"`. 9 JSON (`*-group.json`, `templates/*`) là của người dùng: không commit, không hoàn tác.
+- `dev` @a8ef406 (12-23, đã merge PRD-19d). `docs/codebase-map.md` CÒN CŨ (44bc308, thiếu 19 file mới của PRD-19): cập nhật trước 19e. theme check 0 lỗi, 5 cảnh báo UnusedDocParam cũ. `site-header.liquid`, `header-nav.liquid` có thay đổi định dạng chưa commit của người dùng (VS Code): giữ, không commit. hide_on_scroll: người dùng TẮT ở header của mình, mặc định schema GIỮ BẬT (không hỏi lại). Theme dev 193003979048 cổng 9239, **người dùng tự bật/tắt**. Fixture `index.qa-slideshow*.json` làm mọi trang 500 → theme dev chạy kèm `--ignore "templates/index.qa-slideshow*.json"`. 9 JSON (`*-group.json`, `templates/*`) là của người dùng: không commit, không hoàn tác.
 - **Quyết định 2026-12-17 (người dùng): BỎ mọi trần byte JS**; cổng là A11y = 100, Perf > 90. Các số "trần JS" còn trong sổ/docs cũ chỉ là số đo tham khảo.
 - Quyết định 2026-12-14 (người dùng "ok"): trần `docs/codebase-map.md` 16 KB (codebase-mapper.md); gọn sổ: chi tiết lỗi lặp + bảng block cũ chuyển nguyên văn sang progress-history-2026-12-14.md (Grep "gọn sổ").
 - Luật storefront: mỗi lúc MỘT agent; proxy QA_BASE; seed giỏ bằng variant id cố định; tiền tệ/múi giờ theo Shopify Markets.
+- **Luật mới 2026-12-22 (người dùng):** LCP ≤ 2,5 s mọi trang, mong muốn < 2,0 s (thay quyết định 12-20), setting thân thiện 6 điểm (CLAUDE §0.2), CSS viết sẵn trạng thái còn JS chỉ chuyển (§6), lead phải phản biện (theme-lead 2b), quy trình refactor toàn bộ (theme-lead). Người dùng chốt: LCP xử lý ở đợt refactor toàn bộ (thiết kế lại hệ thống); trước đó chỉ cấm làm chậm thêm, vẫn merge. LCP mobile: collection 2,85–3,01 s, product 2,46–2,64 s; home 1,90 s và desktop đạt.
 - **Yêu cầu dài hạn (2026-12-12): ĐỢT REFACTOR TOÀN BỘ** khi người dùng ra lệnh (lead không tự mở). Ghi ứng viên vào `docs/refactor-backlog.md` ngay khi phát hiện.
 
 ## Lỗi lặp (từ lần 2 → phân tích, đề xuất, khắc phục; chi tiết: progress-history-*.md, Grep dấu hiệu)
@@ -52,18 +56,15 @@
 | Dừng Bash nền không tắt theme dev (2) | netstat -ano cổng 9239, dừng đúng PID |
 | Lead giao git-branch-manager lệnh hook cấm (12-22: netstat) → merge dừng, tốn một lượt (1) | lead tự kiểm cổng 9239 và ghi kết quả vào prompt, không giao agent git kiểm |
 | Mô tả PR sai (3) | prompt: "Rủi ro hồi quy chỉ mô tả từ git diff của commit" |
-| task-planner hết lượt (1) / doc-writer hết lượt (1) | prompt ghi trần lượt, ghi file trước; C2 ≤ 5 file/lượt |
+| task-planner (1), doc-writer (1), codebase-mapper (1, 12-23: 40 lượt, chưa ghi gì) hết lượt | prompt ghi trần lượt, ghi file trước; C2 ≤ 5 file/lượt; mapper: lead đưa sẵn danh sách file mới, ghi theo từng mục |
 | Đo sai do giả lập (3, PRD-06b) | 375/320: `isMobile` + `hasTouch`; chờ 300 ms sau khi đóng dialog; WebKit LUÔN qua HTTPS: `H2=1 node qa/gzip-proxy.mjs 9242`, `QA_BASE=https://127.0.0.1:9242` (đăng nhập trượt thì chạy lại 1 lần) |
 
 ## Bảng block (chi tiết từng block: progress-history-*.md, Grep id)
 | id | PRD | trạng thái · merge dev · nợ / chờ người |
 |---|---|---|
-| product-card-mobile | — | HỦY 12-22 (người dùng: nhầm lẫn, sẽ gửi lại yêu cầu) · không code, không nhánh · ghi nhớ: theme live là Horizon #178761531688; dev-test #193169817896 unpublished, xem trên điện thoại bằng `?preview_theme_id=193169817896` |
 | mobile-real-device | FIX-34 | **XONG** 12-22 · merge dev 9f2c7bc · người dùng xác nhận trên iPhone 8 Plus · nợ: NVDA/VO, theme editor · docs/reports/mobile-real-device.md |
-| product-page-plus | PRD-19 | **ĐANG-LÀM (5 đợt a–e, docs/plans/product-page-plus.md)** · **19a XONG-NỢ-KIỂM** merge dev 056650c · **FIX-35 + 19b XONG-NỢ-KIỂM** merge dev 0fd5789 · LCP mobile 2,46–2,64 s · nợ: T01a-N3 (Shipping policy, giá gồm thuế), Firefox/WebKit 19b, T07-A3 · CHỜ NGƯỜI: NVDA/VO, video phát < 768px, theme editor · backlog CAO: Tab vào iframe video ngoài khung dưới 48em · dữ liệu store: tools/qa/prd19-data.mjs, qa-products.mjs · **19c + FIX-36 XONG-NỢ-KIỂM** merge dev 3a6fb74 (docs/tasks/product-page-plus-c.md, báo cáo docs/reports/product-page-plus-c.md): Notify me, Share, Pickup, Perks, mục đóng/mở, @app, thẻ og; Lighthouse mobile 95–96, desktop 98, A11y 100; Share iPhone người dùng ĐẠT · nợ 19c: T01a-N5 gửi thật bản có kiểu dáng, T07-A3, WebKit, pickup nhiều điểm, khung xem trước link khi store mở · **Điểm dừng: 19c XONG → 19d (See it in action, Style it with, thanh mua dính): task-planner lập docs/tasks/product-page-plus-d.md · nhánh dev · còn thay đổi chưa commit: file của người dùng** |
-| slideshow-controls-all | PRD-11d | XONG-NỢ-KIỂM 12-18 · merge dev 327d1be · nợ AC-T07-A2 iPhone (Right vuốt dọc cuộn trang, Bottom vuốt ngang, VoiceOver) · chi tiết: progress-history-2026-12-18 |
+| product-page-plus | PRD-19 | **ĐANG-LÀM (5 đợt a–e, docs/plans/product-page-plus.md)** · 19a merge 056650c, FIX-35 + 19b 0fd5789, 19c + FIX-36 3a6fb74, **19d a8ef406 (12-23)**: đều XONG-NỢ-KIỂM · báo cáo docs/reports/product-page-plus-{c,d}.md · 19d mobile: Perf 95, A11y 100, CLS 0, LCP 2,64 s (> 2,5 s, để đợt refactor; +68–74 ms so với trang không có 19d) · nợ: T01a-N3 (Shipping policy, giá gồm thuế), T01a-N5 (19c gửi thật bản có kiểu dáng), Firefox/WebKit phần còn lại, pickup nhiều điểm, khung xem trước link · 19d: T02-N2/N3/A1/A2, T03a-A1, T03b-N3 đã qua cổng nhưng số đo không lưu · CHỜ NGƯỜI: iPhone, NVDA/VO, theme editor, nghe 5 video `Video-inaction` (có lời thoại thì cần phụ đề) · **Điểm dừng: 19d merge xong → đề xuất việc riêng giá theo đơn vị (`unit_price`, Theme Store kiểm; chờ người dùng chốt) → 19e · nhánh dev · chưa commit: file của người dùng** |
 | pre-order-product (cụm) | PRD-17 | 17a, 17b, 17c, 17d XONG · kế hoạch docs/plans/pre-order-product.md · 17d XONG-NỢ-KIỂM, merge dev ac646fe, handoff c6c3d17 |
-| fix-motion (cụm) | FIX-23/24/25 | XONG-NỢ-KIỂM 12-17 · merge dev 8d936f8 · nợ iPhone thật, editor, NVDA/VO · P2: Tab carousel ~1 s sau khi chuyển |
 | localization-dropdown | PRD-06b | XONG-NỢ-KIỂM 12-17 · merge dev aed262e · nợ: `language_code` và nhóm ngôn ngữ thật (store 1 ngôn ngữ), WebKit đổi quốc gia + nút Menu mobile, editor, NVDA/VO, bàn phím ảo · token viền ô tìm scheme 3 (FR-NP-1/FR-MC-1) |
 | shopify-account | PRD-04b | XONG-NỢ-KIỂM 12-17 · merge dev e98120e · rủi ro Theme Store người dùng CHẤP NHẬN (plan §0) · nợ: avatar đã đăng nhập, tắt tài khoản ở cửa hàng, iPhone, editor, NVDA/VO |
 | slideshow-controls | PRD-11c | XONG-NỢ-KIỂM 12-18 · merge dev 70c7dbd · nợ: NVDA/VO, editor, iPhone, Firefox, nhịp dot (T07-A2) · docs/reports/slideshow-controls.md |
@@ -75,11 +76,7 @@
 | product-card-hover | PRD-08c | XONG-NỢ-KIỂM · @fa51f81 · FR-PCH-1, NVDA/VO, designer |
 | quick-view | PRD-14 | XONG-NỢ-KIỂM · @22fe035 · AC-T03a-N3 (AC-T02a-N1 vế 3 ĐẠT 12-20), NVDA/VO, editor, collection mobile Perf ≥ 91 |
 | main-collection | PRD-16 | XONG-NỢ-KIỂM · @cc63cb8 · dữ liệu store, NVDA/VO, designer D1–D14 |
-| collection-banner | PRD-15 | XONG-NỢ-KIỂM · @c2e72bb |
-| product-card-swatch | PRD-08b | XONG-NỢ-KIỂM · @6522654 |
-| product-card | PRD-08 | XONG-NỢ-KIỂM · @5db000a · thiếu dữ liệu mẫu, WebKit, NVDA/VO, designer |
-| main-list-collections | PRD-13 | XONG-NỢ-KIỂM · @4b36993 · editor, NVDA/VO |
-| site-footer / trust-icons | PRD-12b / 12a | XONG-NỢ-KIỂM · @4c3f8dc / @e98f0af |
+| product-card-mobile HỦY; fix-motion FIX-23/24/25, slideshow-controls-all PRD-11d, collection-banner PRD-15, product-card-swatch PRD-08b, product-card PRD-08, main-list-collections PRD-13, site-footer/trust-icons PRD-12b/12a | — | XONG-NỢ-KIỂM, đã merge dev · nợ (iPhone, editor, NVDA/VO, WebKit thẻ, designer): progress-history-2026-12-23.md (Grep id) |
 | slideshow, newsletter-popup, search-drawer, cart-drawer, menu-drawer(+styles), localization, countdown-timer, site-header, announcement-bar, carousel, overlay-dialog | PRD-11,10,09,07,05,05b,06,05c,04,03,02,01 | XONG-NỢ-KIỂM, đã merge dev · nợ mốc template |
 | FIX-01/02/06/09/10, FIX-HOVER, FR-TOKENS | FIX | XONG (FIX-09: 12-20 ĐẠT khi banner ẩn; CHỜ NGƯỜI banner hiện/Accept/Decline trên store thật) |
 | FIX-20/21/22/26–30/32/33 | FIX | XONG, không nợ (FIX-08/11 HỦY) · chi tiết docs/reports/progress-history-2026-12-20.md |
