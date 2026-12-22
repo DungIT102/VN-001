@@ -1,0 +1,50 @@
+{% doc %}
+  Meta description, Open Graph and Twitter card tags for the current page. Rendered once, inside <head>.
+
+  og:image and the canonical link are intentionally left out: Shopify already adds both through
+  content_for_header, so printing them here would duplicate them.
+
+  Reads global objects only, so it takes no parameters. Every value goes through escape_once, which
+  escapes raw text and leaves entities that are already encoded untouched.
+
+  Titles and descriptions first turn "&amp;" back into "&": page_title and page_description can
+  arrive with their entities escaped a second time ("&amp;amp;"), which escape_once would keep.
+  The <title> tag in layout/theme.liquid does the same.
+
+  @example
+  {% render 'social-meta' %}
+{% enddoc %}
+
+{%- liquid
+  assign social_title = page_title | default: shop.name | replace: '&amp;', '&'
+
+  assign social_type = 'website'
+  if request.page_type == 'product'
+    assign social_type = 'product'
+  elsif request.page_type == 'article'
+    assign social_type = 'article'
+  endif
+
+  assign meta_description = page_description | replace: '&amp;', '&'
+  assign social_description = meta_description
+  if social_description == blank
+    assign social_description = shop.description | replace: '&amp;', '&'
+  endif
+
+  assign twitter_card = 'summary'
+  if page_image
+    assign twitter_card = 'summary_large_image'
+  endif
+-%}
+
+{%- if meta_description != blank %}
+  <meta name="description" content="{{ meta_description | escape_once }}">
+{%- endif %}
+<meta property="og:site_name" content="{{ shop.name | escape_once }}">
+<meta property="og:url" content="{{ canonical_url | escape_once }}">
+<meta property="og:title" content="{{ social_title | escape_once }}">
+<meta property="og:type" content="{{ social_type }}">
+{%- if social_description != blank %}
+  <meta property="og:description" content="{{ social_description | escape_once }}">
+{%- endif %}
+<meta name="twitter:card" content="{{ twitter_card }}">

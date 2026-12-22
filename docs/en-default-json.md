@@ -280,6 +280,15 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.json` (chỉ thêm khối nà
 
 Chỉ có `en.default*.json`: không có việc "cần dịch". Tài liệu snippet: `docs/snippet-product-form.md` hoặc tên tương ứng (chưa xác minh có file).
 
+## 1t. PRD-19c: `products.notify.*`, `products.share.*`, `products.pickup.*`
+| Khóa | Dùng ở |
+|---|---|
+| `products.notify.toggle`, `intro`, `email_label`, `submit`, `success`, `error_email`, `error_generic`, `error_retry` | `snippets/notify-form.liquid` |
+| `products.share.button`, `copied`, `failed` | `blocks/_product-share.liquid` |
+| `products.pickup.available`, `available_more` (one/other), `unavailable`, `unavailable_count` (one/other) | `blocks/_product-pickup.liquid` |
+
+Dùng lại `products.product.sold_out` cho `data-soldout` ở `sections/main-product.liquid`. **Bẫy:** `intro` nói đội ngũ sẽ liên hệ, không hứa báo tự động; đừng đổi thành lời hứa tự động. Chỉ có `en.default*`.
+
 ## 2. Tự kiểm tra
 0m. (PRD-08d) `theme check --path .` không báo `TranslationKeyExists` cho `product_card.swatch_more_view`; thẻ có "+N": tên truy cập bắt đầu bằng "+23" và có "more colors" (số nhiều) hoặc "more color" khi `count` = 1, đọc "view <tên>", không có "quick view" (FIX-34).
 0l. (PRD-17c) `theme check --path .` không báo `TranslationKeyExists` cho 6 khóa mục 1s; Grep `gift_card_recipient\.` trong `snippets/product-form.liquid` = 6 khóa khác nhau; sản phẩm gift card với `show_gift_card_recipient` bật: legend đọc "Gift card recipient", 5 nhãn hiện đủ.

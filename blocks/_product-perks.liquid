@@ -1,0 +1,209 @@
+{%- doc -%}
+  Up to four short selling points, each with an optional icon. A point without text is skipped; with no text at all nothing is printed.
+  Added by the merchant in the block area of the main-product section, below the buy buttons.
+
+  @example
+  {%- content_for 'blocks', closest.product: product -%}
+{%- enddoc -%}
+
+{%- capture perk_items -%}
+  {%- for i in (1..4) -%}
+    {%- liquid
+      assign text_key = 'text_' | append: i
+      assign icon_key = 'icon_' | append: i
+      assign perk_text = block.settings[text_key]
+      assign perk_icon = block.settings[icon_key]
+    -%}
+    {%- if perk_text != blank -%}
+      <li class="product-perks__item">
+        {%- if perk_icon != 'none' -%}
+          {%- render 'icon', name: perk_icon, class: 'product-perks__icon' -%}
+        {%- endif -%}
+        <span class="product-perks__text">{{ perk_text | escape }}</span>
+      </li>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- if perk_items != blank -%}
+  <ul class="product-perks" role="list" id="ProductPerks-{{ block.id }}" {{ block.shopify_attributes }}>
+    {{- perk_items -}}
+  </ul>
+{%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .product-perks[role='list']: the attribute outranks the list reset in base.css, which would drop the padding
+  - .product-perks__text: long merchant words wrap inside the half column
+  - @media .product-perks: looser rhythm from the two column layout up
+{% endcomment %}
+{%- stylesheet -%}
+  .product-perks[role='list'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--stf-space-16) var(--stf-space-12);
+    margin-block-start: var(--stf-space-20);
+    padding: var(--stf-space-24) var(--stf-space-16);
+    background-color: var(--stf-scheme-bg-secondary);
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+  }
+
+  .product-perks__item {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-12);
+  }
+
+  .product-perks__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 48em) {
+    .product-perks[role='list'] {
+      margin-block-start: var(--stf-space-32);
+      padding-block: var(--stf-space-32);
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:product_perks.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:product_perks.headers.item_1"
+    },
+    {
+      "type": "select",
+      "id": "icon_1",
+      "label": "t:product_perks.settings.icon.label",
+      "options": [
+        { "value": "none", "label": "t:trust_icons.blocks.item.settings.icon.options.none" },
+        { "value": "basket", "label": "t:options.basket" },
+        { "value": "bag", "label": "t:options.bag" },
+        { "value": "delivery", "label": "t:trust_icons.blocks.item.settings.icon.options.delivery" },
+        { "value": "returns", "label": "t:trust_icons.blocks.item.settings.icon.options.returns" },
+        { "value": "discount-percent", "label": "t:product_perks.options.discount" },
+        { "value": "tag", "label": "t:product_perks.options.tag" },
+        { "value": "warranty", "label": "t:trust_icons.blocks.item.settings.icon.options.warranty" },
+        { "value": "payment", "label": "t:trust_icons.blocks.item.settings.icon.options.payment" },
+        { "value": "store", "label": "t:trust_icons.blocks.item.settings.icon.options.store" },
+        { "value": "location", "label": "t:trust_icons.blocks.item.settings.icon.options.location" },
+        { "value": "phone", "label": "t:trust_icons.blocks.item.settings.icon.options.phone" },
+        { "value": "email", "label": "t:trust_icons.blocks.item.settings.icon.options.email" }
+      ],
+      "default": "basket"
+    },
+    {
+      "type": "text",
+      "id": "text_1",
+      "label": "t:product_perks.settings.text.label",
+      "info": "t:product_perks.settings.text.info",
+      "default": "t:product_perks.settings.text.default_1"
+    },
+    {
+      "type": "header",
+      "content": "t:product_perks.headers.item_2"
+    },
+    {
+      "type": "select",
+      "id": "icon_2",
+      "label": "t:product_perks.settings.icon.label",
+      "options": [
+        { "value": "none", "label": "t:trust_icons.blocks.item.settings.icon.options.none" },
+        { "value": "basket", "label": "t:options.basket" },
+        { "value": "bag", "label": "t:options.bag" },
+        { "value": "delivery", "label": "t:trust_icons.blocks.item.settings.icon.options.delivery" },
+        { "value": "returns", "label": "t:trust_icons.blocks.item.settings.icon.options.returns" },
+        { "value": "discount-percent", "label": "t:product_perks.options.discount" },
+        { "value": "tag", "label": "t:product_perks.options.tag" },
+        { "value": "warranty", "label": "t:trust_icons.blocks.item.settings.icon.options.warranty" },
+        { "value": "payment", "label": "t:trust_icons.blocks.item.settings.icon.options.payment" },
+        { "value": "store", "label": "t:trust_icons.blocks.item.settings.icon.options.store" },
+        { "value": "location", "label": "t:trust_icons.blocks.item.settings.icon.options.location" },
+        { "value": "phone", "label": "t:trust_icons.blocks.item.settings.icon.options.phone" },
+        { "value": "email", "label": "t:trust_icons.blocks.item.settings.icon.options.email" }
+      ],
+      "default": "basket"
+    },
+    {
+      "type": "text",
+      "id": "text_2",
+      "label": "t:product_perks.settings.text.label",
+      "info": "t:product_perks.settings.text.info",
+      "default": "t:product_perks.settings.text.default_2"
+    },
+    {
+      "type": "header",
+      "content": "t:product_perks.headers.item_3"
+    },
+    {
+      "type": "select",
+      "id": "icon_3",
+      "label": "t:product_perks.settings.icon.label",
+      "options": [
+        { "value": "none", "label": "t:trust_icons.blocks.item.settings.icon.options.none" },
+        { "value": "basket", "label": "t:options.basket" },
+        { "value": "bag", "label": "t:options.bag" },
+        { "value": "delivery", "label": "t:trust_icons.blocks.item.settings.icon.options.delivery" },
+        { "value": "returns", "label": "t:trust_icons.blocks.item.settings.icon.options.returns" },
+        { "value": "discount-percent", "label": "t:product_perks.options.discount" },
+        { "value": "tag", "label": "t:product_perks.options.tag" },
+        { "value": "warranty", "label": "t:trust_icons.blocks.item.settings.icon.options.warranty" },
+        { "value": "payment", "label": "t:trust_icons.blocks.item.settings.icon.options.payment" },
+        { "value": "store", "label": "t:trust_icons.blocks.item.settings.icon.options.store" },
+        { "value": "location", "label": "t:trust_icons.blocks.item.settings.icon.options.location" },
+        { "value": "phone", "label": "t:trust_icons.blocks.item.settings.icon.options.phone" },
+        { "value": "email", "label": "t:trust_icons.blocks.item.settings.icon.options.email" }
+      ],
+      "default": "basket"
+    },
+    {
+      "type": "text",
+      "id": "text_3",
+      "label": "t:product_perks.settings.text.label",
+      "info": "t:product_perks.settings.text.info"
+    },
+    {
+      "type": "header",
+      "content": "t:product_perks.headers.item_4"
+    },
+    {
+      "type": "select",
+      "id": "icon_4",
+      "label": "t:product_perks.settings.icon.label",
+      "options": [
+        { "value": "none", "label": "t:trust_icons.blocks.item.settings.icon.options.none" },
+        { "value": "basket", "label": "t:options.basket" },
+        { "value": "bag", "label": "t:options.bag" },
+        { "value": "delivery", "label": "t:trust_icons.blocks.item.settings.icon.options.delivery" },
+        { "value": "returns", "label": "t:trust_icons.blocks.item.settings.icon.options.returns" },
+        { "value": "discount-percent", "label": "t:product_perks.options.discount" },
+        { "value": "tag", "label": "t:product_perks.options.tag" },
+        { "value": "warranty", "label": "t:trust_icons.blocks.item.settings.icon.options.warranty" },
+        { "value": "payment", "label": "t:trust_icons.blocks.item.settings.icon.options.payment" },
+        { "value": "store", "label": "t:trust_icons.blocks.item.settings.icon.options.store" },
+        { "value": "location", "label": "t:trust_icons.blocks.item.settings.icon.options.location" },
+        { "value": "phone", "label": "t:trust_icons.blocks.item.settings.icon.options.phone" },
+        { "value": "email", "label": "t:trust_icons.blocks.item.settings.icon.options.email" }
+      ],
+      "default": "basket"
+    },
+    {
+      "type": "text",
+      "id": "text_4",
+      "label": "t:product_perks.settings.text.label",
+      "info": "t:product_perks.settings.text.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:product_perks.name"
+    }
+  ]
+}
+{% endschema %}

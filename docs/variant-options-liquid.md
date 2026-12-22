@@ -35,7 +35,7 @@ fieldset.variant-options__option
 | `legend` (quick view) | khóa `products.product.option_label` = `{{ name }}: {{ value }}` (ví dụ "Color: Red"); **không đổi ở 17b** |
 | `legend` (`variant: 'pdp'`, 17b T05) | khóa `products.product.option_name_label` = `{{ name }}:`, một dấu cách, rồi `<span class="variant-options__legend-value">` chứa `option.selected_value \| escape`. Tách span để tô màu giá trị khác tên option |
 | radio `value` | `value.id` (id giá trị option, dùng cho `option_values` của Section Rendering API) |
-| radio `checked` / `disabled` | `value.selected` / `not value.available` |
+| radio `checked` / `disabled` | `value.selected` / quick view: `not value.available`; `pdp` (19c, mục 8): `not value.available` VÀ `value.variant` rỗng |
 | label nút chữ | chữ giá trị |
 | label swatch | `--label--swatch`; chữ giá trị ẩn (`visually-hidden`) |
 | giá trị hết | thêm `<span class="visually-hidden"> (Sold out)</span>` (khóa `products.product.sold_out`) + class `--sold-out` |
@@ -52,7 +52,7 @@ Vì sao `fieldset`+`legend`: nhóm radio cần tên nhóm cho trình đọc màn
 | `.variant-options__label` | ô nút min 64×36 (token `--stf-size-64`, `--stf-size-36`) |
 | `.variant-options__radio:checked + .variant-options__label` | vòng chọn |
 | `.variant-options__radio:focus-visible + …` | focus ring `--stf-border-bold` |
-| `--sold-out` | gạch ngang chữ, cursor not-allowed |
+| `--sold-out` | gạch ngang chữ, cursor not-allowed; 19c: ở `pdp`, ô còn bấm được dùng viền ô thường và `cursor: pointer` |
 | `--swatch` | min-height `--stf-size-24`, nền từ biến inline |
 | `.variant-options__option--pdp …` (17b) | Chỉ trang sản phẩm. Legend `letter-spacing: var(--stf-ls-wider-10)`; `.variant-options__legend-value` và nhãn đang chọn dùng `--stf-scheme-text`, nhãn còn lại `--stf-scheme-text-secondary`; swatch `border-radius: var(--stf-card-swatch-radius)`. Kích thước ô (64×36, swatch 64×24) KHÔNG đổi ở nhánh pdp: vẫn là min-size gốc của `.variant-options__label` và `--swatch` |
 | `@media (forced-colors: active)` | `forced-color-adjust: none` cho swatch; radio chọn dùng `Highlight` |
@@ -93,6 +93,14 @@ Inline style chỉ khai custom property (CLAUDE §3), `escape` toàn chuỗi.
 - **Nhược.** **Bẫy:** selector `> button` bắt mọi `button` là con trực tiếp của fieldset; sau này in thêm nút khác ở đây là nó bị kéo lên hàng legend. Chỉ nhận tên option "size": tên đã dịch thì không in, người gọi phải tự in nút (picker đang làm vậy).
 - **Cách khác đã cân nhắc.** Để snippet tự in `size_action` sau các nhóm khi chưa in được (gỡ điều kiện lặp ở người gọi): chưa làm, ghi ở `docs/refactor-backlog.md`.
 
+## 8. PRD-19c (2026-12-22): size hết hàng bấm được ở `pdp`
+- **Vấn đề.** Ô hết hàng bị `disabled` thì khách không chọn được để dùng "Notify me".
+- **Giải pháp.** `is_disabled` theo `value.available`; riêng `variant == 'pdp'` và `value.variant` có (tổ hợp tồn tại với các option đang chọn) thì bỏ `disabled`. Class `--sold-out` và chữ "(Sold out)" giữ nguyên. Tham số `variant` vì thế đổi cả hành vi, không chỉ kiểu dáng.
+- **Vì sao cần cả hai điều kiện.** `value.available` xét từ trên xuống (một màu "còn hàng" khi còn ở bất kỳ size nào). Chỉ xét `value.variant` sẽ khóa màu còn hàng ở size khác.
+- **Ưu.** Không lặp `product.variants` (trần 250); quick view không đổi.
+- **Nhược.** Ô hết hàng nay là control hoạt động nên phải đạt tương phản như ô thường. `:where(:enabled)` giữ đặc hiệu thấp để luật `:checked` vẫn thắng.
+- **Quyết định của lead.** Size hết hàng vẫn gạch dù video không gạch; `show_notify` tắt vẫn chọn được.
+
 ## Câu hỏi mở
 - Không JS: chọn option khác rồi Add có thêm đúng biến thể? Chưa xác minh; hỏi chủ dự án nếu AC-B1 cần.
 - Vì sao `form=` thay vì cách khác: lý do chưa ghi, hỏi liquid-builder T01.
@@ -103,7 +111,7 @@ Inline style chỉ khai custom property (CLAUDE §3), `escape` toàn chuỗi.
 1. `shopify theme check --path .`: 0 error.
 2. Sản phẩm một biến thể: HTML quick view 0 `fieldset`.
 3. Sản phẩm nhiều option: mỗi option 1 fieldset+legend, mỗi radio có `label for` khớp `id`; 0 id trùng khi dialog mở.
-4. Giá trị hết: label có `variant-options__label--sold-out`, chữ ẩn "(Sold out)", radio `disabled`.
+4. Giá trị hết: label có `variant-options__label--sold-out`, chữ ẩn "(Sold out)". Quick view: radio `disabled`. PDP (19c): `disabled` chỉ khi không có biến thể với lựa chọn hiện tại.
 5. Quick view: id `QuickView-<id>-<pos>-<i>` và name `quick-view-option-<pos>` giữ nguyên; đổi biến thể, focus quay về đúng radio.
 6. (17b) PDP: mỗi fieldset có `--pdp` và đúng 1 `.variant-options__legend-value`; quick view: 0 phần tử `--pdp`, legend vẫn "Color: Red".
 7. Vùng chạm (đo T07): radio màu 64×24, size 64×36 (>= 24×24).

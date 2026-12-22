@@ -15,7 +15,7 @@ Host lười của trang sản phẩm: ES module do loader nạp khi khách ch�
 | Byte sau PRD-19a | gzip 902 → 868 B (mô tả PR T03) |
 | Ngân sách | ≤ 1,5 KB gzip, tính riêng (không cộng vào trần lúc tải) |
 
-**Trước khi sửa tay.** Code là nguồn sự thật. Tên `data-*` và `data-product-region` khớp [main-product-liquid.md](main-product-liquid.md); đổi một nơi mà quên nơi kia thì `swapRegions` ném lỗi (riêng vùng `buy`: vắng thì bỏ qua, xem 1.1).
+**Trước khi sửa tay.** Code là nguồn sự thật. Tên `data-*` và `data-product-region` khớp [main-product-liquid.md](main-product-liquid.md); đổi một nơi mà quên nơi kia thì `swapRegions` ném lỗi (riêng vùng `buy` và `pickup`: vắng thì không ném, xem 1.1 và 1.4).
 
 ## 1. Quyết định
 ### 1.1 Thay vùng, không thay section
@@ -45,6 +45,17 @@ Host lười của trang sản phẩm: ES module do loader nạp khi khách ch�
 ### 1.3 URL
 `history.replaceState(history.state, '', url)` đặt `?variant=<id>`, giữ tham số khác. Dùng `replace` (không `push`) để nút Back không phải lùi qua từng lần chọn; lý do này suy ra từ cách dùng, Biên bản chỉ ghi "`?variant=` bằng `history.replaceState`".
 
+### 1.4 PRD-19c: vùng `pickup` nhiều thẻ, báo "Sold out"
+`REGIONS = ['info','picker','buy','pickup']`, `REQUIRED_REGIONS = ['info','picker']` (thay danh sách 3 vùng ở mục 1.1). `swapRegions` dùng `querySelectorAll` và ghép theo thứ tự. Thẻ `pickup` không có thẻ tương ứng trong phản hồi thì bị làm rỗng (giữ thẻ và thuộc tính), vì giữ câu trả lời của biến thể trước là sai. `buy` không có trong phản hồi thì giữ nguyên.
+
+`say` nay nhận cả `scope` (`sayInto(scope)`): khi xóa trạng thái sau khi đổi xong mà vùng `buy` có `data-sold-out`, `[data-status]` đọc `data-soldout`. Lý do: nút Add biến mất mà không có gì khác báo (WCAG 4.1.3). Sửa ở host, không sửa `product-form.js`.
+
+Phản hồi SRA lấy template mặc định (URL không có `view`), nên block phải nằm ở template sản phẩm đang dùng.
+
+Byte: 1.088 B gzip, +109 (lịch sử task T03); file nguồn 5.705 B raw, 2.198 B gzip (`wc -c`, `gzip -c`, 2026-12-22).
+
+Kiểm: đổi sang biến thể hết hàng thì `[data-status]` kết thúc bằng "Sold out", đổi về thì rỗng; hai block Pickup thì cả hai đổi theo biến thể.
+
 ## 2. Giao diện
 | Loại | Tên | Chi tiết |
 |---|---|---|
@@ -52,10 +63,11 @@ Host lười của trang sản phẩm: ES module do loader nạp khi khách ch�
 | | `data-section-url` | `<product.url>?section_id=<section.id>`; host thêm `option_values` |
 | | `data-product-form-src` | URL `product-form.js`, cùng `asset_url` với quick view → một instance module |
 | | `data-product-card-src` | URL `product-card.js` (17c), cùng `asset_url` với thẻ script của card nên một instance |
-| | `data-product-region` | `info`, `picker`, `buy` (17c; `buy` tùy chọn) |
+| | `data-product-region` | `info`, `picker`, `buy`, `pickup` (19c; `buy` và `pickup` tùy chọn) |
+| | `data-sold-out` | trên vùng `buy` (19c) |
 | | `data-variant-id` | trên picker sau khi thay (`data-featured-media-id` đã gỡ ở PRD-19b) |
 | | `data-media-key` | trên `.product-media`, so trước khi thay |
-| | `[data-status]` + `data-loading/-error/-adding/-failed` | vùng `role="status"`, host truyền `say` |
+| | `[data-status]` + `data-loading/-error/-adding/-failed/-soldout` | vùng `role="status"`, host truyền `say` |
 | | `script[src*="carousel-slider"]` | trong gallery mới, để `import()` |
 | Sự kiện nhận | `product-form:variant-change` | bubbles từ `.main-product__info`, `detail.variantId` |
 | | `shopify:section:load` / `unload` | bind lại / gỡ |

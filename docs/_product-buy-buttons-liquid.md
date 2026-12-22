@@ -3,7 +3,7 @@
 File: `blocks/_product-buy-buttons.liquid`
 Liên quan: [product-form-liquid.md](product-form-liquid.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [main-product-liquid.md](main-product-liquid.md) · [main-product-js.md](main-product-js.md) · [main-product-loader-js.md](main-product-loader-js.md) · [product-form-js.md](product-form-js.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/product-buy-buttons.md` · spec `docs/specs/product-buy-buttons.md`
 
-Block riêng tư (tên bắt đầu bằng `_`), viết tay, PRD-17c. Nó là vùng "mua hàng" của trang sản phẩm: số lượng, "Add to cart", nút thanh toán nhanh (ví) và form người nhận gift card. Block **không tự dựng form**: nó đọc 3 setting rồi gọi `render 'product-form'`. Chỉ `sections/main-product.liquid` gọi nó (static block `buy-buttons`). Khi khách đổi biến thể, `main-product.js` thay cả phần tử `data-product-region="buy"` bằng bản mới lấy từ Section Rendering API.
+Block riêng tư (tên bắt đầu bằng `_`), viết tay, PRD-17c. Nó là vùng "mua hàng" của trang sản phẩm: số lượng, "Add to cart", nút thanh toán nhanh (ví) và form người nhận gift card. Block **không tự dựng form**: nó đọc 4 setting rồi gọi `render 'product-form'` và, từ PRD-19c, [`render 'notify-form'`](notify-form-liquid.md) (mục 1b). Chỉ `sections/main-product.liquid` gọi nó (static block `buy-buttons`). Khi khách đổi biến thể, `main-product.js` thay cả phần tử `data-product-region="buy"` bằng bản mới lấy từ Section Rendering API.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
@@ -13,7 +13,7 @@ Block riêng tư (tên bắt đầu bằng `_`), viết tay, PRD-17c. Nó là v�
 | Mã PRD | PRD-17c |
 | JS | Không trong block. Hành vi ở `assets/main-product.js` (thay vùng `buy`), `assets/product-form.js` (Add, +/−), `assets/main-product-loader.js` (nạp lúc có ý định) |
 | CSS | Block KHÔNG có `{% stylesheet %}`/`{% style %}` (đo T06: đóng góp 0 B). Toàn bộ nằm ở `{% stylesheet %}` của `snippets/product-form.liquid` (tầng 3) |
-| Setting | 3 checkbox |
+| Setting | 4 checkbox (19c thêm `show_notify`) |
 | Ngân sách (Biên bản §0, 2026-12-14) | JS lúc tải ≤ 7.220 B gzip (đo 7.211); CSS tăng ≤ 2.050 B min (đo +1.988); DOM block ≤ 20 node, không tính node Shopify sinh và `quantity-input` (đo T01: 26 tổng, ~8 tự viết) |
 
 **Trách nhiệm duy nhất:** đọc setting của merchant, chọn biến thể mặc định, đặt id form và id prefix, đặt gốc `data-product-region="buy"`. Mọi markup mua hàng thuộc về `product-form`.
@@ -37,6 +37,17 @@ Chép từ Biên bản chốt 2026-12-14 (`docs/plans/product-buy-buttons.md` §
 | Form riêng trong block | không đụng quick view | lặp markup/logic (§0.5 luật 4, P1) | Không |
 | Nút "Buy it now" tự dựng trên PDP | không script ví | trái Biên bản 12-12 và yêu cầu Theme Store | Không |
 
+## 1b. PRD-19c (2026-12-22): Notify me và `data-sold-out`
+| Ca (`show_notify` bật) | Trong vùng `buy` |
+|---|---|
+| Biến thể tồn tại và hết hàng | chỉ `notify-form`: **không có `[data-product-form]`**, không stepper, không ví |
+| Còn hàng | `product-form`; phía trên là khung kết quả nếu URL là trang quay về sau khi gửi |
+| Tổ hợp không tồn tại (`variant` rỗng) | `product-form` như cũ (Sold out), không nút Notify me; vẫn có thể hiện khung kết quả |
+
+Tắt `show_notify`: như trước 19c. Vùng mang `data-sold-out` khi biến thể hết hàng hoặc không tồn tại (không phụ thuộc `show_notify`); `main-product.js` đọc nó để báo "Sold out". Id form Notify: `NotifyForm-<section.id>`.
+
+**Lưu ý:** không có form `ProductForm-<section.id>` thì radio của picker (`form=`) không có form chủ; xem `docs/refactor-backlog.md` về hai section cùng hết hàng.
+
 ## 2. Setting
 Lý do thêm 3 setting cấp block (CLAUDE §0.2): bật/tắt theo từng trang sản phẩm, setting toàn cục không biểu diễn được (kế hoạch §4). Bỏ có chủ đích (Biên bản §0 mục 1): "Add spacing around selector" (khoảng cố định `--stf-space-8`), "Button style Outline/Solid" và 4 ô màu (màu theo color scheme).
 
@@ -45,6 +56,7 @@ Lý do thêm 3 setting cấp block (CLAUDE §0.2): bật/tắt theo từng trang
 | `show_quantity` | Hiện ô số lượng với nút −/+ | **bật**/tắt | truyền `show_quantity` cho `product-form`; ẩn tự động khi sản phẩm hết hàng hoàn toàn (`product.available` false) | Ngay |
 | `show_dynamic_checkout` | Hiện nút thanh toán nhanh (Shop Pay, v.v.) | **bật**/tắt | truyền `show_dynamic`; cùng `use_payment_button: true` thì in `{{ form \| payment_button }}` | Ngay |
 | `show_gift_card_recipient` | Form người nhận cho gift card | **bật**/tắt | truyền `show_gift_card_recipient`; chỉ có tác dụng khi `product.gift_card?`; bật thì KHÔNG in nút ví (form người nhận không hỗ trợ ví, tài liệu Shopify) | Ngay |
+| `show_notify` | "Notify me" cho biến thể hết hàng; email tới cửa hàng, không tự báo khách | **bật**/tắt | gọi `notify-form`, thay `product-form` | Ngay |
 
 Tham số cứng block truyền (không phải setting): `use_payment_button: true`, `show_variant_fallback: true`, `form_id: 'ProductForm-<section.id>'`, `id_prefix: 'MainProduct-<section.id>'`.
 
@@ -53,7 +65,8 @@ Khóa dịch schema: `product_buy_buttons.name`, `product_buy_buttons.settings.{
 ## 3. Cấu trúc HTML
 ```
 div.product-buy-buttons[data-product-region="buy"]  (+ block.shopify_attributes)
-└─ render 'product-form'
+├─ render 'notify-form'   (khi show_notify bật; có thể không in gì)
+└─ render 'product-form'  (bỏ khi Notify me thay thế)
      └─ form#ProductForm-<section.id>.product-form[data-product-form]   (do {% form 'product' %})
           ├─ input[name=id] ẩn · (noscript > select[name=id])
           ├─ quantity-input · (fieldset gift card)
@@ -121,8 +134,9 @@ Nguồn: báo cáo T06. Điều kiện: `/products/qa-three-options`, theme 1923
 ## 8. Trạng thái và nội dung biên
 | Trạng thái | Kết quả | Nguồn |
 |---|---|---|
-| Biến thể đang chọn hết hàng, sản phẩm còn | stepper giữ, "Sold out" `disabled` cùng kích thước nút Add (chênh 0 px), không ví | AC-T04-N1 ĐẠT |
-| Sản phẩm hết hàng hoàn toàn | không stepper, chỉ "Sold out" | AC-T04-N2 (qua `qa-sold-out`) |
+| Biến thể đang chọn hết hàng, `show_notify` bật (19c) | chỉ Notify me | T01a-N2 |
+| Biến thể đang chọn hết hàng, sản phẩm còn, `show_notify` tắt | stepper giữ, "Sold out" `disabled` cùng kích thước nút Add (chênh 0 px), không ví | AC-T04-N1 ĐẠT |
+| Sản phẩm hết hàng hoàn toàn | `show_notify` bật: Notify me; tắt: không stepper, chỉ "Sold out" | AC-T04-N2 (qua `qa-sold-out`) |
 | Sản phẩm 1 biến thể | không in `noscript` select (`has_only_default_variant`) | `product-form` |
 | Gift card + `show_gift_card_recipient` bật | form người nhận, **không** ví | AC-T04-N4: NỢ KIỂM |
 | Tắt `show_quantity` / `show_dynamic_checkout` | không in stepper / không ví | AC-T01-N3 |
@@ -138,7 +152,7 @@ Block chỉ có `main-product` gọi (Grep `_product-buy-buttons`: `sections/mai
 2. `/products/<nhiều biến thể>`: đúng 1 `form#ProductForm-<section.id>[data-product-form]`; mọi radio của picker có `form` = id đó; 1 `input[name=id]` ẩn.
 3. Bật cả 3 setting: có stepper, Add, `.shopify-payment-button` trong form; tắt `show_dynamic_checkout`: 0 phần tử ví; 0 `button[name=return_to]` trên PDP.
 4. Đổi biến thể: URL có `?variant=<id>`, `input[name=id]` = biến thể mới, khu mua đổi không tải lại; số lượng giữ lại.
-5. `/products/qa-sold-out` ở 1440 và 375: "Sold out" `disabled`, 0 stepper; axe 0 vi phạm ở cả hai viewport.
+5. `/products/qa-sold-out` ở 1440 và 375: `show_notify` bật: 1 nút Notify me, 0 Add; tắt: "Sold out" `disabled`, 0 stepper. Axe 0 vi phạm ở cả hai viewport.
 6. Tắt JS, chọn biến thể ≠ mặc định ở select noscript, qty 2, Add: `/cart.js` có đúng biến thể, qty 2.
 7. `node tools/qa/js-size.cjs`: JS lúc tải ≤ 7.220 B gzip. CSS tăng ≤ 2.050 B min. `node tools/qa/stylesheet-comments.cjs`: 0 chú thích.
 8. Quick view mở từ trang collection: vẫn có nút `return_to`, 0 `.shopify-payment-button` (hồi quy).

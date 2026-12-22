@@ -7,9 +7,10 @@
       <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 32, height: 32 }}">
     {%- endif -%}
     <title>
-      {{ page_title }}
+      {{ page_title | replace: '&amp;', '&' | escape_once }}
       {%- unless page_title contains shop.name -%}&ndash; {{ shop.name }}{%- endunless -%}
     </title>
+    {% render 'social-meta' %}
     {{ 'base.css' | asset_url | stylesheet_tag }}
     {% render 'css-variables' %}
     {{ content_for_header }}

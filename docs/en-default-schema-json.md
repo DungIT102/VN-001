@@ -242,6 +242,17 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn giữa `p
 
 **Bẫy PRD-08d.** `options.none` ('None') là khóa dùng chung: đổi nghĩa là đổi nhãn mọi select dùng nó. `info.image_on_hover` ghi sẵn "up to 5 images": đổi `max_zones` trong `snippets/product-card.liquid` thì sửa cả chữ này (hệ thống không báo lệch).
 
+## 1p. Khối PRD-19c
+| Khóa | Dùng ở |
+|---|---|
+| `product_buy_buttons.settings.show_notify.{label,info}` | `blocks/_product-buy-buttons.liquid`; `info` nói email tới cửa hàng, không tự báo khách |
+| `product_share.name` | `blocks/_product-share.liquid` |
+| `product_pickup.name`, `.paragraph` | `blocks/_product-pickup.liquid` |
+| `product_perks.name`, `.headers.item_1..4`, `.settings.icon.label`, `.settings.text.{label,info,default_1,default_2}`, `.options.{discount,tag}` | `blocks/_product-perks.liquid` (dùng lại `options.*`, `trust_icons.*`) |
+| `product_accordion.name`, `.settings.{heading,content,open_by_default}` | `blocks/_product-accordion.liquid` |
+
+**Bẫy:** `default_1`, `default_2` là chữ mẫu hứa với khách; đổi ở đây chỉ ảnh hưởng block thêm mới.
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.

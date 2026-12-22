@@ -1,8 +1,11 @@
 /* main-product: lazy host of the product page buying form, loaded by main-product-loader.js on first intent in the picker.
    Binds every [data-main-product] (module evaluation, then shopify:section:load) with bindProductForm from product-form.js,
    imported from the same asset_url (data-product-form-src) so one module instance serves the page.
-   Scope = .main-product__info: the gallery is never aria-busy. Render swaps only [data-product-region="info"|"picker"];
-   17c adds "buy" (optional: hidden in the editor or absent from the response = skipped; the wallet is upgraded by importNode).
+   Scope = .main-product__info: the gallery is never aria-busy. Render swaps only [data-product-region="info"|"picker"|
+   "buy"|"pickup"]. "buy" and "pickup" are optional (hidden in the editor = not there to swap; the wallet is upgraded by
+   importNode). A "buy" absent from the response is left as it is. Several "pickup" blocks are swapped in document order;
+   one with no counterpart in the response is emptied (tag and attributes kept). When a variant change ends on a
+   sold-out "buy" region (data-sold-out), [data-status] says data-soldout.
    Gallery: the server filters the media by colour and lists the ids shown in data-media-key on .product-media. Another key =
    the whole block is replaced in the same task as the regions (the new carousel-slider sets itself up, the old one cleans up
    on disconnect); same key (another size) = not touched; no block here or in the response = skipped.
@@ -11,7 +14,9 @@
    (replaceState, other params kept). */
 const ROOT = '[data-main-product]';
 const SCOPE = '.main-product__info';
-const REGIONS = ['info', 'picker', 'buy']; // 'buy' is optional
+const REGIONS = ['info', 'picker', 'buy', 'pickup'];
+const REQUIRED_REGIONS = ['info', 'picker'];
+const SOLD_OUT_REGION = '[data-product-region="buy"][data-sold-out]';
 const PICKER_REGION = '[data-product-region="picker"]';
 const GALLERY = '.product-media';
 const STATUS = '[data-status]';
@@ -38,12 +43,17 @@ const swapGallery = (root, doc) => {
 
 const swapRegions = (root, scope, html) => {
   const doc = new DOMParser().parseFromString(html, 'text/html'); // inert
-  const pairs = REGIONS.map((name) => {
+  const pairs = REGIONS.flatMap((name) => {
     const selector = `[data-product-region="${name}"]`;
-    return [name, scope.querySelector(selector), doc.querySelector(selector)];
+    const current = Array.from(scope.querySelectorAll(selector));
+    const next = doc.querySelectorAll(selector);
+    if (REQUIRED_REGIONS.includes(name) && !(current.length && next.length)) throw new Error('product region missing');
+    return current.map((region, index) => [region, next[index]]);
   });
-  if (pairs.some(([name, current, next]) => name !== 'buy' && !(current && next))) throw new Error('product region missing');
-  pairs.forEach(([, current, next]) => current && next && current.replaceWith(document.importNode(next, true)));
+  pairs.forEach(([current, next]) => {
+    if (next) current.replaceWith(document.importNode(next, true));
+    else if (current.dataset.productRegion === 'pickup') current.replaceChildren(); // no answer beats the previous variant's
+  });
   swapGallery(root, doc);
 };
 
@@ -53,8 +63,14 @@ const sectionUrl = (root, optionValues) => {
   return url.href;
 };
 
-const sayInto = (status) => (key, text) => {
-  if (status) status.textContent = key ? text || status.dataset[key] || '' : '';
+// A cleared status (variant swap done) on a sold-out variant says so: nothing else announces that Add to cart is gone
+const sayInto = (scope) => {
+  const status = scope.querySelector(STATUS);
+  return (key, text) => {
+    if (!status) return;
+    const shown = key || (scope.querySelector(SOLD_OUT_REGION) ? 'soldout' : '');
+    status.textContent = shown ? text || status.dataset[shown] || '' : '';
+  };
 };
 
 const updateUrl = (variantId) => {
@@ -78,7 +94,7 @@ const bind = (root) => {
     signal: controller.signal,
     sectionUrl: (optionValues) => sectionUrl(root, optionValues),
     render: (html) => swapRegions(root, scope, html),
-    say: sayInto(scope.querySelector(STATUS))
+    say: sayInto(scope)
   });
   scope.addEventListener('product-form:variant-change', () => onVariantChange(scope), { signal: controller.signal });
 };

@@ -14,6 +14,8 @@ Section của trang sản phẩm (`/products/<handle>`). Viết tay. Nó chọn 
 | JS | Section không có JS riêng; chỉ in thẻ `<script type="module">` của `main-product-loader.js` (503 B gzip lúc tải; 17c: in cho MỌI sản phẩm, không còn điều kiện `has_only_default_variant`). Tổng JS lúc tải product 7.211 / 7.220 B gzip (đo 2026-12-14). Host lười [main-product-js.md](main-product-js.md) 1.003 B gzip. `carousel-slider.js` do snippet `carousel` nạp |
 | Ngân sách CSS | 17a: 298 B min / 204 B gzip (`docs/reports/main-product.md`). Sau 17b: chưa đo lại riêng section (thêm `.main-product__info`) |
 
+**PRD-19c (2026-12-22).** Sau static block `buy-buttons` có `{% content_for 'blocks', closest.product: product %}` (không thẻ bọc). Schema `blocks`: `_product-share`, `_product-pickup`, `_product-perks`, `_product-accordion`, `@app` (Theme Store yêu cầu trang sản phẩm nhận app block; chưa có app để thử). Bốn block không nằm trong `presets`, chưa thêm thì trang như cũ. App block chỉ nhận `margin-block-start: var(--stf-space-24)`. Vùng status thêm `data-soldout` (khóa `products.product.sold_out`). Kiểm: thêm, kéo đổi chỗ, xóa 4 block trong editor, trang trả 200 (editor: CHỜ NGƯỜI). Xem [_product-share-liquid.md](_product-share-liquid.md) · [_product-pickup-liquid.md](_product-pickup-liquid.md) · [_product-perks-liquid.md](_product-perks-liquid.md) · [_product-accordion-liquid.md](_product-accordion-liquid.md).
+
 ## 1. Trước khi sửa tay
 - Nguồn sự thật: code file này. Không generator.
 - `docs/plans/main-product.md` §2 giao cho section "chỗ cho static block 17b/17c": 17b đã thêm `info` và `picker`; 17c đã thêm `buy-buttons`.

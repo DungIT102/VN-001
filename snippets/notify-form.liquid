@@ -1,0 +1,203 @@
+{%- doc -%}
+  The "Notify me" request of a product: a contact form that sends the customer's email, with the product details, to the store. Nothing is sent to the customer automatically.
+  Shopify returns to the page without the variant after posting, so call it for every variant and let it decide what to print:
+  - posted: a confirmation, for any variant;
+  - invalid, sold-out variant: the open disclosure, with the typed email and the error;
+  - invalid, available or missing variant: a notice that the request was not sent;
+  - otherwise: the closed disclosure for a sold-out variant, nothing for the others.
+
+  @param {product} product - Required. Product the request is about.
+  @param {variant} [variant] - Variant the page shows. Nil when the chosen combination does not exist.
+  @param {string} form_id - Required. Id of the form, also the URL fragment Shopify returns to; the result notice takes it over when it replaces the form. Must be unique on the page: include the section id.
+
+  @example
+  {% render 'notify-form', product: product, variant: product.selected_or_first_available_variant, form_id: 'NotifyForm-123' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign toggle_id = form_id | append: '-toggle'
+  assign email_id = form_id | append: '-email'
+  assign error_id = form_id | append: '-error'
+  assign result_text_id = form_id | append: '-result'
+  assign variant_full_url = request.origin | append: variant.url
+  assign is_posted = false
+  assign is_invalid = false
+  assign is_sold_out = false
+  if variant
+    unless variant.available
+      assign is_sold_out = true
+    endunless
+  endif
+-%}
+
+{%- capture form_markup -%}
+  {%- form 'contact', id: form_id, class: 'notify-form__form', tabindex: '-1', aria-labelledby: toggle_id, aria-describedby: error_id -%}
+    {%- liquid
+      assign error_message = ''
+      if form.posted_successfully?
+        assign is_posted = true
+      elsif form.errors
+        assign is_invalid = true
+        if form.errors.messages['email'] != blank
+          assign error_message = 'products.notify.error_email' | t
+        else
+          assign error_message = 'products.notify.error_generic' | t
+        endif
+      endif
+      assign email_value = form.email | default: customer.email
+    -%}
+    <input type="hidden" name="contact[Product]" value="{{ product.title | escape }}">
+    {%- unless product.has_only_default_variant -%}
+      <input type="hidden" name="contact[Variant]" value="{{ variant.title | escape }}">
+    {%- endunless -%}
+    {%- if variant.sku != blank -%}
+      <input type="hidden" name="contact[SKU]" value="{{ variant.sku | escape }}">
+    {%- endif -%}
+    <input type="hidden" name="contact[URL]" value="{{ variant_full_url | escape }}">
+    <label class="notify-form__label" for="{{ email_id }}">{{ 'products.notify.email_label' | t }}</label>
+    <input
+      class="notify-form__input"
+      type="email"
+      id="{{ email_id }}"
+      name="contact[email]"
+      value="{{ email_value | escape }}"
+      autocomplete="email"
+      required
+      {% if is_invalid %}aria-invalid="true" aria-describedby="{{ error_id }}" autofocus{% endif %}
+    >
+    <p class="notify-form__error" id="{{ error_id }}" {% unless is_invalid %}hidden{% endunless %}>{{ error_message }}</p>
+    <button type="submit" class="notify-form__submit">{{ 'products.notify.submit' | t }}</button>
+  {%- endform -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign result = ''
+  if is_posted
+    assign result = 'success'
+    assign result_message = 'products.notify.success' | t
+  elsif is_invalid and is_sold_out == false
+    assign result = 'failure'
+    assign result_message = 'products.notify.error_retry' | t
+  endif
+-%}
+
+{%- if result != '' -%}
+  <div class="notify-form__{{ result }}" id="{{ form_id }}" role="group" aria-labelledby="{{ result_text_id }}" tabindex="-1" autofocus>
+    <p id="{{ result_text_id }}">{{ result_message }}</p>
+  </div>
+{%- elsif is_sold_out -%}
+  <details class="notify-form" {% if is_invalid %}open{% endif %}>
+    <summary class="notify-form__toggle" id="{{ toggle_id }}">{{ 'products.notify.toggle' | t }}</summary>
+    <p class="notify-form__intro">{{ 'products.notify.intro' | t }}</p>
+    {{- form_markup -}}
+  </details>
+{%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .notify-form__form, __success, __failure: targets of the URL fragment after posting; the margin keeps them clear of the sticky header
+  - .notify-form__toggle: same height, radius and type as the "Add to cart" button it replaces, outlined; the ::-webkit-details-marker rule removes the Safari triangle
+  - .notify-form__submit: filled primary button; width because a flex button still shrinks to its text
+  - .notify-form__success / __failure: focus lands here on page load, the base.css focus ring applies
+  - .notify-form__input[aria-invalid]: thicker error-colored edge in addition to the message text
+  - .notify-form__intro, __label, __error, __success, __failure: same size as the pickup line and accordion content around them
+  - .notify-form__error, __failure: error color of the scheme; the message text stays the main cue
+  - __failure has no fill: on the secondary background the scheme-2 error color drops below 4.5:1
+{% endcomment %}
+{%- stylesheet -%}
+  .notify-form__form,
+  .notify-form__success,
+  .notify-form__failure {
+    scroll-margin-block-start: var(--stf-sh-height, var(--stf-size-56));
+  }
+
+  .notify-form__toggle,
+  .notify-form__submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--stf-bh);
+    padding: var(--stf-space-4) var(--stf-space-16);
+    border: var(--stf-border-thin) solid var(--stf-scheme-text);
+    border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
+    font-family: var(--stf-ff-button);
+    font-size: var(--stf-button-fs);
+    font-weight: var(--stf-fw-button, var(--stf-fw-regular));
+    line-height: var(--stf-button-lh);
+    letter-spacing: var(--stf-ls-button, var(--stf-button-ls));
+    text-align: center;
+    text-transform: var(--stf-tt-button);
+    transition: var(--stf-duration-base) var(--stf-ease-out);
+    transition-property: background-color, border-color, color;
+  }
+
+  .notify-form__toggle::-webkit-details-marker {
+    display: none;
+  }
+
+  .notify-form__submit {
+    width: 100%;
+    border-color: var(--stf-button-primary-bg);
+    color: var(--stf-button-primary-text);
+    background-color: var(--stf-button-primary-bg);
+  }
+
+  .notify-form__intro,
+  .notify-form__form {
+    margin-block-start: var(--stf-space-16);
+  }
+
+  .notify-form__form {
+    display: grid;
+    gap: var(--stf-space-8);
+  }
+
+  .notify-form__input {
+    width: 100%;
+    min-height: var(--stf-bh);
+    padding: var(--stf-space-8) var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
+  .notify-form__input[aria-invalid='true'] {
+    border: var(--stf-border-bold) solid var(--stf-status-danger);
+  }
+
+  .notify-form__intro,
+  .notify-form__label,
+  .notify-form__error,
+  .notify-form__success,
+  .notify-form__failure {
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+  }
+
+  .notify-form__error,
+  .notify-form__failure {
+    color: var(--stf-status-danger);
+  }
+
+  .notify-form__success,
+  .notify-form__failure {
+    margin-block-end: var(--stf-space-16);
+    padding: var(--stf-space-16);
+    border: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .notify-form__success {
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  @media (hover: hover) {
+    .notify-form__toggle:hover {
+      color: var(--stf-button-secondary-text-hover);
+      background-color: var(--stf-button-secondary-bg-hover);
+    }
+
+    .notify-form__submit:hover {
+      border-color: var(--stf-button-primary-bg-hover);
+      color: var(--stf-button-primary-text-hover);
+      background-color: var(--stf-button-primary-bg-hover);
+    }
+  }
+{%- endstylesheet -%}
