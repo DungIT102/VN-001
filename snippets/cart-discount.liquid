@@ -71,7 +71,7 @@
 
 {% comment %}
   .sn-cart-discount__label, .sn-cart-discount__error: spacing by margin, not grid gap, so the empty alert line takes no room but stays rendered for announcement.
-  .sn-cart-discount__input: the button wraps below when the row is narrow or text is enlarged; --stf-input-border as the note field.
+  .sn-cart-discount__input: the button wraps below when the row is narrow or text is enlarged; --stf-input-border as the note field. width 100% drops the field's default width from the min-content of the cart columns (enlarged text).
   .sn-cart-discount__apply: 44px target; the button snippet height can be smaller.
   .sn-cart-discount__error: inherits the text colour, status_error misses 4.5:1 on some schemes (as cart-line-item FR-CD-6).
   .sn-cart-discount__list: [hidden] is enforced by base.css, so display:flex does not reveal it.
@@ -92,6 +92,7 @@
 
   .sn-cart-discount__input {
     flex: 1 1 var(--stf-size-148);
+    width: 100%;
     min-width: 0;
     min-height: var(--stf-size-44);
     padding-inline: var(--stf-space-12);

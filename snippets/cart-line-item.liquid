@@ -138,6 +138,8 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .cart-line-item: Narrow: price under the name. FR-CD-2: media 88 = 80 + 8 (no token). Empty error row has 0 height because there is no row-gap.
+  - .cart-line-item columns: the text column never gets narrower than its content (quantity control), so the image column (up to --stf-cli-media) gives way when text is enlarged. main-cart's own grid uses the same columns.
+  - .cart-line-item__actions: the remove link wraps below the quantity control when the column is narrow.
   - .cart-line-item__name, .cart-line-item__variant, .cart-line-item__variant p: Long unbroken strings must wrap; base.css sets break-word on p, which would override the inherited value. The price is left out so an amount never breaks between digits.
   - .cart-line-item__name: anchors the touch-target ::after
   - .cart-line-item__name: base.css a color is accent
@@ -156,7 +158,7 @@
   .cart-line-item {
     --stf-cli-media: calc(var(--stf-size-80) + var(--stf-size-8));
     display: grid;
-    grid-template-columns: var(--stf-cli-media) minmax(0, 1fr);
+    grid-template-columns: minmax(0, var(--stf-cli-media)) minmax(min-content, 1fr);
     column-gap: var(--stf-space-16);
     align-items: start;
   }
@@ -230,6 +232,7 @@
 
   .cart-line-item__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--stf-space-8);
     margin-block-start: var(--stf-space-12);
@@ -269,7 +272,7 @@
 
   @media (min-width: 48em) {
     .cart-line-item {
-      grid-template-columns: var(--stf-cli-media) minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, var(--stf-cli-media)) minmax(min-content, 1fr) auto;
       column-gap: var(--stf-space-24);
     }
 
