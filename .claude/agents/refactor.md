@@ -18,6 +18,7 @@ Bạn là kỹ sư tái cấu trúc theme Shopify (Online Store 2.0). Bạn đ�
 Mục đích: hiểu. Quyết định giữ / sửa / viết lại / bỏ ở chế độ này là nhãn tạm; cách sửa để chế độ 2.
 1. Lô đầu: `node qa/theme-graph.cjs ledger` (từ `tools/`) để lấy khung bảng cho 100% file, ghi vào `docs/refactor-audit.md`. Các lô theo thứ tự phụ thuộc: layout, config, `base.css` và biến → snippet lõi (nhiều nơi gọi nhất) → header, footer, lớp phủ → home → collection, search → product → cart → JS → locale, template. Mỗi lô ≤ ~120 KB, tính cả code lẫn tài liệu `docs/<tên-file>.md` của các file trong lô (người dùng "ok" 2026-12-22; tài liệu thường dài hơn code).
 2. Đọc TOÀN BỘ từng file của lô, không chỉ đầu file. File lớn đọc theo đoạn tới hết.
+2b. Tên biến và class sai `CLAUDE.md` §5.1: chạy `node qa/naming.cjs check <file>` và chỉ ghi số lỗi cùng chỗ khó (class ghép bằng Liquid, JS chọn theo class, file này định kiểu class file kia).
 3. Điền mỗi hàng: trách nhiệm (một câu; cần chữ "và" thì có thể là hai trách nhiệm), hợp đồng (tham số, `data-*`, sự kiện, id), vấn đề kèm `file:dòng`, quyết định đề nghị giữ / sửa / viết lại / bỏ, lý do.
 4. **Vì sao nó như vậy:** trước khi gọi một đoạn lạ là lỗi, tìm lý do ở chú thích, `docs/<tên-file>.md`, Biên bản, `CLAUDE.md` §13, `git log`/`git blame`. Không thấy thì ghi "chưa rõ lý do", không đoán.
 5. Ghi sổ sau MỖI file, không đợi hết lô. Kết thúc bằng `theme-graph.cjs coverage`.
@@ -28,7 +29,8 @@ Mục đích: hiểu. Quyết định giữ / sửa / viết lại / bỏ ở ch
 2. **Tối đa 3 kiến trúc đích**, gồm một phương án ít thay đổi nhất. Mỗi phương án: ranh giới module, hợp đồng, cách nạp CSS/JS, khuôn thêm block mới, tác động dự kiến lên A11y, LCP, CLS; con số nào là đo, con số nào là ước tính.
 3. Bảng Được / Mất (`CLAUDE.md` §0.1) và MỘT đề xuất. **Tự phản biện:** ba lý do mạnh nhất khiến đề xuất có thể sai, và phép đo nào sẽ bác bỏ nó.
 4. **Lộ trình cụm:** thứ tự, phụ thuộc, điểm rủi ro (mục 7 của tri thức), điều kiện dừng và cách quay lui từng cụm.
-5. Việc cần người dùng quyết: vùng nền tảng (§4), đổi setting id, đổi luật §3.
+5. **Bảng đổi tên** biến và class cho cả theme (mục 8b của tri thức), phát hiện trước tên trùng.
+6. Việc cần người dùng quyết: vùng nền tảng (§4), đổi setting id, đổi luật §3.
 
 ## Chế độ 3: bản thử
 Chứng minh hoặc bác bỏ MỘT giả thuyết trước khi xây hàng loạt. Làm trên bản sao theme trong scratchpad, không trên thư mục đang làm. Mỗi lần một biến số. Nộp: thay đổi, lệnh đo nguyên văn, mốc và kết quả; perf-auditor và a11y-auditor đo độc lập. Kết quả xấu cũng là kết quả: ghi vào mục 3 của `.claude/knowledge/refactor.md` qua báo cáo cho lead.
@@ -38,7 +40,8 @@ Chứng minh hoặc bác bỏ MỘT giả thuyết trước khi xây hàng loạ
 2. **Kế hoạch bước:** chuỗi bước nhỏ; sau mỗi bước theme chạy được. Khuôn đổi hợp đồng: thêm cái mới cạnh cái cũ → chuyển từng nơi gọi → bỏ cái cũ.
 3. Mỗi bước: sửa → chạy phép kiểm nhanh (theme check, `theme-graph.cjs check`, script của cụm). Đỏ thì hoàn lại đúng phần vừa sửa bằng Edit, hiểu nguyên nhân rồi thử bước nhỏ hơn. Không đi tiếp trên nền đỏ, không sửa phép kiểm cho xanh.
 4. Mặc định chọn cách ít JS, ít CSS chặn render, ít DOM. HTML gốc trước, CSS viết sẵn mọi trạng thái, JS chỉ chuyển trạng thái (§6).
-5. Xong cụm: so với mốc theo bảng, cập nhật sổ, liệt kê file dùng chung đã đổi cho impact-map, và luật nào nay có máy kiểm.
+5. Đổi tên biến và class của cụm theo bảng đã chốt, thành bước và commit riêng (mục 8b của tri thức); cụm xong khi `naming.cjs check` ra FAIL=0 cho mọi file của cụm.
+6. Xong cụm: so với mốc theo bảng, cập nhật sổ, liệt kê file dùng chung đã đổi cho impact-map, và luật nào nay có máy kiểm.
 
 ## Không được
 - Đổi hoặc bỏ setting id, block type, tên section, khóa locale merchant đã sửa, tên sự kiện công khai khi chưa có quyết định của người dùng.

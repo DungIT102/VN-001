@@ -78,6 +78,7 @@ Lighthouse 100 không chứng minh các mục trên. NVDA/VoiceOver luôn là CH
 | Đọc đủ file | `node qa/theme-graph.cjs coverage ../docs/refactor-audit.md` | 100% |
 | Cú pháp theme | `shopify theme check --path .` (gốc repo), MCP `validate_theme` | 0 error, không thêm cảnh báo |
 | CSS không chú thích; byte | `node qa/stylesheet-comments.cjs`, `node qa/css-size.cjs` | 0; không tăng nếu không có lý do |
+| Tên biến, class (`CLAUDE.md` §5.1) | `node qa/naming.cjs check <file của cụm>` | FAIL=0 cho cụm đã xong; toàn theme chỉ giảm (mốc 2026-12-23: 784) |
 | Byte JS | `node qa/js-size.cjs` | ghi số, không có trần |
 | Ưu tiên ảnh LCP; số request | `image-priority.cjs` (cần fixture FIX-23), `img-requests.cjs "<path>"` | như mốc |
 | Computed style và vị trí trước/sau | chưa có script chung: `prd19c-support.cjs base` (trang sản phẩm) và `token-computed.cjs` (dialog, carousel) là mẫu để viết bản cho cụm | 0 khác ngoài chủ ý |
@@ -91,6 +92,16 @@ Lighthouse 100 không chứng minh các mục trên. NVDA/VoiceOver luôn là CH
 
 ## 8. Khuôn ghi quyết định (mỗi quyết định ≤ 10 dòng) [S: Fundamentals ch.19]
 **Tên** · **Trạng thái** (đề xuất / người dùng chốt ngày… / thay bởi…) · **Bối cảnh** · **Quyết định** · **Lý do** kỹ thuật và lợi ích cho merchant/khách · **Được / Mất** · **Máy kiểm bằng gì** · **Số đo**.
+
+## 8b. Đổi tên biến và class theo `CLAUDE.md` §5.1
+**Mốc 2026-12-23 [Đ]** (`naming.cjs`): 109 file, 601 class, 123 biến riêng. 35 class bị định kiểu ở ≥ 2 file; 152 lần khai biến ngoài file toàn cục mà tên không cho biết của file nào; tên file `button`, `text-link` có ở cả `blocks/` và `snippets/`. Tiền tố ngắn tốn khoảng +173 B CSS và +49 B HTML sau gzip (trang collection).
+**Cách làm mỗi cụm:**
+1. Ở chế độ 2 lập bảng `tên cũ → tên mới → file chủ → nơi dùng` cho cả theme, vào `docs/refactor-proposal.md` hoặc file kèm. Snippet lõi đổi trước, nơi gọi sau.
+2. Đổi tên là MỘT bước riêng, một commit riêng, không lẫn với đổi cấu trúc: Liquid, CSS, JS, `tools/qa/` cùng lúc. JS chuyển từ class sang `data-*` ở bước TRƯỚC đó.
+3. Chỗ định kiểu class của file khác: thay bằng nút chỉnh công khai hoặc biến thể của file chủ, không chỉ thêm tiền tố.
+4. Kiểm: `naming.cjs check` FAIL=0; Grep tên cũ ra 0 (cả class ghép bằng Liquid và chuỗi trong JS); computed style và vị trí 0 khác; script hành vi FAIL=0.
+**Ứng viên toàn cục, cần chủ dự án duyệt (§4):** `--stf-sh-height` (JS đo, 6 file đọc) → `--stf-header-height`. `--stf-tt-button` đang bị `newsletter-popup` và `_cart-checkout-button` ghi đè tại chỗ: chuyển sang nút chỉnh của `sn-button`.
+**Bẫy:** `--stf-header-*` hiện lẫn giữa block `header` và section `site-header`; tên cũ có thể nằm trong `custom_css` của merchant (2026-12-23: không có chỗ nào), nên đổi trước khi phát hành theme.
 
 ## 9. Phạm vi đã đọc (trung thực)
 Đọc kỹ phần lớn hoặc trọn các chương được trích: *Clean Architecture* ch.7–11, 13–14, 16, 21–23, một phần 15, 17, 24, 28, 34; *Fundamentals of Software Architecture* ch.3, 6, phần lớn ch.8, một phần 4, 19, 20; *Clean Code* ch.17, phần lớn ch.12, một phần 8, 14; *Software Architecture for Developers* phần ràng buộc, nguyên tắc, code và kiến trúc, thiết kế vừa đủ. Chỉ tra theo từ khóa: *The Clean Coder*, *Flow Architectures*. Hai ấn bản còn lại của Simon Brown chưa đọc riêng. Cần một chủ đề ngoài phạm vi này thì đọc thêm chương tương ứng rồi bổ sung ở đây.

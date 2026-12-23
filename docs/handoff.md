@@ -21,16 +21,17 @@ Theme Shopify Online Store 2.0 (theme block, HTML/CSS trước, JS khi thật c�
 **Sổ đi theo git:** lead commit `docs/progress.md` + `docs/codebase-map.md` (+ thay đổi quy trình) ở nhánh `chore/handoff-<YYYYMMDD>` tách từ `dev` tại điểm dừng an toàn rồi merge vào `dev`. Trước khi bàn giao, người đang làm phải làm bước này, nếu không sổ mới nhất chỉ nằm trên máy họ.
 **Không `git switch` sang nhánh tạo trước mốc handoff** trên thư mục đang làm (git gỡ CLAUDE.md/.claude/sổ khỏi cây hoặc từ chối switch): dùng `git worktree add ../VN-003-review <nhánh>`.
 ## 4. Trạng thái hiện tại (lead THAY tại chỗ; cập nhật 2026-12-23)
-- `dev` @b6bb87b (chưa kể commit handoff). theme check 0 lỗi, 5 cảnh báo cũ. Không có việc dở trong code.
-- **PRD-19 `product-page-plus` XONG-NỢ-KIỂM**, đủ 5 đợt a–e đã merge (`docs/plans/product-page-plus.md`). 19d: hàng video "See it in action", "Style it with", thanh mua dính.
-- **FIX-37 giá theo đơn vị XONG-NỢ-KIỂM 12-23** (Theme Store mục 8). 19e: tab gợi ý / đã xem, section "Shop more"; ngoại lệ tải ảnh ghi ở CLAUDE §7. **VIỆC KẾ:** không còn đợt xây nào đang mở; chờ người dùng chọn việc.
-- **LCP mobile:** trang sản phẩm thử 2,57 s, có đủ 19d 2,64 s; cổng 2,5 s xử lý ở đợt refactor toàn bộ. Trước đó chỉ cấm làm chậm thêm quá nhiễu đo.
-- **Đợt refactor toàn bộ CHƯA mở**, chỉ người dùng mở. Subagent `refactor` đã chạy thử; ứng viên ở `docs/refactor-backlog.md`.
-- **CHỜ NGƯỜI:** iPhone thật, NVDA/VoiceOver, theme editor; menu 3 cấp; nghe 5 video `Video-inaction` xem có cần phụ đề; banner cookie trên store thật. Nợ từng block: bảng trong `docs/progress.md`.
-- **Trước `dev` → `staging`:** xóa sản phẩm và dữ liệu `qa-test`, theme UNPUBLISHED #193039761704.
-- Theme dev 193003979048, cổng 9239, người dùng tự bật/tắt; TẮT trước mỗi merge. Thay đổi chưa commit ở `config/settings_data.json`, `sections/*-group.json`, `sections/site-header.liquid`, `snippets/header-nav.liquid`, `templates/*.json` là của người dùng: để nguyên.
-- Metafield không đi theo theme: định nghĩa và cách nhập ở `docs/_product-variant-picker-liquid.md` mục 2.2. Thử form liên hệ phải dùng domain thật + `preview_theme_id`.
-- Trạng thái cũ hơn: `docs/reports/progress-history-2026-12-23.md` (chỉ có trên máy lead) và `git log -- docs/handoff.md`.
+- theme check 0 lỗi, 5 cảnh báo cũ. PRD-19, FIX-37 đã ở `dev`. **FIX-38** (video khuất không còn nhận focus) và **mô tả sản phẩm** (F08) XONG-NỢ-KIỂM.
+- **VIỆC KẾ: giỏ hàng G1** `cart-essentials` (PRD-20a): `docs/plans/cart-essentials.md`, `docs/tasks/cart-essentials.md` đã duyệt; bắt đầu từ T01-02a. Sau đó G2, rồi trang chủ H1–H4 theo `docs/plans/reference-home-cart.md` (đã chốt, 11 section mới).
+- **Thứ tự người dùng chốt:** làm đủ phần còn thiếu của Theme Store (`docs/plans/theme-store-gaps.md`) → test, sửa cho chuẩn → refactor toàn bộ, CHỈ khi người dùng ra lệnh.
+- **Chuẩn đặt tên** CLAUDE §5.1: file mới theo ngay (`node tools/qa/naming.cjs check …`), từ mơ hồ tra `docs/naming-glossary.md`.
+- **Chờ người dùng trên store:** setting Cart (thanh miễn phí vận chuyển, gợi ý giỏ trống); 2 giảm giá tự động, 1 gói định kỳ, 1 cổng ví.
+- **CHỜ NGƯỜI:** iPhone, NVDA/VoiceOver, theme editor, menu 3 cấp, nghe video có cần phụ đề, banner cookie trên store thật. Nợ từng block: `docs/progress.md`.
+- LCP mobile trang sản phẩm 2,57–2,64 s: xử lý ở đợt refactor, trước đó chỉ cấm làm chậm thêm.
+- **Trước `dev` → `staging`:** xóa dữ liệu `qa-test`, theme UNPUBLISHED #193039761704.
+- Theme dev 193003979048, cổng 9239: TẮT trước mỗi merge, hỏi người dùng mỗi lần. Thay đổi chưa commit ở `config/settings_data.json`, `sections/*-group.json`, `sections/site-header.liquid`, `snippets/header-nav.liquid`, `templates/*.json` là của người dùng: để nguyên.
+- Metafield không đi theo theme: `docs/_product-variant-picker-liquid.md` mục 2.2. Thử form liên hệ phải dùng domain thật + `preview_theme_id`.
+- Lịch sử: `docs/reports/progress-history-2026-12-23.md` (chỉ có trên máy lead), `git log -- docs/handoff.md`.
 
 ## 5. Bắt đầu phiên đầu tiên
 1. Đọc `CLAUDE.md` (§0, §3, §9, §11–13), file này, rồi `docs/progress.md` (mục "Quyền đã cấp", "Lỗi lặp", bảng block, dòng "Điểm dừng").

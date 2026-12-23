@@ -110,7 +110,7 @@ Một file `.liquid` được có song song một `{% stylesheet %}` (tối đa 
 ### Quy tắc từng thẻ
 - `{% stylesheet %}`: KHÔNG render Liquid (viết Liquid vào đây gây lỗi cú pháp hoặc mất style). Mọi giá trị biến đổi phải đi qua `var(--…)`.
 - `{% style %}`: render Liquid, nhưng in n thẻ cho n instance. Vì vậy chỉ khai báo CUSTOM PROPERTY (không luật bố cục), neo vào định danh duy nhất của instance (`#shopify-section-{{ section.id }}` hoặc class/id sinh từ `block.id` trên phần tử gốc), KHÔNG dùng `:root`. Chỉ phát biến khi giá trị khác mặc định (`{% if %}`) để giảm DOM.
-- Cầu nối: `{% style %}` khai `--stf-<scope>-<thuộc tính>`; `{% stylesheet %}` đọc bằng `var(--stf-<scope>-<thuộc tính>, <mặc định token>)`.
+- Cầu nối: `{% style %}` khai biến riêng của file (`--stf-s-main-cart-gap`, §5.1), neo vào id Shopify của instance; `{% stylesheet %}` đọc bằng `var(--stf-s-main-cart-gap, <mặc định token>)`.
 - Không đặt cài đặt cấp block/section vào `css-variables.liquid` (làm phình mọi trang). Không đặt luật tĩnh vào `{% style %}`.
 - Không lặp luật đã có ở tầng thấp hơn (đã có trong base.css thì không viết lại ở block).
 - **Không chú thích trong `{% stylesheet %}`** (người dùng chốt 2026-12-11, FIX-12): Shopify gộp nguyên văn mọi khối vào `compiled_assets/styles.css` (không minify; preview đo được KHÔNG subsetting theo trang), nên chú thích thành byte chặn render ở mọi trang (đo: ~46% byte nén). Chú thích "vì sao" và dấu `MOVE→base.css` đặt trong `{% comment %}` NGAY TRÊN thẻ `{% stylesheet %}`, mỗi dòng mở đầu bằng selector liên quan. Kiểm: `node tools/qa/stylesheet-comments.cjs` (0 chú thích).
@@ -152,11 +152,35 @@ Quy tắc dùng: (1) mọi giá trị trong spec/CSS phải trỏ về tên bi�
 | Asset JS | trùng tên custom element: `product-form.js` |
 | Asset CSS | chỉ khi có lý do ngoại lệ (xem mục 3); trùng tên section/block |
 | Custom element | kebab-case `<domain>-<component>`, bắt buộc có dấu gạch ngang |
-| CSS class | BEM, tiền tố theo section/block: `product-form__submit--sold-out` |
-| CSS custom property | `--stf-<scope>-<thuộc tính>-<trạng thái>`; có/không có setting theo quy ước hiện hành (`--stf-set-*`, `--stf-tok-*`) |
+| CSS class | BEM có tiền tố loại file, xem §5.1: `sn-product-form__submit--sold-out` |
+| CSS custom property | toàn cục `--stf-<nhóm>-<tên>`; riêng của một file `--stf-<danh tính>-<tên>` theo §5.1: `--stf-sn-carousel-height` |
 | Setting id (schema) | snake_case |
 | Khóa dịch | phân cấp bằng dấu chấm, mỗi cấp snake_case: `products.product.add_to_cart` |
 | Biến JS | camelCase; boolean bắt đầu bằng `is`/`has` |
+
+### 5.1 Tên biến CSS và class: nhìn tên biết ngay của ai (người dùng yêu cầu 2026-12-23)
+**Một danh tính cho mỗi file:** `<tiền tố loại>-<tên file>` (bỏ `_` đầu tên block). Class bắt đầu bằng danh tính đó; MỌI biến bắt đầu bằng `--stf-` (tiền tố dự án, người dùng chốt 2026-12-23), biến riêng thêm danh tính ngay sau. Viết đủ tên, không viết tắt (`sh`, `od`, `lc`).
+
+| Thuộc về | Class | Biến | Ví dụ |
+|---|---|---|---|
+| Toàn cục (`base.css`, `css-variables`, `text-style-presets`) | không tiền tố | `--stf-<nhóm>-<tên>` | `.heading-5xl`, `--stf-space-md` |
+| Section | `s-` | `--stf-s-…` | `.s-main-cart__row`, `--stf-s-main-cart-gap` |
+| Block | `b-` | `--stf-b-…` | `.b-product-media__zoom` |
+| Snippet | `sn-` | `--stf-sn-…` | `.sn-carousel__dot`, `--stf-sn-carousel-height` |
+| Nội bộ một file | — | `--stf-local-<danh tính>-…` | `--stf-local-sn-carousel-bar-from` |
+
+1. **Class** tuân thủ BEM (người dùng chốt 2026-12-23): `khối__phần-tử--biến-thể`, khối = danh tính file; tối đa một `__` (không `khối__a__b`); biến thể luôn đi kèm class gốc (`sn-button sn-button--solid`), không đứng một mình; phần tử chỉ nằm trong khối của nó; selector một class, không theo thẻ hay lồng sâu. `--biến-thể` là kiểu cố định do máy chủ in; TRẠNG THÁI (mở, đang tải, hết hàng) dùng `aria-*`/`data-*` (§6), không tạo class mới.
+2. **Biến toàn cục chỉ khai ở file toàn cục.** File khác chỉ đọc; muốn khác đi thì đặt biến riêng rồi lấy biến toàn cục làm mặc định. Không đặt nhóm toàn cục tên `s`, `b`, `sn`, `local`.
+2b. **Id của Shopify (`#shopify-section-{{ section.id }}`, id theo `block.id`) chỉ để gắn GIÁ TRỊ cho từng instance trong `{% style %}`**, không dùng làm selector cho luật chung: id đổi theo template và instance, `{% stylesheet %}` không chạy Liquid, snippet không có id.
+3. **Biến không có `local` là nút chỉnh công khai:** file ngoài được ĐẶT, chỉ file chủ ĐỌC, và file chủ luôn có giá trị mặc định. Ghi trong `{% comment %}` trên `{% stylesheet %}`. **Biến `--stf-local-` là nội bộ:** file khác không đặt, không đọc (trừ JS của chính thành phần đó).
+4. **Không định kiểu class của file khác.** Cần chỉnh thành phần con: đặt nút chỉnh công khai, dùng biến thể của nó, hoặc bọc bằng phần tử của mình.
+5. Giá trị nhiều file cùng đọc (ví dụ chiều cao header) là biến toàn cục: đề xuất qua `docs/foundation-requests.md` (§4).
+6. JS chọn phần tử bằng `data-*`, không bằng class (§0.5). `shopify-*`, `--shopify-*` do Shopify đặt: giữ nguyên.
+7. **Đuôi tên biến** (sau danh tính file) tối đa 3 từ, theo thứ tự phần → thuộc tính → trạng thái: `--stf-s-main-cart-row-gap` (người dùng chốt 2026-12-23).
+7b. **Từ viết tắt và đuôi dài xét theo NGỮ CẢNH, không để máy tự kết luận** (người dùng 2026-12-23): `naming.cjs` in dòng `REVIEW`; người viết và code-reviewer đọc chỗ dùng rồi quyết theo `docs/naming-glossary.md`. Vẫn hiểu được hai cách: lead gom lại hỏi người dùng một lần (tên, chỗ dùng, đề xuất), ghi kết quả vào bảng để không hỏi lại.
+8. **Tên class và nút chỉnh công khai cố định sau khi phát hành theme** (người dùng chốt 2026-12-23): merchant có thể đã viết CSS riêng dựa vào chúng. Đổi hết trước khi nộp Theme Store; sau đó muốn đổi phải hỏi người dùng.
+
+**Hiệu lực:** file MỚI theo chuẩn này ngay. File cũ giữ tên cũ, chỉ đổi trong đợt refactor toàn bộ, trọn cụm một lần; không đổi lẻ, không để một file có hai kiểu tên. Setting id, block type, tên file, khóa locale KHÔNG đổi. Máy kiểm: `node tools/qa/naming.cjs check <đường dẫn>` → `FAIL=0`.
 
 ## 6. Quy ước CSS (đơn vị & kỹ thuật)
 

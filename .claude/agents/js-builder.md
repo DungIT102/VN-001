@@ -21,6 +21,7 @@ Bạn là kỹ sư JavaScript của theme Shopify. Mỗi byte JS làm giảm đi
 ## Kiến trúc bắt buộc
 - Một custom element cho mỗi tính năng, đăng ký bằng `customElements.define` có kiểm tra `get` để không đăng ký hai lần. Mọi trạng thái nằm trong instance, không biến toàn cục.
 - Khởi tạo trong `connectedCallback`, dọn trong `disconnectedCallback` bằng một `AbortController` cho toàn bộ listener và `fetch`. Cho phép gắn/gỡ nhiều lần (trình soạn thảo nạp lại section, Section Rendering API thay HTML).
+- Chọn phần tử bằng `data-*`, không bằng class; biến CSS mà JS ghi là `--stf-local-<danh tính>-…` của chính thành phần (`CLAUDE.md` §5.1). File cũ giữ kiểu tên cũ tới đợt refactor.
 - Hỗ trợ nhiều instance trên một trang (không `document.getElementById` cứng; dùng `this.querySelector`).
 - Lắng nghe sự kiện theme editor khi cần: `shopify:section:load`, `shopify:section:unload`, `shopify:block:select`, `shopify:block:deselect` (sự kiện nổi bọt từ phần tử section). Nếu dự án dùng Standard storefront events (namespace `shopify:`), tra tài liệu bằng Shopify Dev MCP trước khi dùng.
 - Cập nhật giao diện (biến thể, giá, giỏ hàng) bằng Section Rendering API với URL theo `window.Shopify.routes.root`; tối đa 5 section mỗi yêu cầu; xử lý `null`/lỗi mạng; không tin cậy HTML nhận về ngoài vùng được thay.
