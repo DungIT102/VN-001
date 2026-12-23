@@ -1,6 +1,8 @@
 /* product-card: quick add. One delegated submit listener for every form[data-product-card-form].
    No cart-drawer on the page: the form submits normally (to /cart). Otherwise POST to form.action + '.js', then do what
    <cart-drawer data-after-add data-after-add-url> asks: open the drawer, keep the page, or leave for the URL.
+   On the cart page the drawer never opens: where it would, the page is kept and redraws itself, or is reloaded when
+   cart-page.js has not run (slow or failed request).
    State contract for CSS (Task.04): the pressed button gets data-loading + aria-disabled="true" while adding (repeat presses
    ignored, other buttons untouched); .product-card__action gets data-error after a failure and data-success after an add that
    keeps the page (never on a card inside <cart-page>), both removed on the next add and on swatch change; texts come from
@@ -41,13 +43,16 @@ if (!window.productCardQuickAdd) {
     }
   };
 
-  const leave = (url) =>
+  const leave = (navigate) =>
     new Promise((resolve) => {
       hasLeft = true;
       leaving.push(resolve);
       setTimeout(settleLeaving, LEAVE_TIMEOUT_MS); // a link that does not leave the page: '#', a download
-      location.assign(url);
+      navigate();
     });
+
+  // cart-page.js has not run (slow or failed request): nothing on this page would hear cart:updated
+  const isCartPageDeaf = () => !!document.querySelector('cart-page') && !customElements.get('cart-page');
 
   // resolves the drawer's update api; a failed load or refresh is swallowed: the line is already in the cart
   const refreshDrawer = (drawer) => {
@@ -77,13 +82,15 @@ if (!window.productCardQuickAdd) {
   const afterAdd = (opener, beforeOpen) => {
     const drawer = quickAdd.drawer();
     const action = drawer?.dataset.afterAdd;
+    const url = drawer && destination(drawer.dataset);
     // no drawer: it was removed during the POST, and the line is in the cart all the same
-    // 'page' on the cart page: the customer is already there
-    if (!drawer || action === 'none' || (action === 'page' && document.querySelector('cart-page'))) {
+    // cart page: 'page' is where the customer already is, and without a URL the drawer would open over the cart
+    if (!drawer || action === 'none' || ((action === 'page' || !url) && document.querySelector('cart-page'))) {
+      // reload(), not assign(): a URL with a #fragment would only scroll
+      if (action !== 'none' && isCartPageDeaf()) return leave(() => location.reload());
       return refreshDrawer(drawer).then(() => { emitUpdated('stay', opener); return 'stay'; });
     }
-    const url = destination(drawer.dataset);
-    return url ? leave(url) : openDrawer(drawer, opener, beforeOpen);
+    return url ? leave(() => location.assign(url)) : openDrawer(drawer, opener, beforeOpen);
   };
 
   /* Shared with quick-view.js and product-form.js: drawer() = the usable cart-drawer or null; add(url, body, opener, beforeOpen)
@@ -91,7 +98,8 @@ if (!window.productCardQuickAdd) {
      'drawer': drawer refreshed, beforeOpen() run, drawer opened from `opener` (Esc restores focus there), api.announce('added')
        (the drawer writes the live message only when the refresh applied new HTML; errors of beforeOpen/open are swallowed).
      'stay': drawer refreshed but not opened; beforeOpen is not called, the caller reports the add.
-     'leave': the page is going to data-after-add-url; resolves late (BFCache restore or timeout) so the button stays busy.
+     'leave': the page is going to data-after-add-url, or reloading a cart page that cannot redraw itself; resolves late
+       (BFCache restore or timeout) so the button stays busy.
      Fires cart:updated on document ({ detail: { source: 'product-card', outcome, opener } }; opener with 'stay' only) once
      per added line ('leave': only if the page is still here, after a BFCache restore or the timeout, with cart:refresh). */
   const quickAdd = (window.productCardQuickAdd = {

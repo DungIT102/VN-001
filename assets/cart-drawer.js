@@ -5,9 +5,13 @@
    the field changes), stops Enter in a quantity field and notes a number typed there; each touched field is handed to
    commit() once attached.
    The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
+   On the cart page (<cart-page> in the DOM, upgraded or not) the header link stays a plain link: nothing is added to
+   it or intercepted.
    One instance per page (overlay-group). Listeners are removed with one AbortController on disconnect. */
 if (!customElements.get('cart-drawer')) {
   const triggerSelector = '[data-cart-drawer-trigger]';
+  // read on each use: the theme editor can add or re-render the cart section at any time
+  const isOnCartPage = () => !!document.querySelector('cart-page');
 
   customElements.define('cart-drawer', class CartDrawer extends HTMLElement {
     connectedCallback() {
@@ -23,17 +27,17 @@ if (!customElements.get('cart-drawer')) {
       document.addEventListener('click', (event) => {
         const trigger = event.target instanceof Element && event.target.closest(triggerSelector);
         // let modified clicks (new tab/window) keep the link behaviour
-        if (!trigger || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (!trigger || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || isOnCartPage()) return;
         event.preventDefault();
         this.open(trigger);
       }, { signal });
       document.addEventListener('keydown', (event) => {
         if (event.key !== ' ' || event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        if (!(event.target instanceof Element) || !event.target.matches(triggerSelector)) return;
+        if (!(event.target instanceof Element) || !event.target.matches(triggerSelector) || isOnCartPage()) return;
         event.preventDefault(); // no page scroll; role=button activates on Space
         this.open(event.target);
       }, { signal });
-      // header may be re-rendered by the theme editor: upgrade the new link
+      // the theme editor may re-render the header or add the cart section: bring the links up to date
       document.addEventListener('shopify:section:load', () => this.upgrade(), { signal });
       document.addEventListener('cart:refresh', () => this.load().then((api) => api && api.refresh()), { signal });
       this.dialog.addEventListener('close', () => {
@@ -136,9 +140,15 @@ if (!customElements.get('cart-drawer')) {
     }
 
     upgrade() {
+      const isPlainLink = isOnCartPage();
       for (const link of document.querySelectorAll(triggerSelector)) {
-        link.setAttribute('role', 'button');
-        link.setAttribute('aria-haspopup', 'dialog');
+        if (isPlainLink) {
+          link.removeAttribute('role');
+          link.removeAttribute('aria-haspopup');
+        } else {
+          link.setAttribute('role', 'button');
+          link.setAttribute('aria-haspopup', 'dialog');
+        }
       }
     }
 
