@@ -43,7 +43,7 @@ Nguồn sự thật: file thật, rồi Biên bản §0 của `docs/plans/cart-d
 | Công cụ | `render 'cart-tools'`: `details[data-cart-tool][name=CartDrawer-Tools]`; ghi chú vẫn là `#CartDrawer-Note` với `form="CartDrawer-Form"` ([cart-tools-liquid.md](cart-tools-liquid.md)) | update.js giữ ô mở, chữ, focus |
 | Form mã | `<form id="CartDrawer-DiscountForm" method="get" data-cart-tool-form>` (khi `cart_discounts`, kể cả giỏ trống), ngoài `#CartDrawer-Content` | update.js chặn `submit` |
 | Dòng tiền | `render 'cart-summary', class: 'cart-drawer__summary'`; số tổng có `data-cart-total` | Không JS theme nào đọc (Grep 2026-12-23) |
-| Hàng nút | `<div class="cart-drawer__actions">`: View cart (`<a>` kiểu `outline`) và Checkout | Checkout giữ `form_id` và `name: 'checkout'` mà `cart-drawer.js` dựa vào |
+| Hàng nút | `<div class="cart-drawer__actions">`: View cart (`<a>` kiểu `outline`, `id="CartDrawer-ViewCart"`) và Checkout (`id="CartDrawer-Checkout"`) | Checkout giữ `form_id` và `name: 'checkout'` mà `cart-drawer.js` dựa vào. Hai `id` (FIX-44) để update.js trả focus về đúng nút sau khi chân bị vẽ lại; bỏ `id` thì focus rơi về `<body>` |
 | Thanh vận chuyển | `render 'cart-free-shipping'`, đầu `#CartDrawer-Content` khi giỏ có hàng | Nằm trong vùng bị thay nên tự cập nhật |
 | Template đếm | `<template id="CartDrawer-CountTemplate">` chứa bản sao bong bóng `[data-cart-count]` của site-header | update.js thay mọi `[data-cart-count]` |
 
@@ -72,6 +72,14 @@ Nguồn sự thật: file thật, rồi Biên bản §0 của `docs/plans/cart-d
 
 **Bẫy:** `root_url` là `/fr` không có `/` cuối, ghép thẳng `checkout` sẽ ra `/frcheckout`. Cách ghép này có hai bản (ở đây và `product-form.liquid`, nợ). **Nhược:** setting đi theo ngăn giỏ, không có section này thì mất.
 
+### 2.2 Vùng ứng dụng (PRD-21a, 2026-12-23)
+- **Vấn đề.** `#CartDrawer-Content` và chân bị vẽ lại mỗi lần giỏ đổi; ứng dụng đặt trong đó mất trạng thái.
+- **Giải pháp.** Trong thân dialog, ngay sau thẻ đóng `#CartDrawer-Content`: `{%- content_for 'block', type: '_cart-apps', id: 'cart-apps' -%}` (không truyền `placement`). Khung in ra có `data-cart-apps`; chưa có khối con thì không in.
+- **CSS.** `.cart-drawer__content:has(+ [data-cart-apps]) { min-height: 0; }`: bình thường nội dung cao 100% thân dialog, nên không bỏ thì vùng ứng dụng luôn nằm dưới mép cuộn.
+- **Ưu:** giữ node qua mọi cập nhật giỏ. **Nhược:** khi có ứng dụng, giỏ trống không còn lấp đầy thân dialog.
+- **Editor:** phải mở ngăn giỏ trong khung xem trước mới thấy ứng dụng.
+- Tên ứng dụng phải tránh và sự kiện dùng chung: [_cart-apps-liquid.md](_cart-apps-liquid.md) mục 5.
+
 ## 3. Cấu trúc HTML
 ```
 <cart-drawer #CartDrawer>
@@ -82,6 +90,7 @@ Nguồn sự thật: file thật, rồi Biên bản §0 của `docs/plans/cart-d
       div#CartDrawer-Content
         .sn-cart-free-shipping (khi có)
         form#CartDrawer-Form > ul#CartDrawer-Items > li.cart-line-item × n   (hoặc .cart-drawer__empty)
+      div.b-cart-apps[data-cart-apps]   (chỉ khi App area có nội dung)
     .overlay-dialog__footer > div#CartDrawer-Footer (.sn-cart-tools, .sn-cart-summary, .cart-drawer__actions: View cart + Checkout)
   template#CartDrawer-CountTemplate
 ```
@@ -194,6 +203,10 @@ Xem [cart-drawer-js.md](cart-drawer-js.md) và [cart-drawer-update-js.md](cart-d
 Lưu ý: số DOM ≈ 87 ở bước 3 đo trước PRD-20a; chưa đo lại.
 
 11. (PRD-20b) `data-after-add` đúng bảng mục 2.1 cho 5 giá trị và `custom` trống; `/fr` ra `/fr/checkout`.
+
+12. (PRD-21a) Có khối trong "App area": mép trên vùng cách nội dung giỏ 24 px, `#CartDrawer-Content` có `min-height` 0; chưa có: 0 `[data-cart-apps]`. Kết quả máy kiểm T01-02 đo trên Chromium, vùng chèn bằng kịch bản; vị trí máy chủ in trong ngăn giỏ do người dùng xác nhận trong editor.
+
+13. (FIX-44) Đứng ở View cart hoặc Checkout khi `cart/change` còn đang chạy: sau khi vẽ lại, focus vẫn ở đúng nút đó.
 
 Cập nhật tài liệu này khi: đổi `id`/`data-*` ở mục 2, thêm setting (FR-CD-1), đổi khung overlay-dialog, FR-CD-2/4/5/6 được áp, hoặc ngân sách đổi.
 

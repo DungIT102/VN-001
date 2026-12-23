@@ -65,7 +65,7 @@ Ba cơ chế này sinh ra từ 3 vòng sửa T03b (nguồn: báo cáo tiến tr�
 | Resync thất bại | `fail()`: trả mọi ô về `defaultValue` | — |
 | Live | `liveKind` = `updated` (đổi số lượng) hoặc `removed` (quantity 0) của thao tác CUỐI chuỗi; `say()` đúng 1 lần/chuỗi | AC-T03b-A1, T04-A2 |
 | Live "added" (FIX-19) | Không đi qua `liveKind`: chỉ `announce('added')` do nơi gọi `add` kích (mục 9); `say(messages.added)` | `docs/plans/fix-cart-added-announce.md` AC-B1 |
-| Focus | Sau thao tác: về nút −/+/ô số tương ứng; xóa dòng → `#CartDrawer-Items` (hoặc thông điệp rỗng); chỉ khi focus đang ở trong vùng hoặc `force` | AC-T03b-A1 |
+| Focus | Ở lại control khách đang đứng; chỉ đặt lại khi focus không ở đâu hoặc control đã mất (mục 13) | AC-T03b-A1, FIX44-A1 |
 
 **Lưu ý (cần designer xác nhận):** busy chỉ mờ ảnh về `opacity: 0.6`. Giá trị 0.6 do builder tự chọn; không cần token (FR-CD-5 đóng: chỉ ảnh, trang trí). Màu chữ lỗi tạm là `--stf-scheme-text` (FR-CD-6), không phải đỏ.
 
@@ -177,7 +177,7 @@ Nguồn: Biên bản `docs/plans/cart-tools.md`, hợp đồng H2–H4 trong `do
 
 ### 11.1 `enqueue(job)` và `say(text)`
 - **Vấn đề.** Mã giảm giá cũng ghi vào giỏ. Nếu nó tự `fetch` thì chạy chồng lên `change.js`, phản hồi về sai thứ tự (lỗi đã đo ở mục 3).
-- **Giải pháp.** `attach()` nay trả `{ refresh, announce, enqueue, say }`.
+- **Giải pháp.** `attach()` nay trả `{ refresh, announce, enqueue, say, commit }` (`commit` thêm ở FIX-44, mục 13).
 
 | Phần | Hợp đồng |
 |---|---|
@@ -202,7 +202,7 @@ Nguồn: Biên bản `docs/plans/cart-tools.md`, hợp đồng H2–H4 trong `do
 | Bản công cụ được chọn theo `document.activeElement`, rồi mới tới `submitter` | Enter bấm nút ĐẦU TIÊN của form; hai block chung một form |
 
 ### 11.3 Vẽ lại không mất gì
-`apply()` nhớ trước khi thay: ô đang mở (theo id của `summary`), chữ trong ô của công cụ và ô ghi chú, id và vùng chọn của phần tử đang focus (cả vùng nội dung và chân). Sau khi thay: mở lại ô, trả chữ, phát `cart-tools:swap` trên `el`, rồi trả focus. `focusTarget` của dòng hàng vẫn được ưu tiên.
+`apply()` nhớ trước khi thay: ô đang mở (theo id của `summary`), chữ trong ô của công cụ và ô ghi chú (`rememberView`), và control đang focus cùng vùng chọn (`rememberSpot`, cả vùng nội dung và chân). Sau khi thay: mở lại ô, trả chữ, phát `cart-tools:swap` trên `el`, rồi trả focus (`returnFocus`, mục 13). Control khách đang đứng được ưu tiên hơn `focusTarget` của dòng vừa sửa.
 - **Chỉ trả chữ khi `value !== defaultValue`.** Ô chưa ai sửa không được đè ghi chú vừa lưu ở giỏ kia.
 - **Lưu ghi chú thêm ở `focusout`.** Chữ được trả vào ô mới không sinh `change`. `writeNote` gán `defaultValue` khi lưu xong.
 - `cart-tools:swap` phát sau MỌI lần `apply()`, kể cả khi không có công cụ nào; `cart-page.js` dùng nó để biết HTML mới đã vào.
@@ -229,6 +229,32 @@ Việc này đóng nợ "đang gõ ghi chú khi giỏ cập nhật thì ô mất
 **Kiểm (Lịch sử task):** T03c qua code review; WebKit bấm nhanh ở `/cart` 2/2, `cart-discount keep two` 14/14; T03a Chromium N5 hồi quy đạt.
 
 **Checklist thêm khi sửa:** (12) dòng có giảm giá tự động, bấm "+" 5 lần nhanh: số cuối = 6 từ 1, 0 phản hồi 400. (13) Đang gõ ở ô mã, phát `cart:refresh`: ô vẫn mở, chữ và `activeElement` giữ nguyên.
+
+## 13. FIX-44: luật focus sau khi vẽ lại và `commit()` (2026-12-23)
+Nguồn: Biên bản `docs/plans/fix-drawer-steps.md`; code `rememberSpot`, `restoreSpot`, `lineSelector`, `returnFocus`, `apply`. Áp dụng cho **cả ngăn giỏ và `/cart`**.
+
+### 13.1 Focus ở lại nơi khách đang đứng
+- **Vấn đề.** Trong lúc `change.js` đang chạy, khách Tab sang nút khác. Vẽ lại xong, focus bị kéo về ô của dòng vừa sửa.
+- **Giải pháp.** Trước khi thay HTML, nhớ control đang focus. Control trong một dòng được nhớ theo **khóa dòng + loại** (`lineSelector`: nút −/+, ô số, hoặc thẻ kèm class đầu tiên), vì khóa dòng và `id` ghép từ nó có thể đổi (mục 12). Control khác được nhớ theo `id`, nên View cart, Checkout cần `id` (`CartDrawer-ViewCart`, `CartDrawer-Checkout`, `MainCart-Checkout-<block.id>`).
+
+| Tình huống lúc vẽ lại | Focus sau đó |
+|---|---|
+| Đang ở control trong vùng bị thay, HTML mới còn nó | đúng control đó |
+| Đang ở control trong vùng bị thay, HTML mới không còn | đích của dòng vừa sửa (`focusTarget`) |
+| Đang ở ngoài vùng bị thay (nút Close, link header) | không đụng |
+| Không ở đâu (`body`, dialog, danh sách dòng) và thao tác đặt `force` | đích của dòng vừa sửa |
+
+  Dòng cuối dành cho WebKit: bấm chuột không đặt focus vào nút. "Không ở đâu" được tính là không có `activeElement`, phần tử active chứa vùng nội dung, hoặc khớp `scope.items`.
+- **Ưu:** không giành focus của khách (người dùng bàn phím, trình đọc màn hình). **Nhược:** control mới ngoài dòng hàng mà không có `id` thì không tìm lại được; `lineSelector` dựa vào class đầu tiên của link, đổi thứ tự class có thể trỏ nhầm.
+- **Cách khác:** Biên bản chỉ ghi lỗi của cách cũ (`force` thắng cả khi khách đã chuyển focus), không ghi phương án thay thế.
+
+### 13.2 `api.commit(field, kind)`
+Gửi số đang có trong ô như vừa được nhập, đi qua đúng đường `commit()` và `update()` (hàng đợi, chống trùng). `kind` là `'field'` (mặc định), `'increase'` hoặc `'decrease'`: quyết định focus về ô hay nút. Chỉ loader ngăn giỏ gọi, cho thao tác trước khi module gắn ([cart-drawer-js.md](cart-drawer-js.md) mục 3.2). Số bằng số máy chủ thì không gửi.
+
+### 13.3 Byte, giới hạn, kiểm
+- Byte (code-reviewer đo 2026-12-23): minified **10.313 B**, gzip **4.133 B**. Số ở mục 6, 8, 10 là số cũ.
+- Giới hạn: module nạp hỏng thì số trong ô đổi nhưng tổng tiền chưa đổi; Checkout vẫn gửi đúng số. J5 còn hở ở `/cart` và mã giảm giá, xem `docs/refactor-backlog.md`.
+- **Checklist thêm khi sửa:** (14) trễ `cart/change` 1500 ms, bấm + rồi chuyển focus sang "+" dòng khác, nút Close (hoặc link header ở `/cart`), Checkout: focus ở nguyên đó. (15) Không chuyển focus: focus ở đúng nút vừa bấm, kể cả bấm chuột trên WebKit.
 
 ## Câu hỏi mở
 - (PRD-18) `/cart`: T03b-N1 đã kiểm Chromium + Firefox; axe chỉ Chromium; WebKit CHƯA KIỂM.

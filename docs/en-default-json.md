@@ -328,6 +328,13 @@ Dùng lại `products.product.sold_out` cho `data-soldout` ở `sections/main-pr
 
 `[code]`, `[old]` là chỗ `cart-discount.js` điền lúc chạy, không phải biến Liquid. **Bẫy:** đổi thành `{{ code }}` thì chữ điền mất mà không báo lỗi. `cart_drawer.live_added` nay còn được `sections/main-cart.liquid` in; `product_card.added` còn dùng ở `main-product` và `product-form`. Chỉ có `en.default*` (không có việc "cần dịch").
 
+## 1x. PRD-21a: khối `custom_liquid` (1 khóa, 2026-12-23)
+| Khóa | Giá trị | Nơi dùng |
+|---|---|---|
+| `custom_liquid.table_label` | `Table, scroll sideways to see more` | `aria-label` của khung khi mã có bảng: `sections/custom-liquid.liquid`, `blocks/custom-liquid.liquid` ([custom-liquid-liquid.md](custom-liquid-liquid.md)) |
+
+Chỉ có `en.default*`.
+
 ## 2. Tự kiểm tra
 0n. (PRD-19d) `theme check --path .` không báo `TranslationKeyExists` cho các khóa mục 1u; trang sản phẩm có video, tiêu đề mặc định: mũi tên đọc "Previous: See it in action @stylist", nút đầu tiên đọc "Play video 1 of <số video>".
 0m. (PRD-08d) `theme check --path .` không báo `TranslationKeyExists` cho `product_card.swatch_more_view`; thẻ có "+N": tên truy cập bắt đầu bằng "+23" và có "more colors" (số nhiều) hoặc "more color" khi `count` = 1, đọc "view <tên>", không có "quick view" (FIX-34).
@@ -347,5 +354,7 @@ Dùng lại `products.product.sold_out` cho `data-soldout` ở `sections/main-pr
 3. Carousel 3 slide: nút trước `aria-label="Previous slide"`, chấm 2 là "Go to slide 2 of 3", slide 2 là "2 of 3".
 4b. Header (PRD-04): nút "Menu", link "Account"/"Search" có `aria-label`; giỏ 2 món đọc "Cart 2 items"; `theme check` không báo `TranslationKeyExists` cho `site_header.*` và `accessibility.skip_to_content`.
 4. Thanh thông báo ≥ 2 thông báo: chevron có `aria-label="View all announcements"`; dialog có tên "Announcements"; link modal không nhãn hiện "Shop now".
+
+5. (PRD-21a) Dán một bảng vào Custom Liquid: khung có `aria-label` "Table, scroll sideways to see more".
 
 Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.skip_to_content`, `carousel.*`, `site_header.*`, `cart_drawer.*` hoặc `cart.*`, `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`, `scroll_row.*`, `products.sticky_bar.*`, `products.videos.*`, `products.style_with.*`.

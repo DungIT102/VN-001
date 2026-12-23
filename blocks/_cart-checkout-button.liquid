@@ -1,6 +1,7 @@
 {%- assign checkout_label = 'cart_drawer.checkout' | t -%}
+{%- assign checkout_attributes = 'id="MainCart-Checkout-' | append: block.id | append: '"' -%}
 <div class="cart-checkout" {{ block.shopify_attributes }}>
-  {%- render 'button', tag: 'button', type: 'submit', name: 'checkout', label: checkout_label, class: 'cart-checkout__button' -%}
+  {%- render 'button', tag: 'button', type: 'submit', name: 'checkout', label: checkout_label, class: 'cart-checkout__button', attributes: checkout_attributes -%}
   {%- if settings.cart_accelerated_checkout and additional_checkout_buttons -%}
     <div class="cart-checkout__wallets">{{ content_for_additional_checkout_buttons }}</div>
   {%- endif -%}

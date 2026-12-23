@@ -345,3 +345,9 @@ html {
 - **Trạng thái:** schema ĐÃ SỬA (người dùng duyệt); CHỜ CHỦ DỰ ÁN thêm dòng vào file Excel rồi xuất lại `docs/design-system/theme-settings.csv`.
 - **Dòng cần thêm:** `cart_free_shipping_product_international` · kiểu `product` · không mặc định · nhóm Cart · "Mức miễn phí vận chuyển cho khách ở nước khác nước của cửa hàng; để trống thì dùng `cart_free_shipping_product`".
 - **Dùng ở:** `snippets/cart-free-shipping.liquid`.
+
+## FR-PRD21a-1: Khung trang dùng chung (apps, custom-liquid; 2026-12-23)
+- **Trạng thái:** CHỜ CHỦ DỰ ÁN, xem ở đợt refactor. **Tầng đích:** 1 (`assets/base.css`), một class tiện ích.
+- **Đoạn sẵn:** `max-width: var(--stf-page-width, var(--stf-container-xl)); margin-inline: auto; padding-inline: var(--stf-layout-padding);`
+- **Lý do:** `sections/apps.liquid`, `sections/custom-liquid.liquid`, `sections/main-product.liquid`, `sections/main-list-collections.liquid` lặp cùng khung (~100 B mỗi file).
+- **Block dùng:** bốn file trên, và các trang còn thiếu (F01).

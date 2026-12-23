@@ -1,0 +1,43 @@
+{%- liquid
+  assign custom_code = section.settings.custom_liquid | strip
+  assign custom_code_lower = custom_code | downcase
+-%}
+
+{%- if custom_code != blank -%}
+  {%- comment -%} A pasted table may scroll sideways: the box then needs a tab stop and a name. A group, not a landmark: two such boxes on a page share the name. {%- endcomment -%}
+  <div class="s-custom-liquid"{% if custom_code_lower contains '<table' %} tabindex="0" role="group" aria-label="{{ 'custom_liquid.table_label' | t }}"{% endif %}>
+    {%- comment -%} Not escaped on purpose: the merchant types this code, it is trusted like theme code. {%- endcomment -%}
+    {{ custom_code }}
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .s-custom-liquid: same page frame as sections/apps.liquid
+  .s-custom-liquid:has(table): pasted tables scroll inside the box instead of widening the page (base.css already scrolls pre and caps iframes); limited to tables so focus rings of other content are not clipped
+{% endcomment %}
+{%- stylesheet -%}
+  .s-custom-liquid {
+    max-width: var(--stf-page-width, var(--stf-container-xl));
+    margin-inline: auto;
+    padding: var(--stf-space-40) var(--stf-layout-padding);
+  }
+
+  .s-custom-liquid:has(table) {
+    overflow-x: auto;
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:custom_liquid.name",
+  "settings": [
+    {
+      "type": "liquid",
+      "id": "custom_liquid",
+      "label": "t:custom_liquid.settings.custom_liquid.label",
+      "info": "t:custom_liquid.settings.custom_liquid.info"
+    }
+  ],
+  "presets": [{ "name": "t:custom_liquid.name" }]
+}
+{% endschema %}

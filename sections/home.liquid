@@ -1,10 +1,19 @@
+{% comment %}
+  .home__wrapper: app blocks and Custom Liquid line up with the page frame of sections/apps.liquid; the wrapper centres its items, so without a width they shrink to their content
+{% endcomment %}
 {% stylesheet %}
   .home__wrapper {
+    --stf-local-s-home-width: calc(min(100%, var(--stf-page-width, var(--stf-container-xl))) - 2 * var(--stf-layout-padding));
+    --stf-b-custom-liquid-width: var(--stf-local-s-home-width);
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     gap: var(--stf-space-20);
+  }
+
+  .home__wrapper > .shopify-app-block {
+    width: var(--stf-local-s-home-width);
   }
 {% endstylesheet %}
 
@@ -16,7 +25,7 @@
 {
   "name": "t:names.home",
   "settings": [],
-  "blocks": [{ "type": "@theme" }],
+  "blocks": [{ "type": "@theme" }, { "type": "@app" }],
   "presets": [{ "name": "t:names.home" }]
 }
 {% endschema %}

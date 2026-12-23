@@ -72,6 +72,7 @@
         </div>
       {%- endif -%}
     </div>
+    {%- content_for 'block', type: '_cart-apps', id: 'cart-apps' -%}
   {%- endcapture -%}
 
   {%- capture drawer_footer -%}
@@ -81,7 +82,7 @@
         {%- render 'cart-summary', class: 'cart-drawer__summary' -%}
         <div class="cart-drawer__actions">
           {%- assign view_cart_label = 'cart_drawer.view_cart' | t -%}
-          {%- render 'button', tag: 'a', href: routes.cart_url, label: view_cart_label, style: 'outline' -%}
+          {%- render 'button', tag: 'a', href: routes.cart_url, label: view_cart_label, style: 'outline', attributes: 'id="CartDrawer-ViewCart"' -%}
           {%- assign checkout_label = 'cart_drawer.checkout' | t -%}
           {%- render 'button',
             tag: 'button',
@@ -89,7 +90,8 @@
             name: 'checkout',
             form_id: 'CartDrawer-Form',
             label: checkout_label,
-            class: 'cart-drawer__checkout'
+            class: 'cart-drawer__checkout',
+            attributes: 'id="CartDrawer-Checkout"'
           -%}
         </div>
       </div>
@@ -118,6 +120,7 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .cart-drawer__content: Body/footer padding, scroll, sticky footer and close button come from overlay-dialog; only content here.
+  - .cart-drawer__content:has(+ [data-cart-apps]): with an app area the content must not fill the body, or the area would sit below the fold
   - .cart-drawer__content[aria-busy='true']: Cart update in flight (set by cart-drawer-update.js): keep size and pointer events so rapid clicks still work.
   - .cart-drawer__content[aria-busy='true'] .cart-line-item__media: Dim product images only (decorative, no text contrast impact); text stays full opacity for axe.
   - .cart-drawer__items: ul[role=list] in base.css resets padding, so use margin
@@ -136,6 +139,10 @@
     display: flex;
     flex-direction: column;
     min-height: 100%;
+  }
+
+  .cart-drawer__content:has(+ [data-cart-apps]) {
+    min-height: 0;
   }
 
   .cart-drawer__content[aria-busy='true'] {

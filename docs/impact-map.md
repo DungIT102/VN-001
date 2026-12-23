@@ -546,3 +546,27 @@ Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale
 | File | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
 |---|---|---|---|---|
 | `snippets/safe-rich-text.liquid` (mới) | 8 file, 18 chỗ: `sections/countdown-timer.liquid`, `sections/newsletter-popup.liquid`, `sections/search-drawer.liquid`, `sections/site-footer.liquid`, `sections/trust-icons.liquid`, `blocks/header-text.liquid`, `blocks/_product-accordion.liquid`, `blocks/_product-videos.liquid`. Có mặt mọi trang qua `footer-group` (`trust-icons`, `site-footer`) và `overlay-group` (`search-drawer`, `newsletter-popup`) | R4 | Từ `tools/`: `node qa/security-safe-rich-text.cjs matrix`, rồi `places` trước/sau và `diff`; đổi luật thuộc tính thì thêm `qa/security-metafield.mjs` `create`/`check`/`delete` (ghi store, xin phép trước). `theme check`. Lệnh đầy đủ: [safe-rich-text-liquid.md](safe-rich-text-liquid.md) mục 7 | FIX-40 · 2026-12-23 |
+
+## PRD-21a khối ứng dụng, Custom Liquid và FIX-42 (2026-12-23, Grep lại ngày này)
+
+| File | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `blocks/_cart-apps.liquid` (mới) | `content_for 'block'` ở `sections/main-cart.liquid` (ngoài `<cart-page>`) và `sections/cart-drawer.liquid` (sau `#CartDrawer-Content`; ngăn giỏ có ở mọi trang) | R3 | `/cart` và ngăn giỏ: trống thì 0 phần tử; có khối thì giữ node khi đổi số lượng, xóa dòng, áp mã; Checkout thấy được ở 320×640. [_cart-apps-liquid.md](_cart-apps-liquid.md) | PRD-21a · 2026-12-23 |
+| `assets/cart-drawer.js` (PRD-21a: bỏ qua form trong `data-cart-apps`; FIX-43: thêm listener `keydown` trên `<cart-drawer>`) | `layout/theme.liquid` (`<script defer>`, mọi trang). Phụ thuộc `[data-quantity-field]` (`snippets/quantity-input.liquid`), `[data-cart-apps]` (`blocks/_cart-apps.liquid`) và `commit` của `assets/cart-drawer-update.js` (FIX-44 thay cách phát lại `keydown`) | R4 | Enter ở ô số lượng khi mạng bình thường, chậm, bị chặn; thêm nhanh từ thẻ; Checkout; editor nạp lại section; form của ứng dụng gửi được. Script: `cart-apps.cjs form` và `enter`, `cart-line-key.cjs`, `cart-discount.cjs`, `cart-after-add.cjs n3`. T03: N1 6/6, N2 4/4; FIX-43: 6/6 (Chromium, WebKit). Firefox, editor thật CHƯA KIỂM. Xem [cart-drawer-js.md](cart-drawer-js.md) mục 3.2 | PRD-21a T03, FIX-43 · 2026-12-23 |
+| `blocks/custom-liquid.liquid` (mới, **công khai**) | Khai đích danh ở `_cart-apps`, `sections/main-product.liquid`; `sections/home.liquid` qua `@theme`. Mọi nơi khai `@theme` sau này đều nhận | R2 | Trống in 0 phần tử; bảng rộng 320 px không cuộn ngang trang | PRD-21a · 2026-12-23 |
+| Nút chỉnh `--stf-b-custom-liquid-width`, `--stf-b-custom-liquid-margin-top` | Chủ đọc: `blocks/custom-liquid.liquid`. Đặt: `sections/home.liquid` (width), `sections/main-product.liquid` (margin-top) | R1 | Khối rộng bằng khối ứng dụng ở home; cách 24 px ở trang sản phẩm. Đổi tên biến là gãy không báo lỗi | PRD-21a · 2026-12-23 |
+| `sections/apps.liquid`, `sections/custom-liquid.liquid` (mới) | Chỉ khi merchant thêm; theme không đặt sẵn | R1 | Trống in 0 phần tử; `full_width` đổi lề | PRD-21a · 2026-12-23 |
+| `sections/home.liquid` (thêm `@app`, độ rộng) | `templates/index.json` hiện không đặt; fixture kiểm thử có | R1 | [home-liquid.md](home-liquid.md) mục 4 | PRD-21a · 2026-12-23 |
+| `locales/en.default.json` (`custom_liquid.table_label`), `en.default.schema.json` (`apps`, `cart_apps`, `custom_liquid`) | Ba file mới có chữ ở trên | R1 | Không khóa thô | PRD-21a · 2026-12-23 |
+| `assets/cart-drawer.js`, `assets/cart-page.js`, `assets/search-drawer.js`, `assets/product-card.js` (FIX-42: `import()` URL đầy đủ) | Script thường; `cart-drawer`, `search-drawer` ở mọi trang, `cart-page` ở `/cart`, `product-card` nơi có thẻ sản phẩm | R4 | `node qa/cross-origin-import.cjs cross` và `same` 4/4. Chưa kiểm: xem nhanh trong editor thật, Firefox, WebKit | FIX-42 · 2026-12-23 |
+
+PRD-21a còn lại: ứng dụng thật (AC-T03-N4) CHỜ NGƯỜI; Firefox, theme editor thật (T03), Firefox và WebKit của T01-02 CHƯA KIỂM.
+
+## FIX-44 bấm +/− khi module giỏ chưa gắn, luật focus (2026-12-23, Grep lại 2026-12-24)
+
+| File | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `assets/cart-drawer.js` (giữ +, −, Enter, số gõ rồi giao `api.commit`) | `layout/theme.liquid` (mọi trang). Phụ thuộc `[data-quantity-field]`, `[data-quantity-action]`, `[data-quantity-input]`, `[data-cart-apps]` và `commit` của `cart-drawer-update.js` | R4 | `cart-apps.cjs steps`, `enter`, `form`; `cross-origin-import.cjs cross`. Xem [cart-drawer-js.md](cart-drawer-js.md) mục 3.2 | FIX-44 · 2026-12-23 |
+| `assets/cart-drawer-update.js` (luật focus sau vẽ lại, `commit`) | `sections/cart-drawer.liquid`, `sections/main-cart.liquid` (`data-update-src`); nạp bởi `cart-drawer.js`, `cart-page.js`; `commit` chỉ `cart-drawer.js` gọi | R4 (ngăn giỏ và `/cart`) | +, −, Enter, xóa dòng, 422, chuyển focus khi request đang bay (cả View cart, Checkout), WebKit bấm chuột. Xem [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 13 | FIX-44 · 2026-12-23 |
+| `blocks/_cart-checkout-button.liquid` (thêm `id="MainCart-Checkout-<block.id>"`) | Chỉ `sections/main-cart.liquid` | R1 | Trên `/cart`, focus ở Checkout giữ nguyên sau khi giỏ vẽ lại | FIX-44 · 2026-12-23 |
+| `sections/cart-drawer.liquid` (`id` `CartDrawer-ViewCart`, `CartDrawer-Checkout`) | `sections/overlay-group.json` (mọi trang) | R1 | Focus giữ ở View cart / Checkout sau khi giỏ vẽ lại; 0 id trùng | FIX-44 · 2026-12-23 |

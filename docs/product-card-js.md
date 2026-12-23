@@ -176,6 +176,9 @@ Nó resolve các `add` đang chờ, phát `cart:refresh` rồi `cart:updated` (`
 - **Kiểm** (Lịch sử task, 2026-12-23): `none` ở 3 nơi 9/9 trên Chromium (1440, 375) và WebKit; `page`/`checkout`/`custom`/`drawer` 12/12 (Chromium 1440); ca lỗi 422 10/10; CLS cao nhất 0,0112. **Chưa kiểm:** Back từ BFCache thật (theme dev gửi `no-store`, `persisted` = false 8/8; chỉ giả lập đạt 4/4), so danh sách request với `dev`, Firefox, cảm ứng, NVDA/VoiceOver.
 - **Nợ:** thêm từ thanh mua dính với `none`: câu báo nằm ở nút chính, có thể ngoài màn hình.
 
+### 2.10 `import()` quick view nhận URL đầy đủ (FIX-42, 2026-12-23)
+Trong `qv`: `import(new URL(src, location.href))`. File là script thường (mục 1); theme editor nạp nó từ tên miền khác, `import('//…')` sẽ lỗi, khi bấm kính lúp trang chuyển sang trang sản phẩm thay vì mở dialog, **chỉ trong editor** (theo nhánh `catch`, đọc code). Lý do: [cart-drawer-js.md](cart-drawer-js.md) mục 1.1. Máy kiểm: `node qa/cross-origin-import.cjs cross`, ca `d-quick-view`. **Chưa kiểm:** xem nhanh trong editor thật.
+
 ## 3. Luồng
 ```
 submit form[data-product-card-form]
@@ -225,6 +228,8 @@ Xem [product-card-liquid.md](product-card-liquid.md) mục 9. Riêng JS: (1) ref
 11. (PRD-20b) `data-after-add="custom"`, `data-after-add-url="javascript:alert(1)"`: không chạy script, ngăn giỏ mở.
 12. (PRD-20b) `data-after-add-url="#"`: sau 8 s nút bấm lại được.
 13. (PRD-20b) `node qa/cart-after-add.cjs stay` (và `leave`, `drawer`, `cart`, `error`, `back`, `cls`) chạy từ `tools/`: 0 FAIL.
+
+14. (FIX-42) `node qa/cross-origin-import.cjs cross` (từ `tools/`): ca `d-quick-view` PASS.
 
 Số byte sau PRD-20b (min/gzip, `tools/qa/js-size.cjs`, 2026-12-23): 3460/1354 → 4509/1780 B. Số byte ở mục 5 là số cũ.
 

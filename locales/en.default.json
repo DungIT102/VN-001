@@ -19,6 +19,9 @@
     "table_label": "Table {{ number }}",
     "frame_title": "Embedded content {{ number }}"
   },
+  "custom_liquid": {
+    "table_label": "Table, scroll sideways to see more"
+  },
   "carousel": {
     "previous": "Previous slide",
     "next": "Next slide",

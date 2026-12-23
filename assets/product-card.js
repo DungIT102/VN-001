@@ -4,7 +4,8 @@
    State contract for CSS (Task.04): the pressed button gets data-loading + aria-disabled="true" while adding (repeat presses
    ignored, other buttons untouched); .product-card__action gets data-error after a failure and data-success after an add that
    keeps the page (never on a card inside <cart-page>), both removed on the next add and on swatch change; texts come from
-   data-adding / data-added / data-failed on .product-card__status (role=status, Liquid `t`). */
+   data-adding / data-added / data-failed on .product-card__status (role=status, Liquid `t`).
+   The quick view import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL. */
 if (!window.productCardQuickAdd) {
   const LEAVING_ACTIONS = ['page', 'checkout', 'custom'];
   const LEAVE_TIMEOUT_MS = 8000; // the button unlocks if the navigation never happens
@@ -162,7 +163,7 @@ if (!window.productCardQuickAdd) {
     const src = document.querySelector('[data-quick-view-root]')?.dataset.quickViewSrc;
     if (!src || (go && (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey))) return;
     if (go) e.preventDefault();
-    import(src).then((m) => m[go ? 'open' : 'prefetch'](link, e.detail)).catch(() => go && location.assign(link.href));
+    import(new URL(src, location.href)).then((m) => m[go ? 'open' : 'prefetch'](link, e.detail)).catch(() => go && location.assign(link.href));
   };
   document.addEventListener('pointerenter', qv, { capture: true, passive: true });
   document.addEventListener('focusin', qv, { passive: true });

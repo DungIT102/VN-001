@@ -20,6 +20,8 @@ Section của trang sản phẩm (`/products/<handle>`). Viết tay. Nó chọn 
 
 **PRD-19, mô tả sản phẩm (2026-12-23).** Thêm static block `_product-description` (`id: 'description'`) giữa `buy-buttons` và `{% content_for 'blocks' %}`; xem mục 3.5.
 
+**PRD-21a (2026-12-23).** Schema `blocks` thêm `custom-liquid` (đặt trước `@app`), không nằm trong `presets` (người dùng "Ok": Theme Store khuyên có Custom Liquid ở nơi hay đặt ứng dụng). CSS thêm một dòng: `.main-product__info` đặt nút chỉnh công khai `--stf-b-custom-liquid-margin-top: var(--stf-space-24)`, để khối này cách khối trên bằng khối ứng dụng. Xem [custom-liquid-liquid.md](custom-liquid-liquid.md).
+
 ## 1. Trước khi sửa tay
 - Nguồn sự thật: code file này. Không generator.
 - `docs/plans/main-product.md` §2 giao cho section "chỗ cho static block 17b/17c": 17b đã thêm `info` và `picker`; 17c đã thêm `buy-buttons`.
@@ -136,6 +138,8 @@ Nơi dùng: chỉ `templates/product.json`. Section gọi block `_product-media`
 9. Network lúc tải: không có `main-product.js`/`product-form.js`/`product-card.js`; bấm 1 radio hoặc nút +/− thì mỗi file 1 request, rồi `?variant=<id>` xuất hiện (radio).
 10. `media_layout` = Two-column grid, 1440: gốc có `main-product--grid`, mép trái ảnh 1 = 0, cột ảnh 70% (768: 55%); cuộn giữa gallery thì cột thông tin còn trên màn hình. Trả về Slideshow: class mất, cột 47%.
 11. Kiểu lưới 1440, thanh mua dính đang hiện, cuộn tới phần gợi ý/slideshow: `elementFromPoint` ở 5 điểm trên thanh đều thuộc thanh.
+
+12. (PRD-21a) Thêm một Custom Liquid có chữ giữa hai accordion: rộng bằng accordion (±1 px), cách trên 24 px; khối để trống in 0 phần tử.
 
 Cập nhật tài liệu này khi: thêm/đổi block static của section, đổi điều kiện in loader, đổi cột media, thêm setting, hoặc tạo `{% style %}`.
 

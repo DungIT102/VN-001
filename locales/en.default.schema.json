@@ -30,6 +30,27 @@
       "payment_icons": { "name": "Payment methods" }
     }
   },
+  "apps": {
+    "name": "Apps",
+    "settings": {
+      "full_width": {
+        "label": "Full width",
+        "info": "Let the app reach both edges of the screen. Turn off to line it up with the rest of the page."
+      }
+    }
+  },
+  "cart_apps": {
+    "name": "App area"
+  },
+  "custom_liquid": {
+    "name": "Custom Liquid",
+    "settings": {
+      "custom_liquid": {
+        "label": "Code",
+        "info": "Paste code from an app, or your own HTML or Liquid. Nothing shows on the page while this is empty."
+      }
+    }
+  },
   "main_product": {
     "name": "Product page",
     "settings": {

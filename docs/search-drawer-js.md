@@ -41,6 +41,8 @@ Nguồn sự thật: file. Selector `[data-search-drawer-trigger]` (đặt ở `
 3. Hai drawer cùng mở: bấm cart rồi search: chỉ 1 dialog (T03a-N1).
 4. `window.Shopify.routes.root` ở module, không ở file này.
 
+5. **`import()` phải nhận URL đầy đủ** (FIX-42, 2026-12-23): `import(new URL(src, location.href))`. File là script thường; theme editor nạp nó từ tên miền khác, `import('//…')` sẽ lỗi và bị nuốt, ngăn tìm kiếm không ra kết quả **chỉ trong editor**. Lý do: [cart-drawer-js.md](cart-drawer-js.md) mục 1.1. Máy kiểm: `node qa/cross-origin-import.cjs cross`, ca `c-search-drawer`.
+
 ## 5. Kiểm
 | Lần | Kết quả | Điều kiện |
 |---|---|---|

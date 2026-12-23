@@ -21,7 +21,7 @@ Block riêng tư in nút Checkout: `<button type="submit" name="checkout">` qua 
 - **Cách khác.** Static block (khóa): Biên bản chỉ ghi kết quả, không có bảng Được/Mất; lý do chi tiết chưa ghi nhận.
 
 ## 2. Tham số
-Gọi `render 'button', tag: 'button', type: 'submit', name: 'checkout', label: checkout_label, class: 'cart-checkout__button'`. Khóa: `cart_drawer.checkout` (dùng chung drawer), `main_cart.blocks.checkout.name`. **Riêng tư:** `_cart-checkout-button`, chỉ `main-cart` thêm được; thứ tự do merchant kéo.
+Gọi `render 'button', tag: 'button', type: 'submit', name: 'checkout', label: checkout_label, class: 'cart-checkout__button', attributes: checkout_attributes`. `checkout_attributes` là `id="MainCart-Checkout-<block.id>"` (FIX-44): nút nằm trong vùng bị vẽ lại của `/cart`, nhờ `id` mà `cart-drawer-update.js` trả focus về đúng nút ([cart-drawer-update-js.md](cart-drawer-update-js.md) mục 13). Ghép `block.id` để không trùng `id` nếu có nhiều block. **Bỏ `id` thì focus mất mà không báo lỗi.** Khóa: `cart_drawer.checkout` (dùng chung drawer), `main_cart.blocks.checkout.name`. **Riêng tư:** `_cart-checkout-button`, chỉ `main-cart` thêm được; thứ tự do merchant kéo.
 
 ## 3. HTML
 `div.cart-checkout > button` + `div.cart-checkout__wallets` (chỉ khi `settings.cart_accelerated_checkout and additional_checkout_buttons`). Dùng `<button>` vì là hành động gửi form (CLAUDE §8). Ruột khung ví là `content_for_additional_checkout_buttons` do Shopify in.
