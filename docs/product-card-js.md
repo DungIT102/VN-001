@@ -176,6 +176,19 @@ Nó resolve các `add` đang chờ, phát `cart:refresh` rồi `cart:updated` (`
 - **Kiểm** (Lịch sử task, 2026-12-23): `none` ở 3 nơi 9/9 trên Chromium (1440, 375) và WebKit; `page`/`checkout`/`custom`/`drawer` 12/12 (Chromium 1440); ca lỗi 422 10/10; CLS cao nhất 0,0112. **Chưa kiểm:** Back từ BFCache thật (theme dev gửi `no-store`, `persisted` = false 8/8; chỉ giả lập đạt 4/4), so danh sách request với `dev`, Firefox, cảm ứng, NVDA/VoiceOver.
 - **Nợ:** thêm từ thanh mua dính với `none`: câu báo nằm ở nút chính, có thể ngoài màn hình.
 
+**FIX-45 (2026-12-24): ở `/cart` không bao giờ mở ngăn giỏ.** Thay phần liên quan `/cart` của bảng trên. Nguồn: `docs/plans/fix-cart-page-icon.md`.
+
+| Khi trang có `<cart-page>` | Outcome |
+|---|---|
+| `drawer` (mặc định), `page`, `none`, hoặc action không có URL hợp lệ | `stay`: làm mới ngăn giỏ, trang tự vẽ lại và báo |
+| `checkout`, `custom` có URL | như cũ (rời trang) |
+| `cart-page.js` chưa chạy (`isCartPageDeaf()`) và action khác `none` | `location.reload()`, outcome `leave` |
+
+- **Được:** món vừa thêm luôn hiện ra, không còn hai giỏ. **Mất:** lần tải lại ở đường hỏng không có câu đọc "đã thêm" (P2).
+- **Vì sao `reload()` chứ không `assign()`:** URL có `#...` chỉ cuộn, không tải lại.
+- **Nợ:** action `none` khi `cart-page.js` chưa chạy; Firefox có thể đè cú bấm sang trang khác trong lúc `import()` (backlog).
+- **Smoke:** `node qa/cart-quick-add.cjs empty`: ở `/cart` trống bấm thêm nhanh = 0 `dialog[open]`, 0 tải trang, tổng khớp `/cart.js`.
+
 ### 2.10 `import()` quick view nhận URL đầy đủ (FIX-42, 2026-12-23)
 Trong `qv`: `import(new URL(src, location.href))`. File là script thường (mục 1); theme editor nạp nó từ tên miền khác, `import('//…')` sẽ lỗi, khi bấm kính lúp trang chuyển sang trang sản phẩm thay vì mở dialog, **chỉ trong editor** (theo nhánh `catch`, đọc code). Lý do: [cart-drawer-js.md](cart-drawer-js.md) mục 1.1. Máy kiểm: `node qa/cross-origin-import.cjs cross`, ca `d-quick-view`. **Chưa kiểm:** xem nhanh trong editor thật.
 

@@ -45,7 +45,7 @@ Lọc và sắp xếp tức thì ở trang collection. Nền: PRD-16 (`docs/plan
 - **Thanh công cụ:** nút Filter (icon, số đang chọn) · nút sắp xếp (tên kiểu hiện tại, mũi tên) · cỡ lưới (từ 48em, như cũ) · số sản phẩm bên phải. Mobile: Filter trái, sắp xếp phải.
 - **Bảng lọc:** đầu bảng "2 selected", "Clear all", các thẻ gỡ; rồi các nhóm; đáy là nút "Show N products" dính.
 - **Menu sắp xếp:** `overlay-dialog` biến thể `dropdown`, neo dưới nút như ô chọn quốc gia (`localization-form`): từ trình duyệt có anchor positioning, còn lại là bảng trượt. Mục đang chọn có dấu tick và `aria-current="true"`.
-- **Đang tải:** `aria-busy="true"` trên vùng kết quả, CSS `opacity` có `transition`. Tôn trọng reduced-motion.
+- **Đang tải:** `aria-busy="true"` trên vùng kết quả, thanh chạy 2 px bằng CSS ở mép trên (không làm mờ, xem Biên bản 12-24). Tôn trọng reduced-motion.
 
 ## 4. Hợp đồng DOM và JS
 - Gốc `<collection-facets data-section-id data-update-src>`. JS chọn bằng `data-*`: `data-facets-form`, `data-facets-results` (lưới, phân trang, rỗng), `data-facets-count`, `data-facets-active`, `data-facets-status`, `data-facets-sort`, `data-facets-apply`, `data-filter`.
@@ -70,6 +70,7 @@ Không thêm. Dùng lại `show_filters`, `show_sort`, `show_filter_count`, `sho
 Section: dữ liệu và bố cục. `facet-filters`: form lọc, dùng lại được cho tìm kiếm (F09). `facet-sort`: danh sách sắp xếp. `overlay-dialog`: khung nổi. Loader: thời điểm nạp. Module: đồng bộ kết quả. Tách theo thời điểm nạp, +1 request nhỏ chỉ ở collection.
 `localization-form` có luật menu thả riêng, trùng với biến thể mới: chuyển sang dùng chung ở đợt refactor (backlog), không sửa lần này.
 - 2026-12-24, lead: thanh giá Ở LẠI loader, không tách `facet-price.js`. Được: thanh giá hiện ngay khi mở bảng, 0 request thêm. Mất: loader mang thêm khoảng 1 KB gzip (cả file khoảng 3,9 KB, vượt số ghi nhận ở mục 7) và lệch §0.5 luật 1. Xét lại ở đợt refactor hoặc khi T06-P1 trượt vì loader.
+- 2026-12-24, lead (quyền tự chủ 24-12), Task.04: khi chờ KHÔNG làm mờ, thay bằng thanh chạy. Được: mọi chữ giữ tương phản (chữ phụ scheme 3 chỉ 4,63:1, thẻ vẫn bấm được khi chờ). Mất: khách đang ở cuối lưới không thấy thanh.
 
 ## 7. Ngân sách (chốt sau lần đo đầu)
 CSS +4,5 KB min (chốt 12-23); loader ≤ ~0,6 KB gzip, module ≤ ~3 KB gzip (ghi nhận, không phải trần); DOM section tăng ≤ 120 node.

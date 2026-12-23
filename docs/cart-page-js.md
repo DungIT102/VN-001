@@ -39,7 +39,7 @@ Trần ban đầu 500 B gz; **người dùng "Đồng ý đề xuất A" (2026-1
 | Sự kiện phát (trên `document`) | `cart:refresh` (không `detail`), khi `cart:updated` đến từ chính trang này |
 | Sự kiện nghe trên phần tử | `submit`, `pointerover`, `focusin`, `click` (thêm một listener `noteCardControl`), `change`, `keydown`, `toggle` (capture, `[data-cart-tool]`); `cart-tools:swap` tạm trong `redraw` |
 | Form bỏ qua | `[data-product-card-form]` (hằng `CARD_FORM`): không chặn, chỉ nhớ `opener = event.submitter` |
-| Phương thức | `onIntent(event)`, `load()` (Promise `api \| null`), `hold(event, control)`, `noteCardControl(target)`, `ownAddText(detail)`, `redraw(addText)`, `say(api, text)`, `recoverFocus()`; `api` ∈ `undefined` / `null` (import lỗi) / đối tượng `attach` trả (`refresh`, `announce`, `enqueue`, `say`) |
+| Phương thức | `onIntent(event)`, `load()` (Promise `api \| null`), `hold(event, control)`, `noteCardControl(target)`, `redraw(detail)`, `reloadOnce()`, `recoverFocus()`; `api` ∈ `undefined` / `null` (import lỗi) / đối tượng `attach` trả (`refresh`, `announce`, `enqueue`, `say`) |
 Phần tử `[data-key]`, `[data-quantity-field]`, `[data-quantity-action]`, `.cart-line-item__remove` thuộc snippet; `WATCHED` dùng chúng để biết sự kiện nào cần giữ.
 
 ## 3. Luồng và cơ chế
@@ -47,7 +47,7 @@ Phần tử `[data-key]`, `[data-quantity-field]`, `[data-quantity-action]`, `.c
 tương tác trong [data-cart-items] ──onIntent──► load() ──import(data-update-src)──► attach(this, signal, SCOPE)
                                   └ click/change/Enter: giữ `held` ─────────── sau khi có api: phát lại vào đúng control
 cart:updated (source = this.id) ──► document 'cart:refresh' ──► cart-drawer.js refresh() (drawer + bong bóng header)
-cart:updated (source khác: drawer, 'product-card') ──► redraw(ownAddText(detail)) ──► load → refresh → (đọc "added") → recoverFocus
+cart:updated (source khác: drawer, 'product-card') ──► redraw(detail) ──► load → refresh → (lỗi vẽ lại: reload 1 lần | đọc "added") → recoverFocus
 ```
 | Cơ chế | Vấn đề nếu không có | Cách làm |
 |---|---|---|
@@ -73,12 +73,14 @@ cart:updated (source khác: drawer, 'product-card') ──► redraw(ownAddText(
 - Mở một `[data-cart-tool]` (hoặc đã mở sẵn lúc gắn) thì gọi `load()`: module giỏ phải có trước để nó `import()` `cart-discount.js`.
 - Submit của `[data-cart-tool-form]` khi module chưa sẵn: giữ bằng `hold()` và phát lại. Vẫn chỉ giữ MỘT sự kiện.
 
-### 3.4 Thêm hàng từ thẻ trong trang mà trang ở lại (PRD-20b)
-- **Vấn đề.** Thẻ gợi ý nằm trong `<cart-page>` sắp bị vẽ lại, nên `product-card.js` không cho thẻ đọc câu "added". Không ai khác đọc thì khách dùng trình đọc màn hình không biết.
-- **Giải pháp.** Lúc BẤM, `noteCardControl` lưu câu `data-added` theo nút (`addedTexts`). Khi nhận `cart:updated` với `detail.outcome === 'stay'` và `detail.opener` là nút đã lưu, `redraw` làm mới rồi đọc: HTML mới đã vào (thấy `cart-tools:swap`) thì `api.announce('added')` (câu của server, có số món); làm mới lỗi thì đọc câu đã lưu.
-- **Vì sao lưu lúc bấm.** Lần vẽ lại của cú thêm trước có thể xóa thẻ trước khi cú thêm sau được trả lời.
-- **Ưu:** mỗi lần thêm đúng một nơi đọc. **Nhược:** ở giỏ trống, thêm thành công mà vẽ lại lỗi thì trang vẫn hiện trống, không có chữ nhìn thấy; khách có thể bấm lại và thêm hai lần (nợ).
-- **Focus.** `recoverFocus` nay giữ `opener = [data-cart-items]` sau khi đưa focus về, để một lần vẽ lại đang bay không làm mất focus. Đổi giỏ ngay trên trang (`source` = `this.id`) thì `opener = null`, để đóng ngăn giỏ sau đó không kéo focus về danh sách. Vì vậy bẫy ở mục 3.2 nay chỉ đúng khi focus đang ở chỗ khác.
+### 3.4 Thêm hàng từ thẻ trong trang mà trang ở lại (PRD-20b, sửa ở FIX-45)
+- **Vấn đề.** Thẻ gợi ý nằm trong `<cart-page>` sắp bị vẽ lại, nên `product-card.js` không cho thẻ đọc câu "added". Và nếu không vẽ lại được, trang vẫn hiện giỏ cũ: khách dễ thêm lần hai.
+- **Giải pháp.** Lúc BẤM, `noteCardControl` ghi nút vào `cardControls` (`WeakSet`). Khi nhận `cart:updated` với `detail.outcome === 'stay'`, `redraw` nạp module và `refresh()`. Thấy `cart-tools:swap` (HTML mới đã vào) và `detail.opener` là nút đã ghi thì `api.announce('added')`. Không thấy (module hỏng hoặc request section lỗi) thì `reloadOnce()`.
+- **Được:** món vừa thêm luôn hiện ra; mỗi lần thêm một câu đọc. **Mất:** đường hỏng tải lại trang và không có câu đọc "đã thêm" (P2).
+- **`isReloading`:** hai lần thêm có thể cùng lỗi; `reload()` lần hai sẽ khởi động lại lần đầu.
+- **Đã bỏ:** cách đọc câu `data-added` lưu sẵn khi làm mới lỗi (bản trước FIX-45).
+- **Focus.** `recoverFocus` giữ `opener = [data-cart-items]` sau khi đưa focus về. Đổi giỏ ngay trên trang (`source` = `this.id`) thì `opener = null`.
+- **Kiểm** (trang thật, 2026-12-24): thêm nhanh và đường hỏng đạt ở Chromium, WebKit 1440. **Chưa kiểm:** theme editor, Firefox, NVDA/VoiceOver.
 
 ## 4. Khi `import()` lỗi (api === null)
 Bộ nạp thôi chặn: `submit` đi native (nút Update/Checkout vẫn gửi form), link xóa theo `href`. Sau import lỗi chỉ phát lại **click vào link** (theo `href`); Enter đã giữ **bị mất**, bấm Enter lần nữa sẽ gửi form (comment đầu file). Không thử lại trong cùng trang. Đây là "trả về form gốc": trang vẫn mua được như không JS. Đã đo 2026-12-16 (Chromium, `qa/main-cart-func.cjs` chế độ `blocked`): form và link xóa đều chạy; trong kịch bản đó Enter đầu tiên đã gửi được form.
@@ -94,13 +96,13 @@ Bộ nạp thôi chặn: `submit` đi native (nút Update/Checkout vẫn gửi f
 `cart-page.js` không nghe `cart:refresh`: ứng dụng đổi giỏ phải phát **cả** `cart:refresh` (ngăn giỏ, số ở header) **và** `cart:updated` với `detail.source` khác `id` của `<cart-page>` (bảng ở `/cart` vẽ lại). Đã chạy thử thật ở `/cart`, 1440, Chromium: ĐẠT, không lặp vô hạn ([_cart-apps-liquid.md](_cart-apps-liquid.md) mục 5.1). Vùng ứng dụng nằm ngoài `<cart-page>` nên handler `submit` ở đây không chặn form của ứng dụng.
 
 ## 6. Byte
-| Phiên bản | Số đo | Điều kiện |
+| Số đo (sau FIX-45) | Giá trị | Điều kiện |
 |---|---|---|
-| Raw | 3.535 B | `wc -c`, 2026-12-16 |
-| gzip | 766 B | báo cáo T06-P1/T03b (trần 800); minified+gzip bản của báo cáo, chưa tự đo lại |
-| JS theme lúc tải `/cart` | 5.424 B gz | báo cáo T06-P1, mobile = desktop; gốc dev@49bed4c 4.658 B |
+| Raw | 7.909 B | `wc -c`, 2026-12-24 |
+| Minified | 2.954 B | tự đo, esbuild `--minify` |
+| Minified + gzip | 1.236 B | số của lead. Tự đo với `gzip -9`: 1.239 B |
 
-PRD-20a làm file lớn hơn: gzip **nguyên file** (không minify, cách đo khác bảng trên, không so trực tiếp) 1.457 → 1.902 B (code-reviewer T03, trước vòng sửa P2 cuối). Trần 800 B và mọi trần JS đã hết hiệu lực từ 2026-12-17 (CLAUDE §1); vẫn ghi số.
+Lịch sử: T03b/T06-P1 766 B gzip (raw 3.535 B); sau PRD-20b 3.044 B min, 1.269 B gzip (`tools/qa/js-size.cjs`, 2026-12-23). JS theme lúc tải `/cart` đo ở T06-P1 là 5.424 B gzip (gốc `dev@49bed4c` 4.658 B), chưa đo lại. Mọi trần JS đã hết hiệu lực từ 2026-12-17 (CLAUDE §1); vẫn ghi số.
 
 ## 7. Tự kiểm tra / Checklist khi sửa file này
 1. Mở `/cart`: 0 request `cart-drawer-update.js` lúc tải; sau `pointerover` lên một dòng: đúng 1 request.
@@ -109,14 +111,12 @@ PRD-20a làm file lớn hơn: gzip **nguyên file** (không minify, cách đo kh
 4. Enter trong ô số: không kích Checkout; tới được trang thanh toán chỉ khi bấm nút Checkout.
 5. Đổi số lượng ở trang: drawer và `[data-cart-count]` header cập nhật (nhận `cart:refresh`), không vòng lặp (đếm request ≤ 1 `?sections=` ở drawer).
 6. Ghi lại gzip của file để theo dõi (không còn trần).
-7. Giỏ trống có gợi ý, bấm thêm nhanh: ngăn giỏ mở, `.main-cart` có 1 dòng không tải lại, đếm `cart:updated` trên `document` = 1; bấm Esc: focus ở `[data-cart-items]`.
+7. (FIX-45) Giỏ trống có gợi ý, bấm thêm nhanh: 0 `dialog[open]`, `.main-cart` có 1 dòng không tải lại, đếm `cart:updated` trên `document` = 1, focus ở `[data-cart-items]`. Chặn `cart-drawer-update.js`: trang tải lại đúng 1 lần.
 
 8. (PRD-20b) Tải `/cart`, không mở gì: 0 request `cart-discount.js`; mở Discount: module giỏ rồi `cart-discount.js`, mỗi file 1 lần.
 9. (PRD-20b) Giỏ trống, `data-after-add` = `none` hoặc `page`: bấm thêm ở thẻ gợi ý: 0 điều hướng, giỏ có 1 dòng, `[data-cart-live]` đọc "added" đúng 1 lần, focus ở `[data-cart-items]`.
 
 10. (FIX-42) `node qa/cross-origin-import.cjs cross` (từ `tools/`): ca `a-cart-page` PASS.
-
-Số byte sau PRD-20b (min/gzip, `tools/qa/js-size.cjs`, 2026-12-23): 2009/930 → 3044/1269 B. Số byte ở mục 6 là số cũ.
 
 Cập nhật tài liệu này khi: đổi `SCOPE`/`WATCHED`/`CARD_FORM`, đổi tên sự kiện `cart:updated`/`cart:refresh`, đổi chữ ký `attach`, hoặc đổi cách cứu focus.
 

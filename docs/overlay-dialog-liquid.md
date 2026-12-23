@@ -137,6 +137,23 @@ html:has(dialog[data-overlay-dialog]:modal) { overflow: hidden; scrollbar-gutter
   - **Cách khác.** Luật riêng trong `menu-drawer` (`.menu-drawer .overlay-dialog__body:focus-visible`): không được ghi nhận lý do loại; Biên bản chọn "sửa gốc". Cần hỏi lead nếu muốn xác nhận.
   - Đã kiểm: modal announcement-bar 1440/375 — ĐẠT (báo cáo block, "Tích hợp").
 
+### 4.7 PRD-22: biến thể `dropdown` và class `overlay-dialog--compact`
+| Thứ | Cách dùng | Ai dùng |
+|---|---|---|
+| `variant: 'dropdown'` | Người gọi phải đặt `--stf-od-anchor` = `anchor-name` của nút mở. Có anchor positioning: menu neo dưới nút, tiêu đề ẩn khỏi mắt (vẫn là tên dialog), nút đóng chỉ hiện khi có focus. Không có: bảng trượt đáy đủ tiêu đề và nút đóng | menu sắp xếp ở `main-collection` (truyền `scheme` của drawer vì biến thể không chứa chữ `drawer`) |
+| `class: 'overlay-dialog--compact'` | Tiêu đề nhỏ in hoa, không kẻ dưới đầu bảng, nền không làm nhòe | bảng lọc ở `main-collection` |
+
+**Vị trí menu.** Ở dưới nút khi đủ chỗ; lật lên khi dưới thiếu và trên đủ; hai phía đều thiếu thì ở dưới, thu chiều cao và cuộn (`position-try-fallbacks`, `@position-try --stf-od-fit`). Đặt `max-height` ở trạng thái gốc sẽ làm trình duyệt không bao giờ lật.
+
+| Lựa chọn (chữ tiêu đề bảng lọc, lead 12-24) | Được | Mất |
+|---|---|---|
+| Biến thể `--compact` trong snippet (chọn) | Không chép preset của `base.css`, ít byte hơn | Thêm một class công khai |
+| Luật `:where` ở drawer-start chép preset h2 và nút chỉnh tiêu đề (bản đầu, đã bỏ) | Không thêm class | Trùng lặp, nhiều byte hơn |
+
+**Bẫy.** Selector hai class của `--compact` phải thắng preset `h2` của `base.css`. Cả hai thứ mới đều chỉ thêm luật, dialog khác không đổi.
+**Phụ thuộc ngược:** `collection-facets.js` và `collection-facets-update.js` dựa vào việc `overlay-dialog.js` trả focus đúng một task sau `close` ([overlay-dialog-js.md](overlay-dialog-js.md)).
+**Chưa kiểm:** Safari/iPhone thật (WebKit hiện vòng focus khi mở bằng chuột hoặc chạm, dialog nào có `autofocus` cũng vậy).
+
 ## 5. JavaScript
 Snippet không có JS riêng; xem [overlay-dialog-js.md](overlay-dialog-js.md).
 

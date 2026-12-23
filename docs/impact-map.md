@@ -570,3 +570,27 @@ PRD-21a còn lại: ứng dụng thật (AC-T03-N4) CHỜ NGƯỜI; Firefox, the
 | `assets/cart-drawer-update.js` (luật focus sau vẽ lại, `commit`) | `sections/cart-drawer.liquid`, `sections/main-cart.liquid` (`data-update-src`); nạp bởi `cart-drawer.js`, `cart-page.js`; `commit` chỉ `cart-drawer.js` gọi | R4 (ngăn giỏ và `/cart`) | +, −, Enter, xóa dòng, 422, chuyển focus khi request đang bay (cả View cart, Checkout), WebKit bấm chuột. Xem [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 13 | FIX-44 · 2026-12-23 |
 | `blocks/_cart-checkout-button.liquid` (thêm `id="MainCart-Checkout-<block.id>"`) | Chỉ `sections/main-cart.liquid` | R1 | Trên `/cart`, focus ở Checkout giữ nguyên sau khi giỏ vẽ lại | FIX-44 · 2026-12-23 |
 | `sections/cart-drawer.liquid` (`id` `CartDrawer-ViewCart`, `CartDrawer-Checkout`) | `sections/overlay-group.json` (mọi trang) | R1 | Focus giữ ở View cart / Checkout sau khi giỏ vẽ lại; 0 id trùng | FIX-44 · 2026-12-23 |
+
+## PRD-22 lọc, sắp xếp và FIX-45 trang giỏ (Grep lại 2026-12-24)
+
+Lọc tại chỗ: [collection-facets-js.md](collection-facets-js.md), [collection-facets-update-js.md](collection-facets-update-js.md). Lệnh chạy từ `tools/`. Task.04 (đang tải, focus, vùng live) ở commit `f6ea05c`.
+
+| File | Nơi gọi (Grep) | Mức | Cần kiểm lại; smoke test | PRD / ngày |
+|---|---|---|---|---|
+| `snippets/overlay-dialog.liquid` (biến thể `dropdown`, class `--compact`) | `main-collection` (2 lần: `--compact` cho bảng lọc, `dropdown` cho sắp xếp). Nơi gọi khác: `announcement-bar`, `cart-drawer`, `newsletter-popup`, `search-drawer`, `localization-form`, `menu-drawer`, `quick-view-dialog`, `size-chart`, `_product-media`, `_product-videos` | R4 (ngăn giỏ, tìm kiếm ở mọi trang) | Smoke: mở ngăn giỏ và menu ở `/`, hình không đổi; ở collection mở bảng lọc (tiêu đề nhỏ in hoa) và menu sắp xếp (neo dưới nút, Esc trả focus) | PRD-22 · 2026-12-24 |
+| `assets/overlay-dialog.js` (KHÔNG sửa; phụ thuộc mới) | `collection-facets.js` (`onApply`), `collection-facets-update.js` (`restoreUsed`) dựa vào việc trả focus đúng 1 task sau `close` | R4 | Smoke: bảng lọc, bấm Show: đóng, focus ở nút Filter, lưới nằm trong khung nhìn; mở xem nhanh khi đang lọc rồi Escape: focus không về `body` | PRD-22 |
+| `assets/quick-view.js` (KHÔNG sửa; phụ thuộc mới) | Module lọc dựa vào `aria-busy` trên `a[data-quick-view]` tới khi dialog mở | R3 | Smoke: bấm "Choose options" ngay sau khi tick (mạng chậm), đóng dialog: focus về thẻ hoặc nút Filter | PRD-22 |
+| `snippets/product-card.liquid` (KHÔNG sửa; phụ thuộc mới) | Module lọc dựa vào `tabindex="-1"` của link trang trí `.product-card__zone` | R4 | Smoke: focus một thẻ, Back đổi lưới: focus không rơi vào link ẩn | PRD-22 |
+| `assets/collection-facets.js` (mới) | `<script defer>` ở `main-collection.liquid` | R1 | Smoke: tải collection, 0 request module; rê vào Filter: 1 | PRD-22 |
+| `assets/collection-facets-update.js` (mới) | `data-update-src` trên `<collection-facets>`; ghi `aria-busy` và `--stf-main-collection-results-hold` cho CSS của `main-collection`; listener `click`, `close` ở `document` | R1 | `node qa/collection-facets-behaviour.cjs`, `collection-facets-states.cjs`; "Clear all" ở dòng rỗng về nút Filter | PRD-22 · 2026-12-24 |
+| `sections/main-collection.liquid` (đang tải: thanh chạy, giữ chiều cao) | `templates/collection.json` | R3 | Mạng chậm: thanh 2 px ở mép trên lưới, chữ thẻ không đổi màu; CLS mỗi ca ≤ 0,1 trừ `early-close*` cuối trang | PRD-22 · 2026-12-24 |
+| `snippets/facet-filters.liquid` (bỏ `select` sắp xếp và tham số `show_sort`, `show_filters`) | `main-collection`; fixture `qa-facet-filters` (còn truyền `show_sort`, vô hại) | R1 | Smoke: tick và giá lọc được, có JS và không JS | PRD-22 |
+| `snippets/facet-sort.liquid` (mới) | Chỉ `main-collection` | R1 | Smoke: đổi sắp xếp, lọc giữ nguyên | PRD-22 |
+| `locales/en.default.json` (`facets.*` mới) | `main-collection`, `facet-filters` | R1 | Không khóa thô ở collection | PRD-22 |
+| Thẻ `<cart-page>` (hợp đồng ngầm mới) | `cart-drawer.js` (`isOnCartPage`), `product-card.js` (`afterAdd`, `isCartPageDeaf`); in ở `sections/main-cart.liquid`, định nghĩa ở `cart-page.js` | R4 | Đổi tên thẻ thì ngăn giỏ lại mở ở `/cart`, không lỗi. Smoke: `node qa/cart-page-icon.cjs` | FIX-45 · 2026-12-24 |
+| `assets/cart-drawer.js` (link thường ở `/cart`) | `layout/theme.liquid` | R4 | Smoke: ở `/cart` bấm biểu tượng = 1 lần tải trang, 0 dialog; ở `/` vẫn mở ngăn | FIX-45 |
+| `assets/product-card.js` (ở `/cart` không mở ngăn) | Nơi có thẻ sản phẩm, quick view, trang sản phẩm | R4 | Smoke: `node qa/cart-quick-add.cjs empty` và `collection` | FIX-45 |
+| `assets/cart-page.js` (vẽ lại lỗi thì tải lại 1 lần) | `sections/main-cart.liquid` | R1 | Smoke: chặn `cart-drawer-update.js`, thêm nhanh ở giỏ trống: tải lại đúng 1 lần | FIX-45 |
+
+Chưa kiểm cho cả nhóm: theme editor thật, Safari/iPhone thật, NVDA/VoiceOver, Firefox (PRD-22 mới đo ca rời trang), tương phản khi chờ ở scheme 2–4 trên trang thật. Lighthouse sau PRD-22: Perf 93 mobile / 95 desktop, A11y 100, LCP 2778 / 1206 ms, CLS 0 / 0,0006 (2026-12-24, trung vị 5 lượt, theme dev qua proxy, `BLOCK=theme`); trước PRD-22: 93 / 95, 2768 / 1184 ms, tức trong nhiễu. LCP mobile còn trên 2,5 s, xử lý ở đợt refactor.
+
