@@ -11,6 +11,8 @@ JS cổ điển (không phải custom element) cho thẻ sản phẩm. Viết ta
 5. lộ `window.productCardQuickAdd` cho `quick-view.js` (PRD-14).
 **Đã BỎ ở PRD-08c:** `fillSlides` cho carousel (`.carousel__slide > template`), phụ thuộc vào `carousel-slider.js`, `focusin` để đổ slide. Nhóm việc 1–3 + 5 là "thẻ", 4 là "loader": xem Câu hỏi mở (CLAUDE §0.5 luật 1).
 
+**PRD-20b (2026-12-23):** sau khi thêm, hành vi theo setting `cart_action_after_add`; `add()` resolve `'drawer' | 'stay' | 'leave'`. Xem mục 2.9.
+
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật. Không generator; không có bản minified trong repo (số byte min lấy từ báo cáo).
 - **Trách nhiệm:** hành vi phía trình duyệt của một thẻ sản phẩm (không dựng markup lớn, không đặt style inline; chuyển trạng thái bằng thuộc tính `data-*`/`aria-*`).
@@ -24,9 +26,9 @@ JS cổ điển (không phải custom element) cho thẻ sản phẩm. Viết ta
 | Cách nạp | `<script src defer>` (classic), mỗi thẻ in một thẻ | Trình duyệt tải một lần; guard `if (!window.productCardQuickAdd)` chặn gắn listener lần hai |
 | Sự kiện nhận (trên `document`) | `pointerenter` (capture, passive; hai listener: nạp ảnh vùng và prefetch quick view), `focusin` (passive, prefetch quick view), `change` (radio màu), `click` (chỉ `a[data-quick-view]`), `submit` (form thẻ) | Ủy quyền: không cần listener theo thẻ |
 | API (PRD-14) | `window.productCardQuickAdd = { drawer(), add(url, body, opener, beforeOpen) }` | Truthy nên vẫn là guard; `quick-view.js` gọi (mục 2.5) |
-| Sự kiện phát (trên `document`) | `cart:updated`, `detail: { source: 'product-card' }` (PRD-20a, mục 2.8) | Không phát `cart:refresh` (mục 2.2) |
-| Thuộc tính đọc | `data-product-card`, `data-product-card-form`, `data-adding/added/failed`, `data-swatch-url`, `data-quick-view`, `data-quick-view-root`, `data-quick-view-src`, `template[data-swatch-images]`, `template[data-swatch-sizes]` | Do Liquid in |
-| Thuộc tính ghi | `data-slides-ready` và `data-swatch-selected` trên `[data-product-card]`; `href` của `.product-card__title`, `.product-card__zone`, `a[data-quick-view]`; `data-loading` + `aria-disabled="true"` trên nút bấm; `data-error` trên `.product-card__action`; `hidden` trên lưới size cũ | CSS đọc `data-loading`, `data-error`, `data-swatch-selected` |
+| Sự kiện phát (trên `document`) | `cart:updated`, `detail: { source: 'product-card', outcome, opener }` (mục 2.9); `cart:refresh` CHỈ khi đã định rời trang mà vẫn còn ở lại |
+| Thuộc tính đọc | `data-product-card`, `data-product-card-form`, `data-adding/added/failed`, `data-swatch-url`, `data-quick-view`, `data-quick-view-root`, `data-quick-view-src`, `template[data-swatch-images]`, `template[data-swatch-sizes]`, `data-after-add` và `data-after-add-url` trên `<cart-drawer>` | Do Liquid in |
+| Thuộc tính ghi | `data-slides-ready` và `data-swatch-selected` trên `[data-product-card]`; `href` của `.product-card__title`, `.product-card__zone`, `a[data-quick-view]`; `data-loading` + `aria-disabled="true"` trên nút bấm; `data-error` hoặc `data-success` trên `.product-card__action`; `hidden` trên lưới size cũ | CSS đọc `data-loading`, `data-error`, `data-success`, `data-swatch-selected` |
 | Chữ trạng thái | từ `data-adding/added/failed` của `.product-card__status` (khóa `product_card.adding/added/add_error`) hoặc `error.description` của `/cart/add.js` | JS không chứa chuỗi cứng |
 
 ## 2. Quyết định
@@ -145,6 +147,35 @@ Code: hàm `qv` và ba `addEventListener` (`pointerenter` capture passive, `focu
 - **Bẫy:** đừng phát `cart:refresh` ở đây, ngăn giỏ sẽ làm mới hai lần.
 - **Byte:** gzip nguyên file 3.036 → 3.174 B (code-reviewer T03; không minify, không so với bảng mục 5).
 
+### 2.9 Hành vi sau khi thêm (PRD-20b)
+Nguồn: Biên bản `docs/plans/cart-tools.md`, hợp đồng H6–H8 của `docs/tasks/cart-tools-b.md`; code `afterAdd`, `destination`, `leave`, `settleLeaving`, `cardFeedback`. Các bảng ở mục 2.2 và 2.5 mô tả nhánh `drawer`.
+- **Vấn đề.** Setting `cart_action_after_add` có 5 giá trị nhưng trước đây luôn mở ngăn giỏ.
+- **Giải pháp.** `sections/cart-drawer.liquid` in `data-after-add` và `data-after-add-url` trên `<cart-drawer>`. `add()` đọc SAU khi POST thành công (chữ ký không đổi) và resolve ra `outcome`:
+
+| `outcome` | Khi | `add()` làm | Nơi gọi làm |
+|---|---|---|---|
+| `drawer` | giá trị `drawer`, giá trị lạ, hoặc URL không dùng được | `load` → `refresh` → `beforeOpen` → `open` → `announce('added')` | thẻ đã báo trong `beforeOpen` |
+| `stay` | `none`; `page` khi trang có `<cart-page>`; không còn ngăn giỏ sau POST | làm mới ngăn giỏ, KHÔNG mở, KHÔNG gọi `beforeOpen`/`announce` | tự báo "added" |
+| `leave` | `page`, `checkout`, `custom` còn lại | `location.assign(url)` | giữ nút bận, rồi xóa chữ trạng thái |
+
+**Chỉ nhận `http:` và `https:`.** `destination()` dựng `new URL(url, location.href)` (đường dẫn tương đối cũng qua). Link tùy chỉnh do merchant nhập có thể là `javascript:`; khi đó, hoặc URL hỏng, hoặc trống, thì mở ngăn giỏ như `drawer`. Liquid cũng đổi `custom` trống thành `drawer`.
+
+**`leave` resolve muộn.** Nút giữ `data-loading` tới lúc trang đi để không thêm hai lần. Nếu trang vẫn ở đó thì `settleLeaving()` chạy, một lần cho mỗi đợt rời:
+
+| Khi nào | Vì sao |
+|---|---|
+| `pageshow` với `persisted` | khách bấm Back, trình duyệt khôi phục trang từ bộ nhớ (BFCache) với giỏ cũ |
+| sau 8000 ms (`LEAVE_TIMEOUT_MS`) | link không rời trang (`#`, file tải về) |
+
+Nó resolve các `add` đang chờ, phát `cart:refresh` rồi `cart:updated` (`outcome: 'leave'`, không `opener`).
+
+**Trạng thái của thẻ là `data-success`, không phải `data-added`.** `data-added` là thuộc tính CHỮ có sẵn trên `.product-card__status`. Bản đầu dùng trùng tên nên `:has([data-added])` luôn khớp (code-reviewer P0). `data-success` chỉ đặt khi `stay` và thẻ không nằm trong `<cart-page>`; gỡ ở lần thêm kế và khi đổi màu (cùng `data-error`). `say(text, state)`: `state` là tên thuộc tính làm CSS hiện dòng chữ; không có thì chỉ trình đọc nghe.
+
+- **Ưu:** một nơi quyết định cho thẻ, quick view, trang sản phẩm; tắt JS hoặc không có ngăn giỏ vẫn gửi form như cũ. **Nhược:** setting gắn vào phần tử của ngăn giỏ, không có `<cart-drawer>` thì mọi giá trị đều mất; `leave` để promise treo tới 8 giây.
+- **Cách khác:** Biên bản chỉ chốt bảng hành vi; không ghi phương án khác cho cách truyền `data-*`.
+- **Kiểm** (Lịch sử task, 2026-12-23): `none` ở 3 nơi 9/9 trên Chromium (1440, 375) và WebKit; `page`/`checkout`/`custom`/`drawer` 12/12 (Chromium 1440); ca lỗi 422 10/10; CLS cao nhất 0,0112. **Chưa kiểm:** Back từ BFCache thật (theme dev gửi `no-store`, `persisted` = false 8/8; chỉ giả lập đạt 4/4), so danh sách request với `dev`, Firefox, cảm ứng, NVDA/VoiceOver.
+- **Nợ:** thêm từ thanh mua dính với `none`: câu báo nằm ở nút chính, có thể ngoài màn hình.
+
 ## 3. Luồng
 ```
 submit form[data-product-card-form]
@@ -152,7 +183,7 @@ submit form[data-product-card-form]
   └─ preventDefault; button = submitter; nút data-loading + aria-disabled; status = data-adding
        quickAdd.add(action+'.js', FormData(form, button), button, beforeOpen)
         ├─ lỗi → end(); status = error.description || data-failed; data-error trên .product-card__action
-        └─ ok  → drawer.load() → api.refresh() → end(); status = data-added; drawer.open(button)
+        └─ ok  → outcome 'drawer' (load → refresh → open) | 'stay' (làm mới, báo tại chỗ) | 'leave' (location.assign) — mục 2.9
 pointerenter (chuột, lần đầu trên thẻ) → data-slides-ready; template → ảnh vùng 2..n
 change  input[data-swatch-url]        → href title/zone/kính lúp; ảnh swatch vào .product-card__zone-image;
                                         thay/ẩn lưới size; gỡ data-error
@@ -189,6 +220,13 @@ Xem [product-card-liquid.md](product-card-liquid.md) mục 9. Riêng JS: (1) ref
 7. Console: `typeof window.productCardQuickAdd.add === 'function'` và `.drawer()` trả `cart-drawer` hoặc `null`.
 9. (FIX-18) Long task Add, Chromium CPU ×4: `node tools/qa/fix18-quickadd.cjs` (quick view → Add và quick add thẻ) và `TRACE=1 VW=1440 node tools/qa/product-form-core-t06-longtask.cjs` (lặp `VW=375`). Mong đợi: trung vị quick view ≤ 176 ms @1440 và ≤ 155 ms @375 (giảm ≥ 20% so với 223/207); quick add thẻ ≈ 132/125 ms. Chưa đo lại ở bước viết tài liệu. Kiểm thêm: quick view Add xong thì dialog đóng, drawer mở, Esc trả focus về opener.
 8. `wc -c` raw ≈ 7.285 B; minified ≤ 3.300 B (đo 3.193); tổng JS theme ≤ 16.384 B gzip (đo 15.630).
+
+10. (PRD-20b) Đặt `data-after-add="none"` trên `cart-drawer`, bấm "+": 1 POST, 0 `dialog[open]`, `.product-card__action[data-success]` hiện "Added to cart", nút hết `data-loading`.
+11. (PRD-20b) `data-after-add="custom"`, `data-after-add-url="javascript:alert(1)"`: không chạy script, ngăn giỏ mở.
+12. (PRD-20b) `data-after-add-url="#"`: sau 8 s nút bấm lại được.
+13. (PRD-20b) `node qa/cart-after-add.cjs stay` (và `leave`, `drawer`, `cart`, `error`, `back`, `cls`) chạy từ `tools/`: 0 FAIL.
+
+Số byte sau PRD-20b (min/gzip, `tools/qa/js-size.cjs`, 2026-12-23): 3460/1354 → 4509/1780 B. Số byte ở mục 5 là số cũ.
 
 Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-slides-ready`, `data-swatch-selected`, `data-product-card-form`, đổi luồng thêm giỏ, đổi chữ ký `load()`/`refresh()` của cart-drawer hoặc `productCardQuickAdd.drawer/add`, đổi bộ chọn `a[data-quick-view]` (đang gồm kính lúp và "+N", xem [product-card-liquid.md](product-card-liquid.md) mục 1.8), đổi trần byte, hoặc PRD-16 dùng chung thẻ.
 

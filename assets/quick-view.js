@@ -10,6 +10,8 @@ const cache = new Map();
 // the theme editor re-renders sections: prefetched markup may be outdated
 document.addEventListener('shopify:section:load', () => cache.clear());
 document.addEventListener('shopify:section:unload', () => cache.clear());
+// stock changed: an add that keeps the dialog open never reaches onAdded
+document.addEventListener('cart:updated', () => cache.clear());
 
 let formModule = null; // one import per page, started by the first prefetch so opening adds no extra wait
 const loadForm = () => {
@@ -122,10 +124,7 @@ export const open = (link, detail) => {
         render: (markup) => render(ctx, markup),
         say: ctx.say,
         opener: link,
-        onAdded: () => {
-          cache.clear(); // stock changed: prefetched markup is stale
-          dialog.close();
-        }
+        onAdded: () => dialog.close()
       });
       dialog.addEventListener(
         'overlay:close',

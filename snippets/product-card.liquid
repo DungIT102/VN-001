@@ -541,7 +541,7 @@
   - .product-card__swatch-more::before: Hit area (WCAG 2.5.8): the 16px "+N" sits under the title overlay's 24px circle, so a transparent box 4px taller on each side (16 + 2 x 4 = 24, width unchanged: the link is 27px wide) keeps the target; the swatch row height does not change (absolute); position: relative anchors it; no paint, so nothing shows in forced-colors
   - .product-card__swatch-more: a link to quick view (or the product): no underline; hover swaps the two media colors, focus-visible shares the wide bg halo of .product-card__icon over the base outline (forced-colors keeps the outline)
   - .product-card__icon--quick-view: hidden under 48em (a phone card keeps only the quick add); same specificity as .product-card__icon, so this rule must stay after its display: grid
-  - .product-card__action[data-error] .product-card__status: under 48em there is no icon above the "+", so the error line sits one gap above the button
+  - .product-card__action:is([data-error], [data-success]) .product-card__status: under 48em there is no icon above the "+", so the line sits one gap above the button
   - .product-card__info: Info
   - .product-card__title: WCAG 2.5.8: keeps the link box >= 24px; it is a flex item of .product-card__info, so min-height applies
   - .product-card__title: a { color: accent } of base.css
@@ -557,9 +557,9 @@
   - .product-card__zone-image: Image of the zone fills the whole media (the zones box), not just its strip; the strip alone takes the pointer
   - .product-card__icons: Icons: bottom end corner, hidden with opacity + transform only so Tab still reaches them
   - .product-card__icons: the column may span the media (size grid): only its children take the pointer, so the zones below keep theirs
-  - .product-card:is(:hover, :focus-within) .product-card__icons, .product-card__icons:has([data-loading], [data-error]): stays while adding or after an error
+  - .product-card:is(:hover, :focus-within) .product-card__icons, .product-card__icons:has([data-loading], [data-error], [data-success]): stays while adding, after an error or after an add that keeps the page
   - .product-card__icons:has(.product-card__sizes): Size grid: the column spans the media width minus the same 12px inset on both sides (end inset from the base rule), so the grid edge lines up with the lens icon edge
-  - .product-card__action: anchor of the error line (.product-card__status)
+  - .product-card__action: anchor of the status line (.product-card__status)
   - .product-card__action: its color-scheme class (base.css paints the scheme bg) only passes the scheme variables to the size cells and "+"; it must not tint the image
   - .product-card__action: the size grid fills the column; the lone "+" form stays at the end through align-items
   - .product-card__icon: Colors come from the scheme class on the element (quick view) or on its .product-card__action ancestor (quick add).
@@ -568,9 +568,9 @@
   - .product-card__icon: a { color: accent } of base.css; a button only inherits color from its parent, not from its own scheme class
   - .product-card__icon:focus-visible: Wide halo: the 2px focus outline of base.css stays readable on any image
   - .product-card__status: Status text (adding / added / error). Normally for screen readers only. Own rule instead of .visually-hidden:
-      the error state below undoes the hiding on the same element, and the markup carries no second class. Out of flow, so it never moves the icons
-  - .product-card__action[data-error] .product-card__status: Error: one small line laid over the media, above the lens icon that sits over the size grid / "+" (scheme bg + text, never bare on the image)
-  - .product-card__action[data-error] .product-card__status: fits the 156 px card next to the 12 px end inset of the lone "+"
+      the error and added states below undo the hiding on the same element, and the markup carries no second class. Out of flow, so it never moves the icons
+  - .product-card__action:is([data-error], [data-success]) .product-card__status: Error or added: one small line laid over the media, above the lens icon that sits over the size grid / "+" (scheme bg + text, never bare on the image)
+  - .product-card__action:is([data-error], [data-success]) .product-card__status: fits the 156 px card next to the 12 px end inset of the lone "+"
   - .product-card__image--secondary: Second image on hover (zones off)
   - .product-card[data-swatch-selected] .product-card__image:not(.product-card__image--swatch): Color selected (flag set by product-card.js): the swatch images, prepended to the media, replace the product images
   - .product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch)), .product-card[data-swatch-selected] .product-card__zones:not(:has(.product-card__zone:nth-child(2) .product-card__image--swatch)) .product-card__zone::after: A color with k images (k < zones): zones without a swatch image leave the grid, so the k left share the width; one left = no bar.
@@ -936,7 +936,7 @@
   }
 
   .product-card:is(:hover, :focus-within) .product-card__icons,
-  .product-card__icons:has([data-loading], [data-error]) {
+  .product-card__icons:has([data-loading], [data-error], [data-success]) {
     --stf-product-card-icons-pointer: auto;
     opacity: 1;
     transform: none;
@@ -990,7 +990,7 @@
     white-space: nowrap;
   }
 
-  .product-card__action[data-error] .product-card__status {
+  .product-card__action:is([data-error], [data-success]) .product-card__status {
     inset-block-end: calc(100% + var(--stf-size-36) + var(--stf-space-8) * 2);
     inset-inline-end: 0;
     width: max-content;
@@ -1078,7 +1078,7 @@
       display: none;
     }
 
-    .product-card__action[data-error] .product-card__status {
+    .product-card__action:is([data-error], [data-success]) .product-card__status {
       inset-block-end: calc(100% + var(--stf-space-8));
     }
   }

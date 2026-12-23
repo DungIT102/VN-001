@@ -9,7 +9,7 @@ Section của trang giỏ hàng `/cart`, viết tay. Bản đầu (PRD-07) là t
 | Hạng mục | Giá trị |
 |---|---|
 | Đơn vị | Section trong `templates/cart.json` (khóa `main`) |
-| Mã PRD | PRD-18 (thay bản PRD-07), PRD-20a |
+| Mã PRD | PRD-18 (thay bản PRD-07), PRD-20a, PRD-20b |
 | JS | Có, nạp lười: `cart-page.js` (loader, +766 B gz lúc tải) → `cart-drawer-update.js` (import khi có ý định tương tác) |
 | Setting của section | Không (`settings: []`). Đọc setting toàn cục `cart_empty_message`, `cart_empty_button_label`, `cart_empty_button_link`, `cart_empty_collections`, `cart_empty_products`, và qua snippet `cart_free_shipping_*`; ghi chú do block `_cart-note` quyết |
 | Ngân sách CSS | `main-cart` + `_cart-checkout-button`: 3.891 B min (T01-02c, PRD-20a). Số 3.657 B của 5 file là trước PRD-20a |
@@ -58,7 +58,8 @@ Section của trang giỏ hàng `/cart`, viết tay. Bản đầu (PRD-07) là t
 ### 1.6 Container query 35rem
 - `.main-cart__lines` là `container-type: inline-size`; ở `@container (min-width: 35rem)` dòng đổi sang 4 cột (ảnh, tên, số lượng, tổng) và hàng tiêu đề cột hiện. Ngưỡng 35rem = đủ chỗ cho ảnh 88 + tên + cột số lượng 160 + cột tổng 100 + khoảng cách (chú thích trong code).
 - **Vì sao theo container, không theo viewport:** ở 768 px bảng chỉ rộng ~276 px bên cạnh cột tóm tắt, nên viewport rộng không có nghĩa bảng rộng.
-- Cột form hai cột từ `48em` (= 768 px, breakpoint token): tóm tắt `clamp(384px, 35%, 480px)` (thiết kế 416). Dưới 768 px một cột.
+- `.main-cart__form` dưới `48em` (= 768 px, breakpoint token) là một cột `minmax(0, 1fr)`, để min-content của phần tóm tắt không làm trang rộng ra khi chữ phóng to. Từ `48em` hai cột `minmax(0, 1fr) clamp(min(var(--stf-size-384), 55%), 35%, var(--stf-size-480))` (tức `clamp(min(384px, 55%), 35%, 480px)`, thiết kế 416), `column-gap: min(var(--stf-size-60), 9%)`. Trần 55% và 9% chỉ tác dụng khi chữ phóng to, lúc cỡ `rem` không chừa chỗ cho dòng hàng.
+- Padding tóm tắt dưới `48em` là `min(var(--stf-space-24), 10%)`: trần 10% để nút Checkout nằm trong viền khi chữ phóng to.
 
 ### 1.7 Số món và thanh vận chuyển nằm trong vùng được thay (PRD-20a)
 - **Vấn đề.** JS chỉ thay ruột `[data-cart-content]`. Tiêu đề để ngoài thì số món đứng yên sau khi bấm +.
@@ -94,11 +95,17 @@ Các thẻ còn lại lazy. Có hàng bộ sưu tập thì mọi thẻ sản ph�
 | Ảnh dòng đầu ở mobile là phần tử LCP nhưng không có `fetchpriority="high"` | Để đợt xử lý LCP |
 | So tốc độ với `dev` (2026-12-23, giỏ 2 dòng, đo xen kẽ 5 lượt mỗi bản trên theme dev, trung vị trước → sau) | mobile Perf 94 → 96, LCP 2582 → 2427 ms; desktop Perf 98 → 99, LCP 917 → 677 ms; CLS không đổi. Kết luận: không chậm hơn (chênh lệch mobile nằm trong nhiễu đo). Thêm 2 request, 4,4 KB (`scroll-row.js`, `product-card.js`) khi setting gợi ý giỏ trống có dữ liệu |
 
+### 1.11 PRD-20b: mã giảm giá và câu "added" (2026-12-23)
+- **Form rỗng** `<form id="CartPage-DiscountForm-<section.id>" method="get" action="{{ routes.cart_url }}" data-cart-tool-form>` in khi `cart_discounts` bật, cạnh `[data-cart-live]`, NGOÀI `[data-cart-content]` và ngoài form giỏ. Ô mã của block `_cart-discount` gắn vào nó bằng `form="…"`, nên không lồng `<form>` và Enter không kích Checkout.
+- **`data-live-added`** trên `[data-cart-content]` (khóa `cart_drawer.live_added`, nối câu vận chuyển), để `announce('added')` đọc khi khách thêm từ thẻ gợi ý mà trang ở lại ([cart-page-js.md](cart-page-js.md) mục 3.4).
+- **Block mới** `_cart-discount` được khai trong `blocks`, không có trong preset. Xem [_cart-discount-liquid.md](_cart-discount-liquid.md): phải thêm trong editor thì trang giỏ mới có ô mã.
+
 ## 2. Cấu trúc HTML
 ```
 cart-page.main-cart#MainCart-<section.id>   data-section-id data-update-src data-error-network
   p.visually-hidden[aria-live=polite][data-cart-live]
-  div.main-cart__content[data-cart-content] data-live-updated data-live-removed
+  form#CartPage-DiscountForm-<section.id>[data-cart-tool-form]   (khi cart_discounts)
+  div.main-cart__content[data-cart-content] data-live-updated data-live-removed data-live-added
     h1.main-cart__title.display-7xl         "Cart" + "(n)" + chữ ẩn
     div.main-cart__shipping                 (khi thanh có nội dung)
     form.main-cart__form#MainCart-Form-<id> (giỏ có hàng)
@@ -130,7 +137,7 @@ Giỏ rỗng: thông điệp/nhãn/link lấy từ `settings.cart_empty_*`, tr�
 Biến cục bộ: `--stf-main-cart-qty-col: calc(var(--stf-size-120) + var(--stf-size-40))` (cột số lượng 160).
 **Bẫy:**
 - `.main-cart .cart-line-item__info { display: contents }` (từ 35rem) trao tên/biến thể/actions cho lưới dòng để cột Quantity và Total thẳng hàng. Đổi cấu trúc `cart-line-item__info` là vỡ lưới.
-- Snippet tự đổi sang 3 cột ở `48em`; section phải viết lại bố cục hẹp (`grid-template-columns: var(--stf-cli-media) minmax(0, 1fr)`) để thắng.
+- Snippet tự đổi sang 3 cột ở `48em`; section phải viết lại bố cục hẹp (`grid-template-columns: minmax(0, var(--stf-cli-media)) minmax(min-content, 1fr)`) để thắng. Cùng cột với snippet: cột ảnh co trước cột chữ. Để lưới tự co thay vì viết `calc` lặp số đo của `quantity-input`. **Cái mất đã chấp nhận:** chữ 200% thì ảnh ở trang giỏ 768 co còn 0 px (ở 375 ngăn giỏ còn 38 px); css-builder đo trên Chromium.
 - Busy: chỉ ảnh mờ `opacity: 0.6`, chữ giữ opacity 1 (tương phản), **không** `pointer-events: none` để bấm nhanh vẫn vào hàng đợi. Giá trị 0.6 do builder chọn, cùng giá trị drawer.
 - Padding trên 80 / tiêu đề margin-dưới 56 để ra khoảng cách thiết kế 89/70 px đo tới nét chữ (line-height 56 cộng ~10 px mỗi bên).
 - Viền ô nhập `--stf-input-border` (#8D8D8D, đạt 3:1, đã báo designer; Biên bản quyết định 3).
@@ -172,6 +179,8 @@ Template `cart`. Dùng chung: `cart-line-item`, `quantity-input`, `button`, `pay
 8. Bấm +: số `(n)` ở `h1` = `item_count` của `/cart.js`, không tải lại.
 9. Giỏ trống đã chọn 2 bộ sưu tập và 4 sản phẩm: đúng 2 `.main-cart__suggestions`, đúng thứ tự; chưa chọn: 0.
 10. Xóa món cuối: hai hàng hiện, mũi tên cuộn được khi hàng tràn, focus ở `.main-cart__empty-message`. CLS ≤ 0,1 (T06 đo tối đa 0,046; bước 3 ghi 0 là số trước khi có hàng gợi ý).
+
+11. (PRD-20b) Thêm block "Discount code" (fixture `/cart?view=qa-cart-tools`): áp mã, tổng khớp `/cart.js`, không tải lại; 0 `<form>` lồng nhau.
 
 Cập nhật tài liệu này khi: đổi `min-block-size`, ngưỡng 35rem/48em, tiền tố `CartPage`, thêm setting, đổi khóa `cart.page.*`, hoặc tìm được cách −/+ không JS.
 

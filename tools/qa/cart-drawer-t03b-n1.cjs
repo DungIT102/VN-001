@@ -56,7 +56,7 @@ const PATH = '/?view=qa-cart-drawer';
       await step('minus line0', () => line(0).locator('[data-quantity-action="decrease"]').click());
       await step('field 4 + Enter line1', async () => { const f = line(1).locator('[data-quantity-field]'); await f.fill('4'); await f.press('Enter'); });
       await step('field 2 + blur(change) line1', async () => { const f = line(1).locator('[data-quantity-field]'); await f.fill('2'); await f.blur(); });
-      await step('note', async () => { const n = page.locator('#CartDrawer-Note'); const dt = page.locator('.cart-drawer__note'); if (await dt.count()) await dt.locator('summary').click().catch(() => {}); await n.fill('qa note 123'); await n.blur(); await sleep(500); });
+      await step('note', async () => { const n = page.locator('#CartDrawer-Note'); const dt = page.locator('[data-cart-tool="note"]'); if (await dt.count()) await dt.locator('summary').click().catch(() => {}); await n.fill('qa note 123'); await n.blur(); await sleep(500); });
       out.noteCart = (await cartJs()).note;
       await step('remove line2', () => line(2).locator('.cart-line-item__remove').click());
       await step('remove line1', () => line(1).locator('.cart-line-item__remove').click());

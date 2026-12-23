@@ -62,7 +62,7 @@ Hợp đồng trên `.main-product` (đã Grep khớp code):
 | `data-src` | `{{ 'main-product.js' \| asset_url }}` | loader (`import`) |
 | `id` | `MainProduct-{{ section.id }}` | `id_prefix` của picker |
 
-Vùng status: `<p class="visually-hidden" role="status" data-status>` với `data-loading`, `data-error`, `data-adding`, `data-failed` (khóa `products.product.status_loading/_error/_adding/_failed`). Nằm trong `.main-product__info` để cùng phạm vi `aria-busy`. Form id `ProductForm-<section.id>`: từ 17c do `snippets/product-form.liquid` (gọi trong `_product-buy-buttons`) render; radio của picker trỏ vào đó bằng thuộc tính `form=`.
+Vùng status: `<p class="visually-hidden" role="status" data-status>` với `data-loading`, `data-error`, `data-adding`, `data-failed` (khóa `products.product.status_loading/_error/_adding/_failed`), và `data-added` (PRD-20b, khóa `product_card.added`, dùng khi thêm xong mà trang ở lại). Nằm trong `.main-product__info` để cùng phạm vi `aria-busy`. Form id `ProductForm-<section.id>`: từ 17c do `snippets/product-form.liquid` (gọi trong `_product-buy-buttons`) render; radio của picker trỏ vào đó bằng thuộc tính `form=`.
 
 ### 3.4 Kiểu lưới (PRD-19a)
 - **Vấn đề.** Thiết kế video: ảnh sát header và mép trang, 2 cột, cột thông tin giữ trên màn hình khi cuộn.

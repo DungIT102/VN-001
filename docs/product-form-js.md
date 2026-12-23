@@ -34,6 +34,7 @@ import { bindProductForm, fetchHtml } from './product-form.js';
 | `loading` | đang chờ biến thể, hoặc submit bị chặn vì đang chờ | — |
 | `adding` | POST Add đang chạy, hoặc submit bị chặn vì đang thêm | — |
 | `failed` | Add bị từ chối | `error.description` của server (có thể rỗng) |
+| `added` (PRD-20b) | đã thêm và trang ở lại (`outcome` = `stay`); đồng thời bỏ `hidden` của `[data-product-form-added]` nếu có | — |
 | `error` | request biến thể lỗi, giữ nội dung cũ | — |
 
 ## 2. Hook DOM nó đọc
@@ -44,6 +45,7 @@ import { bindProductForm, fetchHtml } from './product-form.js';
 | `form[data-product-form]` | form mua; `[name=id]` để đọc `variantId` |
 | nút `name="return_to"` | Buy it now: submit bình thường, không qua JS |
 | `[type="submit"]:not([name="return_to"])` | nút Add nhận `data-loading` + `aria-disabled` |
+| `[data-product-form-added]` (PRD-20b) | dòng "Added to cart" nhìn thấy, `aria-hidden`; chỉ PDP in |
 
 Trạng thái JS đặt: `aria-busy="true"` trên `scope` khi chờ biến thể; `data-loading` + `aria-disabled="true"` trên Add khi đang thêm (CSS ở [product-form-liquid.md](product-form-liquid.md)). Dùng `aria-disabled` thay vì `disabled` để giữ focus trên nút.
 
@@ -55,6 +57,8 @@ Trạng thái JS đặt: `aria-busy="true"` trên `scope` khi chờ biến thể
 | Thêm giỏ | gọi | `window.productCardQuickAdd.add(form.action + '.js', new FormData(form), opener, onAdded)`; **không** phát `cart:refresh` (cart-drawer sẽ refresh hai lần) |
 
 Nếu không có `productCardQuickAdd` hoặc `drawer()` trả `null`, hoặc bấm Buy it now: submit bình thường.
+
+**PRD-20b: kết quả của `add()`** ([product-card-js.md](product-card-js.md) mục 2.9). `reportAdded`: `drawer` không làm gì (ngăn giỏ tự báo); `leave` gọi `say()` rỗng; `stay` gọi `say('added')` và hiện dòng chữ. Đầu mỗi lần thêm và khi đổi biến thể thì ẩn dòng đó. `onAdded` chính là `beforeOpen`, nên với `stay` nó KHÔNG chạy: quick view giữ hộp thoại mở. Host cần `data-added` trên vùng status.
 
 ## 4. Vòng đời và dọn dẹp
 Không có `connectedCallback`. Tuổi thọ = `signal` của host:

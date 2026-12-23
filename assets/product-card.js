@@ -1,17 +1,98 @@
 /* product-card: quick add. One delegated submit listener for every form[data-product-card-form].
-   No cart-drawer on the page: the form submits normally (to /cart). Otherwise POST to form.action + '.js',
-   then await drawer.load() -> api.refresh() (no cart:refresh event: cart-drawer would refresh twice) and only then open the
-   drawer from the submit button so it shows the new cart and Esc restores focus to the button.
+   No cart-drawer on the page: the form submits normally (to /cart). Otherwise POST to form.action + '.js', then do what
+   <cart-drawer data-after-add data-after-add-url> asks: open the drawer, keep the page, or leave for the URL.
    State contract for CSS (Task.04): the pressed button gets data-loading + aria-disabled="true" while adding (repeat presses
-   ignored, other buttons untouched); .product-card__action gets data-error after a failure, removed on success, on the next
-   add and on swatch change; texts come from data-adding / data-added / data-failed on .product-card__status (role=status, Liquid `t`). */
+   ignored, other buttons untouched); .product-card__action gets data-error after a failure and data-success after an add that
+   keeps the page (never on a card inside <cart-page>), both removed on the next add and on swatch change; texts come from
+   data-adding / data-added / data-failed on .product-card__status (role=status, Liquid `t`). */
 if (!window.productCardQuickAdd) {
-  /* Shared with quick-view.js: drawer() = the usable cart-drawer or null; add(url, body, opener, beforeOpen) POSTs the line,
-     refreshes the drawer, runs beforeOpen() and opens the drawer from `opener`. Rejects with the cart error payload only when the POST
-     fails. With beforeOpen, waits one frame + one task between it and open(). Resolves only after drawer.open() ran; errors thrown by
-     beforeOpen/open are swallowed (the line is already in the cart). After open() it always calls api.announce('added'); the drawer
-     writes the live message only when the refresh applied new HTML (otherwise it stays silent).
-     Then fires cart:updated on document ({ detail: { source: 'product-card' } }) once per added line. */
+  const LEAVING_ACTIONS = ['page', 'checkout', 'custom'];
+  const LEAVE_TIMEOUT_MS = 8000; // the button unlocks if the navigation never happens
+  const leaving = []; // resolvers of the adds that are sending the page away
+  let hasLeft = false;
+
+  // opener: the pressed button, so that cart-page can tell an add made by one of its own cards
+  const emitUpdated = (outcome, opener) =>
+    document.dispatchEvent(new CustomEvent('cart:updated', { detail: { source: 'product-card', outcome, opener } }));
+
+  // the page is still (or again) here after an add that was leaving it, and may show the cart from before; once per departure
+  const settleLeaving = () => {
+    if (!hasLeft) return;
+    hasLeft = false;
+    leaving.splice(0).forEach((resolve) => resolve('leave'));
+    document.dispatchEvent(new Event('cart:refresh'));
+    emitUpdated('leave');
+  };
+
+  // back from the page an add went to: a page kept by the browser (BFCache)
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) settleLeaving();
+  });
+
+  // the URL to go to, or null: only http(s), which also covers relative paths (a custom link may be javascript:)
+  const destination = ({ afterAdd, afterAddUrl }) => {
+    if (!LEAVING_ACTIONS.includes(afterAdd) || !afterAddUrl) return null;
+    try {
+      const url = new URL(afterAddUrl, location.href);
+      return /^https?:$/.test(url.protocol) ? url.href : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const leave = (url) =>
+    new Promise((resolve) => {
+      hasLeft = true;
+      leaving.push(resolve);
+      setTimeout(settleLeaving, LEAVE_TIMEOUT_MS); // a link that does not leave the page: '#', a download
+      location.assign(url);
+    });
+
+  // resolves the drawer's update api; a failed load or refresh is swallowed: the line is already in the cart
+  const refreshDrawer = (drawer) => {
+    let api = null;
+    return Promise.resolve()
+      .then(() => drawer.load())
+      .then((loaded) => (api = loaded)?.refresh())
+      .catch(() => {})
+      .then(() => api);
+  };
+
+  const openDrawer = (drawer, opener, beforeOpen) => {
+    let api = null;
+    return refreshDrawer(drawer)
+      /* Closing quick view and showModal() each force a ~680-element style recalc; in one task they exceed 200 ms.
+         A timer queued inside rAF runs after the frame that painted the closed quick view, splitting the recalcs. */
+      .then((loaded) => {
+        api = loaded;
+        return beforeOpen && (beforeOpen(), new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve))));
+      })
+      .then(() => { drawer.open(opener); api?.announce('added'); })
+      .catch(() => {})
+      // the /cart page re-renders itself on this; the drawer is already fresh
+      .then(() => { emitUpdated('drawer'); return 'drawer'; });
+  };
+
+  const afterAdd = (opener, beforeOpen) => {
+    const drawer = quickAdd.drawer();
+    const action = drawer?.dataset.afterAdd;
+    // no drawer: it was removed during the POST, and the line is in the cart all the same
+    // 'page' on the cart page: the customer is already there
+    if (!drawer || action === 'none' || (action === 'page' && document.querySelector('cart-page'))) {
+      return refreshDrawer(drawer).then(() => { emitUpdated('stay', opener); return 'stay'; });
+    }
+    const url = destination(drawer.dataset);
+    return url ? leave(url) : openDrawer(drawer, opener, beforeOpen);
+  };
+
+  /* Shared with quick-view.js and product-form.js: drawer() = the usable cart-drawer or null; add(url, body, opener, beforeOpen)
+     POSTs the line and rejects with the cart error payload only when that POST fails. It resolves the outcome:
+     'drawer': drawer refreshed, beforeOpen() run, drawer opened from `opener` (Esc restores focus there), api.announce('added')
+       (the drawer writes the live message only when the refresh applied new HTML; errors of beforeOpen/open are swallowed).
+     'stay': drawer refreshed but not opened; beforeOpen is not called, the caller reports the add.
+     'leave': the page is going to data-after-add-url; resolves late (BFCache restore or timeout) so the button stays busy.
+     Fires cart:updated on document ({ detail: { source: 'product-card', outcome, opener } }; opener with 'stay' only) once
+     per added line ('leave': only if the page is still here, after a BFCache restore or the timeout, with cart:refresh). */
   const quickAdd = (window.productCardQuickAdd = {
     drawer: () => {
       const drawer = document.querySelector('cart-drawer');
@@ -20,22 +101,7 @@ if (!window.productCardQuickAdd) {
     add: (url, body, opener, beforeOpen) =>
       fetch(url, { method: 'POST', body, headers: { Accept: 'application/json' } })
         .then((res) => (res.ok ? res : res.json().catch(() => ({})).then((data) => { throw data; })))
-        .then(() => {
-          const drawer = quickAdd.drawer();
-          // refresh the drawer first (cart-drawer-update refresh() returns a Promise); a failed refresh still opens it
-          let api = null;
-          return Promise.resolve()
-            .then(() => drawer.load())
-            .then((loaded) => (api = loaded)?.refresh())
-            .catch(() => {})
-            /* Closing quick view and showModal() each force a ~680-element style recalc; in one task they exceed 200 ms.
-               A timer queued inside rAF runs after the frame that painted the closed quick view, splitting the recalcs. */
-            .then(() => beforeOpen && (beforeOpen(), new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))))
-            .then(() => { drawer.open(opener); api?.announce('added'); })
-            .catch(() => {})
-            // the /cart page re-renders itself on this; the drawer is already fresh
-            .then(() => document.dispatchEvent(new CustomEvent('cart:updated', { detail: { source: 'product-card' } })));
-        }),
+        .then(() => afterAdd(opener, beforeOpen)),
   });
 
   /* Zone images 2..n ship as <template> in .product-card__zone-image (not requested on load). A real mouse entering
@@ -67,8 +133,8 @@ if (!window.productCardQuickAdd) {
   /* Color swatch radios (delegated). Links follow the radio's variant URL; the images and the size grid come from the
      color's templates. Every color with 2+ sizes ships its own grid template, so the main grid is simply replaced (no restore
      needed); otherwise the old size grid is hidden (a lone "+" form is never hidden). No images template: images fall back
-     to the card's own. A later color with a template replaces the hidden grid. A swatch change also clears a previous add
-     error. */
+     to the card's own. A later color with a template replaces the hidden grid. A swatch change also clears the result of a
+     previous add. */
   document.addEventListener('change', (event) => {
     const radio = event.target;
     if (!radio.hasAttribute?.('data-swatch-url')) return;
@@ -82,6 +148,7 @@ if (!window.productCardQuickAdd) {
     if (sizes) grid?.replaceWith(sizes.content.cloneNode(true));
     else if (grid?.classList.contains('product-card__sizes')) grid.hidden = true;
     action?.removeAttribute('data-error');
+    action?.removeAttribute('data-success');
     action?.querySelector('.product-card__status')?.replaceChildren();
   });
 
@@ -101,6 +168,25 @@ if (!window.productCardQuickAdd) {
   document.addEventListener('focusin', qv, { passive: true });
   document.addEventListener('click', qv);
 
+  // say(text, state): state is the attribute that makes CSS show the line ('data-error' | 'data-success'); none keeps it
+  // for screen readers only. end() unlocks the pressed button.
+  const cardFeedback = (form, button) => {
+    const action = form.closest('.product-card__action');
+    const status = action?.querySelector('.product-card__status');
+    const say = (text, state) => {
+      if (!status) return;
+      status.textContent = text;
+      action.removeAttribute('data-error');
+      action.removeAttribute('data-success');
+      if (state) action.setAttribute(state, '');
+    };
+    const end = () => {
+      button.removeAttribute('data-loading');
+      button.removeAttribute('aria-disabled');
+    };
+    return { say, end, text: status?.dataset || {} };
+  };
+
   document.addEventListener('submit', (event) => {
     const form = event.target;
     if (event.defaultPrevented || !form.hasAttribute('data-product-card-form')) return;
@@ -109,28 +195,27 @@ if (!window.productCardQuickAdd) {
     if (!button) return;
     event.preventDefault();
     if (button.hasAttribute('data-loading')) return;
-    const action = form.closest('.product-card__action');
-    const status = action?.querySelector('.product-card__status');
-    const say = (text, isError) => {
-      if (!status) return;
-      status.textContent = text;
-      action.toggleAttribute('data-error', !!isError);
-    };
-    const end = () => {
-      button.removeAttribute('data-loading');
-      button.removeAttribute('aria-disabled');
-    };
+    const { say, end, text } = cardFeedback(form, button);
+    const isOnCartPage = !!form.closest('cart-page'); // the redraw replaces this card: cart-page announces the add
     button.setAttribute('data-loading', '');
     button.setAttribute('aria-disabled', 'true');
-    say(status?.dataset.adding);
+    say(text.adding);
     quickAdd
       .add(form.action + '.js', new FormData(form, button), button, () => {
         end();
-        say(status?.dataset.added);
+        say(text.added);
       })
-      .catch((error) => {
-        end();
-        say(error?.description || status?.dataset.failed, true);
-      });
+      .then(
+        (outcome) => {
+          if (outcome === 'drawer') return; // reported before the drawer opened
+          end();
+          const isShown = outcome === 'stay' && !isOnCartPage;
+          say(isShown ? text.added : '', isShown ? 'data-success' : '');
+        },
+        (error) => {
+          end();
+          say(error?.description || text.failed, 'data-error');
+        },
+      );
   });
 }

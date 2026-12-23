@@ -18,16 +18,17 @@ Snippet in form mua của một biến thể: `id` ẩn, ô số lượng tùy c
 | `product` | product | có | — | Sản phẩm; `product.title` vào tên truy cập của ô số, `product.id` làm `key` |
 | `variant` | variant | không | `product.selected_or_first_available_variant` | Biến thể cần mua |
 | `show_quantity` | boolean | không | `false` | In `quantity-input` có nút −/+ |
-| `show_dynamic` | boolean | không | `false` | In khu "Buy it now". Với `use_payment_button` thì là ví `payment_button`; không thì nút `return_to` = `<root>checkout` |
+| `show_dynamic` | boolean | không | `false` | In khu "Buy it now". Với `use_payment_button` thì là ví `payment_button`; không thì nút `return_to` = `<root>/checkout` (`routes.root_url \| append: '/checkout' \| replace: '//', '/'`, PRD-20b sửa lỗi `/fr` ra `/frcheckout`) |
 | `use_payment_button` | boolean | không | `false` | PRD-17c. Cùng `show_dynamic: true`: in `{{ form \| payment_button }}` thay nút tự dựng. Còn là công tắc "đây là trang product": giữ stepper khi chỉ biến thể này hết hàng (`keeps_stepper`) và truyền `mark_min` cho `quantity-input`. Chỉ PDP truyền |
 | `show_gift_card_recipient` | boolean | không | `false` | PRD-17c. Sản phẩm gift card: in form người nhận (mục 4.3) và **tắt** ví |
 | `show_variant_fallback` | boolean | không | `false` | PRD-17c. In `<noscript>` chứa select mọi biến thể, đặt SAU `input[name=id]` ẩn (mục 4.4). Không in khi `product.has_only_default_variant` |
+| `show_added_note` | boolean | không | `false` | PRD-20b. In `<p class="product-form__added body-sm" data-product-form-added aria-hidden="true" hidden>` ngay sau nút Add; `product-form.js` bật khi thêm xong mà trang ở lại. Chỉ để nhìn: vùng status của nơi gọi mới đọc. Chỉ PDP truyền |
 | `form_id` | string | có | — | `id` của form; radio của [variant-options](variant-options-liquid.md) trỏ tới nó. **Duy nhất trên trang** |
 | `id_prefix` | string | có | — | Tiền tố id ô số, select dự phòng và các input người nhận. **Duy nhất trên trang** |
 
 Hai tham số `form_id`, `id_prefix` nằm ngoài giao diện gốc trong kế hoạch §6b: task Câu hỏi 4 đề xuất mặc định "có" (cần cho `form=` và id ô số). Xác nhận của chủ dự án: chưa thấy ghi nhận.
 
-Giá trị gọi thật: quick view không truyền 3 tham số mới; PDP (`blocks/_product-buy-buttons.liquid`) truyền `use_payment_button: true`, `show_variant_fallback: true`, `show_gift_card_recipient: block.settings.show_gift_card_recipient`, `show_dynamic: block.settings.show_dynamic_checkout`, `show_quantity: block.settings.show_quantity`.
+Giá trị gọi thật: quick view không truyền 3 tham số mới; PDP (`blocks/_product-buy-buttons.liquid`) truyền `show_added_note: true`, `use_payment_button: true`, `show_variant_fallback: true`, `show_gift_card_recipient: block.settings.show_gift_card_recipient`, `show_dynamic: block.settings.show_dynamic_checkout`, `show_quantity: block.settings.show_quantity`.
 
 ## 2. Cấu trúc HTML
 | Trạng thái | Nội dung form |
@@ -48,6 +49,8 @@ Vì sao hết hàng bỏ `id` ẩn: form không thể gửi biến thể không 
 | `products.product.sold_out` | "Sold out" |
 | `products.product.variant_label` | "Variant" (nhãn select dự phòng) |
 | `products.gift_card_recipient.legend` / `.send_to_recipient` / `.email` / `.name` / `.message` / `.send_on` | "Gift card recipient" / "Send gift card to a recipient by email" / "Recipient email" / "Recipient name" / "Message" / "Send on" |
+
+**PRD-20b: dòng "Added to cart".** Khóa `product_card.added`. Vì sao có riêng: vùng status của trang sản phẩm ẩn khỏi mắt, mà Biên bản đòi chữ "cạnh nút". `.product-form__added` chiếm cả hàng và không khai `display` để `[hidden]` còn tác dụng. Được: thấy tại chỗ, không đọc đôi. Mất: hiện ra thì đẩy phần dưới (đo ở 375: Buy it now dịch 26 px, CLS 0,0112).
 
 ## 3. CSS và custom property
 | Class | Vai trò |

@@ -20,7 +20,7 @@ ES module (không phải custom element) điều khiển MỘT phiên quick view
 | Import (17b) | `import(src)` động, `src` = `dataset.productFormSrc` của `[data-quick-view-root]`; lấy `{ bindProductForm, fetchHtml }` từ module. Thiếu `src` thì reject `product-form src missing` |
 | Thuộc tính `data-*` đọc | `[data-quick-view-root]`, `[data-quick-view-content]`, `[data-quick-view-status]` (+ `data-loading/error/adding/failed`, đọc trong `sayInto`). Các hook `data-product-form`, `data-option-input`, `data-quantity-*` giờ do `product-form.js` đọc |
 | Thuộc tính ghi | `aria-busy` trên link mở; `data-state` trên vùng status; `data-section-stylesheet` trên thẻ `<style>` chèn; `aria-labelledby` của dialog. `aria-busy` trên `[data-quick-view-content]`, `data-loading` + `aria-disabled` trên nút Add: do `product-form.js` ghi (Grep: `aria-busy`, `data-loading`, `aria-disabled` đều nằm trong `assets/product-form.js`; xem [product-form-js.md](product-form-js.md)) |
-| Sự kiện nghe | `overlay:close` (từ dialog, `once`); `shopify:section:load/unload` (xóa cache). Các sự kiện `change`, `click`, `submit`, `formdata` nay do `bindProductForm` gắn |
+| Sự kiện nghe | `overlay:close` (từ dialog, `once`); `shopify:section:load/unload` và `cart:updated` (PRD-20b) đều xóa cache. Các sự kiện `change`, `click`, `submit`, `formdata` do `bindProductForm` gắn |
 | Sự kiện phát | Không |
 | API gọi ngoài | `bindProductForm(content, { signal, sectionUrl, render, say, opener, onAdded })`; `window.productCardQuickAdd` do `product-form.js` gọi (không còn gọi trực tiếp từ file này) |
 
@@ -50,6 +50,8 @@ ES module (không phải custom element) điều khiển MỘT phiên quick view
 - **Nhược:** quick view phụ thuộc vào `product-card.js` đã nạp. Không có `productCardQuickAdd` hoặc `drawer()` null thì submit thường (trang không có cart drawer) — `submitForm` return mà không `preventDefault`.
 - **Bẫy:** Buy it now (`submitter.name === 'return_to'`) luôn submit thường tới checkout, kể cả khi quick view đang thêm.
 
+**PRD-20b (2026-12-23).** `onAdded` nay chỉ `dialog.close()` và chỉ chạy khi `outcome` là `drawer`. Với setting "ở lại trang", hộp thoại giữ mở và `product-form.js` ghi câu `data-added` vào `[data-quick-view-status]`. Vì `onAdded` không chạy, việc xóa cache (tồn kho đã đổi) chuyển sang nghe `cart:updated` trên `document`. Được: cache đúng với mọi nguồn đổi giỏ. Mất: đổi giỏ ở ngăn giỏ cũng xóa cache, lần hover sau tải lại.
+
 ### 2.5 `aria-disabled` thay vì `disabled` khi đang thêm
 Nút Add dùng `aria-disabled="true"` + `data-loading` để focus ở lại nút (không nhảy mất). CSS làm mờ và đổi con trỏ; kèm chữ trạng thái (không chỉ màu).
 
@@ -61,7 +63,7 @@ Radio `quick-view-option-*` nằm trong form giỏ để dùng được bàn ph�
 
 ### 2.8 Tách lõi form sang `product-form.js` (PRD-17r)
 - **Vấn đề:** trang product (17a–17d) cần cùng logic đổi biến thể/stepper/gửi giỏ; chép lại là lặp (§0.5 luật 4).
-- **Giải pháp:** `quick-view.js` giữ phần của riêng nó (cache, `sectionUrl`, `render`, `say`, dialog) và, sau khi chèn markup, gọi `bindProductForm(content, { signal: controller.signal, sectionUrl, render, say: ctx.say, opener: link, onAdded })` MỖI LẦN MỞ; `onAdded` xóa `cache` rồi `dialog.close()`. `endSession` abort `controller` nên hủy luôn request đang chờ của form.
+- **Giải pháp:** `quick-view.js` giữ phần của riêng nó (cache, `sectionUrl`, `render`, `say`, dialog) và, sau khi chèn markup, gọi `bindProductForm(content, { signal: controller.signal, sectionUrl, render, say: ctx.say, opener: link, onAdded })` MỖI LẦN MỞ; `onAdded` gọi `dialog.close()` (xóa cache nay nằm ở listener `cart:updated`, mục 2.4). `endSession` abort `controller` nên hủy luôn request đang chờ của form.
 - **Nhược:** import tĩnh +1 RTT, không `?v=` (xem mục 0); phụ thuộc `window.productCardQuickAdd` giữ nguyên.
 - **Cách khác:** chưa có ghi nhận phương án khác ở nguồn đã đọc; 17b cân nhắc `import(src)` (backlog).
 
@@ -77,14 +79,14 @@ click (không Ctrl/Meta/Shift/giữa) → preventDefault → open(link)
    click [data-quantity-action] → stepQuantity (min, max, ±1)
    submit → Buy it now? / không drawer? → submit thường
           → đang chờ|đang thêm? chặn + nói lý do
-          → productCardQuickAdd.add(...) → onAdded (cache.clear + dialog.close) → drawer mở
+          → productCardQuickAdd.add(...) → 'drawer': onAdded (dialog.close) → drawer mở | 'stay': dialog mở, báo "added"
  overlay:close → abort mọi thứ, say(), aria-labelledby về tiêu đề tạm, link.focus()
  mọi lỗi mở dialog → location.assign(link.href)  (rơi về trang sản phẩm)
 ```
 
 ## 4. Vòng đời, dọn dẹp, editor
 Không custom element nên không `connectedCallback`. Dọn bằng một `AbortController` mỗi phiên (`session.controller`), `signal` truyền vào `bindProductForm` (gắn mọi listener của form) và vào listener `overlay:close`; `overlay:close` abort cả `ctx.pending`, xóa status, gỡ `aria-busy`, trả focus về link (`{ focusVisible: false }` nếu `detail > 0`, tức chuột). Một phiên mỗi lúc (`session`). Editor: `shopify:section:load/unload` xóa `cache` (markup prefetch cũ). Hành vi trong editor thật: **chưa kiểm** (nợ báo cáo).
-Trạng thái (Task.04): `loading` (đang nạp biến thể), `error` (nạp lỗi), `adding`, `failed` (thêm lỗi). `data-added` không đọc (xem [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) mục 0).
+Trạng thái (Task.04): `loading` (đang nạp biến thể), `error` (nạp lỗi), `adding`, `failed` (thêm lỗi). `added` (PRD-20b) đọc `data-added` qua `sayInto` khi thêm xong mà hộp thoại còn mở.
 
 ### 2.9 Nạp `product-form.js` qua `data-product-form-src` (PRD-17b, 2026-12-14)
 - **Vấn đề:** import tĩnh `./product-form.js` có URL khác URL `asset_url` mà trang sản phẩm dùng; trang có cả hai sẽ chạy hai bản module. Cũng không có `?v=`.

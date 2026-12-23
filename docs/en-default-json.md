@@ -315,6 +315,19 @@ Dùng lại `products.product.sold_out` cho `data-soldout` ở `sections/main-pr
 
 **Bẫy:** `amount` và `price` phải được `strip_html` trước khi truyền vào `t`.
 
+## 1w. PRD-20b: khối `cart_discount` (11 khóa, 2026-12-23)
+| Khóa | Giá trị | Nơi dùng |
+|---|---|---|
+| `cart_discount.toggle` | `Discount` | `summary` ở `cart-tools` và `_cart-discount` |
+| `cart_discount.label` / `apply` / `list_label` | `Discount code` / `Apply` / `Applied discount codes` | `cart-discount` |
+| `cart_discount.applied` | `Discount code [code] applied` | vùng live |
+| `cart_discount.replaced` | `[code] applied. It replaced [old].` | vùng live |
+| `cart_discount.removed` / `remove` | `Discount code [code] removed` / `Remove discount code [code]` | vùng live / tên nút gỡ |
+| `cart_discount.empty` | `Enter a discount code.` | dòng lỗi |
+| `cart_discount.duplicate` / `invalid` | `[code] is already applied.` / `[code] can't be used on this cart.` | dòng lỗi |
+
+`[code]`, `[old]` là chỗ `cart-discount.js` điền lúc chạy, không phải biến Liquid. **Bẫy:** đổi thành `{{ code }}` thì chữ điền mất mà không báo lỗi. `cart_drawer.live_added` nay còn được `sections/main-cart.liquid` in; `product_card.added` còn dùng ở `main-product` và `product-form`. Chỉ có `en.default*` (không có việc "cần dịch").
+
 ## 2. Tự kiểm tra
 0n. (PRD-19d) `theme check --path .` không báo `TranslationKeyExists` cho các khóa mục 1u; trang sản phẩm có video, tiêu đề mặc định: mũi tên đọc "Previous: See it in action @stylist", nút đầu tiên đọc "Play video 1 of <số video>".
 0m. (PRD-08d) `theme check --path .` không báo `TranslationKeyExists` cho `product_card.swatch_more_view`; thẻ có "+N": tên truy cập bắt đầu bằng "+23" và có "more colors" (số nhiều) hoặc "more color" khi `count` = 1, đọc "view <tên>", không có "quick view" (FIX-34).

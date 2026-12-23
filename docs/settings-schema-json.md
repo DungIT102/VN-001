@@ -95,3 +95,12 @@ Mục THÊM. Một setting mới, còn lại là nối setting có sẵn.
 **Vì sao thêm ô quốc tế:** thanh một ngưỡng sai với khách quốc tế khi hai mức ship khác nhau; người dùng chốt cách A và cho phép sửa đúng ô này (Biên bản `docs/plans/cart-essentials.md`). Cách dùng cho chủ cửa hàng: [cart-free-shipping-liquid.md](cart-free-shipping-liquid.md) mục 1.
 
 **Chủ dự án:** đối chiếu `docs/design-system/theme-settings.csv` và thêm dòng cho `cart_free_shipping_product_international` nếu chưa có (agent không sửa CSV).
+
+**PRD-20b (2026-12-23), schema không đổi, ba setting nhóm Cart đổi trạng thái:**
+| id | Mặc định | Nơi đọc | Hiệu lực |
+|---|---|---|---|
+| `cart_discounts` | bật | `cart-tools`, `_cart-discount`, `cart-drawer`, `main-cart` | **Ngay** (trang giỏ cần thêm block) |
+| `cart_action_after_add` | `drawer` | `cart-drawer` | **Ngay** |
+| `cart_action_custom_link` | trống | `cart-drawer` | **Ngay** |
+
+`theme-settings.csv` còn ghi "Chưa nối" cho các dòng này; chủ dự án cập nhật. `cart_shipping_calculator` vẫn **Chưa nối** (PRD-20c).

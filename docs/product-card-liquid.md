@@ -202,6 +202,13 @@ assign quick_view_icon = settings.card_quick_view_icon | replace: 'expand', 'zoo
 - **Cách khác đã cân nhắc.** `case`/`if` phẳng cho từng option: loại vì tăng LiquidComplexity, kế hoạch §6b yêu cầu không tăng số cảnh báo; tách snippet ánh xạ: kế hoạch cấm tự tách (báo lead nếu vượt). Phương án B/C của Biên bản (agent sửa `settings_data.json` khi kiểm) không liên quan code này.
 - **Số đo (T0102-N4/N5).** Mỗi lượt đổi setting: S0 quick add `cart` + `zoom-in`; L1 `plus` + `search`; L2 `basket` + `zoom-in`; L3 `cart`; L4 `basket-modern`; 0 lần in `arrow-right`; `aria-label` = trước FIX-31; 13/13 option có SVG (kể cả 2 option NỢ in icon mặc định). Radius: media = factor × 12px, badge = factor × 6px (375, 1440).
 
+### 1.11 PRD-20b: trạng thái `data-success` (2026-12-23)
+- **Vấn đề.** Setting "ở lại trang" cần chữ "Added to cart" nhìn thấy cạnh nút, mà dòng status chỉ hiện khi lỗi.
+- **Giải pháp.** Ba luật CSS nhận thêm `[data-success]` (do `product-card.js` đặt trên `.product-card__action`): `.product-card__icons:has(…)` không ẩn đi; `.product-card__action:is([data-error], [data-success]) .product-card__status` hiện dòng nhỏ (cả bản dưới 48em). Markup không đổi.
+- **Bẫy:** đừng đổi thành `[data-added]`: đó là thuộc tính chữ luôn có trên `.product-card__status`, `:has([data-added])` sẽ luôn khớp.
+- **Ưu:** dùng lại dòng báo lỗi, CLS 0 theo cách đặt ngoài luồng. **Nhược:** chữ phủ lên ảnh tới lần thêm kế hoặc đổi màu.
+- **Cách khác:** Biên bản không ghi. Chi tiết hành vi: [product-card-js.md](product-card-js.md) mục 2.9.
+
 ## 2. Tham số `render` (khớp khối `{% doc %}`)
 
 **Giá theo đơn vị (FIX-37).** Cuối `.product-card__price` có `render 'unit-price', product: product`, nên tắt `card_show_price` thì dòng này cũng mất. Snippet tự chọn biến thể khớp giá đang hiện, kể cả dạng "From"; không có số đo thì không thêm phần tử nào. Chi tiết và giới hạn: [unit-price-liquid.md](unit-price-liquid.md). Kiểm: `node qa/unit-price.cjs card` (từ `tools/`) ra `24.000₫/100ml` cạnh giá 120.000₫.
@@ -255,7 +262,7 @@ Hợp đồng DOM/JS (đổi là gãy mà không báo lỗi):
 | `[data-product-card]` | Liquid | JS | Gốc thẻ; JS dùng `closest` |
 | `.product-card__zone-image > template` | Liquid | JS (`pointerenter` chuột) | Ảnh vùng 2..n; JS thay bằng `content`; đặt `data-slides-ready` |
 | `form[data-product-card-form]` + `button[name=id]` | Liquid | JS (`submit`) | `FormData(form, submitter)`: biến thể = nút bấm |
-| `.product-card__action`, `.product-card__status` + `data-adding/added/failed` | Liquid | JS | Vùng thông báo; `data-error` do JS đặt trên `.product-card__action` |
+| `.product-card__action`, `.product-card__status` + `data-adding/added/failed` | Liquid | JS | Vùng thông báo; `data-error` hoặc `data-success` do JS đặt trên `.product-card__action` |
 | `input[data-swatch-url]` | Liquid | JS | Có thuộc tính JS mới xử lý; giá trị là `href` mới |
 | `template[data-swatch-images="<id>"]`, `template[data-swatch-sizes="<id>"]` | Liquid | JS (tìm theo `radio.id`) | Ảnh và lưới size của màu |
 | `[data-swatch-selected]` trên `.product-card` | JS | CSS | Cờ chỉ bật khi màu vừa chọn có template ảnh |

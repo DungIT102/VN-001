@@ -13,7 +13,7 @@
 | SEC-02 | P1 (lead chốt 2026-12-23) | A | `snippets/cart-line-item.liquid:53,62` | Mọi file trên `https://cdn.shopify.com/` (kể cả của shop khác) đều thành link, nhãn do người gửi chọn | đã thử: chứng minh | ĐÃ SỬA, FIX-39 `bc9b90d`, đo lại PASS 2026-12-23 |
 | SEC-03 | P2 (lead xét, xem mục Lô C) | C | `snippets/rich-text.liquid:31-33,48-57,74-76` | Chèn chuỗi có dấu nháy vào giữa thuộc tính: HTML mô tả đang trơ thành thẻ chạy được | đã thử: chứng minh | ĐÃ SỬA, FIX-39 `bc9b90d`, đo lại PASS 2026-12-23 |
 | SEC-04 | P2 | C | `snippets/size-chart.liquid:16` | `replace '<img '` gây cùng lỗi với `page.content` | đã thử phép thay chuỗi: chứng minh | ĐÃ SỬA, FIX-39 `bc9b90d`, đo lại PASS 2026-12-23 |
-| SEC-05 | chưa chốt (P1 nếu theme editor ghi `.value`, P2 nếu ghi `metafield_tag`) | C | `blocks/_product-accordion.liquid:20` (và mọi setting `richtext` in thô) | Metafield chữ nối vào setting richtext bằng `.value` KHÔNG được nền tảng escape: HTML do app ghi thành thẻ chạy được. Nối bằng `metafield_tag` thì được escape | đã thử: chứng minh | mở, chờ xem editor ghi dạng nào |
+| SEC-05 | P1 | C | `blocks/_product-accordion.liquid:20` (và mọi setting `richtext` in thô) | Metafield chữ nối vào setting richtext bằng `.value` KHÔNG được nền tảng escape: HTML do app ghi thành thẻ chạy được. Nối bằng `metafield_tag` thì được escape | đã thử: chứng minh | mở; editor ghi `.value` (2026-12-23), xem cuối file |
 
 Lô B: không có phát hiện. Lô B, C không có P0, P1.
 
@@ -285,3 +285,6 @@ Lệnh (từ `tools/`, mã thoát 1 vì có FAIL): `QA_BASE=http://127.0.0.1:923
 - `product-form.js`, `main-product-loader.js`, `product-tabs.js`, `quick-view.liquid`, `product-recommendations.liquid` chỉ đọc phần liên quan.
 
 <!-- Lượt sau: thêm hàng vào bảng "Phát hiện" (mã từ SEC-03), thêm mục "## Lô B: đường dữ liệu", "## Lô C: đường dữ liệu" trước "## Góp ý gia cố". -->
+
+## Cập nhật SEC-05 (2026-12-23)
+Người dùng nối ô Content của `_product-accordion` với metafield Model trong theme editor rồi lưu. `templates/product.json` trên store (đọc bằng `shopify theme pull`) ghi: `"<p>…{{ closest.product.metafields.custom.model_info.value }}</p>"`. Vậy editor ghi `.value`, dạng đã thử là không được escape (thử với `product.metafields…`, chưa thử lại đúng chữ `closest.product`). **Mức: P1.** Điều kiện: kẻ xấu phải ghi được metafield (nhân viên, app, file nhập hàng); khách vãng lai không làm được. Mới thử với metafield chữ một dòng.

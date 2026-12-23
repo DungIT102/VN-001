@@ -1,0 +1,144 @@
+{%- doc -%}
+  Body of the discount code tool: code field, Apply button, error line and the list of codes in use (filled by script).
+  The caller prints the surrounding details/summary and an empty form with id form_id outside the cart form.
+
+  @param {string} id_prefix - unique prefix for every id in this instance
+  @param {string} form_id - id of the empty form the field and the button belong to
+
+  @example
+  {% render 'cart-discount', id_prefix: 'CartDrawer-Discount', form_id: 'CartDrawer-DiscountForm' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign code_id = id_prefix | append: '-Code'
+  assign error_id = id_prefix | append: '-Error'
+  assign apply_label = 'cart_discount.apply' | t
+-%}
+
+{%- capture apply_attributes -%}
+  id="{{ id_prefix | escape }}-Apply" data-discount-apply
+{%- endcapture -%}
+
+{%- assign script_url = 'cart-discount.js' | asset_url -%}
+
+<div
+  class="sn-cart-discount"
+  data-cart-discount
+  data-cart-tool-src="{{ script_url }}"
+  data-text-applied="{{ 'cart_discount.applied' | t | escape_once }}"
+  data-text-replaced="{{ 'cart_discount.replaced' | t | escape_once }}"
+  data-text-removed="{{ 'cart_discount.removed' | t | escape_once }}"
+  data-text-remove="{{ 'cart_discount.remove' | t | escape_once }}"
+  data-text-empty="{{ 'cart_discount.empty' | t | escape_once }}"
+  data-text-duplicate="{{ 'cart_discount.duplicate' | t | escape_once }}"
+  data-text-invalid="{{ 'cart_discount.invalid' | t | escape_once }}"
+  data-text-network="{{ 'cart_drawer.error_network' | t | escape_once }}"
+>
+  <label class="sn-cart-discount__label body-sm" for="{{ code_id | escape }}">{{ 'cart_discount.label' | t }}</label>
+  <div class="sn-cart-discount__row">
+    <input
+      type="text"
+      id="{{ code_id | escape }}"
+      class="sn-cart-discount__input"
+      form="{{ form_id | escape }}"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      aria-describedby="{{ error_id | escape }}"
+      data-discount-code
+    >
+    {%- render 'button',
+      tag: 'button',
+      type: 'submit',
+      label: apply_label,
+      style: 'outline',
+      form_id: form_id,
+      attributes: apply_attributes,
+      class: 'sn-cart-discount__apply'
+    -%}
+  </div>
+  <p class="sn-cart-discount__error body-sm" id="{{ error_id | escape }}" role="alert" data-discount-error></p>
+  <ul class="sn-cart-discount__list" role="list" aria-label="{{ 'cart_discount.list_label' | t }}" data-discount-list hidden></ul>
+  <template data-discount-item>
+    <li class="sn-cart-discount__item">
+      <span class="sn-cart-discount__name body-sm" data-discount-name></span>
+      <button type="button" class="sn-cart-discount__remove" data-discount-remove>
+        {%- render 'icon', name: 'close-small' -%}
+      </button>
+    </li>
+  </template>
+</div>
+
+{% comment %}
+  .sn-cart-discount__label, .sn-cart-discount__error: spacing by margin, not grid gap, so the empty alert line takes no room but stays rendered for announcement.
+  .sn-cart-discount__input: the button wraps below when the row is narrow or text is enlarged; --stf-input-border as the note field. width 100% drops the field's default width from the min-content of the cart columns (enlarged text).
+  .sn-cart-discount__apply: 44px target; the button snippet height can be smaller.
+  .sn-cart-discount__error: inherits the text colour, status_error misses 4.5:1 on some schemes (as cart-line-item FR-CD-6).
+  .sn-cart-discount__list: [hidden] is enforced by base.css, so display:flex does not reveal it.
+  .sn-cart-discount__remove: 32px target around the 20px icon.
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-cart-discount__label {
+    display: block;
+    margin-block-end: var(--stf-space-8);
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .sn-cart-discount__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-8);
+  }
+
+  .sn-cart-discount__input {
+    flex: 1 1 var(--stf-size-148);
+    width: 100%;
+    min-width: 0;
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
+  .sn-cart-discount__apply {
+    min-height: var(--stf-size-44);
+  }
+
+  .sn-cart-discount__error {
+    overflow-wrap: anywhere;
+
+    &:not(:empty) {
+      margin-block-start: var(--stf-space-8);
+    }
+  }
+
+  .sn-cart-discount__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-8);
+    margin-block-start: var(--stf-space-12);
+  }
+
+  .sn-cart-discount__item {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-4);
+    max-width: 100%;
+    padding: var(--stf-space-4) var(--stf-space-4) var(--stf-space-4) var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-scheme-border);
+    border-radius: var(--stf-radius-full);
+  }
+
+  .sn-cart-discount__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .sn-cart-discount__remove {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--stf-size-32);
+    height: var(--stf-size-32);
+    border-radius: var(--stf-radius-full);
+  }
+{%- endstylesheet -%}
