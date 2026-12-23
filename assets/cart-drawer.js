@@ -43,8 +43,10 @@ if (!customElements.get('cart-drawer')) {
           trigger.focus();
         });
       }, { signal });
-      // Enter in a field must never reach the Checkout button, even before the module has loaded
+      // Enter in a field must never reach the Checkout button, even before the module has loaded.
+      // Forms inside the app area belong to the apps and must submit normally (the target is the form, not the button).
       this.addEventListener('submit', (event) => {
+        if (event.target.closest('[data-cart-apps]')) return;
         if (!event.submitter || event.submitter.name !== 'checkout') event.preventDefault();
       }, { signal });
     }

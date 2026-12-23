@@ -11,6 +11,7 @@
 - 2026-12-23, người dùng: "Ok. Làm theo đề xuất" → thêm khối `custom-liquid` vào danh sách khối của `sections/main-product.liquid` ngay trong 21a. Cái mất: thêm một dòng schema và một ca kiểm.
 - 2026-12-23, người dùng: "có" → CSS thêm của 21a tối đa 1,15 KB `min` (đo 1113 B; mức 0,5 KB là ước tính). Loại: bỏ chống cuộn ngang (hại reflow, vẫn vượt mức cũ).
 - Loại: A (chỉ phần Theme Store bắt buộc: ứng dụng bán thêm, quà tặng không đặt được trong giỏ); C (mọi section nhận `@app`: dễ vỡ bố cục, nhiều chỗ phải kiểm mà ít dùng).
+- 2026-12-23, người dùng: "Làm theo đề xuất" → khối ứng dụng và Custom Liquid nằm TRONG luồng trang, không tách layer. Loại: nổi lên trên (che nội dung, có thể che nút mua); setting chừa sẵn chiều cao (khó hiểu, dễ đặt sai); khung cao cố định cuộn bên trong (cuộn lồng nhau, cắt nội dung). Cái mất: ứng dụng nạp muộn ở trang chủ, trang sản phẩm, section Apps có thể đẩy phần bên dưới. Đo CLS với ứng dụng thật ở T03-N4; > 0,1 thì bàn lại việc chừa chiều cao. Ứng dụng nổi dùng app embed.
 - Cái mất đã nhận: thêm việc ở giỏ; phải kiểm bằng ứng dụng thật; ứng dụng có thể làm tụt điểm tốc độ, ngoài tầm theme.
 
 ## 2. Hiện trạng (đọc code 2026-12-23)
