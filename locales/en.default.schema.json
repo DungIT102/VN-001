@@ -1093,7 +1093,7 @@
     "if_set_to_none_a_border_will_be": "If set to none a border will be",
     "leave_blank_to_use_the_text_from_the": "Leave blank to use the text from the",
     "paste_a_link_or_search": "Paste a link or search",
-    "the_selected_product_price_is_used_as_the": "Set this product's price to match the free shipping rate in Settings > Shipping and delivery.",
+    "the_selected_product_price_is_used_as_the": "Set this product's price to match the free shipping rate in Settings > Shipping and delivery. Leave empty to hide the bar for visitors from your store's country.",
     "free_shipping_international_product": "Used for visitors from a country other than your store's. Leave empty to use the product above. Set this product's price to match the rate in Settings > Shipping and delivery.",
     "each_option_is_a_set_of_animations": "Each option is a set of animations",
     "controls_font_weights_and_letter_spacing_of_text": "Controls font weights and letter spacing of text",

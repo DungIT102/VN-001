@@ -130,6 +130,8 @@ Mã AC: chữ sau dấu gạch là nhóm (N, P, A, R); AC block mà nó chứng 
 - **LƯU Ý:**
   1. Phát đúng một lần, không phát `cart:refresh` (ngăn giỏ làm mới hai lần, `product-card.js:3`).
   2. `cart-drawer.js:39` bỏ qua việc trả focus khi nút mở đã bị gỡ, nên focus rơi về `<body>` (2.4.3).
+  3. (Thêm 2026-12-23, liquid-builder đọc code ở T01-02c) `cart-page.js` `preventDefault` mọi submit không phải checkout trong `<cart-page>`, nên thêm nhanh từ thẻ gợi ý ở giỏ trống KHÔNG chạy: `product-card.js` thấy `defaultPrevented` thì bỏ qua. Tái hiện trước (U2), rồi cho `cart-page.js` chỉ xử lý form giỏ của chính nó.
+  4. Nợ từ T01-02a: ô ghi chú trong ngăn giỏ mất focus khi giỏ cập nhật (`cart-drawer-update.js`): ngoài file được sửa, chỉ ghi backlog.
 
 | ID | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng |
 |---|---|---|---|---|
@@ -167,3 +169,5 @@ Mã AC: chữ sau dấu gạch là nhóm (N, P, A, R); AC block mà nó chứng 
 - 2026-12-23 (T01-02a): lead duyệt thêm trần cao 45dvh + cuộn ở chân ngăn giỏ (chữ 200% đẩy Checkout khỏi màn hình), kèm hàng nút luôn hiện (AC F1–F4 trong prompt vòng sửa 1). Trần CSS 4 file 3110 B giữ nguyên. Nợ P2: dấu nối ". " giữa hai câu live ghép cứng; ô ghi chú mất focus khi giỏ cập nhật (cart-drawer-update.js, xét ở T03). Script tools/qa cần đổi selector: cart-drawer-t02-a11y, cart-drawer-t02-measure, cart-drawer-t05-a11y, main-cart-a11y-t02, main-cart-fidelity, main-cart-func.
 - 2026-12-23 (T01-02a, sau AC gốc): thêm mức miễn phí quốc tế theo Biên bản chốt; file task có thêm `config/settings_schema.json` (một setting). CSS 4 file cuối: 3105 B. Đã đổi selector 6 script tools/qa.
 - 2026-12-23 (T01-02b): 1 vòng sửa (strip_html ở giá một món; link file chỉ khi nằm trên cdn.shopify.com hoặc /uploads/). T02a-N3 trả nợ bằng mã `QA-ORDER`. CSS 2215 B; giữ selector `__variant p` vì đổi hết sang class vượt trần (2282 B). Dữ liệu store: "QA product discount", `QA-ORDER`, "QA subscription".
+- 2026-12-23 (T01-02c): store không có cổng ví (`additional_checkout_buttons` rỗng) nên T02c-N3 là nợ kiểm. T03 thêm LƯU Ý 3, 4.
+- 2026-12-23 (T01-02c): 0 vòng sửa P1; sửa 2 P2 (biến chiều cao ví xếp ngang, info "để trống"). N2 hiểu là mũi tên cuộn được KHI hàng tràn (4 thẻ trên 4 cột ở 1440 thì ẩn). P1: CLS tải 0, đổi trạng thái 0, xóa món cuối 0,024 (1440) và 0,046 (375). CSS 3891 B. N3 nợ: store chưa có cổng ví.

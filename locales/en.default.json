@@ -123,6 +123,8 @@
       "subtotal": "Subtotal",
       "summary": "Order summary",
       "discounts": "Discounts",
+      "empty_collections": "Shop by collection",
+      "empty_products": "You may also like",
       "payment_title": "We accept"
     },
     "free_shipping": {
