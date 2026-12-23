@@ -86,3 +86,9 @@ Nguồn: shopify.dev requirements và checklist, tra 2026-12-23. **Người dùn
 - `rich-text`: chưa xử lý thẻ viết HOA, `title = "…"` có dấu cách, chữ `loading=` trong đoạn văn ngay sau `<img>`.
 - Mục thu gọn đang mở và có focus bàn phím: viền focus chạm dòng chữ đầu (`_product-description`; `_product-accordion` cùng cách dàn). Sửa cả hai khi gộp.
 - `blocks/_product-description.liquid:41`: `</div>` thụt 2 dấu cách, nên 4 (thẩm mỹ, không đổi hành vi).
+- 2026-12-23 (PRD-20a T01-02b): `product-card` (dòng ~89, ~100) và `product-badges` (~25) đưa `money` vào `t` thiếu `strip_html` (định dạng tiền có HTML sẽ lộ thẻ); danh sách giảm giá lặp mẫu giữa `cart-line-item` và `cart-summary`; đơn giá theo đơn vị (`item.unit_price`) có vẻ gồm cả phần chia của mã giảm theo đơn nên lệch với "each" (số của Shopify, giữ nguyên).
+- 2026-12-23 (PRD-20a): đoạn ghép câu vận chuyển vào `data-live-*` lặp ở `cart-drawer` và `main-cart` (tách snippet); ô ghi chú trong ngăn giỏ mất focus khi giỏ cập nhật; `scroll-row`/`product-card` in thẻ script lặp khi trang có nhiều hàng.
+- 2026-12-23 (PRD-20a T01-02c): 320 px CÙNG chữ 200% còn cuộn ngang ở `/cart` (header ~80 px, dòng giỏ ~218 px); 1280 + 200% thì sạch, nên vượt mức WCAG đòi (zoom 400% hoặc chữ 200%), nên sửa khi refactor.
+- 2026-12-23 (PRD-20a T03): WebKit, bấm chuột thêm nhanh ở trang bộ sưu tập rồi đóng ngăn giỏ: focus về `<main>`, không về nút (có từ trước, `cart-drawer.js` bỏ qua khi activeElement là `<main>`). Module giỏ tải lỗi thì `/cart` vẫn hiện trống sau thêm nhanh tới khi tải lại.
+- 2026-12-23 (PRD-20a T06): ảnh dòng đầu ở `/cart` mobile là phần tử LCP, `eager` nhưng không có `fetchpriority="high"` (trễ nạp 65 ms); thử ở đợt LCP.
+- 2026-12-23 (PRD-20a T07, P2, 4.1.3): thêm nhanh ghi "Added to cart" vào hai vùng live cách nhau ~100 ms (`.product-card__status` và `#CartDrawer-Live`, `product-card.js:129`, `:34`); sửa nếu NVDA xác nhận đọc đôi. `cart-drawer-t04-cls.cjs` còn id biến thể mặc định đã xóa.

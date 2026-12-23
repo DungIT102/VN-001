@@ -45,9 +45,9 @@ const measure = (page) => page.evaluate(() => {
     out.emptyBtnCS = cs(empty.querySelector('a,button'), ['fontSize', 'backgroundColor', 'color', 'borderRadius']);
     out.emptyAvail = r(dlg.querySelector('.cart-drawer__content'));
   }
-  out.totalCS = dlg.querySelector('.cart-drawer__total') ? cs(dlg.querySelector('.cart-drawer__total'), ['fontSize', 'lineHeight']) : null;
-  out.totalRect = r(dlg.querySelector('.cart-drawer__total'));
-  out.taxesRect = r(dlg.querySelector('.cart-drawer__taxes'));
+  out.totalCS = dlg.querySelector('.sn-cart-summary__row.body-md') ? cs(dlg.querySelector('.sn-cart-summary__row.body-md'), ['fontSize', 'lineHeight']) : null;
+  out.totalRect = r(dlg.querySelector('.sn-cart-summary__row.body-md'));
+  out.taxesRect = r(dlg.querySelector('.sn-cart-summary__taxes'));
   return out;
 });
 
