@@ -31,9 +31,25 @@
     assign live_removed = live_removed | append: '. ' | append: shipping_text
     assign live_added = live_added | append: ' ' | append: shipping_text
   endif
+
+  # What the add-to-cart scripts do after a successful add. A URL is set only for the values that leave the page.
+  assign after_add = settings.cart_action_after_add | default: 'drawer'
+  assign after_add_url = ''
+  case after_add
+    when 'page'
+      assign after_add_url = routes.cart_url
+    when 'checkout'
+      # root_url has no trailing slash on locale roots such as /fr.
+      assign after_add_url = routes.root_url | append: '/checkout' | replace: '//', '/'
+    when 'custom'
+      assign after_add_url = settings.cart_action_custom_link
+      if after_add_url == blank
+        assign after_add = 'drawer'
+      endif
+  endcase
 -%}
 
-<cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t | escape }}">
+<cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t | escape }}" data-after-add="{{ after_add }}"{% if after_add_url != blank %} data-after-add-url="{{ after_add_url | escape }}"{% endif %}>
   {%- capture drawer_body -%}
     <p class="visually-hidden" id="CartDrawer-Live" aria-live="polite"></p>
     {%- if settings.cart_discounts -%}

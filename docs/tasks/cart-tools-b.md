@@ -75,7 +75,7 @@ BFCache (chưa file nào xử lý): khi `leave`, nghe `pageshow` một lần; `p
 
 `drawer`: hai nơi cùng ghi là nợ từ 20a.
 
-**H8. Chữ nhìn thấy.** Trạng thái ở thẻ và trang sản phẩm đang ẩn khỏi mắt (`product-card.liquid:984`, `main-product.liquid:22`), mà Biên bản 3 đòi "hiện cạnh nút"; quick view đã hiện sẵn. Thẻ: JS đặt `data-added` trên `.product-card__action`, CSS hiện như `data-error`, tới lần thêm kế hoặc đổi màu. Trang sản phẩm: `p[data-product-form-added][aria-hidden=true][hidden]` cạnh nút trong `product-form.liquid`, in khi có `show_added_note` (chỉ `_product-buy-buttons` truyền); `product-form.js` bật/tắt `hidden`.
+**H8. Chữ nhìn thấy.** Trạng thái ở thẻ và trang sản phẩm đang ẩn khỏi mắt (`product-card.liquid:984`, `main-product.liquid:22`), mà Biên bản 3 đòi "hiện cạnh nút"; quick view đã hiện sẵn. Thẻ: JS đặt `data-success` trên `.product-card__action`, CSS hiện như `data-error`, tới lần thêm kế hoặc đổi màu. Trang sản phẩm: `p[data-product-form-added][aria-hidden=true][hidden]` cạnh nút trong `product-form.liquid`, in khi có `show_added_note` (chỉ `_product-buy-buttons` truyền); `product-form.js` bật/tắt `hidden`.
 
 ## 3. Cách kiểm chung
 **ENV** (từ `tools/`): `QA_BASE` theo sổ, `STORE_PASSWORD`, `CART_VARIANT_IDS`, `QA_NO_POPUP=1`, `MSYS_NO_PATHCONV=1`; `settle()` trước khi đo. Cột Kiểm: **CR** = code-reviewer; **FQ** = functional-qa, mỗi lượt ≤ 2 AC, script mới có lượt dựng riêng.
@@ -112,7 +112,7 @@ BFCache (chưa file nào xử lý): khi `leave`, nghe `pageshow` một lần; `p
 - **File được phép sửa:** `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `sections/main-product.liquid`, `snippets/product-card.liquid`, `snippets/product-form.liquid`, `blocks/_product-buy-buttons.liquid`, `snippets/quick-view-dialog.liquid`, `locales/en.default.json`.
 - **LƯU Ý:**
   1. URL checkout: `root_url` không có `/` ở cuối thì thêm `/` (`product-form.liquid:24` không xét; chỉ báo lead).
-  2. Hàng icon của thẻ ẩn khi hết hover (`product-card.liquid:939`): thêm `[data-added]` vào `:has(…)` để câu báo không ẩn theo.
+  2. Hàng icon của thẻ ẩn khi hết hover (`product-card.liquid:939`): thêm `[data-success]` vào `:has(…)` để câu báo không ẩn theo.
   3. File cũ giữ kiểu tên cũ (§5.1). Link tùy chỉnh in qua `escape`.
 
 | ID | Tiêu chuẩn | Cách kiểm, ngưỡng | Kiểm | Bằng chứng |
@@ -158,6 +158,8 @@ BFCache (chưa file nào xử lý): khi `leave`, nghe `pageshow` một lần; `p
   2. Khi `leave`, giữ `data-loading` tới lúc trang đi để không thêm hai lần; 8 s (hằng có tên) phòng khi chuyển trang hỏng.
   3. POST đã thành công thì lỗi về sau không báo `failed`.
   4. Đổi biến thể gọi `say()` rỗng: ẩn luôn dòng H8.
+  5. Đầu mỗi lần thêm và khi đổi màu: gỡ cả `data-success` lẫn `data-error` trên `.product-card__action`, nếu không chữ "Adding…" hiện ra mắt.
+  6. `data-after-add-url` chỉ được đi tới khi là `http:`, `https:` hoặc đường dẫn tương đối (dựng bằng `new URL(url, location)`); khác thì xử lý như `drawer`.
 
 | ID | Tiêu chuẩn | Cách kiểm, ngưỡng | Kiểm | Bằng chứng |
 |-|-|-|-|-|
@@ -192,3 +194,5 @@ Không sửa file; lỗi trả về task sở hữu, sửa xong chạy lại the
 - 2026-12-23: lead duyệt G2a, trả lời 4 câu hỏi mở.
 - 2026-12-23: AC-T02a-A1, viền ô ở scheme-3: tính ranh giới ô theo nền ô (#111) so với nền scheme = 3,06:1, ĐẠT; riêng viền/nền scheme 2,35 là nợ màu có sẵn FR-NP-1 (vùng nền tảng). AC-T02a-P1: trần nâng 2500 → 2650 B vì thêm dấu mở/đóng.
 - 2026-12-23: T01-02a qua cổng: N1, N2 (Chromium 1440, 375; WebKit chỉ ngăn giỏ 375), A1, P1 (+2647 B), R1 ĐẠT. Sửa P2 selector `::after`, trần P1 → 2700 B.
+- 2026-12-23: lead mở rộng T01-02b: sửa URL checkout của "Buy it now" trong `snippets/product-form.liquid` (`root_url` là `/fr` thì ra `/frcheckout`), dùng cùng cách ghép với `cart-drawer`. Kiểm: đọc nhánh cho `/`, `/fr`, `/fr/`.
+- 2026-12-23: code-reviewer T01-02b vòng 1, P0: `:has([data-added])` luôn khớp vì `.product-card__status` có sẵn thuộc tính chữ `data-added`. Gốc: hợp đồng H8 đặt tên trạng thái trùng tên thuộc tính chữ. Đổi trạng thái thành `data-success`. RC naming: `product-form__added` theo kiểu tên cũ của file cũ (§5.1), không tính là tăng FAIL.

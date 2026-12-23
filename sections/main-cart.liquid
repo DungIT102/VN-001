@@ -26,9 +26,11 @@
 
   assign live_updated = 'cart_drawer.live_updated' | t: count: cart.item_count
   assign live_removed = 'cart_drawer.live_removed' | t: count: cart.item_count
+  assign live_added = 'cart_drawer.live_added' | t: count: cart.item_count
   if shipping_text != blank
     assign live_updated = live_updated | append: '. ' | append: shipping_text
     assign live_removed = live_removed | append: '. ' | append: shipping_text
+    assign live_added = live_added | append: ' ' | append: shipping_text
   endif
 
   assign empty_collections = settings.cart_empty_collections
@@ -64,7 +66,7 @@
   {%- if settings.cart_discounts -%}
     <form id="CartPage-DiscountForm-{{ section.id }}" method="get" action="{{ routes.cart_url }}" data-cart-tool-form></form>
   {%- endif -%}
-  <div class="main-cart__content" data-cart-content data-live-updated="{{ live_updated | escape_once }}" data-live-removed="{{ live_removed | escape_once }}">
+  <div class="main-cart__content" data-cart-content data-live-updated="{{ live_updated | escape_once }}" data-live-removed="{{ live_removed | escape_once }}" data-live-added="{{ live_added | escape_once }}">
     <h1 class="main-cart__title display-7xl">
       {{ 'cart.page.title' | t }}
       {%- if cart.item_count > 0 %}

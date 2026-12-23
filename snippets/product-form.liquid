@@ -8,6 +8,7 @@
   @param {boolean} [use_payment_button] - With show_dynamic: true prints Shopify's payment button (wallets) instead of the own "Buy it now" button. Only the product page sets it. It also keeps the quantity control next to a disabled "Sold out" when only this variant is out of stock (product still available). Default false.
   @param {boolean} [show_gift_card_recipient] - Gift card products only: the recipient fields (checkbox, email, name, message, send-on date) are printed, which wallets do not support, so no payment button is printed. Default false.
   @param {boolean} [show_variant_fallback] - Prints, inside noscript and after the hidden variant id, a select of every variant so visitors without JavaScript can pick one (the last "id" field wins). Not for products with a single default variant. Default false.
+  @param {boolean} [show_added_note] - Prints a hidden "Added to cart" line next to "Add to cart" that the script shows when the page stays after an add. Visual only (aria-hidden): the caller's status region announces it. Only the product page sets it. Default false.
   @param {string} form_id - Required. Id of the form; the option radios point to it with the form attribute. Must be unique on the page: include the section id or product id.
   @param {string} id_prefix - Required. Prefix of the quantity input id and of the variant select id. Must be unique on the page: include the section id or product id.
 
@@ -21,7 +22,7 @@
   if form_variant and form_variant.available
     assign is_available = true
   endif
-  assign checkout_url = routes.root_url | append: 'checkout'
+  assign checkout_url = routes.root_url | append: '/checkout' | replace: '//', '/'
   assign has_payment_button = false
   if show_dynamic and use_payment_button
     assign has_payment_button = true
@@ -110,6 +111,9 @@
 
     <div class="product-form__actions">
       <button type="submit" class="product-form__submit" name="add">{{ 'products.product.add_to_cart' | t }}</button>
+      {%- if show_added_note -%}
+        <p class="product-form__added body-sm" data-product-form-added aria-hidden="true" hidden>{{ 'product_card.added' | t }}</p>
+      {%- endif -%}
       {%- if has_payment_button -%}
         <div class="product-form__payment">{{ form | payment_button }}</div>
       {%- elsif show_dynamic and use_payment_button != true -%}
@@ -140,6 +144,7 @@
   .product-form .quantity-input: no width set; 40 + 40 + 40 + 2 border = 122 vs spec 120 (within 2 px, and keeps the quick view rects of baseline 17r)
   .product-form__payment: contain inline-size so the wallet's intrinsic width does not widen the auto stepper column
   .product-form__actions: buttons join the form grid
+  .product-form__added: own full row under "Add to cart"; no display is set, so [hidden] keeps working
   .product-form__submit, .product-form__buy: height --stf-bh (spec 4, button_input_height setting); the focus ring comes from base.css :focus-visible (2 px, offset 2)
   .product-form__submit[data-loading]: Adding: dimmed + progress cursor + status text (not color alone); size unchanged, focus kept
   .product-form noscript: display contents only when scripting is off, so the fallback block is the grid item and spans the row; with scripting on the noscript body is raw text and display contents would print it as a grid item (measured 312 px wide, squeezed ADD to 34 px)
@@ -165,6 +170,7 @@
   }
 
   .product-form__variant-fallback,
+  .product-form__added,
   .product-form__payment,
   .product-form__buy,
   .product-form__submit--sold-out,
