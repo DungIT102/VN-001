@@ -18,10 +18,10 @@
         -%}
         <div class="site-footer__block site-footer__block--newsletter" {{ block.shopify_attributes }}>
           {%- if block.settings.heading != blank -%}
-            <h2 class="site-footer__heading heading-md">{{ block.settings.heading }}</h2>
+            <h2 class="site-footer__heading heading-md">{% render 'safe-rich-text', content: block.settings.heading, inline: true %}</h2>
           {%- endif -%}
           {%- if block.settings.text != blank -%}
-            <div class="site-footer__text body-md">{{ block.settings.text }}</div>
+            <div class="site-footer__text body-md">{% render 'safe-rich-text', content: block.settings.text %}</div>
           {%- endif -%}
           {%- render 'newsletter-form',
             id_prefix: sf_form_prefix,
@@ -29,7 +29,7 @@
             button_label: sf_button_label
           -%}
           {%- if block.settings.secondary_text != blank -%}
-            <div class="site-footer__secondary body-md">{{ block.settings.secondary_text }}</div>
+            <div class="site-footer__secondary body-md">{% render 'safe-rich-text', content: block.settings.secondary_text %}</div>
           {%- endif -%}
         </div>
       {%- when 'links' -%}
@@ -67,14 +67,14 @@
                 <footer-accordion class="site-footer__accordion">
                   <details class="site-footer__details">
                     <summary class="site-footer__summary">
-                      <h2 class="site-footer__heading heading-md">{{ sf_title }}</h2>
+                      <h2 class="site-footer__heading heading-md">{% render 'safe-rich-text', content: sf_title, inline: true %}</h2>
                     </summary>
                     {{ sf_list }}
                   </details>
                 </footer-accordion>
               {%- else -%}
                 {%- if block.settings.show_menu_title and sf_title != blank -%}
-                  <h2 class="site-footer__heading heading-md">{{ sf_title }}</h2>
+                  <h2 class="site-footer__heading heading-md">{% render 'safe-rich-text', content: sf_title, inline: true %}</h2>
                 {%- endif -%}
                 {{ sf_list }}
               {%- endif -%}
@@ -90,10 +90,10 @@
         {%- if block.settings.heading != blank or block.settings.content != blank or sf_follow != blank -%}
           <div class="site-footer__block site-footer__block--text" {{ block.shopify_attributes }}>
             {%- if block.settings.heading != blank -%}
-              <h2 class="site-footer__heading heading-md">{{ block.settings.heading }}</h2>
+              <h2 class="site-footer__heading heading-md">{% render 'safe-rich-text', content: block.settings.heading, inline: true %}</h2>
             {%- endif -%}
             {%- if block.settings.content != blank -%}
-              <div class="site-footer__text body-md">{{ block.settings.content }}</div>
+              <div class="site-footer__text body-md">{% render 'safe-rich-text', content: block.settings.content %}</div>
             {%- endif -%}
             {%- if sf_follow != blank -%}
               <div class="site-footer__follow">{{ sf_follow }}</div>

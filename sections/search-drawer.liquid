@@ -33,7 +33,7 @@
       {%- if popular_menu != blank and popular_menu.links.size > 0 -%}
         <div class="search-drawer__group">
           {%- if popular_title != blank -%}
-            <h3 class="search-drawer__heading body-xs">{{ popular_title }}</h3>
+            <h3 class="search-drawer__heading body-xs">{% render 'safe-rich-text', content: popular_title, inline: true %}</h3>
           {%- endif -%}
           <ul class="search-drawer__links" role="list">
             {%- for link in popular_menu.links -%}
@@ -45,7 +45,7 @@
       {%- if featured_list.size > 0 -%}
         <div class="search-drawer__group">
           {%- if featured_title != blank -%}
-            <h3 class="search-drawer__heading body-xs">{{ featured_title }}</h3>
+            <h3 class="search-drawer__heading body-xs">{% render 'safe-rich-text', content: featured_title, inline: true %}</h3>
           {%- endif -%}
           <ul class="search-drawer__grid" role="list">
             {%- for product in featured_list limit: 4 -%}

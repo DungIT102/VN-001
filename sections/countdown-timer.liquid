@@ -91,7 +91,7 @@
   <div id="countdown-{{ section.id }}" class="{{ cd_root_class }}" role="region" aria-label="{{ cd_label }}">
     <div class="countdown-timer__start">
       {%- if section.settings.heading != blank -%}
-        <p class="countdown-timer__heading">{{ section.settings.heading }}</p>
+        <p class="countdown-timer__heading">{% render 'safe-rich-text', content: section.settings.heading, inline: true %}</p>
       {%- endif -%}
       {%- if section.settings.connect_with_heading -%}{{ cd_button }}{%- endif -%}
     </div>

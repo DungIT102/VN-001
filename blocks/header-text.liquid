@@ -32,10 +32,10 @@
       <p class="header-text__subheading">{{ subheading | escape }}</p>
     {%- endif -%}
     {%- if heading != blank -%}
-      <{{ heading_tag }} class="header-text__heading heading-5xl">{{ heading }}</{{ heading_tag }}>
+      <{{ heading_tag }} class="header-text__heading heading-5xl">{% render 'safe-rich-text', content: heading, inline: true %}</{{ heading_tag }}>
     {%- endif -%}
     {%- if description != blank -%}
-      <div class="header-text__description body-base">{{ description }}</div>
+      <div class="header-text__description body-base">{% render 'safe-rich-text', content: description %}</div>
     {%- endif -%}
   </div>
 {%- endif -%}

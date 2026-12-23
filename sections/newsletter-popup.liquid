@@ -60,11 +60,11 @@
       </div>
     {%- endif -%}
     {%- if section.settings.text != blank -%}
-      <div class="newsletter-popup__text body-sm">{{ section.settings.text }}</div>
+      <div class="newsletter-popup__text body-sm">{% render 'safe-rich-text', content: section.settings.text %}</div>
     {%- endif -%}
     {{ popup_form }}
     {%- if section.settings.secondary_text != blank -%}
-      <div class="newsletter-popup__secondary body-xs">{{ section.settings.secondary_text }}</div>
+      <div class="newsletter-popup__secondary body-xs">{% render 'safe-rich-text', content: section.settings.secondary_text %}</div>
     {%- endif -%}
   {%- endcapture -%}
 

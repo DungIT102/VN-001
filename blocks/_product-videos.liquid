@@ -97,7 +97,10 @@
   <product-videos class="product-videos" id="ProductVideos-{{ block.id }}" {{ block.shopify_attributes }}>
     {%- liquid
       assign row_id = 'ProductVideosRow-' | append: block.id
-      render 'scroll-row', id: row_id, heading: block.settings.heading, label: row_label, items: video_buttons, class: 'product-videos__row'
+      capture row_heading
+        render 'safe-rich-text', content: block.settings.heading, inline: true
+      endcapture
+      render 'scroll-row', id: row_id, heading: row_heading, label: row_label, items: video_buttons, class: 'product-videos__row'
       assign dialog_title = 'products.videos.dialog_title' | t
       render 'overlay-dialog', id: dialog_id, title: dialog_title, title_hidden: true, variant: 'modal', content: dialog_body, class: 'product-videos__dialog'
     -%}

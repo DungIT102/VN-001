@@ -52,10 +52,10 @@
             {%- render 'icon', name: block.settings.icon, class: 'trust-icons__icon' -%}
           {%- endif -%}
           {%- if block.settings.heading != blank -%}
-            <h2 class="{{ ti_heading_class }}">{{ block.settings.heading }}</h2>
+            <h2 class="{{ ti_heading_class }}">{% render 'safe-rich-text', content: block.settings.heading, inline: true %}</h2>
           {%- endif -%}
           {%- if block.settings.content != blank -%}
-            <p class="trust-icons__text body-md">{{ block.settings.content }}</p>
+            <p class="trust-icons__text body-md">{% render 'safe-rich-text', content: block.settings.content, inline: true %}</p>
           {%- endif -%}
         </li>
       {%- endfor -%}
