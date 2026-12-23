@@ -1,0 +1,166 @@
+{%- doc -%}
+  Prints a rich text value so that only plain formatting tags stay markup; any other "<" is printed as "&lt;".
+  A dynamic source can put raw metafield HTML into a rich text setting, and Liquid cannot tell it apart from typed text.
+  The result is safe in element content only: never print it into an attribute, a <script> or a <style>.
+
+  @param {string} content - Required. Value of a richtext or inline_richtext setting.
+  @param {boolean} [inline] - Optional. True when the value sits inside a heading or paragraph, so block tags are not kept.
+
+  @example
+  <h2>{% render 'safe-rich-text', content: section.settings.heading, inline: true %}</h2>
+{%- enddoc -%}
+
+{%- liquid
+  assign markup = content | append: ''
+  if markup contains '<'
+    assign allowed_names = 'strong,b,em,i,u,span,a,time'
+    unless inline
+      assign allowed_names = allowed_names | append: ',p,ul,ol,li,div,h1,h2,h3,h4,h5,h6'
+    endunless
+    assign allowed_names = allowed_names | split: ','
+    assign break_tags = 'br,br/,br /' | split: ','
+    assign attribute_tag_names = 'a,span,div,ul,ol,li,time' | split: ','
+    assign link_attributes = ' href=, target=, title=, rel=' | split: ','
+    assign time_attributes = ' class=, datetime=' | split: ','
+    assign class_attributes = ' class=' | split: ','
+    assign no_parts = '' | split: ','
+
+    # split drops trailing empty pieces, so an end mark keeps a final "<" or an empty last attribute value
+    assign end_mark = '~'
+    # names of the tags still open, innermost first, each followed by a comma
+    assign open_tags = ''
+    assign segments = markup | append: end_mark | split: '<'
+
+    for segment in segments
+      if forloop.first
+        echo segment
+        continue
+      endif
+
+      assign rest = segment
+      if forloop.last
+        assign rest_size = segment | size | minus: 1
+        assign rest = segment | slice: 0, rest_size
+      endif
+      assign tag = ''
+      if rest contains '>'
+        assign tag = rest | split: '>' | first | append: ''
+      endif
+      assign open_name = open_tags | split: ',' | first
+      assign closing_tag = open_name | prepend: '/'
+      assign name = tag | split: ' ' | first
+      assign is_kept = false
+      assign opened_name = ''
+      assign attribute_parts = no_parts
+
+      if open_tags != '' and tag == closing_tag
+        assign is_kept = true
+        assign closed_entry = open_name | append: ','
+        assign open_tags = open_tags | remove_first: closed_entry
+      elsif break_tags contains tag
+        assign is_kept = true
+      elsif allowed_names contains tag
+        assign is_kept = true
+        assign opened_name = tag
+      else
+        # split on a space also skips leading blanks and line breaks, so the tag must literally start with "name "
+        assign name_prefix = name | append: ' '
+        assign prefix_size = name_prefix | size
+        assign tag_start = tag | slice: 0, prefix_size
+        if tag_start == name_prefix and attribute_tag_names contains name and allowed_names contains name
+          assign name_size = name | size
+          assign tag_size = tag | size
+          assign attribute_parts = tag | slice: name_size, tag_size | append: end_mark | split: '"'
+          # quotes are balanced only when the pieces alternate name, value, ... and finish on the lone end mark
+          assign parts_parity = attribute_parts.size | modulo: 2
+          assign last_part = attribute_parts | last
+          # at most 4 attributes, so the result never depends on where the loop limit of "for" cuts off
+          if parts_parity == 1 and last_part == end_mark and attribute_parts.size < 10
+            assign is_kept = true
+            assign opened_name = name
+          endif
+          case name
+            when 'a'
+              assign allowed_attributes = link_attributes
+            when 'time'
+              assign allowed_attributes = time_attributes
+            else
+              assign allowed_attributes = class_attributes
+          endcase
+        endif
+      endif
+
+      for part in attribute_parts
+        if forloop.last
+          break
+        endif
+        assign part_parity = forloop.index0 | modulo: 2
+        if part_parity == 0
+          assign attribute = part
+          unless allowed_attributes contains attribute
+            assign is_kept = false
+          endunless
+          continue
+        endif
+        case attribute
+          when ' class='
+            # only Shopify's own classes; "&" could decode to a space and add a theme class
+            assign value_start = part | slice: 0, 10
+            assign first_word = part | split: ' ' | first
+            unless value_start == 'metafield-' and first_word == part
+              assign is_kept = false
+            endunless
+            if part contains '&'
+              assign is_kept = false
+            endif
+          when ' href='
+            # allow list on the literal start, so an encoded or padded scheme never matches
+            assign url = part | downcase
+            assign url_start_1 = url | slice: 0
+            assign url_start_4 = url | slice: 0, 4
+            assign url_start_7 = url | slice: 0, 7
+            assign url_start_8 = url | slice: 0, 8
+            unless url == '' or url_start_1 == '/' or url_start_1 == '#' or url_start_1 == '?' or url_start_4 == 'tel:' or url_start_7 == 'http://' or url_start_7 == 'mailto:' or url_start_8 == 'https://'
+              assign is_kept = false
+            endunless
+          when ' target='
+            # a named target keeps window.opener for the linked page
+            unless part == '' or part == '_blank' or part == '_self'
+              assign is_kept = false
+            endunless
+          when ' rel='
+            # "opener" would hand this window to the linked page; "&" could spell it in entities
+            assign rel_rest = part | downcase | remove: 'noopener'
+            if rel_rest contains 'opener' or rel_rest contains '&'
+              assign is_kept = false
+            endif
+        endcase
+      endfor
+
+      # a bare <li> would close the list item of the theme around this value
+      if name == 'li' and open_name != 'ul' and open_name != 'ol'
+        assign is_kept = false
+      endif
+
+      if is_kept
+        echo '<'
+        if opened_name != ''
+          assign open_tags = opened_name | append: ',' | append: open_tags
+        endif
+      else
+        echo '&lt;'
+      endif
+      echo rest
+    endfor
+
+    # close what the value left open, so a link or bold text cannot spread over the page
+    assign unclosed_names = open_tags | split: ','
+    for unclosed_name in unclosed_names
+      echo '</'
+      echo unclosed_name
+      echo '>'
+    endfor
+  else
+    echo markup
+  endif
+-%}
