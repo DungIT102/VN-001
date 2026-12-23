@@ -17,13 +17,28 @@
   if empty_link == blank
     assign empty_link = routes.all_products_collection_url
   endif
+
+  capture shipping_text
+    render 'cart-free-shipping', text_only: true
+  endcapture
+  assign shipping_text = shipping_text | strip
+
+  assign live_updated = 'cart_drawer.live_updated' | t: count: cart.item_count
+  assign live_removed = 'cart_drawer.live_removed' | t: count: cart.item_count
+  assign live_added = 'cart_drawer.live_added' | t: count: cart.item_count
+  if shipping_text != blank
+    assign live_updated = live_updated | append: '. ' | append: shipping_text
+    assign live_removed = live_removed | append: '. ' | append: shipping_text
+    assign live_added = live_added | append: ' ' | append: shipping_text
+  endif
 -%}
 
 <cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t | escape }}">
   {%- capture drawer_body -%}
     <p class="visually-hidden" id="CartDrawer-Live" aria-live="polite"></p>
-    <div class="cart-drawer__content" id="CartDrawer-Content" data-live-updated="{{ 'cart_drawer.live_updated' | t: count: cart.item_count | escape }}" data-live-removed="{{ 'cart_drawer.live_removed' | t: count: cart.item_count | escape }}" data-live-added="{{ 'cart_drawer.live_added' | t: count: cart.item_count }}">
+    <div class="cart-drawer__content" id="CartDrawer-Content" data-live-updated="{{ live_updated | escape_once }}" data-live-removed="{{ live_removed | escape_once }}" data-live-added="{{ live_added | escape_once }}">
       {%- if cart.item_count > 0 -%}
+        {%- render 'cart-free-shipping' -%}
         <form id="CartDrawer-Form" action="{{ routes.cart_url }}" method="post" novalidate>
           <ul class="cart-drawer__items" id="CartDrawer-Items" role="list" aria-label="{{ 'cart_drawer.items_label' | t }}" tabindex="-1">
             {%- for item in cart.items -%}
@@ -50,20 +65,20 @@
             <textarea id="CartDrawer-Note" class="cart-drawer__note-field" name="note" form="CartDrawer-Form" rows="3">{{ cart.note | escape }}</textarea>
           </details>
         {%- endif -%}
-        <p class="cart-drawer__total body-md">
-          <span class="cart-drawer__total-label">{{ 'cart_drawer.total' | t }}</span>
-          <span class="cart-drawer__total-price" data-cart-total>{{ cart.total_price | money_with_currency }}</span>
-        </p>
-        {%- assign checkout_label = 'cart_drawer.checkout' | t -%}
-        {%- render 'button',
-          tag: 'button',
-          type: 'submit',
-          name: 'checkout',
-          form_id: 'CartDrawer-Form',
-          label: checkout_label,
-          class: 'cart-drawer__checkout'
-        -%}
-        <p class="cart-drawer__taxes body-sm">{{ 'cart_drawer.taxes_shipping' | t }}</p>
+        {%- render 'cart-summary', class: 'cart-drawer__summary' -%}
+        <div class="cart-drawer__actions">
+          {%- assign view_cart_label = 'cart_drawer.view_cart' | t -%}
+          {%- render 'button', tag: 'a', href: routes.cart_url, label: view_cart_label, style: 'outline' -%}
+          {%- assign checkout_label = 'cart_drawer.checkout' | t -%}
+          {%- render 'button',
+            tag: 'button',
+            type: 'submit',
+            name: 'checkout',
+            form_id: 'CartDrawer-Form',
+            label: checkout_label,
+            class: 'cart-drawer__checkout'
+          -%}
+        </div>
       </div>
     {%- endif -%}
   {%- endcapture -%}
@@ -95,11 +110,15 @@
   - .cart-drawer__items: ul[role=list] in base.css resets padding, so use margin
   - .cart-drawer__empty-message: a p does not get the balance that base.css gives h1-h6
   - .cart-drawer__empty .button: FR-CD-2: design button width 210 = 200 + 10 (no token); button snippet is not edited
-  - .cart-drawer__footer: on top of the shared overlay-dialog footer padding: design bottom gap ~31
+  - .cart-drawer__footer: keeps the space between the note, the money rows and the buttons
+  - .cart-drawer__footer max-height: with enlarged text the footer would push Checkout off screen; capped to 45 of the viewport it scrolls and the line list keeps room. The side and top padding keep focus rings unclipped
+  - .cart-drawer__footer scroll-padding: a note toggle reached with Shift+Tab keeps its ring inside the scrollport
+  - [open] ~ .cart-drawer__actions: an open note unsticks the row. Browsers scroll a textarea only to its caret, so sticky buttons would cover the focused field (WCAG 2.4.11)
+  - .cart-drawer__actions: sticky so Checkout stays visible while note and summary scroll. In a footer shorter than 148 the row sinks by the difference so content above is not fully covered. Its bottom padding replaces the footer one
   - .cart-drawer__note-summary: FR-CD-2: design 50
   - .cart-drawer__note-summary: design requires uppercase; overrides preset tt-body
-  - .cart-drawer__total: design requires uppercase; overrides preset tt-body
-  - .cart-drawer__taxes: design requires uppercase; overrides preset tt-body
+  - .cart-drawer__summary: tighter rows than on the cart page so the line list keeps its height on short phones
+  - .cart-drawer__actions > *: View cart and Checkout share one row and wrap when a button would get narrower than 148; min-height keeps a 44 target
 {% endcomment %}
 {%- stylesheet -%}
   .cart-drawer__content {
@@ -142,7 +161,12 @@
   .cart-drawer__footer {
     display: grid;
     gap: var(--stf-space-16);
-    padding-block-end: var(--stf-space-16);
+    max-height: 45dvh;
+    margin-inline: calc(-1 * var(--stf-space-4));
+    padding: var(--stf-space-4) var(--stf-space-4) 0;
+    scroll-padding: var(--stf-space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .cart-drawer__note {
@@ -169,21 +193,29 @@
     border: var(--stf-border-thin) solid var(--stf-input-border);
   }
 
-  .cart-drawer__total {
+  .cart-drawer__summary {
+    --stf-sn-cart-summary-gap: var(--stf-space-4);
+    --stf-sn-cart-summary-taxes-align: center;
+  }
+
+  .cart-drawer__actions {
+    position: sticky;
+    bottom: min(0px, 100% - var(--stf-size-148));
     display: flex;
-    justify-content: space-between;
-    gap: var(--stf-space-16);
-    text-transform: uppercase;
+    flex-wrap: wrap;
+    gap: var(--stf-space-8);
+    padding-bottom: var(--stf-space-16);
+    background-color: var(--stf-scheme-bg);
+    box-shadow: 0 calc(-1 * var(--stf-space-8)) var(--stf-scheme-bg);
   }
 
-  .cart-drawer__checkout {
-    width: 100%;
+  [open] ~ .cart-drawer__actions {
+    position: static;
   }
 
-  .cart-drawer__taxes {
-    color: var(--stf-scheme-text-secondary);
-    text-align: center;
-    text-transform: uppercase;
+  .cart-drawer__actions > * {
+    flex: 1 1 var(--stf-size-148);
+    min-height: var(--stf-size-44);
   }
 {%- endstylesheet -%}
 

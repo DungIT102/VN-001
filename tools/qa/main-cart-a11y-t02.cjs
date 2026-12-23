@@ -32,7 +32,7 @@ const contrastInPage = (scheme) => {
   // neu class khong tu dat nen (section khong co nen rieng), dat nen = bien scheme de mo phong scheme-2 dung nghia
   if (scheme === 2 && parse(rootCs.backgroundColor).a === 0) { root.style.backgroundColor = 'var(--stf-scheme-bg)'; root.style.color = 'var(--stf-scheme-text)'; info.bgForcedInline = true; }
   const texts = [
-    ['.main-cart__head span', 'nhan cot'], ['.cart-line-item__variant', 'bien the'], ['.cart-totals__taxes', 'thue/van chuyen'],
+    ['.main-cart__head span', 'nhan cot'], ['.cart-line-item__variant', 'bien the'], ['.sn-cart-summary__taxes', 'thue/van chuyen'],
     ['.cart-note__label', 'nhan ghi chu'], ['.cart-payment__title', 'We accept'],
   ];
   info.text = texts.map(([sel, name]) => {
@@ -130,7 +130,7 @@ const slim = (res) => res.violations.map((v) => ({ id: v.id, impact: v.impact, n
     res.forcedColors = await page.evaluate(() => {
       const q = (s) => document.querySelector(s);
       const d = (sel) => { const el = q(sel); if (!el) return { sel, found: false }; const cs = getComputedStyle(el); return { sel, found: true, borderStyle: cs.borderTopStyle, borderWidth: cs.borderTopWidth, borderColor: cs.borderTopColor, outlineStyle: cs.outlineStyle }; };
-      return [d('.cart-note__field'), d('.quantity-input'), d('.main-cart__summary'), d('.cart-totals'), d('.cart-checkout .button, .cart-checkout a, .cart-checkout button')];
+      return [d('.cart-note__field'), d('.quantity-input'), d('.main-cart__summary'), d('.sn-cart-summary'), d('.cart-checkout .button, .cart-checkout a, .cart-checkout button')];
     });
     await page.screenshot({ path: path.join(OUT, 'forced-colors-1440.png'), clip: { x: 0, y: 0, width: 1440, height: 900 } });
     await page.emulateMedia({ forcedColors: 'none' });

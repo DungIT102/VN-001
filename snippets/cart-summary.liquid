@@ -1,0 +1,76 @@
+{%- doc -%}
+  Money rows of the current cart: subtotal, one row per cart level discount, total and the tax sentence. No buttons.
+
+  @param {string} [class] - extra CSS classes
+
+  @example
+  {% render 'cart-summary' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign discounts = cart.cart_level_discount_applications
+  assign taxes_key = 'cart_drawer.taxes_shipping'
+  if cart.taxes_included
+    assign taxes_key = 'cart_drawer.taxes_included_shipping'
+  endif
+-%}
+
+<div class="sn-cart-summary{% if class != blank %} {{ class | escape }}{% endif %}">
+  <p class="sn-cart-summary__row body-sm">
+    <span>{{ 'cart.page.subtotal' | t }}</span>
+    <span class="sn-cart-summary__amount">{{ cart.items_subtotal_price | money }}</span>
+  </p>
+  {%- if discounts.size > 0 -%}
+    <ul class="sn-cart-summary__discounts" role="list" aria-label="{{ 'cart.page.discounts' | t }}">
+      {%- for discount in discounts -%}
+        <li class="sn-cart-summary__row body-sm">
+          <span>{{ discount.title | escape }}</span>
+          <span class="sn-cart-summary__amount">{{ discount.total_allocated_amount | times: -1 | money }}</span>
+        </li>
+      {%- endfor -%}
+    </ul>
+  {%- endif -%}
+  <p class="sn-cart-summary__row body-md">
+    <span>{{ 'cart_drawer.total' | t }}</span>
+    <span class="sn-cart-summary__amount" data-cart-total>{{ cart.total_price | money_with_currency }}</span>
+  </p>
+  <p class="sn-cart-summary__taxes body-sm">{{ taxes_key | t }}</p>
+</div>
+
+{% comment %}
+  Public knobs: --stf-sn-cart-summary-gap (space between rows), --stf-sn-cart-summary-taxes-align.
+  .sn-cart-summary__row, .sn-cart-summary__taxes: design shows capitals; set on the elements because the body-* presets declare text-transform on them.
+  .sn-cart-summary__row: a long amount drops under its label instead of squeezing it; overflow-wrap anywhere is for long discount titles.
+  .sn-cart-summary__amount: overflow-wrap normal, a number never breaks between digits.
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-cart-summary,
+  .sn-cart-summary__discounts {
+    display: grid;
+    gap: var(--stf-sn-cart-summary-gap, var(--stf-space-12));
+  }
+
+  .sn-cart-summary__row,
+  .sn-cart-summary__taxes {
+    text-transform: uppercase;
+  }
+
+  .sn-cart-summary__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: var(--stf-space-16);
+    overflow-wrap: anywhere;
+  }
+
+  .sn-cart-summary__amount {
+    margin-inline-start: auto;
+    text-align: end;
+    overflow-wrap: normal;
+  }
+
+  .sn-cart-summary__taxes {
+    color: var(--stf-scheme-text-secondary);
+    text-align: var(--stf-sn-cart-summary-taxes-align, start);
+  }
+{%- endstylesheet -%}

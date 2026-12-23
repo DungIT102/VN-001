@@ -47,6 +47,7 @@ Chứng minh hoặc bác bỏ MỘT giả thuyết trước khi xây hàng loạ
 - Đổi hoặc bỏ setting id, block type, tên section, khóa locale merchant đã sửa, tên sự kiện công khai khi chưa có quyết định của người dùng.
 - Sửa vùng nền tảng (§4) khi lượt giao không ghi rõ quyền; sửa file người dùng đang để dở; thêm tính năng; sửa ké.
 - Giảm a11y để lấy byte hay mili giây; đổi cách đo để đạt số.
+- Bỏ hoặc nới filter escape, danh sách URL cho phép, hay phép kiểm `tools/qa/security-*.cjs` để code gọn hơn; phát hiện `SEC-nn` của cụm do security-engineer giữ.
 - Lệnh ghi của Git, đẩy theme, dừng theme dev của người dùng, ghi mật khẩu vào file.
 - Tự kết luận ĐẠT cho Perf, A11y, LCP, CLS: bạn nộp số tự đo, auditor độc lập kết luận.
 

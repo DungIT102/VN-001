@@ -24,7 +24,7 @@ JS cổ điển (không phải custom element) cho thẻ sản phẩm. Viết ta
 | Cách nạp | `<script src defer>` (classic), mỗi thẻ in một thẻ | Trình duyệt tải một lần; guard `if (!window.productCardQuickAdd)` chặn gắn listener lần hai |
 | Sự kiện nhận (trên `document`) | `pointerenter` (capture, passive; hai listener: nạp ảnh vùng và prefetch quick view), `focusin` (passive, prefetch quick view), `change` (radio màu), `click` (chỉ `a[data-quick-view]`), `submit` (form thẻ) | Ủy quyền: không cần listener theo thẻ |
 | API (PRD-14) | `window.productCardQuickAdd = { drawer(), add(url, body, opener, beforeOpen) }` | Truthy nên vẫn là guard; `quick-view.js` gọi (mục 2.5) |
-| Sự kiện phát | **không** | Không phát `cart:refresh` (mục 2.2) |
+| Sự kiện phát (trên `document`) | `cart:updated`, `detail: { source: 'product-card' }` (PRD-20a, mục 2.8) | Không phát `cart:refresh` (mục 2.2) |
 | Thuộc tính đọc | `data-product-card`, `data-product-card-form`, `data-adding/added/failed`, `data-swatch-url`, `data-quick-view`, `data-quick-view-root`, `data-quick-view-src`, `template[data-swatch-images]`, `template[data-swatch-sizes]` | Do Liquid in |
 | Thuộc tính ghi | `data-slides-ready` và `data-swatch-selected` trên `[data-product-card]`; `href` của `.product-card__title`, `.product-card__zone`, `a[data-quick-view]`; `data-loading` + `aria-disabled="true"` trên nút bấm; `data-error` trên `.product-card__action`; `hidden` trên lưới size cũ | CSS đọc `data-loading`, `data-error`, `data-swatch-selected` |
 | Chữ trạng thái | từ `data-adding/added/failed` của `.product-card__status` (khóa `product_card.adding/added/add_error`) hoặc `error.description` của `/cart/add.js` | JS không chứa chuỗi cứng |
@@ -137,6 +137,14 @@ Code: hàm `qv` và ba `addEventListener` (`pointerenter` capture passive, `focu
 - **Nhược:** `FormData(form, submitter)` là API tương đối mới (trình duyệt quá cũ: chưa xác minh); `aria-disabled` không chặn click, việc chặn là ở dòng `if (button.hasAttribute('data-loading')) return`.
 - **Cách khác:** Biên bản không ghi riêng cho điểm này (ràng buộc người dùng: bấm ô là thêm luôn).
 
+### 2.8 Phát `cart:updated` sau mỗi lần thêm (PRD-20a)
+- **Vấn đề.** `add` chỉ làm mới ngăn giỏ. Trang `/cart` (giỏ trống có thẻ gợi ý) vẫn báo trống.
+- **Giải pháp.** Cuối chuỗi `add`, sau khi ngăn giỏ đã mở: `document.dispatchEvent(new CustomEvent('cart:updated', { detail: { source: 'product-card' } }))`. Một lần cho mỗi dòng thêm thành công; POST lỗi thì không phát.
+- **Ai đi qua đây:** thẻ sản phẩm, quick view, và trang sản phẩm (đường `quickAdd.add`). **Nơi nghe duy nhất:** `assets/cart-page.js` (Grep 2026-12-23); ngoài `/cart` không ai nghe.
+- **Ưu:** bên phát không cần biết trang nào đang mở. **Nhược:** listener mới cho `cart:updated` sẽ nhận sự kiện từ cả ba đường.
+- **Bẫy:** đừng phát `cart:refresh` ở đây, ngăn giỏ sẽ làm mới hai lần.
+- **Byte:** gzip nguyên file 3.036 → 3.174 B (code-reviewer T03; không minify, không so với bảng mục 5).
+
 ## 3. Luồng
 ```
 submit form[data-product-card-form]
@@ -150,7 +158,7 @@ change  input[data-swatch-url]        → href title/zone/kính lúp; ảnh swat
                                         thay/ẩn lưới size; gỡ data-error
 pointerenter | focusin  a[data-quick-view] (từ 48em, cần [data-quick-view-root]) → import(src).prefetch(link)
 click                   a[data-quick-view] → (dưới 48em: link thường) → preventDefault → import(src).open(link)  (lỗi → location.assign)
-window.productCardQuickAdd.add(...)   ← gọi từ submit của thẻ VÀ từ quick-view.js
+window.productCardQuickAdd.add(...)   ← gọi từ submit của thẻ, quick view và trang sản phẩm; xong thì phát cart:updated
 ```
 
 ## 4. Vòng đời, dọn dẹp, editor

@@ -101,13 +101,14 @@ Mã AC: chữ sau dấu gạch là nhóm (N, P, A, R); AC block mà nó chứng 
 - **Agent:** liquid-builder, rồi css-builder.
 - **Làm:** (1) chuyển H1 vào `[data-cart-content]`, thêm số món; (2) thanh vận chuyển dưới H1 và câu trong `data-live-*`; (3) ví sau nút Checkout, trong khung `.cart-checkout__wallets`; (4) giỏ trống: hàng `_collection-card` rồi hàng `product-card`, mỗi hàng một `scroll-row` có tiêu đề h2, chỉnh bằng biến `--stf-scroll-row-*`; (5) hai thẻ script nạp sẵn.
 - **KHÔNG làm:** sửa `_collection-card`, `scroll-row`, `product-card`.
-- **File được phép sửa:** `sections/main-cart.liquid`, `blocks/_cart-checkout-button.liquid`, `locales/en.default.json`.
+- **File được phép sửa:** `sections/main-cart.liquid`, `blocks/_cart-checkout-button.liquid`, `locales/en.default.json`; cho LƯU Ý 6: `locales/en.default.schema.json` (một `info`), `snippets/cart-free-shipping.liquid` (chỉ `{% doc %}`), `sections/cart-drawer.liquid` (chỉ `{% comment %}`).
 - **LƯU Ý:**
   1. Số món: số nhìn thấy `aria-hidden`, chữ ẩn dùng khóa có sẵn `site_header.cart_items`. Giỏ trống không in số.
   2. Hai script (`scroll-row.js` module, `product-card.js` defer) in NGOÀI `[data-cart-content]`, chỉ khi giỏ có hàng VÀ có gợi ý được chọn; giỏ trống thì snippet tự in. Mất: +2 request khi đó.
   3. Ví: điều kiện `settings.cart_accelerated_checkout and additional_checkout_buttons`. Chiều cao nút qua `--shopify-accelerated-checkout-button-block-size` (25–55 px theo tài liệu), `min-block-size` của khung bằng đúng giá trị đó. Nhiều ví có thể xuống dòng ở cột 304 px: đo rồi chọn ngang hay dọc.
   4. Ảnh giỏ trống theo §7 "hàng nhiều thẻ": `section.index == 1` → chỉ thẻ đầu của hàng ĐẦU TIÊN được in là `eager` + `high`; `nil` (Section Rendering) → thẻ đầu `eager`; còn lại `lazy`. `_collection-card` tự gắn `high` khi `index` = 1, nên lệch `index` như `featured-collections.liquid:23–30`.
   5. `.main-cart__empty-message` giữ nguyên, đứng trước các hàng: JS đưa focus về đó.
+  6. P2 dời từ T01-02a: gọi thanh bằng `{% render 'cart-free-shipping' %}` (snippet tự chọn mức trong nước/quốc tế), không truyền sản phẩm. Sửa chú thích cũ "design bottom gap" ở `cart-drawer.liquid:113`; `{% doc %}` của `cart-free-shipping` ghi rõ `threshold_product` bỏ qua setting tắt; `info` ô mức chung nói thêm "để trống thì ẩn thanh".
 
 | ID | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng |
 |---|---|---|---|---|
@@ -129,6 +130,8 @@ Mã AC: chữ sau dấu gạch là nhóm (N, P, A, R); AC block mà nó chứng 
 - **LƯU Ý:**
   1. Phát đúng một lần, không phát `cart:refresh` (ngăn giỏ làm mới hai lần, `product-card.js:3`).
   2. `cart-drawer.js:39` bỏ qua việc trả focus khi nút mở đã bị gỡ, nên focus rơi về `<body>` (2.4.3).
+  3. (Thêm 2026-12-23, liquid-builder đọc code ở T01-02c) `cart-page.js` `preventDefault` mọi submit không phải checkout trong `<cart-page>`, nên thêm nhanh từ thẻ gợi ý ở giỏ trống KHÔNG chạy: `product-card.js` thấy `defaultPrevented` thì bỏ qua. Tái hiện trước (U2), rồi cho `cart-page.js` chỉ xử lý form giỏ của chính nó.
+  4. Nợ từ T01-02a: ô ghi chú trong ngăn giỏ mất focus khi giỏ cập nhật (`cart-drawer-update.js`): ngoài file được sửa, chỉ ghi backlog.
 
 | ID | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng |
 |---|---|---|---|---|
@@ -163,3 +166,12 @@ Mã AC: chữ sau dấu gạch là nhóm (N, P, A, R); AC block mà nó chứng 
 ## Lịch sử
 - 2026-12-23: bản đầu.
 - 2026-12-23, lead duyệt: AC một nghĩa, đủ 7 tầng, chọn perf-auditor đúng. Câu 1: người dùng "Ok, đồng ý thêm đoạn JS nhỏ" → làm T03. Câu 2: đã nhờ người dùng đặt setting giỏ trong editor.
+- 2026-12-23 (T01-02a): lead duyệt thêm trần cao 45dvh + cuộn ở chân ngăn giỏ (chữ 200% đẩy Checkout khỏi màn hình), kèm hàng nút luôn hiện (AC F1–F4 trong prompt vòng sửa 1). Trần CSS 4 file 3110 B giữ nguyên. Nợ P2: dấu nối ". " giữa hai câu live ghép cứng; ô ghi chú mất focus khi giỏ cập nhật (cart-drawer-update.js, xét ở T03). Script tools/qa cần đổi selector: cart-drawer-t02-a11y, cart-drawer-t02-measure, cart-drawer-t05-a11y, main-cart-a11y-t02, main-cart-fidelity, main-cart-func.
+- 2026-12-23 (T01-02a, sau AC gốc): thêm mức miễn phí quốc tế theo Biên bản chốt; file task có thêm `config/settings_schema.json` (một setting). CSS 4 file cuối: 3105 B. Đã đổi selector 6 script tools/qa.
+- 2026-12-23 (T01-02b): 1 vòng sửa (strip_html ở giá một món; link file chỉ khi nằm trên cdn.shopify.com hoặc /uploads/). T02a-N3 trả nợ bằng mã `QA-ORDER`. CSS 2215 B; giữ selector `__variant p` vì đổi hết sang class vượt trần (2282 B). Dữ liệu store: "QA product discount", `QA-ORDER`, "QA subscription".
+- 2026-12-23 (T01-02c): store không có cổng ví (`additional_checkout_buttons` rỗng) nên T02c-N3 là nợ kiểm. T03 thêm LƯU Ý 3, 4.
+- 2026-12-23 (T01-02c): 0 vòng sửa P1; sửa 2 P2 (biến chiều cao ví xếp ngang, info "để trống"). N2 hiểu là mũi tên cuộn được KHI hàng tràn (4 thẻ trên 4 cột ở 1440 thì ẩn). P1: CLS tải 0, đổi trạng thái 0, xóa món cuối 0,024 (1440) và 0,046 (375). CSS 3891 B. N3 nợ: store chưa có cổng ví.
+- 2026-12-23 (T03): 0 vòng sửa P1; sửa 2 P2 (quên nút mở đã bị gỡ trước khi xét mất focus; tên cho [data-cart-items], lead cho phép thêm sections/main-cart.liquid vào file được sửa). Gzip nguyên file do code-reviewer đo trước khi sửa P2: product-card 3036 → 3174, cart-page 1457 → 1902 B. WebKit chuột ở trang bộ sưu tập: lỗi có từ trước, vào backlog.
+- 2026-12-23 (T06): `/cart` 2 dòng, BLOCK=theme, trung vị 5 lượt qua theme dev: mobile Perf 94 (93–96), A11y 100, LCP 2766 ms (2419–2806, chỉ ghi), CLS 0; desktop 99, A11y 100, LCP 675 ms, CLS 0,001. P3 ĐẠT: ngăn giỏ +, −, xóa CLS 0; xóa hết giỏ tối đa 0,046. Vế so với dev: theme #193039761704 = dev ee9875b + cài đặt người dùng.
+- 2026-12-23 (T07): A1 ĐẠT trên Chromium (axe 0 ở 8 tổ hợp, 320 px không cuộn ngang, Tab, vùng chạm, focus sau thêm nhanh). "Không nói hai lần" lead chốt hiểu là vùng live của GIỎ: ĐẠT; trạng thái trên thẻ và ngăn giỏ cùng ghi "Added to cart" là hành vi thêm nhanh dùng chung, chờ NVDA. Nợ: Firefox/WebKit, forced-colors, NVDA/VoiceOver, iPhone.
+- 2026-12-23 (T06, so với dev ee9875b, xen kẽ 5 lượt qua theme dev 9250/9239 + gzip-proxy, BLOCK=theme): P1 ĐẠT: mobile LCP 2582 → 2427 ms, Perf 94 → 96; desktop LCP 917 → 677 ms, Perf 98 → 99; A11y 100. P2 ĐẠT: trang sản phẩm 22 = 22 file, bộ sưu tập 13 = 13; trang chủ chỉ hơn product-card.js do section thử qa-product-card-hover trên máy người dùng. Vế "ví bật" nợ: store chưa có cổng ví.

@@ -21,15 +21,16 @@ Theme Shopify Online Store 2.0 (theme block, HTML/CSS trước, JS khi thật c�
 **Sổ đi theo git:** lead commit `docs/progress.md` + `docs/codebase-map.md` (+ thay đổi quy trình) ở nhánh `chore/handoff-<YYYYMMDD>` tách từ `dev` tại điểm dừng an toàn rồi merge vào `dev`. Trước khi bàn giao, người đang làm phải làm bước này, nếu không sổ mới nhất chỉ nằm trên máy họ.
 **Không `git switch` sang nhánh tạo trước mốc handoff** trên thư mục đang làm (git gỡ CLAUDE.md/.claude/sổ khỏi cây hoặc từ chối switch): dùng `git worktree add ../VN-003-review <nhánh>`.
 ## 4. Trạng thái hiện tại (lead THAY tại chỗ; cập nhật 2026-12-23)
-- theme check 0 lỗi, 5 cảnh báo cũ. PRD-19, FIX-37 đã ở `dev`. **FIX-38** (video khuất không còn nhận focus) và **mô tả sản phẩm** (F08) XONG-NỢ-KIỂM.
-- **VIỆC KẾ: giỏ hàng G1** `cart-essentials` (PRD-20a): `docs/plans/cart-essentials.md`, `docs/tasks/cart-essentials.md` đã duyệt; bắt đầu từ T01-02a. Sau đó G2, rồi trang chủ H1–H4 theo `docs/plans/reference-home-cart.md` (đã chốt, 11 section mới).
+- theme check 0 lỗi, 5 cảnh báo cũ. `dev` đã có PRD-19, FIX-37, FIX-38, mô tả sản phẩm và **giỏ hàng G1** (PRD-20a), đều XONG-NỢ-KIỂM.
+- **VIỆC KẾ:** `security-engineer` rà lượt đầu theo `docs/tasks/security-pass-1.md` (người dùng đã đồng ý, chỉ đọc) → giỏ hàng G2 → trang chủ H1–H4 (`docs/plans/reference-home-cart.md`).
 - **Thứ tự người dùng chốt:** làm đủ phần còn thiếu của Theme Store (`docs/plans/theme-store-gaps.md`) → test, sửa cho chuẩn → refactor toàn bộ, CHỈ khi người dùng ra lệnh.
+- **Subagent mới `security-engineer`** (2026-12-23): bảo mật front end, tri thức ở `.claude/knowledge/security.md`; tham gia đợt refactor, chưa chạy lượt nào.
 - **Chuẩn đặt tên** CLAUDE §5.1: file mới theo ngay (`node tools/qa/naming.cjs check …`), từ mơ hồ tra `docs/naming-glossary.md`.
-- **Chờ người dùng trên store:** setting Cart (thanh miễn phí vận chuyển, gợi ý giỏ trống); 2 giảm giá tự động, 1 gói định kỳ, 1 cổng ví.
+- **Store dev đã đặt (người dùng duyệt 2026-12-23):** 4 setting Cart, sản phẩm mốc `free-shipping-threshold-international`, phí ship VN 30.000₫ (miễn phí từ 2,5 triệu) và quốc tế 520.000₫ (miễn phí từ 5 triệu). Chờ: cổng thanh toán có nút ví.
 - **CHỜ NGƯỜI:** iPhone, NVDA/VoiceOver, theme editor, menu 3 cấp, nghe video có cần phụ đề, banner cookie trên store thật. Nợ từng block: `docs/progress.md`.
 - LCP mobile trang sản phẩm 2,57–2,64 s: xử lý ở đợt refactor, trước đó chỉ cấm làm chậm thêm.
-- **Trước `dev` → `staging`:** xóa dữ liệu `qa-test`, theme UNPUBLISHED #193039761704.
-- Theme dev 193003979048, cổng 9239: TẮT trước mỗi merge, hỏi người dùng mỗi lần. Thay đổi chưa commit ở `config/settings_data.json`, `sections/*-group.json`, `sections/site-header.liquid`, `snippets/header-nav.liquid`, `templates/*.json` là của người dùng: để nguyên.
+- **Trước `dev` → `staging`:** xóa dữ liệu `qa-test`, giảm giá "QA product discount", mã `QA-ORDER` (20.000₫ cho cả đơn), gói định kỳ "QA subscription", theme UNPUBLISHED #193039761704.
+- Theme dev 193003979048, cổng 9239: lead tự tắt trước mỗi merge rồi bật lại, không phải hỏi (người dùng cho phép 2026-12-23). Thay đổi chưa commit ở `config/settings_data.json`, `sections/*-group.json`, `sections/site-header.liquid`, `snippets/header-nav.liquid`, `templates/*.json` là của người dùng: để nguyên.
 - Metafield không đi theo theme: `docs/_product-variant-picker-liquid.md` mục 2.2. Thử form liên hệ phải dùng domain thật + `preview_theme_id`.
 - Lịch sử: `docs/reports/progress-history-2026-12-23.md` (chỉ có trên máy lead), `git log -- docs/handoff.md`.
 

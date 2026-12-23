@@ -340,3 +340,8 @@ html {
 - **Lý do:** `snippets/product-badges.liquid` (`.product-badges__badge`) và `snippets/product-card.liquid` (`.product-card__badge`) lặp cùng bộ kiểu chữ, đệm, bo góc `--stf-badge-*`. Đoạn CSS sẵn để dán: khối `.product-badges__badge` và hai modifier trong `product-badges.liquid`.
 - **Cách khác không cần sửa nền tảng:** thẻ sản phẩm gọi `product-badges` (ghi ở `docs/refactor-backlog.md`).
 - **Block dùng:** product-card, _product-info.
+
+## FR-PRD20a-1: Bảng Theme settings thiếu ô mức miễn phí quốc tế (2026-12-23)
+- **Trạng thái:** schema ĐÃ SỬA (người dùng duyệt); CHỜ CHỦ DỰ ÁN thêm dòng vào file Excel rồi xuất lại `docs/design-system/theme-settings.csv`.
+- **Dòng cần thêm:** `cart_free_shipping_product_international` · kiểu `product` · không mặc định · nhóm Cart · "Mức miễn phí vận chuyển cho khách ở nước khác nước của cửa hàng; để trống thì dùng `cart_free_shipping_product`".
+- **Dùng ở:** `snippets/cart-free-shipping.liquid`.

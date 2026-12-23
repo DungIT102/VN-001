@@ -96,7 +96,9 @@
     "note_label": "Order note",
     "total": "Total",
     "checkout": "Checkout",
+    "view_cart": "View cart",
     "taxes_shipping": "Taxes and shipping calculated at checkout",
+    "taxes_included_shipping": "Taxes included. Shipping calculated at checkout",
     "error_network": "Something went wrong. Please try again.",
     "live_updated": {
       "one": "Cart updated: {{ count }} item",
@@ -120,13 +122,21 @@
       "total": "Total",
       "subtotal": "Subtotal",
       "summary": "Order summary",
+      "discounts": "Discounts",
+      "empty_collections": "Shop by collection",
+      "empty_products": "You may also like",
       "payment_title": "We accept"
+    },
+    "free_shipping": {
+      "remaining": "You are {{ amount }} away from free shipping",
+      "reached": "You have free shipping"
     },
     "line": {
       "quantity": "Quantity of {{ product }}",
       "decrease": "Decrease quantity of {{ product }}",
       "increase": "Increase quantity of {{ product }}",
-      "remove": "Remove {{ product }}"
+      "remove": "Remove {{ product }}",
+      "each": "{{ price }} each"
     }
   },
   "search": {

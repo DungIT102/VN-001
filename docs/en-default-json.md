@@ -88,7 +88,7 @@ Dùng ở `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/
 | `cart_drawer.empty_message` / `empty_button` | `Your cart is empty` / `Continue shopping` | Dự phòng khi `settings.cart_empty_*` trống (drawer và `/cart`) |
 | `cart_drawer.items_label` | `Cart items` | `aria-label` của `<ul>` |
 | `cart_drawer.note_toggle` / `note_label` | `Order note` / `Order note` | Summary và nhãn ẩn của textarea |
-| `cart_drawer.total` / `checkout` / `taxes_shipping` | `Total` / `Checkout` / `Taxes and shipping calculated at checkout` | Chân drawer và `/cart` |
+| `cart_drawer.total` / `checkout` / `taxes_shipping` | `Total` / `Checkout` / `Taxes and shipping calculated at checkout` | Chân drawer và `/cart`; từ PRD-20a `total` và câu thuế do `snippets/cart-summary.liquid` in |
 | `cart_drawer.error_network` | `Something went wrong. Please try again.` | In vào `data-error-network` (có `\| escape`); JS ghi vào dòng lỗi |
 | `cart_drawer.live_updated.one/other` | `Cart updated: {{ count }} item/items` | `data-live-updated` trên `#CartDrawer-Content` |
 | `cart_drawer.live_removed.one/other` | `Item removed. Cart: {{ count }} item/items` | `data-live-removed` |
@@ -96,7 +96,7 @@ Dùng ở `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/
 | `cart.page.title` / `cart.page.update` | `Cart` / `Update cart` | `/cart`: `h1` và nút cập nhật |
 | `cart.page.product` / `quantity` / `total` (PRD-18) | `Product` / `Quantity` / `Total` | Hàng tiêu đề cột `.main-cart__head` (`aria-hidden`) của `sections/main-cart.liquid` |
 | `cart.page.summary` (PRD-18) | `Order summary` | `h2` ẩn của `aside` tóm tắt, `main-cart.liquid` |
-| `cart.page.subtotal` (PRD-18) | `Subtotal` | `blocks/_cart-totals.liquid` |
+| `cart.page.subtotal` (PRD-18) | `Subtotal` | `snippets/cart-summary.liquid` (trước PRD-20a: `_cart-totals`) |
 | `cart.page.payment_title` (PRD-18) | `We accept` | `blocks/_cart-payment-icons.liquid` |
 | `cart.line.quantity` / `decrease` / `increase` / `remove` | `Quantity of {{ product }}` / `Decrease quantity of …` / `Increase quantity of …` / `Remove {{ product }}` | `product: item.product.title`; tên truy cập ô, nút −/+, nút xóa |
 **Bẫy.** `live_*` là khóa số nhiều: bỏ `count:` thì không chọn được dạng. Giá trị nội suy đã được `t` escape (không thêm `| escape` sau `t`); riêng `| escape` ở thuộc tính `data-*` là để chặn `"` trong bản dịch, ngay cả khi `t` đã escape giá trị nội suy (commit faf5139). Locale ngôn ngữ khác: chỉ có `en.default*` (Grep ngày ghi), chưa có việc "cần dịch".
@@ -302,6 +302,18 @@ Dùng lại `products.product.sold_out` cho `data-soldout` ở `sections/main-pr
 | `products.style_with.title` | `Style it with` | `blocks/_product-style-with.liquid`: tên hàng khi tiêu đề để trống |
 
 `label` là tên hàng nơi gọi truyền vào `scroll-row`, nên hai hàng trên cùng trang có tên mũi tên khác nhau. Chỉ có `en.default*`.
+
+## 1v. PRD-20a: giỏ hàng (2026-12-23)
+| Khóa | Giá trị | Nơi dùng |
+|---|---|---|
+| `cart_drawer.view_cart` | `View cart` | link trong ngăn giỏ |
+| `cart_drawer.taxes_included_shipping` | `Taxes included. Shipping calculated at checkout` | `cart-summary`, khi `cart.taxes_included` |
+| `cart.page.discounts` | `Discounts` | `aria-label` danh sách giảm giá (`cart-summary`, `cart-line-item`) |
+| `cart.page.empty_collections` / `empty_products` | `Shop by collection` / `You may also like` | tiêu đề hàng gợi ý giỏ trống |
+| `cart.free_shipping.remaining` / `reached` | `You are {{ amount }} away from free shipping` / `You have free shipping` | `cart-free-shipping` |
+| `cart.line.each` | `{{ price }} each` | `cart-line-item` |
+
+**Bẫy:** `amount` và `price` phải được `strip_html` trước khi truyền vào `t`.
 
 ## 2. Tự kiểm tra
 0n. (PRD-19d) `theme check --path .` không báo `TranslationKeyExists` cho các khóa mục 1u; trang sản phẩm có video, tiêu đề mặc định: mũi tên đọc "Previous: See it in action @stylist", nút đầu tiên đọc "Play video 1 of <số video>".

@@ -45,10 +45,10 @@ const moneyOk = (text, cents) => {
       const lines = [...root.querySelectorAll('[data-key]')].map((l) => ({
         key: l.dataset.key,
         q: (l.querySelector('[data-quantity-field]') || {}).value,
-        total: ((l.querySelector('.cart-line-item__price') || {}).textContent || '').trim()
+        total: ((l.querySelector('.cart-line-item__price-current') || l.querySelector('.cart-line-item__price') || {}).textContent || '').trim()
       }));
-      const sub = root.querySelector('.cart-totals__subtotal span:last-child');
-      const tot = root.querySelector('.cart-totals__total span:last-child');
+      const sub = root.querySelector('.sn-cart-summary__row:first-child .sn-cart-summary__amount, .sn-cart-summary__row:first-child span:last-child');
+      const tot = root.querySelector('[data-cart-total]');
       const bubbles = [...document.querySelectorAll('[data-cart-count]')].filter((b) => !b.closest('cart-drawer'));
       const b = bubbles[0];
       return { lines, sub: sub ? sub.textContent.trim() : null, tot: tot ? tot.textContent.trim() : null, bubble: b ? b.textContent.trim() : null, bubbleHidden: b ? b.hidden : null, url: location.pathname };

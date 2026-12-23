@@ -21,7 +21,7 @@ const stretch = () => {
   };
   const d = document.querySelector('dialog[open]');
   t(d.querySelector('[id$=-title]'), 'title');
-  const sel = { name: '.cart-line-item__name', variant: '.cart-line-item__variant', price: '.cart-line-item__price', error: '.cart-line-item__error', emptyMsg: '.cart-drawer__empty-message', note: '.cart-drawer__note-summary', totalLabel: '.cart-drawer__total-label', totalPrice: '.cart-drawer__total-price', taxes: '.cart-drawer__taxes' };
+  const sel = { name: '.cart-line-item__name', variant: '.cart-line-item__variant', price: '.cart-line-item__price', error: '.cart-line-item__error', emptyMsg: '.cart-drawer__empty-message', note: '.cart-drawer__note-summary', totalLabel: '.sn-cart-summary__row.body-md span:first-child', totalPrice: '[data-cart-total]', taxes: '.sn-cart-summary__taxes' };
   for (const [k, s] of Object.entries(sel)) d.querySelectorAll(s).forEach((e) => t(e, k));
   d.querySelectorAll('.cart-drawer__checkout, .cart-drawer__empty a').forEach((e) => { const inner = [e, ...e.querySelectorAll('*')].find((x) => [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())); t(inner, e.matches('a') ? 'emptyBtn' : 'checkout'); });
   d.querySelectorAll('[aria-label]').forEach((e) => { e.setAttribute('aria-label', grow(e.getAttribute('aria-label'))); done.push('aria:' + (e.getAttribute('data-quantity-action') || String(e.className).slice(0, 30))); });

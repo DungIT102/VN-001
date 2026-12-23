@@ -1,12 +1,25 @@
 {%- assign checkout_label = 'cart_drawer.checkout' | t -%}
 <div class="cart-checkout" {{ block.shopify_attributes }}>
   {%- render 'button', tag: 'button', type: 'submit', name: 'checkout', label: checkout_label, class: 'cart-checkout__button' -%}
+  {%- if settings.cart_accelerated_checkout and additional_checkout_buttons -%}
+    <div class="cart-checkout__wallets">{{ content_for_additional_checkout_buttons }}</div>
+  {%- endif -%}
 </div>
 
+{% comment %}
+  .cart-checkout__wallets: Shopify's button height knobs (inline-size drives the height of side-by-side cart wallets), block-size also reserved on the wrapper so the late-loading buttons shift nothing.
+{% endcomment %}
 {%- stylesheet -%}
   .cart-checkout__button {
     width: 100%;
     --stf-tt-button: uppercase;
+  }
+
+  .cart-checkout__wallets {
+    --shopify-accelerated-checkout-button-block-size: var(--stf-size-48);
+    --shopify-accelerated-checkout-button-inline-size: var(--stf-size-48);
+    min-block-size: var(--shopify-accelerated-checkout-button-block-size);
+    margin-block-start: var(--stf-space-12);
   }
 {%- endstylesheet -%}
 

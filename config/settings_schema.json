@@ -1803,6 +1803,12 @@
         "id": "cart_free_shipping_product",
         "label": "t:settings.free_shipping_threshold_product",
         "info": "t:info.the_selected_product_price_is_used_as_the"
+      },
+      {
+        "type": "product",
+        "id": "cart_free_shipping_product_international",
+        "label": "t:settings.free_shipping_threshold_product_international",
+        "info": "t:info.free_shipping_international_product"
       }
     ]
   },

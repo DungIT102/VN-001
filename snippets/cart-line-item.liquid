@@ -1,5 +1,5 @@
 {%- doc -%}
-  Renders one cart line as a list item: variant image, product link, options, line price, quantity control, remove link and an empty alert paragraph for line errors.
+  Renders one cart line as a list item: variant image, product link, details (named options, selling plan, line item properties, line discounts, price of one item), line price with the original price struck through when discounted, quantity control, remove link and an empty alert paragraph for line errors.
   Render it inside a <ul role="list"> that sits inside the cart <form>.
 
   @param {object} item - Required. A line_item from cart.items.
@@ -19,7 +19,69 @@
   assign error_id = line_prefix | append: '-Error-' | append: item.key
   assign image_width = 88
   assign image_loading_mode = image_loading | default: 'lazy'
+  assign selling_plan_name = item.selling_plan_allocation.selling_plan.name
+  assign discount_allocations = item.line_level_discount_allocations
+  assign is_discounted = false
+  if item.original_line_price > item.final_line_price
+    assign is_discounted = true
+  endif
 -%}
+
+{%- capture line_details -%}
+  {%- unless item.product.has_only_default_variant -%}
+    {%- for option in item.options_with_values -%}
+      <p class="cart-line-item__option">{{ 'products.product.option_label' | t: name: option.name, value: option.value }}</p>
+    {%- endfor -%}
+  {%- endunless -%}
+  {%- if selling_plan_name != blank -%}
+    <p class="cart-line-item__plan">{{ selling_plan_name | escape }}</p>
+  {%- endif -%}
+  {%- for property in item.properties -%}
+    {%- liquid
+      comment
+        Keys starting with "_" are private. A property value is customer text, so it is linked only when it points at a file Shopify stores (its CDN or the shop's own /uploads/ path); any other URL would turn the cart into a link to a foreign site.
+      endcomment
+      assign property_prefix = property.first | slice: 0, 1
+      if property_prefix == '_' or property.last == blank
+        continue
+      endif
+      assign value_path = property.last | split: '?' | first
+      assign cdn_prefix = property.last | slice: 0, 24
+      assign uploads_prefix = property.last | slice: 0, 9
+      assign is_file_link = false
+      if value_path contains '/uploads/'
+        if cdn_prefix == 'https://cdn.shopify.com/' or uploads_prefix == '/uploads/'
+          assign is_file_link = true
+          assign file_name = value_path | split: '/' | last | default: property.first
+        endif
+      endif
+    -%}
+    <p class="cart-line-item__property">
+      {%- if is_file_link -%}
+        {{ 'products.product.option_name_label' | t: name: property.first }}
+        <a class="cart-line-item__property-link" href="{{ property.last | escape }}">
+          {{- file_name | escape -}}
+        </a>
+      {%- else -%}
+        {{- 'products.product.option_label' | t: name: property.first, value: property.last -}}
+      {%- endif -%}
+    </p>
+  {%- endfor -%}
+  {%- if discount_allocations.size > 0 -%}
+    <ul class="cart-line-item__discounts" role="list" aria-label="{{ 'cart.page.discounts' | t }}">
+      {%- for allocation in discount_allocations -%}
+        <li class="cart-line-item__discount">
+          <span>{{ allocation.discount_application.title | escape }}</span>
+          <span class="cart-line-item__discount-amount">{{ allocation.amount | times: -1 | money }}</span>
+        </li>
+      {%- endfor -%}
+    </ul>
+  {%- endif -%}
+  {%- if item.quantity > 1 -%}
+    {%- assign item_price_money = item.final_price | money | strip_html -%}
+    <p class="cart-line-item__each">{{ 'cart.line.each' | t: price: item_price_money }}</p>
+  {%- endif -%}
+{%- endcapture -%}
 
 <li class="cart-line-item" data-line="{{ index }}" data-key="{{ item.key | escape }}">
   <div class="cart-line-item__media">
@@ -45,9 +107,9 @@
   </div>
   <div class="cart-line-item__info">
     <a class="cart-line-item__name body-sm" href="{{ item.url }}">{{ item.product.title | escape }}</a>
-    {%- unless item.product.has_only_default_variant -%}
-      <p class="cart-line-item__variant body-sm">{{ item.variant.options | join: ' / ' | escape }}</p>
-    {%- endunless -%}
+    {%- if line_details != blank -%}
+      <div class="cart-line-item__variant body-sm">{{ line_details }}</div>
+    {%- endif -%}
     <div class="cart-line-item__actions">
       {%- render 'quantity-input',
         quantity: item.quantity,
@@ -67,7 +129,14 @@
     </div>
   </div>
   <div class="cart-line-item__price body-sm">
-    {{- item.final_line_price | money_with_currency -}}
+    {%- if is_discounted -%}
+      <span class="visually-hidden">{{ 'products.product.sale_price' | t }}</span>
+      <span class="cart-line-item__price-current">{{ item.final_line_price | money_with_currency }}</span>
+      <span class="visually-hidden">{{ 'products.product.regular_price' | t }}</span>
+      <s class="cart-line-item__price-compare">{{ item.original_line_price | money }}</s>
+    {%- else -%}
+      {{- item.final_line_price | money_with_currency -}}
+    {%- endif -%}
     {%- render 'unit-price', item: item -%}
   </div>
   <p class="cart-line-item__error body-sm" id="{{ error_id | escape }}" role="alert"></p>
@@ -76,12 +145,15 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .cart-line-item: Narrow: price under the name. FR-CD-2: media 88 = 80 + 8 (no token). Empty error row has 0 height because there is no row-gap.
-  - .cart-line-item__name, .cart-line-item__variant, .cart-line-item__price: Long names/variants must wrap in the narrow drawer; main-cart does not inherit anywhere from a wrapper.
+  - .cart-line-item__name, .cart-line-item__variant, .cart-line-item__variant p: Long unbroken strings must wrap; base.css sets break-word on p, which would override the inherited value. The price is left out so an amount never breaks between digits.
   - .cart-line-item__name: anchors the touch-target ::after
   - .cart-line-item__name: base.css a color is accent
   - .cart-line-item__name: design requires uppercase; overrides preset tt-body
   - .cart-line-item__name::after: AC-T02-A2: the name box is one text line (18), so the 24px target is extended by an out-of-flow pseudo-element (no layout impact). It overlaps the variant line (not interactive): accepted.
   - .cart-line-item__variant: design requires uppercase; overrides preset tt-body
+  - .cart-line-item__property: customer text and file names keep their typed case.
+  - .cart-line-item__property-link: inline padding gives a 24px target without changing the line height; position keeps it above the next line. base.css a color is accent.
+  - .cart-line-item__price-compare: own line, so both prices fit the narrow price column of main-cart and leave room for the name in the drawer.
   - .cart-line-item__remove: base.css a color is accent
   - .cart-line-item__name, .cart-line-item__remove: 2.4.7: keep the focus ring (2px + 2px offset) uncropped when the overlay-dialog body scrolls the target into view.
   - .cart-line-item__error: Empty <p role="alert"> has no box height (no row-gap, no margin); the gap below is added only once JS writes a message.
@@ -114,7 +186,7 @@
 
   .cart-line-item__name,
   .cart-line-item__variant,
-  .cart-line-item__price {
+  .cart-line-item__variant p {
     overflow-wrap: anywhere;
   }
 
@@ -137,8 +209,37 @@
     text-transform: uppercase;
   }
 
+  .cart-line-item__property {
+    text-transform: none;
+  }
+
+  .cart-line-item__property-link {
+    position: relative;
+    padding-block: var(--stf-space-4);
+    color: inherit;
+  }
+
+  .cart-line-item__discounts {
+    margin-block-start: var(--stf-space-4);
+  }
+
+  .cart-line-item__discount {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--stf-space-8);
+  }
+
+  .cart-line-item__discount-amount {
+    white-space: nowrap;
+  }
+
   .cart-line-item__price {
     margin-block-start: var(--stf-space-8);
+  }
+
+  .cart-line-item__price-compare {
+    display: block;
+    color: var(--stf-scheme-text-secondary);
   }
 
   .cart-line-item__actions {
@@ -157,6 +258,7 @@
   }
 
   .cart-line-item__name,
+  .cart-line-item__property-link,
   .cart-line-item__remove {
     scroll-margin-block: var(--stf-space-8);
   }

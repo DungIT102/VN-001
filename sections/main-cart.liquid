@@ -14,12 +14,64 @@
   assign update_label = 'cart.page.update' | t
   assign form_id = 'MainCart-Form-' | append: section.id
   assign summary_id = 'MainCart-Summary-' | append: section.id
+
+  capture shipping_bar
+    render 'cart-free-shipping'
+  endcapture
+  assign shipping_bar = shipping_bar | strip
+  capture shipping_text
+    render 'cart-free-shipping', text_only: true
+  endcapture
+  assign shipping_text = shipping_text | strip
+
+  assign live_updated = 'cart_drawer.live_updated' | t: count: cart.item_count
+  assign live_removed = 'cart_drawer.live_removed' | t: count: cart.item_count
+  if shipping_text != blank
+    assign live_updated = live_updated | append: '. ' | append: shipping_text
+    assign live_removed = live_removed | append: '. ' | append: shipping_text
+  endif
+
+  assign empty_collections = settings.cart_empty_collections
+  assign empty_products = settings.cart_empty_products
+
+  # Suggestion images: only the first card of the first row may load early (it can be the LCP).
+  # section.index is nil in section renders; a comparison with nil is false, so that case stays eager without priority.
+  # _collection-card gives fetchpriority="high" to index 1, so only a top section counts from 1; the others count from 2.
+  assign collection_index_offset = 1
+  assign collection_eager_count = 2
+  assign product_first_loading = 'eager'
+  assign product_first_priority = ''
+  if section.index == 1
+    assign collection_index_offset = 0
+    assign collection_eager_count = 1
+    assign product_first_priority = 'high'
+  elsif section.index > 3
+    assign collection_eager_count = 0
+    assign product_first_loading = 'lazy'
+  endif
+  if empty_collections.size > 0
+    assign product_first_loading = 'lazy'
+    assign product_first_priority = ''
+  endif
+
+  # sizes cannot read var(): 2 collection cards per row; 2 product cards per row, 4 from 48em. Page width is capped at 1200px.
+  assign collection_sizes = '(min-width: 79em) 596px, (min-width: 48em) calc((100vw - 56px) / 2), calc((100vw - 48px) / 2)'
+  assign product_sizes = '(min-width: 79em) 294px, (min-width: 48em) calc((100vw - 72px) / 4), calc((100vw - 48px) / 2)'
 -%}
 
 <cart-page class="main-cart" id="MainCart-{{ section.id }}" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t }}">
   <p class="visually-hidden" aria-live="polite" data-cart-live></p>
-  <h1 class="main-cart__title display-7xl">{{ 'cart.page.title' | t }}</h1>
-  <div class="main-cart__content" data-cart-content data-live-updated="{{ 'cart_drawer.live_updated' | t: count: cart.item_count }}" data-live-removed="{{ 'cart_drawer.live_removed' | t: count: cart.item_count }}">
+  <div class="main-cart__content" data-cart-content data-live-updated="{{ live_updated | escape_once }}" data-live-removed="{{ live_removed | escape_once }}">
+    <h1 class="main-cart__title display-7xl">
+      {{ 'cart.page.title' | t }}
+      {%- if cart.item_count > 0 %}
+        <span class="main-cart__count" aria-hidden="true">({{ cart.item_count }})</span>
+        <span class="visually-hidden">{{ 'site_header.cart_items' | t: count: cart.item_count }}</span>
+      {%- endif %}
+    </h1>
+    {%- if shipping_bar != blank -%}
+      <div class="main-cart__shipping">{{ shipping_bar }}</div>
+    {%- endif -%}
     {%- if cart.item_count > 0 -%}
       <form class="main-cart__form" id="{{ form_id }}" action="{{ routes.cart_url }}" method="post" novalidate>
         <div class="main-cart__lines">
@@ -28,7 +80,7 @@
             <span>{{ 'cart.page.quantity' | t }}</span>
             <span>{{ 'cart.page.total' | t }}</span>
           </div>
-          <ul class="main-cart__items" role="list" data-cart-items tabindex="-1">
+          <ul class="main-cart__items" role="list" aria-label="{{ 'cart_drawer.items_label' | t }}" data-cart-items tabindex="-1">
             {%- for item in cart.items -%}
               {%- liquid
                 assign line_loading = 'lazy'
@@ -57,10 +109,75 @@
         <p class="main-cart__empty-message heading-5xl" tabindex="-1">{{ empty_message | escape }}</p>
         {%- render 'button', tag: 'a', href: empty_link, label: empty_label -%}
       </div>
+      {%- if empty_collections.size > 0 -%}
+        {%- capture collection_items -%}
+          {%- for suggested_collection in empty_collections -%}
+            {%- assign card_index = forloop.index | plus: collection_index_offset -%}
+            <li class="scroll-row__item main-cart__collection">
+              {%- content_for 'block',
+                type: '_collection-card',
+                id: 'collection-card',
+                closest.collection: suggested_collection,
+                index: card_index,
+                eager_count: collection_eager_count,
+                position: 'outside',
+                ratio: 'portrait_3_4',
+                columns_desktop: 2,
+                columns_mobile: 2,
+                sizes: collection_sizes
+              -%}
+            </li>
+          {%- endfor -%}
+        {%- endcapture -%}
+        {%- liquid
+          assign row_id = 'MainCart-Collections-' | append: section.id
+          assign row_heading = 'cart.page.empty_collections' | t
+          render 'scroll-row', id: row_id, heading: row_heading, label: row_heading, items: collection_items, class: 'main-cart__suggestions main-cart__suggestions--collections'
+        -%}
+      {%- endif -%}
+      {%- if empty_products.size > 0 -%}
+        {%- capture product_items -%}
+          {%- liquid
+            assign card_loading = product_first_loading
+            assign card_priority = product_first_priority
+          -%}
+          {%- for suggested_product in empty_products -%}
+            <li class="scroll-row__item main-cart__product">
+              {%- render 'product-card',
+                product: suggested_product,
+                id_prefix: section.id,
+                sizes: product_sizes,
+                loading: card_loading,
+                fetchpriority: card_priority
+              -%}
+            </li>
+            {%- liquid
+              assign card_loading = 'lazy'
+              assign card_priority = ''
+            -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+        {%- liquid
+          assign row_id = 'MainCart-Products-' | append: section.id
+          assign row_heading = 'cart.page.empty_products' | t
+          render 'scroll-row', id: row_id, heading: row_heading, label: row_heading, items: product_items, class: 'main-cart__suggestions main-cart__suggestions--products'
+        -%}
+      {%- endif -%}
     {%- endif -%}
   </div>
 </cart-page>
 <script src="{{ 'cart-page.js' | asset_url }}" defer></script>
+{%- comment -%}
+  Removing the last line swaps in the suggestion rows without running their script tags, so load both outside the swapped region.
+{%- endcomment -%}
+{%- if cart.item_count > 0 -%}
+  {%- if empty_collections.size > 0 or empty_products.size > 0 -%}
+    <script src="{{ 'scroll-row.js' | asset_url }}" type="module"></script>
+  {%- endif -%}
+  {%- if empty_products.size > 0 -%}
+    <script src="{{ 'product-card.js' | asset_url }}" defer></script>
+  {%- endif -%}
+{%- endif -%}
 
 {% comment %}
   .main-cart__head: no image column (--stf-cli-media exists only on .cart-line-item), its first column equals image + gap + name of a line.
@@ -76,6 +193,10 @@
   .main-cart__content[aria-busy='true']: same rule as cart-drawer.liquid:111-118, proposal: merge into cart-line-item (backlog). Only the image dims, text keeps opacity 1 (contrast), no pointer-events none so quick repeated clicks work; reduced motion is handled by base.css.
   .cart-line-item__error: no rule here, the snippet already spans all columns (grid-column 1 / -1) and the media spans two rows, so the message auto-places on its own row below at every width.
   [tabindex='-1'] on .main-cart__empty-message: base.css already removes the outline for programmatic focus on non-interactive elements and keeps :focus-visible, nothing to add.
+  .main-cart__shipping: capped so the sentence and its bar read as one unit under the centred title instead of spanning the page.
+  .main-cart:has(.main-cart__suggestions): an empty cart with suggestions tightens the top spacing so the first row shows without scrolling; without suggestions the empty state is unchanged.
+  .main-cart .main-cart__suggestions: two classes beat the .scroll-row margin.
+  .main-cart .main-cart__collection, .main-cart .main-cart__product: 2 cards per row (products 4 from 48em), gap = the scroll-row default space-8; keep in step with collection_sizes and product_sizes.
 {% endcomment %}
 {%- stylesheet -%}
   .main-cart {
@@ -91,6 +212,41 @@
     margin-block-end: var(--stf-space-56);
     text-align: center;
     --stf-tt-heading: uppercase;
+  }
+
+  .main-cart__title:has(+ .main-cart__shipping) {
+    margin-block-end: var(--stf-space-24);
+  }
+
+  .main-cart__shipping {
+    max-width: var(--stf-size-480);
+    margin-inline: auto;
+    margin-block-end: var(--stf-space-40);
+  }
+
+  .main-cart:has(.main-cart__suggestions) {
+    padding-block-start: var(--stf-space-32);
+
+    & .main-cart__title {
+      margin-block-end: var(--stf-space-24);
+    }
+
+    & .main-cart__empty {
+      gap: var(--stf-space-16);
+    }
+  }
+
+  .main-cart .main-cart__suggestions {
+    margin-block-start: var(--stf-space-40);
+
+    & ~ .main-cart__suggestions {
+      margin-block-start: var(--stf-space-64);
+    }
+  }
+
+  .main-cart .main-cart__collection,
+  .main-cart .main-cart__product {
+    flex-basis: calc((100% - var(--stf-space-8)) / 2);
   }
 
   .main-cart__form,
@@ -207,6 +363,10 @@
   }
 
   @media (min-width: 48em) {
+    .main-cart .main-cart__product {
+      flex-basis: calc((100% - 3 * var(--stf-space-8)) / 4);
+    }
+
     .main-cart__form {
       grid-template-columns: minmax(0, 1fr) clamp(var(--stf-size-384), 35%, var(--stf-size-480));
       column-gap: var(--stf-size-60);
