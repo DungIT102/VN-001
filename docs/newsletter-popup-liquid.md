@@ -49,6 +49,8 @@ Setting section (không phải Theme settings). Hiệu lực ở đây = section
 | `button_label` | Chữ nút | **"Subscribe"** | `button` snippet | Ngay |
 | `secondary_text` (`richtext`) | Dòng phụ (privacy) | mặc định có | `.newsletter-popup__secondary` | Ngay |
 
+`text` và `secondary_text` in qua `safe-rich-text`: thẻ ngoài danh sách cho phép hiện thành chữ (FIX-40). Xem [safe-rich-text-liquid.md](safe-rich-text-liquid.md).
+
 - Trong editor (`request.design_mode`) điều kiện `home_only`/`hide_for_customers` bị bỏ qua để popup luôn render và chọn section là thấy.
 - `heading` đi qua `strip_html | escape_once | strip`; trống thì dùng khóa `newsletter_popup.title_fallback`. `button_label` trống thì `button.liquid` sẽ không vẽ nút, nên có `newsletter_popup.button_fallback` (T01 P2 → T05).
 - **Khóa dịch** (chỉ có `locales/en.default.json` và `locales/en.default.schema.json`; theme **không có locale ngôn ngữ khác**, nên không có chuỗi "cần dịch"):

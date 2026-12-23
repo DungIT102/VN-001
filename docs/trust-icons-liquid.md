@@ -64,6 +64,8 @@ Hiệu lực: **Ngay** = section đọc trực tiếp. Mặc định in đậm.
 | `heading` | Tiêu đề | inline_richtext, **"Worldwide delivery"** | `<h2>`; trống thì bỏ thẻ | Ngay |
 | `content` | Mô tả | inline_richtext, **"Receive your order anywhere in the world."** | `<p class="… body-md">`; trống thì bỏ thẻ | Ngay |
 
+`heading` và `content` in qua `safe-rich-text` (`inline: true`): thẻ ngoài danh sách cho phép hiện thành chữ (FIX-40). Xem [safe-rich-text-liquid.md](safe-rich-text-liquid.md).
+
 Preset: 4 Item. Item 1 dùng `default`; Item 2–4 chỉ ghi `heading`/`content` khác default (Fast shipping, Customer service, Secure payment). Chữ mặc định đi qua `t:` ở `default` của schema; chữ trong preset là nội dung merchant, không qua `t`.
 
 ### 2.1 Vì sao thêm setting mới (CLAUDE.md §0.2)

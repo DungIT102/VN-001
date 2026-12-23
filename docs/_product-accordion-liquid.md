@@ -25,6 +25,8 @@ Block riêng tư viết tay (PRD-19c): một mục đóng/mở (chăm sóc, giao
 | `content` | richtext | đoạn chữ mẫu | nối metafield được |
 | `open_by_default` | checkbox | **tắt** | thêm thuộc tính `open` |
 
+`content` in qua `safe-rich-text`: metafield nối vào ô này không chạy được script, HTML lạ hiện thành chữ (SEC-05, FIX-40). Xem [safe-rich-text-liquid.md](safe-rich-text-liquid.md).
+
 Khóa dịch: `product_accordion.*`.
 
 ## 3. Cấu trúc HTML

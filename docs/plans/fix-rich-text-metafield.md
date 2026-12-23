@@ -4,6 +4,7 @@
 - 2026-12-23, người dùng: "Chốt A". Chỉ cho qua thẻ định dạng an toàn, phần còn lại hiện thành chữ; áp dụng cho mọi ô nội dung nối được metafield. Làm ngay sau khi PRD-20b merge, trước PRD-20c.
 - Cái mất đã nhận: thêm một snippet và chút xử lý ở máy chủ; HTML tự chế trong metafield hiện thành chữ.
 - Loại B (giữ nguyên, ghi cảnh báo): lỗ hổng còn đó.
+- 2026-12-23, người dùng: "Ok. Làm theo đề xuất A" → lọc cả trong theme editor. Cái mất đã nhận: chữ trong editor có thể cập nhật chậm hơn khi đang gõ (theo tài liệu Shopify, chưa thử thật). Loại: in thô khi `request.design_mode` (mã lạ chạy trong phiên của người quản trị).
 
 ## Sự thật
 - Theme editor ghi `{{ closest.product.metafields.custom.model_info.value }}` vào ô richtext (người dùng nối thử, 2026-12-23). Dạng `.value` không được escape: `onerror` chạy (`docs/security-audit.md`, SEC-05).

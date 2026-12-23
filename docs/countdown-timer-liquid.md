@@ -30,6 +30,8 @@ Liên quan: [countdown-timer-js.md](countdown-timer-js.md) · [header-group-json
 | `connect_with_heading` | `checkbox` | **true** | true: nút nằm cạnh heading (nhóm trái); false: nút sang nhóm phải cạnh timer |
 | (header "Timer", "Button") | `header` | — | chỉ nhóm hiển thị |
 
+`heading` in qua `safe-rich-text` (`inline: true`): ô này nối được metafield, nên HTML lạ hiện thành chữ. Xem [safe-rich-text-liquid.md](safe-rich-text-liquid.md).
+
 `button_style` dùng `select`, không `range`: Shopify cần ≥ 3 bước cho `range` (CLAUDE.md §13).
 Section KHÔNG có `color_scheme` riêng; màu lấy từ Theme settings:
 

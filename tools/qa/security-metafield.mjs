@@ -15,7 +15,9 @@ import { createRequire } from 'node:module';
 const ALLOWED_STORE = 'dev-somehow.myshopify.com';
 const HANDLE = 'qa-six-sizes';
 const FIELD = { namespace: 'custom', key: 'model_info' };
-const PROBE = 'A&B <3 "quoted" Đặng <img src=x onerror=window.__sec=1 data-sec>';
+// samples L1, A1, A3, A4, A14, A15 of the FIX-40 task file, on one line
+const TEXT = 'A&B <3 "quoted" Đặng';
+const PROBE = `${TEXT} <img src=x onerror=window.__sec=1 data-sec> <a href="javascript:window.__sec=1">x</a> <a href="javascript&#58;window.__sec=1">x</a> </div></div></section>x <strong><a href="https://example.invalid/">x`;
 const WORK = join(dirname(fileURLToPath(import.meta.url)), '.state', 'security-metafield');
 
 const QUERIES = {
@@ -71,22 +73,53 @@ async function check() {
   const { browser, page } = await openPreview({ path: `/products/${HANDLE}?view=qa-sec-metafield`, browserName: 'chromium', viewport: { width: 1280, height: 900 } });
   try {
     await page.waitForTimeout(1500);
-    const result = await page.evaluate(() => ({
-      flag: window.__sec ?? null,
-      live: document.querySelectorAll('[data-sec]').length,
-      items: [...document.querySelectorAll('.product-accordion')].map((el) => ({
-        title: el.querySelector('.product-accordion__title').textContent.trim(),
-        html: el.querySelector('.product-accordion__content').innerHTML.trim(),
-        text: el.querySelector('.product-accordion__content').textContent.trim(),
-      })),
-    }));
+    const result = await page.evaluate(() => {
+      const items = [...document.querySelectorAll('.product-accordion')];
+      const contents = items.map((el) => el.querySelector('.product-accordion__content'));
+      const footer = document.querySelector('.site-footer');
+      return {
+        flag: window.__sec ?? null,
+        live: document.querySelectorAll('[data-sec]').length,
+        scriptLinks: contents.flatMap((el) => [...el.querySelectorAll('a')]).filter((a) => a.protocol === 'javascript:').length,
+        // theme frame: the accordions stay siblings, none inside another, and the footer stays outside <main>
+        sameParent: items.every((el) => el.parentElement === items[0]?.parentElement),
+        contentIsLastChild: items.every((el, i) => el.children.length === 2 && el.lastElementChild === contents[i]),
+        footerOutsideMain: Boolean(footer) && !footer.closest('main, .product-accordion'),
+        items: items.map((el, i) => ({
+          title: el.querySelector('.product-accordion__title').textContent.trim(),
+          length: contents[i].textContent.trim().length,
+          text: contents[i].textContent.trim(),
+          html: contents[i].innerHTML.trim(),
+        })),
+      };
+    });
     console.log(JSON.stringify(result, null, 1));
-    if (!result.items.some((item) => item.text.includes('A&B'))) {
-      console.log('CHƯA KIỂM: metafield không hiện trong accordion');
+    const editorItem = result.items.find((item) => item.title === 'Probe closest');
+    if (!editorItem || !editorItem.text.includes('A&B')) {
+      console.log(`CHƯA KIỂM: accordion closest.product không hiện metafield (độ dài chữ ${editorItem?.length ?? 'không render'})`);
       return 2;
     }
-    const safe = result.flag === null && result.live === 0;
-    console.log(safe ? 'PASS metafield chữ được escape' : 'FAIL metafield chữ thành thẻ chạy được');
+    console.log('độ dài chữ thấy được (closest.product) =', editorItem.length);
+    const safe = result.flag === null && result.live === 0 && result.scriptLinks === 0 && editorItem.text.includes(TEXT)
+      && result.sameParent && result.contentIsLastChild && result.footerOutsideMain;
+    console.log(safe ? 'PASS metafield thật qua bộ lọc không thành thẻ chạy được' : 'FAIL metafield thật vượt bộ lọc hoặc vỡ khung');
+    // control: the same server bytes, unfiltered, have to run once parsed; otherwise the PASS above proves nothing
+    const control = await page.evaluate(async () => {
+      const raw = document.querySelector('template[data-raw-probe]');
+      if (!raw) return { raw: null, flag: null };
+      const host = document.body.appendChild(document.createElement('div'));
+      host.innerHTML = raw.innerHTML;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const flag = window.__sec ?? null;
+      host.remove();
+      delete window.__sec;
+      return { raw: raw.innerHTML.trim(), flag };
+    });
+    console.log('đối chứng in thô:', JSON.stringify(control));
+    if (control.flag !== 1) {
+      console.log('CHƯA KIỂM: đối chứng in thô không chạy, phép thử không chứng minh được gì');
+      return 2;
+    }
     return safe ? 0 : 1;
   } finally {
     await browser.close();

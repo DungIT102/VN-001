@@ -17,7 +17,7 @@
     <summary class="product-accordion__summary">
       <h2 class="product-accordion__title">{{ accordion_heading | escape }}</h2>
     </summary>
-    <div class="product-accordion__content">{{ accordion_content }}</div>
+    <div class="product-accordion__content">{% render 'safe-rich-text', content: accordion_content %}</div>
   </details>
 {%- endif -%}
 

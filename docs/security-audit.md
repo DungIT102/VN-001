@@ -13,7 +13,7 @@
 | SEC-02 | P1 (lead chốt 2026-12-23) | A | `snippets/cart-line-item.liquid:53,62` | Mọi file trên `https://cdn.shopify.com/` (kể cả của shop khác) đều thành link, nhãn do người gửi chọn | đã thử: chứng minh | ĐÃ SỬA, FIX-39 `bc9b90d`, đo lại PASS 2026-12-23 |
 | SEC-03 | P2 (lead xét, xem mục Lô C) | C | `snippets/rich-text.liquid:31-33,48-57,74-76` | Chèn chuỗi có dấu nháy vào giữa thuộc tính: HTML mô tả đang trơ thành thẻ chạy được | đã thử: chứng minh | ĐÃ SỬA, FIX-39 `bc9b90d`, đo lại PASS 2026-12-23 |
 | SEC-04 | P2 | C | `snippets/size-chart.liquid:16` | `replace '<img '` gây cùng lỗi với `page.content` | đã thử phép thay chuỗi: chứng minh | ĐÃ SỬA, FIX-39 `bc9b90d`, đo lại PASS 2026-12-23 |
-| SEC-05 | P1 | C | `blocks/_product-accordion.liquid:20` (và mọi setting `richtext` in thô) | Metafield chữ nối vào setting richtext bằng `.value` KHÔNG được nền tảng escape: HTML do app ghi thành thẻ chạy được. Nối bằng `metafield_tag` thì được escape | đã thử: chứng minh | mở; editor ghi `.value` (2026-12-23), xem cuối file |
+| SEC-05 | P1 | C | `blocks/_product-accordion.liquid:20` (và mọi setting `richtext` in thô) | Metafield chữ nối vào setting richtext bằng `.value` KHÔNG được nền tảng escape: HTML do app ghi thành thẻ chạy được. Nối bằng `metafield_tag` thì được escape | đã thử: chứng minh | ĐÃ SỬA, FIX-40 `537712e`, `72d3d37`, đo 2026-12-23; editor ghi `.value`, xem cuối file |
 
 Lô B: không có phát hiện. Lô B, C không có P0, P1.
 
@@ -126,7 +126,7 @@ Không có P0. Chế độ 2: người lạ ĐẶT ĐƯỢC thuộc tính bằng
 | Tên bộ sưu tập, trang, bài | `predictive-search:61,71`; `main-search:40` | `escape` | chữ | An toàn |
 | Tên, giá sản phẩm | `search-result-card:37-38` | `escape`, `money` | chữ | An toàn |
 | Tên, URL mục menu | `search-drawer:40` | `escape`; URL không filter | chữ, `href` | An toàn (chỉ quản trị viên) |
-| Setting `popular_searches_title`, `featured_products_title` | `search-drawer:36,48` | `inline_richtext` | HTML | An toàn (merchant cố ý) |
+| Setting `popular_searches_title`, `featured_products_title` | `search-drawer:36,48` | `safe-rich-text` (FIX-40; trước đó in thẳng) | HTML | In qua bộ lọc: ô nối được metafield (SEC-05). HTML hai tiêu đề chưa đo |
 | Trạng thái, id nội bộ | `search-drawer:11`; `predictive-search:32` | `asset_url`, số, `t \| escape` | `data-*` | An toàn (xem G1) |
 
 ### `dataset`, `import()`, `fetch`
@@ -148,7 +148,7 @@ Lô B không có `localStorage`, `innerHTML`, `location`, `{% style %}`. Form (`
 | Tham số `class` | `rich-text:86` | `escape` | `class` | An toàn |
 | Nhãn khung, bảng | `rich-text:53,73` | `t \| escape` | `title`, `aria-label` | An toàn (escape hai lần với bản dịch có nháy: G1) |
 | Tiêu đề mô tả, accordion | `_product-description:28`; `_product-accordion:18` | `escape` | chữ | An toàn |
-| Nội dung accordion (setting `richtext`, nối được metafield) | `_product-accordion:11,20` | in thô (`strip_html` chỉ xét rỗng) | HTML | Merchant gõ tay: đúng thiết kế. Nối metafield chữ (được phép, xem dưới): CHƯA xác minh nền tảng có escape không |
+| Nội dung accordion (setting `richtext`, nối được metafield) | `_product-accordion:11,20` | in thô (`strip_html` chỉ xét rỗng) | HTML | Merchant gõ tay: đúng thiết kế. Nối metafield chữ (được phép, xem dưới): CHƯA xác minh nền tảng có escape không. Cập nhật: đã xác minh và đã sửa, xem SEC-05 |
 | Metafield `custom.size_chart` → `page.content` (ngoài lô, thấy khi lần nơi in HTML) | `size-chart:16` | `replace '<img '`, in thô | HTML | SEC-04 |
 | Tên, vendor sản phẩm (quick view) | `quick-view.liquid:75,103,105` | `escape`, `image_tag` | chữ, `alt` | An toàn |
 | Nhãn slide | `quick-view.liquid:74,80` | `t` | `aria-label` | An toàn |
@@ -157,7 +157,7 @@ Lô B không có `localStorage`, `innerHTML`, `location`, `{% style %}`. Form (`
 | Tab, trạng thái | `product-recommendations:55-60,101-103`; `main-product.liquid:25-29` | `escape_once`, `t` | chữ, `data-*` | An toàn |
 | `product.url` | `main-product.liquid:12` | không filter | `data-section-url` | An toàn (URL theo handle) |
 
-`metafield_tag` không được dùng trong lô C. `_product-accordion` in giá trị setting thô. Richtext setting nhận cả `single_line_text_field`, `multi_line_text_field`, `rich_text_field`: https://shopify.dev/docs/storefronts/themes/architecture/settings/dynamic-sources
+`metafield_tag` không được dùng trong lô C. `_product-accordion` in giá trị setting thô (lúc rà; từ FIX-40 in qua `safe-rich-text`). Richtext setting nhận cả `single_line_text_field`, `multi_line_text_field`, `rich_text_field`: https://shopify.dev/docs/storefronts/themes/architecture/settings/dynamic-sources
 
 ### `localStorage` (`recently-viewed.js`, khóa `recently-viewed`)
 | file:dòng | Việc | Kết luận |
@@ -262,14 +262,14 @@ Lệnh (từ `tools/`, mã thoát 1 vì có FAIL): `QA_BASE=http://127.0.0.1:923
 
 ## Kết quả chế độ 2, lượt 3 (2026-12-23, lead chạy: sau FIX-39 và G6)
 - Sau FIX-39: `security-cart-search.cjs a b c d` thoát 0; `security-rich-text.cjs` thoát 0 (8 mẫu).
-- G6 → SEC-05: `node qa/security-metafield.mjs create | check | delete`. Giá trị `A&B <3 "quoted" Đặng <img src=x onerror=…>` ở `custom.model_info` của `qa-six-sizes` (đã xóa, đọc lại không còn). Setting `<p>{{ product.metafields.custom.model_info.value }}</p>`: `onerror` chạy. Setting `{{ product.metafields.custom.model_info | metafield_tag }}`: chữ được escape đúng.
+- G6 → SEC-05: `node qa/security-metafield.mjs create | check | delete`. Giá trị `A&B <3 "quoted" Đặng <img src=x onerror=…>` ở `custom.model_info` của `qa-six-sizes` (đã xóa, đọc lại không còn). Setting `<p>{{ product.metafields.custom.model_info.value }}</p>`: `onerror` chạy. Setting `{{ product.metafields.custom.model_info | metafield_tag }}`: chữ được escape đúng. (Sau FIX-40 cả hai đường in qua `safe-rich-text`.)
 - Cùng lúc giá trị này cũng được in ở nơi khác của trang sản phẩm mà không thêm `[data-sec]` nào (tổng đúng 1).
 - Theme không phân biệt được HTML merchant gõ với giá trị metafield trong setting richtext, nên không sửa bằng `escape` ở block được.
 - Metafield không có định nghĩa: Shopify từ chối template ("Dynamic source … does not exist").
 
 ## Góp ý gia cố (không phải lỗ hổng)
 - G5 (gadget qua `data-*`, kết luận G2): HTML do mô tả sản phẩm, mô tả bộ sưu tập hay app chèn có thể lái script của theme tới URL lạ mà không cần thẻ `<script>`. Đường cụ thể theo code: (a) `collection-banner:81` in mô tả bộ sưu tập TRƯỚC `quick-view-dialog` (`main-collection:218`), nên `[data-quick-view-root]` giả thắng `querySelector` (`product-card.js:95`, `quick-view.js:17,104`); trang không có vỏ quick view thì phần tử giả cũng thắng; (b) `a[data-quick-view]` trỏ host khác → `fetch` rồi chèn HTML và `import(script.src)` (`quick-view.js:27,83,88`); (c) `[data-main-product][data-src]` giả lồng trong mô tả thắng `closest` khi khách bấm vào đó (`main-product-loader.js:34,38`); (d) `[data-product-recommendations]`, `<search-drawer data-results-src>` giả được nạp như phần tử thật (`product-recommendations.js:139`, `search-drawer.js:23`). Chỉ người viết được HTML mới dùng được (thường đã chèn được script), trừ nguồn đã qua bộ lọc giữ `data-*`. Gia cố rẻ: trước `import()`/`fetch` so `new URL(x, location.href).origin` với origin của trang hoặc của `import.meta.url` (asset ở CDN), qua một hàm chung; `quick-view.js:105` và `product-card.js:95` chọn vỏ bằng id do theme đặt thay cho phần tử đầu tiên.
-- G6 (`_product-accordion:20`): sau khi thử câu metafield ở trên, nếu nền tảng KHÔNG escape metafield chữ nối vào richtext thì đây thành phát hiện (app ghi metafield, P1).
+- G6 (`_product-accordion:20`): sau khi thử câu metafield ở trên, nếu nền tảng KHÔNG escape metafield chữ nối vào richtext thì đây thành phát hiện (app ghi metafield, P1). **Đã xong:** nền tảng không escape `.value`; thành SEC-05, đã sửa bằng FIX-40.
 - G1 (`cart-drawer:36` và `main-cart:62`): một nơi `t | escape`, nơi kia chỉ `t`. Tài liệu ghi `t` đã escape mặc định (https://shopify.dev/docs/storefronts/themes/architecture/locales/storefront-locale-files), nên bản có `escape` có thể hiện `&#39;` với bản dịch chứa dấu nháy (tiêu chí S5). Cùng mẫu: nhãn lấy từ `t` rồi truyền vào `button` (`label | escape`). Nghi ngờ, chưa thử.
 - G2 (`product-card.js:95`): `querySelector('[data-quick-view-root]')` lấy phần tử ĐẦU trong tài liệu; HTML mô tả hay app chèn được `data-*` có thể đổi URL `import()`. Người ghi được HTML đó thường đã chèn được script nên không chấm mức. Xem lại ở lô C cùng `a[data-quick-view]`.
 - G3 (`product-card.liquid:307,478`, ngoài lô): `data-swatch-url`, `href` in `product.url` không `escape`. URL do nền tảng mã hóa; thêm `escape` là lớp phòng xa.
@@ -280,7 +280,7 @@ Lệnh (từ `tools/`, mã thoát 1 vì có FAIL): `QA_BASE=http://127.0.0.1:923
 - Dạng URL thật của file khách tải lên mà Liquid nhận (cần tải file thật, ngoài quyền lượt này).
 - Link thêm vào giỏ bấm từ trang web khác site trên storefront thật (theme dev chặn 403); permalink không có `storefront=true` (đi checkout, không thử); Firefox, WebKit.
 - Snippet ngoài lô chỉ lần theo phần cần: `button`, `quantity-input`, `unit-price`, `overlay-dialog`, `scroll-row`, `product-card.liquid` (một phần). `icon`, `payment-icons`, `_collection-card`, `quick-view.js` chưa rà.
-- Lô C chế độ 2: nối một metafield chữ chứa mẫu vào accordion (cần dữ liệu store, lead đề xuất) để trả lời G6; script từ `DOMParser` có chạy không.
+- Lô C chế độ 2: nối một metafield chữ chứa mẫu vào accordion (cần dữ liệu store, lead đề xuất) để trả lời G6; script từ `DOMParser` có chạy không. (G6 đã trả lời, xem SEC-05; script từ `DOMParser` vẫn chưa thử.)
 - Metafield ngoài ba lô chưa rà: `_product-style-with:13`, `_product-variant-picker:19,37-38`, `_product-videos:14`, `product-card.liquid:135,139`; `collection.description` (`collection-banner:81`) chỉ xét vị trí.
 - `product-form.js`, `main-product-loader.js`, `product-tabs.js`, `quick-view.liquid`, `product-recommendations.liquid` chỉ đọc phần liên quan.
 
@@ -288,3 +288,6 @@ Lệnh (từ `tools/`, mã thoát 1 vì có FAIL): `QA_BASE=http://127.0.0.1:923
 
 ## Cập nhật SEC-05 (2026-12-23)
 Người dùng nối ô Content của `_product-accordion` với metafield Model trong theme editor rồi lưu. `templates/product.json` trên store (đọc bằng `shopify theme pull`) ghi: `"<p>…{{ closest.product.metafields.custom.model_info.value }}</p>"`. Vậy editor ghi `.value`, dạng đã thử là không được escape (thử với `product.metafields…`, chưa thử lại đúng chữ `closest.product`). **Mức: P1.** Điều kiện: kẻ xấu phải ghi được metafield (nhân viên, app, file nhập hàng); khách vãng lai không làm được. Mới thử với metafield chữ một dòng.
+
+**Đã sửa (FIX-40, commit `537712e` snippet, `72d3d37` áp 18 chỗ).** Mọi setting `richtext`/`inline_richtext` của section và block in qua `snippets/safe-rich-text.liquid`, xem [safe-rich-text-liquid.md](safe-rich-text-liquid.md). Đo 2026-12-23: 12/12 mẫu hợp lệ, 27/27 mẫu tấn công, 20 mẫu thêm lọt 0; metafield thật dạng `closest.product…value` không chạy script (đối chứng in thô thì chạy, metafield đã xóa); 171 phần tử HTML trước/sau khác 0.
+Còn lại: Firefox, WebKit, metafield `rich_text_field` và nhiều dòng thật, gõ thử trong editor (chờ người dùng), HTML hai tiêu đề `search-drawer`. P2 chấp nhận: metafield có thẻ hở thì thẻ đóng của đoạn bao hiện thành chữ (`x</p>`). Sau khi thử thật trong theme editor (2026-12-23), bộ lọc giữ thêm comment `BEGIN setting`/`END setting` và `style="text-decoration:underline"` trên `span`; đo lại 17/17 mẫu hợp lệ, 35/35 mẫu tấn công, 20 mẫu thêm lọt 0 (thay số 12/12, 27/27 ở trên).
