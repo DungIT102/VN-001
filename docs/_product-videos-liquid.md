@@ -66,6 +66,8 @@ Mặc định nay là `See it in action @stylist` (trước đây `See it in act
 |---|---|---|---|---|
 | `heading` (`inline_richtext`) | tiêu đề hàng | **See it in action @stylist** | `<h2>` của `scroll-row`; dạng chữ thuần làm tên nút mũi tên | Ngay |
 
+Trước khi truyền vào `scroll-row`, `heading` được lọc bằng `safe-rich-text` (`inline: true`) qua `capture`, vì `scroll-row` coi `heading` là đã an toàn. Xem [safe-rich-text-liquid.md](safe-rich-text-liquid.md).
+
 Để trống `heading`: không in `<h2>`; tên mũi tên dùng `products.videos.title`. Vì `heading` có thể chứa HTML, `row_label` đi qua `strip_html`, đổi `&nbsp;` và `&amp;` rồi `strip`.
 
 Đầu vào: `closest.product` (dự phòng `product`). Schema có `"tag": null` (không thẻ bọc) và một preset. Dữ liệu: metafield `custom.action_videos`, danh sách file video; `info` của setting hướng dẫn merchant tạo.

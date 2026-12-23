@@ -54,6 +54,8 @@ Nguồn: Biên bản chốt §0 (người dùng "ok" 2026-12-03, "phương án d
 | `featured_products_title` | Tiêu đề nhóm sản phẩm | inline_richtext, **"Featured products"** | `h3` thứ hai | Ngay |
 | `featured_products` | Sản phẩm nổi bật | product_list, `limit: 4`, **trống** | `render 'search-result-card'` ≤ 4 thẻ | Ngay |
 
+Hai tiêu đề `popular_searches_title`, `featured_products_title` in qua `safe-rich-text` (`inline: true`), không còn in thẳng (FIX-40; HTML trước/sau của hai chỗ này chưa đo). Xem [safe-rich-text-liquid.md](safe-rich-text-liquid.md).
+
 Trống cả menu lẫn sản phẩm: `#SearchDrawer-Empty` rỗng (0 con, cao 0) giống ảnh thiết kế 01 (T01-N3). Section mặc định trong group có `settings: {}` ([overlay-group-json.md](overlay-group-json.md)).
 **Lưu ý:** `theme-settings.csv` chỉ có `search_empty_collection` (đang "Chưa nối"); kế hoạch §4 ghi cần FR xác nhận với chủ dự án. Cần chủ dự án xác nhận setting nào là chuẩn.
 

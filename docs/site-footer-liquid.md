@@ -123,6 +123,8 @@ Hiệu lực: **Ngay** = section hoặc snippet nó gọi đọc trực tiếp. 
 | `content` | Nội dung | richtext, mặc định có | `.site-footer__text` | Ngay |
 | `show_follow_on_shop` | Nút Follow on Shop | checkbox, **bật** | `{{ shop | login_button: action: 'follow' }}`; Shopify chỉ in khi Shop Pay bật (kế hoạch §4). **Chưa xác minh** render thật | Ngay |
 
+Mọi setting richtext và inline_richtext ở trên in qua `safe-rich-text` (7 chỗ, tiêu đề kèm `inline: true`); `aria-label` của `<nav>` vẫn dùng `strip_html`. Xem [safe-rich-text-liquid.md](safe-rich-text-liquid.md).
+
 Preset và group: 3 block theo thứ tự Newsletter, Links, Text; không ghi giá trị khác `default` (chữ mẫu ở `default` của schema).
 
 ### 2.1 Vì sao thêm setting mới (CLAUDE.md §0.2)
