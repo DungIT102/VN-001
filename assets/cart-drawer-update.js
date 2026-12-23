@@ -11,7 +11,9 @@
    (id prefix of the per-line error node, searched inside el). Optional keys switch their step off when absent, so the
    cart page can reuse the module. Without content attach is a no-op.
    Fires cart:updated on document ({ detail: { source: el.id } }) once per chain with >= 1 successful change/update
-   (a tool job that fails after a write counts); never from refresh() alone. aria-busy="true" on scope.content while a request runs. */
+   (a tool job that fails after a write counts); never from refresh() alone. aria-busy="true" on scope.content while a request runs.
+   Line keys are not stable (an automatic discount gives a line a new key after a change), so every key held here is
+   moved to the new one after each response; a line that cannot be told apart is dropped and the cart redrawn. */
 const DRAWER = {
   content: '#CartDrawer-Content',
   live: '#CartDrawer-Live',
@@ -32,6 +34,42 @@ const post = (path, body, signal) => fetch(root() + path, {
 });
 const copyNodes = (node) => Array.from(node.childNodes, (child) => document.importNode(child, true));
 const byId = (el, id) => el.querySelector('#' + CSS.escape(id));
+
+const variantOf = (key) => key.split(':')[0];
+const REMOVED = ''; // a line the customer removed: gone like a lost one (null), but nothing to report
+
+// Old key -> new key after a cart write, for lines [{ key, quantity }] in cart order. A re-keyed line is matched by
+// position (same count, variant and quantity; for the changed line the quantity just sent), else only when it is the
+// single re-keyed line of its variant on both sides. null: it cannot be told apart, so it must not be written to.
+// Position relies on the server keeping the line order: measured 2026-12-23 with 2 and 3 discounted lines of one
+// variant, 23 writes (quantity up / down / equal, discount code applied / removed), 0 reorders.
+function matchKeys(before, after, change) {
+  const oldKeys = new Set(before.map((line) => line.key));
+  const newKeys = new Set(after.map((line) => line.key));
+  const gone = before.filter((line) => !newKeys.has(line.key));
+  const fresh = after.filter((line) => !oldKeys.has(line.key));
+  const isTwin = (line, twin) => !oldKeys.has(twin.key) && variantOf(twin.key) === variantOf(line.key) &&
+    (change && line.key === change.key ? change.quantity === twin.quantity
+      : line.quantity === null || line.quantity === twin.quantity);
+  return new Map(before.map((line, index) => {
+    if (newKeys.has(line.key)) return [line.key, line.key];
+    if (before.length === after.length && isTwin(line, after[index])) return [line.key, after[index].key];
+    const isSameVariant = (other) => variantOf(other.key) === variantOf(line.key);
+    const olds = gone.filter(isSameVariant);
+    const news = fresh.filter(isSameVariant);
+    return [line.key, olds.length === 1 && news.length === 1 ? news[0].key : null];
+  }));
+}
+
+// Re-keys a Map in place, keeping its order; entries whose line was lost or removed are dropped.
+function moveKeys(map, follow) {
+  const entries = Array.from(map);
+  map.clear();
+  for (const [key, value] of entries) {
+    const next = follow(key);
+    if (next) map.set(next, value);
+  }
+}
 
 // What a redraw would lose: open tools, typed text and the focused control. Only fields the user changed are kept,
 // so that an untouched note never overwrites the one saved from the other cart.
@@ -121,11 +159,47 @@ export function attach(el, signal, scope = DRAWER) {
   const jobs = []; // tool writes waiting for their turn
   const sent = new Map(); // key -> quantity of the last request in flight / just done; cleared when new HTML is applied
   let committed = new WeakMap(); // field -> last quantity committed from it (Enter then a late change on the same field)
+  let serverLines = null; // lines as the server last reported them; null: the same as the DOM
+  let lastKey = null; // line of the last change request
+  let notice = ''; // message that has no line to sit on; announced instead of the success string
+  const renamed = new Map(); // key printed in the DOM -> current server key (null: lost, or REMOVED; until the next redraw)
+  const errors = new Map(); // key -> 422 message, written after the redraw
+  const currentKey = (key) => (renamed.has(key) ? renamed.get(key) : key);
   const ctrl = { signal };
   let messages = { updated: '', removed: '', added: '' }; // live strings read from the NEW content of the last response
   let liveTimer = 0;
 
   const lineError = (key) => el.querySelector('#' + CSS.escape(scope.errorPrefix + key));
+
+  const domLines = () => Array.from(el.querySelectorAll('[data-key]'), (line) => {
+    const field = line.querySelector('[data-quantity-field]');
+    return { key: line.dataset.key, quantity: field ? Number(field.defaultValue) : null };
+  });
+
+  // Moves every key held here from the "before" lines to the "after" lines. change: the { key, quantity } just sent.
+  const followKeys = (before, after, change) => {
+    const isRemoval = Boolean(change) && change.quantity === 0;
+    const rest = isRemoval ? before.filter((line) => line.key !== change.key) : before;
+    const next = matchKeys(rest, after, change);
+    if (isRemoval) next.set(change.key, REMOVED);
+    const follow = (key) => (next.has(key) ? next.get(key) : key);
+    for (const { key } of domLines()) renamed.set(key, follow(currentKey(key)));
+    // an action still waiting for a lost line is dropped below; the 422 message of a lost line says more, so it wins
+    for (const key of want.keys()) if (follow(key) === null) notice = el.dataset.errorNetwork || '';
+    for (const [key, text] of errors) if (follow(key) === null) notice = text;
+    for (const map of [want, sent, errors]) moveKeys(map, follow);
+    if (focusTarget) focusTarget.key = follow(focusTarget.key);
+    lastKey = follow(lastKey);
+  };
+
+  // For a response that lists the cart items while the DOM still shows the old lines. Without items the keys are
+  // left as they are: the redraw that follows brings the server's.
+  const followCart = (items, change) => {
+    if (!Array.isArray(items)) return;
+    const after = items.map(({ key, quantity }) => ({ key, quantity }));
+    followKeys(serverLines || domLines(), after, change);
+    serverLines = after;
+  };
 
   // Clear, then write on a later tick so an identical repeated string is still announced.
   const say = (text) => {
@@ -136,6 +210,13 @@ export function attach(el, signal, scope = DRAWER) {
     liveTimer = setTimeout(() => { if (!signal.aborted) live.textContent = text; }, 50);
   };
   signal.addEventListener('abort', () => clearTimeout(liveTimer), { once: true });
+
+  // null when the cart cannot be read: that must not replace the refusal the customer is about to be shown.
+  const readItems = async () => {
+    const res = await fetch(root() + 'cart.js', { signal }).catch(() => null);
+    const cart = res && res.ok ? await res.json().catch(() => null) : null;
+    return cart && cart.items;
+  };
 
   const setBusy = (on) => {
     const content = el.querySelector(scope.content);
@@ -196,12 +277,16 @@ export function attach(el, signal, scope = DRAWER) {
     const scrollTop = body ? body.scrollTop : 0;
     const hadFocus = content.contains(document.activeElement);
     const view = rememberView(el, [content, scope.footer && el.querySelector(scope.footer)], scope.note);
+    const before = serverLines || domLines();
 
     isSwapping = true;
     content.replaceChildren(...copyNodes(next));
     sent.clear(); // after the swap: events fired while the old fields are removed still see `sent`
     applyOverlay(doc);
     isSwapping = false;
+    followKeys(before, domLines());
+    renamed.clear(); // the DOM shows the server keys again
+    serverLines = null;
     restoreView(el, view);
     applyCount(doc);
 
@@ -229,7 +314,11 @@ export function attach(el, signal, scope = DRAWER) {
     let hasWritten = false; // a job may fail after one of its posts was saved: the other cart must still hear of it
     const send = async (path, body) => {
       const res = await post(path, body, signal);
-      if (res.ok) hasWritten = true;
+      if (res.ok) {
+        hasWritten = true;
+        const cart = await res.clone().json().catch(() => null);
+        if (cart) followCart(cart.items); // a discount code re-keys lines too
+      }
       return res;
     };
     try {
@@ -261,14 +350,14 @@ export function attach(el, signal, scope = DRAWER) {
     setBusy(true);
     const id = el.dataset.sectionId;
     let liveKind = null; // 'updated' | 'removed' for the LAST successful user action of this chain; null = stay silent
-    let lastKey = null;
+    lastKey = null;
     let isUpdated = false; // at least one change/update succeeded in this chain
     try {
       for (;;) {
         let html = null;
         let changed = false;
         let stale = false;
-        const errors = new Map();
+        errors.clear();
         while (want.size || wantNote !== null) {
           if (wantNote !== null) {
             const note = wantNote;
@@ -288,10 +377,13 @@ export function attach(el, signal, scope = DRAWER) {
             stale = true;
             sent.delete(key);
             errors.set(key, data.description || data.message || '');
+            // a refusal can still cap the quantity (and so re-key the line) without listing the cart
+            followCart(await readItems(), { key, quantity: w.quantity });
           } else if (!res.ok) {
             throw new Error(res.status);
           } else {
             errors.delete(key);
+            followCart(data.items, { key, quantity: w.quantity });
             isUpdated = true;
             liveKind = w.quantity === 0 ? 'removed' : 'updated';
             html = data.sections && data.sections[id];
@@ -309,7 +401,8 @@ export function attach(el, signal, scope = DRAWER) {
         if (jobs.length && !want.size && wantNote === null && (await runJob(jobs.shift()))) isUpdated = true;
         if (!want.size && wantNote === null && !reload && !jobs.length) break;
       }
-      if (liveKind) say(messages[liveKind]); // exactly once per chain
+      say(notice || (liveKind && messages[liveKind])); // exactly once per chain
+      notice = '';
     } catch (error) {
       if (!signal.aborted) {
         want.clear();
@@ -318,6 +411,7 @@ export function attach(el, signal, scope = DRAWER) {
         reload = false;
         focusTarget = null;
         try { await load(ctrl); } catch (e) { fail(); } // resync the DOM with the server
+        notice = ''; // the network message below covers it, and any line that resync could not tell apart
         if (!signal.aborted) {
           // network error: on the failing line if it survived the resync, else in the live region
           const text = el.dataset.errorNetwork || '';
@@ -350,7 +444,15 @@ export function attach(el, signal, scope = DRAWER) {
     return run();
   };
 
-  const update = (key, quantity, kind, force) => {
+  const update = (domKey, quantity, kind, force) => {
+    const key = currentKey(domKey);
+    if (key === REMOVED) return; // pressed on a removed line that is still on screen
+    if (key === null) { // never guess which line was meant: redraw from the server and say the action was not done
+      notice = el.dataset.errorNetwork || ''; // "Something went wrong. Please try again."
+      reload = true;
+      run();
+      return;
+    }
     // same quantity already wanted / in flight / just sent (Enter keydown + change on one field): skip
     if ((want.has(key) ? want.get(key).quantity : sent.get(key)) === quantity) return;
     want.set(key, { quantity, kind, force });
