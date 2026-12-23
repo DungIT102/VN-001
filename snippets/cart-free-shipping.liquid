@@ -1,0 +1,108 @@
+{%- doc -%}
+  Free shipping progress for the current cart. The threshold is the price of the first variant of the threshold product.
+  Without a parameter the product comes from the theme settings: the international one when the selected country
+  differs from the store's country and that setting is filled, otherwise the general one.
+  Prints nothing when the bar is turned off, without a product, with a zero price, an empty cart or a cart that needs no shipping.
+
+  @param {product} [threshold_product] - overrides the theme settings
+  @param {boolean} [text_only] - print only the message, without markup (for live region strings)
+
+  @example
+  {% render 'cart-free-shipping' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign goal_product = threshold_product
+  if goal_product == blank and settings.cart_free_shipping_show
+    assign goal_product = settings.cart_free_shipping_product
+    assign visitor_country = localization.country.iso_code
+    assign store_country = shop.address.country_code
+    if visitor_country != blank and store_country != blank and visitor_country != store_country
+      assign goal_product = settings.cart_free_shipping_product_international | default: goal_product
+    endif
+  endif
+
+  assign threshold = goal_product.variants.first.price | default: 0
+  assign should_render = false
+  if threshold > 0 and cart.item_count > 0 and cart.requires_shipping
+    assign should_render = true
+  endif
+
+  if should_render
+    assign remaining = threshold | minus: cart.total_price
+    if remaining > 0
+      assign amount = remaining | money | strip_html
+      assign message = 'cart.free_shipping.remaining' | t: amount: amount
+    else
+      assign message = 'cart.free_shipping.reached' | t
+    endif
+    assign progress_value = cart.total_price | at_most: threshold
+  endif
+-%}
+
+{%- if should_render -%}
+  {%- if text_only -%}
+    {{- message -}}
+  {%- else -%}
+    <label class="sn-cart-free-shipping">
+      <span class="sn-cart-free-shipping__message body-sm">{{ message }}</span>
+      <progress class="sn-cart-free-shipping__bar" max="{{ threshold }}" value="{{ progress_value }}"></progress>
+    </label>
+  {%- endif -%}
+{%- endif -%}
+
+{% comment %}
+  .sn-cart-free-shipping__message: balance keeps a centred two-line sentence from leaving one word behind.
+  .sn-cart-free-shipping__bar: native progress restyled. The fill uses the scheme text colour (3:1 or more on every scheme); the track is decorative because the sentence states the amount.
+  ::-webkit-progress-bar, ::-webkit-progress-value, ::-moz-progress-bar: one rule per engine, a shared selector list would be dropped as a whole.
+  forced-colors: author backgrounds are replaced, so the track gets an edge and the fill a system colour.
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-cart-free-shipping {
+    display: grid;
+    gap: var(--stf-space-8);
+  }
+
+  .sn-cart-free-shipping__message {
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .sn-cart-free-shipping__bar {
+    appearance: none;
+    width: 100%;
+    height: var(--stf-size-6);
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--stf-radius-full);
+    background: var(--stf-scheme-border);
+
+    &::-webkit-progress-bar {
+      background: var(--stf-scheme-border);
+    }
+
+    &::-webkit-progress-value {
+      border-radius: var(--stf-radius-full);
+      background: var(--stf-scheme-text);
+    }
+
+    &::-moz-progress-bar {
+      border-radius: var(--stf-radius-full);
+      background: var(--stf-scheme-text);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .sn-cart-free-shipping__bar {
+      border: var(--stf-border-thin) solid CanvasText;
+
+      &::-webkit-progress-value {
+        background: CanvasText;
+      }
+
+      &::-moz-progress-bar {
+        background: CanvasText;
+      }
+    }
+  }
+{%- endstylesheet -%}

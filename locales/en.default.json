@@ -96,7 +96,9 @@
     "note_label": "Order note",
     "total": "Total",
     "checkout": "Checkout",
+    "view_cart": "View cart",
     "taxes_shipping": "Taxes and shipping calculated at checkout",
+    "taxes_included_shipping": "Taxes included. Shipping calculated at checkout",
     "error_network": "Something went wrong. Please try again.",
     "live_updated": {
       "one": "Cart updated: {{ count }} item",
@@ -120,7 +122,12 @@
       "total": "Total",
       "subtotal": "Subtotal",
       "summary": "Order summary",
+      "discounts": "Discounts",
       "payment_title": "We accept"
+    },
+    "free_shipping": {
+      "remaining": "You are {{ amount }} away from free shipping",
+      "reached": "You have free shipping"
     },
     "line": {
       "quantity": "Quantity of {{ product }}",
