@@ -1,67 +1,39 @@
 {%- doc -%}
-  Renders the storefront filtering and sorting form (GET): a sort select plus one collapsible group per filter.
+  Renders the storefront filtering form (GET): one collapsible group per filter. The sort in effect is kept in a
+  hidden input (disabled when the URL has none, so no empty sort_by is sent); sort choices are in facet-sort.
   Group kinds: list (checkbox), swatch (color or image tile with a text label), availability (switch, "In stock" only),
-  price range (two number inputs). The form has no script; submit it with the form's own button or with a button
-  elsewhere on the page that uses form="<form_id>".
+  price range (two sliders, hidden until scripted, plus two number inputs).
+  The form has no script; submit it with a button elsewhere on the page that uses form="<form_id>".
 
-  @param {collection} results - Required. Collection (or search results) whose filters and sort options are shown.
+  @param {collection} results - Required. Collection (or search results) whose filters are shown.
   @param {string} form_id - Required. Unique id of the form on the page, e.g. 'FacetForm-main'; also the prefix of every input id.
-  @param {boolean} [show_filters] - Print the filter groups (default true); false leaves only the sort select
   @param {boolean} [show_count] - Print the product count after each filter value
   @param {boolean} [open_default] - Open every group by default; a group with an active filter is always open
   @param {string} [swatch_size] - 'small' (default) or 'large'; sets the modifier class on swatch tiles
-  @param {boolean} [show_sort] - Print the sort select
 
   @example
-  {%- render 'facet-filters', results: collection, form_id: 'FacetForm-main', show_count: true, show_sort: true -%}
+  {%- render 'facet-filters', results: collection, form_id: 'FacetForm-main', show_count: true -%}
 {%- enddoc -%}
 
 {%- liquid
   assign ff_swatch_size = swatch_size | default: 'small'
-  assign ff_sort_current = results.sort_by | default: results.default_sort_by
-  comment
-    Relevance sorts ("relevance", "most-relevant") are not offered on collections; when the current sort is one of
-    them, the first remaining option is marked selected so exactly one option always is.
-  endcomment
-  assign ff_first_option = ''
-  for option in results.sort_options
-    unless option.value contains 'relevan'
-      assign ff_first_option = option.value
-      break
-    endunless
-  endfor
-  assign ff_sort_selected = ff_sort_current
-  if ff_sort_current contains 'relevan' or ff_sort_current == blank
-    assign ff_sort_selected = ff_first_option
-  endif
 -%}
 
-<form id="{{ form_id }}" class="facet-filters body-md" method="get" action="{{ results.url }}">
+<form id="{{ form_id }}" class="facet-filters body-md" method="get" action="{{ results.url }}" autocomplete="off" data-facets-form>
   {%- if template.suffix != blank -%}
     <input type="hidden" name="view" value="{{ template.suffix | escape }}">
   {%- endif -%}
-  {%- if show_sort and results.sort_options.size > 0 -%}
-    <div class="facet-filters__sort">
-      <label class="facet-filters__sort-label" for="{{ form_id }}-sort_by">{{ 'facets.sort_by' | t }}</label>
-      <select class="facet-filters__select" id="{{ form_id }}-sort_by" name="sort_by">
-        {%- for option in results.sort_options -%}
-          {%- unless option.value contains 'relevan' -%}
-            <option value="{{ option.value | escape }}"{% if option.value == ff_sort_selected %} selected{% endif %}>
-              {{- option.name | escape -}}
-            </option>
-          {%- endunless -%}
-        {%- endfor -%}
-      </select>
-    </div>
-  {%- endif -%}
+  <input
+    type="hidden"
+    name="sort_by"
+    value="{{ results.sort_by | escape }}"
+    data-facets-sort-input
+    {% if results.sort_by == blank %}
+      disabled
+    {% endif %}
+  >
 
-  {%- liquid
-    assign ff_groups = results.filters
-    if show_filters == false
-      assign ff_groups = blank
-    endif
-  -%}
-  {%- for filter in ff_groups -%}
+  {%- for filter in results.filters -%}
     {%- liquid
       assign ff_param_handle = filter.param_name | handleize
       assign ff_group_id = form_id | append: '-' | append: ff_param_handle
@@ -96,9 +68,53 @@
               comment
                 Plain number in major units (e.g. 2800000.0). money_without_currency | replace: ',' breaks for stores whose
                 format uses "." as the thousands separator (e.g. 2.800.000), so divide the minor-unit amount instead.
+                The number inputs drop a trailing ".0"; the "|" marker pins the match to the end (12.05 stays as is).
               endcomment
               assign ff_range_max = filter.range_max | divided_by: 100.0
+              assign ff_max_limit = ff_range_max | append: '|' | replace: '.0|', '' | remove: '|'
+              assign ff_min_number = filter.min_value.value | divided_by: 100.0 | append: '|' | replace: '.0|', '' | remove: '|'
+              assign ff_max_number = filter.max_value.value | divided_by: 100.0 | append: '|' | replace: '.0|', '' | remove: '|'
+              assign ff_from_placeholder = 0 | money | strip_html
+              assign ff_to_placeholder = filter.range_max | money | strip_html
             -%}
+            {%- if filter.range_max > 0 -%}
+              {%- liquid
+                assign ff_from = filter.min_value.value | default: 0 | times: 100.0 | divided_by: filter.range_max | round | at_most: 100
+                assign ff_to = filter.max_value.value | default: filter.range_max | times: 100.0 | divided_by: filter.range_max | round | at_most: 100
+                assign ff_from_text = filter.min_value.value | default: 0 | money | strip_html
+                assign ff_to_text = filter.max_value.value | default: filter.range_max | money | strip_html
+              -%}
+              <div
+                class="facet-filters__range"
+                data-facets-range
+                data-highest-price="{{ ff_range_max }}"
+                data-currency="{{ cart.currency.iso_code }}"
+                hidden
+              >
+                <label class="visually-hidden" for="{{ ff_min_id }}-range">{{ 'facets.price_slider_min' | t }}</label>
+                <input
+                  class="facet-filters__range-input"
+                  type="range"
+                  id="{{ ff_min_id }}-range"
+                  min="0"
+                  max="100"
+                  value="{{ ff_from }}"
+                  aria-valuetext="{{ ff_from_text | escape_once }}"
+                  data-facets-thumb="min"
+                >
+                <label class="visually-hidden" for="{{ ff_max_id }}-range">{{ 'facets.price_slider_max' | t }}</label>
+                <input
+                  class="facet-filters__range-input"
+                  type="range"
+                  id="{{ ff_max_id }}-range"
+                  min="0"
+                  max="100"
+                  value="{{ ff_to }}"
+                  aria-valuetext="{{ ff_to_text | escape_once }}"
+                  data-facets-thumb="max"
+                >
+              </div>
+            {%- endif -%}
             <div class="facet-filters__price">
               <div class="facet-filters__price-field">
                 <label class="facet-filters__price-label" for="{{ ff_min_id }}">{{ 'facets.price_from' | t }}</label>
@@ -109,11 +125,11 @@
                   name="{{ filter.min_value.param_name | escape }}"
                   inputmode="decimal"
                   min="0"
-                  max="{{ ff_range_max }}"
+                  max="{{ ff_max_limit }}"
                   step="any"
-                  placeholder="0"
+                  placeholder="{{ ff_from_placeholder | escape_once }}"
                   {% if filter.min_value.value != blank %}
-                    value="{{ filter.min_value.value | divided_by: 100.0 }}"
+                    value="{{ ff_min_number }}"
                   {% endif %}
                 >
               </div>
@@ -126,17 +142,17 @@
                   name="{{ filter.max_value.param_name | escape }}"
                   inputmode="decimal"
                   min="0"
-                  max="{{ ff_range_max }}"
+                  max="{{ ff_max_limit }}"
                   step="any"
-                  placeholder="{{ ff_range_max }}"
+                  placeholder="{{ ff_to_placeholder | escape_once }}"
                   {% if filter.max_value.value != blank %}
-                    value="{{ filter.max_value.value | divided_by: 100.0 }}"
+                    value="{{ ff_max_number }}"
                   {% endif %}
                 >
               </div>
             </div>
             {%- assign ff_highest = filter.range_max | money -%}
-            <p class="facet-filters__price-hint">{{ 'facets.price_highest' | t: price: ff_highest }}</p>
+            <p class="facet-filters__price-hint" data-facets-price-hint>{{ 'facets.price_highest' | t: price: ff_highest }}</p>
 
           {%- else -%}
             {%- liquid
@@ -180,9 +196,13 @@
                             {{- value.swatch.image | image_url: width: 72 | image_tag: width: 36, height: 36, alt: '', loading: 'lazy', class: 'facet-filters__swatch-image' -}}
                           {%- endif -%}
                         </span>
+                      {%- elsif filter.presentation == 'swatch' -%}
+                        <span class="facet-filters__swatch facet-filters__swatch--{{ ff_swatch_size }} facet-filters__swatch--empty"></span>
                       {%- endif -%}
-                      {{- value.label | escape -}}
-                      {%- if show_count %} ({{ value.count }}){% endif -%}
+                      <span class="facet-filters__text">
+                        {{- value.label | escape -}}
+                        {%- if show_count %} <span class="facet-filters__count">({{ value.count }})</span>{% endif -%}
+                      </span>
                     </label>
                   </li>
                 {%- endunless -%}
@@ -197,20 +217,21 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .facet-filters__summary: room for the minus/plus mark
-  - .facet-filters__summary::before, .facet-filters__summary::after: minus/plus: two bars; the vertical one (::before) rotates flat when open, leaving a minus. transform only
+  - .facet-filters__summary::before, .facet-filters__summary::after: minus/plus: two bars; the vertical one (::before) rotates flat when open, leaving a minus. transform only. No -50% translate, and the rotation turns on the top edge: at 1x both 1px bars stay on whole pixels
   - .facet-filters__input--switch: height stays 24: the input is its own touch target (WCAG 2.5.8)
-  - .facet-filters__swatch: white swatch needs an edge
+  - .facet-filters__swatch: white swatch needs an edge; margin keeps 8px between tiles of both sizes; keeps its colour in forced colours
+  - .facet-filters__count: inline after a real space; the margin brings the visible gap to about 8px. Forced colours repaint its own colour, so a disabled one is set to GrayText too
+  - .facet-filters__swatch--empty: keeps the tile space so the text lines up with the other rows
   - .facet-filters__swatch-image: overrides base.css img height:auto
   - .facet-filters__summary::before, .facet-filters__summary::after: forced colours drop currentColor backgrounds
+  - .facet-filters__range: public knobs --stf-facet-filters-from / --stf-facet-filters-to (percentages, default 0% / 100%), written by the collection script
+  - .facet-filters__range::before: the track, inset by half a handle so the fill stops line up with the handle centres
+  - .facet-filters__range-input: two ranges share one cell; only the handles take the pointer
+  - .facet-filters__range-input: background: none overrides the input fill of base.css, which would hide the track behind it
+  - .facet-filters__range-input:focus-visible: the ring moves to the handle, both inputs have the same box
+  - .facet-filters__range-input::-webkit-slider-thumb: box-sizing is not covered by the base.css reset on this pseudo-element; the two vendor rules cannot be grouped
 {% endcomment %}
 {%- stylesheet -%}
-  .facet-filters__sort {
-    display: grid;
-    gap: var(--stf-space-8);
-    padding-block-end: var(--stf-space-24);
-  }
-
-  .facet-filters__select,
   .facet-filters__price-input {
     width: 100%;
     min-height: var(--stf-size-44);
@@ -219,7 +240,7 @@
   }
 
   .facet-filters__group {
-    padding-block: var(--stf-space-16);
+    padding-block: var(--stf-space-8) var(--stf-space-16);
     border-bottom: var(--stf-border-thin) solid var(--stf-scheme-border);
   }
 
@@ -243,13 +264,13 @@
     inset-inline-end: var(--stf-space-4);
     top: 50%;
     width: var(--stf-size-12);
-    height: var(--stf-size-2);
+    height: var(--stf-size-1);
     background-color: currentColor;
-    translate: 0 -50%;
   }
 
   .facet-filters__summary::before {
     transform: rotate(90deg);
+    transform-origin: 50% 0;
     transition: transform var(--stf-duration-base) var(--stf-ease-out);
   }
 
@@ -258,7 +279,7 @@
   }
 
   .facet-filters__fieldset {
-    padding-block-start: var(--stf-space-16);
+    padding-block-start: var(--stf-space-4);
   }
 
   .facet-filters__item {
@@ -274,6 +295,11 @@
     gap: var(--stf-space-12);
     min-height: var(--stf-size-32);
     cursor: pointer;
+  }
+
+  .facet-filters__count {
+    margin-inline-start: var(--stf-space-4);
+    color: var(--stf-scheme-text-secondary);
   }
 
   .facet-filters__input {
@@ -346,6 +372,8 @@
     flex-shrink: 0;
     width: var(--stf-size-24);
     height: var(--stf-size-24);
+    margin-block: var(--stf-space-4);
+    forced-color-adjust: none;
     background-color: var(--swatch, transparent);
     border: var(--stf-border-thin) solid var(--stf-input-border);
     overflow: hidden;
@@ -356,10 +384,78 @@
     height: var(--stf-size-32);
   }
 
+  .facet-filters__swatch--empty {
+    visibility: hidden;
+  }
+
   .facet-filters__swatch-image {
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  .facet-filters__range {
+    --stf-local-facet-filters-side: right;
+    display: grid;
+    margin-block: var(--stf-space-12) var(--stf-space-16);
+  }
+
+  .facet-filters__range:dir(rtl) {
+    --stf-local-facet-filters-side: left;
+  }
+
+  .facet-filters__range::before {
+    content: '';
+    grid-area: 1 / 1;
+    align-self: center;
+    height: var(--stf-size-2);
+    margin-inline: var(--stf-size-12);
+    background: linear-gradient(to var(--stf-local-facet-filters-side), var(--stf-input-border) var(--stf-facet-filters-from, 0%), var(--stf-scheme-text) 0 var(--stf-facet-filters-to, 100%), var(--stf-input-border) 0);
+  }
+
+  .facet-filters__range-input {
+    appearance: none;
+    grid-area: 1 / 1;
+    width: 100%;
+    height: var(--stf-size-24);
+    background: none;
+    pointer-events: none;
+  }
+
+  .facet-filters__range-input::-webkit-slider-thumb {
+    appearance: none;
+    box-sizing: border-box;
+    width: var(--stf-size-24);
+    height: var(--stf-size-24);
+    background: var(--stf-scheme-bg);
+    border: var(--stf-border-bold) solid var(--stf-scheme-text);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .facet-filters__range-input::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--stf-size-24);
+    height: var(--stf-size-24);
+    background: var(--stf-scheme-bg);
+    border: var(--stf-border-bold) solid var(--stf-scheme-text);
+    border-radius: 0;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .facet-filters__range-input:focus-visible {
+    outline: none;
+  }
+
+  .facet-filters__range-input:focus-visible::-webkit-slider-thumb {
+    outline: var(--stf-border-bold) solid var(--stf-scheme-text);
+    outline-offset: var(--stf-size-2);
+  }
+
+  .facet-filters__range-input:focus-visible::-moz-range-thumb {
+    outline: var(--stf-border-bold) solid var(--stf-scheme-text);
+    outline-offset: var(--stf-size-2);
   }
 
   .facet-filters__price {
@@ -379,13 +475,18 @@
   }
 
   @media (forced-colors: active) {
+    .facet-filters__range::before {
+      background: CanvasText;
+    }
+
     .facet-filters__summary::before,
     .facet-filters__summary::after {
       background-color: CanvasText;
     }
 
     .facet-filters__input:disabled,
-    .facet-filters__input:disabled + .facet-filters__label {
+    .facet-filters__input:disabled + .facet-filters__label,
+    .facet-filters__input:disabled + .facet-filters__label .facet-filters__count {
       color: GrayText;
       border-color: GrayText;
     }

@@ -84,6 +84,14 @@ change (gõ số rồi rời ô)     ─► holdTyped
 - **Còn hở (J5, code-reviewer đọc code, CHƯA ĐO):** `/cart` chỉ giữ cú bấm cuối nên bấm + ba lần ra +1; ở ngăn giỏ, mã giảm giá gửi lúc module đang tải mất im lặng; ghi chú gõ rồi bấm View cart có thể mất. Xem `docs/refactor-backlog.md`.
 - **Cách khác** (Biên bản): chỉ chặn Enter (khách bấm mà không thấy gì xảy ra); phát lại sự kiện tổng hợp (cách của FIX-43, lead thay bằng đổi số trong ô vì ít mẹo hơn); để tới đợt refactor (khách mạng chậm vẫn gặp).
 
+### 3.3 Ở trang `/cart`, link giỏ là link thường (FIX-45, 2026-12-24)
+- **Vấn đề.** Ở `/cart`, bấm biểu tượng giỏ mở ngăn đè lên trang giỏ: hai giỏ cùng lúc.
+- **Giải pháp** (người dùng chốt). `isOnCartPage()` = có thẻ `<cart-page>` trong DOM (đã nâng cấp hay chưa). Khi đó click và phím Space không bị chặn, và `upgrade()` GỠ `role="button"`, `aria-haspopup`. Đọc mỗi lần dùng vì theme editor có thể thêm hoặc vẽ lại section.
+- **Được:** không còn hai giỏ chồng nhau. **Mất:** bấm biểu tượng thì tải lại cả trang (khách bấm link thật).
+- **Bẫy:** đổi tên thẻ `cart-page` thì ngăn lại mở ở `/cart`, không báo lỗi.
+- **Kiểm** (trang thật, 2026-12-24): Chromium 1440 và 375, WebKit 1440 đạt; axe đạt. **Chưa kiểm:** theme editor thật, Firefox, NVDA/VoiceOver.
+- Các dòng "click", "Space", "`upgrade()`" ở bảng mục 3 nay chỉ đúng ngoài `/cart`.
+
 ## 4. Vòng đời và dọn dẹp
 - `connectedCallback`: tạo `AbortController`, tìm `dialog`, gắn listener. Không có `<dialog>` thì thoát sớm.
 - `disconnectedCallback`: `abort()` gỡ MỌI listener một lần; đặt `pending = null` để element mới (editor nạp lại section) `attach` lại — module được trình duyệt cache nên không tải lại.
@@ -92,23 +100,21 @@ change (gõ số rồi rời ô)     ─► holdTyped
 - Trong editor: thử gỡ/gắn lại — 0 rồi 1 bộ listener, mở 1 lần (T03a-R1 ĐẠT). Kiểm trong theme editor thật: CHỜ NGƯỜI (T03a-N2, kịch bản `docs/reports/cart-drawer-t03a-n2.md`).
 
 ## 5. Byte
-| Phiên bản | Số đo | Điều kiện |
+| Số đo (sau FIX-45) | Giá trị | Điều kiện |
 |---|---|---|
-| Raw | 4.056 B | `wc -c` 2026-12-03 |
-| Minified (esbuild `--minify`) | 1.933 B | tự đo lại 2026-12-03, khớp báo cáo nghiệm thu |
-| Minified + gzip -9 | 797 B | tự đo |
-| Trần | ≤ 2 KB min | Biên bản T03b |
+| Raw | 8.349 B | `wc -c`, 2026-12-24 |
+| Minified | 3.145 B | tự đo, esbuild `--minify` |
+| Minified + gzip | 1.153 B | số của lead. Tự đo với `gzip -9`: 1.160 B |
 
-Sau FIX-43 (số của lead, đo trước lần sửa chú thích cuối):
+Lịch sử, để lần ra khi nào file lớn lên:
 
-| Số đo | Trước FIX-43 | Sau FIX-43 |
+| Mốc | Minified | Gzip |
 |---|---|---|
-| Minified | 1.994 B | 2.480 B |
-| Gzip | 812 B | 972 B |
+| T03b (2026-12-03) | 1.933 B | 797 B |
+| Sau FIX-43 | 2.480 B | 972 B |
+| Sau FIX-44 | 3.012 B | 1.113 B |
 
-Sau FIX-44 (code-reviewer đo 2026-12-23): minified **3.012 B**, gzip **1.113 B**.
-
-Bảng trên cùng là số cũ (2026-12-03). Mức "≤ 2 KB min" của Biên bản T03b hết hiệu lực từ 2026-12-17 (CLAUDE §1: không còn trần byte JS; byte chỉ ghi nhận).
+Không còn trần byte JS (CLAUDE §1, từ 2026-12-17); byte chỉ ghi nhận. File này nạp ở mọi trang.
 
 JS mọi trang toàn theme: 7,7 KB min (báo cáo T06; trần 16 KB). Khi trang có carousel và drawer đã mở: ≈ 17,6 KB, vượt best practice 16 KB cấp theme (P2 trong báo cáo, chưa quyết).
 
@@ -122,7 +128,7 @@ JS mọi trang toàn theme: 7,7 KB min (báo cáo T06; trần 16 KB). Khi trang 
 | T03a-N2 theme editor | CHỜ NGƯỜI |
 
 ## 7. Tự kiểm tra / Checklist khi sửa file này
-1. `esbuild assets/cart-drawer.js --minify` → ≈ 3.012 B, gzip ≈ 1.113 B (số ghi nhận, không phải trần).
+1. `esbuild assets/cart-drawer.js --minify` → ≈ 3.145 B, gzip ≈ 1.153 B (số ghi nhận, không phải trần).
 2. Trang bất kỳ, chưa bấm gì: Network có `cart-drawer.js`, **không có** `cart-drawer-update.js`.
 3. Bấm icon giỏ ở 1440 và 375: dialog mở (`:modal`), focus ở nút Close, tiêu đề "Cart (n)". Esc → focus về link giỏ.
 4. Ctrl+click icon giỏ: mở `/cart` ở tab mới, drawer KHÔNG mở.
@@ -138,7 +144,7 @@ JS mọi trang toàn theme: 7,7 KB min (báo cáo T06; trần 16 KB). Khi trang 
 
 Cập nhật tài liệu này khi: đổi tên thẻ/thuộc tính ở mục 2, đổi hợp đồng `attach`, đổi cách giữ và giao thao tác (`hold`, `handOver`, `commit`), hoặc thêm sự kiện phát.
 
+**FIX-45 smoke:** `node qa/cart-page-icon.cjs` (từ `tools/`): ở `/cart` bấm hoặc Enter biểu tượng = đúng 1 lần tải `/cart`, 0 `dialog[open]`; ở `/`, collection, sản phẩm ngăn vẫn mở.
 ## Câu hỏi mở
 - Vì sao `import()` hỏng không retry? Lý do chưa được ghi nhận (hỏi js-builder/lead).
 - (FIX-44) J5 còn hở ở `/cart`, mã giảm giá và ghi chú (mục 3.2, `docs/refactor-backlog.md`): khi nào sửa (chủ dự án).
-- Ngân sách JS toàn theme khi trang có carousel + drawer đã mở ≈ 17,6 KB > 16 KB: chủ dự án quyết chấp nhận hay giảm.

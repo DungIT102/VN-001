@@ -5,13 +5,13 @@
 
   @param {string} id - Required. Unique dialog id on the page; the title id is "<id>-title".
   @param {string} title - Required. Already translated dialog title; it is the dialog accessible name, so never leave it blank.
-  @param {string} [variant] - 'drawer-end' (default), 'drawer-start', 'modal' or 'popup'
+  @param {string} [variant] - 'drawer-end' (default), 'drawer-start', 'modal', 'popup' or 'dropdown'. With 'dropdown', the caller must set --stf-od-anchor to the anchor-name of the opening button
   @param {boolean} [title_hidden] - Hide the title visually (still read by screen readers)
   @param {string} [content] - Body HTML (use capture)
   @param {string} [footer] - Footer HTML (use capture); the footer is rendered only when not blank
   @param {string} [header] - Extra header HTML (use capture), printed as is between the title and the close button; blank leaves the markup unchanged
   @param {string} [scheme] - Color scheme id, e.g. 'scheme-2'; defaults to the drawer or modal scheme of theme settings
-  @param {string} [class] - Extra CSS classes on the dialog
+  @param {string} [class] - Extra CSS classes on the dialog; 'overlay-dialog--compact' gives a small uppercase title, no line under the header and a backdrop without blur
 
   @example
   {%- capture dialog_body -%}<p>Body</p>{%- endcapture -%}
@@ -63,10 +63,16 @@
   - .overlay-dialog--popup: overrides base.css margin:auto: bottom sheet on mobile, corner popup from 48em
   - .overlay-dialog--popup .overlay-dialog__header: header and body both pad 48: avoid a doubled 96 gap between them
   - .overlay-dialog--popup .overlay-dialog__body: title to description gap 24 (design ~30), not 48
+  - .overlay-dialog--compact: public variant, passed in the class parameter. Its two-part selectors outrank the h2 preset of base.css; the title reads the body-lg tokens because the markup keeps a plain h2
+  - .overlay-dialog--dropdown: --stf-od-pad in the bottom sheet fallback: title lines up with the menu rows (space-20)
+  - .overlay-dialog--dropdown: full height below the opener, else flips above; only the --stf-od-fit options shrink it and scroll. Chrome tries five fallbacks at most, so the list stays at five. Width leaves 3x the page padding so one inline side still holds it at 320px with a classic scrollbar. A max-height on the base state would stop the browser from ever flipping
   - .overlay-dialog__close: stays at the top edge when the title wraps to several lines
   - .overlay-dialog__close: keeps the button at the end when the title is visually hidden
   - .overlay-dialog__body:focus-visible: body fills the dialog, so the global outward ring (base.css offset 2px) is clipped; draw it inside
   - html:has(dialog[data-overlay-dialog]:modal): scroll lock without JS; the stable gutter lives on html in base.css (FR-NP-2), so the page does not shift by the scrollbar width
+  - .overlay-dialog--dropdown: menu under its opener; --stf-od-anchor (public) is the anchor-name of the opener. Without anchor positioning it stays a bottom sheet with title and close button
+  - .overlay-dialog--dropdown .overlay-dialog__title: anchored: hidden from sight, still the dialog name
+  - .overlay-dialog--dropdown .overlay-dialog__close: anchored: laid over the corner so nothing moves when it appears on keyboard focus
 {% endcomment %}
 {%- stylesheet -%}
   .overlay-dialog {
@@ -178,6 +184,20 @@
     min-width: 0;
   }
 
+  .overlay-dialog--compact::backdrop {
+    backdrop-filter: none;
+  }
+
+  .overlay-dialog--compact .overlay-dialog__header {
+    border-bottom: 0;
+  }
+
+  .overlay-dialog--compact .overlay-dialog__title {
+    font: var(--stf-fw-regular) var(--stf-fs-lg) / var(--stf-lh-body, var(--stf-lh-lg)) var(--stf-ff-body);
+    letter-spacing: var(--stf-ls-body, var(--stf-ls-text-body-lg));
+    text-transform: uppercase;
+  }
+
   .overlay-dialog__close {
     display: grid;
     place-items: center;
@@ -204,6 +224,62 @@
   .overlay-dialog__footer {
     padding: var(--stf-od-pad);
     border-top: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .overlay-dialog--dropdown {
+    --stf-od-from: translateY(100%);
+    --stf-od-pad: var(--stf-space-16) var(--stf-space-20);
+    margin: auto 0 0;
+  }
+
+  .overlay-dialog--dropdown .overlay-dialog__body {
+    padding: var(--stf-space-8) 0;
+  }
+
+  @supports (position-area: block-end) and (position-try-fallbacks: flip-block) {
+    .overlay-dialog--dropdown {
+      --stf-od-from: none;
+      position-anchor: var(--stf-od-anchor);
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline, --stf-od-fit, --stf-od-fit flip-inline;
+      inset: auto;
+      width: min(var(--stf-size-320), 100vw - 3 * var(--stf-layout-padding));
+      max-height: none;
+      margin: var(--stf-space-8) 0;
+      border: var(--stf-border-thin) solid var(--stf-scheme-border);
+      box-shadow: var(--stf-shadow-lg);
+    }
+
+    @position-try --stf-od-fit {
+      max-height: calc(100% - 2 * var(--stf-space-8));
+    }
+
+    .overlay-dialog--dropdown::backdrop {
+      background: none;
+      backdrop-filter: none;
+    }
+
+    .overlay-dialog--dropdown .overlay-dialog__header {
+      padding: 0;
+    }
+
+    .overlay-dialog--dropdown .overlay-dialog__title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .overlay-dialog--dropdown .overlay-dialog__close {
+      position: absolute;
+      inset: var(--stf-space-4) var(--stf-space-4) auto auto;
+    }
+
+    .overlay-dialog--dropdown .overlay-dialog__close:not(:focus-visible) {
+      clip-path: inset(50%);
+    }
   }
 
   html:has(dialog[data-overlay-dialog]:modal) {

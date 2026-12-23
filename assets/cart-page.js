@@ -4,9 +4,9 @@
    If import() fails (api === null) the loader stops blocking: submits and the remove link run natively, a held Enter is lost (pressing it again posts the form).
    The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
    cart:updated from this page -> cart:refresh (drawer and header bubble); from elsewhere -> refresh() of this page.
-   Quick add forms of product cards (form[data-product-card-form]) are left to product-card.js. A card inside this element
-   stays silent, so when the page stayed (detail.outcome 'stay') and detail.opener is a card control pressed inside this
-   element, the add is announced here, even if the refresh or the import failed. Its sentence is read at press time.
+   Quick add forms of product cards (form[data-product-card-form]) are left to product-card.js. After an add that kept the
+   page (detail.outcome 'stay'): if the cart could not be redrawn (import or section request failed) the page is reloaded;
+   else, a card inside this element staying silent, the add is announced here when detail.opener is one of its buttons.
    When the refresh replaced that card, focus goes to [data-cart-items] once no dialog is open, and again if a later
    refresh replaces that list; a cart change made on this page ends this. */
 if (!customElements.get('cart-page')) {
@@ -34,7 +34,8 @@ if (!customElements.get('cart-page')) {
       this.pending = null;
       this.held = null;
       this.opener = null;
-      this.addedTexts = new WeakMap(); // card control -> its "added" sentence
+      this.isReloading = false;
+      this.cardControls = new WeakSet(); // card buttons pressed inside this element
       this.addEventListener('click', (event) => this.noteCardControl(event.target), options);
       // Enter in a field must never reach the Checkout button
       this.addEventListener('submit', (event) => {
@@ -52,7 +53,7 @@ if (!customElements.get('cart-page')) {
       if (this.querySelector(TOOL + '[open]')) this.load();
       for (const type in WATCHED) this.addEventListener(type, (event) => this.onIntent(event), options);
       document.addEventListener('cart:updated', (event) => {
-        if (event.detail?.source !== this.id) return this.redraw(this.ownAddText(event.detail));
+        if (event.detail?.source !== this.id) return this.redraw(event.detail);
         // the shopper changed the cart here: a later drawer close must not pull focus back to the list
         this.opener = null;
         document.dispatchEvent(new Event('cart:refresh'));
@@ -63,39 +64,33 @@ if (!customElements.get('cart-page')) {
       }, { ...options, capture: true });
     }
 
-    // read at press time: the redraw of an earlier add may remove this card before its own add is answered
+    // noted at press time: the redraw of an earlier add may remove this card before its own add is answered
     noteCardControl(target) {
       const control = target.closest('[data-product-card] button');
-      const text = control?.closest('[data-product-card]').querySelector('[data-added]')?.dataset.added;
-      if (text) this.addedTexts.set(control, text);
+      if (control) this.cardControls.add(control);
     }
 
-    // set only for an add that kept the page, made by a card inside this element (that card stays silent)
-    ownAddText(detail) {
-      return (detail?.outcome === 'stay' && this.addedTexts.get(detail.opener)) || '';
-    }
-
-    async redraw(addText) {
+    async redraw(detail) {
+      const { signal } = this.abort;
       let isRedrawn = false; // cart-tools:swap: the module applied new HTML, so its live strings are current
       const markRedrawn = () => { isRedrawn = true; };
-      this.addEventListener('cart-tools:swap', markRedrawn, { signal: this.abort.signal });
+      this.addEventListener('cart-tools:swap', markRedrawn, { signal });
       const api = await this.load();
       await api?.refresh();
       this.removeEventListener('cart-tools:swap', markRedrawn);
-      if (addText) {
-        if (isRedrawn) api.announce('added'); // the server string, with the new cart count
-        else this.say(api, addText);
+      if (signal.aborted) return; // removed meanwhile (theme editor): nothing to reload for
+      if (detail?.outcome === 'stay') {
+        // the line is in the cart but cannot be drawn: showing the old cart would invite a second add
+        if (!isRedrawn) return this.reloadOnce();
+        if (this.cardControls.has(detail.opener)) api.announce('added'); // the server string, with the new cart count
       }
       this.recoverFocus();
     }
 
-    // for an add the refresh could not show: api is null when the import failed
-    say(api, text) {
-      if (api) return api.say(text);
-      const live = this.querySelector(SCOPE.live);
-      if (!live) return;
-      live.textContent = ''; // cleared first, so the same sentence is announced again
-      setTimeout(() => { live.textContent = text; }, 50);
+    // two adds can fail to draw one after the other; a second reload() would restart the first
+    reloadOnce() {
+      if (!this.isReloading) location.reload();
+      this.isReloading = true;
     }
 
     // the drawer cannot give focus back to a suggestion card that the refresh replaced
