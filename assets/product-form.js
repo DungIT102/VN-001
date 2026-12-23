@@ -5,15 +5,17 @@
    - say(key, text) keys (key omitted = clear the status):
        loading: variant request running, or submit blocked by it
        adding: Add to cart POST running, or submit blocked by it
+       added: line added and the page stays; also unhides [data-product-form-added] in scope, when printed
        failed: Add to cart rejected; text is the server message (may be empty)
        error: variant request failed, previous content kept
-     The host status region MUST carry data-<key> (loading, adding, failed, error) holding the localized
+     The host status region MUST carry data-<key> (loading, adding, added, failed, error) holding the localized
      message; a key without its data-<key> leaves the status empty, so add the attribute with any new key.
    - emits product-form:variant-change (bubbles from scope, detail { variantId }) after a successful swap
    Listeners and the pending request die with `signal`. */
 const OPTION_INPUTS = 'input[data-option-input]';
 const QUANTITY_FIELD = '[data-quantity-field]';
 const BUY_NOW_BUTTON_NAME = 'return_to';
+const ADDED_NOTE = '[data-product-form-added]';
 
 export const fetchHtml = (url, signal) =>
   fetch(url, { signal }).then((res) => (res.ok ? res.text() : Promise.reject(res.status)));
@@ -41,6 +43,9 @@ export const bindProductForm = (scope, { signal, sectionUrl, render, say, opener
   let pending = null; // AbortController of the variant request being awaited
   let isAdding = false;
 
+  // the visible twin of say('added'), next to the button; aria-hidden in the markup
+  const showAddedNote = (isShown) => scope.querySelector(ADDED_NOTE)?.toggleAttribute('hidden', !isShown);
+
   const changeVariant = (radio) => {
     if (pending) pending.abort(); // quick changes: only the last response is applied
     const request = (pending = new AbortController());
@@ -49,6 +54,7 @@ export const bindProductForm = (scope, { signal, sectionUrl, render, say, opener
       scope.removeAttribute('aria-busy');
     };
     scope.setAttribute('aria-busy', 'true');
+    showAddedNote(false);
     say('loading');
     fetchHtml(sectionUrl(Array.from(scope.querySelectorAll(OPTION_INPUTS + ':checked'), (checked) => checked.value).join(',')), request.signal)
       .then((html) => {
@@ -72,6 +78,14 @@ export const bindProductForm = (scope, { signal, sectionUrl, render, say, opener
       });
   };
 
+  // outcome of productCardQuickAdd.add(); 'drawer' is reported by the drawer itself
+  const reportAdded = (outcome) => {
+    if (signal.aborted || outcome === 'drawer') return;
+    if (outcome !== 'stay') return say(); // leaving the page
+    say('added');
+    showAddedNote(true);
+  };
+
   const addToCart = (form, quickAdd) => {
     const button = form.querySelector('[type="submit"]:not([name="' + BUY_NOW_BUTTON_NAME + '"])');
     const setAdding = (value) => {
@@ -82,10 +96,11 @@ export const bindProductForm = (scope, { signal, sectionUrl, render, say, opener
       else button?.removeAttribute('aria-disabled');
     };
     setAdding(true);
+    showAddedNote(false);
     say('adding');
     quickAdd
       .add(form.action + '.js', new FormData(form), opener, onAdded)
-      .catch((error) => signal.aborted || say('failed', error && error.description)) // Add stays usable
+      .then(reportAdded, (error) => signal.aborted || say('failed', error && error.description)) // Add stays usable
       .finally(() => setAdding(false));
   };
 
