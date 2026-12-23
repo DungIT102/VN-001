@@ -1,0 +1,104 @@
+{%- doc -%}
+  Renders the list of sort links for a collection. Each link keeps the active filters and the
+  template view and only changes sort_by, so sorting works without script. The page number is dropped on purpose.
+  Meant to sit inside a dialog: the current link has autofocus, so opening the dialog focuses the sort in effect.
+
+  @param {collection} results - Required. Collection whose sort options and filters are used.
+  @param {string} current - Required. Value of the sort option in effect; its link gets aria-current="true".
+
+  @example
+  {%- render 'facet-sort', results: collection, current: collection.default_sort_by -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign fs_query = ''
+  for filter in results.filters
+    if filter.type == 'price_range'
+      if filter.min_value.value != blank
+        assign fs_name = filter.min_value.param_name | url_encode
+        assign fs_value = filter.min_value.value | divided_by: 100.0
+        assign fs_query = fs_query | append: fs_name | append: '=' | append: fs_value | append: '&'
+      endif
+      if filter.max_value.value != blank
+        assign fs_name = filter.max_value.param_name | url_encode
+        assign fs_value = filter.max_value.value | divided_by: 100.0
+        assign fs_query = fs_query | append: fs_name | append: '=' | append: fs_value | append: '&'
+      endif
+    else
+      for value in filter.active_values
+        assign fs_name = value.param_name | url_encode
+        assign fs_value = value.value | url_encode
+        assign fs_query = fs_query | append: fs_name | append: '=' | append: fs_value | append: '&'
+      endfor
+    endif
+  endfor
+  if template.suffix != blank
+    assign fs_value = template.suffix | url_encode
+    assign fs_query = fs_query | append: 'view=' | append: fs_value | append: '&'
+  endif
+  assign fs_separator = '?'
+  if results.url contains '?'
+    assign fs_separator = '&'
+  endif
+  assign fs_base = results.url | append: fs_separator | append: fs_query | append: 'sort_by='
+-%}
+
+<ul class="sn-facet-sort body-md" role="list" data-facets-sort>
+  {%- for option in results.sort_options -%}
+    {%- liquid
+      assign fs_value = option.value | url_encode
+      assign fs_url = fs_base | append: fs_value
+    -%}
+    <li class="sn-facet-sort__item">
+      <a
+        class="sn-facet-sort__link"
+        href="{{ fs_url | escape }}"
+        {% if option.value == current %}
+          aria-current="true"
+          autofocus
+        {% endif %}
+      >
+        {{- option.name | escape -}}
+        {%- render 'icon', name: 'check-tick-or-done', class: 'sn-facet-sort__icon' -%}
+      </a>
+    </li>
+  {%- endfor -%}
+</ul>
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .sn-facet-sort__link: overrides base.css a colour and the UA underline: these are menu rows
+  - .sn-facet-sort__link:focus-visible: drawn inside, the dialog body scrolls and would clip an outward ring
+  - .sn-facet-sort__icon: always printed, shown on the current row only, so no text moves
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-facet-sort__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--stf-space-16);
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-20);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .sn-facet-sort__link:hover {
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .sn-facet-sort__link:focus-visible {
+    outline-offset: calc(-1 * var(--stf-border-bold));
+  }
+
+  .sn-facet-sort__icon {
+    width: var(--stf-size-16);
+    height: var(--stf-size-16);
+    flex-shrink: 0;
+    visibility: hidden;
+  }
+
+  .sn-facet-sort__link[aria-current='true'] .sn-facet-sort__icon {
+    visibility: visible;
+  }
+{%- endstylesheet -%}

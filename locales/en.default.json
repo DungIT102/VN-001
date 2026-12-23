@@ -217,7 +217,6 @@
       "one": "{{ count }} product",
       "other": "{{ count }} products"
     },
-    "filter_and_sort": "Filter & sort",
     "empty": "There are no products in this collection yet.",
     "empty_filtered": "No products match your filters.",
     "grid_size": {
@@ -228,7 +227,13 @@
   },
   "facets": {
     "title": "Filters",
+    "filter": "Filter",
+    "selected_count": "{{ count }} selected",
     "show_results": "Show results",
+    "show_products": {
+      "one": "Show {{ count }} product",
+      "other": "Show {{ count }} products"
+    },
     "clear_all": "Clear all",
     "active_filters": "Active filters",
     "remove_filter": "Remove filter: {{ filter }}: {{ value }}",
@@ -236,7 +241,9 @@
     "sort_by": "Sort by",
     "price_from": "From",
     "price_to": "To",
-    "price_highest": "The highest price is {{ price }}"
+    "price_highest": "The highest price is {{ price }}",
+    "price_slider_min": "Minimum price",
+    "price_slider_max": "Maximum price"
   },
   "main_search": {
     "results_count": {
