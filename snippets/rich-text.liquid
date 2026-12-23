@@ -1,0 +1,171 @@
+{%- doc -%}
+  Merchant-written HTML (a product description, later a page or an article) made readable and kept inside its frame:
+  images and iframes load lazily, an iframe without a title gets a numbered one, each table sits in its own named scroll area
+  (tables stay unwrapped when opening and closing tags do not match, so the page structure is not broken).
+  Nothing is printed when the content has no text, image, iframe or video.
+
+  @param {string} content - Required. HTML written by the merchant; printed as is.
+  @param {string} [class] - Optional. Extra class for the root element.
+
+  @example
+  {% render 'rich-text', content: product.description %}
+{%- enddoc -%}
+
+{%- liquid
+  assign nbsp_character = '%C2%A0' | url_decode
+  assign visible_text = content | strip_html | replace: '&nbsp;', '' | replace: nbsp_character, '' | strip
+  assign lowercase_content = content | downcase
+  assign has_content = false
+  if visible_text != blank or lowercase_content contains '<img' or lowercase_content contains '<iframe' or lowercase_content contains '<video'
+    assign has_content = true
+  endif
+
+  assign image_parts = content | split: '<img'
+  capture rich_html
+    for part in image_parts
+      if forloop.first
+        echo part
+        continue
+      endif
+      assign tag_text = part | split: '<' | first | downcase
+      echo '<img'
+      unless tag_text contains 'loading='
+        echo ' loading="lazy"'
+      endunless
+      echo part
+    endfor
+  endcapture
+
+  assign tab_character = '%09' | url_decode
+  assign frame_parts = rich_html | split: '<iframe'
+  capture rich_html
+    for part in frame_parts
+      if forloop.first
+        echo part
+        continue
+      endif
+      assign tag_text = part | split: '<' | first | downcase | newline_to_br | replace: '<br />', ' ' | strip_newlines | replace: tab_character, ' '
+      echo '<iframe'
+      unless tag_text contains 'loading='
+        echo ' loading="lazy"'
+      endunless
+      unless tag_text contains ' title='
+        assign frame_title = 'rich_text.frame_title' | t: number: forloop.index0 | escape
+        echo ' title="'
+        echo frame_title
+        echo '"'
+      endunless
+      echo part
+    endfor
+  endcapture
+
+  assign rich_html_size = rich_html | size
+  assign size_without_openings = rich_html | remove: '<table' | size
+  assign size_without_closings = rich_html | remove: '</table>' | size
+  assign table_opening_count = rich_html_size | minus: size_without_openings | divided_by: 6
+  assign table_closing_count = rich_html_size | minus: size_without_closings | divided_by: 8
+
+  if table_opening_count == table_closing_count
+    assign table_parts = rich_html | split: '<table'
+    capture rich_html
+      for part in table_parts
+        unless forloop.first
+          assign table_label = 'rich_text.table_label' | t: number: forloop.index0 | escape
+          echo '<div class="sn-rich-text__table" role="group" tabindex="0" aria-label="'
+          echo table_label
+          echo '"><table'
+        endunless
+        echo part
+      endfor
+    endcapture
+    assign rich_html = rich_html | replace: '</table>', '</table></div>'
+  endif
+-%}
+
+{%- if has_content -%}
+  <div class="sn-rich-text{% if class != blank %} {{ class | escape }}{% endif %}">{{ rich_html }}</div>
+{%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  .sn-rich-text: merchant HTML has no classes, so tags are matched inside :where() to keep one class of specificity; links keep the browser underline and base.css already fits images and videos to the width
+  .sn-rich-text (font-size): same small body size as the accordion content, so the information column reads as one
+  .sn-rich-text :where(* + *): base.css removes all margins; inline elements ignore block margins, so only blocks are spaced, also inside pasted wrappers
+  .sn-rich-text :where(h1, h2): same size as the block heading above, typed headings must not outsize it; lower levels switch to the body font, because one pixel alone does not show the difference
+  .sn-rich-text :where(iframe): CSS wins over the width and height attributes of pasted embeds
+  .sn-rich-text__table: scroll area; the focus ring of base.css is drawn outside its own box, so it is not clipped
+  .sn-rich-text :where(th, td): the root breaks long words anywhere, which would squeeze columns instead of scrolling; the min width keeps ranges such as 82-86 on one line
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-rich-text {
+    font-size: var(--stf-fs-md);
+    line-height: var(--stf-lh-md);
+    overflow-wrap: anywhere;
+
+    & :where(* + *) {
+      margin-block-start: var(--stf-space-12);
+    }
+
+    & :where(h1, h2, h3, h4, h5, h6) {
+      font-size: inherit;
+      font-weight: var(--stf-fw-bold);
+      line-height: inherit;
+      letter-spacing: var(--stf-ls-normal);
+    }
+
+    & :where(h1, h2) {
+      font-size: var(--stf-fs-lg);
+      line-height: var(--stf-lh-lg);
+    }
+
+    & :where(h3, h4, h5, h6) {
+      font-family: var(--stf-ff-body);
+    }
+
+    & :where(* + :is(h1, h2, h3, h4, h5, h6)) {
+      margin-block-start: var(--stf-space-24);
+    }
+
+    & :where(ul, ol) {
+      padding-inline-start: var(--stf-space-20);
+    }
+
+    & :where(li + li, li > ul, li > ol) {
+      margin-block-start: var(--stf-space-4);
+    }
+
+    & :where(blockquote) {
+      padding-inline-start: var(--stf-space-16);
+      border-inline-start: var(--stf-border-bold) solid var(--stf-scheme-text-secondary);
+    }
+
+    & :where(iframe) {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      border: 0;
+    }
+
+    & :where(table) {
+      width: 100%;
+    }
+
+    & :where(th, td) {
+      min-width: var(--stf-size-64);
+      padding: var(--stf-space-8) var(--stf-space-12);
+      border: var(--stf-border-thin) solid var(--stf-scheme-border);
+      overflow-wrap: normal;
+      text-align: start;
+      vertical-align: top;
+    }
+
+    & :where(th) {
+      background-color: var(--stf-scheme-bg-secondary);
+    }
+  }
+
+  .sn-rich-text__table {
+    overflow-x: auto;
+  }
+{%- endstylesheet -%}

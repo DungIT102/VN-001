@@ -478,4 +478,25 @@ Nhánh `feat/prd-19e-recent-shop-t03-behavior` @ebd8b13. Với `scroll-row`, `_c
 | `assets/recently-viewed.js` (mới) | Chỉ `sections/product-recommendations.liquid` in `data-recent-src`; `product-recommendations.js` `import()` sau `load` | R1 | Lịch sử ghi và đọc; tắt setting thì không nạp. Xem [recently-viewed-js.md](recently-viewed-js.md) | PRD-19e · 2026-12-23 |
 | `assets/product-tabs.js` (mới) | Chỉ `sections/product-recommendations.liquid` in `data-tabs-src`; `product-recommendations.js` `import()` khi có lịch sử | R1 | Phím mũi tên, Home, End; đúng 1 tablist. Xem [product-tabs-js.md](product-tabs-js.md) | PRD-19e · 2026-12-23 |
 
+## FIX-38 video focus và PRD-19 mô tả sản phẩm (2026-12-23, Grep lại ngày này)
+
+Fixture và template `qa-*` không tính. Mức R do doc-writer tự gán. Với `carousel-slider.js`, các dòng dưới thay cho danh sách nơi dùng ở mục cũ.
+
+| File | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `assets/carousel-slider.js` (`setFrameInert`, `watchSlides`) | In bởi `snippets/carousel.liquid` (khi ≥ 2 slide), snippet này được gọi ở `blocks/_product-media.liquid` (gallery và zoom), `sections/slideshow.liquid`, `sections/announcement-bar.liquid`, `sections/quick-view.liquid`; `assets/main-product.js` và `assets/quick-view.js` `import()` nó | R3 (R4 về trang: thanh thông báo) | Chỉ slide có iframe đổi hành vi. `tools/qa/fix38-video-focus.cjs` các ca; slideshow, thanh thông báo, quick view, zoom: 0 slide `inert` | FIX-38 · 2026-12-23 |
+| `blocks/_product-media.liquid` (`alt=""` cho ảnh dự phòng `video_tag`) | `sections/main-product.liquid` | R1 | Video tải lên thật: chưa kiểm | FIX-38 · 2026-12-23 |
+| `snippets/rich-text.liquid` (mới, [rich-text-liquid.md](rich-text-liquid.md)) | Chỉ `blocks/_product-description.liquid` | R1 | `/?view=qa-rich-text`; đổi markup hay class thì kiểm cả block mô tả | PRD-19 · 2026-12-23 |
+| `blocks/_product-description.liquid` (mới, static block `description`, [_product-description-liquid.md](_product-description-liquid.md)) | `sections/main-product.liquid` (`content_for` và preset) | R1 (mọi trang sản phẩm) | Sau nút mua, trước block merchant thêm | PRD-19 · 2026-12-23 |
+| `locales/en.default.json` (`rich_text.table_label`, `rich_text.frame_title`) | `snippets/rich-text.liquid` | R1 | Không hiện khóa thô | PRD-19 · 2026-12-23 |
+| `locales/en.default.json` (`products.description.title`) | `blocks/_product-description.liquid` | R1 | Thu gọn + tiêu đề trống | PRD-19 · 2026-12-23 |
+| `locales/en.default.schema.json` (`product_description.*`) | schema của `blocks/_product-description.liquid` | R1 | Editor hiện đúng nhãn | PRD-19 · 2026-12-23 |
+
+**Smoke test sau khi đổi một trong các file trên**
+1. Sản phẩm có mô tả: đúng 1 `.b-product-description` sau nút mua.
+2. Sản phẩm không mô tả: 0 phần tử của block, không khoảng trống thừa.
+3. Đổi biến thể: mô tả không mất, không nhân đôi.
+4. Quick view mở được, carousel chạy, không hiện mô tả.
+5. 375, sản phẩm có video: Tab tiến và lùi qua gallery, mọi điểm focus trong track đều nhìn thấy.
+
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).

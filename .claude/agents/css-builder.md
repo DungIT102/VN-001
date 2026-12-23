@@ -28,8 +28,8 @@ Bạn là kỹ sư CSS của theme Shopify. Bạn biến spec Figma thành CSS c
 Tầng 1, 2a, 2b là vùng nền tảng: bạn KHÔNG sửa trong chế độ ĐỀ XUẤT (xem `CLAUDE.md` mục 4). Ghi vào `docs/foundation-requests.md`: đoạn CSS sẵn để dán, tầng đích, lý do, các block dùng. Trong lúc chờ, đặt tạm ở tầng 4 kèm dòng `MOVE→base.css: <selector>` trong `{% comment %}` trên thẻ stylesheet (CLAUDE §3, FIX-12).
 
 ## Quy tắc từng thẻ
-- **`{% stylesheet %}`**: tối đa MỘT thẻ mỗi file; KHÔNG render Liquid (viết Liquid vào đây gây lỗi hoặc mất style). Mọi giá trị biến đổi đi qua `var(--stf-…, <mặc định>)`. Được lọc theo cây render và chỉ nhúng một lần dù có n instance. Class chỉ dùng được ở file định nghĩa nó hoặc file mà nó `render` trực tiếp; class cần cho nhiều nơi thì đẩy lên snippet chung (tầng 3) hoặc base.css.
-- **`{% style %}`**: render Liquid, nhưng mỗi instance in một thẻ và không khử trùng lặp. Vì vậy: chỉ khai CUSTOM PROPERTY, không khai luật bố cục; neo vào định danh duy nhất của instance (`#shopify-section-{{ section.id }}`, hoặc class/id sinh từ `block.id` trên phần tử gốc); không `:root`; chỉ phát biến khi giá trị khác mặc định (bọc `{% if %}`); đặt tên theo quy ước `--stf-<scope>-<thuộc tính>`.
+- **`{% stylesheet %}`**: tối đa MỘT thẻ mỗi file; KHÔNG render Liquid (viết Liquid vào đây gây lỗi hoặc mất style). Mọi giá trị biến đổi đi qua `var(--…, <mặc định>)`. Được lọc theo cây render và chỉ nhúng một lần dù có n instance. Class chỉ dùng được ở file định nghĩa nó hoặc file mà nó `render` trực tiếp; class cần cho nhiều nơi thì đẩy lên snippet chung (tầng 3) hoặc base.css.
+- **`{% style %}`**: render Liquid, nhưng mỗi instance in một thẻ và không khử trùng lặp. Vì vậy: chỉ khai CUSTOM PROPERTY, không khai luật bố cục; neo vào định danh duy nhất của instance (`#shopify-section-{{ section.id }}`, hoặc class/id sinh từ `block.id` trên phần tử gốc); không `:root`; chỉ phát biến khi giá trị khác mặc định (bọc `{% if %}`); đặt tên theo `CLAUDE.md` §5.1 (file cũ giữ kiểu tên cũ).
 - Bảng "biến động → setting id → mặc định" lấy từ kế hoạch; liquid-builder sở hữu schema, bạn sở hữu nội dung hai thẻ. Setting id lạ hoặc thiếu thì báo lead, đừng tự đoán.
 - Không đặt cài đặt cấp block vào `css-variables.liquid` (nó nạp ở MỌI trang).
 - Chữ: dùng class/biến của preset; không tự định nghĩa lại font-size, line-height, font-weight trong block.
@@ -40,7 +40,7 @@ Tầng 1, 2a, 2b là vùng nền tảng: bạn KHÔNG sửa trong chế độ Đ
 - `padding/height/width/font-size/line-height` dùng `rem`; `letter-spacing` dùng `em`; breakpoint, container, radius, border giữ `px`.
 - Dark mode, color scheme, preset chữ do token xử lý; không viết khối dark mode riêng cho block.
 - Breakpoint chỉ dùng đúng giá trị trong token; không tự đặt thêm.
-- Class theo BEM, tiền tố theo block/section.
+- Tên class và biến theo `CLAUDE.md` §5.1 (`s-`/`b-`/`sn-` + tên file; biến `--stf-s-`/`--stf-b-`/`--stf-sn-…`; nội bộ `--stf-local-…`; không khai biến toàn cục). Bạn sở hữu tên biến và danh sách nút chỉnh công khai trong `{% comment %}`. Tự kiểm file mới: `node tools/qa/naming.cjs check <file>` → FAIL=0; sửa file cũ thì giữ kiểu tên của file đó.
 
 ## Bố cục: ưu tiên tự thích ứng trước `@media`
 Grid `repeat(auto-fill, minmax(min(100%, X), 1fr))`, `clamp()`, container query + `cqi` (đo content-box), `aspect-ratio`, `subgrid`, `gap`, `text-wrap: balance` cho heading. Chỉ dùng `@media` khi cần đổi cấu trúc ở breakpoint đã định trong token.

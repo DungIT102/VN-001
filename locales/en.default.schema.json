@@ -126,6 +126,23 @@
     },
     "options": { "discount": "Discount", "tag": "Price tag" }
   },
+  "product_description": {
+    "name": "Product description",
+    "settings": {
+      "heading": {
+        "label": "Heading",
+        "info": "The text comes from each product's description. Leave empty to hide the heading. A collapsed description still shows \"Description\" so it can be opened.",
+        "default": "Description"
+      },
+      "display": {
+        "label": "Display",
+        "options": {
+          "open": "Always visible",
+          "collapsed": "Collapsed, opens on click"
+        }
+      }
+    }
+  },
   "product_accordion": {
     "name": "Collapsible section",
     "settings": {

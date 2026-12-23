@@ -31,6 +31,7 @@
     {%- content_for 'block', type: '_product-info', id: 'info', closest.product: product -%}
     {%- content_for 'block', type: '_product-variant-picker', id: 'picker', closest.product: product -%}
     {%- content_for 'block', type: '_product-buy-buttons', id: 'buy-buttons', closest.product: product -%}
+    {%- content_for 'block', type: '_product-description', id: 'description', closest.product: product -%}
     {%- content_for 'blocks', closest.product: product -%}
   </div>
 </div>
@@ -171,6 +172,10 @@
         },
         "buy-buttons": {
           "type": "_product-buy-buttons",
+          "static": true
+        },
+        "description": {
+          "type": "_product-description",
           "static": true
         }
       }

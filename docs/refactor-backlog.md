@@ -70,3 +70,19 @@
 | 2026-12-23 | lead PRD-19d (P2) | `blocks/_product-videos.liquid` `.product-videos__video` | Hộp thoại video ở 1440: video rộng 1200px (theo ảnh chờ 1200x) lúc mở, thành 1264px khi nạp xong, nhảy nhẹ một lần. Thanh điều khiển ngắn trong ảnh chụp sớm là trạng thái tạm, đo lại sau 3 s đủ bề ngang | cho video kín khung với `object-fit: contain`; kiểm lại thanh điều khiển của video dọc trước khi đổi |
 | 2026-12-23 | **ĐÃ XỬ LÝ bằng FIX-37 (07d17bf), trừ trang đơn hàng** · doc-writer PRD-19d, lead tra shopify.dev | `snippets/product-price.liquid`, `snippets/product-card.liquid`, `snippets/search-result-card.liquid`, dòng hàng ở `cart-drawer` và `main-cart`, `snippets/sticky-buy.liquid` | Không file nào in giá theo đơn vị (`unit_price`; Grep 0). Danh sách kiểm Theme Store mục 8 (shopify.dev/docs/storefronts/themes/store/test-theme/checklist): phải hiện ở trang sản phẩm, thẻ collection, giỏ hàng, trang đơn hàng, và đổi theo biến thể | in trong `product-price` bằng filter `unit_price_with_measurement`, thẻ và giỏ dùng lại; cần sản phẩm thử có đơn vị đo. Nên rà cả danh sách kiểm này một lượt (compliance-auditor) |
 | 2026-12-23 | a11y-auditor PRD-19e (P2) | `assets/product-recommendations.js` `showRecent` | Panel đã xem không có phần tử nhận focus khi đang tải, lỗi hay trống (khuyến nghị APG, không phải WCAG) | `tabindex="0"` chỉ khi panel không có thẻ; gỡ khi thẻ về, trừ lúc panel đang giữ focus |
+
+## Rà yêu cầu Theme Store 2026-12-23 (29 mục KHÔNG ĐẠT; chi tiết docs/reports/theme-store-audit-20261223.md, chỉ trên máy lead)
+Nguồn: shopify.dev requirements và checklist, tra 2026-12-23. **Người dùng chốt 2026-12-23: các mục này làm TRƯỚC đợt refactor, theo thứ tự ở docs/progress.md.** Lead đã tự Grep lại F01, F02, F03, F04, F06, F07, F08, F09, F10, F11, F15, F16, F26: đúng.
+- **Trang sản phẩm (cụm kiến trúc):** F08 không in `product.description` ở đâu; F12 vendor, tiêu đề, giá, tồn kho gộp trong `_product-info`, 4 block chính là static nên merchant không sắp xếp được; F13 thiếu section featured product có `@app`; F06 `payment_terms`; F07 gợi ý bổ sung (complementary) thay vì metafield `style_with`; F10 3D/video ở media và quick view; F15 `structured_data`; F20 form người nhận gift card không giữ giá trị, không báo lỗi; F24 pickup nhiều điểm.
+- **Giỏ:** F02 nút ví; F03 giảm giá theo dòng và theo đơn; F04 tên selling plan; F05 `cart.taxes_included`; F21 tên tùy chọn và đơn giá.
+- **Template và section thiếu:** F01 404, article, blog, page, page.contact, password, gift_card; F11 Custom Liquid (section, block); F09 bộ lọc ở tìm kiếm; F25 lưới sản phẩm, image with text, newsletter, rich text, blog posts, video.
+- **Setting:** F22 28 setting toàn cục không code nào đọc; F18 menu thiếu default; F19 placeholder mạng xã hội; F27 chữ nghiêng chỉ nạp cho body; F28 nhãn "Title" → "Heading"; F29 preset cắt tên sản phẩm 2 dòng.
+- **Khác:** F17 canonical (diễn giải, cần thử); F23 lỗi a11y đang sống: (a) focus vào iframe ở slide ẩn, (b) swatch 16px, (c) video thiếu tên, (d) nút slideshow đè chữ mobile.
+- **Trước khi nộp:** F14 URL tài liệu/hỗ trợ thật; F16 preset mang tên theme + `listings/`; F26 `templates/index.json` của người dùng còn trỏ `qa-product-card-hover` (bản đã commit thì không).
+- **Rủi ro cần người dùng quyết:** form "Notify me" có thể bị coi là tính năng kiểu app; `<shopify-account>` chỉ nạp khi hover.
+
+## Mô tả sản phẩm (2026-12-23)
+- `_product-accordion` và `size-chart` chuyển sang dùng `snippets/rich-text.liquid`; gộp CSS details/summary lặp giữa `_product-accordion` và `_product-description` thành một snippet.
+- `rich-text`: chưa xử lý thẻ viết HOA, `title = "…"` có dấu cách, chữ `loading=` trong đoạn văn ngay sau `<img>`.
+- Mục thu gọn đang mở và có focus bàn phím: viền focus chạm dòng chữ đầu (`_product-description`; `_product-accordion` cùng cách dàn). Sửa cả hai khi gộp.
+- `blocks/_product-description.liquid:41`: `</div>` thụt 2 dấu cách, nên 4 (thẩm mỹ, không đổi hành vi).

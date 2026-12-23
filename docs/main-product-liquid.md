@@ -1,7 +1,7 @@
 # main-product.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/main-product.liquid`
-Liên quan: [_product-info-liquid.md](_product-info-liquid.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [main-product-loader-js.md](main-product-loader-js.md) · [main-product-js.md](main-product-js.md) · [_product-media-liquid.md](_product-media-liquid.md) · [product-json.md](product-json.md) · [carousel-liquid.md](carousel-liquid.md) · [sticky-buy-liquid.md](sticky-buy-liquid.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/main-product.md` · spec `docs/specs/pre-order-product.md` (mục 2.1) · báo cáo `docs/reports/main-product.md`
+Liên quan: [_product-description-liquid.md](_product-description-liquid.md) · [_product-info-liquid.md](_product-info-liquid.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [main-product-loader-js.md](main-product-loader-js.md) · [main-product-js.md](main-product-js.md) · [_product-media-liquid.md](_product-media-liquid.md) · [product-json.md](product-json.md) · [carousel-liquid.md](carousel-liquid.md) · [sticky-buy-liquid.md](sticky-buy-liquid.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/main-product.md` · spec `docs/specs/pre-order-product.md` (mục 2.1) · báo cáo `docs/reports/main-product.md`
 
 Section của trang sản phẩm (`/products/<handle>`). Viết tay. Nó chọn color scheme, chia bố cục hai cột, và (từ PRD-17b) mang hợp đồng `data-*` cho JS. Cột trái chứa static block `_product-media` (gallery). Cột phải chứa vùng `role="status"`, static block `_product-info` (vendor, title, giá) và `_product-variant-picker` (chọn biến thể). Từ PRD-17c, static block `_product-buy-buttons` (số lượng, Add to cart, ví) nằm ngay dưới picker. Người đọc: Shopify (render theo `templates/product.json`) và merchant (editor).
 
@@ -18,10 +18,12 @@ Section của trang sản phẩm (`/products/<handle>`). Viết tay. Nó chọn 
 
 **PRD-19d (2026-12-23).** Schema `blocks` thêm `_product-videos` và `_product-style-with` (đặt trước `@app`), không nằm trong `presets`: chưa thêm thì không hiện. Kiểu lưới thêm `z-index` cho cột thông tin (mục 3.4). Thanh mua dính không khai ở section: block `buy-buttons` gọi [`sticky-buy`](sticky-buy-liquid.md), và section không có setting mới.
 
+**PRD-19, mô tả sản phẩm (2026-12-23).** Thêm static block `_product-description` (`id: 'description'`) giữa `buy-buttons` và `{% content_for 'blocks' %}`; xem mục 3.5.
+
 ## 1. Trước khi sửa tay
 - Nguồn sự thật: code file này. Không generator.
 - `docs/plans/main-product.md` §2 giao cho section "chỗ cho static block 17b/17c": 17b đã thêm `info` và `picker`; 17c đã thêm `buy-buttons`.
-- Preset khai 4 static block `media` (`_product-media`), `info` (`_product-info`), `picker` (`_product-variant-picker`), `buy-buttons` (`_product-buy-buttons`). Mỗi `id` trong preset phải khớp `id:` ở `content_for 'block'`: đổi một nơi mà quên nơi kia thì block không hiện trong editor.
+- Preset khai 5 static block `media` (`_product-media`), `info` (`_product-info`), `picker` (`_product-variant-picker`), `buy-buttons` (`_product-buy-buttons`), `description` (`_product-description`). Mỗi `id` trong preset phải khớp `id:` ở `content_for 'block'`: đổi một nơi mà quên nơi kia thì block không hiện trong editor.
 - **Hợp đồng `data-*` trên `#MainProduct-<section.id>`** (bảng ở mục 3.3) do JS đọc; đổi tên không báo lỗi lúc build, chỉ làm JS không chạy.
 
 ## 2. Setting
@@ -75,6 +77,13 @@ Vùng status: `<p class="visually-hidden" role="status" data-status>` với `dat
 - **Ưu.** Một dòng CSS, chỉ ở `.main-product--grid`.
 - **Nhược.** Cả cột thông tin nổi trên mọi thứ ở mức `raised` phía sau. **Bỏ dòng này thì chỉ kiểu lưới hỏng**, kiểu Trượt không lộ.
 
+### 3.5 Static block mô tả (PRD-19, F08)
+**Vấn đề.** `product.description` chưa được in ở đâu, trong khi Theme Store yêu cầu.
+
+**Giải pháp.** `{%- content_for 'block', type: '_product-description', id: 'description', closest.product: product -%}` ngay sau `buy-buttons`, và một mục `description` trong `presets`. Không thêm type vào mảng `blocks` của schema, không sửa `templates/product.json`.
+
+**Ưu / nhược.** Mọi trang sản phẩm có mô tả ngay; chưa kéo đổi thứ tự được. Bảng lựa chọn ở [_product-description-liquid.md](_product-description-liquid.md) mục 1.
+
 ## 4. CSS: nhà của từng quy tắc
 | Tầng | Có | Nội dung |
 |---|---|---|
@@ -123,7 +132,7 @@ Nơi dùng: chỉ `templates/product.json`. Section gọi block `_product-media`
 5. Sửa số 47 hoặc 40: đổi cả hai nơi ở mục 5, tải lại ở 375 và 1440, xem `currentSrc` của ảnh đầu (báo cáo: 1080 ở 375 DPR3, 720 ở 1440).
 6. CSS minified ≈ 298 B (số 17a; sau 17b chưa đo lại); vượt thì báo lead.
 7. Mọi sản phẩm (kể cả 1 biến thể): `view-source` có đúng 1 `<script …main-product-loader.js type="module">`, và `.main-product` có `data-product-card-src` kết thúc `product-card.js`.
-8. Editor: section có 4 static block (Product media, Product info, Variant picker, Buy buttons); không block nào xóa được.
+8. Editor: section có 5 static block (Product media, Product info, Variant picker, Buy buttons, Product description); không block nào xóa được.
 9. Network lúc tải: không có `main-product.js`/`product-form.js`/`product-card.js`; bấm 1 radio hoặc nút +/− thì mỗi file 1 request, rồi `?variant=<id>` xuất hiện (radio).
 10. `media_layout` = Two-column grid, 1440: gốc có `main-product--grid`, mép trái ảnh 1 = 0, cột ảnh 70% (768: 55%); cuộn giữa gallery thì cột thông tin còn trên màn hình. Trả về Slideshow: class mất, cột 47%.
 11. Kiểu lưới 1440, thanh mua dính đang hiện, cuộn tới phần gợi ý/slideshow: `elementFromPoint` ở 5 điểm trên thanh đều thuộc thanh.

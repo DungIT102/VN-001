@@ -73,6 +73,7 @@ Theo độ phức tạp. Block đơn giản: 1–2 trang (mục 0, 2, 3, 4, 6, 9
 - Mọi tên trong tài liệu đã Grep khớp code. Mọi số đều có nguồn hoặc nhãn "chưa đo".
 - Mọi link tương đối mở được. Số mục không đổi so với bản cũ (khi cập nhật).
 - Có đủ mục cuối "Tự kiểm tra" với kết quả mong đợi bằng số.
+- Nút chỉnh công khai (biến riêng không có `local`, `CLAUDE.md` §5.1) liệt kê thành bảng: tên, tác dụng, mặc định, nơi đang đặt; biến `--stf-local-` không cần ghi. Cụm refactor đổi tên: Grep tên cũ trong `docs/<tên-file>.md` ra 0.
 - Tài liệu file nêu rõ TRÁCH NHIỆM duy nhất của file và GIAO DIỆN công khai (tham số `{% doc %}`, `data-*`, sự kiện, phương thức) cùng ai gọi nó (`CLAUDE.md` §0.5); thấy file làm hơn một việc thì ghi vào "Câu hỏi mở".
 - Không còn chỗ nào đoán lý do. Các chỗ chưa chắc nằm trong "Câu hỏi mở".
 

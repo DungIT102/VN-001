@@ -425,6 +425,9 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `social-meta-check.cjs "" products/<h> collections/all cart`: FIX-36 thẻ mạng xã hội trong head (đường dẫn bỏ / đầu); SHOW=<đường dẫn> in nguyên văn
 - `prd19e-recent.cjs <ca> [chromium|firefox]`: PRD-19e tab gợi ý / đã xem; `shift`, `tabs`, `history`, `states`, `editor`, `network`, `tabshift`; mỗi tình huống một context riêng, gieo lịch sử vào `localStorage`; `VERBOSE=1` in số đo; thoát 0/1/2
 - `prd19d-action.cjs <ca>`: PRD-19d video, Style it with, thanh mua dính; `rows`, `dialog`, `network`, `bar`, `barvariant`, `barnotify`, `layout`, `shift`, `focus`; env QA_VIEW, QA_VIEW_GRID, QA_VIEW_OFF; thoát 0/1/2; không gửi POST /contact
+| `naming.cjs` | Tên biến CSS và class (CLAUDE §5.1), chỉ đọc file: không tham số = tóm tắt; `vars`, `classes`, `shared`; `check [phần đường dẫn…]` in từng lỗi N1–N6 và `FAIL=<n>`, mã thoát 1 khi có lỗi. `NAMING_ROOT` để kiểm thư mục theme khác |
+| `video-sheet.cjs` | Tách khung hình một video trên máy thành bảng ảnh có mốc giờ (không cần storefront, dùng Edge): `node qa/video-sheet.cjs "<video>" <tiền tố ảnh> [giây/khung] [cột] [rộng] [từ] [đến]` |
 | `theme-graph.cjs` | Sơ đồ phụ thuộc theme, chỉ đọc file (không cần storefront): `summary`, `file <path>`, `tree <path>`, `ledger`, `coverage <md>`, `check` (mã thoát 1 khi có vòng hoặc ngược hướng). Tên động liệt kê riêng, đọc tay |
 | `unit-price.cjs` | FIX-37: .unit-price ở 7 nơi (places), sản phẩm đối chứng (control), đổi biến thể (switch), thẻ (card) | `node qa/unit-price.cjs <ca> [thư mục ảnh]` |
 | `cart-price-wrap.cjs` | FIX-37: giá dòng và giá đơn vị ở /cart có bị bẻ giữa số ở 600, 768, 1024, 1440 (chuỗi giả trong DOM) | `node qa/cart-price-wrap.cjs` |
+- `fix38-video-focus.cjs <tab|next|swipe|grid|alt|others>`: FIX-38, slide iframe khuất mang inert (Tab, Next/cuộn, lưới) + alt ảnh dự phòng của video_tag (fixture `?view=qa-video-tag`); env STORE_PASSWORD, QA_BASE, QA_NO_POPUP=1; thoát 0/1/2.
