@@ -403,6 +403,8 @@
   - .main-collection__size-input: radio stays native and covers the label (click, focus ring); transparent so the icon shows through
   - .main-collection__count: hidden below 48em only when the Filter button exists (it carries the number there)
   - .main-collection__sort-button: pushed to the end below 48em when a Filter button exists; anchor of the sort menu (--stf-od-anchor is set per instance in the style tag)
+  - .main-collection__results: --stf-main-collection-results-hold is set inline by collection-facets JS (height to keep while results are swapped, CLS). With a dialog open the full value holds; with none, at most one screen, so closing early leaves no long blank
+  - .main-collection__results[aria-busy='true']::after: loading bar over the top edge (::after paints above the cards). The results are not dimmed: the cards stay clickable and secondary text on the brown scheme is 4.63:1, so any opacity below 0.977 fails contrast. It starts after half the base duration, so fast responses do not flicker. A border, not a background, so forced colours keep it. scaleX(0) during the delay (fill backwards); with reduced motion base.css ends the single run at once and the bar stays full width
   - .main-collection__chip: overrides base.css a colour and the UA link underline; the transparent border shows in forced colours
   - .main-collection__apply-count, .main-collection__apply-fallback: the label with a count only once the element is defined (scripted)
   - .main-collection__size-input[data-columns]: columns of the checked size; 2 to 5 is every value Liquid can print
@@ -503,6 +505,30 @@
 
   .main-collection__filter-selected:empty {
     display: none;
+  }
+
+  .main-collection__results {
+    position: relative;
+    min-height: min(var(--stf-main-collection-results-hold, 0px), 100svh);
+  }
+
+  .main-collection:has(dialog[open]) .main-collection__results {
+    min-height: var(--stf-main-collection-results-hold, 0px);
+  }
+
+  .main-collection__results[aria-busy='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    border-top: var(--stf-size-2) solid var(--stf-scheme-text);
+    transform-origin: left;
+    animation: main-collection-loading calc(var(--stf-duration-base) * 4) var(--stf-ease-out) calc(var(--stf-duration-base) / 2) infinite backwards;
+  }
+
+  @keyframes main-collection-loading {
+    from {
+      transform: scaleX(0);
+    }
   }
 
   .main-collection__grid {
