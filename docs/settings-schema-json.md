@@ -78,3 +78,20 @@ Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (mục 4 F2
 Trạng thái hiệu lực `page_width`: **Ngay** ở các nơi trên (theo báo cáo; chưa Grep lại toàn bộ trong lượt này).
 
 Cập nhật tài liệu này khi: đổi id/mặc định hai setting, đổi giá trị của `card_image_hover`, thêm setting màu khung khác (footer…), hoặc chủ dự án đã thêm dòng vào `theme-settings.csv`.
+
+
+## 3f. PRD-20a (2026-12-23): nhóm Cart
+
+Mục THÊM. Một setting mới, còn lại là nối setting có sẵn.
+
+| Setting · id | Kiểu | Mặc định | Nơi đọc (Grep) | Hiệu lực |
+|---|---|---|---|---|
+| `cart_free_shipping_product_international` (MỚI) | `product` | trống | `snippets/cart-free-shipping.liquid` | **Ngay** |
+| `cart_free_shipping_product` | `product` | trống | như trên | **Ngay** |
+| `cart_free_shipping_show` | có sẵn | xem schema | như trên | **Ngay** |
+| `cart_empty_collections`, `cart_empty_products` | có sẵn | trống | `sections/main-cart.liquid` | **Ngay** |
+| `cart_accelerated_checkout` | có sẵn | xem schema | `blocks/_cart-checkout-button.liquid` | **Ngay** (cần store có cổng ví) |
+
+**Vì sao thêm ô quốc tế:** thanh một ngưỡng sai với khách quốc tế khi hai mức ship khác nhau; người dùng chốt cách A và cho phép sửa đúng ô này (Biên bản `docs/plans/cart-essentials.md`). Cách dùng cho chủ cửa hàng: [cart-free-shipping-liquid.md](cart-free-shipping-liquid.md) mục 1.
+
+**Chủ dự án:** đối chiếu `docs/design-system/theme-settings.csv` và thêm dòng cho `cart_free_shipping_product_international` nếu chưa có (agent không sửa CSV).

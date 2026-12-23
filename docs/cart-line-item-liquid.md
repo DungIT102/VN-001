@@ -3,7 +3,7 @@
 File: `snippets/cart-line-item.liquid`
 Liên quan: [quantity-input-liquid.md](quantity-input-liquid.md) · [cart-drawer-liquid.md](cart-drawer-liquid.md) · [main-cart-liquid.md](main-cart-liquid.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
 
-Snippet render MỘT dòng giỏ hàng (`<li>`): ảnh biến thể, tên sản phẩm, biến thể, stepper, nút xóa, thành tiền dòng, đoạn lỗi rỗng. Viết tay, tầng 3 (snippet render markup thì sở hữu CSS của nó). Hai nơi gọi: drawer và trang `/cart`.
+Snippet render MỘT dòng giỏ hàng (`<li>`): ảnh biến thể, tên sản phẩm, khối chi tiết (tùy chọn có tên, gói định kỳ, thuộc tính dòng, giảm giá của dòng, giá một món), stepper, nút xóa, thành tiền (kèm giá gốc gạch ngang khi có giảm), đoạn lỗi rỗng. Viết tay, tầng 3 (snippet render markup thì sở hữu CSS của nó). Hai nơi gọi: drawer và trang `/cart`.
 
 ## 0. Trước khi sửa tay
 Nguồn sự thật: file thật. `data-key`, `data-line`, class `cart-line-item__remove`, `cart-line-item__media` và id lỗi là hợp đồng với [cart-drawer-update-js.md](cart-drawer-update-js.md): đổi không báo lỗi.
@@ -38,7 +38,7 @@ Ví dụ:
 | `.cart-line-item__media` | — | CSS busy làm mờ |
 | `a.cart-line-item__remove` | `href="{{ item.url_to_remove }}"`, `aria-label` = `cart.line.remove` kèm `product` | update.js `preventDefault` → quantity 0 |
 | `p.cart-line-item__error` | `id="<id_prefix>-Error-<item.key>"`, `role="alert"`, rỗng | update.js ghi lỗi; ô số trỏ tới nó bằng `aria-describedby` |
-| giá | `item.final_line_price \| money_with_currency` | thành tiền dòng, không phải đơn giá |
+| giá | `item.final_line_price \| money_with_currency`; khi giảm thêm `<s class="cart-line-item__price-compare">` | thành tiền dòng, không phải đơn giá (mục 4.6) |
 | `.unit-price` (trong `.cart-line-item__price`) | `render 'unit-price', item: item` | giá theo đơn vị (FIX-37), chỉ khi có số đo; xem [unit-price-liquid.md](unit-price-liquid.md) |
 
 ## 4. Quyết định
@@ -57,7 +57,31 @@ Ví dụ:
 **Lưu ý:** mặc định ảnh lazy ngay cả khi drawer mở — chấp nhận vì drawer đóng lúc tải; ảnh nằm ngoài màn hình đầu.
 
 ### 4.4 Chuỗi
-`cart.line.remove` (tên nút xóa), qua `quantity-input`: `cart.line.quantity|decrease|increase`. Mọi chuỗi qua `t` (xem [en-default-json.md](en-default-json.md)). Biến thể `item.variant.options | join: ' / '`, ẩn khi `product.has_only_default_variant`.
+`cart.line.remove` (tên nút xóa), `cart.line.each` (giá một món), `cart.page.discounts` (tên danh sách giảm giá), `products.product.option_label`, `option_name_label`, `sale_price`, `regular_price`; qua `quantity-input`: `cart.line.quantity|decrease|increase`. Mọi chuỗi qua `t` (xem [en-default-json.md](en-default-json.md)). Tùy chọn in mỗi dòng một cặp "Tên: giá trị" từ `item.options_with_values` (bản cũ nối giá trị bằng " / "), ẩn khi `product.has_only_default_variant`.
+
+### 4.5 Mọi dòng chữ mới nằm TRONG `.cart-line-item__variant`
+- **Vấn đề.** Trang giỏ đặt `__info` thành `display: contents` và chỉ định ô lưới cho `__name`, `__variant`, `__actions`. Một con mới của `__info` sẽ rơi sai cột.
+- **Giải pháp.** Gom tất cả vào `capture line_details`, rồi in trong một `div.cart-line-item__variant` (trước đây là `<p>`), chỉ khi có nội dung.
+- **Ưu:** không đụng CSS lưới của `main-cart`. **Nhược:** tên class "variant" nay chứa cả gói, thuộc tính, giảm giá. Tên cũ được giữ vì file cũ chỉ đổi tên ở đợt refactor (CLAUDE §5.1).
+
+| Thứ tự | Phần | Khi nào in |
+|---|---|---|
+| 1 | `p.cart-line-item__option` | sản phẩm có tùy chọn |
+| 2 | `p.cart-line-item__plan` | có `item.selling_plan_allocation` |
+| 3 | `p.cart-line-item__property` | mỗi thuộc tính, trừ khóa bắt đầu `_` hoặc giá trị rỗng |
+| 4 | `ul.cart-line-item__discounts` | có `item.line_level_discount_allocations` |
+| 5 | `p.cart-line-item__each` | số lượng > 1; giá `item.final_price` |
+
+"Giá một món" khác `unit-price` (giá theo đơn vị đo); giữ cả hai. **Bẫy:** giá một món đi qua `money | strip_html` trước khi vào `t`, nếu không định dạng tiền có thẻ sẽ hiện thành chữ thô.
+
+### 4.6 Giá gốc gạch ngang
+Khi `original_line_price > final_line_price`: in chữ ẩn `sale_price`, giá mới, chữ ẩn `regular_price`, rồi `<s>` giá gốc trên dòng riêng. Trình đọc màn hình không phải dựa vào gạch ngang hay màu (WCAG 1.3.1). Dòng riêng để hai giá vừa cột giá hẹp.
+
+### 4.7 Link file khách tải lên chỉ nhận danh sách cho phép
+- **Vấn đề.** Giá trị thuộc tính dòng do khách quyết. Nếu cứ thấy `/uploads/` là làm thành link, ai đó biến giỏ hàng thành link tới trang lạ.
+- **Giải pháp** (`.claude/knowledge/security.md`): chỉ thành link khi phần đường dẫn chứa `/uploads/` **và** giá trị bắt đầu bằng `https://cdn.shopify.com/` hoặc `/uploads/`. Còn lại in chữ (đã escape). Chữ của link là tên file.
+- **Ưu:** chặn host ngoài, `javascript:`, `//host`. **Nhược:** file do app lưu ở host khác chỉ hiện chữ.
+- **Bẫy:** so phần **đầu** chuỗi, không dùng `contains` cho host (`https://cdn.shopify.com.example.invalid/…` phải bị loại). `escape` không vô hiệu được `javascript:`.
 
 ## 5. CSS (stylesheet của snippet, tầng 3)
 | Quy tắc | Vì sao |
@@ -67,9 +91,12 @@ Ví dụ:
 | `.cart-line-item__remove` 32×32 | Vùng chạm ≥ 24 |
 | `scroll-margin-block: var(--stf-space-8)` | WCAG 2.4.7: ring focus không bị cắt khi `overlay-dialog__body` cuộn |
 | `.cart-line-item__error` 0 chiều cao khi rỗng; `:not(:empty)` thêm `margin-block-start` | Không dịch layout khi chưa có lỗi (CLS 0) |
+| `.cart-line-item__property` `text-transform: none` | Chữ khách gõ và tên file giữ nguyên hoa/thường |
+| `.cart-line-item__property-link` `padding-block: var(--stf-space-4)` | Vùng chạm 24 px mà không đổi line-height |
+| `__discount-amount` `white-space: nowrap`; `__price-compare` `display: block`, màu chữ phụ | Số tiền không gãy; giá cũ xuống dòng riêng |
 | Màu lỗi KHÔNG đặt (kế thừa `--stf-scheme-text`) | FR-CD-6: `status_error` trượt tương phản scheme 3, 4 |
 | `@media (hover: hover)`: gạch chân tên, nền `--stf-scheme-bg-secondary` cho nút xóa | Hover chỉ trên thiết bị có hover |
-**Bẫy.** Biến `--stf-cli-media` là biến cục bộ khai ngay trên `.cart-line-item`, không phải token. Class `cart-line-item__*` dùng chung ở `/cart`: đổi luật là đổi cả hai nơi. `overflow-wrap: anywhere` cho tên/biến thể/giá để tên dài không tràn.
+**Bẫy.** `--stf-cli-media` là biến cục bộ khai ngay trên `.cart-line-item`, không phải token. Class `cart-line-item__*` dùng chung ở `/cart`: đổi luật là đổi cả hai nơi. `overflow-wrap: anywhere` cho tên và khối chi tiết (kể cả `__variant p`, vì base.css đặt `break-word` trên `p`); **giá không có** để số tiền không gãy giữa chữ số. Selector `__variant p` được giữ thay vì đổi hết sang class vì đổi sẽ vượt trần CSS (2.282 B so 2.215 B, Lịch sử task T01-02b).
 **Lưu ý (cần designer xác nhận):** gạch chân khi hover, nền hover của nút xóa, `margin-block-start` 8 của dòng lỗi và `body-sm` cho chữ lỗi là lựa chọn của builder.
 
 ### 5.1 Hợp đồng với `sections/main-cart.liquid` (PRD-18, Grep 2026-12-16)
@@ -85,7 +112,7 @@ Trang `/cart` KHÔNG dùng nguyên bố cục của snippet: `main-cart.liquid` 
 **Cách kiểm:** drawer và `/cart` ở 375, 768, 1440 (`tools/qa/main-cart-fidelity.cjs`, `tools/qa/main-cart-t01.cjs`, `tools/qa/cart-drawer-t02-measure.cjs`).
 
 ## 6. Khả năng truy cập
-Tên link = tên sản phẩm; nút xóa có `aria-label` kèm tên; lỗi qua `role="alert"` + `aria-describedby` từ ô số; axe 0 (T07-A1). Vùng chạm ≥ 24×24.
+Tên link = tên sản phẩm; nút xóa có `aria-label` kèm tên; lỗi qua `role="alert"` + `aria-describedby` từ ô số; danh sách giảm giá có tên; giá cũ và mới có chữ ẩn riêng. axe 0 ở T07 của PRD-20a (Chromium). Vùng chạm ≥ 24×24. NVDA/VoiceOver: CHỜ NGƯỜI.
 
 ## 7. Tự kiểm tra / Checklist khi sửa file này
 1. Drawer 3 dòng: mỗi `li` có `data-key` khác nhau; mỗi `p[role=alert]` có id `CartLine-Error-<key>` và rỗng.
@@ -93,9 +120,11 @@ Tên link = tên sản phẩm; nút xóa có `aria-label` kèm tên; lỗi qua `
 3. Dòng không ảnh: có placeholder, không lỗi Liquid.
 4. Tên dài 80 ký tự ở 320px: không cuộn ngang.
 5. Nút xóa JS tắt: `GET url_to_remove` xóa đúng dòng.
-6. CSS 3 file đường drawer ≤ 3.994 B min.
+6. CSS `cart-line-item` = 2.215 B min (đo T01-02b, PRD-20a).
 7. Xóa dòng bằng JS: focus về `#CartDrawer-Items`.
 8. `node qa/cart-price-wrap.cjs` (từ `tools/`): ở `/cart` 600, 768, 1024, 1440, giá dòng và giá đơn vị mỗi chuỗi 1 dòng.
+9. Thêm vào giỏ với `properties {"Engraving":"A&B","_id":"x"}`: thấy "Engraving: A&B", 0 lần `_id`; số lượng 1 không có dòng "each", số lượng 2 có.
+10. Thuộc tính `https://cdn.shopify.com.example.invalid/uploads/x`: in chữ, 0 link.
 
 Cập nhật tài liệu này khi: đổi tham số (kể cả `image_loading`), đổi class hoặc biến ở mục 5.1, đổi `data-*`/id lỗi, thêm nơi gọi (PRD-08), FR-CD-2/6 được áp.
 

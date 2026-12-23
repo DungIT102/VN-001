@@ -3,7 +3,7 @@
 File: `assets/cart-page.js`
 Liên quan: [main-cart-liquid.md](main-cart-liquid.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [cart-drawer-js.md](cart-drawer-js.md) · [cart-line-item-liquid.md](cart-line-item-liquid.md) · [cart-json.md](cart-json.md) · [impact-map.md](impact-map.md) · `docs/plans/main-cart.md`
 
-Custom element `<cart-page>` (PRD-18), viết tay. Đây là **loader**: nó không chứa logic giỏ, chỉ (1) chặn submit sai, (2) nạp `cart-drawer-update.js` bằng `import()` ở lần tương tác đầu, (3) giữ và phát lại thao tác đầu tiên khi module chưa sẵn, (4) đồng bộ trang với drawer qua sự kiện `cart:updated`. Người gọi: `sections/main-cart.liquid` (thẻ gốc `<cart-page>` và `<script src defer>`).
+Custom element `<cart-page>` (PRD-18, PRD-20a), viết tay. Đây là **loader**: nó không chứa logic giỏ, chỉ (1) chặn submit sai, (2) nạp `cart-drawer-update.js` bằng `import()` ở lần tương tác đầu, (3) giữ và phát lại thao tác đầu tiên khi module chưa sẵn, (4) đồng bộ trang với drawer và thẻ sản phẩm qua sự kiện `cart:updated`, (5) cứu focus sau thêm nhanh từ thẻ gợi ý. Người gọi: `sections/main-cart.liquid`.
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật. Tên `data-*` và selector trong `SCOPE` do `main-cart.liquid` + `cart-line-item`/`quantity-input` in ra; đổi bên Liquid mà quên ở đây **không báo lỗi**, chỉ mất chức năng.
@@ -33,9 +33,10 @@ Trần ban đầu 500 B gz; **người dùng "Đồng ý đề xuất A" (2026-1
 | Thuộc tính đọc | `data-update-src` (URL module, từ `asset_url`), `id` (so với `event.detail.source`) |
 | `SCOPE` truyền vào `attach` | `content: '[data-cart-content]'`, `live: '[data-cart-live]'`, `items: '[data-cart-items]'`, `empty: '.main-cart__empty-message'`, `note: '[name="note"]'`, `errorPrefix: 'CartPage-Error-'` |
 | Thuộc tính đọc bởi module qua `el.dataset` | `sectionId` (`data-section-id`), `errorNetwork` (`data-error-network`) |
-| Sự kiện nghe (trên `document`) | `cart:updated` |
+| Sự kiện nghe (trên `document`) | `cart:updated`; `close` (capture, chỉ xử lý khi phát từ trong `cart-drawer`) |
 | Sự kiện phát (trên `document`) | `cart:refresh` (không `detail`), khi `cart:updated` đến từ chính trang này |
 | Sự kiện nghe trên phần tử | `submit`, `pointerover`, `focusin`, `click`, `change`, `keydown` |
+| Form bỏ qua | `[data-product-card-form]` (hằng `CARD_FORM`): không chặn, chỉ nhớ `opener = event.submitter` |
 | Phương thức | `onIntent(event)`, `load()` (trả Promise `api | null`); trạng thái `api` ∈ `undefined` (đang nạp/chưa nạp) / `null` (import lỗi) / `{ refresh, announce }` |
 Phần tử `[data-key]`, `[data-quantity-field]`, `[data-quantity-action]`, `.cart-line-item__remove` thuộc snippet; `WATCHED` dùng chúng để biết sự kiện nào cần giữ.
 
@@ -44,16 +45,27 @@ Phần tử `[data-key]`, `[data-quantity-field]`, `[data-quantity-action]`, `.c
 tương tác trong [data-cart-items] ──onIntent──► load() ──import(data-update-src)──► attach(this, signal, SCOPE)
                                   └ click/change/Enter: giữ `held` ─────────── sau khi có api: phát lại vào đúng control
 cart:updated (source = this.id) ──► document 'cart:refresh' ──► cart-drawer.js refresh() (drawer + bong bóng header)
-cart:updated (source khác)      ──► load().then(api => api.refresh())  (trang đồng bộ theo drawer)
+cart:updated (source khác: drawer, 'product-card') ──► load().then(api => api.refresh()) ──► recoverFocus()
 ```
 | Cơ chế | Vấn đề nếu không có | Cách làm |
 |---|---|---|
-| Chặn `submit` | Enter trong ô số kích nút Checkout mặc định của form | `submit` bị `preventDefault` trừ khi `event.submitter.name === 'checkout'`; **chỉ khi `api !== null`** |
+| Chặn `submit` | Enter trong ô số kích nút Checkout mặc định của form | `preventDefault` trừ khi submitter có `name` = `checkout`, **chỉ khi `api !== null`**; form thẻ sản phẩm được tha (mục 3.1) |
 | Giữ & phát lại | Click − đầu tiên bị mất vì module chưa sẵn | `held = [new event.constructor(type, event), control]`; sau khi có `api` gọi `control.dispatchEvent(event)` nếu `control.isConnected`. Chỉ giữ MỘT sự kiện (cái cuối) |
 | `preventDefault` khi giữ | Enter submit form; link xóa điều hướng | Chặn keydown Enter và click vào `<a>` trong lúc `api === undefined` |
 | Một import mỗi phần tử | Nạp đúp | `this.pending ??= import(…)`; thất bại không thử lại |
 | Chống vòng lặp | `cart:updated` → `cart:refresh` → … | Drawer nghe `cart:refresh`; module chỉ phát `cart:updated` ở cuối chuỗi, không phát từ `refresh()` (xem [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 10) |
 **Bẫy:** `refresh()` của trang (do `cart:updated` từ drawer) không phát lại `cart:updated`, nếu không sẽ vòng. Đừng sửa module để `refresh()` phát sự kiện.
+
+### 3.1 Vì sao bỏ qua `form[data-product-card-form]` (PRD-20a)
+- **Vấn đề.** Giỏ trống in thẻ sản phẩm gợi ý BÊN TRONG `<cart-page>`. `submit` nổi bọt lên đây, bị `preventDefault`, nên `product-card.js` thấy `defaultPrevented` và bỏ qua: bấm thêm nhanh không có gì xảy ra.
+- **Giải pháp.** `event.target.matches(CARD_FORM)` thì để yên cho `product-card.js`.
+- **Ưu:** loader chỉ xử lý form giỏ của nó. **Nhược:** loader phải biết một `data-*` của thẻ sản phẩm.
+
+### 3.2 Cứu focus (`recoverFocus`)
+- **Vấn đề.** Thêm xong, trang render lại và nút đã mở ngăn giỏ bị thay. Đóng ngăn giỏ thì focus rơi về `<body>` (WCAG 2.4.3).
+- **Giải pháp.** Chạy sau `refresh()` và sau sự kiện `close` của ngăn giỏ. Chỉ hành động khi `opener` đã rời DOM và không còn `dialog[open]`; nếu focus bị mất (trống, ở phần tử tổ tiên như `<main>`, hoặc trong dialog đã đóng) thì focus `[data-cart-items]`. `close` không nổi bọt nên nghe ở pha capture, và đợi thêm một task vì WebKit ổn định focus sau sự kiện.
+- **Ưu:** không sửa `cart-drawer.js`. **Nhược:** đích là danh sách, không phải nút cũ (nút đó không còn).
+- **Bẫy:** `opener` bị quên ngay cả khi focus đang ở chỗ khác, để lần đóng sau không kéo focus về danh sách.
 
 ## 4. Khi `import()` lỗi (api === null)
 Bộ nạp thôi chặn: `submit` đi native (nút Update/Checkout vẫn gửi form), link xóa theo `href`. Sau import lỗi chỉ phát lại **click vào link** (theo `href`); Enter đã giữ **bị mất**, bấm Enter lần nữa sẽ gửi form (comment đầu file). Không thử lại trong cùng trang. Đây là "trả về form gốc": trang vẫn mua được như không JS. Đã đo 2026-12-16 (Chromium, `qa/main-cart-func.cjs` chế độ `blocked`): form và link xóa đều chạy; trong kịch bản đó Enter đầu tiên đã gửi được form.
@@ -70,15 +82,18 @@ Bộ nạp thôi chặn: `submit` đi native (nút Update/Checkout vẫn gửi f
 | gzip | 766 B | báo cáo T06-P1/T03b (trần 800); minified+gzip bản của báo cáo, chưa tự đo lại |
 | JS theme lúc tải `/cart` | 5.424 B gz | báo cáo T06-P1, mobile = desktop; gốc dev@49bed4c 4.658 B |
 
+PRD-20a làm file lớn hơn: gzip **nguyên file** (không minify, cách đo khác bảng trên, không so trực tiếp) 1.457 → 1.902 B (code-reviewer T03, trước vòng sửa P2 cuối). Trần 800 B và mọi trần JS đã hết hiệu lực từ 2026-12-17 (CLAUDE §1); vẫn ghi số.
+
 ## 7. Tự kiểm tra / Checklist khi sửa file này
 1. Mở `/cart`: 0 request `cart-drawer-update.js` lúc tải; sau `pointerover` lên một dòng: đúng 1 request.
 2. Bấm + ngay khi trang vừa tải: số lượng tăng đúng 1 (phát lại), 1 `POST /cart/change.js`.
 3. Chặn `cart-drawer-update.js` (`page.route` abort): bấm Update gửi form gốc; click link xóa đi theo `href`.
 4. Enter trong ô số: không kích Checkout; tới được trang thanh toán chỉ khi bấm nút Checkout.
 5. Đổi số lượng ở trang: drawer và `[data-cart-count]` header cập nhật (nhận `cart:refresh`), không vòng lặp (đếm request ≤ 1 `?sections=` ở drawer).
-6. gzip ≤ 800 B (hiện 766).
+6. Ghi lại gzip của file để theo dõi (không còn trần).
+7. Giỏ trống có gợi ý, bấm thêm nhanh: ngăn giỏ mở, `.main-cart` có 1 dòng không tải lại, đếm `cart:updated` trên `document` = 1; bấm Esc: focus ở `[data-cart-items]`.
 
-Cập nhật tài liệu này khi: đổi `SCOPE`/`WATCHED`, đổi tên sự kiện `cart:updated`/`cart:refresh`, đổi chữ ký `attach`, hoặc byte vượt 800 B gz.
+Cập nhật tài liệu này khi: đổi `SCOPE`/`WATCHED`/`CARD_FORM`, đổi tên sự kiện `cart:updated`/`cart:refresh`, đổi chữ ký `attach`, hoặc đổi cách cứu focus.
 
 ## Câu hỏi mở
 - Editor (nạp lại section), NVDA/VoiceOver, Lighthouse `/cart`: CHƯA KIỂM / CHỜ NGƯỜI.
