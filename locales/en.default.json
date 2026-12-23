@@ -15,6 +15,10 @@
     "opens_new_window": "opens in a new window",
     "label_opens_new_window": "{{ label }} (opens in a new window)"
   },
+  "rich_text": {
+    "table_label": "Table {{ number }}",
+    "frame_title": "Embedded content {{ number }}"
+  },
   "carousel": {
     "previous": "Previous slide",
     "next": "Next slide",
@@ -238,6 +242,9 @@
     "view_details": "View details"
   },
   "products": {
+    "description": {
+      "title": "Description"
+    },
     "recommendations": {
       "tabs_label": "Product suggestions",
       "tab_related": "You may also like",
