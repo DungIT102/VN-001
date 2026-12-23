@@ -23,6 +23,7 @@ Nguồn thiết kế: 3 video ở `C:\Users\Le Dung\Desktop\Sources` (desktop, m
   - **Hàng thẻ:** `product-recommendations` đổi từ lưới sang hàng cuộn (dùng `scroll-row.js`, hợp đồng `data-row-*`). Được: đúng video, đủ chỗ cho tới 10 thẻ. Mất: mobile không còn xếp dọc như trước. `columns_desktop`, `columns_mobile` giữ id và nghĩa "số thẻ thấy cùng lúc".
   - **Tab:** chỉ hiện khi bật `show_recently_viewed` VÀ trình duyệt có lịch sử (trừ sản phẩm đang xem); không có thì giữ tiêu đề (block `header`) như cũ. Tên tab là setting; mặc định "You may also like" và "Recently viewed", KHÔNG dùng "Customers also bought" vì dữ liệu là gợi ý liên quan của Shopify, không phải lịch sử mua (tránh nói sai với khách; merchant tự đổi được).
   - **Đã xem gần đây:** lưu id sản phẩm trong `localStorage` của trình duyệt (tối đa 10, mới nhất trước), không gửi đi đâu, lỗi/không cho lưu thì coi như không có. Thẻ lấy bằng MỘT request `/search?q=id:A OR id:B&type=product&section_id=recently-viewed` tới section tĩnh mới (chỉ in `<li>` + `product-card`), JS xếp lại theo thứ tự xem. Đo 12-23: 4 id trả đúng 4 sản phẩm.
+- **2026-12-23, người dùng "Ok":** Shop more trên trang sản phẩm tải ảnh trễ (ngoại lệ ghi ở CLAUDE §7). Được: LCP mobile không tăng. Mất: cuộn rất nhanh có thể thấy ảnh hiện chậm một nhịp. Lead đã nêu các mặc định và giữ nguyên: tab đã xem bật sẵn, gợi ý rỗng thì ẩn cả section, mobile vuốt ngang, tắt setting không xóa lịch sử cũ.
 
   | Lựa chọn | Được | Mất |
   |---|---|---|

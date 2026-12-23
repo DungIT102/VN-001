@@ -21,9 +21,9 @@ Theme Shopify Online Store 2.0 (theme block, HTML/CSS trước, JS khi thật c�
 **Sổ đi theo git:** lead commit `docs/progress.md` + `docs/codebase-map.md` (+ thay đổi quy trình) ở nhánh `chore/handoff-<YYYYMMDD>` tách từ `dev` tại điểm dừng an toàn rồi merge vào `dev`. Trước khi bàn giao, người đang làm phải làm bước này, nếu không sổ mới nhất chỉ nằm trên máy họ.
 **Không `git switch` sang nhánh tạo trước mốc handoff** trên thư mục đang làm (git gỡ CLAUDE.md/.claude/sổ khỏi cây hoặc từ chối switch): dùng `git worktree add ../VN-003-review <nhánh>`.
 ## 4. Trạng thái hiện tại (lead THAY tại chỗ; cập nhật 2026-12-23)
-- `dev` @a8ef406. theme check 0 lỗi, 5 cảnh báo cũ. Không có việc dở trong code.
-- **PRD-19 `product-page-plus` ĐANG-LÀM**, 5 đợt a–e (`docs/plans/product-page-plus.md`); 19a–19d đã merge, đều XONG-NỢ-KIỂM. 19d: hàng video "See it in action", "Style it with", thanh mua dính.
-- **FIX-37 giá theo đơn vị XONG-NỢ-KIỂM 12-23** (Theme Store mục 8). **VIỆC KẾ:** đợt 19e (tab gợi ý / đã xem, Shop more); cách làm ở `docs/plans/product-page-plus.md` §0, dòng 2026-12-23.
+- `dev` @b6bb87b (chưa kể commit handoff). theme check 0 lỗi, 5 cảnh báo cũ. Không có việc dở trong code.
+- **PRD-19 `product-page-plus` XONG-NỢ-KIỂM**, đủ 5 đợt a–e đã merge (`docs/plans/product-page-plus.md`). 19d: hàng video "See it in action", "Style it with", thanh mua dính.
+- **FIX-37 giá theo đơn vị XONG-NỢ-KIỂM 12-23** (Theme Store mục 8). 19e: tab gợi ý / đã xem, section "Shop more"; ngoại lệ tải ảnh ghi ở CLAUDE §7. **VIỆC KẾ:** không còn đợt xây nào đang mở; chờ người dùng chọn việc.
 - **LCP mobile:** trang sản phẩm thử 2,57 s, có đủ 19d 2,64 s; cổng 2,5 s xử lý ở đợt refactor toàn bộ. Trước đó chỉ cấm làm chậm thêm quá nhiễu đo.
 - **Đợt refactor toàn bộ CHƯA mở**, chỉ người dùng mở. Subagent `refactor` đã chạy thử; ứng viên ở `docs/refactor-backlog.md`.
 - **CHỜ NGƯỜI:** iPhone thật, NVDA/VoiceOver, theme editor; menu 3 cấp; nghe 5 video `Video-inaction` xem có cần phụ đề; banner cookie trên store thật. Nợ từng block: bảng trong `docs/progress.md`.
