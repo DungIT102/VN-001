@@ -113,6 +113,19 @@
       "other": "Added to cart. Your cart has {{ count }} items."
     }
   },
+  "cart_discount": {
+    "toggle": "Discount",
+    "label": "Discount code",
+    "apply": "Apply",
+    "list_label": "Applied discount codes",
+    "applied": "Discount code [code] applied",
+    "replaced": "[code] applied. It replaced [old].",
+    "removed": "Discount code [code] removed",
+    "remove": "Remove discount code [code]",
+    "empty": "Enter a discount code.",
+    "duplicate": "[code] is already applied.",
+    "invalid": "[code] can't be used on this cart."
+  },
   "cart": {
     "page": {
       "title": "Cart",

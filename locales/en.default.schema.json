@@ -25,6 +25,7 @@
     "blocks": {
       "totals": { "name": "Totals" },
       "note": { "name": "Cart note" },
+      "discount": { "name": "Discount code" },
       "checkout": { "name": "Checkout button" },
       "payment_icons": { "name": "Payment methods" }
     }

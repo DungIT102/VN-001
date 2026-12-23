@@ -61,6 +61,9 @@
 
 <cart-page class="main-cart" id="MainCart-{{ section.id }}" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t }}">
   <p class="visually-hidden" aria-live="polite" data-cart-live></p>
+  {%- if settings.cart_discounts -%}
+    <form id="CartPage-DiscountForm-{{ section.id }}" method="get" action="{{ routes.cart_url }}" data-cart-tool-form></form>
+  {%- endif -%}
   <div class="main-cart__content" data-cart-content data-live-updated="{{ live_updated | escape_once }}" data-live-removed="{{ live_removed | escape_once }}">
     <h1 class="main-cart__title display-7xl">
       {{ 'cart.page.title' | t }}
@@ -407,6 +410,7 @@
   "blocks": [
     { "type": "_cart-totals" },
     { "type": "_cart-note" },
+    { "type": "_cart-discount" },
     { "type": "_cart-checkout-button" },
     { "type": "_cart-payment-icons" }
   ]
