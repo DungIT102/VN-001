@@ -37,6 +37,7 @@ J4 ; assets/*.js ; cart/|data-key|line.?key
 J5 ; assets/*.js ; \bimport\(
 J6 ; assets/*.js ; \.open\(|showModal\(|cart:refresh
 J7 ; assets/*.js ; submitter|addEventListener\('submit'
+J8 ; assets/*.js ; location\.(reload|assign|replace)|\.submit\(
 L1 ; {sections,blocks,snippets,layout}/*.liquid ; \{%-?\s*(if|unless)[^%]*%\}\s*[a-z-]+=
 L2 ; {sections,blocks,snippets}/*.liquid ; (append|prepend):\s*['"][?&]
 L3 ; {sections,blocks}/*.liquid ; "presets"
@@ -48,10 +49,14 @@ C2 ; {sections,blocks,snippets}/*.liquid ; \{%-?\s*stylesheet
 C3 ; {sections,blocks,snippets}/*.liquid ; (max|min)-content|white-space:\s*nowrap
 C4 ; {sections,blocks,snippets}/*.liquid ; <input|<textarea|<select
 C5 ; assets/*.js ; replaceChildren|replaceWith|innerHTML|\.remove\(\)|\.hidden\b
+C6 ; {sections,blocks,snippets}/*.liquid ; position-try|position-area|anchor-name
+C7 ; {sections,blocks,snippets}/*.liquid ; swatch
+C8 ; {sections,blocks,snippets}/*.liquid ; opacity
 A1 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; aria-live|role="status"|cart/|showModal\(
 A2 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; iframe|video_tag|scroll-snap
 A3 ; {sections,blocks,snippets}/*.liquid ; video_tag|media_tag
 A4 ; assets/*.js ; \.focus\(|replaceChildren\(|replaceWith\(
+A5 ; assets/*.js ; replaceChildren\(|replaceWith\(|setTimeout[^;]*textContent
 H1 ; assets/*.js ; showModal\(|\.close\(
 H2 ; {sections,blocks,snippets}/*.liquid ; image_tag|fetchpriority
 H3 ; {sections,blocks,snippets}/*.liquid ; \bsizes\b
@@ -77,9 +82,10 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | J2 | Lỗi J1 im lặng nhiều tuần vì `.catch(() => null)` nuốt hết | Không ai thấy dấu hiệu trong console | Bắt lỗi phải có đường lui nhìn thấy được, hoặc chú thích cạnh `catch` nói rõ vì sao bỏ qua là an toàn. Người kiểm thử nhánh hỏng: chặn file nạp lười rồi thao tác | Grep `catch(() =>` trong `assets/` (24 dòng, 2026-12-23) · CHƯA RÀ |
 | J3 | Trang có hai header: `SyntaxError: … already been declared` (FIX-29) | Chỉ thử một instance | Không khai `const`, `let`, `class` ở cấp cao nhất của script thường; đặt trong `if (!customElements.get(…))` | `script-redeclare.cjs` · ĐÃ RÀ 2026-12-17 |
 | J4 | Bấm +/− nhanh thì mất thao tác: giảm giá tự động làm khóa dòng giỏ đổi sau mỗi lần ghi (PRD-20b) | Chỉ thử giỏ không giảm giá | Không coi định danh do máy chủ cấp là cố định; lấy lại từ phản hồi. Thử giỏ có giảm giá tự động | `cart-line-key.cjs` · ĐÃ RÀ giỏ hàng |
-| J5 | Cú bấm đầu tiên bị mất khi module nạp lười chưa sẵn (PRD-17c) | Người kiểm chờ trang yên rồi mới bấm | Loader giữ và phát lại thao tác đầu tiên; AC phải có ca "bấm ngay" cho MỌI thao tác làm được trước khi module gắn (phím, bấm, đổi giá trị), không chỉ thao tác vừa sửa | Xem từng loader: có giữ thao tác không · ĐÃ RÀ ô số lượng ngăn giỏ (FIX-43, 44); còn hở: backlog 12-23 · nơi khác CHƯA RÀ. Rà cả đoạn đồng bộ hay reset lúc load và pageshow: nó có thể xóa thao tác khách làm trước khi loader gắn (PRD-22) |
+| J5 | Cú bấm đầu tiên bị mất khi module nạp lười chưa sẵn (PRD-17c) | Người kiểm chờ trang yên rồi mới bấm | Loader giữ và phát lại thao tác đầu tiên; AC phải có ca "bấm ngay" cho MỌI thao tác làm được trước khi module gắn (phím, bấm, đổi giá trị), không chỉ thao tác vừa sửa | Xem từng loader: có giữ thao tác không · ĐÃ RÀ ô số lượng ngăn giỏ (FIX-43, 44); còn hở: backlog 12-23 · nơi khác CHƯA RÀ. Rà cả đoạn đồng bộ hay reset lúc load và pageshow: nó có thể xóa thao tác khách làm trước khi loader gắn (PRD-22: thay `form.reset()` lúc load bằng `autocomplete="off"`; thử "thao tác ngay" sau cả tải lại, Back và BFCache). Script PHÁT sự kiện cũng phải xét bên nghe nằm ở file `defer` khác chưa chạy hoặc hỏng (FIX-45) |
 | J6 | Ngăn giỏ mở ra với nội dung cũ vì mở trước khi làm mới xong (PRD-08) | Mạng nhanh nên khó thấy | Chờ làm mới xong rồi mới mở và thông báo; thử với mạng chậm | Đọc các chỗ gọi `open()` sau `fetch` · CHƯA RÀ |
 | J7 | Enter ở ô số lượng trong ngăn giỏ gửi thẳng tới thanh toán khi JS chưa nạp xong (FIX-43) | Trình duyệt gửi ngầm form bằng nút submit mặc định, nên `event.submitter` là nút Checkout; kiểm bằng `submitter` không phân biệt được, và chỉ thử khi module đã nạp | Form có nhiều ô và một nút submit mang hành động lớn: chặn Enter ở `keydown` ngay trong loader. Thử với module bị giữ và bị chặn | Tìm form có ô nhập mà nút submit mặc định không phải việc khách muốn khi nhấn Enter; ca mẫu: `cart-apps.cjs enter` · CHƯA RÀ |
+| J8 | Tick lọc rồi bấm ngay vào sản phẩm: khách bị kéo về collection (PRD-22, trang thật, WebKit và Firefox) | Chromium chỉ hủy `fetch` khi trang mới đã về; Safari và Firefox hủy ngay khi điều hướng bắt đầu, `catch` tưởng là lỗi mạng và gọi `location.replace` đè cú bấm. Ca chặn request không bấm link lúc request đang chạy | Đường lui tự điều hướng (`location.*`, `form.submit()`) đặt sau `catch` phải tính trường hợp khách đang rời trang | `leave-while-loading.cjs` trên Firefox và WebKit; Grep `location\.(reload\|assign\|replace)` sau `await` · ĐÃ RÀ collection; còn hở `cart-page.js` (backlog 12-24) · nơi khác CHƯA RÀ |
 
 ## L. Liquid, HTML, schema
 | ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
@@ -98,7 +104,10 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | C2 | Mảnh chú thích sót `p */` làm hỏng khai báo đứng sau, mất căn lề trong slide (FIX-30) | Trình duyệt bỏ qua im lặng, theme check không báo | Sau khi sửa hàng loạt, tìm ký tự sót | Grep `\*/` trong `{% stylesheet %}`; `stylesheet-comments.cjs` · ĐÃ RÀ 2026-12-23 |
 | C3 | Hàng điều khiển `width: max-content` làm tràn ngang ở 320 px khi có 8 ảnh (FIX-17) | Chỉ thử ít ảnh | Bề rộng theo nội dung phải có trần và cho xuống dòng; thử số phần tử nhiều nhất ở 320 px | Grep `max-content` (3 chỗ: `carousel.liquid:284`, `header-nav.liquid:206`, `product-card.liquid:996`) · CHƯA RÀ |
 | C4 | iPhone tự phóng to khi chạm ô nhập có chữ nhỏ hơn 16 px (FIX-41) | Giả lập Chromium không tái hiện | Ô nhập trên iOS ≥ 16 px (đã có luật chung ở `base.css`); ô hẹp phải chứa đủ số dài nhất | `ios-input-font.cjs` · ĐÃ RÀ 2026-12-23 |
-| C5 | Xóa dòng giỏ cuối làm chân trang nhảy lên, CLS 0,284 (PRD-18) | CLS chỉ đo lúc tải trang | Đo CLS cả khi ĐỔI trạng thái (rỗng, lỗi, xóa hết) | Kịch bản đổi trạng thái của từng thành phần · CHƯA RÀ |
+| C5 | Xóa dòng giỏ cuối làm chân trang nhảy lên, CLS 0,284 (PRD-18) | CLS chỉ đo lúc tải trang | Đo CLS cả khi ĐỔI trạng thái (rỗng, lỗi, xóa hết), với chân trang NẰM TRONG màn hình (đo ở đầu trang thì code lỗi cũng PASS, PRD-22), và cả chuỗi co rồi phình | Kịch bản đổi trạng thái của từng thành phần · CHƯA RÀ |
+| C6 | Menu neo (anchor positioning) lật lên dù dưới đủ chỗ, hoặc co lại mà không lật (PRD-22) | Chỉ thử một vị trí nút | Chromium chỉ thử tối đa 5 fallback; `max-height` theo % ở trạng thái gốc làm menu co thay vì lật: đặt nó trong `@position-try` cuối cùng | `collection-facets-layout.cjs menu` ở nhiều độ cao màn hình · ĐÃ RÀ collection (nơi duy nhất dùng) |
+| C7 | Ô màu mất màu ở forced-colors, trông như ô tick thừa (PRD-22) | Chỉ kiểm chữ và viền | Màu là NỘI DUNG (swatch) thì `forced-color-adjust: none` | Bật forced-colors, xem mọi swatch · ĐÃ RÀ 2026-12-24 bằng Grep (thẻ sản phẩm, trang sản phẩm đã có) |
+| C8 | Làm mờ vùng đang tải bằng opacity 0,75 kéo giá gạch xuống 3,42:1 (PRD-22) | Lead đặt ngưỡng 3:1 cho nội dung đang tải dù thẻ vẫn bấm được; axe chạy khi bảng modal mở nên không chấm nền phía sau | Chọn opacity theo màu chữ NHẠT NHẤT trong vùng trên mọi scheme; chữ phụ scheme 3 chỉ 4,63:1 nên gần như không làm mờ được, dùng chỉ báo khác | Grep `opacity` trên vùng có chữ; axe lúc đang chờ với mọi dialog đóng · CHƯA RÀ |
 
 ## A. Trợ năng
 | ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
@@ -107,6 +116,7 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | A2 | Tab vào iframe video ở slide đang khuất, không thấy focus (FIX-38) | Chỉ thử slide ảnh | Slide khuất có `iframe` thì `inert`; thử Tab với mọi loại media | `fix38-video-focus.cjs tab` · ĐÃ RÀ carousel |
 | A3 | `video_tag` sinh `<img>` không có `alt` (FIX-38) | Đã vá ở một file, không quét file khác dùng cùng filter | Gặp lỗi của một filter thì Grep mọi nơi dùng filter đó trong cùng lượt | Grep `video_tag` · ĐÃ RÀ 2026-12-23 (2 block, đều đã xử lý) |
 | A4 | Giỏ vẽ lại xong kéo focus về dòng vừa sửa, dù khách đã Tab sang nút khác (FIX-44) | Người kiểm đo focus ngay sau cú bấm, không chuyển focus trong lúc request đang chạy | Vẽ lại sau `await`: focus giữ ở control khách ĐANG đứng (tìm theo id hoặc khóa dòng); chỉ đặt lại khi focus không ở đâu (WebKit bấm chuột) hoặc control đã mất | Làm trễ request 1500 ms, chuyển focus đi nơi khác; mẫu: ca `a1-*` của `cart-apps.cjs steps` · ĐÃ RÀ giỏ, CHƯA RÀ nơi khác |
+| A5 | Lưới bị thay trong lúc xem nhanh đang mở, đóng xem nhanh thì focus rơi về `body`; đóng bảng lọc trong 100 ms thì số sản phẩm được ghi vào vùng live đã đóng (PRD-22) | Người kiểm chờ yên rồi mới thao tác tiếp; đo focus ngay sau khi vẽ lại | Thay nội dung một vùng phải tính dialog đang mở hoặc đang tải từ control trong vùng; vùng live chọn lúc GHI, không phải lúc hẹn giờ | Mở dialog từ thẻ, thay lưới, đóng dialog, đọc `document.activeElement`; thao tác trong khoảng trễ · CHƯA RÀ nơi khác |
 
 ## H. Hiệu năng
 | ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |

@@ -1,7 +1,7 @@
 /**
  * cart-quick-add.cjs — PRD-20a T03: thêm nhanh và đồng bộ trang giỏ.
  * Từ tools/: STORE_PASSWORD=… QA_BASE=http://127.0.0.1:9239 QA_NO_POPUP=1 MSYS_NO_PATHCONV=1 node qa/cart-quick-add.cjs <mode> [chromium|webkit] [widths=1440,375]
- *   empty      /cart trống, thêm nhanh bằng chuột và Enter: trang giỏ có 1 dòng, cart:updated = 1, Esc -> focus [data-cart-items] (N1)
+ *   empty      /cart trống, thêm nhanh bằng chuột và Enter: không mở ngăn giỏ, không tải trang, 1 dòng, cart:updated = 1, focus [data-cart-items] (FIX-45)
  *   collection /collections/all: ngăn giỏ mở, Esc -> focus về nút, đếm request ?sections= (N2)
  *   fail       như empty nhưng chặn cart-drawer-update.js: vẫn thêm được hàng, nút không kẹt (J2)
  *   twice      /cart trống: thêm, xóa dòng, thêm lại: mỗi lần đúng 1 POST và 1 cart:updated (J3)
@@ -68,18 +68,19 @@ const closeByEsc = async (page) => {
 };
 
 const cases = {
+  // FIX-45: on /cart the drawer never opens; the page redraws itself (store setting "Action after added" = drawer)
   async empty(page, traffic, width) {
+    let navigations = 0;
+    page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) navigations += 1; });
     for (const how of ['mouse', 'enter']) {
       await fresh(page, traffic);
+      navigations = 0;
       await press(page, 'cart-page', how);
-      const opened = await waitDrawer(page);
-      await page.waitForTimeout(2500);
-      const open = await state(page);
-      await closeByEsc(page);
-      const closed = await state(page);
+      await page.waitForTimeout(3500);
+      const s = await state(page);
       const count = (await cart(page, 'cart.js')).item_count;
-      report(`${width} ${how}`, opened && count === 1 && open.lines === 1 && open.events.join() === 'product-card' && open.focus !== 'items' && open.focus !== 'body' && closed.focus === 'items',
-        { opened, count, lines: open.lines, events: closed.events, focusOpen: open.focus, focusAfterEsc: closed.focus, ...traffic });
+      report(`${width} ${how}`, !s.drawer && !navigations && traffic.add === 1 && count === 1 && s.lines === 1 && s.events.join() === 'product-card' && s.focus === 'items' && !s.stuck,
+        { drawer: s.drawer, navigations, count, lines: s.lines, events: s.events, focus: s.focus, ...traffic });
     }
     report(`${width} quick-view links on empty cart`, true, { count: await page.locator('cart-page a[data-quick-view]').count() });
   },
