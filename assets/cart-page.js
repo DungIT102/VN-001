@@ -2,10 +2,13 @@
    The module is import()ed once, on the first intent inside [data-cart-items] or on a cart:updated from another source.
    The last click / change / Enter made before it is ready is held and replayed after attach() (api === undefined while loading).
    If import() fails (api === null) the loader stops blocking: submits and the remove link run natively, a held Enter is lost (pressing it again posts the form).
-   cart:updated from this page -> cart:refresh (drawer and header bubble); from elsewhere -> refresh() of this page. */
+   cart:updated from this page -> cart:refresh (drawer and header bubble); from elsewhere -> refresh() of this page.
+   Quick add forms of product cards (form[data-product-card-form]) are left to product-card.js. When that refresh replaced
+   the card that opened the drawer, focus goes to [data-cart-items] once no dialog is open. */
 if (!customElements.get('cart-page')) {
   const ITEMS = '[data-cart-items]';
   const FIELD = '[data-quantity-field]';
+  const CARD_FORM = '[data-product-card-form]';
   // events that are held while loading (selector) or only signal intent (0)
   const WATCHED = { pointerover: 0, focusin: 0, click: '.cart-line-item__remove,[data-quantity-action]', change: FIELD, keydown: FIELD };
   const SCOPE = {
@@ -24,15 +27,32 @@ if (!customElements.get('cart-page')) {
       this.api = undefined;
       this.pending = null;
       this.held = null;
+      this.opener = null;
       // Enter in a field must never reach the Checkout button
       this.addEventListener('submit', (event) => {
-        if (this.api !== null && (!event.submitter || event.submitter.name !== 'checkout')) event.preventDefault();
+        if (event.target.matches(CARD_FORM)) this.opener = event.submitter;
+        else if (this.api !== null && (!event.submitter || event.submitter.name !== 'checkout')) event.preventDefault();
       }, options);
       for (const type in WATCHED) this.addEventListener(type, (event) => this.onIntent(event), options);
       document.addEventListener('cart:updated', (event) => {
         if (event.detail?.source === this.id) document.dispatchEvent(new Event('cart:refresh'));
-        else this.load().then((api) => api && api.refresh());
+        else this.load().then((api) => api && api.refresh()).then(() => this.recoverFocus());
       }, options);
+      // close does not bubble; the next task, because WebKit settles focus after the event
+      document.addEventListener('close', (event) => {
+        if (event.target.closest?.('cart-drawer')) setTimeout(() => this.recoverFocus());
+      }, { ...options, capture: true });
+    }
+
+    // the drawer cannot give focus back to a suggestion card that the refresh replaced
+    recoverFocus() {
+      if (!this.opener || this.opener.isConnected || document.querySelector('dialog[open]')) return;
+      // forgotten even when focus is elsewhere, so that a later close cannot pull it back to the list
+      this.opener = null;
+      const active = document.activeElement;
+      // lost = body or an ancestor such as <main> (WebKit: a clicked button never had focus), or a closed dialog
+      const isFocusLost = !active || active.contains(this) || active.closest('dialog');
+      if (isFocusLost) this.querySelector(ITEMS)?.focus();
     }
 
     disconnectedCallback() {

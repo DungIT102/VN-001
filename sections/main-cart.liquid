@@ -80,7 +80,7 @@
             <span>{{ 'cart.page.quantity' | t }}</span>
             <span>{{ 'cart.page.total' | t }}</span>
           </div>
-          <ul class="main-cart__items" role="list" data-cart-items tabindex="-1">
+          <ul class="main-cart__items" role="list" aria-label="{{ 'cart_drawer.items_label' | t }}" data-cart-items tabindex="-1">
             {%- for item in cart.items -%}
               {%- liquid
                 assign line_loading = 'lazy'
