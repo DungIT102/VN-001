@@ -64,6 +64,7 @@
   CSS notes (kept out of the shipped stylesheet):
   - .quantity-input: FR-CD-2: design 105 x 32; 32 + 40 + 32 + 2 border = 106
   - .quantity-input__field: base.css gives input an opaque bg
+  - .quantity-input__field width: 4.5ch fits 4 digits at the 16px iOS size, up to 2px letter spacing; size-40 still wins at 12px.
   - .quantity-input__button, .quantity-input__field: 2.4.7: keep the focus ring uncropped when the overlay-dialog body scrolls the target into view.
   - .quantity-input__button[aria-disabled='true']: spec 4 minus at minimum is #B9BBBF (unmapped, CM12); --stf-opacity-50 on the glyph is the nearest token and follows the scheme. A disabled control is exempt from 1.4.11 contrast; state is also exposed by aria-disabled and the not-allowed cursor, and the focus ring from base.css stays.
 {% endcomment %}
@@ -82,7 +83,7 @@
   }
 
   .quantity-input__field {
-    width: var(--stf-size-40);
+    width: max(var(--stf-size-40), 4.5ch);
     padding: 0;
     border: 0;
     background: transparent;
