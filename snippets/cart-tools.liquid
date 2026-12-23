@@ -1,6 +1,6 @@
 {%- doc -%}
-  Tools row of the cart drawer: the order note in a details element. Prints nothing when the cart note theme setting is off.
-  Needs the form CartDrawer-Form on the page.
+  Tools row of the cart drawer: the button that opens the order note sheet, and the line for a failed save.
+  Prints nothing when the cart note theme setting is off. Needs the dialog CartDrawer-NoteSheet on the page.
 
   @example
   {% render 'cart-tools' %}
@@ -8,53 +8,34 @@
 
 {%- if settings.cart_note -%}
   <div class="sn-cart-tools">
-    <details class="sn-cart-tools__tool" data-cart-tool="note">
-      <summary class="sn-cart-tools__summary body-sm" id="CartDrawer-Note-Summary">{{ 'cart_drawer.note_toggle' | t }}</summary>
-      <div class="sn-cart-tools__panel">
-        <label class="visually-hidden" for="CartDrawer-Note">{{ 'cart_drawer.note_label' | t }}</label>
-        <textarea id="CartDrawer-Note" class="sn-cart-tools__field" name="note" form="CartDrawer-Form" rows="3">{{ cart.note | escape }}</textarea>
-      </div>
-    </details>
+    <button
+      type="button"
+      class="sn-cart-tools__button body-sm"
+      id="CartDrawer-Note-Open"
+      command="show-modal"
+      commandfor="CartDrawer-NoteSheet"
+      aria-haspopup="dialog"
+    >
+      {{- 'cart_drawer.note_label' | t -}}
+    </button>
+    <p class="sn-cart-tools__error body-sm" id="CartDrawer-Note-Error"></p>
   </div>
 {%- endif -%}
 
 {% comment %}
-  [open] > .sn-cart-tools__summary: underline marks the open state without relying on colour.
-  .sn-cart-tools__summary: FR-CD-2: design 50, capitals override preset tt-body; flex and the webkit rule drop the marker.
-  .sn-cart-tools__field: --stf-input-border; base.css sets only color, background and resize on textarea.
+  .sn-cart-tools__button: design 50, capitals override preset tt-body.
+  .sn-cart-tools__error: an empty p has no height (base.css margin 0), so no hiding rule is needed.
 {% endcomment %}
 {%- stylesheet -%}
-  .sn-cart-tools {
-    border-block: var(--stf-border-thin) solid var(--stf-scheme-border);
-  }
-
-  .sn-cart-tools__tool[open] > .sn-cart-tools__summary {
-    text-decoration: underline;
-    text-underline-offset: var(--stf-size-4);
-  }
-
-  .sn-cart-tools__summary {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .sn-cart-tools__button {
+    display: block;
+    width: 100%;
     min-height: var(--stf-size-48);
-    text-align: center;
     text-transform: uppercase;
     overflow-wrap: anywhere;
-    list-style: none;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
   }
 
-  .sn-cart-tools__panel {
-    padding-block-end: var(--stf-space-16);
-  }
-
-  .sn-cart-tools__field {
-    width: 100%;
-    padding: var(--stf-space-8);
-    border: var(--stf-border-thin) solid var(--stf-input-border);
+  .sn-cart-tools__error {
+    text-align: center;
   }
 {%- endstylesheet -%}

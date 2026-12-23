@@ -152,3 +152,12 @@ A: kiểm ở T07-A2.
 1. Lead chốt: PRD-22 trước 20c.
 2. Người dùng chốt 12-24: chỉ nước cửa hàng có giao.
 3. Người dùng chốt 12-24: họ tự xóa dòng `cart_discounts`; CSV đã xóa, commit cùng t00.
+
+## 7. Lịch sử
+- 2026-12-24, lead (quyền tự chốt 24-12): **ước tính vận chuyển CHỜ NGƯỜI DÙNG**, nên t01-02 và 03a CHỈ làm Order note. Bỏ khỏi lượt này: H6, H7, phần Shipping của H1, H8 và mọi AC 03b. T01-N2 còn 2 ca (`cart_note` bật, tắt); T01-A1 bỏ Estimate; T01-P1 trần 1,5 KB min. Không viết sẵn code cho Shipping.
+- 2026-12-24, t00 XONG, ebef696. Áp mã qua `/discount/<mã>` trên proxy trả 401, nên đo bằng `cart/update.js {discount}`. T00-A1 ở `/cart`: ghi chú luôn mở (block `_cart-note`), không có trạng thái đóng. Nợ: hiển thị sau link thật, trang thanh toán, Firefox, NVDA/VO, editor.
+- 2026-12-24, thêm vào T01-02: hai đường kẻ sát nhau trên hàng Order note (viền footer + `border-block` của `.sn-cart-tools`, có từ trước) → bỏ đường thừa.
+- 2026-12-24, t01-02, lead chốt: T01-P1 trần 2,2 KB min cho `cart-sheet` + `cart-tools` (đo 2172 B; 1,5 KB không đủ cho dialog tự chứa). H4: đầu ngăn = `max(size-36, 1lh) + 2 × space-16 + border-thin` (tiêu đề ngăn cao hơn nút X ở 1440); giới hạn: tiêu đề ngăn hai dòng thì lớp mờ lấn vào. Tiêu đề bảng `heading-3xl`, nhỏ hơn tiêu đề ngăn một cấp nhìn thấy được. Câu lỗi in ở `cart-drawer[data-error-note]`.
+- 2026-12-24, t01-02, code-reviewer 0 P0/P1. Lead chốt 4 P2: (1) ghi chú server chưa chép vào ô: 03a sửa (`syncNote`), KHÔNG merge 01-02 vào `dev` khi thiếu 03a; (2) bỏ CẢ HAI đường của `.sn-cart-tools` là có chủ ý (xem ảnh 375: khoảng trắng đủ tách hàng); (3) lặp CSS nút X với `overlay-dialog`: gộp khi refactor; (4) trình duyệt không hiểu `1lh` thì không có lớp mờ riêng: chấp nhận, bấm ngoài vẫn đóng.
+- 2026-12-24, t01-02, functional-qa: N1, N3, focus, đóng bảng, lưu ghi chú, hồi quy ĐẠT (Chromium 320–1440 LTR/RTL; WebKit, Firefox 1440). Lead thêm `autocomplete="off"` ở ô ghi chú: Firefox khôi phục chữ cũ khi tải lại rồi module tự lưu đè.
+- 2026-12-24, t03a vòng 1: code-reviewer 1 P1 (thông báo giỏ mất khi bảng đang mở vì vùng live bị khóa, 4.1.3), P2 lỗi ghi chú ở nhánh `catch`; js-builder đang sửa ở scratchpad 333931320737/t03a/after.

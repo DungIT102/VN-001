@@ -49,9 +49,21 @@
   endcase
 -%}
 
-<cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t | escape }}" data-after-add="{{ after_add }}"{% if after_add_url != blank %} data-after-add-url="{{ after_add_url | escape }}"{% endif %}>
+<cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t | escape }}"{% if settings.cart_note %} data-error-note="{{ 'cart_drawer.note_error' | t }}"{% endif %} data-after-add="{{ after_add }}"{% if after_add_url != blank %} data-after-add-url="{{ after_add_url | escape }}"{% endif %}>
+  {%- comment -%} The tool sheets sit outside #CartDrawer-Content and the footer, so a cart redraw keeps them open. {%- endcomment -%}
+  {%- if settings.cart_note -%}
+    {%- capture note_body -%}
+      <label class="visually-hidden" for="CartDrawer-Note">{{ 'cart_drawer.note_label' | t }}</label>
+      <textarea id="CartDrawer-Note" class="cart-drawer__note-field" name="note" form="CartDrawer-Form" rows="3" placeholder="{{ 'cart_drawer.note_placeholder' | t }}" autocomplete="off" autofocus>{{ cart.note | escape }}</textarea>
+    {%- endcapture -%}
+  {%- endif -%}
+
   {%- capture drawer_body -%}
     <p class="visually-hidden" id="CartDrawer-Live" aria-live="polite"></p>
+    {%- if settings.cart_note -%}
+      {%- assign note_title = 'cart_drawer.note_label' | t -%}
+      {%- render 'cart-sheet', id: 'CartDrawer-NoteSheet', title: note_title, tool: 'note', content: note_body -%}
+    {%- endif -%}
     <div class="cart-drawer__content" id="CartDrawer-Content" data-live-updated="{{ live_updated | escape_once }}" data-live-removed="{{ live_removed | escape_once }}" data-live-added="{{ live_added | escape_once }}">
       {%- if cart.item_count > 0 -%}
         {%- render 'cart-free-shipping' -%}
@@ -125,10 +137,10 @@
   - .cart-drawer__empty .button: FR-CD-2: design button width 210 = 200 + 10 (no token); button snippet is not edited
   - .cart-drawer__footer: keeps the space between the tools row, the money rows and the buttons
   - .cart-drawer__footer max-height: with enlarged text the footer would push Checkout off screen; capped to 45 of the viewport it scrolls and the line list keeps room. The side and top padding keep focus rings unclipped
-  - .cart-drawer__footer scroll-padding: a tool toggle reached with Shift+Tab keeps its ring inside the scrollport
-  - .cart-drawer__footer:has([open]) > .cart-drawer__actions: an open tool unsticks the row. Browsers scroll a textarea only to its caret, so sticky buttons would cover the focused field (WCAG 2.4.11)
-  - .cart-drawer__actions: sticky so Checkout stays visible while note and summary scroll. In a footer shorter than 148 the row sinks by the difference so content above is not fully covered. Its bottom padding replaces the footer one
+  - .cart-drawer__footer scroll-padding: a tool button reached with Shift+Tab keeps its ring inside the scrollport
+  - .cart-drawer__actions: sticky so Checkout stays visible while tools and summary scroll. In a footer shorter than 148 the row sinks by the difference so content above is not fully covered. Its bottom padding replaces the footer one
   - .cart-drawer__summary: tighter rows than on the cart page so the line list keeps its height on short phones
+  - .cart-drawer__note-field: field of the note sheet; --stf-input-border, base.css sets only color, background and resize on textarea. The 16px floor for iOS comes from base.css
   - .cart-drawer__actions > *: View cart and Checkout share one row and wrap when a button would get narrower than 148; min-height keeps a 44 target
 {% endcomment %}
 {%- stylesheet -%}
@@ -200,13 +212,16 @@
     box-shadow: 0 calc(-1 * var(--stf-space-8)) var(--stf-scheme-bg);
   }
 
-  .cart-drawer__footer:has([open]) > .cart-drawer__actions {
-    position: static;
-  }
-
   .cart-drawer__actions > * {
     flex: 1 1 var(--stf-size-148);
     min-height: var(--stf-size-44);
+  }
+
+  .cart-drawer__note-field {
+    display: block;
+    width: 100%;
+    padding: var(--stf-space-8);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
   }
 {%- endstylesheet -%}
 
