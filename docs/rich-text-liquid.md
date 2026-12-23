@@ -37,9 +37,9 @@ assign description_body = description_body | strip
 | Việc | Cách làm trong code |
 |---|---|
 | Coi là có nội dung | còn chữ sau `strip_html`, bỏ `&nbsp;`, ký tự nbsp và khoảng trắng; hoặc có `<img`, `<iframe`, `<video` |
-| Ảnh | thêm `loading="lazy"` nếu thẻ chưa có `loading=` |
-| Iframe | thêm `loading="lazy"` (nếu chưa có) và `title` đánh số từ khóa `rich_text.frame_title` (nếu chưa có ` title=`) |
-| Bảng | bọc `<div class="sn-rich-text__table" role="group" tabindex="0" aria-label="…">` với tên từ `rich_text.table_label` |
+| Ảnh | thêm `loading=lazy` (không nháy) nếu thẻ chưa có `loading=` |
+| Iframe | thêm `loading=lazy` (nếu chưa có) và `title` đánh số từ khóa `rich_text.frame_title` (nếu chưa có ` title=` và nhãn khác rỗng) |
+| Bảng | bọc `<div class=sn-rich-text__table role=group tabindex=0 aria-label=…>` (không nháy), tên từ `rich_text.table_label` |
 
 ## 3. Quyết định
 ### 3.1 Sửa HTML bằng Liquid (`split`), không dùng JS
@@ -50,6 +50,12 @@ assign description_body = description_body | strip
 **Ưu.** Có ngay trong HTML đầu tiên, không thêm request.
 
 **Nhược.** Liquid không phân tích HTML thật, chỉ tìm chữ. Xem các giới hạn ở mục 6.
+
+**Chuỗi chèn vào không được có `"` hay `'` (FIX-39).** Phép `split` không biết mình có đang đứng trong một giá trị thuộc tính hay không. Ví dụ `title="<img><img …>"` là chữ vô hại; nếu chèn thêm dấu `"` vào giữa, giá trị bị đóng sớm và phần sau thành thẻ thật, `onerror` chạy (đã thử, SEC-03). Vì vậy thuộc tính viết không nháy (`loading=lazy`), và dấu cách trong nhãn đổi thành `&#32;` để giá trị không nháy không bị cắt. **Đừng thêm nháy lại.**
+
+**Chỉ chèn khi tên thẻ thật sự kết thúc** (`<img`, `<iframe`): ký tự ngay sau là dấu cách, tab, xuống dòng hoặc `>`, hoặc là `/>`. Với chữ như `<imgonfocus=…` (nằm trong một giá trị không nháy), chèn vào sẽ kết thúc giá trị đó và biến phần còn lại thành thuộc tính thật. Phần sau rỗng cũng coi là chưa kết thúc.
+
+**Cách khác đã loại.** Bỏ hẳn phép chèn: mất `lazy`, mất tên khung và bảng (`docs/plans/fix-cart-file-link.md`).
 
 ### 3.2 Chỉ bọc bảng khi số thẻ mở bằng số thẻ đóng
 **Vấn đề.** Chèn `<div>` trước mỗi `<table` và `</div>` sau mỗi `</table>`. HTML hỏng (thiếu hoặc thừa thẻ đóng) sẽ sinh `<div>` lệch và phá cấu trúc cả trang.
@@ -88,8 +94,9 @@ Kích thước: kế hoạch đo CSS mới của snippet này và block mô tả
 | `title = "x"` (dấu cách quanh `=`) | không nhận ra, iframe bị thêm một `title` thứ hai đứng trước |
 | Chữ `loading=` trong đoạn văn ngay sau `<img>` | ảnh không được thêm `lazy` (code xét cả đoạn chữ đến `<` kế tiếp) |
 | HTML bảng hỏng, ví dụ `</table >` | không bọc bảng nào |
+| `<table` trong thuộc tính KHÔNG nháy, trong chú thích giả (`<!x …>`, `<?x …>`) hoặc trong thẻ đóng (`</p <table …>`) | vẫn có thể thành thẻ thật; chỉ người viết được HTML thô mới tạo ra được (lead nhận 2026-12-23, FIX-39) |
 
-Nội dung vẫn hiện đủ ở mọi trường hợp. Ảnh thiếu `width`/`height` trong nội dung của merchant có thể gây layout shift; kế hoạch không tính phần này.
+Nội dung vẫn hiện đủ ở mọi trường hợp trên. Ảnh thiếu `width`/`height` trong nội dung của merchant có thể gây layout shift; kế hoạch không tính phần này.
 
 ## 7. Tự kiểm tra / Checklist khi sửa file này
 1. `shopify theme check --path .` → 0 error. `node tools/qa/naming.cjs check rich-text` → `FAIL=0`. `node tools/qa/stylesheet-comments.cjs` → 0.
@@ -98,6 +105,7 @@ Nội dung vẫn hiện đủ ở mọi trường hợp. Ảnh thiếu `width`/`
 4. Ca bảng hỏng: số `<div` bằng số `</div>`, không có `sn-rich-text__table` trong nội dung đó.
 5. Rộng 320px: `scrollWidth` của trang ≤ 320; bảng 6 cột cuộn trong vùng riêng, vòng focus không bị cắt.
 6. axe 0 vi phạm trong `.sn-rich-text` ở 375 và 1440, gồm một scheme nền tối.
+7. Từ `tools/` (cần theme dev, `STORE_PASSWORD` và fixture gitignored `qa-sec-rich-text`): `node qa/security-rich-text.cjs` thoát 0 (lead đo 2026-12-23 sau FIX-39, 8 mẫu).
 
 Cập nhật tài liệu này khi: thêm nơi gọi, thêm tham số, đổi cách xử lý thẻ, hoặc `_product-accordion` / `size-chart` chuyển sang dùng snippet này.
 

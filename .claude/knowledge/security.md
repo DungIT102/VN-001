@@ -70,6 +70,9 @@ Merchant sửa được code theme thì không cần XSS qua setting: đừng ch
 - S1: 0 phát hiện P0, P1 còn mở. S2: mọi mẫu ở mục 5 trên mọi nguồn "Không tin" ra `window.__sec` rỗng, ở cả tải thường và Section Rendering. S3: 0 `eval`/`new Function`/`document.write`; mỗi `innerHTML` còn lại có lý do ghi cạnh code. S4: 0 host script ngoài. S5: dữ liệu bình thường không bị escape hai lần. S6: A11y, Performance, LCP không kém mốc sau khi gia cố.
 
 ## 8. Đã biết ở dự án và nguồn
+- 2026-12-23, security-pass-1 đã rà giỏ hàng, tìm kiếm, mô tả sản phẩm: kết quả ở `docs/security-audit.md` (thay dòng "Chưa rà" bên dưới cho ba nhóm đó).
+- 2026-12-23, đã thử: người lạ đặt được `item.properties` bằng link `/cart/add?id=…&properties[k]=v` và permalink `?properties=…&storefront=true`. `theme dev` chặn 403 request khác site nên không kết luận được cho storefront thật.
+- 2026-12-23, đã thử: chèn chuỗi có dấu nháy vào HTML của merchant (`split`/`replace` theo `<img`, `<iframe`, `<table`) biến markup nằm trong thuộc tính thành thẻ chạy được.
 - 2026-12-23, `cart-line-item`: link file khách tải lên chỉ nhận `https://cdn.shopify.com/` hoặc `/uploads/`, còn lại in chữ. Storefront tự thêm `http://` vào giá trị gõ tay có `/uploads/` khi in HTML; `/cart.js` giữ nguyên.
 - Chưa rà (Grep nhanh 2026-12-23, KHÔNG phải kết luận): JS không có `innerHTML`, `eval`, `document.write`; có 6 file dùng `DOMParser` (`cart-drawer-update`, `main-product`, `product-recommendations`, `quick-view`, `recently-viewed`, `search-drawer-results`); nhiều `import()` lấy URL từ `data-*`; `product-card.js` gán `href` từ `data-swatch-url`; `recently-viewed` ghép URL từ id trong `localStorage`; `snippets/rich-text.liquid` xử lý HTML mô tả bằng chuỗi.
 - Escape theo ngữ cảnh: https://shopify.dev/docs/apps/build/security/storefront/escape-every-value-for-its-context

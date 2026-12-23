@@ -57,7 +57,7 @@ Ví dụ:
 **Lưu ý:** mặc định ảnh lazy ngay cả khi drawer mở — chấp nhận vì drawer đóng lúc tải; ảnh nằm ngoài màn hình đầu.
 
 ### 4.4 Chuỗi
-`cart.line.remove` (tên nút xóa), `cart.line.each` (giá một món), `cart.page.discounts` (tên danh sách giảm giá), `products.product.option_label`, `option_name_label`, `sale_price`, `regular_price`; qua `quantity-input`: `cart.line.quantity|decrease|increase`. Mọi chuỗi qua `t` (xem [en-default-json.md](en-default-json.md)). Tùy chọn in mỗi dòng một cặp "Tên: giá trị" từ `item.options_with_values` (bản cũ nối giá trị bằng " / "), ẩn khi `product.has_only_default_variant`.
+`cart.line.remove` (tên nút xóa), `cart.line.each` (giá một món), `cart.page.discounts` (tên danh sách giảm giá), `products.product.option_label`, `sale_price`, `regular_price`; qua `quantity-input`: `cart.line.quantity|decrease|increase`. Mọi chuỗi qua `t` (xem [en-default-json.md](en-default-json.md)). Tùy chọn in mỗi dòng một cặp "Tên: giá trị" từ `item.options_with_values` (bản cũ nối giá trị bằng " / "), ẩn khi `product.has_only_default_variant`.
 
 ### 4.5 Mọi dòng chữ mới nằm TRONG `.cart-line-item__variant`
 - **Vấn đề.** Trang giỏ đặt `__info` thành `display: contents` và chỉ định ô lưới cho `__name`, `__variant`, `__actions`. Một con mới của `__info` sẽ rơi sai cột.
@@ -77,11 +77,19 @@ Ví dụ:
 ### 4.6 Giá gốc gạch ngang
 Khi `original_line_price > final_line_price`: in chữ ẩn `sale_price`, giá mới, chữ ẩn `regular_price`, rồi `<s>` giá gốc trên dòng riêng. Trình đọc màn hình không phải dựa vào gạch ngang hay màu (WCAG 1.3.1). Dòng riêng để hai giá vừa cột giá hẹp.
 
-### 4.7 Link file khách tải lên chỉ nhận danh sách cho phép
-- **Vấn đề.** Giá trị thuộc tính dòng do khách quyết. Nếu cứ thấy `/uploads/` là làm thành link, ai đó biến giỏ hàng thành link tới trang lạ.
-- **Giải pháp** (`.claude/knowledge/security.md`): chỉ thành link khi phần đường dẫn chứa `/uploads/` **và** giá trị bắt đầu bằng `https://cdn.shopify.com/` hoặc `/uploads/`. Còn lại in chữ (đã escape). Chữ của link là tên file.
-- **Ưu:** chặn host ngoài, `javascript:`, `//host`. **Nhược:** file do app lưu ở host khác chỉ hiện chữ.
-- **Bẫy:** so phần **đầu** chuỗi, không dùng `contains` cho host (`https://cdn.shopify.com.example.invalid/…` phải bị loại). `escape` không vô hiệu được `javascript:`.
+### 4.7 File trong thuộc tính dòng: chỉ in tên file, không link (FIX-39)
+- **Vấn đề.** Ai cũng đặt được thuộc tính dòng cho người khác bằng một link `/cart/add` (đã thử, `docs/security-audit.md` SEC-02). Bản cũ biến mọi file trên `https://cdn.shopify.com/` thành link, kể cả file của shop khác: khách bấm vào file của người lạ ngay trong giỏ của bạn.
+- **Giải pháp** (người dùng chốt 2026-12-23, `docs/plans/fix-cart-file-link.md`): không in `<a>`. Giá trị bắt đầu bằng `https://cdn.shopify.com/`, `/uploads/` hoặc `http:///uploads/` (dạng storefront tự đổi từ `/uploads/`) **và** phần đường dẫn có `/uploads/` thì rút còn tên file (đoạn cuối, bỏ `?…`). Giá trị khác in nguyên. Cả hai đi qua `products.product.option_label` (`t` tự escape).
+
+| Giá trị | Giỏ hiện |
+|---|---|
+| `/uploads/ok.pdf` | `ok.pdf` |
+| URL `https://cdn.shopify.com/…/uploads/x.pdf` | `x.pdf` |
+| Chữ khách gõ, URL host khác | nguyên giá trị |
+
+- **Ưu:** giỏ không còn đường dẫn tới file của người lạ. **Nhược:** khách không mở lại được file đã tải lên từ giỏ.
+- **Cách khác đã loại:** chỉ nhận file của chính shop (ai cũng tải file lên được qua form của shop nên không kín).
+- **Bẫy:** so phần **đầu** chuỗi, để chữ khách gõ có nhắc `/uploads/` không bị cắt. Đừng thêm lại link: `escape` không biến một URL lạ thành an toàn.
 
 ## 5. CSS (stylesheet của snippet, tầng 3)
 | Quy tắc | Vì sao |
@@ -92,7 +100,6 @@ Khi `original_line_price > final_line_price`: in chữ ẩn `sale_price`, giá m
 | `scroll-margin-block: var(--stf-space-8)` | WCAG 2.4.7: ring focus không bị cắt khi `overlay-dialog__body` cuộn |
 | `.cart-line-item__error` 0 chiều cao khi rỗng; `:not(:empty)` thêm `margin-block-start` | Không dịch layout khi chưa có lỗi (CLS 0) |
 | `.cart-line-item__property` `text-transform: none` | Chữ khách gõ và tên file giữ nguyên hoa/thường |
-| `.cart-line-item__property-link` `padding-block: var(--stf-space-4)` | Vùng chạm 24 px mà không đổi line-height |
 | `__discount-amount` `white-space: nowrap`; `__price-compare` `display: block`, màu chữ phụ | Số tiền không gãy; giá cũ xuống dòng riêng |
 | Màu lỗi KHÔNG đặt (kế thừa `--stf-scheme-text`) | FR-CD-6: `status_error` trượt tương phản scheme 3, 4 |
 | `@media (hover: hover)`: gạch chân tên, nền `--stf-scheme-bg-secondary` cho nút xóa | Hover chỉ trên thiết bị có hover |
@@ -120,11 +127,12 @@ Tên link = tên sản phẩm; nút xóa có `aria-label` kèm tên; lỗi qua `
 3. Dòng không ảnh: có placeholder, không lỗi Liquid.
 4. Tên dài 80 ký tự ở 320px: không cuộn ngang.
 5. Nút xóa JS tắt: `GET url_to_remove` xóa đúng dòng.
-6. CSS `cart-line-item` = 2.215 B min (đo T01-02b, PRD-20a).
+6. CSS `cart-line-item` = 2.215 B min (đo T01-02b, PRD-20a, trước FIX-39; FIX-39 bỏ luật của link file, chưa đo lại).
 7. Xóa dòng bằng JS: focus về `#CartDrawer-Items`.
 8. `node qa/cart-price-wrap.cjs` (từ `tools/`): ở `/cart` 600, 768, 1024, 1440, giá dòng và giá đơn vị mỗi chuỗi 1 dòng.
 9. Thêm vào giỏ với `properties {"Engraving":"A&B","_id":"x"}`: thấy "Engraving: A&B", 0 lần `_id`; số lượng 1 không có dòng "each", số lượng 2 có.
-10. Thuộc tính `https://cdn.shopify.com.example.invalid/uploads/x`: in chữ, 0 link.
+10. Thuộc tính `https://cdn.shopify.com.example.invalid/uploads/x`: in nguyên giá trị, 0 link. `/uploads/ok.pdf`: hiện `ok.pdf`, 0 link.
+11. Từ `tools/` (cần theme dev và biến `STORE_PASSWORD`): `node qa/security-cart-search.cjs a b c d` thoát 0 (lead đo 2026-12-23 sau FIX-39, Chromium 1280).
 
 Cập nhật tài liệu này khi: đổi tham số (kể cả `image_loading`), đổi class hoặc biến ở mục 5.1, đổi `data-*`/id lỗi, thêm nơi gọi (PRD-08), FR-CD-2/6 được áp.
 

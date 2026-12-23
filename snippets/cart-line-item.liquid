@@ -39,7 +39,7 @@
   {%- for property in item.properties -%}
     {%- liquid
       comment
-        Keys starting with "_" are private. A property value is customer text, so it is linked only when it points at a file Shopify stores (its CDN or the shop's own /uploads/ path); any other URL would turn the cart into a link to a foreign site.
+        Keys starting with "_" are private. A file value (Shopify CDN or /uploads/ path) is shown as its file name, never as a link: anyone can set a line property with a /cart/add link, so a link here would send the customer to a stranger's file. The start of the value is compared so that typed text mentioning /uploads/ is not cut.
       endcomment
       assign property_prefix = property.first | slice: 0, 1
       if property_prefix == '_' or property.last == blank
@@ -48,23 +48,16 @@
       assign value_path = property.last | split: '?' | first
       assign cdn_prefix = property.last | slice: 0, 24
       assign uploads_prefix = property.last | slice: 0, 9
-      assign is_file_link = false
+      assign absolute_uploads_prefix = property.last | slice: 0, 16
+      assign display_value = property.last
       if value_path contains '/uploads/'
-        if cdn_prefix == 'https://cdn.shopify.com/' or uploads_prefix == '/uploads/'
-          assign is_file_link = true
-          assign file_name = value_path | split: '/' | last | default: property.first
+        if cdn_prefix == 'https://cdn.shopify.com/' or uploads_prefix == '/uploads/' or absolute_uploads_prefix == 'http:///uploads/'
+          assign display_value = value_path | split: '/' | last | default: property.last
         endif
       endif
     -%}
     <p class="cart-line-item__property">
-      {%- if is_file_link -%}
-        {{ 'products.product.option_name_label' | t: name: property.first }}
-        <a class="cart-line-item__property-link" href="{{ property.last | escape }}">
-          {{- file_name | escape -}}
-        </a>
-      {%- else -%}
-        {{- 'products.product.option_label' | t: name: property.first, value: property.last -}}
-      {%- endif -%}
+      {{- 'products.product.option_label' | t: name: property.first, value: display_value -}}
     </p>
   {%- endfor -%}
   {%- if discount_allocations.size > 0 -%}
@@ -152,7 +145,6 @@
   - .cart-line-item__name::after: AC-T02-A2: the name box is one text line (18), so the 24px target is extended by an out-of-flow pseudo-element (no layout impact). It overlaps the variant line (not interactive): accepted.
   - .cart-line-item__variant: design requires uppercase; overrides preset tt-body
   - .cart-line-item__property: customer text and file names keep their typed case.
-  - .cart-line-item__property-link: inline padding gives a 24px target without changing the line height; position keeps it above the next line. base.css a color is accent.
   - .cart-line-item__price-compare: own line, so both prices fit the narrow price column of main-cart and leave room for the name in the drawer.
   - .cart-line-item__remove: base.css a color is accent
   - .cart-line-item__name, .cart-line-item__remove: 2.4.7: keep the focus ring (2px + 2px offset) uncropped when the overlay-dialog body scrolls the target into view.
@@ -213,12 +205,6 @@
     text-transform: none;
   }
 
-  .cart-line-item__property-link {
-    position: relative;
-    padding-block: var(--stf-space-4);
-    color: inherit;
-  }
-
   .cart-line-item__discounts {
     margin-block-start: var(--stf-space-4);
   }
@@ -258,7 +244,6 @@
   }
 
   .cart-line-item__name,
-  .cart-line-item__property-link,
   .cart-line-item__remove {
     scroll-margin-block: var(--stf-space-8);
   }

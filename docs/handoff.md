@@ -22,9 +22,9 @@ Theme Shopify Online Store 2.0 (theme block, HTML/CSS trước, JS khi thật c�
 **Không `git switch` sang nhánh tạo trước mốc handoff** trên thư mục đang làm (git gỡ CLAUDE.md/.claude/sổ khỏi cây hoặc từ chối switch): dùng `git worktree add ../VN-003-review <nhánh>`.
 ## 4. Trạng thái hiện tại (lead THAY tại chỗ; cập nhật 2026-12-23)
 - theme check 0 lỗi, 5 cảnh báo cũ. `dev` đã có PRD-19, FIX-37, FIX-38, mô tả sản phẩm và **giỏ hàng G1** (PRD-20a), đều XONG-NỢ-KIỂM.
-- **VIỆC KẾ:** `security-engineer` rà lượt đầu theo `docs/tasks/security-pass-1.md` (người dùng đã đồng ý, chỉ đọc) → giỏ hàng G2 → trang chủ H1–H4 (`docs/plans/reference-home-cart.md`).
+- **VIỆC KẾ:** bàn và chốt giỏ hàng G2 → trang chủ H1–H4 (`docs/plans/reference-home-cart.md`). Rà bảo mật lượt đầu XONG, đã sửa SEC-02, 03, 04 (FIX-39); SEC-05 chờ người dùng thử nối metafield trong theme editor (`docs/security-audit.md`).
 - **Thứ tự người dùng chốt:** làm đủ phần còn thiếu của Theme Store (`docs/plans/theme-store-gaps.md`) → test, sửa cho chuẩn → refactor toàn bộ, CHỈ khi người dùng ra lệnh.
-- **Subagent mới `security-engineer`** (2026-12-23): bảo mật front end, tri thức ở `.claude/knowledge/security.md`; tham gia đợt refactor, chưa chạy lượt nào.
+- **Subagent mới `security-engineer`** (2026-12-23): bảo mật front end, tri thức ở `.claude/knowledge/security.md`; tham gia đợt refactor; đã chạy security-pass-1.
 - **Chuẩn đặt tên** CLAUDE §5.1: file mới theo ngay (`node tools/qa/naming.cjs check …`), từ mơ hồ tra `docs/naming-glossary.md`.
 - **Store dev đã đặt (người dùng duyệt 2026-12-23):** 4 setting Cart, sản phẩm mốc `free-shipping-threshold-international`, phí ship VN 30.000₫ (miễn phí từ 2,5 triệu) và quốc tế 520.000₫ (miễn phí từ 5 triệu). Chờ: cổng thanh toán có nút ví.
 - **CHỜ NGƯỜI:** iPhone, NVDA/VoiceOver, theme editor, menu 3 cấp, nghe video có cần phụ đề, banner cookie trên store thật. Nợ từng block: `docs/progress.md`.
