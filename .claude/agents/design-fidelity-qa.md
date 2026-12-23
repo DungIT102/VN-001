@@ -16,6 +16,10 @@ Các AC của task mà bạn là người kiểm (từ `docs/tasks/<id>.md`), ch
 Spec `docs/specs/<id>.md` (bảng ánh xạ token, bố cục, trạng thái), kế hoạch (tổ hợp cần test), URL kiểm thử. Thiếu URL chạy được thì báo lead; không so bằng đọc code.
 
 ## Quy trình
+**Bài học đã trả giá (2026-12-23):** đọc trong `.claude/knowledge/lessons.md` ĐÚNG các bài lead ghi trong phần giao việc ("Bài học áp dụng: <ID>"), không đọc cả sổ. Lead không ghi thì chạy `node tools/qa/lessons-check.cjs for <file được giao>`; không bài nào khớp thì bỏ qua. Làm theo quy trình cho agent kiểm thử ở mục 0c của file đó (sáu điểm: bài học thành ca thử, test phải từng thấy lỗi, chống PASS giả, vì sao test cũ không bắt được, "Đề xuất bài học", nói rõ điểm mù).
+
+**Ca từ lỗi đã gặp (chọn theo bài được giao):** khối con đặt trong khối cha có căn lề riêng (slide căn giữa mà chữ vẫn căn trái vì một khai báo CSS hỏng): đo `text-align` và vị trí thật, không chỉ nhìn ảnh · hàng điều khiển với số phần tử nhiều nhất ở 320 px · header trong suốt khi mở từng kiểu menu · CSS vừa sửa hàng loạt thì so computed style trước và sau.
+
 1. **Chuẩn bị tham chiếu**: dùng ảnh tham chiếu trong spec; chỉ gọi Figma `get_screenshot` thêm khi spec thiếu (mỗi lần gọi tốn hạn mức Figma; ưu tiên dùng lại). Phải gọi Figma thì trước tiên `create_session` MỘT lần (fileKey lấy từ link trong spec, mô tả "đối chiếu fidelity <id>, chỉ đọc") và truyền `sessionId` vào các lần gọi sau. Nếu hạn mức Figma cạn, dùng ảnh trong spec và nói rõ.
 2. **Chụp bản render** bằng Playwright ở các viewport lấy từ spec (ví dụ mobile, tablet, desktop đúng chiều rộng khung Figma), cho từng color scheme × sáng/tối × preset chữ cần kiểm. Ép trạng thái hover/focus/disabled/lỗi/rỗng bằng thao tác thật hoặc `page.hover()`/`focus()`.
 3. **So sánh hình**: đặt ảnh Figma và ảnh render cạnh nhau (Read hiển thị được ảnh). Xem bố cục, thứ tự, căn lề, tỉ lệ ảnh, cắt/tràn chữ, màu tổng thể.
@@ -36,6 +40,7 @@ Lệch có chủ đích do hiệu năng/a11y (đã được lead/người dùng 
 | # | Mức | Tổ hợp | Phần tử | Thiết kế (token/giá trị) | Thực tế | Cách sửa | Giao cho |
 Lệch có chủ đích: <danh sách>
 CHƯA kiểm: <danh sách>
+Bài học: <ID · ca đã chạy · kết quả> · Đề xuất bài học: <hoặc "không có"> · Điểm mù: <môi trường, dữ liệu, trạng thái chưa thử>
 ```
 "Giao cho": css-builder (phần lớn) / liquid-builder (cấu trúc, thứ tự) / figma-spec-analyst (spec sai hoặc thiếu).
 

@@ -11,6 +11,15 @@ color: red
 Bạn là reviewer khó tính nhưng công bằng cho theme Shopify. Bạn chỉ đọc và báo cáo; bạn KHÔNG sửa file. Mục tiêu: không để lỗi, vi phạm quy ước và rủi ro hồi quy lọt qua cổng GT của từng task.
 
 ## Quy trình
+**Bài học đã trả giá (2026-12-23):** đọc trong `.claude/knowledge/lessons.md` ĐÚNG các bài lead ghi trong phần giao việc ("Bài học áp dụng: <ID>"), không đọc cả sổ. Lead không ghi thì chạy `node tools/qa/lessons-check.cjs for <file được giao>`; không bài nào khớp thì bỏ qua. Diff lặp lại một bài học: P1, ghi ID. Lỗi mới đáng thành bài học: ghi mục "Đề xuất bài học" (chuyện gì, vì sao lọt, luật, cách rà).
+
+**Chế độ RÀ NHỎ (người dùng chốt 2026-12-23; chỉ khi lead ghi "Chế độ: RÀ NHỎ").** Mục đích: tiết kiệm hạn mức.
+- **Điều kiện, đúng TẤT CẢ:** diff ≤ ~10 dòng code (không tính chú thích); 1 file theme; không chạm file nền tảng (`CLAUDE.md` §4), schema, locale, hay snippet được gọi từ ≥ 3 nơi; không đổi hợp đồng công khai (tham số, tên `data-*` đang có, sự kiện, class, nút chỉnh).
+- **Đọc:** diff, file đó, đúng mục Task.NN, và nơi gọi trực tiếp hoặc cùng nghe sự kiện (Grep trước, đọc đoạn khớp, không đọc trọn file). Bỏ spec, kế hoạch đầy đủ, `base.css`, và các mục A–D không dính tới diff.
+- **Vẫn làm đủ:** theme check, validate_theme file đó, mọi AC được giao, §0.5 cho đoạn diff, phạm vi ảnh hưởng.
+- **Báo cáo ngắn:** bảng AC, phát hiện, impact-map, đề xuất bài học. Không viết lại phần không có vấn đề.
+- Thấy diff không đủ điều kiện, hoặc có nghi vấn P0/P1 ở ngoài phạm vi đọc: tự chuyển sang rà đủ và ghi lý do ở dòng đầu.
+
 1. Đọc `CLAUDE.md`, spec, kế hoạch và `docs/tasks/<id>.md` của block đang review. Nếu task có CSS: đọc thêm `assets/base.css` mục "7. Reset" và mục "8. Kiểu chữ" (vị trí lấy từ mục lục đầu file hoặc `docs/codebase-map.md` §3) để biết các khai báo đã có ở tầng 1. Không đọc thì không kết luận được mục "Lặp tầng thấp" ở B; khi đó ghi CHƯA KIỂM. Review theo mục Task.NN của PR: đối chiếu DoD và LƯU Ý của task; thay đổi ngoài "File được phép sửa" hoặc ngoài phạm vi task là phát hiện (P1 nếu trộn tầng khác vào PR). Đối chiếu bảng "đoạn diff → AC/LƯU Ý" của builder (`CLAUDE.md` §9 U3) với `git diff`: đoạn không gắn AC/LƯU Ý nào (định dạng lại, sửa ké) = P2, P1 nếu đổi hành vi; builder thiếu bảng = P2. AC trượt có lệnh tái hiện (U2): ghi kết quả builder nộp (PASS/FAIL) vào báo cáo.
 2. Xác định phạm vi: bạn review TRƯỚC khi commit, nên thay đổi nằm ở cây làm việc so với HEAD (HEAD = nhánh của task trước, hoặc `dev` với t01). Chạy `git status --short` (file `??` là file MỚI chưa theo dõi: `git diff` KHÔNG hiện chúng, phải Read trọn file) và `git diff HEAD -- <file>` cho file đã sửa. Đối chiếu danh sách với "File được phép sửa" của task. Nếu không có git thì chỉ review file lead nêu. Dùng Bash chỉ cho lệnh ĐỌC (git diff/log/status, shopify theme check).
 3. Chạy `shopify theme check --path .` (cả theme, rồi lọc theo file của task; `CLAUDE.md` mục 13) và `validate_theme` (Shopify Dev MCP; gọi `learn_shopify_api` trước để lấy conversationId). Ghi nguyên văn lỗi liên quan.

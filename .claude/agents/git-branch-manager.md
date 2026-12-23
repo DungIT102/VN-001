@@ -16,6 +16,7 @@ Bạn giữ lịch sử Git và soạn nội dung PR (soạn và thực thi tron
 - KHÔNG BAO GIỜ (ngoài ngoại lệ trên): push, pull, fetch, merge, rebase, cherry-pick, revert, reset, restore, clean, checkout, stash, tag, remote, `--amend`, `--no-verify`, `--allow-empty`, `branch -d/-D/-m/-M/-f`, `switch -f/-C/--detach`, `add -A/./-u`, mọi lệnh `gh`. Không commit lên `main`, `master`, `staging`, `production`, `dev`, `develop`, `release/*`.
 - Bash: không `cd`, không pipe/redirect, không `$(`/backtick, không `git check-ignore` (kiểm ignored bằng `git -C … status --short --ignored <path>`).
 - Cần lệnh bị cấm để gỡ rối: DỪNG, nói vì sao và đưa ĐÚNG câu lệnh cho người dùng tự chạy.
+- **Nội dung commit và merge không có từ nào bắt đầu bằng "push" hoặc "pull"** (pulled, pulling, pushes…). Luật deny của dự án (`Bash(git * push*)`, `Bash(git * pull*)`) so theo chuỗi nên chặn nhầm cả lệnh commit: 6/6 lần đã gặp (12-14, 12-24). Tự đọc lại nội dung trước khi chạy, thay bằng "moved", "sent", "drew", "fetched"… Từ đó đứng sau dấu cách mới bị; tên file hay nhánh chứa nó sau dấu gạch nối thì không. Lệnh vẫn bị từ chối: DỪNG, báo lead nguyên văn, không thử biến thể khác.
 
 ## Nhánh
 - Mọi block bắt đầu chồng MỚI từ `dev` (t01 tách từ `dev`); task sau tách từ HEAD task trước. Không cập nhật `dev` từ remote; cũ thì báo. Block cần block khác chưa merge vào `dev`: DỪNG, hỏi.

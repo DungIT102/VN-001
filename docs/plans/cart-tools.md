@@ -11,6 +11,8 @@ Nguồn: `docs/plans/reference-home-cart.md` mục 1, 3, 5. Nền có sẵn: G1 
 - Cái mất đã nhận: nhiều việc hơn; ngăn giỏ đông hơn trên điện thoại nhỏ; hộp thoại chồng lên ngăn giỏ phải kiểm riêng trên WebKit; tắt JavaScript thì ba công cụ không chạy (khách nhập mã và xem phí ở bước thanh toán).
 - Không thêm setting. Dùng `cart_note`, `cart_discounts`, `cart_shipping_calculator`, `cart_action_after_add`, `cart_action_custom_link` (đều có sẵn). Bút chì luôn hiện (quyết ở `reference-home-cart.md` câu 3).
 
+- 2026-12-24, người dùng đưa video mới (Order note vs Est. shipping, desktop và mobile) và yêu cầu làm theo, bỏ mã giảm giá ở ngăn giỏ. Video: hai nút trong hàng công cụ mở bảng trắng ở đáy ngăn giỏ, che phần tổng tiền và nút; phần còn lại của ngăn mờ xám, đầu ngăn (BAG, X) không mờ; hiện dần khoảng 0,1–0,2 s; focus vào ô đầu tiên; có nút X. Est. shipping: Country, State / province, Postal code, nút Estimate; video KHÔNG cho thấy kết quả. **ĐÃ CHỐT 2026-12-24 ("ok"), thay phần tương ứng của PRD-20c ở mục 2:** xem mục 2b.
+
 **Ba phần, làm và merge lần lượt:** PRD-20b mã giảm giá + sau khi thêm · PRD-20c vận chuyển · PRD-20d sửa biến thể.
 
 ## 1. Sự thật đã đo trên store dev (curl, 2026-12-23)
@@ -41,6 +43,16 @@ Nguồn: `docs/plans/reference-home-cart.md` mục 1, 3, 5. Nền có sẵn: G1 
 - Danh sách quốc gia và bang tải bằng Section Rendering khi mở lần đầu, không nằm trong HTML mọi trang. Chọn sẵn quốc gia đang dùng. Ô bang chỉ hiện khi nước đó có.
 - Prepare 422: DỪNG, gắn lỗi vào đúng ô, xóa giá cũ, không gọi async. Prepare 202: hỏi async, chờ giữa các lần, tối đa khoảng 10 lần, hết thì báo thử lại. Không có mức nào: nói rõ không giao tới. Giỏ đổi thì xóa giá đang hiện. Chỉ kết quả của lần bấm cuối được dùng.
 - Giá định dạng theo tiền tệ mà API trả về; 0 in "Free".
+
+### 2b. PRD-20c bản chốt 2026-12-24 (ngăn giỏ theo video)
+- **Hàng công cụ** còn hai nút: Order note, Est. shipping. Mã giảm giá gỡ ở cả ngăn giỏ và trang giỏ (`docs/plans/remove-cart-discount.md`). Setting `cart_note`, `cart_shipping_calculator` tắt cái nào thì không in nút đó; tắt cả hai thì không in hàng. `cart.requires_shipping` sai thì không in Est. shipping.
+- **Bảng** là `<dialog>` gốc mở bằng `showModal()`, nằm ở đáy ngăn giỏ, rộng bằng ngăn, che phần tổng tiền và nút. Vùng danh sách hàng mờ xám; đầu ngăn (tiêu đề, X) không mờ như video. Hiện và ẩn bằng CSS (`opacity`, có thể `transform`), khoảng 0,15–0,2 s; `prefers-reduced-motion` thì không chuyển động. JS chỉ mở, đóng.
+- Focus vào ô đầu tiên; X, Esc và bấm vùng mờ đóng bảng, ngăn giỏ vẫn mở, focus về nút đã mở. Esc không được đóng ngăn giỏ. Khi bảng mở, phần còn lại không bấm được, gồm cả X của ngăn (đánh đổi của hộp thoại gốc).
+- **Order note:** nhãn, ô nhiều dòng, chữ gợi ý. Tự lưu khi đóng bằng mọi cách; lưu lỗi thì giữ chữ và báo. Tắt JS vẫn dùng được ghi chú (đường lui cần task-planner nêu rõ).
+- **Est. shipping:** Country, State / province (chỉ khi nước có), Postal code, nút Estimate. Danh sách nước và bang tải bằng Section Rendering khi mở lần đầu. Kết quả (tên và giá từng cách giao) hiện ngay TRÊN nút Estimate và được đọc ở vùng live. Lỗi thiếu bang, mã bưu chính gắn vào đúng ô. Luật gọi API giữ như mục PRD-20c ở trên.
+- **Trang giỏ:** block `_cart-shipping`, khối xổ xuống như ghi chú hiện có (video chỉ quay ngăn giỏ).
+- **Màn hình thấp (375×667, chữ 200 %):** bảng cao tối đa bằng ngăn, tự cuộn bên trong; nút Estimate luôn cuộn tới được; bàn phím ảo không che ô đang gõ.
+- **Theme Store:** không nêu tên phần ước tính vận chuyển; Shopify có API giỏ hàng riêng cho việc này. Rủi ro thấp, chưa có câu nào nói rõ được phép (tra 2026-12-24).
 
 ### PRD-20d
 - Bút chì trên dòng có sản phẩm nhiều biến thể; tên "Edit options of X". Không in cho sản phẩm một biến thể, gói bundle, thẻ quà tặng, sản phẩm không còn.

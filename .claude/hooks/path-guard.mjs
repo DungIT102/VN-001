@@ -5,7 +5,7 @@
 //   riêng templates/ cho phép thêm customers/ và metaobject/).
 // Chỉ kiểm vị trí, đuôi file và tên locale; KHÔNG hiểu nội dung (không biết file là block hay section).
 // Với file MỚI còn kiểm quy ước tên (kebab-case; tiền tố "_" chỉ cho blocks/).
-// Fail-open: không đọc được dữ liệu hoặc đường dẫn nằm ngoài dự án thì cho qua (hàng rào chống nhầm, không phải sandbox).
+// Fail-open: không đọc được dữ liệu hoặc đường dẫn không thuộc thư mục theme nào thì cho qua (hàng rào chống nhầm, không phải sandbox).
 // Tắt tạm: tạo file rỗng `.claude/path-guard.off`.
 import process from 'node:process';
 import path from 'node:path';
@@ -22,7 +22,18 @@ const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
 if (fs.existsSync(path.join(root, '.claude', 'path-guard.off'))) process.exit(0);
 
 const abs = path.resolve(root, file);
-const relNative = path.relative(root, abs);
+// Thư mục theme nằm ngoài dự án (worktree nháp, thư mục refactor): nhận ra bằng layout/theme.liquid,
+// hoặc bằng file rỗng .theme-root khi thư mục còn trống.
+const isOutside = (base) => { const r = path.relative(base, abs); return r.startsWith('..') || path.isAbsolute(r); };
+let base = root;
+if (isOutside(root)) {
+  let dir = path.dirname(abs);
+  const isTheme = (d) => fs.existsSync(path.join(d, '.theme-root')) || fs.existsSync(path.join(d, 'layout', 'theme.liquid'));
+  while (!isTheme(dir) && path.dirname(dir) !== dir) dir = path.dirname(dir);
+  if (!isTheme(dir)) process.exit(0);
+  base = dir;
+}
+const relNative = path.relative(base, abs);
 if (!relNative || relNative.startsWith('..') || path.isAbsolute(relNative)) process.exit(0);
 const parts = relNative.split(path.sep);
 const rel = parts.join('/');

@@ -17,6 +17,10 @@ Công cụ: Lighthouse, Playwright (Chromium/Firefox/WebKit), axe và esbuild đ
 
 Với Task.06 (và mọi AC nhóm P (AC-Tnn-P*) của task mà bạn là người kiểm trong `docs/tasks/<id>.md`): báo từng AC là ĐẠT/KHÔNG ĐẠT/CHƯA KIỂM kèm bằng chứng (số đo, điều kiện đo); không có số đo thật thì CHƯA KIỂM. Mỗi AC KHÔNG ĐẠT kèm "nguyên nhân gốc đề xuất" (tầng và agent nên sửa, theo bảng "Quay lại từ đâu" ở `CLAUDE.md` mục 12.3). Bạn được gọi MỘT lượt cho mọi AC của mình trong task: kiểm hết trong lượt đó.
 
+**Bài học đã trả giá (2026-12-23):** đọc trong `.claude/knowledge/lessons.md` ĐÚNG các bài lead ghi trong phần giao việc ("Bài học áp dụng: <ID>"), không đọc cả sổ. Lead không ghi thì chạy `node tools/qa/lessons-check.cjs for <file được giao>`; không bài nào khớp thì bỏ qua. Làm theo quy trình cho agent kiểm thử ở mục 0c của file đó (sáu điểm: bài học thành ca thử, test phải từng thấy lỗi, chống PASS giả, vì sao test cũ không bắt được, "Đề xuất bài học", nói rõ điểm mù).
+
+**Ca từ lỗi đã gặp (chọn theo bài được giao):** CLS khi ĐỔI trạng thái (xóa dòng giỏ cuối, hiện lỗi, nạp xong gợi ý), không chỉ lúc tải · tác vụ dài khi thao tác (mở, đóng, chuyển lớp phủ) ở CPU×4 · ảnh `eager` của hàng nhiều thẻ khi hàng nằm trên trang sản phẩm · byte ảnh thật ở 375 px mật độ cao. Số tụt so với mốc thì chỉ ra thay đổi gây ra (so hai bản), không chỉ báo con số.
+
 ## Quy trình đo (lặp lại được)
 1. Đo trên URL của theme đã đẩy lên (unpublished) với `?preview_theme_id=<id>&pb=0` (tắt thanh preview). Cửa hàng bị khóa mật khẩu cần xin lead cách truy cập. `shopify theme dev` đi qua proxy cục bộ nên số đo lệch: chỉ dùng để so sánh tương đối, không dùng để kết luận đạt/không đạt.
 2. Dùng dữ liệu cửa hàng gần thật (ảnh, số sản phẩm, tên dài). Cửa hàng rỗng cho điểm đẹp giả.
@@ -51,6 +55,7 @@ Trung bình 3 trang (BẮT BUỘC, sàn Perf 60 / A11y 90): mobile <perf>/<a11y>
 Top 5 nguyên nhân (theo tác động): <audit id · phần tử/selector · byte hoặc ms · bằng chứng · cách sửa · giao cho>
 Ngoài tầm theme: <script app, nội dung merchant…>
 CHƯA đo: <danh sách>
+Bài học: <ID · ca đã chạy · kết quả> · Đề xuất bài học: <hoặc "không có"> · Điểm mù: <môi trường, dữ liệu, trạng thái chưa thử>
 ```
 "Giao cho": liquid-builder (ảnh, thẻ nạp, markup) / css-builder (render, CLS) / js-builder (TBT, khởi tạo) / lead (cấu trúc, ngân sách: bàn lại kế hoạch với người dùng).
 

@@ -1,0 +1,124 @@
+# Bài học từ lỗi đã gặp (người dùng yêu cầu 2026-12-23)
+
+> Dùng cho: (1) subagent đọc ĐÚNG các bài khớp dấu hiệu của file đang làm (mục 0b); (2) đợt refactor rà lại TOÀN theme theo cột "Cách rà"; (3) lead quyết định nâng cấp subagent.
+> Chỉ ghi lỗi đã xảy ra thật, có nguồn. Lỗi quy trình và công cụ đo lặp lại: bảng "Lỗi lặp" ở `docs/progress.md` và `CLAUDE.md` §13, không chép sang đây. Việc còn phải sửa: `docs/refactor-backlog.md`.
+
+## 0. Cách dùng
+| Phần | Ai có thể được giao |
+|---|---|
+| J (JavaScript) | js-builder, functional-qa, code-reviewer |
+| L (Liquid, HTML, schema) | liquid-builder, code-reviewer |
+| C (CSS) | css-builder, code-reviewer |
+| A (trợ năng) | a11y-auditor, js-builder, liquid-builder |
+| H (hiệu năng) | perf-auditor, js-builder, liquid-builder |
+| K (kiểm thử) và quy trình 0c | mọi agent kiểm thử, task-planner, lead |
+| Tất cả | `refactor` (chế độ 1, 2 và trước mỗi cụm ở chế độ 4) |
+
+**Phân loại lỗi trước khi ghi (người dùng chốt 2026-12-23; lead quyết, trong lượt đóng lỗi):**
+| Loại lỗi | Làm gì |
+|---|---|
+| Lẻ, khó lặp lại (gõ nhầm, sai một giá trị) | Chỉ sửa, không ghi |
+| Có thể lặp lại, máy bắt được | Thêm ca vào `tools/qa/` + một dòng bài học ghi lý do |
+| Có thể lặp lại, máy không bắt được | Bài học + dòng dấu hiệu ở mục 0b, giao đúng subagent khi khớp |
+| Cùng một kiểu sót từ 2 lần | Lúc này mới sửa file subagent (agent gây lỗi, agent đáng lẽ phải bắt) |
+
+Phân vân thì hỏi: "refactor viết lại đoạn này, người không biết chuyện có làm hỏng lại không?" Có thì ghi. Xếp nhầm thành lỗi lẻ mà lặp lại thì ghi ở lần sau. Mỗi bài một dòng đủ: chuyện gì, vì sao lọt, luật, cách rà. Trùng bài cũ thì sửa dòng cũ và tăng số lần. Trần 25 KB: quá thì gộp bài cùng luật.
+**Trạng thái rà:** `ĐÃ RÀ <ngày>` = đã quét toàn theme; `CHƯA RÀ` = mới sửa chỗ gặp lỗi, đợt refactor phải quét.
+
+## 0b. Dấu hiệu: bài nào áp dụng cho file nào (người dùng chốt 2026-12-23)
+Lọc theo dấu hiệu trong CODE, không theo tên chức năng: cùng một nguyên nhân thường nằm ở nhiều chức năng (J1 lộ ở giỏ và tìm kiếm nhưng dính cả xem nhanh). `node tools/qa/lessons-check.cjs for <file…>` đọc khối dưới và in các bài khớp; lead chép vào phần giao việc. Không file nào khớp thì không phải đọc sổ. Rà đủ mọi bài chỉ ở đợt refactor.
+Mỗi dòng: `ID ; mẫu file ; biểu thức chính quy (JS, cờ i)`. Bài mới phải có dòng ở đây. Nghi ngờ thì khai rộng.
+
+```triggers
+J1 ; assets/*.js ; \bimport\(
+J2 ; assets/*.js ; \bcatch\b
+J3 ; assets/*.js ; ^(const|let|class)\s
+J4 ; assets/*.js ; cart/|data-key|line.?key
+J5 ; assets/*.js ; \bimport\(
+J6 ; assets/*.js ; \.open\(|showModal\(|cart:refresh
+J7 ; assets/*.js ; submitter|addEventListener\('submit'
+L1 ; {sections,blocks,snippets,layout}/*.liquid ; \{%-?\s*(if|unless)[^%]*%\}\s*[a-z-]+=
+L2 ; {sections,blocks,snippets}/*.liquid ; (append|prepend):\s*['"][?&]
+L3 ; {sections,blocks}/*.liquid ; "presets"
+L4 ; {sections,blocks,snippets,layout}/*.liquid ; \|\s*t\b[^}\n]*\|\s*escape
+L5 ; {sections,blocks,snippets}/*.liquid ; metafield|richtext|\.properties|cart\.note|\.terms|page\.content|\.description
+L6 ; {sections,blocks}/*.liquid ; "type":\s*"range"
+C1 ; {sections,blocks,snippets}/*.liquid ; \{%-?\s*stylesheet
+C2 ; {sections,blocks,snippets}/*.liquid ; \{%-?\s*stylesheet
+C3 ; {sections,blocks,snippets}/*.liquid ; (max|min)-content|white-space:\s*nowrap
+C4 ; {sections,blocks,snippets}/*.liquid ; <input|<textarea|<select
+C5 ; assets/*.js ; replaceChildren|replaceWith|innerHTML|\.remove\(\)|\.hidden\b
+A1 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; aria-live|role="status"|cart/|showModal\(
+A2 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; iframe|video_tag|scroll-snap
+A3 ; {sections,blocks,snippets}/*.liquid ; video_tag|media_tag
+A4 ; assets/*.js ; \.focus\(|replaceChildren\(|replaceWith\(
+H1 ; assets/*.js ; showModal\(|\.close\(
+H2 ; {sections,blocks,snippets}/*.liquid ; image_tag|fetchpriority
+H3 ; {sections,blocks,snippets}/*.liquid ; \bsizes\b
+K1 ; assets/*.js ; \bimport\(
+K2 ; {sections,blocks,snippets}/*.liquid ; product\.variants|cart\.items|collection\.products|section\.blocks|product\.url
+K3 ; tools/qa/*.{cjs,mjs} ; \.route\(
+```
+K4 dành cho lead khi chẩn đoán, không gắn file.
+
+## 0c. Quy trình cho agent kiểm thử (người dùng yêu cầu 2026-12-23)
+Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thiếu, test giữ cho lỗi cũ không quay lại.
+1. **Bài học thành ca thử.** Mỗi ID được giao có một dòng trong báo cáo: `<ID> · ca đã chạy (lệnh) · ĐẠT / KHÔNG ĐẠT / CHƯA KIỂM`. Chỉ chạy bài được giao, không chạy cả sổ.
+2. **Test phải từng thấy lỗi.** Ca viết mới phải FAIL trên code lỗi (bản cũ bằng `git show`, hoặc bản sao đã bỏ dòng sửa trong scratchpad) rồi mới tính PASS. Không dựng được thì ghi "chưa chứng minh bắt được lỗi".
+3. **Chống PASS giả.** Ca nào chặn request, giả lập môi trường hay lọc phần tử thì phải in số lần khớp; bằng 0 là CHƯA KIỂM.
+4. **Gặp lỗi mới, trả lời "vì sao test cũ không bắt được?"** theo một trong bốn loại: môi trường (editor, tên miền, trình duyệt, thiết bị) · dữ liệu (quá sạch, quá ít) · trạng thái (chỉ thử lúc tải, một instance) · công cụ (axe, theme check không thấy).
+5. **Nộp mục "Đề xuất bài học":** chuyện gì · vì sao lọt (loại ở điểm 4) · luật · cách rà · dòng dấu hiệu cho mục 0b · ca thử nên thêm vào `tools/qa/`. Không có lỗi mới thì ghi "không có", không bịa. Lead ghi sổ; agent kiểm không tự sửa file này.
+6. **Nói rõ điểm mù:** liệt kê môi trường, dữ liệu, trạng thái CHƯA thử. Test xanh chỉ có nghĩa trong phạm vi đã thử.
+
+## J. JavaScript
+| ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
+|---|---|---|---|---|
+| J1 | Trong theme editor, giỏ không đổi được số lượng, tìm kiếm không ra kết quả (FIX-42). Editor nạp JS từ `cdn.shopify.com`; script thường khác tên miền gọi `import('//…')` thì không phân giải được URL | Mọi phép đo chạy ngoài editor, JS cùng tên miền | Script thường: `import(new URL(src, location.href))`. File `type="module"` không cần | `node qa/cross-origin-import.cjs cross`; Grep `import(` rồi xem cách nạp từng file · ĐÃ RÀ 2026-12-23 |
+| J2 | Lỗi J1 im lặng nhiều tuần vì `.catch(() => null)` nuốt hết | Không ai thấy dấu hiệu trong console | Bắt lỗi phải có đường lui nhìn thấy được, hoặc chú thích cạnh `catch` nói rõ vì sao bỏ qua là an toàn. Người kiểm thử nhánh hỏng: chặn file nạp lười rồi thao tác | Grep `catch(() =>` trong `assets/` (24 dòng, 2026-12-23) · CHƯA RÀ |
+| J3 | Trang có hai header: `SyntaxError: … already been declared` (FIX-29) | Chỉ thử một instance | Không khai `const`, `let`, `class` ở cấp cao nhất của script thường; đặt trong `if (!customElements.get(…))` | `script-redeclare.cjs` · ĐÃ RÀ 2026-12-17 |
+| J4 | Bấm +/− nhanh thì mất thao tác: giảm giá tự động làm khóa dòng giỏ đổi sau mỗi lần ghi (PRD-20b) | Chỉ thử giỏ không giảm giá | Không coi định danh do máy chủ cấp là cố định; lấy lại từ phản hồi. Thử giỏ có giảm giá tự động | `cart-line-key.cjs` · ĐÃ RÀ giỏ hàng |
+| J5 | Cú bấm đầu tiên bị mất khi module nạp lười chưa sẵn (PRD-17c) | Người kiểm chờ trang yên rồi mới bấm | Loader giữ và phát lại thao tác đầu tiên; AC phải có ca "bấm ngay" cho MỌI thao tác làm được trước khi module gắn (phím, bấm, đổi giá trị), không chỉ thao tác vừa sửa | Xem từng loader: có giữ thao tác không · ĐÃ RÀ ô số lượng ngăn giỏ (FIX-43, 44); còn hở: backlog 12-23 · nơi khác CHƯA RÀ. Rà cả đoạn đồng bộ hay reset lúc load và pageshow: nó có thể xóa thao tác khách làm trước khi loader gắn (PRD-22) |
+| J6 | Ngăn giỏ mở ra với nội dung cũ vì mở trước khi làm mới xong (PRD-08) | Mạng nhanh nên khó thấy | Chờ làm mới xong rồi mới mở và thông báo; thử với mạng chậm | Đọc các chỗ gọi `open()` sau `fetch` · CHƯA RÀ |
+| J7 | Enter ở ô số lượng trong ngăn giỏ gửi thẳng tới thanh toán khi JS chưa nạp xong (FIX-43) | Trình duyệt gửi ngầm form bằng nút submit mặc định, nên `event.submitter` là nút Checkout; kiểm bằng `submitter` không phân biệt được, và chỉ thử khi module đã nạp | Form có nhiều ô và một nút submit mang hành động lớn: chặn Enter ở `keydown` ngay trong loader. Thử với module bị giữ và bị chặn | Tìm form có ô nhập mà nút submit mặc định không phải việc khách muốn khi nhấn Enter; ca mẫu: `cart-apps.cjs enter` · CHƯA RÀ |
+
+## L. Liquid, HTML, schema
+| ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
+|---|---|---|---|---|
+| L1 | Thuộc tính HTML dính nhau (`class="…"type="…"`) do `{%-` xóa khoảng trắng (FIX-10) | Trình duyệt tự sửa nên không thấy | Thuộc tính in theo điều kiện: dấu cách nằm TRONG nhánh | Tìm `"[a-z-]+=` ngay sau dấu nháy đóng trong HTML máy chủ in · CHƯA RÀ |
+| L2 | Link biến thể sai vì ghép `?variant=` vào URL đã có `?` (FIX-20) | Chỉ thử URL sạch | Ghép tham số: chọn `?` hoặc `&` theo URL sẵn có | Grep `append: '?` · ĐÃ RÀ 2026-12-23 (còn một chỗ, URL gốc không có `?`) |
+| L3 | Preset khai lại đúng giá trị `default` (FIX-04, 05) | Kế hoạch ra lệnh khai hai lần | Preset chỉ ghi giá trị khác `default` | `preset-dupes.cjs` · máy kiểm |
+| L4 | Chữ hiện `&amp;amp;` do `t` rồi `escape` (CLAUDE §13) | Dữ liệu thử không có ký tự `&` | Khóa không đuôi `_html`: không thêm `escape` | Grep `\| t:.*\| escape` · CHƯA RÀ (còn `cart-drawer.liquid`, xem backlog) |
+| L5 | HTML lạ trong metafield thành thẻ chạy được khi nối vào ô richtext (SEC-05, FIX-40); link file của shop khác trong giỏ (SEC-02, FIX-39) | Coi setting là dữ liệu tin cậy, quên nguồn động | Hỏi "ai ghi được giá trị này?" trước khi in; theo `security.md` mục 3 | Sổ `docs/security-audit.md` · đã rà lượt đầu 2026-12-23 |
+| L6 | Schema `range` có 2 bước làm MỌI trang 500; theme check không bắt (CLAUDE §13) | Tin công cụ tĩnh | Section, block mới phải tải lên theme dev thành công | Theme dev không báo "Failed" · máy kiểm |
+
+## C. CSS
+| ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
+|---|---|---|---|---|
+| C1 | `margin: 0`, `box-sizing` lặp lại reset ở 5 file (FIX-03) | Checklist không so với `base.css` | Trước khi viết một khai báo, tra `base.css` | Mục "Lặp tầng thấp" của code-reviewer · CHƯA RÀ toàn theme |
+| C2 | Mảnh chú thích sót `p */` làm hỏng khai báo đứng sau, mất căn lề trong slide (FIX-30) | Trình duyệt bỏ qua im lặng, theme check không báo | Sau khi sửa hàng loạt, tìm ký tự sót | Grep `\*/` trong `{% stylesheet %}`; `stylesheet-comments.cjs` · ĐÃ RÀ 2026-12-23 |
+| C3 | Hàng điều khiển `width: max-content` làm tràn ngang ở 320 px khi có 8 ảnh (FIX-17) | Chỉ thử ít ảnh | Bề rộng theo nội dung phải có trần và cho xuống dòng; thử số phần tử nhiều nhất ở 320 px | Grep `max-content` (3 chỗ: `carousel.liquid:284`, `header-nav.liquid:206`, `product-card.liquid:996`) · CHƯA RÀ |
+| C4 | iPhone tự phóng to khi chạm ô nhập có chữ nhỏ hơn 16 px (FIX-41) | Giả lập Chromium không tái hiện | Ô nhập trên iOS ≥ 16 px (đã có luật chung ở `base.css`); ô hẹp phải chứa đủ số dài nhất | `ios-input-font.cjs` · ĐÃ RÀ 2026-12-23 |
+| C5 | Xóa dòng giỏ cuối làm chân trang nhảy lên, CLS 0,284 (PRD-18) | CLS chỉ đo lúc tải trang | Đo CLS cả khi ĐỔI trạng thái (rỗng, lỗi, xóa hết) | Kịch bản đổi trạng thái của từng thành phần · CHƯA RÀ |
+
+## A. Trợ năng
+| ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
+|---|---|---|---|---|
+| A1 | Thêm vào giỏ mà trình đọc màn hình không báo: vùng live nằm trong dialog đã đóng (FIX-19) | Axe không bắt được | Vùng live phải nằm ở nơi còn mở sau thao tác | Liệt kê thao tác không chuyển focus, đọc vùng live của từng cái · CHƯA RÀ |
+| A2 | Tab vào iframe video ở slide đang khuất, không thấy focus (FIX-38) | Chỉ thử slide ảnh | Slide khuất có `iframe` thì `inert`; thử Tab với mọi loại media | `fix38-video-focus.cjs tab` · ĐÃ RÀ carousel |
+| A3 | `video_tag` sinh `<img>` không có `alt` (FIX-38) | Đã vá ở một file, không quét file khác dùng cùng filter | Gặp lỗi của một filter thì Grep mọi nơi dùng filter đó trong cùng lượt | Grep `video_tag` · ĐÃ RÀ 2026-12-23 (2 block, đều đã xử lý) |
+| A4 | Giỏ vẽ lại xong kéo focus về dòng vừa sửa, dù khách đã Tab sang nút khác (FIX-44) | Người kiểm đo focus ngay sau cú bấm, không chuyển focus trong lúc request đang chạy | Vẽ lại sau `await`: focus giữ ở control khách ĐANG đứng (tìm theo id hoặc khóa dòng); chỉ đặt lại khi focus không ở đâu (WebKit bấm chuột) hoặc control đã mất | Làm trễ request 1500 ms, chuyển focus đi nơi khác; mẫu: ca `a1-*` của `cart-apps.cjs steps` · ĐÃ RÀ giỏ, CHƯA RÀ nơi khác |
+
+## H. Hiệu năng
+| ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
+|---|---|---|---|---|
+| H1 | Bấm thêm vào giỏ từ xem nhanh: đóng dialog này rồi mở dialog kia trong cùng một tác vụ, tính lại style hai lần, 207–223 ms ở CPU×4 (FIX-18) | Lighthouse chỉ đo lúc tải | Không đóng và mở lớp phủ trong cùng một tác vụ; đo tác vụ dài khi THAO TÁC, không chỉ lúc tải | Đọc các chỗ gọi `close()` rồi `showModal()` liền nhau · CHƯA RÀ |
+| H2 | Hàng nhiều thẻ sản phẩm nạp ảnh `eager` cạnh tranh với ảnh LCP: LCP 2,56 → 3,59 s (CLAUDE §7) | Quy tắc theo vị trí section đúng cho một ảnh, sai cho hàng nhiều ảnh | Hàng nhiều ảnh: tối đa thẻ 1 `eager`; đo trang CHỨA section, không chỉ section đứng riêng | `image-priority.cjs`, Grep `loading` ở section có vòng lặp ảnh · CHƯA RÀ |
+| H3 | Ảnh slide trên điện thoại tải bản 750 px trong khi 550 px đủ dùng: 77 → 42 KB (FIX-26, trước đó FIX-21) | `sizes` đúng về lý thuyết nhưng nặng với màn hình mật độ cao | Ảnh lớn dưới 48em xét `sizes` khoảng 75vw; đo byte thật ở 375, DPR cao | `img-requests.cjs "<path>"` · CHƯA RÀ |
+
+## K. Kiểm thử
+| ID | Chuyện gì (nguồn) | Luật |
+|---|---|---|
+| K1 | J1 qua hết các cổng vì theme editor thật luôn được ghi "chờ người" | Block có JS: chạy `cross-origin-import.cjs cross` (hoặc ca tương đương cho module mới); lead thử editor thật bằng Chrome khi có kết nối, không để dồn |
+| K2 | Dữ liệu thử quá sạch: URL không có `?`, giỏ không giảm giá, ít ảnh, một instance (L2, J4, C3, J3) | AC nhóm N có ít nhất một ca "dữ liệu bẩn" hợp với block: URL có tham số, giá giảm tự động, số phần tử nhiều nhất, hai instance, chữ dài |
+| K3 | Script giả lập có thể báo PASS khi phép giả lập không khớp gì (FIX-42, code-reviewer) | Script chặn hoặc đổi request phải đếm số lần khớp và thoát 2 khi bằng 0; luôn chạy một lần trên code lỗi để thấy FAIL |
+| K4 | Lỗi chỉ xảy ra ở một môi trường bị đoán nguyên nhân nhiều vòng (FIX-42) | Lấy lỗi nguyên văn tại đúng môi trường đó trước, rồi mới lập giả thuyết |
