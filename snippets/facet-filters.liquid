@@ -19,7 +19,7 @@
   assign ff_swatch_size = swatch_size | default: 'small'
 -%}
 
-<form id="{{ form_id }}" class="facet-filters body-md" method="get" action="{{ results.url }}" data-facets-form>
+<form id="{{ form_id }}" class="facet-filters body-md" method="get" action="{{ results.url }}" autocomplete="off" data-facets-form>
   {%- if template.suffix != blank -%}
     <input type="hidden" name="view" value="{{ template.suffix | escape }}">
   {%- endif -%}
@@ -68,8 +68,12 @@
               comment
                 Plain number in major units (e.g. 2800000.0). money_without_currency | replace: ',' breaks for stores whose
                 format uses "." as the thousands separator (e.g. 2.800.000), so divide the minor-unit amount instead.
+                The number inputs drop a trailing ".0"; the "|" marker pins the match to the end (12.05 stays as is).
               endcomment
               assign ff_range_max = filter.range_max | divided_by: 100.0
+              assign ff_max_limit = ff_range_max | append: '|' | replace: '.0|', '' | remove: '|'
+              assign ff_min_number = filter.min_value.value | divided_by: 100.0 | append: '|' | replace: '.0|', '' | remove: '|'
+              assign ff_max_number = filter.max_value.value | divided_by: 100.0 | append: '|' | replace: '.0|', '' | remove: '|'
               assign ff_from_placeholder = 0 | money | strip_html
               assign ff_to_placeholder = filter.range_max | money | strip_html
             -%}
@@ -121,11 +125,11 @@
                   name="{{ filter.min_value.param_name | escape }}"
                   inputmode="decimal"
                   min="0"
-                  max="{{ ff_range_max }}"
+                  max="{{ ff_max_limit }}"
                   step="any"
                   placeholder="{{ ff_from_placeholder | escape_once }}"
                   {% if filter.min_value.value != blank %}
-                    value="{{ filter.min_value.value | divided_by: 100.0 }}"
+                    value="{{ ff_min_number }}"
                   {% endif %}
                 >
               </div>
@@ -138,11 +142,11 @@
                   name="{{ filter.max_value.param_name | escape }}"
                   inputmode="decimal"
                   min="0"
-                  max="{{ ff_range_max }}"
+                  max="{{ ff_max_limit }}"
                   step="any"
                   placeholder="{{ ff_to_placeholder | escape_once }}"
                   {% if filter.max_value.value != blank %}
-                    value="{{ filter.max_value.value | divided_by: 100.0 }}"
+                    value="{{ ff_max_number }}"
                   {% endif %}
                 >
               </div>

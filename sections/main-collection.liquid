@@ -57,10 +57,13 @@
   endif
 -%}
 
+<script src="{{ 'collection-facets.js' | asset_url }}" defer></script>
+
 <collection-facets
   id="MainCollection-{{ section.id }}"
   class="main-collection color-{{ mc_scheme }}"
   data-section-id="{{ section.id }}"
+  data-update-src="{{ 'collection-facets-update.js' | asset_url }}"
 >
   {%- paginate collection.products by section.settings.products_per_page -%}
     {%- if collection.all_products_count > 0 -%}
@@ -218,7 +221,7 @@
           <div class="main-collection__empty">
             <p class="main-collection__empty-text">{{ 'main_collection.empty_filtered' | t }}</p>
             {%- if mc_is_filtered -%}
-              <a class="main-collection__empty-clear" href="{{ mc_clear_url }}">{{ 'facets.clear_all' | t }}</a>
+              <a class="main-collection__empty-clear" href="{{ mc_clear_url }}" data-facets-clear>{{ 'facets.clear_all' | t }}</a>
             {%- endif -%}
           </div>
         {%- endif -%}
@@ -243,7 +246,7 @@
             {%- if mc_is_filtered -%}
               <div class="main-collection__selection-head">
                 <p class="main-collection__selection-count">{{ 'facets.selected_count' | t: count: mc_active_count }}</p>
-                <a class="main-collection__active-clear body-md" href="{{ mc_clear_url }}">{{ 'facets.clear_all' | t }}</a>
+                <a class="main-collection__active-clear body-md" href="{{ mc_clear_url }}" data-facets-clear>{{ 'facets.clear_all' | t }}</a>
               </div>
               <ul class="main-collection__active" role="list">
                 {%- for filter in collection.filters -%}
@@ -268,6 +271,7 @@
                         <a
                           class="main-collection__chip body-md"
                           href="{{ mc_chip_url }}"
+                          data-facets-chip
                           aria-label="{{ 'facets.remove_filter' | t: filter: filter.label, value: mc_price_text }}"
                         >
                           {%- if section.settings.show_filter_group_name -%}
@@ -297,6 +301,7 @@
                         <a
                           class="main-collection__chip body-md"
                           href="{{ mc_chip_url }}"
+                          data-facets-chip
                           aria-label="{{ 'facets.remove_filter' | t: filter: filter.label, value: value.label }}"
                         >
                           {%- if section.settings.show_filter_group_name -%}
