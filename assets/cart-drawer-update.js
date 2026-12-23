@@ -1,9 +1,11 @@
 /* cart-drawer-update: lazy ES module loaded by cart-drawer.js (data-update-src) on first open or first cart:refresh.
    attach(el, signal, scope = DRAWER) wires the cart updates (Cart AJAX API: /cart/change.js with bundled section HTML, /cart/update.js for the note)
-   and returns { refresh, announce('added') } (announce reads the "added" live string of the last refresh;
-   empty after a failed or aborted refresh, so it stays silent). Every listener and request is tied to `signal`
-   (aborted in disconnectedCallback).
-   attach() also returns enqueue(job) and say(text) for the lazy tool modules: a tool is a [data-cart-tool] details whose
+   and returns { refresh, announce, enqueue, say, commit } (announce('added') reads the "added" live string of the
+   last refresh; empty after a failed or aborted refresh, so it stays silent). Every listener and request is tied to
+   `signal` (aborted in disconnectedCallback). commit(field, kind) sends the number of a quantity field as if it had
+   just been entered; kind ('field' | 'increase' | 'decrease') says which control gets focus back. Only the drawer
+   loader calls it, for what was pressed before this module was attached.
+   enqueue(job) and say(text) are for the lazy tool modules: a tool is a [data-cart-tool] details whose
    [data-cart-tool-src] module is import()ed when it opens, then attach(el, api, signal) returns { submit(controlId) }.
    job({ post, sectionId }) resolves { isChanged, html } and runs while no other cart write is in flight; enqueue settles
    after the cart is redrawn. A redraw keeps open tools, typed text and focus, and fires cart-tools:swap on el.
@@ -71,16 +73,13 @@ function moveKeys(map, follow) {
   }
 }
 
-// What a redraw would lose: open tools, typed text and the focused control. Only fields the user changed are kept,
+// What a redraw would lose besides focus: open tools and typed text. Only fields the user changed are kept,
 // so that an untouched note never overwrites the one saved from the other cart.
-function rememberView(el, regions, noteSelector) {
-  const active = document.activeElement;
-  const isRedrawn = active && active.id && regions.some((region) => region && region.contains(active));
+function rememberView(el, noteSelector) {
   const fields = el.querySelectorAll('[data-cart-tool] input, [data-cart-tool] textarea, ' + noteSelector);
   return {
     open: Array.from(el.querySelectorAll('[data-cart-tool][open] > summary[id]'), (summary) => summary.id),
-    typed: Array.from(fields).filter((f) => f.id && f.value !== f.defaultValue).map((f) => [f.id, f.value]),
-    focus: isRedrawn ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null
+    typed: Array.from(fields).filter((f) => f.id && f.value !== f.defaultValue).map((f) => [f.id, f.value])
   };
 }
 
@@ -96,11 +95,41 @@ function restoreView(el, view) {
   el.dispatchEvent(new CustomEvent('cart-tools:swap'));
 }
 
-function restoreCaret(el, focus) {
-  const node = focus && byId(el, focus.id);
-  if (!node) return;
+// finds a control of a cart line again within its line: the remove and product links carry only their class
+const lineSelector = (node) => {
+  const { quantityAction } = node.dataset;
+  if (quantityAction) return '[data-quantity-action="' + quantityAction + '"]';
+  if (node.matches('[data-quantity-field]')) return '[data-quantity-field]';
+  return node.classList.length ? node.localName + '.' + CSS.escape(node.classList[0]) : null;
+};
+
+// The control holding focus inside a region about to be redrawn (null: focus is elsewhere). A line control is found
+// again by line and kind, because line keys (and the ids built from them) change; any other control by its id.
+function rememberSpot(regions, currentKey) {
+  const active = document.activeElement;
+  if (!active || !regions.some((region) => region && region.contains(active))) return null;
+  const line = active.closest('[data-key]');
+  return {
+    id: active.id,
+    key: line && currentKey(line.dataset.key),
+    selector: line && lineSelector(active),
+    start: active.selectionStart,
+    end: active.selectionEnd
+  };
+}
+
+// false: the new HTML no longer has that control
+function restoreSpot(el, spot) {
+  if (!spot) return false;
+  let node = null;
+  if (spot.selector) {
+    const line = spot.key && el.querySelector('[data-key="' + CSS.escape(spot.key) + '"]');
+    node = line && line.querySelector(spot.selector);
+  } else if (spot.id) node = byId(el, spot.id);
+  if (!node) return false;
   node.focus({ preventScroll: true });
-  if (typeof focus.start === 'number') node.setSelectionRange(focus.start, focus.end);
+  if (typeof spot.start === 'number') node.setSelectionRange(spot.start, spot.end);
+  return true;
 }
 
 const showLoadError = (root) => {
@@ -190,6 +219,7 @@ export function attach(el, signal, scope = DRAWER) {
     for (const map of [want, sent, errors]) moveKeys(map, follow);
     if (focusTarget) focusTarget.key = follow(focusTarget.key);
     lastKey = follow(lastKey);
+    return follow;
   };
 
   // For a response that lists the cart items while the DOM still shows the old lines. Without items the keys are
@@ -240,6 +270,12 @@ export function attach(el, signal, scope = DRAWER) {
     target.focus();
   };
 
+  // Focus stays on the control the customer is on now; target (the line just changed) is only the way out.
+  const returnFocus = (spot, target, isOnNoControl) => {
+    if (target && target.force && isOnNoControl) restoreFocus(target); // a press that left focus on no control
+    else if (!restoreSpot(el, spot) && target && spot) restoreFocus(target); // the new HTML lost that control
+  };
+
   // Overlay-only steps (run when scope.title / scope.footer exist): heading text and footer swap.
   const applyOverlay = (doc) => {
     const title = scope.title && el.querySelector(scope.title);
@@ -275,8 +311,11 @@ export function attach(el, signal, scope = DRAWER) {
     if (!content || !next) throw new Error('section');
     const body = el.querySelector('.overlay-dialog__body');
     const scrollTop = body ? body.scrollTop : 0;
-    const hadFocus = content.contains(document.activeElement);
-    const view = rememberView(el, [content, scope.footer && el.querySelector(scope.footer)], scope.note);
+    const active = document.activeElement;
+    // WebKit does not focus a clicked button: focus is left on body, the dialog or the line list
+    const isOnNoControl = !active || active.contains(content) || active.matches(scope.items);
+    const spot = rememberSpot([content, scope.footer && el.querySelector(scope.footer)], currentKey);
+    const view = rememberView(el, scope.note);
     const before = serverLines || domLines();
 
     isSwapping = true;
@@ -284,7 +323,8 @@ export function attach(el, signal, scope = DRAWER) {
     sent.clear(); // after the swap: events fired while the old fields are removed still see `sent`
     applyOverlay(doc);
     isSwapping = false;
-    followKeys(before, domLines());
+    const follow = followKeys(before, domLines());
+    if (spot && spot.key) spot.key = follow(spot.key);
     renamed.clear(); // the DOM shows the server keys again
     serverLines = null;
     restoreView(el, view);
@@ -293,10 +333,8 @@ export function attach(el, signal, scope = DRAWER) {
     if (body) body.scrollTop = scrollTop;
     messages = { updated: next.dataset.liveUpdated || '', removed: next.dataset.liveRemoved || '', added: next.dataset.liveAdded || '' };
 
-    const target = focusTarget;
+    returnFocus(spot, focusTarget, isOnNoControl);
     focusTarget = null;
-    if (target && (target.force || hadFocus)) restoreFocus(target);
-    else restoreCaret(el, view.focus);
   };
 
   const load = async (ctrl) => {
@@ -472,7 +510,7 @@ export function attach(el, signal, scope = DRAWER) {
     run();
   };
 
-  const commit = (field, force) => {
+  const commit = (field, force, kind = 'field') => {
     const line = field.closest('[data-key]');
     const qty = parseInt(field.value, 10);
     // late change/blur from a field already replaced by apply() is never a user action
@@ -483,7 +521,7 @@ export function attach(el, signal, scope = DRAWER) {
     }
     if ((!force && committed.get(field) === qty) || (!busy && qty === Number(field.defaultValue))) return;
     committed.set(field, qty);
-    update(line.dataset.key, qty, 'field', force);
+    update(line.dataset.key, qty, kind, force);
   };
 
   el.addEventListener('click', (event) => {
@@ -529,7 +567,7 @@ export function attach(el, signal, scope = DRAWER) {
 
   const announce = (kind) => { if (kind === 'added') say(messages.added); };
 
-  const api = { refresh, announce, enqueue, say };
+  const api = { refresh, announce, enqueue, say, commit: (field, kind) => commit(field, true, kind) };
   bindTools(el, signal, api);
   return api;
 }

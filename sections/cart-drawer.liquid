@@ -82,7 +82,7 @@
         {%- render 'cart-summary', class: 'cart-drawer__summary' -%}
         <div class="cart-drawer__actions">
           {%- assign view_cart_label = 'cart_drawer.view_cart' | t -%}
-          {%- render 'button', tag: 'a', href: routes.cart_url, label: view_cart_label, style: 'outline' -%}
+          {%- render 'button', tag: 'a', href: routes.cart_url, label: view_cart_label, style: 'outline', attributes: 'id="CartDrawer-ViewCart"' -%}
           {%- assign checkout_label = 'cart_drawer.checkout' | t -%}
           {%- render 'button',
             tag: 'button',
@@ -90,7 +90,8 @@
             name: 'checkout',
             form_id: 'CartDrawer-Form',
             label: checkout_label,
-            class: 'cart-drawer__checkout'
+            class: 'cart-drawer__checkout',
+            attributes: 'id="CartDrawer-Checkout"'
           -%}
         </div>
       </div>

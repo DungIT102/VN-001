@@ -1,7 +1,9 @@
 /* cart-drawer: opens the overlay-dialog from the header cart link and restores focus on close (Esc, backdrop: overlay-dialog.js).
    The cart-update logic lives in cart-drawer-update.js (ES module), imported once on first open or first cart:refresh
-   from data-update-src; attach(el, signal) returns { refresh }. A failed import is swallowed (no retry): the drawer still opens/closes.
-   Until the module is attached, Enter in a quantity field is stopped here and the last one is replayed to the module.
+   from data-update-src; attach(el, signal) returns { refresh, commit, … }. A failed import is swallowed (no retry): the drawer still opens/closes.
+   Until the module is attached (or after a failed import), this loader does the +/- buttons itself (only the number in
+   the field changes), stops Enter in a quantity field and notes a number typed there; each touched field is handed to
+   commit() once attached.
    The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
    One instance per page (overlay-group). Listeners are removed with one AbortController on disconnect. */
 if (!customElements.get('cart-drawer')) {
@@ -15,7 +17,7 @@ if (!customElements.get('cart-drawer')) {
       if (!this.dialog) return;
       this.trigger = null;
       this.api = null;
-      this.heldField = null;
+      this.held = new Map(); // quantity field -> last action on it: 'increase' | 'decrease' | 'field' (typed)
 
       this.upgrade();
       document.addEventListener('click', (event) => {
@@ -45,9 +47,12 @@ if (!customElements.get('cart-drawer')) {
           trigger.focus();
         });
       }, { signal });
+      this.addEventListener('click', (event) => this.holdStep(event), { signal });
       this.addEventListener('keydown', (event) => this.holdEnter(event), { signal });
+      this.addEventListener('change', (event) => this.holdTyped(event), { signal });
       // Only the Checkout button may send the drawer form. Enter in a quantity field submits with that same button
       // as submitter, so it cannot be told apart here: it is stopped on keydown (holdEnter, then the module).
+      // The module listens on this same element but is attached later, so no click, keydown or change is handled twice.
       // Forms inside the app area belong to the apps and must submit normally (the target is the form, not the button).
       this.addEventListener('submit', (event) => {
         if (event.target.closest('[data-cart-apps]')) return;
@@ -60,7 +65,7 @@ if (!customElements.get('cart-drawer')) {
       this.abort = null;
       this.pending = null; // a new element attaches again (module is cached by the browser)
       this.api = null;
-      this.heldField = null;
+      this.held = null;
       this.trigger = null;
     }
 
@@ -72,30 +77,61 @@ if (!customElements.get('cart-drawer')) {
         this.pending = src && signal
           ? import(new URL(src, location.href))
             .then((mod) => (signal.aborted ? null : mod.attach(this, signal)))
-            // safe to ignore: open/close, remove links and Checkout (posts the typed quantities) still work;
-            // the +/- buttons and the cart:refresh redraw do not run
+            // safe to ignore: open/close, remove links, +/- (number only) and Checkout (posts the numbers shown)
+            // still work; the cart totals and the cart:refresh redraw do not update
             .catch(() => null)
-            .then((api) => (signal.aborted ? null : this.replayHeld(api)))
+            .then((api) => (signal.aborted ? null : this.handOver(api)))
           : Promise.resolve(null);
       }
       return this.pending;
     }
 
+    // the control this event is the loader's to handle: none once the module listens, never one of an app's own
+    ownControl(event, selector) {
+      const control = !this.api && event.target.closest(selector);
+      return control && !control.closest('[data-cart-apps]') ? control : null;
+    }
+
+    // without the module a +/- press would be lost: show the new number at once (the browser keeps it within min/max)
+    holdStep(event) {
+      const button = this.ownControl(event, '[data-quantity-action]');
+      if (!button) return;
+      const field = button.closest('[data-quantity-input]').querySelector('[data-quantity-field]');
+      const action = button.dataset.quantityAction;
+      if (action === 'increase') field.stepUp();
+      else field.stepDown();
+      this.hold(field, action);
+    }
+
     // native Enter would send the form to checkout while the module (which handles it) is not listening yet
     holdEnter(event) {
-      const field = event.target;
-      if (this.api || event.key !== 'Enter' || !field.matches('[data-quantity-field]') || field.closest('[data-cart-apps]')) return;
+      const field = event.key === 'Enter' && this.ownControl(event, '[data-quantity-field]');
+      if (!field) return;
       event.preventDefault();
-      this.heldField = field; // only the latest is kept; its value is read when it is replayed
+      this.hold(field, 'field');
+    }
+
+    // a number typed and left without Enter; a "+" or "-" pressed next comes after this event and takes over
+    holdTyped(event) {
+      const field = this.ownControl(event, '[data-quantity-field]');
+      if (field) this.hold(field, 'field');
+    }
+
+    // one entry per field, the latest action last (commit() puts focus back for it); values are read at hand-over
+    hold(field, action) {
+      this.held.delete(field);
+      this.held.set(field, action);
       this.load();
     }
 
-    // from here the loader stands aside; a failed import (api null) replays nothing and keeps blocking Enter
-    replayHeld(api) {
+    // from here the loader stands aside; a failed import (api null) hands over nothing and the numbers stay shown
+    handOver(api) {
       this.api = api;
-      const field = this.heldField;
-      this.heldField = null;
-      if (api && field && field.isConnected) field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      for (const [field, action] of this.held) {
+        // unchanged numbers (+ then -) are not sent
+        if (api && field.isConnected && field.value !== field.defaultValue) api.commit(field, action);
+      }
+      this.held.clear();
       return api;
     }
 
