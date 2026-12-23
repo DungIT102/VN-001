@@ -3,11 +3,15 @@
    and returns { refresh, announce('added') } (announce reads the "added" live string of the last refresh;
    empty after a failed or aborted refresh, so it stays silent). Every listener and request is tied to `signal`
    (aborted in disconnectedCallback).
+   attach() also returns enqueue(job) and say(text) for the lazy tool modules: a tool is a [data-cart-tool] details whose
+   [data-cart-tool-src] module is import()ed when it opens, then attach(el, api, signal) returns { submit(controlId) }.
+   job({ post, sectionId }) resolves { isChanged, html } and runs while no other cart write is in flight; enqueue settles
+   after the cart is redrawn. A redraw keeps open tools, typed text and focus, and fires cart-tools:swap on el.
    scope maps roles to CSS selectors inside el (content, live, items, empty, note, count?, title?, footer?) plus errorPrefix
    (id prefix of the per-line error node, searched inside el). Optional keys switch their step off when absent, so the
    cart page can reuse the module. Without content attach is a no-op.
-   Fires cart:updated on document ({ detail: { source: el.id } }) once per chain with >= 1 successful change/update;
-   never from refresh() alone or on error. aria-busy="true" on scope.content while a request runs. */
+   Fires cart:updated on document ({ detail: { source: el.id } }) once per chain with >= 1 successful change/update
+   (a tool job that fails after a write counts); never from refresh() alone. aria-busy="true" on scope.content while a request runs. */
 const DRAWER = {
   content: '#CartDrawer-Content',
   live: '#CartDrawer-Live',
@@ -27,6 +31,81 @@ const post = (path, body, signal) => fetch(root() + path, {
   body: JSON.stringify(body)
 });
 const copyNodes = (node) => Array.from(node.childNodes, (child) => document.importNode(child, true));
+const byId = (el, id) => el.querySelector('#' + CSS.escape(id));
+
+// What a redraw would lose: open tools, typed text and the focused control. Only fields the user changed are kept,
+// so that an untouched note never overwrites the one saved from the other cart.
+function rememberView(el, regions, noteSelector) {
+  const active = document.activeElement;
+  const isRedrawn = active && active.id && regions.some((region) => region && region.contains(active));
+  const fields = el.querySelectorAll('[data-cart-tool] input, [data-cart-tool] textarea, ' + noteSelector);
+  return {
+    open: Array.from(el.querySelectorAll('[data-cart-tool][open] > summary[id]'), (summary) => summary.id),
+    typed: Array.from(fields).filter((f) => f.id && f.value !== f.defaultValue).map((f) => [f.id, f.value]),
+    focus: isRedrawn ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null
+  };
+}
+
+function restoreView(el, view) {
+  for (const id of view.open) {
+    const summary = byId(el, id);
+    if (summary) summary.parentElement.open = true;
+  }
+  for (const [id, value] of view.typed) {
+    const field = byId(el, id);
+    if (field) field.value = value;
+  }
+  el.dispatchEvent(new CustomEvent('cart-tools:swap'));
+}
+
+function restoreCaret(el, focus) {
+  const node = focus && byId(el, focus.id);
+  if (!node) return;
+  node.focus({ preventScroll: true });
+  if (typeof focus.start === 'number') node.setSelectionRange(focus.start, focus.end);
+}
+
+const showLoadError = (root) => {
+  const line = root && root.querySelector('[data-discount-error]');
+  if (line) line.textContent = root.dataset.textNetwork || '';
+};
+
+// Imports a tool module the first time its details opens, once per URL, and routes the tool forms to it.
+function bindTools(el, signal, api) {
+  // Keyed by path: redrawn HTML may name the same file on another host (theme dev does), and a second
+  // import would attach the tool twice.
+  const modules = new Map(); // path -> promise of the tool; null when the import failed (not retried)
+  const load = (details) => {
+    const root = details.querySelector('[data-cart-tool-src]');
+    if (!root) return Promise.resolve(null);
+    const src = root.dataset.cartToolSrc;
+    const path = new URL(src, location.href).pathname;
+    if (!modules.has(path)) {
+      modules.set(path, import(src)
+        .then((mod) => (signal.aborted ? null : mod.attach(el, api, signal)))
+        .catch(() => { showLoadError(root); return null; }));
+    }
+    return modules.get(path);
+  };
+
+  el.addEventListener('toggle', (event) => {
+    if (event.target.matches('[data-cart-tool]') && event.target.open) load(event.target);
+  }, { capture: true, signal }); // toggle does not bubble
+  el.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!form.matches('[data-cart-tool-form]')) return;
+    event.preventDefault();
+    // Enter clicks the FIRST button of the form, so the focused field names the instance before the submitter does
+    const control = [document.activeElement, event.submitter].find((node) => node && node.form === form);
+    const details = control && control.closest('[data-cart-tool]');
+    if (!details) return;
+    load(details).then((tool) => {
+      if (tool) tool.submit(control.id);
+      else showLoadError(details.querySelector('[data-cart-tool-src]'));
+    });
+  }, { signal });
+  el.querySelectorAll('[data-cart-tool][open]').forEach(load);
+}
 
 export function attach(el, signal, scope = DRAWER) {
   if (!scope.content) return { refresh() {}, announce() {} };
@@ -37,7 +116,9 @@ export function attach(el, signal, scope = DRAWER) {
   let wantNote = null;
   let focusTarget = null;
   let chain = null;
+  let isSwapping = false; // removing a focused field fires focusout/change; that is not a user action
   const want = new Map();
+  const jobs = []; // tool writes waiting for their turn
   const sent = new Map(); // key -> quantity of the last request in flight / just done; cleared when new HTML is applied
   let committed = new WeakMap(); // field -> last quantity committed from it (Enter then a late change on the same field)
   const ctrl = { signal };
@@ -78,8 +159,8 @@ export function attach(el, signal, scope = DRAWER) {
     target.focus();
   };
 
-  // Overlay-only steps (run when scope.title / scope.footer exist): heading text, footer swap, note <details> state.
-  const applyOverlay = (doc, noteOpen) => {
+  // Overlay-only steps (run when scope.title / scope.footer exist): heading text and footer swap.
+  const applyOverlay = (doc) => {
     const title = scope.title && el.querySelector(scope.title);
     const nextTitle = scope.title && doc.querySelector(scope.title);
     if (title && nextTitle) title.textContent = nextTitle.textContent;
@@ -96,8 +177,6 @@ export function attach(el, signal, scope = DRAWER) {
       const panel = el.querySelector('.overlay-dialog__panel');
       if (panel) panel.append(document.importNode(nextFooter, true));
     }
-    const details = el.querySelector('.cart-drawer__note');
-    if (details && noteOpen) details.open = true;
   };
 
   const applyCount = (doc) => {
@@ -116,15 +195,14 @@ export function attach(el, signal, scope = DRAWER) {
     const body = el.querySelector('.overlay-dialog__body');
     const scrollTop = body ? body.scrollTop : 0;
     const hadFocus = content.contains(document.activeElement);
-    const note = el.querySelector(scope.note);
-    const noteValue = note ? note.value : null;
-    const noteOpen = !!el.querySelector('.cart-drawer__note[open]');
+    const view = rememberView(el, [content, scope.footer && el.querySelector(scope.footer)], scope.note);
 
+    isSwapping = true;
     content.replaceChildren(...copyNodes(next));
     sent.clear(); // after the swap: events fired while the old fields are removed still see `sent`
-    applyOverlay(doc, noteOpen);
-    const field = el.querySelector(scope.note);
-    if (field && noteValue !== null) field.value = noteValue; // keep what the user typed
+    applyOverlay(doc);
+    isSwapping = false;
+    restoreView(el, view);
     applyCount(doc);
 
     if (body) body.scrollTop = scrollTop;
@@ -133,6 +211,7 @@ export function attach(el, signal, scope = DRAWER) {
     const target = focusTarget;
     focusTarget = null;
     if (target && (target.force || hadFocus)) restoreFocus(target);
+    else restoreCaret(el, view.focus);
   };
 
   const load = async (ctrl) => {
@@ -142,6 +221,40 @@ export function attach(el, signal, scope = DRAWER) {
     const data = await res.json();
     if (!data[id]) throw new Error('section');
     apply(data[id], ctrl);
+  };
+
+  // Runs one tool job. A failed job redraws the cart BEFORE rejecting, so that the caller's error is not swapped away.
+  const runJob = async ({ job, resolve, reject }) => {
+    let isChanged = false;
+    let hasWritten = false; // a job may fail after one of its posts was saved: the other cart must still hear of it
+    const send = async (path, body) => {
+      const res = await post(path, body, signal);
+      if (res.ok) hasWritten = true;
+      return res;
+    };
+    try {
+      const result = await job({ post: send, sectionId: el.dataset.sectionId });
+      isChanged = result.isChanged;
+      if (isChanged) {
+        if (result.html) apply(result.html, ctrl); else await load(ctrl);
+      }
+      resolve();
+    } catch (error) {
+      isChanged = hasWritten;
+      if (!signal.aborted) await load(ctrl).catch(fail);
+      reject(error);
+    }
+    return isChanged;
+  };
+
+  const writeNote = async (note) => {
+    const saved = await post('cart/update.js', { note }, signal).catch(() => null);
+    const isSaved = Boolean(saved && saved.ok);
+    const field = el.querySelector(scope.note);
+    // saved text is no longer "typed": the next redraw takes the server's
+    if (field && isSaved) field.defaultValue = note;
+    else if (field) committed.delete(field);
+    return isSaved;
   };
 
   const drain = async () => {
@@ -160,8 +273,7 @@ export function attach(el, signal, scope = DRAWER) {
           if (wantNote !== null) {
             const note = wantNote;
             wantNote = null;
-            const saved = await post('cart/update.js', { note }, signal).catch(() => null);
-            if (saved && saved.ok) isUpdated = true;
+            if (await writeNote(note)) isUpdated = true;
             continue;
           }
           const [key, w] = want.entries().next().value;
@@ -194,7 +306,8 @@ export function attach(el, signal, scope = DRAWER) {
             if (error) error.textContent = text;
           }
         }
-        if (!want.size && wantNote === null && !reload) break;
+        if (jobs.length && !want.size && wantNote === null && (await runJob(jobs.shift()))) isUpdated = true;
+        if (!want.size && wantNote === null && !reload && !jobs.length) break;
       }
       if (liveKind) say(messages[liveKind]); // exactly once per chain
     } catch (error) {
@@ -219,7 +332,7 @@ export function attach(el, signal, scope = DRAWER) {
       if (isUpdated && !signal.aborted) document.dispatchEvent(new CustomEvent('cart:updated', { detail: { source: el.id } }));
     }
     // actions that arrived while the catch branch was reloading
-    if (!signal.aborted && (want.size || wantNote !== null || reload)) return run();
+    if (!signal.aborted && (want.size || wantNote !== null || reload || jobs.length)) return run();
   };
 
   const run = () => {
@@ -241,6 +354,19 @@ export function attach(el, signal, scope = DRAWER) {
     // same quantity already wanted / in flight / just sent (Enter keydown + change on one field): skip
     if ((want.has(key) ? want.get(key).quantity : sent.get(key)) === quantity) return;
     want.set(key, { quantity, kind, force });
+    run();
+  };
+
+  const enqueue = (job) => new Promise((resolve, reject) => {
+    jobs.push({ job, resolve, reject });
+    run();
+  });
+
+  // on change, and on focusout for text put back by a redraw (which fires no change)
+  const saveNote = (field) => {
+    if (isSwapping || committed.get(field) === field.value) return;
+    committed.set(field, field.value);
+    wantNote = field.value;
     run();
   };
 
@@ -288,14 +414,20 @@ export function attach(el, signal, scope = DRAWER) {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     if (target.matches(scope.note)) {
-      wantNote = target.value;
-      run();
+      saveNote(target);
     } else if (target.matches('[data-quantity-field]')) {
       commit(target, false);
     }
   }, { signal });
 
+  el.addEventListener('focusout', (event) => {
+    const field = event.target;
+    if (field.matches(scope.note) && field.value !== field.defaultValue) saveNote(field);
+  }, { signal });
+
   const announce = (kind) => { if (kind === 'added') say(messages.added); };
 
-  return { refresh, announce };
+  const api = { refresh, announce, enqueue, say };
+  bindTools(el, signal, api);
+  return api;
 }
