@@ -7,6 +7,8 @@ ES module (không phải custom element) chứa TOÀN BỘ logic cập nhật gi
 
 **PRD-18 (2026-12-15):** module nay dùng chung cho drawer và trang `/cart`: `attach(el, signal, scope = DRAWER)` nhận thêm phạm vi selector; người gọi thứ hai là `assets/cart-page.js`; module phát sự kiện `cart:updated`. Xem mục 10 (đoạn trên mô tả bản drawer, giữ nguyên số mục).
 
+**PRD-20b (2026-12-23):** hàng đợi mở cho module công cụ (`enqueue`, `say`), khóa dòng giỏ (`key`) được theo dõi qua mỗi phản hồi, vẽ lại giữ công cụ đang mở. Xem mục 11 và 12.
+
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật. Module phụ thuộc vào ID/class/`data-*` do `sections/cart-drawer.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid` in ra (bảng mục 2). Đổi tên ở Liquid mà quên ở đây: **không báo lỗi**, chỉ mất chức năng (ví dụ `#CartDrawer-Live` sai tên → không còn thông báo đọc).
 - Hàm này là kết quả 3 vòng sửa ở T03b (mục 3). Trước khi "đơn giản hóa", đọc mục 3: mỗi nhánh nhìn có vẻ thừa đều chặn một lỗi đã đo được.
@@ -30,7 +32,7 @@ ES module (không phải custom element) chứa TOÀN BỘ logic cập nhật gi
 | `.cart-drawer__empty-message` | giỏ rỗng | Đích focus dự phòng khi giỏ rỗng |
 | `#CartDrawer-Dialog-title` | `<h2>` do overlay-dialog in (`<id>-title`) | Chép `textContent` từ HTML mới ("Cart (n)") |
 | `.overlay-dialog__body`, `.overlay-dialog__footer`, `.overlay-dialog__panel` | snippet `overlay-dialog` | Lưu/khôi phục `scrollTop`; thay/xóa/thêm chân. **Phụ thuộc ngầm vào class của overlay-dialog** |
-| `#CartDrawer-Note`, `.cart-drawer__note[open]` | footer | Giữ nội dung đang gõ và trạng thái mở của `<details>` qua lần thay chân |
+| `#CartDrawer-Note`, `[data-cart-tool]` | chân ngăn giỏ (`cart-tools`) | Giữ chữ đang gõ và ô đang mở qua lần thay (mục 11.3). `.cart-drawer__note` không còn |
 | `#CartDrawer-CountTemplate` | `<template>` | Lấy `content.firstElementChild`, thay MỌI `[data-cart-count]` trong `document` |
 | `[data-key]` (= `item.key`), `data-line` | `cart-line-item` | `closest('[data-key]')` để biết dòng nào |
 | `[data-quantity-field]`, `[data-quantity-action="increase\|decrease"]` | `quantity-input` | Ô số và nút −/+ |
@@ -102,6 +104,8 @@ Ba cơ chế này sinh ra từ 3 vòng sửa T03b (nguồn: báo cáo tiến tr�
 10. (FIX-19) Quick view hoặc thẻ → Add (1440 và 375): `#CartDrawer-Live` nhận đúng 1 lần "Added to cart. Your cart has 1 item."; Add lần 2 → "Your cart has 2 items."; mở drawer từ header: 0 lần; chặn `?sections=` trả 500: chỉ "Something went wrong. Please try again.", 0 "Added".
 11. (FIX-19) gzip `cart-drawer-update.js` = 2.317 B (trần +80 B so với 2.274 B).
 
+Số byte sau PRD-20b (min/gzip, `tools/qa/js-size.cjs`, 2026-12-23): 5685/2446 → 9721/3936 B. Số byte và trần ở bước 1 và 11 là số cũ.
+
 Cập nhật tài liệu này khi: đổi tên id/class/`data-*` ở mục 2, đổi hàng đợi/chống trùng (mục 3), đổi chuỗi live/lỗi, hoặc byte vượt 5,5 KB min.
 
 ## 9. FIX-19: `announce('added')` — thông báo "đã thêm vào giỏ" (2026-12-13)
@@ -167,6 +171,64 @@ Mặc định `scope = DRAWER` nên `cart-drawer.js` gọi `attach(this, signal)
 - **Byte.** Raw 13.185 B (`wc -c`, 2026-12-16; bản mục 6 ghi 11.512 B trước PRD-18/FIX-19). Minified 5.685 B, gzip 2.446 B (`qa/js-size.cjs`, 2026-12-16). Trần hiện hành: gzip ≤ 2.717 B (T03a-P1); trần cũ 5.632 B min ở mục 6 (PRD-07) đã bị vượt 53 B và được trần gzip thay thế. Module nạp lười nên không cộng vào trần 16 KB lúc tải.
 - **Số đo** (báo cáo `docs/reports/main-cart.md`, Chromium, 2026-12-15): axe 0 vi phạm ở nghỉ/Tab/busy/422/lỗi mạng × 1440/375/320 (T07-A1); xóa dòng cuối: CLS 0 sau FX-C1 (xem [main-cart-liquid.md](main-cart-liquid.md) mục 1.4; nguyên nhân gốc là `replaceChildren` của module thay nội dung ngắn lại).
 - **Kiểm thêm.** (a) Trên `/cart` đổi số lượng: đúng 1 `POST /cart/change.js` có `sections`, 1 `cart:updated`. (b) Chặn `change.js` (422/abort): 0 `cart:updated`. (c) Đổi ở trang: drawer đóng/mở thấy số mới. (d) `attach(el, signal, {})` (không `content`) không lỗi.
+
+## 11. PRD-20b: hàng đợi mở cho module công cụ (2026-12-23)
+Nguồn: Biên bản `docs/plans/cart-tools.md`, hợp đồng H2–H4 trong `docs/tasks/cart-tools-b.md`; code `attach`, `bindTools`, `runJob`, `rememberView`/`restoreView`.
+
+### 11.1 `enqueue(job)` và `say(text)`
+- **Vấn đề.** Mã giảm giá cũng ghi vào giỏ. Nếu nó tự `fetch` thì chạy chồng lên `change.js`, phản hồi về sai thứ tự (lỗi đã đo ở mục 3).
+- **Giải pháp.** `attach()` nay trả `{ refresh, announce, enqueue, say }`.
+
+| Phần | Hợp đồng |
+|---|---|
+| `job` | `({ post, sectionId }) => Promise<{ isChanged, html }>` |
+| Khi nào chạy | không có request ghi nào khác; sau `want`, `wantNote` |
+| `isChanged: true` | áp `html` (không có thì `load()`), phát `cart:updated` một lần |
+| `enqueue` resolve | SAU khi giỏ đã vẽ lại. Không trả giá trị: module tự giữ kết quả |
+| Job lỗi | làm mới giỏ TRƯỚC rồi mới reject, để câu lỗi của nơi gọi không bị vẽ đè. Không `say(errorNetwork)`, tránh đọc hai lần |
+| Job lỗi sau khi một POST đã lưu | vẫn phát `cart:updated` |
+
+- **Ưu:** một hàng đợi cho mọi thứ ghi vào giỏ; 20c dùng lại. **Nhược:** closure `attach`/`drain` dài thêm, quá 40 dòng (nợ); job treo thì cả hàng đợi đứng.
+- **Cách khác:** Biên bản chốt "hàng đợi duy nhất ghi vào giỏ", không ghi phương án thay thế.
+
+### 11.2 Nạp module khi mở công cụ
+`bindTools` nghe `toggle` ở pha capture (`toggle` không nổi bọt), và quét ô đã mở sẵn lúc gắn. `import()` URL `data-cart-tool-src`, rồi `attach(el, api, signal)` → `{ submit(controlId) }`.
+
+| Điểm khó đoán | Vì sao |
+|---|---|
+| Nhớ module theo **pathname**, không theo URL đầy đủ | theme dev in cùng một file với host khác nhau; import lần hai sẽ gắn công cụ hai lần |
+| Import lỗi thì không thử lại, ghi `data-text-network` vào `[data-discount-error]` | đang gắn cứng cho công cụ mã; 20c phải tổng quát hóa |
+| `submit` của `[data-cart-tool-form]` luôn bị `preventDefault`, chờ module rồi mới `tool.submit` | Enter trước khi module sẵn không làm gửi trang |
+| Bản công cụ được chọn theo `document.activeElement`, rồi mới tới `submitter` | Enter bấm nút ĐẦU TIÊN của form; hai block chung một form |
+
+### 11.3 Vẽ lại không mất gì
+`apply()` nhớ trước khi thay: ô đang mở (theo id của `summary`), chữ trong ô của công cụ và ô ghi chú, id và vùng chọn của phần tử đang focus (cả vùng nội dung và chân). Sau khi thay: mở lại ô, trả chữ, phát `cart-tools:swap` trên `el`, rồi trả focus. `focusTarget` của dòng hàng vẫn được ưu tiên.
+- **Chỉ trả chữ khi `value !== defaultValue`.** Ô chưa ai sửa không được đè ghi chú vừa lưu ở giỏ kia.
+- **Lưu ghi chú thêm ở `focusout`.** Chữ được trả vào ô mới không sinh `change`. `writeNote` gán `defaultValue` khi lưu xong.
+- `cart-tools:swap` phát sau MỌI lần `apply()`, kể cả khi không có công cụ nào; `cart-page.js` dùng nó để biết HTML mới đã vào.
+
+Việc này đóng nợ "đang gõ ghi chú khi giỏ cập nhật thì ô mất focus".
+
+## 12. Khóa dòng giỏ đổi sau khi ghi (`key`, PRD-20b T03c)
+- **Vấn đề** (tái hiện được cả trước PRD-20b). `key` của một dòng có dạng `<variant>:<hash>`. Dòng có giảm giá tự động nhận `key` MỚI sau khi đổi số lượng; áp mã giảm giá cũng có thể làm đổi. DOM và hàng đợi còn giữ `key` cũ, nên bấm "+" nhanh 5 lần chỉ lên 2: `change.js` trả 400 "no valid id or line parameter".
+- **Giải pháp.** Sau mỗi phản hồi có `items`, `matchKeys` ghép khóa cũ với khóa mới, `followKeys` chuyển mọi thứ đang giữ theo khóa (`want`, `sent`, `errors`, `focusTarget`, `lastKey`) và ghi vào `renamed` (khóa in trên DOM → khóa hiện tại của server, đến lần vẽ lại sau).
+
+| Thứ tự thử | Điều kiện ghép |
+|---|---|
+| 1 | khóa vẫn còn → giữ nguyên |
+| 2 | **theo vị trí**: số dòng không đổi, cùng variant, cùng số lượng (dòng vừa đổi: đúng số lượng vừa gửi) |
+| 3 | chỉ một dòng mất khóa và một dòng mới của variant đó |
+| 4 | không chắc → `null` |
+
+- **Không chắc thì không ghi.** `update()` gặp `null` thì vẽ lại từ server và đọc `data-error-network`, không đoán dòng. `REMOVED` (chuỗi rỗng) là dòng khách đã xóa: bỏ qua im lặng.
+- **GIẢ ĐỊNH: server giữ thứ tự dòng.** Đo 2026-12-23 với 2 và 3 dòng có giảm giá cùng variant: 23 lần ghi (tăng, giảm, giữ số lượng; áp và gỡ mã), 0 lần đổi thứ tự. Đây là kết quả đo, không phải cam kết của Shopify.
+- 422 không liệt kê giỏ nhưng vẫn có thể chặn số lượng và đổi khóa, nên đọc thêm `cart.js` (`readItems`). Đọc lỗi thì vẫn hiện câu 422.
+- **Ưu:** bấm nhanh trên dòng có giảm giá hoạt động. **Nhược:** (a) dòng bị tách/gộp mà một phần giữ khóa cũ thì số lượng đang chờ có thể lệch; (b) phụ thuộc thứ tự; (c) xóa dòng thành công mà mọi lần vẽ lại đều lỗi thì bấm vào dòng cũ bị bỏ qua im lặng (nợ).
+- **Cách khác:** so thêm `properties` qua `data-*` ở `cart-line-item` (chắc hơn, chưa làm, ghi ở `docs/refactor-backlog.md`).
+
+**Kiểm (Lịch sử task):** T03c qua code review; WebKit bấm nhanh ở `/cart` 2/2, `cart-discount keep two` 14/14; T03a Chromium N5 hồi quy đạt.
+
+**Checklist thêm khi sửa:** (12) dòng có giảm giá tự động, bấm "+" 5 lần nhanh: số cuối = 6 từ 1, 0 phản hồi 400. (13) Đang gõ ở ô mã, phát `cart:refresh`: ô vẫn mở, chữ và `activeElement` giữ nguyên.
 
 ## Câu hỏi mở
 - (PRD-18) `/cart`: T03b-N1 đã kiểm Chromium + Firefox; axe chỉ Chromium; WebKit CHƯA KIỂM.

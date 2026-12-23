@@ -68,7 +68,7 @@ Lý do thêm 3 setting cấp block (CLAUDE §0.2): bật/tắt theo từng trang
 
 Lý do `show_sticky_bar` (kế hoạch §4, task mục 3.6): setting mới, bật sẵn nên cửa hàng cập nhật theme là thấy thanh. Khóa dịch: `product_buy_buttons.settings.show_sticky_bar.{label,info}`.
 
-Tham số cứng block truyền (không phải setting): `use_payment_button: true`, `show_variant_fallback: true`, `form_id: 'ProductForm-<section.id>'`, `id_prefix: 'MainProduct-<section.id>'`.
+Tham số cứng block truyền (không phải setting): `use_payment_button: true`, `show_variant_fallback: true`, `show_added_note: true` (PRD-20b: dòng "Added to cart" cạnh nút, xem [product-form-liquid.md](product-form-liquid.md)), `form_id: 'ProductForm-<section.id>'`, `id_prefix: 'MainProduct-<section.id>'`.
 
 Khóa dịch schema: `product_buy_buttons.name`, `product_buy_buttons.settings.{show_quantity,show_dynamic_checkout,show_gift_card_recipient}.{label,info}` (trong `locales/en.default.schema.json`). Chỉ có `en.default*`.
 

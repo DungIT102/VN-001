@@ -277,6 +277,8 @@ Cột "Giá trị" của hai dòng `info` là bản diễn lại tiếng Việt;
 
 **Bẫy:** tên khóa `the_selected_product_price_is_used_as_the` giữ nguyên dù chữ đã khác; đừng suy nội dung từ tên khóa.
 
+**PRD-20b (2026-12-23):** thêm 1 khóa `main_cart.blocks.discount.name` = `Discount code` (tên và preset của `blocks/_cart-discount.liquid`).
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.

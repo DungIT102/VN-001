@@ -518,4 +518,20 @@ Fixture và template `qa-*` không tính. Mức R do doc-writer tự gán. Với
 | `snippets/rich-text.liquid` (chèn thuộc tính không nháy, chỉ khi tên thẻ kết thúc) | `blocks/_product-description.liquid` | R1 | Ảnh, iframe có `lazy`; iframe có `title`; bảng có vùng cuộn có tên; `/?view=qa-rich-text`, `node qa/security-rich-text.cjs` | FIX-39 · 2026-12-23 |
 | `snippets/size-chart.liquid` (`loading=lazy` không nháy) | `blocks/_product-variant-picker.liquid` | R1 | Ảnh trong Page: 0 request trước khi mở dialog. `node qa/security-rich-text.cjs` (chỉ thử phép thay chuỗi) | FIX-39 · 2026-12-23 |
 
+### PRD-20b cart-discount, sau khi thêm (2026-12-23, Grep lại ngày này, `c063e3a`)
+Các dòng dưới thay cho dòng `product-card.js` và `cart-page.js` ở mục PRD-20a. Mức R do doc-writer tự gán.
+
+| File / hợp đồng | Nơi gọi (Grep) | Mức | Trang/trạng thái cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `assets/cart-drawer-update.js` (`enqueue`, `say`, nạp công cụ, giữ view, theo dõi `key`, `cart-tools:swap`) | `assets/cart-drawer.js` (`data-update-src`), `assets/cart-page.js`; module công cụ: `assets/cart-discount.js` | R4 (ngăn giỏ mọi trang) | Cả ngăn giỏ và `/cart`: +, −, xóa, 422, lỗi mạng, ghi chú, đồng bộ; bấm "+" nhanh trên dòng giảm giá tự động; đang gõ khi vẽ lại (Chromium, WebKit) | PRD-20b · 2026-12-23 |
+| `assets/product-card.js` (`add()` resolve `drawer`\|`stay`\|`leave`) | `assets/product-form.js` (`addToCart`), chính nó (thẻ); nạp lười bởi `assets/main-product.js` | R3 | 5 giá trị `cart_action_after_add` và `custom` trống × thẻ, quick view, trang sản phẩm; 422 không chuyển trang; `javascript:` mở ngăn giỏ; 8 s mở khóa nút; Back | PRD-20b · 2026-12-23 |
+| Sự kiện `cart:updated` (`detail.source`, `outcome`, `opener`) | Phát: `cart-drawer-update.js` (`source` = id host), `product-card.js` (`source: 'product-card'`; `opener` chỉ khi `stay`). Nghe: `assets/cart-page.js`, `assets/quick-view.js` (xóa cache) | R4 | `/cart` cập nhật đúng một lần, không vòng lặp; câu "added" đúng một lần; quick view hết hàng đúng sau khi thêm. Đổi tên trường: trang giỏ im lặng, không báo lỗi | PRD-20b · 2026-12-23 |
+| `snippets/cart-tools.liquid` (mới) | `sections/cart-drawer.liquid` | R4 | Tắt từng setting và cả hai; tắt JS; chữ 200% và 320 px, Checkout vẫn tới được; chỉ một ô mở | PRD-20b · 2026-12-23 |
+| `snippets/cart-discount.liquid` (mới) | `snippets/cart-tools.liquid`, `blocks/_cart-discount.liquid` | R4 | Cả hai nơi: id không trùng, 0 `<form>` lồng, Enter không tới Checkout | PRD-20b · 2026-12-23 |
+| `assets/cart-discount.js` (mới) | `import()` bởi `cart-drawer-update.js` qua `data-cart-tool-src` | R4 | Đúng, sai, trùng, rỗng, hai mã, gỡ; 0 mã `applicable:false`; 0 request lúc tải | PRD-20b · 2026-12-23 |
+| `blocks/_cart-discount.liquid` (mới) | Schema `sections/main-cart.liquid`; CHƯA có trong `templates/cart.json` | R1 | Thêm trong editor; tắt `cart_discounts` | PRD-20b · 2026-12-23 |
+| `snippets/product-form.liquid` (`show_added_note`, URL checkout) | `blocks/_product-buy-buttons.liquid`, `sections/quick-view.liquid` | R3 | Quick view không in dòng "added"; Buy it now ở `/` và `/fr` | PRD-20b · 2026-12-23 |
+| `snippets/product-card.liquid` (CSS `[data-success]`) | như mục PRD-19e | R3 | Dòng "added" ở thẻ, mọi scheme; không tự hiện khi chưa thêm | PRD-20b · 2026-12-23 |
+| `locales/en.default.json` (`cart_discount.*`), `en.default.schema.json` (`main_cart.blocks.discount.name`) | `cart-tools`, `cart-discount`, `_cart-discount` | R4 | Không khóa thô | PRD-20b · 2026-12-23 |
+
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).

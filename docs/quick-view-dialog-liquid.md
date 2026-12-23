@@ -8,7 +8,7 @@ Snippet in "vỏ" quick view MỘT lần mỗi trang: một `<div data-quick-vie
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật. Không generator.
 - **Hợp đồng ngầm (đổi là gãy mà không báo lỗi):** `[data-quick-view-root]`, `data-quick-view-src`, `data-product-form-src` (17b), `dialog` bên trong, `[data-quick-view-content]`, `[data-quick-view-status]`, `data-loading|error|adding|added|failed`, id dialog `quick-view-dialog` (id tiêu đề tạm = `quick-view-dialog-title`, JS khôi phục `aria-labelledby` về chuỗi này khi đóng).
-- **`data-added` là DỰ PHÒNG.** `quick-view.js` không đọc nó hôm nay, vì sau khi thêm giỏ thành công hộp thoại đóng ngay. Giữ để hợp đồng trạng thái đủ bộ (chú thích trong `{% doc %}`; commit `b5421a9`). Xóa nó không đổi hành vi nhưng sẽ phải thêm lại nếu sau này giữ hộp thoại mở sau khi thêm.
+- **`data-added` được dùng từ PRD-20b.** Khi setting "action after added" để khách ở lại trang, hộp thoại không đóng và `product-form.js` gọi `say('added')`; `quick-view.js` lấy chữ từ `data-added`. Với giá trị `drawer`, hộp thoại đóng nên không đọc.
 
 ## 1. Tham số `render` (khớp khối `{% doc %}`)
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
@@ -64,7 +64,7 @@ Vỏ dùng `<dialog>` của [overlay-dialog-liquid.md](overlay-dialog-liquid.md)
 4. Lúc tải trang (chưa hover): 0 request tới `quick-view.js`.
 5. Dialog mở: tên truy cập = tiêu đề sản phẩm; đóng: trả về "Quick view".
 
-Cập nhật tài liệu này khi: đổi hợp đồng `data-quick-view-*` hoặc `data-product-form-src`, đổi tham số, bỏ hoặc dùng `data-added`, hoặc đổi cách `overlay-dialog` nhận `variant`/`class`.
+Cập nhật tài liệu này khi: đổi hợp đồng `data-quick-view-*` hoặc `data-product-form-src`, đổi tham số, đổi cách dùng `data-added`, hoặc đổi cách `overlay-dialog` nhận `variant`/`class`.
 
 ## Câu hỏi mở
 - Lý do dùng lại khóa `product_card.*` thay vì khóa `quick_view.*` riêng cho adding/added/failed chưa được ghi nhận; báo cáo chỉ ghi 3 khóa `quick_view.sale_price/regular_price/sold_out` trùng nghĩa `product_card.*` "giữ để độc lập" (P2). Cần lead/chủ dự án quyết nhất quán.
