@@ -70,6 +70,8 @@
                 format uses "." as the thousands separator (e.g. 2.800.000), so divide the minor-unit amount instead.
               endcomment
               assign ff_range_max = filter.range_max | divided_by: 100.0
+              assign ff_from_placeholder = 0 | money | strip_html
+              assign ff_to_placeholder = filter.range_max | money | strip_html
             -%}
             {%- if filter.range_max > 0 -%}
               {%- liquid
@@ -121,7 +123,7 @@
                   min="0"
                   max="{{ ff_range_max }}"
                   step="any"
-                  placeholder="0"
+                  placeholder="{{ ff_from_placeholder | escape_once }}"
                   {% if filter.min_value.value != blank %}
                     value="{{ filter.min_value.value | divided_by: 100.0 }}"
                   {% endif %}
@@ -138,7 +140,7 @@
                   min="0"
                   max="{{ ff_range_max }}"
                   step="any"
-                  placeholder="{{ ff_range_max }}"
+                  placeholder="{{ ff_to_placeholder | escape_once }}"
                   {% if filter.max_value.value != blank %}
                     value="{{ filter.max_value.value | divided_by: 100.0 }}"
                   {% endif %}
@@ -190,9 +192,13 @@
                             {{- value.swatch.image | image_url: width: 72 | image_tag: width: 36, height: 36, alt: '', loading: 'lazy', class: 'facet-filters__swatch-image' -}}
                           {%- endif -%}
                         </span>
+                      {%- elsif filter.presentation == 'swatch' -%}
+                        <span class="facet-filters__swatch facet-filters__swatch--{{ ff_swatch_size }} facet-filters__swatch--empty"></span>
                       {%- endif -%}
-                      {{- value.label | escape -}}
-                      {%- if show_count %} ({{ value.count }}){% endif -%}
+                      <span class="facet-filters__text">
+                        {{- value.label | escape -}}
+                        {%- if show_count %} <span class="facet-filters__count">({{ value.count }})</span>{% endif -%}
+                      </span>
                     </label>
                   </li>
                 {%- endunless -%}
@@ -207,9 +213,11 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .facet-filters__summary: room for the minus/plus mark
-  - .facet-filters__summary::before, .facet-filters__summary::after: minus/plus: two bars; the vertical one (::before) rotates flat when open, leaving a minus. transform only
+  - .facet-filters__summary::before, .facet-filters__summary::after: minus/plus: two bars; the vertical one (::before) rotates flat when open, leaving a minus. transform only. No -50% translate, and the rotation turns on the top edge: at 1x both 1px bars stay on whole pixels
   - .facet-filters__input--switch: height stays 24: the input is its own touch target (WCAG 2.5.8)
-  - .facet-filters__swatch: white swatch needs an edge
+  - .facet-filters__swatch: white swatch needs an edge; margin keeps 8px between tiles of both sizes; keeps its colour in forced colours
+  - .facet-filters__count: inline after a real space; the margin brings the visible gap to about 8px. Forced colours repaint its own colour, so a disabled one is set to GrayText too
+  - .facet-filters__swatch--empty: keeps the tile space so the text lines up with the other rows
   - .facet-filters__swatch-image: overrides base.css img height:auto
   - .facet-filters__summary::before, .facet-filters__summary::after: forced colours drop currentColor backgrounds
   - .facet-filters__range: public knobs --stf-facet-filters-from / --stf-facet-filters-to (percentages, default 0% / 100%), written by the collection script
@@ -228,7 +236,7 @@
   }
 
   .facet-filters__group {
-    padding-block: var(--stf-space-16);
+    padding-block: var(--stf-space-8) var(--stf-space-16);
     border-bottom: var(--stf-border-thin) solid var(--stf-scheme-border);
   }
 
@@ -252,13 +260,13 @@
     inset-inline-end: var(--stf-space-4);
     top: 50%;
     width: var(--stf-size-12);
-    height: var(--stf-size-2);
+    height: var(--stf-size-1);
     background-color: currentColor;
-    translate: 0 -50%;
   }
 
   .facet-filters__summary::before {
     transform: rotate(90deg);
+    transform-origin: 50% 0;
     transition: transform var(--stf-duration-base) var(--stf-ease-out);
   }
 
@@ -267,7 +275,7 @@
   }
 
   .facet-filters__fieldset {
-    padding-block-start: var(--stf-space-16);
+    padding-block-start: var(--stf-space-4);
   }
 
   .facet-filters__item {
@@ -283,6 +291,11 @@
     gap: var(--stf-space-12);
     min-height: var(--stf-size-32);
     cursor: pointer;
+  }
+
+  .facet-filters__count {
+    margin-inline-start: var(--stf-space-4);
+    color: var(--stf-scheme-text-secondary);
   }
 
   .facet-filters__input {
@@ -355,6 +368,8 @@
     flex-shrink: 0;
     width: var(--stf-size-24);
     height: var(--stf-size-24);
+    margin-block: var(--stf-space-4);
+    forced-color-adjust: none;
     background-color: var(--swatch, transparent);
     border: var(--stf-border-thin) solid var(--stf-input-border);
     overflow: hidden;
@@ -363,6 +378,10 @@
   .facet-filters__swatch--large {
     width: var(--stf-size-32);
     height: var(--stf-size-32);
+  }
+
+  .facet-filters__swatch--empty {
+    visibility: hidden;
   }
 
   .facet-filters__swatch-image {
@@ -374,7 +393,7 @@
   .facet-filters__range {
     --stf-local-facet-filters-side: right;
     display: grid;
-    margin-block-end: var(--stf-space-16);
+    margin-block: var(--stf-space-12) var(--stf-space-16);
   }
 
   .facet-filters__range:dir(rtl) {
@@ -462,7 +481,8 @@
     }
 
     .facet-filters__input:disabled,
-    .facet-filters__input:disabled + .facet-filters__label {
+    .facet-filters__input:disabled + .facet-filters__label,
+    .facet-filters__input:disabled + .facet-filters__label .facet-filters__count {
       color: GrayText;
       border-color: GrayText;
     }

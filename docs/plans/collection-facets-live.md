@@ -50,7 +50,7 @@ Lọc và sắp xếp tức thì ở trang collection. Nền: PRD-16 (`docs/plan
 ## 4. Hợp đồng DOM và JS
 - Gốc `<collection-facets data-section-id data-update-src>`. JS chọn bằng `data-*`: `data-facets-form`, `data-facets-results` (lưới, phân trang, rỗng), `data-facets-count`, `data-facets-active`, `data-facets-status`, `data-facets-sort`, `data-facets-apply`, `data-filter`.
 - Bổ sung sau Task 01 (đã in trong markup): `data-facets-status="page|drawer"`; `data-facets-selected` (số trên nút Filter), `data-facets-sort-label`, `data-facets-sort-input` (`sort_by` ẩn), `data-facets-apply-label`, `data-facets-price-hint`; `data-facets-range` (kèm `data-highest-price`, `data-currency`), `data-facets-thumb="min|max"`; `data-columns` trên radio cỡ lưới, `data-sizes-large`, `data-sizes-small` trên vùng kết quả. Biến CSS do JS ghi: `--stf-facet-filters-from`, `--stf-facet-filters-to`.
-- Bổ sung sau Task 03a: `data-facets-chip` trên link gỡ từng thẻ, `data-facets-clear` trên mọi link "Clear all". Giao diện loader ↔ module: phần tử giữ `renderedUrl`, `targetUrl`, đọc `dataset.updateSrc`; module trả `commit(sort)`, `restore()`, `sizes()`.
+- Bổ sung sau Task 03a: `data-facets-chip` trên link gỡ từng thẻ, `data-facets-clear` trên mọi link "Clear all". Giao diện loader ↔ module: phần tử giữ `renderedUrl`, `targetUrl`, đọc `dataset.updateSrc`; module trả `commit(sort, keep)` (`keep`: ô giá đang gõ dở, giữ giá trị cũ trên URL), `restore()`, `sizes()`; module còn đọc `isPriceDirty` và gọi `syncPrice()` của phần tử (ghi thêm 12-24).
 - **Sắp xếp là link** `<a href>` do Liquid dựng từ lọc đang bật (`param_name`, `value`, min, max) + `sort_by` + `view`: chạy không cần JS, không trùng tham số.
 - **Lấy kết quả:** URL trang + `section_id`; `DOMParser`; HTML luôn từ máy chủ. Request mới hủy request cũ. Lỗi mạng hoặc HTML thiếu vùng → chuyển trang tới URL đó.
 - **Bảng lọc cập nhật TẠI CHỖ:** ghép theo `name` + `value`, chỉ đổi `disabled`, count, giới hạn giá; không thay node ô đang focus. Nhóm mới hoặc mất thì thêm, bớt.
@@ -69,6 +69,7 @@ Không thêm. Dùng lại `show_filters`, `show_sort`, `show_filter_count`, `sho
 ## 6b. Module và trách nhiệm
 Section: dữ liệu và bố cục. `facet-filters`: form lọc, dùng lại được cho tìm kiếm (F09). `facet-sort`: danh sách sắp xếp. `overlay-dialog`: khung nổi. Loader: thời điểm nạp. Module: đồng bộ kết quả. Tách theo thời điểm nạp, +1 request nhỏ chỉ ở collection.
 `localization-form` có luật menu thả riêng, trùng với biến thể mới: chuyển sang dùng chung ở đợt refactor (backlog), không sửa lần này.
+- 2026-12-24, lead: thanh giá Ở LẠI loader, không tách `facet-price.js`. Được: thanh giá hiện ngay khi mở bảng, 0 request thêm. Mất: loader mang thêm khoảng 1 KB gzip (cả file khoảng 3,9 KB, vượt số ghi nhận ở mục 7) và lệch §0.5 luật 1. Xét lại ở đợt refactor hoặc khi T06-P1 trượt vì loader.
 
 ## 7. Ngân sách (chốt sau lần đo đầu)
 CSS +4,5 KB min (chốt 12-23); loader ≤ ~0,6 KB gzip, module ≤ ~3 KB gzip (ghi nhận, không phải trần); DOM section tăng ≤ 120 node.

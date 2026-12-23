@@ -338,7 +338,8 @@
           title: mc_drawer_title,
           variant: 'drawer-start',
           content: mc_drawer_content,
-          footer: mc_drawer_footer
+          footer: mc_drawer_footer,
+          class: 'overlay-dialog--compact'
         -%}
       {%- endif -%}
 
@@ -395,16 +396,16 @@
   - .main-collection__size: Small only changes columns from 48em: below it the control would do nothing, so it is hidden
   - .main-collection__size-icon path: not selected = outline glyph in secondary text colour; selected = solid glyph (shape change, not colour alone)
   - .main-collection__size-input: radio stays native and covers the label (click, focus ring); transparent so the icon shows through
-  - .main-collection__count: hidden below 48em (the drawer button carries the number there)
-  - .main-collection__sort-button: pushed to the end below 48em; anchor of the sort menu (--stf-od-anchor is set per instance in the style tag)
+  - .main-collection__count: hidden below 48em only when the Filter button exists (it carries the number there)
+  - .main-collection__sort-button: pushed to the end below 48em when a Filter button exists; anchor of the sort menu (--stf-od-anchor is set per instance in the style tag)
   - .main-collection__chip: overrides base.css a colour and the UA link underline; the transparent border shows in forced colours
   - .main-collection__apply-count, .main-collection__apply-fallback: the label with a count only once the element is defined (scripted)
   - .main-collection__size-input[data-columns]: columns of the checked size; 2 to 5 is every value Liquid can print
   - .main-collection__active-clear, .main-collection__empty-clear: overrides base.css a colour; underline stays from the UA link style
-  - .main-collection__count, .main-collection__filter-button, .main-collection__sort-button: uppercase is fixed on purpose (the look measured before FIX-33); they no longer follow the menu text settings, which belong to the menu
+  - .main-collection__count, .main-collection__filter-button: uppercase is fixed on purpose (the look measured before FIX-33); they no longer follow the menu text settings, which belong to the menu
   MOVE→base.css: .main-collection__grid--bordered, .product-recommendations__grid--bordered (khối viền lưới dùng chung, docs/foundation-requests.md FIX-33)
   - .main-collection__grid--bordered: class set by Liquid only when listing gap is "none" (--stf-border-thin used directly, the rule never runs otherwise): each cell draws only its end and bottom line, so two cells share ONE line; clip-path crops the last column and last row line at the grid edge (outer frame stays off); top and start insets are negative so nothing else is cut
-  - .main-collection__sort-button, .main-collection__size: divider before each control that follows another, from 48em
+  - .main-collection__sort-button, .main-collection__size: 16px divider (border image, so the 44px target keeps its height) before each control that follows another, from 48em
 {% endcomment %}
 {%- stylesheet -%}
   .main-collection {
@@ -421,8 +422,13 @@
   }
 
   .main-collection__count {
-    display: none;
     margin-inline-start: auto;
+  }
+
+  .main-collection__count,
+  .main-collection__filter-button,
+  .main-collection__chip,
+  .main-collection__active-clear {
     text-transform: uppercase;
   }
 
@@ -435,7 +441,7 @@
     position: relative;
     display: grid;
     place-items: center;
-    width: var(--stf-size-32);
+    width: var(--stf-size-24);
     height: var(--stf-size-32);
     color: var(--stf-scheme-text-secondary);
   }
@@ -468,11 +474,9 @@
     gap: var(--stf-space-8);
     min-height: var(--stf-size-44);
     padding-inline: var(--stf-space-8);
-    text-transform: uppercase;
   }
 
   .main-collection__sort-button {
-    margin-inline-start: auto;
     anchor-name: var(--stf-od-anchor);
   }
 
@@ -560,7 +564,6 @@
     padding-inline: var(--stf-space-12);
     color: inherit;
     text-decoration: none;
-    text-transform: uppercase;
     background-color: var(--stf-scheme-bg-secondary);
     border: var(--stf-border-thin) solid transparent;
     overflow-wrap: anywhere;
@@ -584,10 +587,6 @@
     color: inherit;
   }
 
-  .main-collection__active-clear {
-    text-transform: uppercase;
-  }
-
   .main-collection__empty {
     display: grid;
     justify-items: center;
@@ -596,24 +595,27 @@
     text-align: center;
   }
 
+  @media not all and (min-width: 48em) {
+    .main-collection__filter-button ~ .main-collection__sort-button {
+      margin-inline-start: auto;
+    }
+
+    .main-collection__filter-button ~ .main-collection__count {
+      display: none;
+    }
+  }
+
   @media (min-width: 48em) {
     .main-collection__size {
       display: flex;
-      gap: var(--stf-space-4);
-    }
-
-    .main-collection__count {
-      display: block;
-    }
-
-    .main-collection__sort-button {
-      margin-inline-start: 0;
+      gap: var(--stf-size-2);
     }
 
     .main-collection__sort-button:not(:first-child),
     .main-collection__size:not(:first-child) {
       padding-inline-start: var(--stf-space-16);
-      border-inline-start: var(--stf-border-thin) solid var(--stf-scheme-border);
+      border-inline-start: var(--stf-border-thin) solid;
+      border-image: linear-gradient(transparent calc(50% - var(--stf-size-8)), var(--stf-scheme-border) 0 calc(50% + var(--stf-size-8)), transparent 0) 1;
     }
 
     .main-collection__grid {
@@ -747,7 +749,7 @@
         { "value": "small", "label": "t:main_collection.settings.filter_swatch_size.options.small" },
         { "value": "large", "label": "t:main_collection.settings.filter_swatch_size.options.large" }
       ],
-      "default": "large"
+      "default": "small"
     }
   ]
 }
