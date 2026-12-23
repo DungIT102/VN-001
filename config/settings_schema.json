@@ -1685,12 +1685,6 @@
       },
       {
         "type": "checkbox",
-        "id": "cart_discounts",
-        "label": "t:settings.allow_discounts_in_cart",
-        "default": true
-      },
-      {
-        "type": "checkbox",
         "id": "cart_installments",
         "label": "t:settings.installments",
         "default": false

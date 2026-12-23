@@ -25,7 +25,6 @@
     "blocks": {
       "totals": { "name": "Totals" },
       "note": { "name": "Cart note" },
-      "discount": { "name": "Discount code" },
       "checkout": { "name": "Checkout button" },
       "payment_icons": { "name": "Payment methods" }
     }
@@ -916,7 +915,6 @@
     "quick_view_icon": "Quick view icon",
     "column_gap": "Column gap",
     "allow_note_to_seller": "Allow note to seller",
-    "allow_discounts_in_cart": "Allow discounts in cart",
     "installments": "Installments",
     "accelerated_checkout_buttons": "Accelerated checkout buttons",
     "allow_shipping_rate_calculation": "Allow shipping rate calculation",

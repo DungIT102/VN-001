@@ -52,9 +52,6 @@
 <cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t | escape }}" data-after-add="{{ after_add }}"{% if after_add_url != blank %} data-after-add-url="{{ after_add_url | escape }}"{% endif %}>
   {%- capture drawer_body -%}
     <p class="visually-hidden" id="CartDrawer-Live" aria-live="polite"></p>
-    {%- if settings.cart_discounts -%}
-      <form id="CartDrawer-DiscountForm" method="get" action="{{ routes.cart_url }}" data-cart-tool-form></form>
-    {%- endif -%}
     <div class="cart-drawer__content" id="CartDrawer-Content" data-live-updated="{{ live_updated | escape_once }}" data-live-removed="{{ live_removed | escape_once }}" data-live-added="{{ live_added | escape_once }}">
       {%- if cart.item_count > 0 -%}
         {%- render 'cart-free-shipping' -%}

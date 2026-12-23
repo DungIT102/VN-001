@@ -1,76 +1,36 @@
 {%- doc -%}
-  Tools row of the cart drawer: one details per tool, only one open at a time. Reads the cart note and discount theme settings.
-  Needs the forms CartDrawer-Form (note) and CartDrawer-DiscountForm (discount) on the page.
+  Tools row of the cart drawer: the order note in a details element. Prints nothing when the cart note theme setting is off.
+  Needs the form CartDrawer-Form on the page.
 
   @example
   {% render 'cart-tools' %}
 {%- enddoc -%}
 
-{%- if settings.cart_note or settings.cart_discounts -%}
+{%- if settings.cart_note -%}
   <div class="sn-cart-tools">
-    {%- if settings.cart_note -%}
-      <details class="sn-cart-tools__tool" name="CartDrawer-Tools" data-cart-tool="note">
-        <summary class="sn-cart-tools__summary body-sm" id="CartDrawer-Note-Summary">{{ 'cart_drawer.note_toggle' | t }}</summary>
-        <div class="sn-cart-tools__panel">
-          <label class="visually-hidden" for="CartDrawer-Note">{{ 'cart_drawer.note_label' | t }}</label>
-          <textarea id="CartDrawer-Note" class="sn-cart-tools__field" name="note" form="CartDrawer-Form" rows="3">{{ cart.note | escape }}</textarea>
-        </div>
-      </details>
-    {%- endif -%}
-    {%- if settings.cart_discounts -%}
-      <details class="sn-cart-tools__tool" name="CartDrawer-Tools" data-cart-tool="discount">
-        <summary class="sn-cart-tools__summary body-sm" id="CartDrawer-Discount-Summary">{{ 'cart_discount.toggle' | t }}</summary>
-        <div class="sn-cart-tools__panel">
-          {%- render 'cart-discount', id_prefix: 'CartDrawer-Discount', form_id: 'CartDrawer-DiscountForm' -%}
-        </div>
-      </details>
-    {%- endif -%}
+    <details class="sn-cart-tools__tool" data-cart-tool="note">
+      <summary class="sn-cart-tools__summary body-sm" id="CartDrawer-Note-Summary">{{ 'cart_drawer.note_toggle' | t }}</summary>
+      <div class="sn-cart-tools__panel">
+        <label class="visually-hidden" for="CartDrawer-Note">{{ 'cart_drawer.note_label' | t }}</label>
+        <textarea id="CartDrawer-Note" class="sn-cart-tools__field" name="note" form="CartDrawer-Form" rows="3">{{ cart.note | escape }}</textarea>
+      </div>
+    </details>
   </div>
 {%- endif -%}
 
 {% comment %}
-  .sn-cart-tools: equal columns, one per printed tool.
-  .sn-cart-tools:has(> :nth-child(n)): the column count sizes the open panel.
-  .sn-cart-tools__tool: align-self start, or a stretched neighbour would sit over the open panel and take its clicks.
-  [open] > .sn-cart-tools__summary: underline tells which tool owns the full-width panel without relying on colour.
+  [open] > .sn-cart-tools__summary: underline marks the open state without relying on colour.
   .sn-cart-tools__summary: FR-CD-2: design 50, capitals override preset tt-body; flex and the webkit rule drop the marker.
-  .sn-cart-tools__panel: spans the whole row below the buttons without display:contents on details (DOM order = reading order).
   .sn-cart-tools__field: --stf-input-border; base.css sets only color, background and resize on textarea.
-  @media (scripting: none): the discount code needs script; the note posts with the cart form, so it takes the whole row.
 {% endcomment %}
 {%- stylesheet -%}
   .sn-cart-tools {
-    --stf-local-sn-cart-tools-count: 1;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
     border-block: var(--stf-border-thin) solid var(--stf-scheme-border);
-
-    &:has(> :nth-child(2)) {
-      --stf-local-sn-cart-tools-count: 2;
-    }
-
-    &:has(> :nth-child(3)) {
-      --stf-local-sn-cart-tools-count: 3;
-    }
   }
 
-  .sn-cart-tools__tool {
-    --stf-local-sn-cart-tools-index: 0;
-    align-self: start;
-
-    &:nth-child(2) {
-      --stf-local-sn-cart-tools-index: 1;
-    }
-
-    &:nth-child(3) {
-      --stf-local-sn-cart-tools-index: 2;
-    }
-
-    &[open] > .sn-cart-tools__summary {
-      text-decoration: underline;
-      text-underline-offset: var(--stf-size-4);
-    }
+  .sn-cart-tools__tool[open] > .sn-cart-tools__summary {
+    text-decoration: underline;
+    text-underline-offset: var(--stf-size-4);
   }
 
   .sn-cart-tools__summary {
@@ -89,8 +49,6 @@
   }
 
   .sn-cart-tools__panel {
-    width: calc(100% * var(--stf-local-sn-cart-tools-count));
-    margin-inline-start: calc(-100% * var(--stf-local-sn-cart-tools-index));
     padding-block-end: var(--stf-space-16);
   }
 
@@ -98,17 +56,5 @@
     width: 100%;
     padding: var(--stf-space-8);
     border: var(--stf-border-thin) solid var(--stf-input-border);
-  }
-
-  @media (scripting: none) {
-    .sn-cart-tools:not(:has([data-cart-tool='note'])),
-    .sn-cart-tools__tool[data-cart-tool='discount'] {
-      display: none;
-    }
-
-    .sn-cart-tools__panel {
-      width: auto;
-      margin-inline-start: 0;
-    }
   }
 {%- endstylesheet -%}

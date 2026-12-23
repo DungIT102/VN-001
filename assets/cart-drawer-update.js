@@ -133,7 +133,7 @@ function restoreSpot(el, spot) {
 }
 
 const showLoadError = (root) => {
-  const line = root && root.querySelector('[data-discount-error]');
+  const line = root && root.querySelector('[data-cart-tool-error]');
   if (line) line.textContent = root.dataset.textNetwork || '';
 };
 
@@ -355,7 +355,7 @@ export function attach(el, signal, scope = DRAWER) {
       if (res.ok) {
         hasWritten = true;
         const cart = await res.clone().json().catch(() => null);
-        if (cart) followCart(cart.items); // a discount code re-keys lines too
+        if (cart) followCart(cart.items); // a tool write can re-key lines too
       }
       return res;
     };
