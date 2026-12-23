@@ -100,6 +100,9 @@ Các thẻ còn lại lazy. Có hàng bộ sưu tập thì mọi thẻ sản ph�
 - **`data-live-added`** trên `[data-cart-content]` (khóa `cart_drawer.live_added`, nối câu vận chuyển), để `announce('added')` đọc khi khách thêm từ thẻ gợi ý mà trang ở lại ([cart-page-js.md](cart-page-js.md) mục 3.4).
 - **Block mới** `_cart-discount` được khai trong `blocks`, không có trong preset. Xem [_cart-discount-liquid.md](_cart-discount-liquid.md): phải thêm trong editor thì trang giỏ mới có ô mã.
 
+### 1.12 PRD-21a: vùng ứng dụng dưới giỏ (2026-12-23)
+Ngay sau `</cart-page>`, section đặt static block `{%- content_for 'block', type: '_cart-apps', id: 'cart-apps', placement: 'page' -%}`. **Đừng dời nó vào trong `<cart-page>`:** phần trong đó bị vẽ lại, form của ứng dụng bị chặn submit, và `data-key`/`data-quantity-field` của ứng dụng bị coi là dòng giỏ. Chưa có khối con thì không in gì. Ứng dụng đổi giỏ phải phát cả `cart:refresh` và `cart:updated`: [_cart-apps-liquid.md](_cart-apps-liquid.md) mục 5.1.
+
 ## 2. Cấu trúc HTML
 ```
 cart-page.main-cart#MainCart-<section.id>   data-section-id data-update-src data-error-network
@@ -181,6 +184,8 @@ Template `cart`. Dùng chung: `cart-line-item`, `quantity-input`, `button`, `pay
 10. Xóa món cuối: hai hàng hiện, mũi tên cuộn được khi hàng tràn, focus ở `.main-cart__empty-message`. CLS ≤ 0,1 (T06 đo tối đa 0,046; bước 3 ghi 0 là số trước khi có hàng gợi ý).
 
 11. (PRD-20b) Thêm block "Discount code" (fixture `/cart?view=qa-cart-tools`): áp mã, tổng khớp `/cart.js`, không tải lại; 0 `<form>` lồng nhau.
+
+12. (PRD-21a) Chưa thêm khối: 0 `[data-cart-apps]`. Thêm Custom Liquid vào "App area": đúng 1 `[data-cart-apps]` nằm ngoài `cart-page`, mép trái và phải lệch `.main-cart` ≤ 1 px; bấm +: node đó giữ nguyên.
 
 Cập nhật tài liệu này khi: đổi `min-block-size`, ngưỡng 35rem/48em, tiền tố `CartPage`, thêm setting, đổi khóa `cart.page.*`, hoặc tìm được cách −/+ không JS.
 

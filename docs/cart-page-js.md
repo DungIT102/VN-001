@@ -88,6 +88,11 @@ Bộ nạp thôi chặn: `submit` đi native (nút Update/Checkout vẫn gửi f
 - `disconnectedCallback`: `abort()`, `pending = null` (phần tử mới nạp lại module; trình duyệt cache). Trong `load()`, nếu `signal.aborted` thì trả `null` và không phát lại.
 - Editor nạp lại section: phần tử mới → `connectedCallback` mới → `attach` mới; không biến toàn cục (closure riêng). Kiểm thật trong editor: **CHỜ NGƯỜI** (AC-T01b-N3).
 
+### 5.1 `import()` nhận URL đầy đủ (FIX-42, 2026-12-23)
+`load()` gọi `import(new URL(this.dataset.updateSrc, location.href))`. File này là script thường; theme editor nạp nó từ tên miền khác, khi đó `import('//…')` lỗi và bị `.catch()` nuốt: **giỏ ở `/cart` chỉ hỏng trong editor**. Đừng rút gọn về `import(this.dataset.updateSrc)`. Lý do đầy đủ: [cart-drawer-js.md](cart-drawer-js.md) mục 1.1.
+
+`cart-page.js` không nghe `cart:refresh`: ứng dụng đổi giỏ phải phát **cả** `cart:refresh` (ngăn giỏ, số ở header) **và** `cart:updated` với `detail.source` khác `id` của `<cart-page>` (bảng ở `/cart` vẽ lại). Đã chạy thử thật ở `/cart`, 1440, Chromium: ĐẠT, không lặp vô hạn ([_cart-apps-liquid.md](_cart-apps-liquid.md) mục 5.1). Vùng ứng dụng nằm ngoài `<cart-page>` nên handler `submit` ở đây không chặn form của ứng dụng.
+
 ## 6. Byte
 | Phiên bản | Số đo | Điều kiện |
 |---|---|---|
@@ -108,6 +113,8 @@ PRD-20a làm file lớn hơn: gzip **nguyên file** (không minify, cách đo kh
 
 8. (PRD-20b) Tải `/cart`, không mở gì: 0 request `cart-discount.js`; mở Discount: module giỏ rồi `cart-discount.js`, mỗi file 1 lần.
 9. (PRD-20b) Giỏ trống, `data-after-add` = `none` hoặc `page`: bấm thêm ở thẻ gợi ý: 0 điều hướng, giỏ có 1 dòng, `[data-cart-live]` đọc "added" đúng 1 lần, focus ở `[data-cart-items]`.
+
+10. (FIX-42) `node qa/cross-origin-import.cjs cross` (từ `tools/`): ca `a-cart-page` PASS.
 
 Số byte sau PRD-20b (min/gzip, `tools/qa/js-size.cjs`, 2026-12-23): 2009/930 → 3044/1269 B. Số byte ở mục 6 là số cũ.
 

@@ -3,7 +3,7 @@
 File: `locales/en.default.schema.json`
 Liên quan: [main-collection-liquid.md](main-collection-liquid.md) · [site-header-liquid.md](site-header-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [header-group-json.md](header-group-json.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
 
-Chuỗi dùng TRONG schema (tên setting, `info`, tên block, giá trị `default`), tham chiếu bằng tiền tố `t:` (ví dụ `t:announcement_bar.name`). Khác `en.default.json` (chuỗi khách hàng thấy, dùng bằng filter `t`). Tên file theo CLAUDE.md mục 2: `<ngôn-ngữ>.default.schema.json`. Tài liệu này mới ghi khối `announcement_bar` (PRD-03) và `site_header` (PRD-04); các khối khác (`names`, `content`, `settings`, `options`, `info`) chưa được tài liệu hóa.
+Chuỗi dùng TRONG schema (tên setting, `info`, tên block, giá trị `default`), tham chiếu bằng tiền tố `t:` (ví dụ `t:announcement_bar.name`). Khác `en.default.json` (chuỗi khách hàng thấy, dùng bằng filter `t`). Tên file theo CLAUDE.md mục 2: `<ngôn-ngữ>.default.schema.json`. Các mục 1 đến 1s ghi khóa theo từng khối hoặc nhóm, theo đợt PRD thêm vào (xem tiêu đề mục). Chưa rà để chắc mọi khóa trong file đều có mặt ở đây.
 
 ## 0. Trước khi sửa tay
 - Đầu file có chú thích "auto-generated … may be overwritten" (mẫu của Shopify). Dự án sửa tay; **chưa xác minh** Shopify admin có ghi đè file này không. Giữ git làm bản đối chiếu.
@@ -279,6 +279,17 @@ Cột "Giá trị" của hai dòng `info` là bản diễn lại tiếng Việt;
 
 **PRD-20b (2026-12-23):** thêm 1 khóa `main_cart.blocks.discount.name` = `Discount code` (tên và preset của `blocks/_cart-discount.liquid`).
 
+## 1s. Khóa PRD-21a: `apps`, `cart_apps`, `custom_liquid` (2026-12-23)
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `apps.name` | `Apps` | `sections/apps.liquid` (tên và preset) |
+| `apps.settings.full_width.label` / `.info` | `Full width` / `Let the app reach both edges of the screen. Turn off to line it up with the rest of the page.` | setting `full_width` |
+| `cart_apps.name` | `App area` | `blocks/_cart-apps.liquid` |
+| `custom_liquid.name` | `Custom Liquid` | section và block `custom-liquid` (tên và preset) |
+| `custom_liquid.settings.custom_liquid.label` / `.info` | `Code` / `Paste code from an app, or your own HTML or Liquid. Nothing shows on the page while this is empty.` | setting `custom_liquid` |
+
+**Lưu ý:** `custom_liquid.table_label` (chuỗi cho khách) nằm ở `en.default.json`, không ở file này.
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.
@@ -309,6 +320,8 @@ Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (mục 4). 
 Lý do và phương án A/B: [settings-schema-json.md](settings-schema-json.md) mục 3e. **Bẫy:** nếu sau này `page_width` áp thêm nơi (phương án A), chữ này phải đổi cùng lúc, nếu không merchant đọc sai phạm vi. Chỉ có `en.default.schema.json`, không có ngôn ngữ khác cần dịch.
 
 11. (PRD-19d) Editor, template Product: block "Product videos" có "Heading" mặc định "See it in action @stylist" (không nghiêng), block "Style it with" mặc định "Style it with", "Buy buttons" có "Show sticky buy bar"; 0 khóa thô.
+
+12. (PRD-21a) Editor: thấy "Apps" ở tab Apps/Add section, "App area" ở Cart page và Cart drawer, "Custom Liquid" có ô "Code"; 0 khóa thô.
 
 Cập nhật tài liệu này khi: thêm khóa hoặc ngôn ngữ, đổi giá trị `shop_now`, hoặc đã tài liệu hóa các khối còn lại.
 

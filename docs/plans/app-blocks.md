@@ -42,7 +42,7 @@ File đi kèm 21a: `locales/en.default.schema.json` (và `en.default.json` nếu
 - **Vùng ứng dụng trong giỏ nằm NGOÀI phần HTML bị thay.** Mỗi lần giỏ đổi, `cart-drawer-update.js` thay toàn bộ `[data-cart-content]` (trang giỏ), `#CartDrawer-Content` và `.overlay-dialog__footer` (ngăn giỏ). Ứng dụng nằm trong đó sẽ mất DOM và trạng thái JS. Nằm trong `<form>` giỏ thì form của ứng dụng cũng hỏng (form lồng form).
 - Một section chỉ có một vùng `content_for 'blocks'`, và ở `main-cart` vùng đó đang nằm trong phần bị thay. Vì vậy dùng **static block** `_cart-apps` (đặt bằng `content_for 'block'`), schema của nó chỉ nhận `@app` và `custom-liquid`, in con bằng `content_for 'blocks'`.
 - Vị trí: trang giỏ ở ngay SAU `</cart-page>` (đổi sau T0: `cart-page.js:41` chặn submit và `cart-drawer-update.js` coi `data-key`, `data-quantity-field` bên trong là dòng giỏ); ngăn giỏ ở trong thân dialog, sau `#CartDrawer-Content`. Chưa có ứng dụng thì không để khoảng trống.
-- Ứng dụng tự đổi giỏ: tài liệu ghi cách gọi `cart:refresh` để giỏ vẽ lại, và nghe `cart:updated`. Không thêm API mới.
+- Ứng dụng tự đổi giỏ: tài liệu ghi cách phát CẢ `cart:refresh` (ngăn giỏ, số ở header) và `cart:updated` có `detail.source` khác id của giỏ (bảng ở `/cart`). Không thêm API mới. (Lead sửa 2026-12-23: bản đầu chỉ ghi `cart:refresh`, đo thấy bảng `/cart` không vẽ lại.)
 - JS: chỉ một điều kiện trong `cart-drawer.js` (Biên bản), nhận vùng ứng dụng bằng `data-*`, không bằng class. CSS: chỉ lề và khoảng cách, theo tên §5.1.
 
 ## 6. Setting

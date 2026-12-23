@@ -8,7 +8,7 @@ Custom element `<cart-drawer>` (PRD-07). Nó là phần JS NHỎ chạy ở mọ
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật. Không có generator, không có bản minified trong repo (Theme Store cấm file minified).
 - Tên thuộc tính/sự kiện mà `sections/cart-drawer.liquid`, `sections/site-header.liquid` và `cart-drawer-update.js` phụ thuộc: xem mục 2. Đổi là gãy mà **Liquid/JS không báo lỗi**.
-- **Cập nhật 2026-12-23:** listener `cart:refresh` (trong `connectedCallback`) có MỘT bên phát: `assets/cart-page.js`, ở trang `/cart`. Khi nghe `cart:updated` có `detail.source` bằng `id` của chính `<cart-page>` (trang vừa đổi số lượng hay xóa dòng thành công, qua `cart-drawer-update.js`), nó gọi `document.dispatchEvent(new Event('cart:refresh'))` để drawer và bong bóng số lượng ở header cập nhật theo. **Đừng bỏ listener:** không có nó thì sau khi sửa giỏ ở `/cart`, drawer và số ở header giữ dữ liệu cũ, và không có lỗi nào báo. Riêng `assets/product-card.js` KHÔNG phát sự kiện này mà gọi thẳng `drawer.load()`, `api.refresh()`, `open()` (Biên bản C1-FIX2, tránh tải đôi; [product-card-js.md](product-card-js.md)); đổi chữ ký `load()`/`open()` là gãy quick add.
+- **Cập nhật 2026-12-23:** listener `cart:refresh` (trong `connectedCallback`) có hai nguồn phát. (1) `assets/cart-page.js`, ở trang `/cart`: khi nghe `cart:updated` có `detail.source` bằng `id` của chính `<cart-page>` (trang vừa đổi số lượng hay xóa dòng thành công, qua `cart-drawer-update.js`), nó gọi `document.dispatchEvent(new Event('cart:refresh'))`. (2) Ứng dụng tự đổi giỏ, phát kèm `cart:updated` ([_cart-apps-liquid.md](_cart-apps-liquid.md) mục 5.1). **Đừng bỏ listener:** không có nó thì sau khi sửa giỏ ở `/cart`, drawer và số ở header giữ dữ liệu cũ, và không có lỗi nào báo. Riêng `assets/product-card.js` chỉ phát sự kiện này khi đã định rời trang mà còn ở lại ([product-card-js.md](product-card-js.md)); đường thêm giỏ thường gọi thẳng `drawer.load()`, `api.refresh()`, `open()` (Biên bản C1-FIX2, tránh tải đôi), đổi chữ ký `load()`/`open()` là gãy quick add.
 
 ## 1. Vì sao tách đôi: file nhỏ mọi trang + module nạp lười
 - **Vấn đề.** Kế hoạch gốc cho một file JS ≤ 3,5 KB min. Sau T03b, logic cập nhật giỏ đo **6.427 B min** (Biên bản 2026-12-03, T03b) — vượt trần, và phần lớn trang không bao giờ mở giỏ.
@@ -17,6 +17,15 @@ Custom element `<cart-drawer>` (PRD-07). Nó là phần JS NHỎ chạy ở mọ
 - **Nhược:** hai file phải khớp hợp đồng `attach(el, signal)`; lần mở đầu có độ trễ tải module (drawer vẫn mở ngay, nút −/+ chưa chạy tới khi module về); tải hỏng thì **không thử lại** (xem mục 4).
 - **Cách khác đã cân nhắc:** (1) một file duy nhất ~6,4 KB: vượt trần 3,5 KB. (2) Render client từ `/cart.js` (loại từ Biên bản §0: lặp markup, tiền sai market, JS nặng). (3) Không JS, mỗi +/− tải lại trang: loại từ Biên bản §0 (phương án B).
 
+### 1.1 Vì sao `import()` nhận URL đầy đủ (FIX-42, 2026-12-23)
+- **Vấn đề.** Theme editor nạp asset từ tên miền khác trang (`cdn.shopify.com`). Trong script thường (không phải `type="module"`) khác tên miền, `import('//…')` không phân giải được vì URL gốc là `about:blank`. `.catch()` nuốt lỗi: ngăn giỏ mở được nhưng +, −, xóa im lặng.
+- **Giải pháp.** `import(new URL(src, location.href))`.
+- **Quy ước:** script thường gọi `import()` phải dùng URL đầy đủ. **Xóa đi thì giỏ (file này và `cart-page.js`), tìm kiếm (`search-drawer.js`), xem nhanh (`product-card.js`) hỏng CHỈ trong editor**; trang thật và theme dev vẫn chạy nên khó thấy.
+- **Máy kiểm:** `node qa/cross-origin-import.cjs cross` (từ `tools/`, cần theme dev và `STORE_PASSWORD`): code cũ FAIL 4/4, code mới PASS 4/4; `same` PASS 4/4.
+- **Ưu:** 0 request thêm. **Nhược:** biểu thức lặp ở 4 file.
+- **Cách khác** (Biên bản `docs/plans/fix-editor-import.md`): thêm `https:` trong Liquid (theme dev dùng dạng địa chỉ khác, có thể hỏng); đổi 4 script sang `type="module"` (đổi cách nạp trên mọi trang, rủi ro lớn hơn). Không tách hàm chung: thêm file hay biến toàn cục đắt hơn phần lặp.
+- Đã kiểm trong editor thật (Chrome): trang giỏ, ngăn giỏ, ngăn tìm kiếm. **Chưa kiểm:** xem nhanh trong editor thật, Firefox, WebKit.
+
 ## 2. Hợp đồng
 | Mục | Giá trị | Ai dùng | Ghi chú |
 |---|---|---|---|
@@ -24,9 +33,14 @@ Custom element `<cart-drawer>` (PRD-07). Nó là phần JS NHỎ chạy ở mọ
 | `data-update-src` | URL `cart-drawer-update.js` | `load()` | Thiếu → `load()` trả `null`, drawer vẫn mở/đóng |
 | `data-section-id` | `section.id` | `cart-drawer-update.js` | Không đọc ở file này |
 | `data-cart-drawer-trigger` | trên link giỏ header | click/keydown ủy quyền trên `document` | Thêm ở `sections/site-header.liquid`; nhiều link cùng thuộc tính cũng chạy |
-| Sự kiện nhận | `click`, `keydown` (Space), `shopify:section:load`, `cart:refresh`, `close` (trên dialog), `submit` | — | Mọi listener gắn với một `AbortController` |
+| Sự kiện nhận | `click`, `keydown` (Space, trên `document`), `click`, `keydown` (Enter), `change` (ba cái này trên chính thẻ, mục 3.2), `shopify:section:load`, `cart:refresh`, `close` (trên dialog), `submit` | — | Mọi listener gắn với một `AbortController` |
 | Sự kiện phát | không | — | Không phát sự kiện riêng; `overlay:open`/`overlay:close` do `overlay-dialog.js` phát |
-| Phương thức | `open(trigger)`, `close()`, `load()`, `upgrade()` | — | `load()` trả Promise của `attach(...)` (`{ refresh }`) hoặc `null` |
+| Phương thức | `open(trigger)`, `close()`, `load()`, `upgrade()` | — | `load()` trả Promise của `attach(...)` hoặc `null` |
+| `this.api` | Kết quả `attach(...)`, chỉ có khi module **đã gắn** | `ownControl()` | Gán trong `handOver()`. `null` nghĩa là đang chờ hoặc nạp hỏng: loader còn phải tự lo +, −, Enter |
+| `this.held` | `Map` ô số lượng → thao tác cuối (`increase`, `decrease`, `field`) | `hold()`, `handOver()` | Xóa sau khi giao |
+| `api.commit(field, kind)` | Hàm của `cart-drawer-update.js` | `handOver()` | Chỉ loader ngăn giỏ gọi |
+| `[data-quantity-field]`, `[data-quantity-action]`, `[data-quantity-input]` | Ô số, nút −/+, khung bọc | `holdStep()`, `holdEnter()`, `holdTyped()`, `cart-drawer-update.js` | In ở `snippets/quantity-input.liquid` |
+| `[data-cart-apps]` | Vùng ứng dụng | `submit`, `ownControl()` | Loader bỏ qua form và ô nằm trong đó |
 
 ## 3. Hành vi từng phần
 | Phần | Làm gì | Vì sao (nguồn) |
@@ -35,17 +49,46 @@ Custom element `<cart-drawer>` (PRD-07). Nó là phần JS NHỎ chạy ở mọ
 | Click | `closest(trigger)`; bỏ qua nếu đã `preventDefault`, chuột không phải trái, hoặc có Meta/Ctrl/Shift/Alt; ngược lại `preventDefault()` + `open()` | Chuột giữa/Ctrl+click vẫn mở `/cart` trong tab mới (comment trong code) |
 | Keydown Space | `preventDefault()` + `open()` trên phần tử `[data-cart-drawer-trigger]` | `role="button"` kích hoạt bằng Space; Enter đã đi qua click của link |
 | `shopify:section:load` | gọi lại `upgrade()` | Editor nạp lại header → link mới mất `role` (comment trong code) |
-| `cart:refresh` | `load()` rồi `api.refresh()` | Bên phát: `assets/cart-page.js` sau khi `/cart` tự đổi giỏ (mục 0). Product-card không dùng, nó gọi `load()` + `refresh()` trực tiếp |
+| `cart:refresh` | `load()` rồi `api.refresh()` | Bên phát: `assets/cart-page.js` sau khi `/cart` tự đổi giỏ, và ứng dụng (mục 0). Đường thêm giỏ thường của product-card không dùng, nó gọi `load()` + `refresh()` trực tiếp |
 | `close` trên dialog | `setTimeout` một tác vụ rồi `trigger.focus()` nếu focus còn ở `body`/trong dialog | WebKit đặt focus SAU sự kiện `close`; handler khác đã chuyển focus thì không giành lại |
-| `submit` | `preventDefault()` trừ khi `submitter.name === 'checkout'` | Enter trong ô số/ghi chú không được kích nút Checkout, kể cả khi module chưa tải (comment trong code) |
+| `click`, `keydown` Enter, `change` (trên thẻ) | `holdStep()`, `holdEnter()`, `holdTyped()`: chỉ khi module chưa gắn và đích ngoài `[data-cart-apps]` (`ownControl()`) | FIX-43, FIX-44, mục 3.2 |
+| `submit` | Form trong `[data-cart-apps]`: cho qua. Còn lại `preventDefault()` trừ khi `submitter.name === 'checkout'` | Chỉ nút Checkout được gửi form giỏ. Enter trong ô số lượng mang `submitter` là chính nút Checkout nên handler này không phân biệt được (mục 3.2) |
 
 **Bẫy.** Trả focus ở đây là DỰ PHÒNG chồng lên cơ chế của `overlay-dialog.js` (FIX-02: trả focus về đúng nút đã mở, [overlay-dialog-js.md](overlay-dialog-js.md) mục 2b). Cả hai cùng chạy; `activeElement` đã ở chỗ hợp lệ thì file này không làm gì.
+
+### 3.1 Form của ứng dụng được gửi bình thường (PRD-21a T03, 2026-12-23)
+- **Vấn đề.** Handler `submit` chặn mọi thứ không phải nút Checkout, nên form của ứng dụng trong "App area" bấm mà không gửi.
+- **Giải pháp.** Thêm dòng đầu `if (event.target.closest('[data-cart-apps]')) return;`. Xét `event.target` (cái form), không xét `submitter`: nút trong vùng ứng dụng mang `form="CartDrawer-Form"` là gửi form giỏ, vẫn bị chặn. Không `stopPropagation`.
+- **Ưu:** một điều kiện. **Nhược:** phụ thuộc mới vào `data-cart-apps`, in ở `blocks/_cart-apps.liquid`, đặt trong `sections/cart-drawer.liquid`; đổi tên không báo lỗi.
+- **Kết quả kiểm** (functional-qa, commit d5d3245): AC-T03-N1 ĐẠT 6/6, N2 ĐẠT 4/4, Chromium và WebKit. Đối chứng code cũ: 4 ca trong ngăn giỏ FAIL. +70 B gzip.
+- **CHỜ NGƯỜI:** ứng dụng thật (AC-T03-N4, gồm đo CLS khi khối nạp muộn). **CHƯA KIỂM:** Firefox, theme editor thật.
+- Ứng dụng tự đổi giỏ thì phát **cả** `cart:refresh` **và** `cart:updated`: [_cart-apps-liquid.md](_cart-apps-liquid.md) mục 5.1.
+
+### 3.2 +, −, Enter và số gõ tay khi module chưa gắn (FIX-43, FIX-44, 2026-12-23)
+- **Vấn đề.** Khi `cart-drawer-update.js` đang tải hoặc bị chặn: (a) Enter trong ô là gửi ngầm bằng nút submit mặc định, ở đây là Checkout, nên khách bị đưa sang thanh toán (`event.submitter` là nút Checkout, handler `submit` cho qua); (b) bấm +/− không có ai nghe nên mất im lặng.
+- **Giải pháp** (Biên bản `docs/plans/fix-drawer-enter.md` và `docs/plans/fix-drawer-steps.md`).
+```
+click [data-quantity-action] ─► holdStep:  field.stepUp()/stepDown(), số đổi ngay
+keydown Enter trong ô        ─► holdEnter: preventDefault
+change (gõ số rồi rời ô)     ─► holdTyped
+      (chỉ khi this.api chưa có và ngoài [data-cart-apps])
+            └─► hold(field, action): this.held (mỗi ô một mục, thao tác cuối), load()
+                  ├─ module gắn  ─► handOver(api): api.commit(field, action) cho từng ô
+                  │                 còn trong trang và value khác defaultValue
+                  └─ module hỏng ─► api = null, không gửi; số vẫn nằm trong ô
+```
+  Giá trị ô được đọc lúc giao, không phải lúc bấm. Ví dụ: số 1, bấm + ba lần thì ô hiện 4 ngay, sau đó gửi một lần với 4. Bấm + rồi − thì value bằng `defaultValue` nên không gửi gì. Hai dòng cùng bị sửa thì gửi đủ cả hai. `action` quyết định focus về nút −/+ hay ô số.
+- Module nghe trên cùng thẻ nhưng gắn sau, và `ownControl()` đứng ngoài khi đã có `this.api`, nên không sự kiện nào bị xử lý hai lần.
+- **Ưu:** khách thấy số đổi tức thì; không mất thao tác; module hỏng thì Checkout vẫn gửi đúng số đang hiện; trình duyệt tự giữ số trong `min`/`max` qua `stepUp()`/`stepDown()`.
+- **Nhược:** thêm byte vào file nạp mọi trang (mục 5). Module hỏng thì số trong ô đổi nhưng **tổng tiền trong ngăn chưa đổi**; Checkout vẫn gửi đúng số.
+- **Còn hở (J5, code-reviewer đọc code, CHƯA ĐO):** `/cart` chỉ giữ cú bấm cuối nên bấm + ba lần ra +1; ở ngăn giỏ, mã giảm giá gửi lúc module đang tải mất im lặng; ghi chú gõ rồi bấm View cart có thể mất. Xem `docs/refactor-backlog.md`.
+- **Cách khác** (Biên bản): chỉ chặn Enter (khách bấm mà không thấy gì xảy ra); phát lại sự kiện tổng hợp (cách của FIX-43, lead thay bằng đổi số trong ô vì ít mẹo hơn); để tới đợt refactor (khách mạng chậm vẫn gặp).
 
 ## 4. Vòng đời và dọn dẹp
 - `connectedCallback`: tạo `AbortController`, tìm `dialog`, gắn listener. Không có `<dialog>` thì thoát sớm.
 - `disconnectedCallback`: `abort()` gỡ MỌI listener một lần; đặt `pending = null` để element mới (editor nạp lại section) `attach` lại — module được trình duyệt cache nên không tải lại.
 - Chống định nghĩa hai lần: bọc bằng `if (!customElements.get('cart-drawer'))`.
-- **`import()` hỏng bị nuốt** (`.catch(() => null)`) và `pending` giữ `null`: không retry. Hệ quả: nếu mạng lỗi đúng lúc mở lần đầu, −/+/xóa không chạy tới khi tải lại trang; drawer vẫn mở/đóng. Lý do chọn "không retry" chưa được ghi nhận, cần hỏi js-builder/lead.
+- **`import()` hỏng bị nuốt** (`.catch(() => null)`) và `pending` giữ `null`: không retry. Hệ quả: nếu mạng lỗi đúng lúc mở lần đầu, +/− chỉ đổi số trong ô (tổng tiền không đổi), Enter bị chặn, giỏ không vẽ lại cho tới khi tải lại trang; drawer vẫn mở/đóng, link xóa vẫn chạy, Checkout vẫn gửi đúng số đang hiện. Lý do chọn "không retry" chưa được ghi nhận, cần hỏi js-builder/lead.
 - Trong editor: thử gỡ/gắn lại — 0 rồi 1 bộ listener, mở 1 lần (T03a-R1 ĐẠT). Kiểm trong theme editor thật: CHỜ NGƯỜI (T03a-N2, kịch bản `docs/reports/cart-drawer-t03a-n2.md`).
 
 ## 5. Byte
@@ -55,6 +98,17 @@ Custom element `<cart-drawer>` (PRD-07). Nó là phần JS NHỎ chạy ở mọ
 | Minified (esbuild `--minify`) | 1.933 B | tự đo lại 2026-12-03, khớp báo cáo nghiệm thu |
 | Minified + gzip -9 | 797 B | tự đo |
 | Trần | ≤ 2 KB min | Biên bản T03b |
+
+Sau FIX-43 (số của lead, đo trước lần sửa chú thích cuối):
+
+| Số đo | Trước FIX-43 | Sau FIX-43 |
+|---|---|---|
+| Minified | 1.994 B | 2.480 B |
+| Gzip | 812 B | 972 B |
+
+Sau FIX-44 (code-reviewer đo 2026-12-23): minified **3.012 B**, gzip **1.113 B**.
+
+Bảng trên cùng là số cũ (2026-12-03). Mức "≤ 2 KB min" của Biên bản T03b hết hiệu lực từ 2026-12-17 (CLAUDE §1: không còn trần byte JS; byte chỉ ghi nhận).
 
 JS mọi trang toàn theme: 7,7 KB min (báo cáo T06; trần 16 KB). Khi trang có carousel và drawer đã mở: ≈ 17,6 KB, vượt best practice 16 KB cấp theme (P2 trong báo cáo, chưa quyết).
 
@@ -68,7 +122,7 @@ JS mọi trang toàn theme: 7,7 KB min (báo cáo T06; trần 16 KB). Khi trang 
 | T03a-N2 theme editor | CHỜ NGƯỜI |
 
 ## 7. Tự kiểm tra / Checklist khi sửa file này
-1. `esbuild assets/cart-drawer.js --minify` → ≈ 1.933 B (trần 2.048 B).
+1. `esbuild assets/cart-drawer.js --minify` → ≈ 3.012 B, gzip ≈ 1.113 B (số ghi nhận, không phải trần).
 2. Trang bất kỳ, chưa bấm gì: Network có `cart-drawer.js`, **không có** `cart-drawer-update.js`.
 3. Bấm icon giỏ ở 1440 và 375: dialog mở (`:modal`), focus ở nút Close, tiêu đề "Cart (n)". Esc → focus về link giỏ.
 4. Ctrl+click icon giỏ: mở `/cart` ở tab mới, drawer KHÔNG mở.
@@ -76,10 +130,15 @@ JS mọi trang toàn theme: 7,7 KB min (báo cáo T06; trần 16 KB). Khi trang 
 6. Gỡ `<cart-drawer>` khỏi DOM rồi gắn lại: bấm icon giỏ mở đúng một lần.
 7. `dispatchEvent(new CustomEvent('cart:refresh'))` khi drawer đóng: có đúng 1 request `?sections=<id>`.
 7b. Thêm giỏ từ thẻ sản phẩm (PRD-08): đúng 1 request `?sections=<id>` (không tải đôi), rồi drawer mở với giỏ khớp `/cart.js`.
-8. Gõ Enter trong ô số lượng: không chuyển tới trang Checkout.
+8. (FIX-43) Module bị giữ 3 s: gõ 2 rồi Enter: 0 request tài liệu, ngăn còn mở, sau khi nạp đúng 1 `cart/change`. Module bị chặn: 0 request tài liệu; bấm Checkout: đúng 1 `POST /cart` có số vừa gõ. Kịch bản: `node qa/cart-apps.cjs enter` (từ `tools/`).
+8b. (FIX-44) Module bị giữ 3 s: + ba lần từ số 1: ô hiện 4 ngay, sau khi nạp đúng 1 `cart/change`; + rồi −: 0 `cart/change`. Module bị chặn: + hai lần: ô hiện 3, Checkout gửi 1 `POST /cart` có số 3. Kịch bản: `node qa/cart-apps.cjs steps`.
 
-Cập nhật tài liệu này khi: đổi tên thẻ/thuộc tính ở mục 2, đổi hợp đồng `attach`, thêm sự kiện phát, hoặc byte vượt 2 KB min.
+9. (FIX-42) `node qa/cross-origin-import.cjs cross` và `same`: mỗi chế độ 4/4 PASS.
+10. (PRD-21a) Form trong "App area" của ngăn giỏ: bấm gửi thì đi đúng 1 request; Enter ở ô mã giảm giá: 0 request tài liệu (`node qa/cart-apps.cjs form` và `enter`).
+
+Cập nhật tài liệu này khi: đổi tên thẻ/thuộc tính ở mục 2, đổi hợp đồng `attach`, đổi cách giữ và giao thao tác (`hold`, `handOver`, `commit`), hoặc thêm sự kiện phát.
 
 ## Câu hỏi mở
 - Vì sao `import()` hỏng không retry? Lý do chưa được ghi nhận (hỏi js-builder/lead).
+- (FIX-44) J5 còn hở ở `/cart`, mã giảm giá và ghi chú (mục 3.2, `docs/refactor-backlog.md`): khi nào sửa (chủ dự án).
 - Ngân sách JS toàn theme khi trang có carousel + drawer đã mở ≈ 17,6 KB > 16 KB: chủ dự án quyết chấp nhận hay giảm.
