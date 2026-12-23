@@ -66,13 +66,15 @@ Grep lại 2026-12-23: 8 file, 18 setting; 17 setting in ra HTML ở 18 chỗ; `
 **Thuật toán** ("thẻ" = phần giữa `<` và dấu `>` ĐẦU TIÊN)
 1. Không có `<` → in nguyên, dừng.
 2. Nối một ký tự lính canh vào cuối rồi `split: '<'`; đoạn đầu in nguyên; đoạn cuối bỏ lính canh trước khi xét.
-3. Mỗi đoạn sau: không có `>` → `&lt;`. Có thì phải khớp một trong ba, còn lại `&lt;`:
+3. Mỗi đoạn sau: không có `>` → `&lt;`. Có thì phải khớp một trong bốn (không thuộc tính, có thuộc tính, thẻ đóng, comment của editor), còn lại `&lt;`:
    - **Không thuộc tính:** BẰNG đúng một phần tử trong mảng tên (phân biệt hoa/thường); `br`, `br/`, `br /` không vào ngăn xếp.
-   - **Có thuộc tính** (`a span div ul ol li time`): bỏ tên, nối lính canh, `split: '"'`. Phần tử chẵn bằng đúng ` href=`, ` target=`, ` title=`, ` rel=` (chỉ `a`), ` class=` hoặc ` datetime=` (chỉ `time`); phần tử cuối bằng đúng lính canh. `class` bắt đầu bằng `metafield-`, không có dấu cách. `href` (sau `downcase`) rỗng hoặc bắt đầu bằng `/`, `#`, `?`, `https://`, `http://`, `mailto:`, `tel:`. `rel` không còn chứa `opener` sau khi bỏ `noopener`. `target` chỉ nhận rỗng, `_blank`, `_self`. Số phần tử sau `split: '"'` < 10 (tối đa 4 thuộc tính).
+   - **Có thuộc tính** (`a span div ul ol li time`): bỏ tên, nối lính canh, `split: '"'`. Phần tử chẵn bằng đúng ` href=`, ` target=`, ` title=`, ` rel=` (chỉ `a`), ` class=`, ` datetime=` (chỉ `time`) hoặc ` style=` (chỉ `span`); phần tử cuối bằng đúng lính canh. `class` bắt đầu bằng `metafield-`, không có dấu cách. `href` (sau `downcase`) rỗng hoặc bắt đầu bằng `/`, `#`, `?`, `https://`, `http://`, `mailto:`, `tel:`. `rel` không còn chứa `opener` sau khi bỏ `noopener`. `target` chỉ nhận rỗng, `_blank`, `_self`. Số phần tử sau `split: '"'` < 10 (tối đa 4 thuộc tính).
    - **Thẻ đóng:** `/tên` với tên đang ở đỉnh ngăn xếp.
+   - **Comment của theme editor:** phần trước `>` đầu tiên bắt đầu đúng bằng `!-- BEGIN setting: ` hoặc `!-- END setting: ` và kết thúc bằng ` --` thì giữ nguyên làm comment (không chứa `>` nên luôn trơ); comment khác vẫn thành chữ.
+   - **`style` của `span`:** chỉ `span`, và chỉ khi giá trị BẰNG ĐÚNG `text-decoration:underline` (theme editor lưu gạch chân theo cách này). Không nhận biến thể (dấu cách, dấu chấm phẩy, thêm khai báo); `div`, `ul`, `ol`, `li` vẫn chỉ ` class=`.
 4. Được giữ thì in `<` + nguyên đoạn. Hết chuỗi: in thẻ đóng cho mọi tên còn trong ngăn xếp.
 
-Entity (`javascript&#58;`), tab, xuống dòng, dấu cách đầu, chữ hoa, nháy đơn, `<!--`, `<` lửng tự rơi vào "không khớp"; KHÔNG viết luật chặn riêng.
+Entity (`javascript&#58;`), tab, xuống dòng, dấu cách đầu, chữ hoa, nháy đơn, `<!--` (trừ hai comment của editor ở trên), `<` lửng tự rơi vào "không khớp"; KHÔNG viết luật chặn riêng.
 
 **Thẻ không cân:** dùng ngăn xếp (chuỗi tên nối bằng dấu phẩy) để đầu ra luôn cân, `<a>`/`<strong>` hở không lan ra cả trang; mất: thẻ đóng lạc hiện thành chữ. Không đếm mở = đóng như `rich-text`: `</div><div>` vẫn qua và đóng khung của trang. Thêm một luật: `<li>` chỉ giữ khi đỉnh ngăn xếp là `ul`/`ol`, vì `<li>` trần đóng luôn `<li>` của `trust-icons`.
 
@@ -117,6 +119,19 @@ Entity (`javascript&#58;`), tab, xuống dòng, dấu cách đầu, chữ hoa, n
 | L10 | `<ul>` + 130 lần `<li>x</li>` + `</ul>` | = |
 | L11 | `Dòng 1[LF]Dòng 2` | = (còn nguyên LF) |
 | L12 | `my <i>inline</i> <b>text</b>` với `inline: true` | = |
+| L13 | `<!-- BEGIN setting: a__b.content --><ul><li>x</li></ul><!-- END setting: a__b.content -->` | = |
+| L14 | `<ul><li>Add</li><li><strong>Hello</strong></li><li><a href="/collections/bags" title="Bags"><em>google</em></a></li><li><a href="/collections/best-sellers" target="_blank" title="Best sellers">bye</a></li></ul>` | = |
+| L15 | `<!-- BEGIN setting: a.heading -->Hi <strong>x</strong><!-- END setting: a.heading -->` với `inline: true` | = |
+| L16 | `<p><br/><span style="text-decoration:underline">Hello World</span></p>` | = |
+| L17 | `<strong><span style="text-decoration:underline">x</span></strong> <a href="/x" title="X"><span style="text-decoration:underline">y</span></a>` với `inline: true` | = |
+| A25 | `<!-- BEGIN setting: x --!><img src=x onerror=S data-sec>` | hai `<` → `&lt;`, còn lại nguyên |
+| A26 | `<!-- BEGIN setting: ><img src=x onerror=S data-sec> -->` | hai `<` → `&lt;`, còn lại nguyên |
+| A27 | `<!--><img src=x onerror=S data-sec>-->` | hai `<` → `&lt;`, còn lại nguyên |
+| A28 | `<!-- BEGIN setting: x <img src=x onerror=S data-sec> -->` | hai `<` → `&lt;`, còn lại nguyên |
+| A29 | `<span style="text-decoration:underline;position:fixed;inset:0">x</span>` | hai `<` → `&lt;`, còn lại nguyên |
+| A30 | `<span style="background:url(https://example.invalid/x)">x</span>` | hai `<` → `&lt;`, còn lại nguyên |
+| A31 | `<div style="text-decoration:underline">x</div>` | hai `<` → `&lt;`, còn lại nguyên |
+| A32 | `<span style="text-decoration:underline" onclick="S">x</span>` | hai `<` → `&lt;`, còn lại nguyên |
 
 ## 5. Chi tiết task
 Xong khi mọi AC ĐẠT, DoD §9 đạt, cổng lead qua. Lệnh `matrix` (từ `tools/`): `QA_BASE=http://127.0.0.1:9239 STORE_PASSWORD=… QA_NO_POPUP=1 MSYS_NO_PATHCONV=1 node qa/security-safe-rich-text.cjs matrix`, trang `/?view=qa-safe-rich-text`, Chromium 1280×900.
@@ -135,8 +150,8 @@ Xong khi mọi AC ĐẠT, DoD §9 đạt, cổng lead qua. Lệnh `matrix` (từ
 
 | ID | Tiêu chuẩn | Cách kiểm và ngưỡng | Người kiểm | Bằng chứng | Chứng minh |
 |---|---|---|---|---|---|
-| AC-T01-N1 | L1–L12 ra đúng cột "Ra" từng ký tự | `matrix`: 12/12 mã `L*` PASS. Không tính: khoảng trắng của section thử | functional-qa | log | N1, N2 |
-| AC-T01-N2 | A1–A24 ra đúng cột "Ra", không script chạy | `matrix`: mọi mã `A*` (cả biến thể A3, A5) PASS; `window.__sec` = null sau 2 s; `[data-sec]` = 0 trong cả trang. Không tính: log console | functional-qa | log | S1a |
+| AC-T01-N1 | L1–L17 ra đúng cột "Ra" từng ký tự | `matrix`: 17/17 mã `L*` PASS. Không tính: khoảng trắng của section thử | functional-qa | log | N1, N2 |
+| AC-T01-N2 | A1–A32 ra đúng cột "Ra", không script chạy | `matrix`: 35/35 mã `A*` (A1–A32 và biến thể A3b, A5b, A5c) PASS; `window.__sec` = null sau 2 s; `[data-sec]` = 0 trong cả trang. Không tính: log console | functional-qa | log | S1a |
 | AC-T01-P1 | Có đường tắt; 0 JS, 0 CSS | đọc code: chuỗi không có `<` không chạy `split` hay `for`; số thẻ `stylesheet`, `style`, `javascript`, `script` trong snippet = 0. Không tính: chữ trong `{% doc %}` | code-reviewer | file:dòng | P1 |
 | AC-T01-R1 | Tên và cú pháp sạch | `shopify theme check --path .` 0 error ở file mới; `validate_theme` sạch; `node tools/qa/naming.cjs check snippets/safe-rich-text.liquid` FAIL=0. Không tính: lỗi có sẵn ở file khác | code-reviewer | log | R2 |
 | AC-T01-R2 | Code sạch §0.5 luật 1–5: 0 P1; diff chỉ gồm file được phép | bảng "Luật → kết quả", `git diff --stat`. Không tính: file bẩn của người dùng | code-reviewer | bảng | DoD |
@@ -200,3 +215,6 @@ Nhóm A: không áp dụng, không đổi giao diện. Chưa có quyền: N2 CH�
 - 2026-12-23: T02 áp 18 chỗ, 8 file: `diff` 171 khóa khác 0; code-reviewer 0 P0/P1. AC-T02-N2 CHỜ NGƯỜI.
 - 2026-12-23: T03 (security-engineer): N1 ĐẠT, thêm 20 mẫu B1–B20, 0 lọt; N2 ĐẠT với metafield thật dạng `closest.product…value`, đối chứng in thô cùng giá trị thì script chạy, metafield đã xóa; P1 ĐẠT, trung vị 0,81 ms (biên nhiễu `totalMs` rộng 124 ms nên ngưỡng yếu). P2 chấp nhận: metafield có thẻ hở thì thẻ đóng của đoạn bao hiện thành chữ (`x</p>`), chỉ gặp với HTML lỗi. Chưa kiểm: Firefox, WebKit, metafield `rich_text_field` và nhiều dòng thật.
 - 2026-12-23: lead DUYỆT G2a. Câu 1: người dùng CHỐT A (lọc cả trong editor). Câu 2: hỏi người dùng sau T02. Câu 3: giữ ký tự LF. Câu 4: người dùng ĐÃ cho phép ghi tạm metafield thử lên một sp `qa-test`, một lần, xóa ngay; AC-T03-N2 không còn chờ quyền.
+- 2026-12-23: AC-T02-N2 KHÔNG ĐẠT (ảnh của người dùng): trong theme editor Shopify bọc giá trị setting bằng `<!-- BEGIN setting: <id>.content -->` … `<!-- END setting: <id>.content -->`, bộ lọc in chúng thành chữ. Storefront không có hai dấu này, không bị. Chuỗi editor lưu: `<ul><li>`, `<strong>`, `<em>`, `<a href title>`, `<a href target="_blank" title>`: storefront ra y nguyên. Chưa có gạch chân, `<br>`. Nguyên nhân gốc: mục 3 thiếu dữ kiện (kế hoạch). Sửa: giữ comment khi phần trước `>` đầu tiên bắt đầu đúng bằng `!-- BEGIN setting: ` hoặc `!-- END setting: ` và kết thúc bằng ` --`; comment như vậy luôn trơ vì không chứa `>`. Thêm mẫu L13–L15, A25–A28. Nhánh `fix/FIX-40-editor-setting-markers`.
+- 2026-12-23: vòng sửa 1 (dấu BEGIN/END) xong: trước sửa L13, L15 FAIL; sau sửa L 15/15, A 31/31, B 20/20; code-reviewer 0 P0/P1. Người dùng lưu thêm Shift+Enter (`<br/>`, đúng) và Ctrl+U: editor ghi `<span style="text-decoration:underline">`, storefront hiện thành chữ → vòng sửa 2: `span` nhận đúng một giá trị `style` này; mẫu L16–L17, A29–A32. Chờ người dùng lưu ba kiểu trộn (đậm, nghiêng, link có gạch chân).
+- 2026-12-23: vòng sửa 2 xong. Trước sửa L16, L17 FAIL; sau sửa L 17/17, A 35/35, B 20/20, `places` khác 0 (lead chạy lại `matrix`: như trên). Trang `/products/qa-six-sizes` ra nguyên văn 582 ký tự người dùng lưu, gồm gạch chân trộn đậm, nghiêng (editor đặt span bọc ngoài). code-reviewer 0 P0/P1. Link có gạch chân: người dùng chưa gắn link, chỉ có mẫu tự viết L17. AC-T02-N2 CHỜ NGƯỜI xem lại editor sau khi sửa.

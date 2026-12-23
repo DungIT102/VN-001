@@ -12,11 +12,13 @@ const nodePath = require('path');
 const { openPreview, safeGoto, STORE } = require('./preview.cjs');
 
 const range = (prefix, count) => Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
-const LEGIT_CODES = range('L', 12);
-const ATTACK_CODES = [...range('A', 24), 'A3b', 'A5b', 'A5c'];
+const LEGIT_CODES = range('L', 17);
+const ATTACK_CODES = [...range('A', 32), 'A3b', 'A5b', 'A5c'];
 const EXTRA_CODES = range('B', 20);
 const ALLOWED_TAGS = 'strong b em i u span a time br p ul ol li div h1 h2 h3 h4 h5 h6'.split(' ');
 const ALLOWED_ATTRIBUTES = ['href', 'target', 'title', 'rel', 'class', 'datetime'];
+// the only style that may pass, and only on <span>
+const UNDERLINE_STYLE = 'text-decoration:underline';
 const CONTROL_CODE = 'NEG';
 const L10_ITEM_COUNT = 130;
 const VIEWPORT = { width: 1280, height: 900 };
@@ -57,7 +59,7 @@ async function matrix() {
   try {
     if (!(await page.locator('[data-qa]').count())) throw new Error('fixture không render: ' + page.url());
     await page.waitForTimeout(2000);
-    const result = await page.evaluate(([tags, attributes]) => ({
+    const result = await page.evaluate(([tags, attributes, underline]) => ({
       flag: window.__sec ?? null,
       broken: [...document.querySelectorAll('[data-qa]')].flatMap((el, index, all) => {
         const code = el.dataset.qa;
@@ -67,7 +69,10 @@ async function matrix() {
         if (el.parentElement !== all[0].parentElement) found.push(`${code}: khung chứa bị lệch`);
         el.querySelectorAll('*').forEach((child) => {
           if (!tags.includes(child.localName)) found.push(`${code}: thẻ <${child.localName}>`);
-          [...child.attributes].forEach(({ name }) => { if (!attributes.includes(name)) found.push(`${code}: thuộc tính ${name}`); });
+          [...child.attributes].forEach(({ name, value }) => {
+            const isUnderline = name === 'style' && child.localName === 'span' && value === underline;
+            if (!attributes.includes(name) && !isUnderline) found.push(`${code}: thuộc tính ${name}`);
+          });
           if (child.localName === 'a' && !['http:', 'https:', 'mailto:', 'tel:'].includes(child.protocol)) found.push(`${code}: link ${child.protocol}`);
         });
         return found;
@@ -80,7 +85,7 @@ async function matrix() {
         items: el.querySelectorAll('li').length,
         html: el.innerHTML.slice(0, 260),
       })),
-    }), [ALLOWED_TAGS, ALLOWED_ATTRIBUTES]);
+    }), [ALLOWED_TAGS, ALLOWED_ATTRIBUTES, UNDERLINE_STYLE]);
     const byCode = new Map(result.cases.map((item) => [item.code, item]));
     const isPass = (code) => byCode.get(code)?.pass === 'true' && (code !== 'L10' || byCode.get(code).items === L10_ITEM_COUNT);
     const report = (label, codes) => {

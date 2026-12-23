@@ -1,6 +1,8 @@
 {%- doc -%}
   Prints a rich text value so that only plain formatting tags stay markup; any other "<" is printed as "&lt;".
   A dynamic source can put raw metafield HTML into a rich text setting, and Liquid cannot tell it apart from typed text.
+  The "BEGIN setting" and "END setting" comments of the theme editor are kept as comments.
+  The only style kept is the underline of the theme editor: style="text-decoration:underline" on a span, exactly.
   The result is safe in element content only: never print it into an attribute, a <script> or a <style>.
 
   @param {string} content - Required. Value of a richtext or inline_richtext setting.
@@ -23,6 +25,7 @@
     assign link_attributes = ' href=, target=, title=, rel=' | split: ','
     assign time_attributes = ' class=, datetime=' | split: ','
     assign class_attributes = ' class=' | split: ','
+    assign span_attributes = ' class=, style=' | split: ','
     assign no_parts = '' | split: ','
 
     # split drops trailing empty pieces, so an end mark keeps a final "<" or an empty last attribute value
@@ -52,11 +55,20 @@
       assign is_kept = false
       assign opened_name = ''
       assign attribute_parts = no_parts
+      # the theme editor wraps a setting value in two comments, which must not show up as text there;
+      # "tag" stops at the first ">", so a match is a whole comment with no markup inside it
+      assign begin_marker = tag | slice: 0, 19
+      assign end_marker = tag | slice: 0, 17
+      assign comment_end = tag | slice: -3, 3
 
       if open_tags != '' and tag == closing_tag
         assign is_kept = true
         assign closed_entry = open_name | append: ','
         assign open_tags = open_tags | remove_first: closed_entry
+      elsif begin_marker == '!-- BEGIN setting: ' and comment_end == ' --'
+        assign is_kept = true
+      elsif end_marker == '!-- END setting: ' and comment_end == ' --'
+        assign is_kept = true
       elsif break_tags contains tag
         assign is_kept = true
       elsif allowed_names contains tag
@@ -84,6 +96,8 @@
               assign allowed_attributes = link_attributes
             when 'time'
               assign allowed_attributes = time_attributes
+            when 'span'
+              assign allowed_attributes = span_attributes
             else
               assign allowed_attributes = class_attributes
           endcase
@@ -113,6 +127,11 @@
             if part contains '&'
               assign is_kept = false
             endif
+          when ' style='
+            # the editor stores underline this way; any other value could restyle or cover the page
+            unless part == 'text-decoration:underline'
+              assign is_kept = false
+            endunless
           when ' href='
             # allow list on the literal start, so an encoded or padded scheme never matches
             assign url = part | downcase
