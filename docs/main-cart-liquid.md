@@ -58,7 +58,8 @@ Section của trang giỏ hàng `/cart`, viết tay. Bản đầu (PRD-07) là t
 ### 1.6 Container query 35rem
 - `.main-cart__lines` là `container-type: inline-size`; ở `@container (min-width: 35rem)` dòng đổi sang 4 cột (ảnh, tên, số lượng, tổng) và hàng tiêu đề cột hiện. Ngưỡng 35rem = đủ chỗ cho ảnh 88 + tên + cột số lượng 160 + cột tổng 100 + khoảng cách (chú thích trong code).
 - **Vì sao theo container, không theo viewport:** ở 768 px bảng chỉ rộng ~276 px bên cạnh cột tóm tắt, nên viewport rộng không có nghĩa bảng rộng.
-- Cột form hai cột từ `48em` (= 768 px, breakpoint token): tóm tắt `clamp(384px, 35%, 480px)` (thiết kế 416). Dưới 768 px một cột.
+- `.main-cart__form` dưới `48em` (= 768 px, breakpoint token) là một cột `minmax(0, 1fr)`, để min-content của phần tóm tắt không làm trang rộng ra khi chữ phóng to. Từ `48em` hai cột `minmax(0, 1fr) clamp(min(var(--stf-size-384), 55%), 35%, var(--stf-size-480))` (tức `clamp(min(384px, 55%), 35%, 480px)`, thiết kế 416), `column-gap: min(var(--stf-size-60), 9%)`. Trần 55% và 9% chỉ tác dụng khi chữ phóng to, lúc cỡ `rem` không chừa chỗ cho dòng hàng.
+- Padding tóm tắt dưới `48em` là `min(var(--stf-space-24), 10%)`: trần 10% để nút Checkout nằm trong viền khi chữ phóng to.
 
 ### 1.7 Số món và thanh vận chuyển nằm trong vùng được thay (PRD-20a)
 - **Vấn đề.** JS chỉ thay ruột `[data-cart-content]`. Tiêu đề để ngoài thì số món đứng yên sau khi bấm +.
@@ -136,7 +137,7 @@ Giỏ rỗng: thông điệp/nhãn/link lấy từ `settings.cart_empty_*`, tr�
 Biến cục bộ: `--stf-main-cart-qty-col: calc(var(--stf-size-120) + var(--stf-size-40))` (cột số lượng 160).
 **Bẫy:**
 - `.main-cart .cart-line-item__info { display: contents }` (từ 35rem) trao tên/biến thể/actions cho lưới dòng để cột Quantity và Total thẳng hàng. Đổi cấu trúc `cart-line-item__info` là vỡ lưới.
-- Snippet tự đổi sang 3 cột ở `48em`; section phải viết lại bố cục hẹp (`grid-template-columns: var(--stf-cli-media) minmax(0, 1fr)`) để thắng.
+- Snippet tự đổi sang 3 cột ở `48em`; section phải viết lại bố cục hẹp (`grid-template-columns: minmax(0, var(--stf-cli-media)) minmax(min-content, 1fr)`) để thắng. Cùng cột với snippet: cột ảnh co trước cột chữ. Để lưới tự co thay vì viết `calc` lặp số đo của `quantity-input`. **Cái mất đã chấp nhận:** chữ 200% thì ảnh ở trang giỏ 768 co còn 0 px (ở 375 ngăn giỏ còn 38 px); css-builder đo trên Chromium.
 - Busy: chỉ ảnh mờ `opacity: 0.6`, chữ giữ opacity 1 (tương phản), **không** `pointer-events: none` để bấm nhanh vẫn vào hàng đợi. Giá trị 0.6 do builder chọn, cùng giá trị drawer.
 - Padding trên 80 / tiêu đề margin-dưới 56 để ra khoảng cách thiết kế 89/70 px đo tới nét chữ (line-height 56 cộng ~10 px mỗi bên).
 - Viền ô nhập `--stf-input-border` (#8D8D8D, đạt 3:1, đã báo designer; Biên bản quyết định 3).

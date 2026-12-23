@@ -99,6 +99,7 @@ Nguồn: shopify.dev requirements và checklist, tra 2026-12-23. **Người dùn
 - PRD-20b T03b (P2, 2026-12-23) `assets/cart-page.js`: ở /cart trống, thêm hàng thành công mà vẽ lại lỗi thì trang vẫn hiện giỏ trống, không có chữ nhìn thấy; khách có thể bấm lại và thêm hai lần.
 - PRD-20b T03a (P2, 2026-12-23): ô số lượng của dòng giỏ không có `id` nên mất focus khi giỏ vẽ lại lúc khách đang đứng ở ô đó.
 - App block trên các trang: ĐÃ-CHỐT 2026-12-23 phương án B, `docs/plans/app-blocks.md` (PRD-21a, 21b).
-- A11y 1.4.10 (có từ trước, thấy 2026-12-23): trang `/` rộng 400 > 375 khi chữ 200%, chưa truy phần tử gây ra (`node tools/qa/cart-tools-a11y.cjs a3`).
-- Ngăn giỏ chữ 200% ở 375×667: vùng danh sách hàng chỉ còn 93 px (chân ngăn chặn ở 45dvh); vẫn cuộn được.
+- A11y 1.4.10 (có từ trước, thấy 2026-12-23): trang `/` rộng 400 > 375 khi chữ 200%, do `.site-header__icons` (224..400) không co, không xuống dòng (`node tools/qa/cart-tools-a11y.cjs a3`; script này trả FAIL ở chữ 200% cho tới khi header sửa xong).
+- Ngăn giỏ chữ 200% ở 375×667: vùng danh sách hàng chỉ còn 93 px (chân ngăn chặn ở 45dvh); vẫn cuộn được. Lúc mới mở, hàng Order note / Discount bị vùng cuộn của chân ngăn che một phần (thấy ~57 px, ước theo ảnh).
+- PRD-20b T07 (P2, 2026-12-23): `.cart-line-item__info { min-width: 0 }` thừa, cột đã có min là min-content.
 - iPhone tự phóng to khi chạm ô nhập: ĐÃ-CHỐT cách A 2026-12-23, `docs/plans/fix-ios-input-zoom.md` (FIX-41).

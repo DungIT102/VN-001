@@ -94,7 +94,8 @@ Khi `original_line_price > final_line_price`: in chữ ẩn `sale_price`, giá m
 ## 5. CSS (stylesheet của snippet, tầng 3)
 | Quy tắc | Vì sao |
 |---|---|
-| Lưới 2 cột (ảnh `--stf-cli-media` = `calc(var(--stf-size-80) + var(--stf-size-8))` = 88, nội dung); ≥ `48em` thêm cột giá và `column-gap` 24 | FR-CD-2: 88 chưa có token |
+| Lưới 2 cột `minmax(0, var(--stf-cli-media)) minmax(min-content, 1fr)`; `--stf-cli-media` = `calc(var(--stf-size-80) + var(--stf-size-8))` = 88; ≥ `48em` thêm cột giá `auto` và `column-gap: var(--stf-space-24)` | FR-CD-2: 88 chưa có token. Cột chữ không hẹp hơn nội dung (điều khiển số lượng); thiếu chỗ (chữ phóng to) thì cột ảnh co. Để lưới tự co, không phải viết `calc` lặp số đo của `quantity-input`. **Cái mất đã chấp nhận:** chữ 200% thì ảnh còn 38 px (ngăn giỏ ở 375) và 0 px (trang giỏ ở 768); css-builder đo trên Chromium |
+| `.cart-line-item__actions` `flex-wrap: wrap` | Cột hẹp thì link xóa xuống dòng dưới điều khiển số lượng |
 | `.cart-line-item__name::after` mở vùng chạm ±4 (`--stf-space-4`) | WCAG 2.5.8: hộp tên là 1 dòng 18 px, cần ≥ 24 |
 | `.cart-line-item__remove` 32×32 | Vùng chạm ≥ 24 |
 | `scroll-margin-block: var(--stf-space-8)` | WCAG 2.4.7: ring focus không bị cắt khi `overlay-dialog__body` cuộn |
@@ -110,7 +111,7 @@ Khi `original_line_price > final_line_price`: in chữ ẩn `sale_price`, giá m
 Trang `/cart` KHÔNG dùng nguyên bố cục của snippet: `main-cart.liquid` viết đè bằng selector hai class (`.main-cart .cart-line-item…`) vì thứ tự bundle `{% stylesheet %}` không được đảm bảo. Đổi tên hoặc luật dưới đây ở snippet làm gãy `/cart` trong khi drawer vẫn đúng (không báo lỗi).
 | Tên trong snippet | `main-cart.liquid` làm gì với nó |
 |---|---|
-| `--stf-cli-media` (khai trên `.cart-line-item`) | Đọc lại làm cột ảnh của lưới 3 cột (`var(--stf-cli-media) minmax(0, 1fr) var(--stf-main-cart-qty-col)`). `.main-cart__head` nằm ngoài `.cart-line-item` nên KHÔNG có biến này: cột đầu của hàng tiêu đề tự tính (ảnh + khoảng cách + tên) |
+| `--stf-cli-media` (khai trên `.cart-line-item`) | Đọc lại làm cột ảnh của lưới dòng (cả bố cục hẹp và rộng) (`minmax(0, var(--stf-cli-media)) minmax(min-content, 1fr) var(--stf-main-cart-qty-col) var(--stf-size-100)`, 4 cột). `.main-cart__head` nằm ngoài `.cart-line-item` nên KHÔNG có biến này: cột đầu của hàng tiêu đề tự tính (ảnh + khoảng cách + tên) |
 | `__media` | Đè vị trí lưới; `aria-busy` trên nội dung làm mờ nó |
 | `__info` | `display: contents` để `__name`, `__variant`, `__actions` thành ô của lưới dòng |
 | `__name`, `__variant`, `__actions`, `__price` | Đè `grid-column`/`grid-row` để cột Quantity và Total thẳng hàng |

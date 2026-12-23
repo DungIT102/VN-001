@@ -64,7 +64,7 @@ Chữ nhìn thấy: `cart_discount.label`, `cart_discount.apply`, `cart_discount
 | Quy tắc | Vì sao |
 |---|---|
 | Khoảng cách bằng `margin`, không `gap` của grid | dòng lỗi rỗng không chiếm chỗ nhưng vẫn nằm trong cây truy cập |
-| `.sn-cart-discount__input` `flex: 1 1 var(--stf-size-148)`, viền `--stf-input-border` | hẹp hoặc chữ to thì nút xuống dòng |
+| `.sn-cart-discount__input` `flex: 1 1 var(--stf-size-148)`, `width: 100%`, `min-width: 0`, viền `--stf-input-border` | hẹp hoặc chữ to thì nút xuống dòng; `width: 100%` bỏ bề rộng mặc định của ô khỏi min-content của các cột trang giỏ (chữ phóng to) |
 | `.sn-cart-discount__apply` `min-height: var(--stf-size-44)` | vùng chạm 44 |
 | Chữ lỗi theo màu chữ thường | `status_error` không đạt 4,5:1 ở vài scheme |
 | `.sn-cart-discount__list` `display: flex` | `[hidden]` vẫn có tác dụng nhờ `base.css` |
