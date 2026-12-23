@@ -384,9 +384,7 @@ select {
 }
 
 @supports (-webkit-touch-callout: none) {
-  input,
-  textarea,
-  select {
+  :is(input, textarea, select):not([hidden]) {
     font-size: max(1em, 1rem);
   }
 }
