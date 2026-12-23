@@ -277,7 +277,38 @@
       "products_to_show": {
         "label": "Number of products",
         "info": "Suggestions are chosen by Shopify. To pick them yourself, use the Search & Discovery app."
+      },
+      "header_recent": { "content": "Recently viewed" },
+      "show_recently_viewed": {
+        "label": "Show recently viewed products",
+        "info": "Once a shopper has viewed other products, two tabs replace the heading above the products. The history stays in their browser."
+      },
+      "tab_related": {
+        "label": "Name of the suggestions tab",
+        "info": "Leave blank to use the standard name."
+      },
+      "tab_recent": {
+        "label": "Name of the recently viewed tab",
+        "info": "Leave blank to use the standard name."
       }
+    }
+  },
+  "recently_viewed": {
+    "name": "Recently viewed cards"
+  },
+  "featured_collections": {
+    "name": "Featured collections",
+    "settings": {
+      "heading": {
+        "label": "Heading",
+        "info": "Leave empty to hide the heading.",
+        "default": "Shop more"
+      },
+      "collections": {
+        "label": "Collections",
+        "info": "Each card shows the collection image and name. A collection without an image uses a product photo."
+      },
+      "color_scheme": { "label": "Color scheme" }
     }
   },
   "main_collection": {

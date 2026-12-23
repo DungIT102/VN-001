@@ -63,7 +63,7 @@ Không truyền `behavior`: CSS quyết, nên reduced motion thì nhảy ngay.
 | gzip của bản raw (`gzip -c \| wc -c`) | 1.296 B |
 | minified + gzip | chưa đo |
 
-Nạp bằng `<script type="module">` trong snippet, chỉ trên trang có hàng.
+Nạp bằng `<script type="module">` trong snippet, chỉ trên trang có hàng. Từ PRD-19e, `product-recommendations.js` cũng `import()` nó, vì script chèn bằng `replaceChildren` không chạy.
 
 ## 5. Cách khác đã cân nhắc
 Xem [scroll-row-liquid.md](scroll-row-liquid.md) mục 1 (`carousel-slider`, CSS thuần).

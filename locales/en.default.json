@@ -30,6 +30,10 @@
   "collection_banner": {
     "nav_label": "Quick links"
   },
+  "featured_collections": {
+    "label": "Collections",
+    "editor_empty": "Choose collections in the section settings to show them here."
+  },
   "product_media": {
     "label": "Product images",
     "zoom": "Zoom",
@@ -234,6 +238,14 @@
     "view_details": "View details"
   },
   "products": {
+    "recommendations": {
+      "tabs_label": "Product suggestions",
+      "tab_related": "You may also like",
+      "tab_recent": "Recently viewed",
+      "loading": "Loading recently viewed products…",
+      "error": "Couldn't load your recently viewed products. Select the tab again to retry.",
+      "empty": "No recently viewed products to show."
+    },
     "product": {
       "add_to_cart": "Add to cart",
       "buy_it_now": "Buy it now",

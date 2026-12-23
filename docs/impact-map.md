@@ -466,4 +466,16 @@ Danh sách gom từ code-reviewer, đối chiếu với Grep. Phần chưa kiể
 | `snippets/product-price.liquid`, `product-card.liquid`, `search-result-card.liquid`, `cart-line-item.liquid` (thêm `render 'unit-price'`) | như dòng trên | R2 đến R3 | Dòng đơn vị nằm dưới giá; 320px không cuộn ngang | FIX-37 · 2026-12-23 |
 | `locales/en.default.json` (`products.product.unit_price`) | `snippets/unit-price.liquid` | R3 | Chữ ẩn đọc "Unit price", không hiện khóa thô | FIX-37 · 2026-12-23 |
 
+## PRD-19e tab đã xem, Shop more (2026-12-23, Grep lại ngày này)
+
+Nhánh `feat/prd-19e-recent-shop-t03-behavior` @ebd8b13. Với `scroll-row`, `_collection-card`, `product-card`, các dòng dưới thay cho danh sách nơi gọi ở mục cũ. Fixture và template `qa-*` không tính. Mức R do doc-writer tự gán.
+
+| File | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| `snippets/scroll-row.liquid` (thêm `arrows: 'over'`) + `assets/scroll-row.js` | `blocks/_product-videos.liquid`, `blocks/_product-style-with.liquid` (không truyền `arrows`); `sections/product-recommendations.liquid` (2 chỗ, `over`, còn `import()` JS qua `data-scroll-row-src`); `sections/featured-collections.liquid` (`over`) | R3 | Video và Style it with: HTML và mũi tên như cũ. Hàng `over`: mũi tên giữa ảnh, thẻ vẫn bấm được. Xem [scroll-row-liquid.md](scroll-row-liquid.md) | PRD-19e · 2026-12-23 |
+| `blocks/_collection-card.liquid` (thêm `sizes`; `heading_size` có `visible_if`) | `sections/main-list-collections.liquid`, `sections/featured-collections.liquid` (mới); `templates/list-collections.json` (static block) | R2 | Smoke `/collections`: HTML không đổi; Outside/Inside. Trang có Featured collections. Xem [_collection-card-liquid.md](_collection-card-liquid.md) | PRD-19e · 2026-12-23 |
+| `snippets/product-card.liquid` (không sửa; nơi gọi mới) | `sections/main-collection.liquid`, `sections/product-recommendations.liquid`, `blocks/_product-style-with.liquid`, `sections/recently-viewed.liquid` (mới, `loading: 'lazy'`, không `sizes`: JS chép từ `data-card-sizes`) | R3 | Tab đã xem: ảnh, ô màu, quick add chạy; 0 id trùng | PRD-19e · 2026-12-23 |
+| `assets/recently-viewed.js` (mới) | Chỉ `sections/product-recommendations.liquid` in `data-recent-src`; `product-recommendations.js` `import()` sau `load` | R1 | Lịch sử ghi và đọc; tắt setting thì không nạp. Xem [recently-viewed-js.md](recently-viewed-js.md) | PRD-19e · 2026-12-23 |
+| `assets/product-tabs.js` (mới) | Chỉ `sections/product-recommendations.liquid` in `data-tabs-src`; `product-recommendations.js` `import()` khi có lịch sử | R1 | Phím mũi tên, Home, End; đúng 1 tablist. Xem [product-tabs-js.md](product-tabs-js.md) | PRD-19e · 2026-12-23 |
+
 Cập nhật tài liệu này khi: block mới gọi/đổi snippet-asset-locale dùng chung, hoặc FR được áp dụng (FR-OD-1, 2, 4, 5, FR-CAR-1, 2 đã áp 2026-11-29).

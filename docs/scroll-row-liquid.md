@@ -3,7 +3,7 @@
 File: `snippets/scroll-row.liquid`
 Liên quan: [scroll-row-js.md](scroll-row-js.md) · [_product-videos-liquid.md](_product-videos-liquid.md) · [_product-style-with-liquid.md](_product-style-with-liquid.md) · [carousel-liquid.md](carousel-liquid.md)
 
-Snippet viết tay, PRD-19d. Nó vẽ một hàng cuộn ngang: tiêu đề, hai nút mũi tên, danh sách mục. CSS lo cuộn và snap; custom element `<scroll-row>` chỉ lo mũi tên. Trách nhiệm duy nhất: khung của hàng. Mục bên trong do nơi gọi dựng và tạo kiểu.
+Snippet viết tay, PRD-19d; PRD-19e thêm biến thể `arrows: 'over'`. Nó vẽ một hàng cuộn ngang: tiêu đề, hai nút mũi tên, danh sách mục. CSS lo cuộn và snap; custom element `<scroll-row>` chỉ lo mũi tên. Trách nhiệm duy nhất: khung của hàng. Mục bên trong do nơi gọi dựng và tạo kiểu.
 
 ## 0. Trước khi sửa tay
 - Hợp đồng: `data-row-prev`, `data-row-next`, `data-row-list` (JS đọc), class `scroll-row__item` (nơi gọi phải gắn), `data-static` (JS ghi, CSS đọc).
@@ -21,7 +21,7 @@ Snippet viết tay, PRD-19d. Nó vẽ một hàng cuộn ngang: tiêu đề, hai
 | Cuộn CSS + `scroll-row` (chọn) | tắt JS vẫn cuộn; dùng chung 2 hàng | thêm 2 file ngoài kế hoạch | Có |
 
 **Giải pháp.** `overflow-x: auto`, `scroll-snap-type: x mandatory`, ẩn thanh cuộn (`scrollbar-width: none`), nút mũi tên do JS điều khiển.
-**Ưu.** Cuộn bằng tay, trackpad hoạt động không cần JS. Lead ghi đợt e dùng lại (chưa kiểm ở đợt d).
+**Ưu.** Cuộn bằng tay, trackpad hoạt động không cần JS. Đợt e dùng lại cho hàng gợi ý, hàng đã xem và Shop more.
 **Nhược.** Ẩn thanh cuộn nên dựa vào mũi tên và mép mờ để khách biết còn nội dung.
 
 ## 2. Tham số `render`
@@ -32,12 +32,35 @@ Snippet viết tay, PRD-19d. Nó vẽ một hàng cuộn ngang: tiêu đề, hai
 | `items` | string | có | — | các `<li class="scroll-row__item">`, gom bằng `capture` |
 | `heading` | string | không | trống | HTML an toàn; trống thì không in `<h2>` |
 | `class` | string | không | trống | class thêm ở gốc |
+| `arrows` | string | không | trống | `'over'`: thêm `scroll-row--over`, mũi tên nằm đè lên hàng; trống: ở header |
 
 Ví dụ:
 ```liquid
 {%- capture row_items -%}<li class="scroll-row__item">One</li>{%- endcapture -%}
 {%- render 'scroll-row', id: 'Row-1', heading: 'Looks', label: 'Looks', items: row_items -%}
 ```
+
+### 2.1 Biến thể `arrows: 'over'` (PRD-19e)
+**Vấn đề.** Thiết kế đặt hai mũi tên đè hai mép, giữa chiều cao ảnh.
+**Giải pháp.** Header thành lớp phủ (`position: absolute`); `::before` của nó rộng bằng một mục và có `aspect-ratio` của ảnh, nên cao đúng bằng ảnh; hai nút căn giữa theo chiều dọc. `pointer-events: none` trên lớp phủ để không chặn bấm vào thẻ. Cần phần tử giả vì tỉ lệ là chuỗi như "4 / 5", không nhân được.
+**Ưu.** Một markup, nơi gọi cũ (không truyền `arrows`) có HTML không đổi.
+**Nhược.** Snippet thêm một kiểu; nơi gọi phải khai đúng biến, thiếu thì mũi tên lệch mà không báo lỗi.
+
+| Cách khác | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| Markup riêng ở từng nơi | không chạm snippet | chép lại nút và danh sách (CLAUDE §0.5 luật 4) | Không |
+| Tham số `arrows: 'over'` (chọn, task 3.1) | một markup | snippet thêm một kiểu | Có |
+
+Nơi gọi khai trên gốc `<scroll-row>`:
+| Biến | Bắt buộc | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `--stf-scroll-row-item` | có | — | bề rộng một mục |
+| `--stf-scroll-row-media-ratio` | có | — | tỉ lệ ảnh của mục; không được là `auto` (lớp mũi tên cao 0) |
+| `--stf-scroll-row-inset` | không | `--stf-space-4` | chỗ cho vòng focus hai bên danh sách |
+| `--stf-scroll-row-justify` | không | `normal` | căn khi ít mục hơn một hàng |
+| `--stf-scroll-row-clip` | không | không cắt | `clip-path` của danh sách |
+
+`clip-path`: hàng gợi ý ở gap `none` đặt inset `0px` và `inset(0 var(--stf-border-thin))`, để giấu đường kẻ 1px của thẻ đang đứng đầu khi cuộn (đúng cả RTL).
 
 ## 3. Đầu ra
 ```
@@ -62,6 +85,8 @@ script scroll-row.js (type="module")
 | `.scroll-row .scroll-row__list` | hai class thắng `ul[role='list'] { padding: 0 }`; padding 4px bù margin âm 4px để vòng focus không bị cắt |
 | `prefers-reduced-motion: no-preference` | chỉ khi đó mới `scroll-behavior: smooth` |
 | `scripting: none` | ẩn mũi tên, trả lại thanh cuộn `thin` |
+| `.scroll-row--over` | `position: relative; display: flow-root` để margin âm của danh sách không lọt ra ngoài, đỉnh gốc trùng đỉnh ảnh |
+| `.scroll-row--over .scroll-row__arrow` | nền đặc `--stf-scheme-bg`, viền trong suốt (hiện ở forced-colors), quầng nền quanh khi `:focus-visible` vì vòng focus nằm trên ảnh |
 
 Biến cho nơi gọi: `--stf-scroll-row-gap` (mặc định `--stf-space-8`), khai trên gốc. `_product-style-with` đặt `--stf-size-2`.
 
@@ -78,10 +103,14 @@ Chiều rộng mục do nơi gọi quyết: snippet chỉ đặt `flex: none`, `
 Dùng `aria-disabled` thay `disabled` để không mất focus (task T03a, LƯU Ý 1).
 
 ## 6. Nơi gọi (bản đồ ảnh hưởng)
-| File | `class` |
-|---|---|
-| `blocks/_product-videos.liquid` | `product-videos__row` (đè thêm `mask-image` ở mobile) |
-| `blocks/_product-style-with.liquid` | `product-style-with__row` |
+| File | `class` | `arrows` |
+|---|---|---|
+| `blocks/_product-videos.liquid` | `product-videos__row` (đè thêm `mask-image` ở mobile) | trống |
+| `blocks/_product-style-with.liquid` | `product-style-with__row` | trống |
+| `sections/product-recommendations.liquid` (hàng gợi ý, hàng đã xem) | `product-recommendations__row product-recommendations__grid` (+ `--bordered`) | `over` |
+| `sections/featured-collections.liquid` | `featured-collections__row` | `over` |
+
+Hàng đã xem render với `items: ''`; JS xếp đủ `<li>` rồi mới đưa `<scroll-row>` ra trang. Vì script chèn qua Section Rendering không tự chạy, `product-recommendations.js` còn `import()` `scroll-row.js`.
 
 Xem [impact-map.md](impact-map.md).
 
@@ -92,8 +121,9 @@ Xem [impact-map.md](impact-map.md).
 4. Tắt JS: 0 mũi tên hiện, hàng vẫn cuộn.
 5. Tab vào mục ở mép: vòng focus không bị cắt.
 6. Hai hàng trên trang: id khác nhau, tên mũi tên khác nhau.
+7. Hàng `over`: tâm mũi tên lệch tâm ảnh ≤ 4px; bấm vào thẻ giữa hai mũi tên vẫn mở được.
 
-Cập nhật tài liệu này khi: thêm nơi gọi, đổi tham số hoặc `data-row-*`, hoặc đổi biến `--stf-scroll-row-gap`.
+Cập nhật tài liệu này khi: thêm nơi gọi, đổi tham số hoặc `data-row-*`, hoặc đổi biến `--stf-scroll-row-*`.
 
 ## Câu hỏi mở
 - Không có.

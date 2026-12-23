@@ -1,0 +1,22 @@
+{%- comment -%}
+  Cards for the "Recently viewed" tab of product-recommendations. Fetched by script only, through
+  /search?q=id:..&type=product&section_id=recently-viewed; it has no preset, so merchants cannot add it.
+  A static request cannot read the parent section's settings: the script copies the image sizes onto the cards.
+{%- endcomment -%}
+{%- # The script moves these items into the row printed by product-recommendations, which owns the class. %}
+{%- # theme-check-disable ValidScopedCSSClass %}
+{%- for item in search.results -%}
+  {%- if item.object_type == 'product' -%}
+    <li class="scroll-row__item product-recommendations__item" data-product-id="{{ item.id }}">
+      {%- render 'product-card', product: item, id_prefix: section.id, loading: 'lazy' -%}
+    </li>
+  {%- endif -%}
+{%- endfor -%}
+{%- # theme-check-enable ValidScopedCSSClass %}
+
+{% schema %}
+{
+  "name": "t:recently_viewed.name",
+  "settings": []
+}
+{% endschema %}

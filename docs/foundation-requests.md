@@ -330,6 +330,7 @@ html {
 - **Block dùng:** main-product, product-media.
 
 ## FR (FIX-33, 2026-12-18): khối viền lưới sản phẩm dùng chung khi listing_column_gap = none
+- **Trạng thái: HẾT CẦN (2026-12-23, PRD-19e).** `product-recommendations` chuyển sang hàng cuộn nên viền khác hẳn (chỉ đường giữa thẻ); khối dưới đây chỉ còn một nơi dùng là `main-collection`. Mở lại khi có lưới sản phẩm thứ hai.
 - Tầng đích: 1 (base.css) hoặc snippet tầng 3 dùng chung cho lưới thẻ sản phẩm.
 - Lý do: `sections/main-collection.liquid` và `sections/product-recommendations.liquid` lặp y hệt khối (~380 B mỗi file): lưới `clip-path: inset(calc(-1 * var(--stf-space-16)) var(--stf-product-grid-border-width) var(--stf-product-grid-border-width) calc(-1 * var(--stf-space-16)))` + item `border-inline-end`/`border-block-end: var(--stf-product-grid-border-width) solid var(--stf-scheme-border)`. Khi có class lưới chung (ví dụ `.product-grid` / `.product-grid__item`), hai section bỏ khối riêng.
 - Block dùng: FIX-33 (main-collection, product-recommendations); các lưới sản phẩm sau này.

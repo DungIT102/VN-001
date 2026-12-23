@@ -3,15 +3,15 @@
 File: `blocks/_collection-card.liquid`
 Liên quan: [main-list-collections-liquid.md](main-list-collections-liquid.md) · [pagination-liquid.md](pagination-liquid.md) · [base-css.md](base-css.md) · [css-variables-liquid.md](css-variables-liquid.md) · text-style-presets.md (không có trong `docs/` ngày 2026-12-09) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md)
 
-Thẻ collection: một `<a>` bọc ảnh và tên. Theme block riêng tư (tên bắt đầu bằng `_`), chỉ section `main-list-collections` dùng, qua static block trong vòng lặp. Viết tay, 0 JS.
+Thẻ collection: một `<a>` bọc ảnh và tên. Theme block riêng tư (tên bắt đầu bằng `_`), dùng qua static block trong vòng lặp ở `main-list-collections` và `featured-collections` (PRD-19e, [featured-collections-liquid.md](featured-collections-liquid.md)). Viết tay, 0 JS.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
 |---|---|
 | Đơn vị | theme block riêng tư, static |
-| Nơi dùng | chỉ `sections/main-list-collections.liquid` (và template QA gitignored). PRD-16 không dùng |
+| Nơi dùng | `sections/main-list-collections.liquid`, `sections/featured-collections.liquid` (và template QA gitignored) |
 | JS | không |
-| CSS | 1799 B minified |
+| CSS | 1799 B minified (đo ở PRD-13) |
 | DOM | ≤ 10 node/thẻ (ngân sách kế hoạch §9) |
 
 ## 0b. Trước khi sửa tay
@@ -39,10 +39,10 @@ Xem [main-list-collections-liquid.md](main-list-collections-liquid.md) mục 1. 
 | **B. Hàng đầu eager, chỉ thẻ 1 `high`** (chọn 2026-12-09) | Cân bằng | LCP 1440 có thể là thẻ 2 | Có |
 | Không `high` | Đơn giản | LCP chậm | Kém |
 
-Công thức: `loading=eager` khi `index <= eager_count` (= số cột desktop); `fetchpriority="high"` khi `index == 1`. **Bẫy:** mobile 1 cột thì thẻ 2–3 vẫn eager (P2 dời).
+Công thức: `loading=eager` khi `index <= eager_count` (nơi gọi quyết: `main-list-collections` đưa số cột desktop, `featured-collections` chỉ tính ảnh có thể là LCP, xem `featured-collections-liquid.md` mục 1.1); `fetchpriority="high"` khi `index == 1`. **Bẫy:** mobile 1 cột thì thẻ 2–3 vẫn eager (P2 dời).
 
 ## 2. Tham số và setting
-Tham số `content_for` (tất cả bắt buộc, theo `{% doc %}`):
+Tham số `content_for` (theo `{% doc %}`; bắt buộc trừ `sizes`):
 | Tên | Kiểu | Ý nghĩa |
 |---|---|---|
 | `closest.collection` | object | collection của vòng lặp |
@@ -51,11 +51,14 @@ Tham số `content_for` (tất cả bắt buộc, theo `{% doc %}`):
 | `position` | string | `outside` / `inside` |
 | `ratio` | string | `square`, `portrait_3_4`, `portrait_2_3`, `landscape_4_3` |
 | `columns_desktop`, `columns_mobile` | number/string | tính `sizes` |
+| `sizes` | string, không bắt buộc | cho nơi gọi không phải lưới cột; thay hẳn chuỗi tính từ số cột. Không truyền thì như cũ |
+
+Thêm `sizes` (PRD-19e) để ảnh mobile đúng cỡ ở hàng cuộn, nơi thẻ rộng khoảng 1/1,2 màn hình; cái giá là chạm file dùng chung (task 3.3). `columns_desktop`, `columns_mobile` vẫn phải truyền.
 
 Setting của block (hiệu lực **Ngay**):
 | Setting · id | Giá trị (mặc định đậm) | Ảnh hưởng | Hiệu lực |
 |---|---|---|---|
-| `heading_size` · select | `3xl`, `4xl`, **`5xl`** | class `heading-<giá trị>` (chỉ khi Inside) | Ngay |
+| `heading_size` · select | `3xl`, `4xl`, **`5xl`** | class `heading-<giá trị>` (chỉ khi Inside); ẩn trong editor khi tên nằm dưới ảnh (`visible_if` section `content_position == 'inside'`) | Ngay |
 | `overlay_opacity` · range | 45–80, bước 5, đơn vị %, **45**; `visible_if` section `content_position == 'inside'` | `--stf-lc-overlay` | Ngay |
 
 Outside dùng cố định `body-lg`. `overlay_opacity` chỉ phát `{% style %}` khi `index == 1`, Inside và ≠ 45, neo `#shopify-section-{{ section.id }}`; **bẫy:** `index == 1` vì mọi thẻ chung một giá trị, phát n lần là thừa DOM.
@@ -92,7 +95,7 @@ CSS 1799 B. Ảnh có `aspect-ratio` giữ chỗ → CLS 0 (số đo ở mục 7
 Không ảnh → placeholder cùng tỉ lệ. Tên dài → `overflow-wrap: anywhere`. Collection không ảnh/tên dài thật: chưa có trong store (đã kiểm bằng thay DOM).
 
 ## 9. Phạm vi ảnh hưởng
-Chỉ `sections/main-list-collections.liquid` (R1). Đổi tên tham số → đổi cả nơi gọi (không báo lỗi). Kiểm lại `/collections`.
+`sections/main-list-collections.liquid` và `sections/featured-collections.liquid` (R2). Đổi tên tham số → đổi cả hai nơi gọi (không báo lỗi). Kiểm lại `/collections` và một trang có Featured collections. Section sau không có setting `content_position`, nên hai setting của block đều ẩn ở đó.
 
 ## 10. Tự kiểm tra
 1. `theme check --path .` 0 error.
@@ -100,6 +103,7 @@ Chỉ `sections/main-list-collections.liquid` (R1). Đổi tên tham số → đ
 3. Hover: ảnh `scale(1.05)`; gạch chân 100%; reduce motion → thời lượng ≈ 0,01 ms.
 4. Inside, opacity 45: overlay `opacity: 0.45` mặc định (không có `<style>` thừa); đặt 60 → `--stf-lc-overlay: 0.6` đúng một lần.
 5. Không ảnh: khung giữ tỉ lệ (3:4 → rộng/cao = 0,75).
-6. Editor: `overlay_opacity` chỉ hiện khi Inside (nợ kiểm AC-T01-N3).
+6. Editor: `heading_size` và `overlay_opacity` chỉ hiện khi Inside (nợ kiểm AC-T01-N3).
+7. Smoke `/collections`: HTML không đổi so trước PRD-19e (T01b-R1).
 
 Cập nhật tài liệu này khi: đổi tham số `content_for`, tên class, setting id hoặc công thức `sizes`/eager.
