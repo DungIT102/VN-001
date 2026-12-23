@@ -20,6 +20,11 @@
     assign has_content = true
   endif
 
+  comment
+    Nothing inserted into the merchant HTML may contain a quote of either kind, so attributes are written unquoted and spaces in labels become &#32;. The string split cannot tell whether it is inside an attribute value; a quote there would close the value and turn inert text into live markup. Do not add quotes back.
+    The split also hits text such as '<imgonfocus=...'. Inserting there would end an unquoted value and turn the rest into a real attribute, so insert only where the tag name really ends. An empty part counts as not ended.
+  endcomment
+  assign tag_end_characters = '%20%09%0A%0D%3E' | url_decode
   assign image_parts = content | split: '<img'
   capture rich_html
     for part in image_parts
@@ -27,10 +32,16 @@
         echo part
         continue
       endif
-      assign tag_text = part | split: '<' | first | downcase
       echo '<img'
+      assign part_start = part | slice: 0, 2
+      assign next_character = part | slice: 0 | default: '<'
+      unless tag_end_characters contains next_character or part_start == '/>'
+        echo part
+        continue
+      endunless
+      assign tag_text = part | split: '<' | first | downcase
       unless tag_text contains 'loading='
-        echo ' loading="lazy"'
+        echo ' loading=lazy '
       endunless
       echo part
     endfor
@@ -44,16 +55,24 @@
         echo part
         continue
       endif
-      assign tag_text = part | split: '<' | first | downcase | newline_to_br | replace: '<br />', ' ' | strip_newlines | replace: tab_character, ' '
       echo '<iframe'
+      assign part_start = part | slice: 0, 2
+      assign next_character = part | slice: 0 | default: '<'
+      unless tag_end_characters contains next_character or part_start == '/>'
+        echo part
+        continue
+      endunless
+      assign tag_text = part | split: '<' | first | downcase | newline_to_br | replace: '<br />', ' ' | strip_newlines | replace: tab_character, ' '
       unless tag_text contains 'loading='
-        echo ' loading="lazy"'
+        echo ' loading=lazy '
       endunless
       unless tag_text contains ' title='
-        assign frame_title = 'rich_text.frame_title' | t: number: forloop.index0 | escape
-        echo ' title="'
-        echo frame_title
-        echo '"'
+        assign frame_title = 'rich_text.frame_title' | t: number: forloop.index0 | escape | split: ' ' | join: '&#32;'
+        if frame_title != blank
+          echo ' title='
+          echo frame_title
+          echo ' '
+        endif
       endunless
       echo part
     endfor
@@ -70,10 +89,10 @@
     capture rich_html
       for part in table_parts
         unless forloop.first
-          assign table_label = 'rich_text.table_label' | t: number: forloop.index0 | escape
-          echo '<div class="sn-rich-text__table" role="group" tabindex="0" aria-label="'
+          assign table_label = 'rich_text.table_label' | t: number: forloop.index0 | escape | split: ' ' | join: '&#32;'
+          echo '<div class=sn-rich-text__table role=group tabindex=0 aria-label='
           echo table_label
-          echo '"><table'
+          echo '><table'
         endunless
         echo part
       endfor
