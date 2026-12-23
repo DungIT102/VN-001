@@ -93,15 +93,29 @@ Lighthouse 100 không chứng minh các mục trên. NVDA/VoiceOver luôn là CH
 ## 8. Khuôn ghi quyết định (mỗi quyết định ≤ 10 dòng) [S: Fundamentals ch.19]
 **Tên** · **Trạng thái** (đề xuất / người dùng chốt ngày… / thay bởi…) · **Bối cảnh** · **Quyết định** · **Lý do** kỹ thuật và lợi ích cho merchant/khách · **Được / Mất** · **Máy kiểm bằng gì** · **Số đo**.
 
-## 8b. Đổi tên biến và class theo `CLAUDE.md` §5.1
+## 8b. Tên biến và class của file mới theo `CLAUDE.md` §5.1
 **Mốc 2026-12-23 [Đ]** (`naming.cjs`): 109 file, 601 class, 123 biến riêng. 35 class bị định kiểu ở ≥ 2 file; 152 lần khai biến ngoài file toàn cục mà tên không cho biết của file nào; tên file `button`, `text-link` có ở cả `blocks/` và `snippets/`. Tiền tố ngắn tốn khoảng +173 B CSS và +49 B HTML sau gzip (trang collection).
 **Cách làm mỗi cụm:**
 1. Ở chế độ 2 lập bảng `tên cũ → tên mới → file chủ → nơi dùng` cho cả theme, vào `docs/refactor-proposal.md` hoặc file kèm. Snippet lõi đổi trước, nơi gọi sau.
-2. Đổi tên là MỘT bước riêng, một commit riêng, không lẫn với đổi cấu trúc: Liquid, CSS, JS, `tools/qa/` cùng lúc. JS chuyển từ class sang `data-*` ở bước TRƯỚC đó.
+2. File mới (mục 8c) mang ngay tên mới; không viết theo tên cũ rồi đổi. JS của file mới chọn bằng `data-*`. Script `tools/qa/` cần bản chọn theo `data-*` hoặc theo tên mới; bản cũ giữ lại để đo theme cũ.
 3. Chỗ định kiểu class của file khác: thay bằng nút chỉnh công khai hoặc biến thể của file chủ, không chỉ thêm tiền tố.
-4. Kiểm: `naming.cjs check` FAIL=0; Grep tên cũ ra 0 (cả class ghép bằng Liquid và chuỗi trong JS); computed style và vị trí 0 khác; script hành vi FAIL=0.
+4. Kiểm trong thư mục mới: `naming.cjs check` FAIL=0; Grep tên cũ ra 0 (cả class ghép bằng Liquid và chuỗi trong JS); computed style và vị trí 0 khác; script hành vi FAIL=0.
 **Ứng viên toàn cục, cần chủ dự án duyệt (§4):** `--stf-sh-height` (JS đo, 6 file đọc) → `--stf-header-height`. `--stf-tt-button` đang bị `newsletter-popup` và `_cart-checkout-button` ghi đè tại chỗ: chuyển sang nút chỉnh của `sn-button`.
 **Bẫy:** `--stf-header-*` hiện lẫn giữa block `header` và section `site-header`; tên cũ có thể nằm trong `custom_css` của merchant (2026-12-23: không có chỗ nào), nên đổi trước khi phát hành theme.
+
+## 8c. Tên file theo quy ước Shopify (người dùng yêu cầu 2026-12-23; CHỈ làm trong đợt refactor)
+**Nguồn, tra shopify.dev 2026-12-23:** thấy rõ: thư mục phẳng, chỉ `templates/customers`, `templates/metaobject`; block riêng tư bắt đầu bằng `_`; tên file section là `type` trong JSON, thiếu file thì lỗi; `main-<template>` cho section chính (ví dụ của Shopify dò tiền tố này); tên locale (`CLAUDE.md` §2). Chưa thấy trang nào quy định chung kebab-case hay danh từ: đó là cách đặt trong ví dụ của Shopify và Dawn. Chế độ 2 tra lại tài liệu và Dawn, ghi URL; không gọi thông lệ là "bắt buộc".
+**Mốc:** Liquid, JS, CSS, JSON đều kebab-case. Lệch: `assets/Snap-chat.svg`, `aI.svg`, `care-Instructions.svg`, `dry-Clean.svg`. Cần xét: `hamberger.svg` (sai chính tả); `button`, `text-link` có ở cả `blocks/` và `snippets/`; section `home` (chưa ghi mục đích); JS `-loader`, `-update`, `-results` chưa cùng một kiểu.
+**Phụ trách:** subagent `refactor`. Đây là TẠO FILE MỚI với tên chuẩn trong thư mục refactor (mặc định `refactor-project`), không phải đổi tên file cũ (người dùng nói rõ 2026-12-23). File cũ giữ nguyên tên, nội dung, vị trí.
+**Số file không cần bằng theme cũ:** thiết kế lại được thêm, tách, gộp, bỏ file khi có lý do về a11y, Performance, LCP, CLS hoặc trách nhiệm (§0.5). Tách file không được làm tăng request lúc tải.
+**Thứ tự nguồn khi đặt tên:** (1) quy định của Shopify; (2) `CLAUDE.md` §2, §5, §5.1; (3) `README.md` III.1 (tham khảo: section, block là danh từ; snippet `<vai trò>-<đối tượng>`; JS trùng tên custom element); (4) cách đặt trong ví dụ của Shopify và Dawn. README khác `CLAUDE.md` ở bất kỳ điểm nào: theo `CLAUDE.md`, vì được cập nhật mới hơn (người dùng chốt 2026-12-24).
+**Hai lần duyệt, đúng thứ tự (người dùng 2026-12-24):** (A) phương án tối ưu a11y, Performance, LCP, CLS và kiến trúc; (B) CHỈ sau khi A được chốt mới lập và trình bảng file. Bảng file là hệ quả của phương án; không trình hai thứ cùng lượt.
+**Cách làm:**
+1. Sau khi phương án được chốt, một lượt chế độ 2 riêng lập **bảng file** cho cả theme mới, vào `docs/refactor-proposal.md` hoặc file kèm: `file mới → trách nhiệm (một câu) → lấy từ file cũ nào → loại (giữ tên / tên mới / gộp / tách / thêm) → lý do → quy ước đặt tên`. Kèm danh sách file cũ KHÔNG mang sang và lý do. Mỗi file cũ có mặt đúng một lần: đã có nơi nhận hoặc đã ghi bỏ. Tên cũ đang đúng thì dùng lại.
+2. `compliance-auditor` đối chiếu bảng với tài liệu Shopify; người dùng duyệt TRƯỚC khi tạo file. Tên chỉ quyết một lần ở đây: file tạo ra mang ngay tên cuối, danh tính class và biến (§5.1) đặt theo tên đó. Giữa đợt cần thêm hay bớt file: thêm dòng vào bảng, lead báo người dùng.
+3. Section, block: tên file là `type` trong JSON. Tạo JSON mới trong thư mục refactor (`templates/*.json`, `*-group.json`, `settings_data.json`) từ bản mới nhất của người dùng, đổi `type` theo bảng, giữ setting id và giá trị. Phát hành rồi thì tên section, block cố định.
+4. Cửa hàng đang dùng theme cũ không tự chuyển được khối đã đặt sang tên mới: ghi vào bảng cho section, block nào đổi tên.
+**Kiểm:** file trong thư mục mới khớp bảng, 0 thừa, 0 thiếu; tên file cũ không còn được gọi trong theme mới; `git status` thư mục cũ không đổi vì refactor; mọi chức năng cũ có nơi nhận hoặc được người dùng đồng ý bỏ; theme check 0 error; mọi template mở được; setting còn nguyên.
 
 ## 9. Phạm vi đã đọc (trung thực)
 Đọc kỹ phần lớn hoặc trọn các chương được trích: *Clean Architecture* ch.7–11, 13–14, 16, 21–23, một phần 15, 17, 24, 28, 34; *Fundamentals of Software Architecture* ch.3, 6, phần lớn ch.8, một phần 4, 19, 20; *Clean Code* ch.17, phần lớn ch.12, một phần 8, 14; *Software Architecture for Developers* phần ràng buộc, nguyên tắc, code và kiến trúc, thiết kế vừa đủ. Chỉ tra theo từ khóa: *The Clean Coder*, *Flow Architectures*. Hai ấn bản còn lại của Simon Brown chưa đọc riêng. Cần một chủ đề ngoài phạm vi này thì đọc thêm chương tương ứng rồi bổ sung ở đây.

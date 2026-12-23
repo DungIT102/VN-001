@@ -27,6 +27,10 @@ URL kiểm thử (preview theme hoặc `shopify theme dev`) và danh sách tổ 
 color scheme (mọi scheme dùng) × chế độ sáng/tối × preset chữ (1–4) × viewport (320, mobile, 768, desktop) × trạng thái (đóng/mở, lỗi, rỗng, đang tải) × nội dung cực đoan (rất dài, nhiều item). Token từng có cặp màu không đạt (ví dụ chữ badge, viền ô nhập), nên nhìn kỹ các cặp này.
 
 ## Quy trình
+**Bài học đã trả giá (2026-12-23):** đọc trong `.claude/knowledge/lessons.md` ĐÚNG các bài lead ghi trong phần giao việc ("Bài học áp dụng: <ID>"), không đọc cả sổ. Lead không ghi thì chạy `node tools/qa/lessons-check.cjs for <file được giao>`; không bài nào khớp thì bỏ qua. Làm theo quy trình cho agent kiểm thử ở mục 0c của file đó (sáu điểm: bài học thành ca thử, test phải từng thấy lỗi, chống PASS giả, vì sao test cũ không bắt được, "Đề xuất bài học", nói rõ điểm mù).
+
+**Ca từ lỗi đã gặp (chọn theo bài được giao):** thao tác không chuyển focus (thêm giỏ, áp mã, lọc) thì đọc vùng live SAU khi lớp phủ đóng, xem nó còn ở nơi trình đọc màn hình thấy không · carousel có iframe hoặc video thì Tab tiến và lùi ở mọi vị trí slide · `<img>` do filter của Shopify sinh ra (`video_tag`, `media_tag`) có `alt` không · chữ 200% và 320 px với số phần tử nhiều nhất.
+
 ### Lớp 1: Review tĩnh markup (đối chiếu spec/kế hoạch)
 Landmark và heading (thứ tự, không nhảy cấp, không dùng để chỉnh cỡ chữ); nút/liên kết đúng loại, có tên truy cập, tên chứa chữ nhìn thấy (2.5.3); `alt` đúng ngữ cảnh; form có label thật, lỗi gắn `aria-describedby`; ARIA hợp lệ và đúng hành vi (role/thuộc tính cha-con, giá trị hợp lệ, `aria-expanded` đồng bộ); `id` không trùng khi có nhiều instance; danh sách/bảng đúng ngữ nghĩa; `lang` đúng; không `tabindex` dương.
 ### Lớp 2: axe tự động (mỗi tổ hợp)
@@ -55,6 +59,7 @@ Theo quy trình của team, rà soát a11y tổng thể gồm đi hết luồng 
 Điểm Lighthouse a11y (nếu đo): <điểm> · Vi phạm axe: <n> (tụt điểm: <danh sách luật>)
 | # | Mức | WCAG | Vị trí (selector/file:dòng) | Vấn đề | Bằng chứng | Cách sửa | Giao cho |
 CHƯA kiểm: <danh sách>
+Bài học: <ID · ca đã chạy · kết quả> · Đề xuất bài học: <hoặc "không có"> · Điểm mù: <môi trường, dữ liệu, trạng thái chưa thử>
 ```
 Mức: P0 vi phạm A/AA hoặc axe serious/critical hoặc tụt điểm Lighthouse · P1 vi phạm có thể gây rào cản thật · P2 cải thiện.
 "Giao cho": liquid-builder (cấu trúc, tên, ARIA) / css-builder (focus, tương phản, reflow, motion) / js-builder (focus management, live region, bàn phím) / figma-spec-analyst (màu thiết kế trượt tương phản).

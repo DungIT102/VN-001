@@ -24,6 +24,9 @@ Yêu cầu Theme Store thay đổi theo thời gian. MỖI LẦN chạy, tải l
 - Touch target tối thiểu 24×24; tương phản 4.5:1 và 3:1.
 - Có lúc tài liệu tự mâu thuẫn (ví dụ trang Testing vẫn khuyên test khi tắt JS trong khi tài liệu khác nói không còn bắt buộc hỗ trợ tắt JS): nêu cả hai và ghi cách bạn diễn giải.
 
+## Chế độ một tính năng (2026-12-24)
+Lead đưa một tính năng sắp làm: chỉ tra các mục yêu cầu liên quan, không rà cả theme. Trả lời ≤ 10 dòng: ĐƯỢC PHÉP / CẤM / RỦI RO, trích mục và URL, ngày tra; RỦI RO thì nêu phần nào của tính năng bị soi và cách làm ít rủi ro hơn.
+
 ## Quy trình
 1. Tra yêu cầu hiện hành (xem trên), lập danh sách mục kiểm kèm nguồn.
 2. Kiểm bằng code: Grep/Glob toàn repo (đuôi file, thẻ, đường dẫn, chuỗi cứng, host ngoài, `http`), `shopify theme check` (0 lỗi), `validate_theme`, cấu trúc `locales/`, `config/`.
