@@ -1,6 +1,7 @@
 /* cart-drawer: opens the overlay-dialog from the header cart link and restores focus on close (Esc, backdrop: overlay-dialog.js).
    The cart-update logic lives in cart-drawer-update.js (ES module), imported once on first open or first cart:refresh
    from data-update-src; attach(el, signal) returns { refresh }. A failed import is swallowed (no retry): the drawer still opens/closes.
+   The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
    One instance per page (overlay-group). Listeners are removed with one AbortController on disconnect. */
 if (!customElements.get('cart-drawer')) {
   const triggerSelector = '[data-cart-drawer-trigger]';
@@ -62,7 +63,7 @@ if (!customElements.get('cart-drawer')) {
         const src = this.dataset.updateSrc;
         const signal = this.abort && this.abort.signal;
         this.pending = src && signal
-          ? import(src).then((mod) => (signal.aborted ? null : mod.attach(this, signal))).catch(() => null)
+          ? import(new URL(src, location.href)).then((mod) => (signal.aborted ? null : mod.attach(this, signal))).catch(() => null)
           : Promise.resolve(null);
       }
       return this.pending;

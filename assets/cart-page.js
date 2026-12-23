@@ -2,6 +2,7 @@
    The module is import()ed once, on the first intent inside [data-cart-items], on opening a [data-cart-tool] or on a
    cart:updated from another source. The last click / change / Enter / tool form submit made before it is ready is held and replayed after attach() (api === undefined while loading).
    If import() fails (api === null) the loader stops blocking: submits and the remove link run natively, a held Enter is lost (pressing it again posts the form).
+   The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
    cart:updated from this page -> cart:refresh (drawer and header bubble); from elsewhere -> refresh() of this page.
    Quick add forms of product cards (form[data-product-card-form]) are left to product-card.js. A card inside this element
    stays silent, so when the page stayed (detail.outcome 'stay') and detail.opener is a card control pressed inside this
@@ -134,7 +135,7 @@ if (!customElements.get('cart-page')) {
     // one import per element; failure resolves to null and is not retried
     load() {
       const { signal } = this.abort;
-      this.pending ??= import(this.dataset.updateSrc)
+      this.pending ??= import(new URL(this.dataset.updateSrc, location.href))
         .then((mod) => mod.attach(this, signal, SCOPE))
         .catch(() => null)
         .then((api) => {

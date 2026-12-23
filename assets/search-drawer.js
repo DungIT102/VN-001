@@ -1,5 +1,6 @@
 /* search-drawer: opens the overlay-dialog from the header search link (Esc/backdrop: overlay-dialog.js); restores focus to the link on close.
-   search-drawer-results.js (ES module, data-results-src) is imported once on first open; failure is swallowed (no retry). */
+   search-drawer-results.js (ES module, data-results-src) is imported once on first open; failure is swallowed (no retry).
+   The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL. */
 if (!customElements.get('search-drawer')) {
   const sel = '[data-search-drawer-trigger]';
 
@@ -21,7 +22,7 @@ if (!customElements.get('search-drawer')) {
         d.showModal();
         if (!this.pending) {
           const src = this.dataset.resultsSrc;
-          this.pending = src ? import(src).then((m) => signal.aborted || m.attach(this, signal)).catch(() => 0) : 1;
+          this.pending = src ? import(new URL(src, location.href)).then((m) => signal.aborted || m.attach(this, signal)).catch(() => 0) : 1;
         }
       };
       document.addEventListener('click', on, { signal });
