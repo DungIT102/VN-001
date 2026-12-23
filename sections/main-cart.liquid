@@ -171,6 +171,7 @@
     {%- endif -%}
   </div>
 </cart-page>
+{%- content_for 'block', type: '_cart-apps', id: 'cart-apps', placement: 'page' -%}
 <script src="{{ 'cart-page.js' | asset_url }}" defer></script>
 {%- comment -%}
   Removing the last line swaps in the suggestion rows without running their script tags, so load both outside the swapped region.

@@ -1,0 +1,41 @@
+{%- if section.blocks.size > 0 -%}
+  <div class="s-apps{% if section.settings.full_width %} s-apps--full{% endif %}">
+    {%- for block in section.blocks -%}
+      {%- render block -%}
+    {%- endfor -%}
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .s-apps: page frame for app blocks
+  .s-apps--full: the app reaches both screen edges, vertical spacing stays
+{% endcomment %}
+{%- stylesheet -%}
+  .s-apps {
+    max-width: var(--stf-page-width, var(--stf-container-xl));
+    margin-inline: auto;
+    padding: var(--stf-space-40) var(--stf-layout-padding);
+  }
+
+  .s-apps--full {
+    max-width: none;
+    padding-inline: 0;
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:apps.name",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "full_width",
+      "label": "t:apps.settings.full_width.label",
+      "info": "t:apps.settings.full_width.info",
+      "default": false
+    }
+  ],
+  "blocks": [{ "type": "@app" }],
+  "presets": [{ "name": "t:apps.name" }]
+}
+{% endschema %}

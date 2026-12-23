@@ -72,6 +72,7 @@
         </div>
       {%- endif -%}
     </div>
+    {%- content_for 'block', type: '_cart-apps', id: 'cart-apps' -%}
   {%- endcapture -%}
 
   {%- capture drawer_footer -%}
@@ -118,6 +119,7 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .cart-drawer__content: Body/footer padding, scroll, sticky footer and close button come from overlay-dialog; only content here.
+  - .cart-drawer__content:has(+ [data-cart-apps]): with an app area the content must not fill the body, or the area would sit below the fold
   - .cart-drawer__content[aria-busy='true']: Cart update in flight (set by cart-drawer-update.js): keep size and pointer events so rapid clicks still work.
   - .cart-drawer__content[aria-busy='true'] .cart-line-item__media: Dim product images only (decorative, no text contrast impact); text stays full opacity for axe.
   - .cart-drawer__items: ul[role=list] in base.css resets padding, so use margin
@@ -136,6 +138,10 @@
     display: flex;
     flex-direction: column;
     min-height: 100%;
+  }
+
+  .cart-drawer__content:has(+ [data-cart-apps]) {
+    min-height: 0;
   }
 
   .cart-drawer__content[aria-busy='true'] {

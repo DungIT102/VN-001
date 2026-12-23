@@ -1,0 +1,50 @@
+{%- doc -%}
+  App area of the cart page and the cart drawer (static block). Takes app blocks and Custom Liquid and prints nothing
+  while they output nothing.
+
+  @param {string} [placement] - 'page' on the cart page; leave out in the cart drawer.
+
+  @example
+  {% content_for 'block', type: '_cart-apps', id: 'cart-apps', placement: 'page' %}
+{%- enddoc -%}
+
+{%- capture area_content -%}
+  {%- content_for 'blocks' -%}
+{%- endcapture -%}
+{%- assign area_content = area_content | strip -%}
+
+{%- if area_content != blank -%}
+  <div
+    class="b-cart-apps{% if placement == 'page' %} b-cart-apps--page{% endif %}"
+    data-cart-apps
+    {{ block.shopify_attributes }}
+  >
+    {{- area_content -}}
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .b-cart-apps--page: sits outside cart-page, so it repeats the .main-cart width to line up with it
+{% endcomment %}
+{%- stylesheet -%}
+  .b-cart-apps {
+    display: grid;
+    gap: var(--stf-space-24);
+    margin-block-start: var(--stf-space-24);
+  }
+
+  .b-cart-apps--page {
+    width: min(100% - 2 * var(--stf-layout-padding), var(--stf-size-1200));
+    margin-inline: auto;
+    padding-block-end: var(--stf-space-32);
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:cart_apps.name",
+  "tag": null,
+  "settings": [],
+  "blocks": [{ "type": "@app" }, { "type": "custom-liquid" }]
+}
+{% endschema %}
