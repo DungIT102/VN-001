@@ -33,10 +33,12 @@ Không phát custom event công khai. Nhận thêm (PRD-17a): `overlay:open` (ch
 
 Nếu `track` không có hoặc `< 2` slide: `connectedCallback` thoát sớm (không nghe gì).
 
+FIX-38: JS còn ghi `inert` lên slide chứa `iframe` (mục 16).
+
 ## 3. Trục và IntersectionObserver
 - `readAxis()` đọc `getComputedStyle(track).scrollSnapType` (bắt đầu `y` → dọc) và `direction` (rtl) **khi connect và khi media 48em đổi**. CSS quyết định trục, JS đi theo; không lặp breakpoint trong JS.
 - Slide hiện tại: `IntersectionObserver` (root = track, `threshold: 0.6`); callback **không đọc layout**. Slide chiếm ≥ 60% → `show(i, true)` (cập nhật chấm).
-- **Cờ `goal`/`until`:** khi `go()` cuộn mượt, các slide lướt qua dọc đường không được coi là "đang hiện". `go()` đặt `goal` (đích) và `until = now + 1000` (chỉ khi smooth và đích khác chấm hiện tại); observer bỏ qua slide khác `goal` cho tới khi đích hiện hoặc hết 1 s. **Đổi 2026-12-14 (PRD-17a, J1):** cửa sổ chờ `until` nay áp cho MỌI lần chuyển sang slide khác (kể cả `instant`, trước đây chỉ `smooth`) và observer KHÔNG xóa `until` khi tới đích: trong 1 s chỉ slide `goal` được tính, slide khác (kể cả báo cũ trước khi `go()` chạy) bị bỏ. Lý do (chú thích code): observer có thể còn báo slide cũ sau cú nhảy `instant` khi dialog vừa hiện (race IO). Đo: race 0/40 (T03, Chromium và Firefox). `pointerdown/wheel/touchstart` trên track đặt `until = 0` (người dùng giành lại, theo nơi họ dừng). Cơ chế `until = 0` này xuất hiện sau P1 "chấm kẹt sau vuốt" (hồi quy T04, báo cáo).
+- **Cờ `goal`/`until`:** khi `go()` cuộn mượt, các slide lướt qua dọc đường không được coi là "đang hiện". `go()` đặt `goal` (đích) và `until = now + 1000` (chỉ khi smooth và đích khác chấm hiện tại); observer bỏ qua slide khác `goal` cho tới khi đích hiện hoặc hết 1 s. **Đổi 2026-12-14 (PRD-17a, J1):** cửa sổ chờ `until` nay áp cho MỌI lần chuyển sang slide khác (kể cả `instant`, trước đây chỉ `smooth`) và observer KHÔNG xóa `until` khi tới đích: trong 1 s chỉ slide `goal` được tính, slide khác (kể cả báo cũ trước khi `go()` chạy) bị bỏ. Lý do (chú thích code): observer có thể còn báo slide cũ sau cú nhảy `instant` khi dialog vừa hiện (race IO). Đo: race 0/40 (T03, Chromium và Firefox). `pointerdown/wheel/touchstart` trên track đặt `until = 0` (người dùng giành lại, theo nơi họ dừng). Cơ chế `until = 0` này xuất hiện sau P1 "chấm kẹt sau vuốt" (hồi quy T04, báo cáo). **FIX-38:** nếu khách ngắt khi cửa sổ còn hiệu lực thì observer được theo dõi lại trước khi đặt `until = 0` (mục 16.2).
 
 ## 4. `go(index, behavior, isAuto)` và phím
 - Lặp vòng: `((index % count) + count) % count`.
@@ -81,6 +83,7 @@ Người dùng bấm Play (kể cả khi focus trong carousel) thì xóa `still/
 
 ## 8. Dọn vòng đời
 `disconnectedCallback`: `clearTimeout(timer)`, `endSlide()` (FIX-25: gỡ `data-sliding`, `data-slide-move` và hai biến khỏi DOM còn sót), `abort.abort()` (gỡ mọi listener, kể cả trên `document` và `matchMedia`), `disconnect()` hai observer, đặt về `null`. Đo: mô phỏng Section Rendering, số listener 78 → 78 sau thay markup (T04-N4). Connect lại chạy đúng vì `connectedCallback` dựng lại từ đầu. **Bẫy:** `customElements.get('carousel-slider')` bảo vệ khỏi định nghĩa hai lần nếu module nạp lại.
+FIX-38: `disconnectedCallback` còn gọi `setFrameInert(false)` để gỡ mọi `inert` (ví dụ editor nạp lại section).
 
 ## 9. Byte và cách kiểm
 | Đo | Giá trị |
@@ -96,6 +99,7 @@ Người dùng bấm Play (kể cả khi focus trong carousel) thì xóa `still/
 | Sau PRD-19a (mô tả PR T03) | gzip 2605 → khoảng 2972 B |
 | Raw sau PRD-11d (`wc -c`, 2026-12-18) | 15.647 B |
 | Sau PRD-11c (tôi đo 2026-12-17) | raw 15.882 B (`wc -c`); gzip của file raw 5.148 B |
+| Sau FIX-38 (đo 2026-12-23) | raw 19.374 B (`wc -c`); gzip của file raw 6.185 B (`gzip -c`); gồm cả thay đổi của các đợt giữa hai lần đo |
 **Không còn trần byte JS** (người dùng bỏ 2026-12-17; trần mềm 1843 B và "~2.2 KB", "16 KB" trong tài liệu cũ hết hiệu lực): byte chỉ là số ghi nhận để lần ra nguyên nhân khi điểm tụt. Hiệu năng: connect ≤ 5.3 ms CPU (4× throttle), 1 request cho 7 instance, home 0 request carousel.
 Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carousel-autoplay`, `carousel-longtask`, `minify-stylesheet`).
 
@@ -118,6 +122,7 @@ Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carous
 6. Khi tự chạy, `[data-carousel-status]` rỗng/không đổi trong 15 s; khi dừng bấm Next → ghi "2 of 3".
 7. Thay `outerHTML` section 3 lần: số listener không tăng (78 → 78).
 8. Ghi nhận byte: `wc -c assets/carousel-slider.js` = 12.968 B raw (không còn trần).
+   (Số hiện tại sau FIX-38: 19.374 B.)
 9. (PRD-17a) Trang sản phẩm ≥ 5 ảnh, 1440: chọn slide 4, bấm Zoom → carousel dialog ở ảnh 4 (không về 1, không nhảy sau 1 s); lặp 40 lần: 0 lần sai. Sản phẩm có video ở vị trí 2: slide dialog khớp theo `data-media-id`. Đóng bằng Esc → focus về nút Zoom.
 
 ## 12. Chế độ follow (hợp đồng J1, PRD-17a, 2026-12-14)
@@ -239,6 +244,47 @@ Cập nhật tài liệu này khi: đổi điều kiện `isProgress` hoặc han
 **Ưu.** Một phần tử cho cả hai dạng; CSS lo bố cục, JS chỉ ghi trạng thái. **Nhược.** Mốc 48em lặp ở CSS snippet và JS. Code không chặn tổ hợp `static_wide` với autoplay (hiện không nơi nào dùng).
 
 **Tự kiểm.** Lưới, 5 ảnh, 1440, sau tải 2 s: 0 `aria-roledescription`, track không nhận Tab, status rỗng, Tab qua 5 nút. 375: phím mũi tên đổi slide, số đếm khớp slide. 1440 → 375 → 1440: 0 lỗi console.
+
+## 16. Video ở slide khuất (FIX-38, 2026-12-23)
+### 16.1 `inert` cho slide có iframe: `setFrameInert`
+**Vấn đề.** Dưới 48em, Tab đi được vào iframe video ở slide đang khuất. Focus nằm trong tài liệu khác nguồn nên track không cuộn theo: khách không thấy mình đang ở đâu (WCAG 2.4.7).
+
+**Giải pháp.**
+```js
+setFrameInert(isCarousel) {
+  this.slides.forEach((slide, i) => {
+    if (slide.querySelector('iframe')) slide.toggleAttribute('inert', isCarousel && i !== this.index);
+  });
+}
+```
+`inert` là thuộc tính HTML: phần tử và con cháu không nhận focus, không bấm được, trình đọc màn hình bỏ qua.
+
+| Gọi ở | Đối số | Vì sao |
+|---|---|---|
+| `applyMode()` | `!isStatic` | trạng thái đầu phải đúng ngay, trước báo cáo đầu của observer; chế độ tĩnh (từ 48em) thì gỡ hết |
+| `show()` | `true` | slide thành slide hiện tại thì hết `inert` |
+| `disconnectedCallback` | `false` | trả DOM về như máy chủ |
+
+**Chỉ slide có iframe**, để không đổi trải nghiệm của slide ảnh, link và video gốc (`video_tag`). Hiện trong các nơi gọi carousel, chỉ `external_video_tag` của gallery sản phẩm sinh iframe.
+
+**Ưu.** Bàn phím bỏ qua video khuất, vẫn tới được bằng nút trước/sau hoặc chấm. **Nhược.** Trình đọc màn hình cũng không thấy video khuất cho tới khi chuyển slide.
+
+**Cách khác đã cân nhắc.** Cuộn track theo focus: focus đi vào tài liệu khác nguồn, trang cha không nhận sự kiện tin cậy được ở mọi trình duyệt.
+
+### 16.2 Theo dõi lại khi khách ngắt cuộn: `watchSlides`
+**Vấn đề** (code-reviewer P2-1, lỗi do chính bản sửa trên sinh ra). `go()` gọi `show(đích)` ngay, nên slide cũ bị `inert` trước khi cuộn xong. Trong 1 s đó, báo cáo của slide khác đích bị bỏ. Ví dụ: đang ở slide video 2, bấm Next, chạm track và kéo về slide 2 ngay. Slide 2 chưa rời ngưỡng 60% nên observer không báo lại: `index` kẹt ở 3, video đang hiện vẫn `inert`.
+
+**Giải pháp.** Ở `pointerdown/wheel/touchstart`, nếu `Date.now() < this.until` và không tĩnh: `observer.disconnect()` rồi `watchSlides()`. Observe lại luôn làm observer báo trạng thái hiện tại của mọi slide. `watchSlides()` là hàm tách ra để `applyMode()` dùng chung.
+
+**Ưu.** Không đọc layout. Chỉ chạy khi khách ngắt giữa chừng, vuốt bình thường không gọi thêm observe (AC I3). **Nhược.** Thêm một nhánh trạng thái phụ thuộc thời gian.
+
+### 16.3 Hạn chế đã chấp nhận (lead, 2026-12-23)
+- Vuốt đi khi focus đang ở trong iframe: focus nằm ở slide khuất tới phím kế (không bẫy, Tab ra nút zoom).
+- Thu màn hình xuống dưới 48em khi focus ở video của lưới: mất vị trí focus.
+- Lỗi axe bên trong iframe YouTube là của trình phát.
+
+### 16.4 Tự kiểm
+Chạy từ `tools/`: `node qa/fix38-video-focus.cjs <ca>` (biến môi trường ghi ở đầu file) với `tab`, `next`, `swipe`, `grid`, `interrupt`, `quiet`, `others` → mỗi ca `FAIL=0`. Kết quả 2026-12-23: đạt trên Chromium. Nợ: Firefox, WebKit, video tải lên thật; CHỜ NGƯỜI: iPhone, NVDA/VoiceOver, theme editor.
 
 ## Câu hỏi mở
 - (PRD-11d) Vuốt ngang ở Bottom trên thiết bị thật (iPhone Safari) và VoiceOver: CHỜ NGƯỜI (AC-T07-A2). Thay đổi nhịp ở F1@767 là có chủ đích theo Lịch sử task; tôi chưa đọc chi tiết, cần hỏi lead.

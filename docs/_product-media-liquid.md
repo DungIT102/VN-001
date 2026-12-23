@@ -104,6 +104,7 @@ Vì sao các thẻ:
 - Ảnh chính: `image_url: width: 1500`, `widths` `360, 540, 720, 1080, 1500` (kiểu Trượt) hoặc `360, 540, 750, 1080, 1500` (kiểu Lưới, FIX-35: ảnh rộng 100vw, máy 412px DPR 1,75 cần 721px nên mức 720 khiến trình duyệt tải bản 1080); media đầu đang hiện `loading: eager` + `fetchpriority: high`; từ media thứ 2 đều `lazy` ở cả hai kiểu (FIX-35: trên điện thoại ảnh hai nằm ngoài màn hình mà tải 88 KB ngay). Quyết theo `forloop` (không theo `section.index`). `sizes`: `main_sizes` (Trượt) hoặc `grid_half_sizes`/`grid_full_sizes` (Lưới).
 - Ảnh zoom: `width: 2400`, `widths: '720, 1080, 1440, 1920, 2400'`, `sizes: '100vw'`, `lazy`. `alt` = `media.alt` hoặc tiêu đề sản phẩm.
 - Video: `video_tag` (`controls`, `autoplay: false`, `preload: 'metadata'`); video ngoài: `external_video_tag`; 3D: dùng `preview_image` (0 JS, Biên bản mặc định 2026-12-13 (3)). Zoom chỉ áp cho ảnh.
+- **Ảnh dự phòng của `video_tag` có `alt=""` (FIX-38).** Filter này sinh thêm một `<img>` cho trình duyệt không phát được video, và `<img>` đó không có `alt` (WCAG 1.1.1). Block chèn bằng `| replace: '<img ', '<img alt="" '`, giống `_product-videos.liquid`. `alt=""` nghĩa là ảnh trang trí. **Bẫy:** `replace` dựa vào chuỗi `<img ` do Shopify sinh ra; nếu Shopify đổi markup, việc chèn mất mà không báo lỗi.
 
 ## 5. CSS: nhà của từng quy tắc
 | Tầng | Có | Nội dung |
@@ -146,7 +147,8 @@ Lý do từng quy tắc (trích từ `{% comment %}` trong file):
 | Nút zoom (Lưới) | mỗi ảnh một nút, tên "Zoom image i of N", không nút ở video | T01-A1, T03-N2 |
 | Lưới từ 48em | không còn thông báo là carousel/slide, track không nhận Tab, Tab đi qua các nút theo thứ tự nhìn | T03-A1 |
 | Focus nút lưới, số đếm | đạt ngưỡng (số đo ở mô tả PR T02) | T02-A1 |
-| **Nợ: Tab vào iframe video ngoài khung** | dưới 48em (cả Trượt, có từ trước PRD-19a) Tab vào iframe video ở slide chưa hiện, track không cuộn tới nên focus vô hình (WCAG 2.4.7). Ghi ở `docs/refactor-backlog.md`, ưu tiên cao | T07 |
+| Iframe video ở slide khuất (đã sửa FIX-38) | slide có `iframe` mang `inert` khi không phải slide hiện tại, nên Tab không vào được ([carousel-slider-js.md](carousel-slider-js.md) mục 16) | FIX-38 |
+| `<img>` dự phòng của video | `alt=""` (mục 4) | FIX-38 |
 | Dialog | `<dialog>` modal có tên (tiêu đề ẩn "Product images, zoomed"), Esc trả focus về nút zoom (1440 và 375) | T07-A1 |
 | Bàn phím | ←/→ trong carousel zoom, ↑/↓ cuộn body | T02 LƯU Ý 2 |
 | Focus ẩn nút | zoom ẩn ở video bằng `visibility` nên focus không rơi vào nút ẩn (T04 LƯU Ý 2) | T04 |
@@ -160,7 +162,7 @@ Lý do từng quy tắc (trích từ `{% comment %}` trong file):
 |---|---|---|
 | CSS block | 2.300 B min | 2.300 B min / 775 B gzip |
 | CSS carousel | 5.450 / 1.410 | 5.447 / 1.410 |
-| JS lúc tải product | ≤ 16 KB gzip | 15.518 B min / 6.708 B gzip (còn dư 866 B so với 16 KB bản min: 17b/17c nạp lười form mua) |
+| JS lúc tải product | trần 16 KB gzip đã bỏ (2026-12-17), chỉ ghi số đo | 15.518 B min / 6.708 B gzip (còn dư 866 B so với 16 KB bản min: 17b/17c nạp lười form mua) |
 | Ảnh đầu (LCP) | eager, `fetchpriority=high` | chọn 1080 @375 DPR3, 720 @1440 (`docs/perf/main-product-t06.json`) |
 | Ảnh zoom trước khi mở | 0 | 0 |
 | CLS | ≤ 0.1 | 0 (`.main-product`); hover 0 |
@@ -198,7 +200,7 @@ Trượt mobile trước khi sửa: Perf 96, LCP 2495 ms. Trước FIX-35, lư�
 5. Viền nút zoom ≈ 1,05:1 trên nền khung (cần designer; báo cáo).
 6. Chưa kiểm: Firefox/WebKit cho Tab hết vòng, text spacing 1.4.12.
 7. LCP mobile của cả hai kiểu sát 2,5 s (mục 7): thêm ảnh hay CSS lúc tải thì đo lại.
-8. Tab vào iframe video ngoài khung dưới 48em (mục 6).
+8. ~~Tab vào iframe video ngoài khung dưới 48em~~ Đã sửa ở FIX-38. Còn lại: hai trường hợp hiếm về focus ở [carousel-slider-js.md](carousel-slider-js.md) mục 16.3; chưa kiểm sản phẩm có video tải lên thật.
 9. Bấm màu rồi mở zoom trước khi phản hồi về (0,5–0,7 s): gallery bị thay nên dialog đóng (backlog, chưa làm).
 10. Luật khớp màu có 2 bản ([media-for-color-liquid.md](media-for-color-liquid.md) mục 0).
 
@@ -224,10 +226,11 @@ Gọi: `snippets/media-for-color.liquid`, `snippets/carousel.liquid` (×2: galle
 6. Bấm zoom ở slide 4: dialog mở tại ảnh 4 (khớp `data-media-id`); Esc → focus về nút zoom (1440 và 375).
 7. Sản phẩm có video: thumbnail video đang chọn → nút zoom `visibility: hidden`; `enable_zoom` tắt → không nút, không dialog.
 8. axe 0 vi phạm ở nghỉ / Tab / dialog mở (1440 và 375); zoom 400% không cuộn ngang (`scrollWidth` ≤ 320).
-9. CSS block ≤ 2.300 B min; JS lúc tải product ≤ 16 KB gzip.
+9. CSS block ≤ 2.300 B min; JS lúc tải product: ghi số đo, không có trần.
 10. Sau khi đổi `snippets/overlay-dialog.liquid` hoặc `snippets/carousel.liquid`: mở lại dialog zoom và gallery (mục 5 bẫy).
 11. Kiểu Lưới, sản phẩm 5 ảnh, 1440: hàng 2+2+1, 5 nút `.product-media__open` tên khác nhau, ảnh 1 `eager`+`high`, ảnh 2–5 `lazy`; 412px DPR 1,75 ảnh 1 tải bản 750; 375: số "1/5", 0 chấm.
 12. `strappy-back-midi-dress`, chọn lần lượt 3 màu: 6 ảnh (Red), 6 (Ivory), 5 (Black); đổi size cùng màu: node gallery giữ nguyên; scrollY lệch ≤ 1px.
+13. (FIX-38) 375, sản phẩm có video ngoài (`/products/qa-video`): slide video khuất có `inert`, bấm Next tới nó thì hết; sản phẩm có video tải lên: mọi `<img>` trong `video_tag` có `alt=""`.
 
 Cập nhật tài liệu này khi: thêm setting, đổi `sizes`/số 47/40/55/70, đổi luật lọc hay `data-media-key`, đổi hợp đồng nút zoom ↔ `follow`, đổi trần byte, hoặc designer xác nhận các giá trị tự chọn.
 
