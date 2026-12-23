@@ -43,10 +43,10 @@ const contrast = (page) => page.evaluate(async () => {
       }
       const qi = g('.quantity-input', li); nonTxt('qty border (--stf-input-border) vs bg', getComputedStyle(qi).borderTopColor, qi.parentElement, 3);
     }
-    txt('total', g('.sn-cart-summary__row.body-md')); txt('taxes (secondary)', g('.sn-cart-summary__taxes')); txt('note summary', g('.cart-drawer__note-summary'));
+    txt('total', g('.sn-cart-summary__row.body-md')); txt('taxes (secondary)', g('.sn-cart-summary__taxes')); txt('note summary', g('#CartDrawer-Note-Summary'));
     const btn = g('.cart-drawer__checkout') || g('.cart-drawer__empty .button'); if (btn) txt('button text', btn);
     const em = g('.cart-drawer__empty-message'); if (em) txt('empty message', em);
-    const nf = g('.cart-drawer__note-field'); if (nf) nonTxt('note field border vs bg', getComputedStyle(nf).borderTopColor, nf.parentElement, 3);
+    const nf = g('#CartDrawer-Note'); if (nf) nonTxt('note field border vs bg', getComputedStyle(nf).borderTopColor, nf.parentElement, 3);
     if (btn) { rows.push({ scheme: n, label: 'button bg vs panel bg (info)', ratio: q.ratio(q.bg(btn), panelBg), need: 3, info: true }); }
   }
   d.className = orig; return rows;

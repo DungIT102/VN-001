@@ -38,7 +38,7 @@ const CART = () => {
     pageNoteHiddenWrap: document.querySelectorAll('.cart-note[hidden]').length,
     drawerText: dr ? dr.querySelector('#CartDrawer-Content').textContent.replace(/\s+/g, ' ').trim().slice(0, 160) : null,
     drawerLinks: dr ? [...dr.querySelectorAll('#CartDrawer-Content a')].map((a) => a.textContent.trim() + ' -> ' + a.getAttribute('href')) : null,
-    drawerNote: document.querySelectorAll('#CartDrawer-Note').length, drawerNoteWrap: document.querySelectorAll('.cart-drawer__note').length,
+    drawerNote: document.querySelectorAll('#CartDrawer-Note').length, drawerNoteWrap: document.querySelectorAll('[data-cart-tool="note"]').length,
     lines: document.querySelectorAll('.main-cart__items > li').length,
   };
 };
