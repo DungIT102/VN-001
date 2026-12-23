@@ -15,7 +15,9 @@
    [commandfor=dialog.id] opener; an opener outside any slide: the slide shown by the carousel next to it, read via its
    public index/slides; no match = slide 0.
    Static: data-static-wide from 48em = a plain list laid out by CSS. No observer, go() and keys do nothing, the track
-   is not a Tab stop and nothing is announced as a carousel or slide; below 48em it is a carousel again. */
+   is not a Tab stop and nothing is announced as a carousel or slide; below 48em it is a carousel again.
+   Iframes: a slide holding an iframe is inert while it is not the current one. Focus inside an iframe belongs to another
+   document, so the track cannot follow it and Tab would land on a video out of view. */
 if (!customElements.get('carousel-slider')) {
   customElements.define('carousel-slider', class CarouselSlider extends HTMLElement {
     connectedCallback() {
@@ -101,6 +103,7 @@ if (!customElements.get('carousel-slider')) {
       this.endSlide();
       // Server attributes back, so a reconnect saves them again
       this.setStaticAttributes(false);
+      this.setFrameInert(false);
       if (this.abort) this.abort.abort();
       if (this.observer) this.observer.disconnect();
       if (this.viewObserver) this.viewObserver.disconnect();
@@ -115,12 +118,18 @@ if (!customElements.get('carousel-slider')) {
     applyMode() {
       const isStatic = this.isStatic;
       this.setStaticAttributes(isStatic);
+      this.setFrameInert(!isStatic); // also the start state, before the observer's first report
       this.observer.disconnect();
       if (isStatic) {
         if (this.status) this.status.textContent = '';
         return;
       }
       this.dotIndex = -1; // the next show() rewrites the counter and announces nothing
+      this.watchSlides();
+    }
+
+    // Observing (again) always makes the observer report every slide as it is now
+    watchSlides() {
       this.slides.forEach((slide) => this.observer.observe(slide));
     }
 
@@ -142,6 +151,13 @@ if (!customElements.get('carousel-slider')) {
       });
     }
 
+    // Only slides with an iframe: image, link and native video slides keep their behavior
+    setFrameInert(isCarousel) {
+      this.slides.forEach((slide, i) => {
+        if (slide.querySelector('iframe')) slide.toggleAttribute('inert', isCarousel && i !== this.index);
+      });
+    }
+
     stillMode() {
       return this.motion.matches || !!(window.Shopify && window.Shopify.designMode);
     }
@@ -150,6 +166,12 @@ if (!customElements.get('carousel-slider')) {
       const type = event.type;
       const f = this.f;
       if (type === 'pointerdown' || type === 'wheel' || type === 'touchstart') {
+        // Reports for other slides were dropped during the window. They may land back where they were, which crosses no
+        // threshold, so ask for the real state again
+        if (Date.now() < this.until && !this.isStatic) {
+          this.observer.disconnect();
+          this.watchSlides();
+        }
         this.until = 0; // user takes over the track: follow what they land on
         this.endSlide();
         return;
@@ -257,6 +279,7 @@ if (!customElements.get('carousel-slider')) {
       if (index < 0 || index === this.dotIndex) return;
       const isFirst = this.dotIndex < 0;
       this.index = this.dotIndex = index;
+      this.setFrameInert(true);
       if (this.counter) this.counter.textContent = index + 1 + '/' + this.slides.length;
       // Say the slide only for user moves or while stopped; never while autoplay runs (WCAG 2.2.2)
       const text = this.status && this.dataset.labelSlide.replace('[i]', index + 1);
