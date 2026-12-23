@@ -92,6 +92,29 @@ Luật nằm ngay sau khối `input, textarea, select` (màu chữ và nền ô 
 - **Số đo (T0102-P1, T0102-A1/A2).** base.css raw (file nguồn, chưa minify, `wc -c`) 20.998 B → **21.183 B (+185 B)**, trần ước tính ≤ +200 B (bảng 4 đo minified, không so trực tiếp). Computed ở 375 và 1440: ô nhập (select bộ lọc, ô giá, số lượng, newsletter, ghi chú giỏ, ô tìm, ô tìm quốc gia) = factor × 6px; mặc định Square cho 0 px. axe 0 vi phạm ở Rounded và Pill (5 trang × 375/1440); focus ring 2 px theo bo góc, tương phản 18,88:1; forced-colors giữ viền. Lighthouse BLOCK=theme: `/` mobile 93, desktop 93; `/collections/all` mobile 93, desktop 94; A11y 100.
 - **Chủ dự án:** luật này do agent áp theo cho phép 2026-12-18. Giữ bản `dev` làm bản đối chiếu. Snippet đã bỏ luật riêng: [newsletter-form-liquid.md](newsletter-form-liquid.md) mục 5, [localization-form-liquid.md](localization-form-liquid.md) mục 6.
 
+### 2.7 FIX-41 (2026-12-23): iPhone không tự phóng to khi chạm ô nhập (người dùng "ok" cách A; quyền sửa base.css chỉ cho luật này)
+```css
+@supports (-webkit-touch-callout: none) {
+  :is(input, textarea, select):not([hidden]) {
+    font-size: max(1em, 1rem);
+  }
+}
+```
+- **Vấn đề.** Safari trên iOS phóng to cả trang khi ô được focus có chữ dưới 16px. Luật cũ dùng selector theo thẻ (`input, textarea, select`, độ đặc hiệu 0,0,1) nên **thua một class** như `.body-sm`; ô mang class đó vẫn còn 12px ở mobile.
+- **Giải pháp.** `:is(input, textarea, select):not([hidden])` có độ đặc hiệu 0,1,1: `:is()` góp 0,0,1 (một thẻ), `:not([hidden])` góp 0,1,0 (một thuộc tính). Nên nó thắng mọi selector một class (0,1,0) mà không cần `!important`. `max(1em, 1rem)` nghĩa là ít nhất 16px; ô vốn to hơn thì giữ cỡ của nó.
+- **Ưu.** Một chỗ cho mọi ô, ô mới tự được bảo vệ. `@supports (-webkit-touch-callout: none)` chỉ khớp iOS/iPadOS, nên Android và máy tính không đổi.
+- **Nhược.** Trên iPhone và iPad, chữ trong ô thành 16px, to hơn chữ xung quanh (đã chấp nhận). Selector 0,1,1 cũng đè các quy tắc một class đặt `font-size` cho ô nhập trên iOS (không báo lỗi). Ô số lượng phải nới rộng, xem [quantity-input-liquid.md](quantity-input-liquid.md). R4: mọi trang.
+- **Cách khác đã cân nhắc** (Biên bản `docs/plans/fix-ios-input-zoom.md`):
+
+| Lựa chọn | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| A (chọn): tăng độ đặc hiệu luật trong base.css | một chỗ | chữ ô nhập 16px trên iOS | Có |
+| B: lặp luật ở từng file | không động base.css | lặp ở bốn file, ô mới dễ quên | Không |
+| C: khóa phóng to toàn trang (`maximum-scale`, `user-scalable`) | hết phóng to | chặn người mắt kém phóng to, hỏng A11y | Không |
+
+- **Kiểm chứng.** Đo trên Chromium giả lập luật iOS (đổi điều kiện `@supports` thành `@media all`, `tools/qa/ios-input-font.cjs`). **CHƯA thử trên iPhone thật** (chờ người dùng). Ô người nhận thẻ quà tặng (`product-form`) chưa đo.
+- **Số đo.** base.css 15.243 B min / 3.304 B gzip → **15.262 B min / 3.309 B gzip** (+19 / +5 B; số do lead cung cấp).
+
 ## 3. Chưa ánh xạ token-map.csv
 Cần chủ dự án thêm 4 tên `--stf-z-header`, `--stf-z-dropdown`, `--stf-z-overlay`, `--stf-z-skip` (FR-SH-1; Grep 2026-11-30 không thấy trong token-map) và: `--stf-size-600`, `--stf-opacity-50`, `--stf-duration-base`, `--stf-ease-out`, `--stf-color-on-media`, `--stf-color-scrim`, `--stf-color-divider` (FR-AB-2, cũng chưa có trong token-map), `--stf-overlay-backdrop-filter` (token thứ 7, css-variables). `--stf-overlay-backdrop-color` cũng không có trong token-map (Grep 2026-11-29), nên danh sách thực tế là 8 tên (kế hoạch ghi 7), cộng 4 tên `--stf-z-*` = 12 tên chưa ánh xạ.
 
@@ -108,12 +131,13 @@ Sau FR-SH (đo lại 2026-12-01, `esbuild` minify trên bản hiện tại): **1
 
 ## 5. Tự kiểm tra / Checklist khi sửa phần này
 1. Grep từng tên trong bảng mục 1: đúng 1 khai báo trong `assets/base.css`.
-2. `base.css` minified ≈ 15.002 B và gzip ≈ 3.220 B (đo 2026-12-01); lệch nhiều thì có thay đổi ngoài FR-TOKENS/FR-SH.
+2. `base.css` minified ≈ 15.262 B và gzip ≈ 3.309 B (sau FIX-41, 2026-12-23); lệch nhiều thì có thay đổi mới chưa ghi ở đây.
 2b. Tab đầu tiên ở `/`: "Skip to content" hiện ở góc trên trái, `z-index` computed 400; trên trang không có header (fixture) vẫn có style; wrapper header computed `z-index` 100, `position` `sticky` khi bật sticky.
 3. Mở `?view=qa-overlay-dialog`, drawer ở 1440px: rộng 600 px; transition 0.3s.
 4. Mở `?view=qa-carousel` hero: nút trắng `rgb(255,255,255)`, nền `rgba(0,0,0,0.7)`, chấm thường opacity 0.5.
 5. `shopify theme check --path .`: 0 error.
 6. (FR-NP-2) Computed `html` `scrollbar-gutter` = `stable` ở mọi trang. Trang ngắn/404 ở 1440 (Chromium Windows, thanh cuộn cổ điển): dải 15 px bên phải, dự kiến. `/` mở popup: CLS = 0.
-7. (FIX-31) base.css raw = 21.183 B (`wc -c`). Square (mặc định): computed `border-radius` của ô nhập = 0px; Rounded: 6px; Pill: 9999 × 6px (cắt theo kích thước ô). Checkbox/radio luôn 0 theo luật này.
+7. (FIX-31) base.css raw = 21.196 B (`wc -c`, đo 2026-12-23; ngay sau FIX-31 là 21.183 B). Square (mặc định): computed `border-radius` của ô nhập = 0px; Rounded: 6px; Pill: 9999 × 6px (cắt theo kích thước ô). Checkbox/radio luôn 0 theo luật này.
+8. (FIX-41) `node qa/ios-input-font.cjs n1` (từ `tools/`): mọi ô nhập của theme ≥ 16px khi giả lập luật iOS; `n3` (không giả lập, 375 và 1440): lệch 0px so với base.css ở git HEAD.
 
-Cập nhật tài liệu này khi: đổi `scrollbar-gutter` ở `html` (FR-NP-2), đổi tên/giá trị 11 token trên, đổi `.skip-link` hoặc wrapper header, dùng `--stf-z-dropdown`/`--stf-z-overlay` lần đầu, đổi luật bo góc ô nhập (mục 2.6), token-map.csv được thêm các tên, hoặc có tài liệu phủ toàn file.
+Cập nhật tài liệu này khi: đổi `scrollbar-gutter` ở `html` (FR-NP-2), đổi tên/giá trị 11 token trên, đổi `.skip-link` hoặc wrapper header, dùng `--stf-z-dropdown`/`--stf-z-overlay` lần đầu, đổi luật bo góc ô nhập (mục 2.6), đổi luật cỡ chữ iOS (mục 2.7), token-map.csv được thêm các tên, hoặc có tài liệu phủ toàn file.

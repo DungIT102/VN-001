@@ -66,12 +66,22 @@ Bàn phím số trên điện thoại. Chưa có ghi nhận lý do riêng cho c�
 ## 5. CSS (tầng 3)
 | Quy tắc | Vì sao |
 |---|---|
-| `.quantity-input` cao `--stf-size-32`, viền `--stf-border-thin` `--stf-input-border`; rộng = 32 + 40 + 32 + 2 = 106 | FR-CD-2: thiết kế 105 (không token) |
+| `.quantity-input` cao `--stf-size-32`, viền `--stf-border-thin` `--stf-input-border`; rộng = 32 + 40 + 32 + 2 = 106 (ở chữ 12px; khoảng 115 trên iOS, xem hàng ô số) | FR-CD-2: thiết kế 105 (không token) |
 | `.quantity-input__button` 32 rộng, icon `--stf-icon-size: var(--stf-size-16)` | Vùng chạm ≥ 24×24 |
-| `.quantity-input__field` rộng `--stf-size-40`, `background: transparent`, `appearance: textfield`, ẩn spin | base.css cho `input` nền đục |
+| `.quantity-input__field` rộng `max(var(--stf-size-40), 4.5ch)`, `background: transparent`, `appearance: textfield`, ẩn spin | Nền: base.css cho `input` nền đục. Rộng (FIX-41): xem đoạn dưới bảng |
 | `scroll-margin-block: var(--stf-space-8)` | WCAG 2.4.7 trong vùng cuộn của overlay-dialog |
 | Hover nền `--stf-scheme-bg-secondary` trong `@media (hover: hover)`, chỉ `.quantity-input__button:not([aria-disabled='true']):hover` | Hover chỉ trên thiết bị có hover; nút "tắt" không phản hồi hover |
 | `.quantity-input__button[aria-disabled='true']` → `opacity: var(--stf-opacity-50)`, `cursor: not-allowed` | PRD-17c: glyph mờ gần nhất với #B9BBBF của spec (token không có). Điều khiển bị vô hiệu được miễn 1.4.11; trạng thái còn lộ qua `aria-disabled` và con trỏ; vòng focus từ base.css giữ nguyên. Cộng +119 B min vào `styles.css` (T06) |
+
+**Vì sao ô rộng `max(var(--stf-size-40), 4.5ch)` (FIX-41).** Trên iOS, base.css đưa chữ ô nhập lên 16px ([base-css.md](base-css.md) mục 2.7). Khi đó "9999" cần 40,27 px (48,27 px nếu `letter-spacing` 2px), ô cứng 40 px không đủ. `ch` là bề rộng chữ số "0" của font nên ô tự nở theo cỡ chữ:
+
+| Cỡ chữ ô | Ô số | Cụm |
+|---|---|---|
+| 12px | 40 px (`--stf-size-40` thắng) | 106 px, như cũ |
+| 16px (iOS) | khoảng 49 px | khoảng 115 px |
+
+Đủ 4 chữ số tới `letter-spacing` 2px (dư 0,73 px, đo ở font đang cấu hình). **Bẫy:** font có chữ số rộng hơn kèm `letter-spacing` 2px có thể vẫn thiếu. Đã thử `5ch`: ô 40,38 px ở chữ 12px, lệch cỡ thường nên loại. Đo trên Chromium giả lập luật iOS; CHƯA thử trên iPhone thật (chờ người dùng). Lead mở rộng phạm vi sửa sang snippet này, người dùng chưa chốt (Biên bản `docs/plans/fix-ios-input-zoom.md`).
+
 **Lưu ý (cần designer xác nhận):** hover nền của nút −/+ do builder chọn. Nút −/+ 32×32 (< 44 khuyến nghị) chạm WCAG 2.5.8 (≥ 24).
 
 ## 6. Khả năng truy cập
@@ -80,7 +90,7 @@ Tên nút có tên sản phẩm (`t`), ô có nhãn ẩn, lỗi liên kết bằ
 ## 7. Tự kiểm tra / Checklist khi sửa file này
 1. Drawer: 3 dòng, mỗi dòng 2 nút `aria-label` có tên SP và 1 ô có `label`; id ô khác nhau.
 2. `/cart` (không stepper): chỉ có ô số, KHÔNG có nút −/+.
-3. Ô số rộng 106 px, cao 32 px ở 1440.
+3. Cụm số lượng rộng 106 px (ô số 40 px), cao 32 px ở 1440. Giả lập iOS (`node qa/ios-input-font.cjs n2`, 320 và 375): ô khoảng 49 px, "9999" hiện trọn, không cuộn ngang.
 4. Gõ 0 + Enter ở drawer: dòng bị xóa, 1 request.
 5. Không JS ở `/cart`: đổi số + "Update cart" → đúng.
 6. CSS 3 file đường drawer ≤ 3.994 B min.
@@ -94,7 +104,7 @@ Tên nút có tên sản phẩm (`t`), ô có nhãn ẩn, lỗi liên kết bằ
 Cập nhật tài liệu này khi: PRD-08 gọi snippet, đổi hoặc thêm tham số (như `mark_min`), đổi `data-quantity-*`, thêm tham số, hoặc FR-CD-2 áp (106 → 105).
 
 ## Câu hỏi mở
-- Designer: hover nền, vùng chạm 32 px; ô số 40 px rộng.
+- Designer: hover nền, vùng chạm 32 px; ô số rộng tối thiểu 40 px, khoảng 49 px trên iOS.
 - Designer (17c): glyph "−" ở min dùng `--stf-opacity-50` thay #B9BBBF của spec (không có token). Cần designer xác nhận, hoặc chủ dự án thêm token qua `docs/foundation-requests.md`.
 - `mark_min` phụ thuộc `product-form.js` (lười) để đồng bộ: có cần ghi vào `{% doc %}` rằng "chỉ dùng ở nơi `product-form.js` được bind"? Chưa quyết.
 - Trong PDP, khung stepper cao `--stf-bh` (ghi đè `--stf-size-32` bằng `.product-form .quantity-input`), xem [product-form-liquid.md](product-form-liquid.md) mục 3.
