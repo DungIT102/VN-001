@@ -33,7 +33,7 @@ Mặc định đã chốt trong Biên bản (2026-12-22): Size chart là Page c�
 
 ### 2.3 Ảnh trong Page nạp lười
 - **Vấn đề.** Ảnh vẫn tải dù dialog đóng.
-- **Giải pháp.** `page.content | replace: '<img ', '<img loading="lazy" '`.
+- **Giải pháp.** `page.content | replace: '<img ', '<img loading=lazy '`. Thuộc tính cố ý **không nháy** (FIX-39): `replace` không biết `<img ` có nằm trong giá trị thuộc tính hay không; một dấu `"` chèn vào đó sẽ đóng giá trị và biến chữ vô hại thành thẻ chạy được (SEC-04). Đừng thêm nháy lại.
 - **Ưu.** Không cần JS.
 - **Nhược.** Xem mục 4.
 
@@ -62,6 +62,7 @@ Bảng rộng cuộn trong thân dialog (thân đã có `tabindex="0"` nên cu�
 4. Page có bảng 8 cột ("QA size chart"): 0 từ trong ô bị ngắt; ở 320px cuộn tới cột 8 bằng phím mũi tên, trang không cuộn ngang.
 5. Page chưa đăng hoặc rỗng: 0 nút, 0 dialog.
 6. Lúc tải, chưa mở dialog: 0 request ảnh của Page (AC T01b-P1).
+7. Đổi dòng `replace`: chuỗi chèn không được có `"` hay `'`. `node qa/security-rich-text.cjs` (từ `tools/`) chỉ thử phép thay chuỗi chép vào fixture; trang size thật với nội dung tấn công: chưa kiểm.
 
 Cập nhật tài liệu này khi: đổi tham số, cách nạp lười, hoặc hợp đồng của `overlay-dialog`.
 
