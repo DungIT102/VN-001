@@ -133,7 +133,8 @@
       "quantity": "Quantity of {{ product }}",
       "decrease": "Decrease quantity of {{ product }}",
       "increase": "Increase quantity of {{ product }}",
-      "remove": "Remove {{ product }}"
+      "remove": "Remove {{ product }}",
+      "each": "{{ price }} each"
     }
   },
   "search": {
