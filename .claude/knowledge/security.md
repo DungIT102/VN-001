@@ -19,7 +19,8 @@
 | `localStorage`, `sessionStorage`, `postMessage` | Script khác cùng trang; `postMessage` thì mọi trang | Không tin; kiểm kiểu, và `origin` với message |
 | Metafield, metaobject | Merchant, nhân viên, mọi app có quyền | Thấp: app khác ghi đè được không gian tên chung |
 | Tên sản phẩm, biến thể, bộ sưu tập, menu | Nhân viên, app nhập hàng | Escape như chữ |
-| Mô tả sản phẩm, bài viết, setting `richtext`/`html`/`liquid` | Merchant cố ý viết HTML | Được in HTML theo thiết kế; không chuyển sang đích khác |
+| Mô tả sản phẩm, bài viết, setting `html`/`liquid` | Merchant cố ý viết HTML | Được in HTML theo thiết kế; không chuyển sang đích khác |
+| Setting `richtext`/`inline_richtext` | Merchant gõ, HOẶC metafield nối trong editor (SEC-05, 2026-12-23) | Thấp như metafield: Shopify không escape giá trị nối vào, Liquid không phân biệt được hai nguồn |
 | HTML trả về từ Section Rendering cùng domain | Theme | Tin như chính Liquid đã render ra nó |
 
 ## 3. Đích và cách in đúng
@@ -31,6 +32,7 @@
 | Cả một URL do người khác nhập | Danh sách cho phép: đường dẫn bắt đầu bằng một dấu `/` (không phải `//` hay `/\`), hoặc `https://` + host biết trước | Chỉ chặn `javascript:`; dùng `contains` thay cho so phần đầu; `escape` không vô hiệu `javascript:` |
 | `{% style %}`, thuộc tính `style` | Chỉ số, màu, lựa chọn từ schema | In setting chữ tự do hoặc metafield vào CSS: không filter nào làm nó an toàn |
 | Rich text metafield | `metafield_tag` | In `.value` thô |
+| Setting `richtext`/`inline_richtext`, chỉ trong nội dung phần tử | `{% render 'safe-rich-text', content: x %}`, thêm `inline: true` khi nằm trong tiêu đề hay `<p>` | In thô `{{ x }}` |
 | JS: chữ | `textContent`, `setAttribute` với thuộc tính cố định | `innerHTML`, `insertAdjacentHTML`, `outerHTML`, `document.write` |
 | JS: khối HTML từ máy chủ | `fetch` cùng origin → `DOMParser` → chuyển node | `DOMParser` chỉ trơ khi còn nằm ngoài trang: `onerror` và link `javascript:` sống lại khi node vào trang, nên Liquid phía sau vẫn phải escape đúng |
 | JS: URL, `import()`, `location` | `new URL(giá trị, location.href)` rồi so `origin` | Lấy URL từ tham số trang; `import()` URL ghép từ dữ liệu |
