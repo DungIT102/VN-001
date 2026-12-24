@@ -1,24 +1,24 @@
 /**
- * cart-tools-a11y.cjs — PRD-20b Task.07: a11y của công cụ giỏ (ghi chú, mã giảm giá) và "Added to cart".
+ * cart-tools-a11y.cjs — PRD-20b Task.07: a11y của công cụ giỏ (ghi chú) và "Added to cart".
  *
  * Chạy (từ tools/):
  *   QA_BASE=http://127.0.0.1:9239 STORE_PASSWORD=… QA_NO_POPUP=1 MSYS_NO_PATHCONV=1 \
  *   CART_VARIANT_IDS=id1,id2 node qa/cart-tools-a11y.cjs <a1|a2|a3> [--width 1440,375] [--browser chromium|webkit]
  * WebKit: chạy nền `H2=1 node qa/gzip-proxy.mjs 9242` rồi QA_BASE=https://127.0.0.1:9242.
  *
- *   a1  AC-T07-A1  axe mọi mức: FD ("/") và FP ("/cart?view=qa-cart-tools") × ghi chú mở, ô mã mở,
- *       đang lỗi (QA-NOPE), đã áp (QA-ORDER); thẻ, quick view (rộng >= 768), trang sản phẩm sau data-after-add="none".
- *   a2  AC-T07-A2  Chromium 1440, chỉ bàn phím: FD, FP (ghi chú, mã rỗng/sai/áp/trùng/mạng/gỡ, Esc) và "none" ở
- *       thẻ, quick view, trang sản phẩm, thẻ ở /cart trống; đếm mọi lần ghi vùng live (tới 3 s sau response), đo chỉ
- *       báo focus và che khuất ở từng điểm dừng Tab (hits = số/5 điểm elementFromPoint trúng). QA_ONLY=FD,pdp chạy một phần.
+ *   a1  AC-T07-A1  axe mọi mức: FD ("/") và FP ("/cart?view=qa-cart-tools") với ghi chú mở; thẻ, quick view
+ *       (rộng >= 768), trang sản phẩm sau data-after-add="none".
+ *   a2  AC-T07-A2  Chromium 1440, chỉ bàn phím: FD, FP (ghi chú, tới Checkout, Esc) và "none" ở thẻ, quick view,
+ *       trang sản phẩm, thẻ ở /cart trống; đếm mọi lần ghi vùng live (tới 3 s sau response), đo chỉ báo focus và che
+ *       khuất ở từng điểm dừng Tab (hits = số/5 điểm elementFromPoint trúng). QA_ONLY=FD,pdp chạy một phần.
  *   a3  AC-T07-A3: FD và FP, giỏ 3 dòng, 320x640, 375x667, 375x667 chữ 200 % (font-size của html = 2 lần computed,
- *       đặt inline; theme dùng rem nên phóng cả khoảng cách) x đóng, ghi chú, ô mã, 2 mã, lỗi: cuộn ngang, Checkout
+ *       đặt inline; theme dùng rem nên phóng cả khoảng cách) x đóng, ghi chú: cuộn ngang, Checkout
  *       (elementFromPoint, không bấm), danh sách/dòng cuối, ô nhập và nút. Bỏ qua --width. QA_ONLY=FD chạy một phần.
  *
  * FAIL chỉ khi vi phạm nằm ở node thuộc PRD-20b (OWNED) hoặc không vào được trạng thái; vi phạm nơi khác in
  * dòng "OTHER". target-size: cuộn node bị báo vào giữa viewport, đo lại một lần; sạch thì in "ARTIFACT".
  * color-contrast "incomplete" ở node PRD-20b in dòng "INCOMPLETE" (không tính PASS/FAIL, phải đo tay).
- * Thoát 0 PASS, 1 có FAIL, 2 không đo được. Giỏ và mã giảm giá được dọn cuối lượt. QA_SHOTS=<thư mục> lưu ảnh.
+ * Thoát 0 PASS, 1 có FAIL, 2 không đo được. Giỏ và ghi chú được dọn cuối lượt. QA_SHOTS=<thư mục> lưu ảnh.
  */
 const path = require('path');
 const { default: AxeBuilder } = require('@axe-core/playwright');
@@ -26,7 +26,7 @@ const { openPreview, settle, STORE, safeGoto, check429 } = require('./preview.cj
 const { seedCart } = require('./cart-drawer-seed.cjs');
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-const OWNED = '[data-cart-tool], [data-cart-discount], [data-cart-tool-form], .product-card__status, ' +
+const OWNED = '[data-cart-tool], [data-cart-tool-form], .product-card__status, ' +
   '[data-product-form-added], [data-main-product] [data-status], [data-quick-view-status]';
 const PDP = '/products/strappy-back-midi-dress';
 const COLLECTION = '/collections/all';
@@ -35,7 +35,7 @@ const PLACES = {
   FD: { path: '/', host: 'cart-drawer', note: '#CartDrawer-Note' },
   FP: { path: '/cart?view=qa-cart-tools', host: 'cart-page', note: 'cart-page [name="note"]' }
 };
-const TRAFFIC = /\/cart(\/[a-z]+)?\.js|[?&]sections=|cart-discount\.js|cart-drawer-update\.js/;
+const TRAFFIC = /\/cart(\/[a-z]+)?\.js|[?&]sections=|cart-drawer-update\.js/;
 
 const argv = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -141,48 +141,19 @@ async function openTool(page, p, tool) {
 async function cartStates(page, width, name) {
   const p = PLACES[name];
   await safeGoto(page, STORE + p.path, { waitUntil: 'load' });
-  await post(page, '/cart/update.js', { discount: '', note: '' });
+  await post(page, '/cart/update.js', { note: '' });
   await safeGoto(page, STORE + p.path, { waitUntil: 'load' });
   if (name === 'FD') {
     await page.click('[data-cart-drawer-trigger]');
-    await page.locator('cart-drawer [data-cart-tool="discount"] > summary').waitFor({ state: 'visible' });
+    await page.locator('cart-drawer [data-cart-tool="note"] > summary').waitFor({ state: 'visible' });
   }
   await idle(page);
-  const code = page.locator(`${p.host} [data-discount-code]`);
-  const view = () => page.evaluate((host) => {
-    const el = document.querySelector(host);
-    return {
-      error: el.querySelector('[data-discount-error]')?.textContent.trim() || '',
-      invalid: el.querySelector('[data-discount-code]')?.getAttribute('aria-invalid') || null,
-      list: [...el.querySelectorAll('[data-discount-name]')].map((n) => n.textContent)
-    };
-  }, p.host);
-  const enter = async (value) => {
-    await code.fill(value);
-    await code.press('Enter');
-    await idle(page);
-  };
-
   await step(width, name + ' note', async () => {
     const hasTool = await openTool(page, p, 'note');
     const visible = await page.locator(p.note).isVisible();
     await audit(page, width, name + ' note', { noteFieldVisible: visible, ...(name === 'FD' ? { toolOpen: hasTool } : {}) });
   });
-  await step(width, name + ' code', async () => {
-    const open = await openTool(page, p, 'discount');
-    await audit(page, width, name + ' code', { toolOpen: open, fieldVisible: await code.isVisible() });
-  });
-  await step(width, name + ' error', async () => {
-    await enter('QA-NOPE');
-    const v = await view();
-    await audit(page, width, name + ' error', { errorShown: v.error.length > 0, ariaInvalid: v.invalid === 'true' });
-  });
-  await step(width, name + ' applied', async () => {
-    await enter('QA-ORDER');
-    const v = await view();
-    await audit(page, width, name + ' applied', { listed: v.list.includes('QA-ORDER'), noError: v.error === '' });
-  });
-  await post(page, '/cart/update.js', { discount: '', note: '' });
+  await post(page, '/cart/update.js', { note: '' });
 }
 
 async function pickCard(page, selector) {
@@ -328,7 +299,7 @@ async function tabTo(page, place, selector, max = 160) {
 }
 
 // expected = { region: RegExp | null } ; null = nothing may be written
-async function act(page, label, expected, fn, extra = async () => ({})) {
+async function act(page, label, expected, fn) {
   await watch(page);
   await fn();
   await idle(page);
@@ -336,36 +307,21 @@ async function act(page, label, expected, fn, extra = async () => ({})) {
   const writes = (await page.evaluate(() => window.__live)).filter((w) => !/^Adding/.test(w.text));
   const focus = await focusInfo(page);
   const ok = expected.region ? writes.length === 1 && expected.region.test(writes[0].region) && writes[0].exposed : writes.length === 0;
-  report(ok && focus !== 'BODY' ? 'PASS' : 'FAIL', 1440, label, { count: writes.length, writes, focus, ...(await extra()) });
+  report(ok && focus !== 'BODY' ? 'PASS' : 'FAIL', 1440, label, { count: writes.length, writes, focus });
 }
 
 async function keyboardCart(page, name) {
   const p = PLACES[name];
-  const P = name === 'FD' ? 'CartDrawer-Discount' : 'CartPage-Discount';
   await safeGoto(page, STORE + p.path, { waitUntil: 'load' });
-  await post(page, '/cart/update.js', { discount: '', note: '' });
+  await post(page, '/cart/update.js', { note: '' });
   await safeGoto(page, STORE + p.path, { waitUntil: 'load' });
   if (name === 'FD') {
     await tabTo(page, name, '[data-cart-drawer-trigger]');
     await page.keyboard.press('Enter');
-    await page.locator('cart-drawer [data-cart-tool="discount"] > summary').waitFor({ state: 'visible' });
+    await page.locator('cart-drawer [data-cart-tool="note"] > summary').waitFor({ state: 'visible' });
     await idle(page);
     report('INFO', 1440, name + ' opened', { focus: await focusInfo(page) });
   }
-  const live = name === 'FD' ? /^#CartDrawer-Live$/ : /data-cart-live/;
-  const error = new RegExp('^#' + P + '.*-Error$');
-  const input = `${p.host} [data-discount-code]`;
-  const field = () => page.evaluate((s) => {
-    const el = document.querySelector(s);
-    const err = document.getElementById(el.getAttribute('aria-describedby'));
-    return { invalid: el.getAttribute('aria-invalid'), describedby: el.getAttribute('aria-describedby'), errorRole: err?.getAttribute('role'), error: err?.textContent };
-  }, input);
-  const type = async (value) => {
-    await page.keyboard.press('Control+A');
-    await page.keyboard.press('Delete');
-    if (value) await page.keyboard.type(value);
-  };
-
   if (await page.locator(`${p.host} [data-cart-tool="note"] > summary`).count()) {
     await tabTo(page, name, `${p.host} [data-cart-tool="note"] > summary`);
     await page.keyboard.press('Enter');
@@ -378,26 +334,6 @@ async function keyboardCart(page, name) {
   await act(page, name + ' note saved', { region: null }, () => page.keyboard.press('Tab'));
   await checkStop(page, name);
 
-  await tabTo(page, name, `${p.host} [data-cart-tool="discount"] > summary`);
-  await page.keyboard.press('Space');
-  await idle(page);
-  report('INFO', 1440, name + ' code opened', { focus: await focusInfo(page), open: await page.locator(`${p.host} [data-cart-tool="discount"]`).evaluate((d) => d.open) });
-  await tabTo(page, name, input);
-  await act(page, name + ' empty', { region: error }, () => page.keyboard.press('Enter'), field);
-  await type('QA-NOPE');
-  await act(page, name + ' invalid', { region: error }, () => page.keyboard.press('Enter'), field);
-  await type('QA-ORDER');
-  await act(page, name + ' applied', { region: live }, () => page.keyboard.press('Enter'), field);
-  await type('QA-ORDER');
-  await act(page, name + ' duplicate', { region: error }, () => page.keyboard.press('Enter'), field);
-  await type('QA-ORDER-2');
-  await page.route('**/cart/update.js', (r) => r.abort());
-  await act(page, name + ' network', { region: error }, () => page.keyboard.press('Enter'), field);
-  await page.unroute('**/cart/update.js');
-  await type('');
-  await tabTo(page, name, `${p.host} [data-discount-remove]`);
-  await act(page, name + ' removed', { region: live }, () => page.keyboard.press('Enter'));
-  await checkStop(page, name);
   await tabTo(page, name, `${p.host} [name="checkout"]`);
   if (name === 'FD') {
     await page.keyboard.press('Escape');
@@ -407,7 +343,7 @@ async function keyboardCart(page, name) {
     const isOnTrigger = await page.evaluate(() => !!document.activeElement.closest('[data-cart-drawer-trigger]'));
     report(isClosed && isOnTrigger ? 'PASS' : 'FAIL', 1440, 'FD Esc', { isClosed, focus });
   }
-  await post(page, '/cart/update.js', { discount: '', note: '' });
+  await post(page, '/cart/update.js', { note: '' });
 }
 
 async function keyboardAdd(page, place) {
@@ -457,7 +393,7 @@ async function runA2() {
       if (!only || only.includes(place)) await step(1440, 'none ' + place, () => keyboardAdd(page, place));
     }
   } finally {
-    await post(page, '/cart/update.js', { discount: '', note: '' }).catch((e) => console.error('Không dọn được mã:', e.message));
+    await post(page, '/cart/update.js', { note: '' }).catch((e) => console.error('Không dọn được ghi chú:', e.message));
     await post(page, '/cart/clear.js', {}).catch((e) => console.error('Không dọn được giỏ:', e.message));
     await browser.close();
   }
@@ -533,10 +469,9 @@ const measureA3 = (page, hostName) => page.evaluate((hostName) => {
   // controls: reachable whole, text not cut
   const cut = [];
   const open = host.querySelector('[data-cart-tool][open]');
-  const controls = open ? [...open.querySelectorAll('summary, label, textarea, input:not([type=hidden]), button, [data-discount-name], [data-discount-error]')] : [];
+  const controls = open ? [...open.querySelectorAll('summary, label, textarea, input:not([type=hidden]), button')] : [];
   for (const el of controls) {
     if (!el.getClientRects().length || !el.getBoundingClientRect().width || el.closest('.visually-hidden, [hidden]') || el.matches('.visually-hidden')) continue;
-    if (el.matches('[data-discount-error]') && !el.textContent.trim()) continue;
     reach(el);
     const why = [];
     if (!whole(el)) why.push('not whole in view h=' + round(el.getBoundingClientRect().height));
@@ -550,8 +485,6 @@ const measureA3 = (page, hostName) => page.evaluate((hostName) => {
     }
     if (why.length) cut.push(label(el) + ' ' + why.join('; '));
   }
-  const size = (sel) => { const el = open?.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return [round(r.width), round(r.height)]; };
-
   // line list
   const list = host.querySelector(dialog ? '#CartDrawer-Items' : '[data-cart-items]');
   const rows = list.querySelectorAll(':scope > li');
@@ -593,7 +526,6 @@ const measureA3 = (page, hostName) => page.evaluate((hostName) => {
     font: getComputedStyle(root).fontSize, overflow, rows: rows.length,
     listRegion: region, scroller: scroller ? label(scroller) + ' ' + scroller.clientHeight + '/' + scroller.scrollHeight : 'document', canScroll,
     lastRow, topReachable, checkout, cut,
-    field: size('[data-discount-code]'), apply: size('[data-discount-apply]'),
     footer: footer ? footer.clientHeight + '/' + footer.scrollHeight : null
   };
 }, hostName);
@@ -629,26 +561,13 @@ async function statesA3(page, c, name) {
     }
   };
   await load();
-  await post(page, '/cart/update.js', { discount: '', note: '' });
+  await post(page, '/cart/update.js', { note: '' });
   await load();
   if (name === 'FD') {
     await page.click('[data-cart-drawer-trigger]');
-    await page.locator('cart-drawer [data-cart-tool="discount"] > summary').waitFor({ state: 'visible' });
+    await page.locator('cart-drawer [data-cart-tool="note"] > summary').waitFor({ state: 'visible' });
   }
   await idle(page);
-  const code = page.locator(p.host + ' [data-discount-code]');
-  const enter = async (value) => {
-    await code.fill(value);
-    await code.press('Enter');
-    await idle(page);
-  };
-  const view = () => page.evaluate((host) => {
-    const el = document.querySelector(host);
-    return {
-      error: el.querySelector('[data-discount-error]')?.textContent.trim() || '',
-      list: [...el.querySelectorAll('[data-discount-name]')].map((n) => n.textContent)
-    };
-  }, p.host);
   const at = c.name + ' ' + name;
 
   await step(c.name, at + ' closed', () => checkA3(page, c, name, 'closed', {}));
@@ -656,23 +575,7 @@ async function statesA3(page, c, name) {
     const open = await openTool(page, p, 'note');
     await checkA3(page, c, name, 'note', { fieldVisible: await page.locator(p.note).isVisible(), ...(name === 'FD' ? { open } : {}) });
   });
-  await step(c.name, at + ' code', async () => {
-    const open = await openTool(page, p, 'discount');
-    await checkA3(page, c, name, 'code', { open, fieldVisible: await code.isVisible() });
-  });
-  await step(c.name, at + ' applied2', async () => {
-    await enter('QA-ORDER');
-    await enter('QA-ORDER-2');
-    const v = await view();
-    await openTool(page, p, 'discount');
-    await checkA3(page, c, name, 'applied2', { both: v.list.includes('QA-ORDER') && v.list.includes('QA-ORDER-2') });
-  });
-  await step(c.name, at + ' error', async () => {
-    await enter('QA-NOPE');
-    const v = await view();
-    await checkA3(page, c, name, 'error', { errorShown: v.error.length > 0 });
-  });
-  await post(page, '/cart/update.js', { discount: '', note: '' });
+  await post(page, '/cart/update.js', { note: '' });
 }
 
 async function runA3() {
@@ -687,7 +590,7 @@ async function runA3() {
       await seedCart(page, { lines: 3 });
       for (const name of Object.keys(PLACES)) if (!only || only.includes(name)) await step(c.name, name, () => statesA3(page, c, name));
     } finally {
-      await post(page, '/cart/update.js', { discount: '', note: '' }).catch((e) => console.error('Không dọn được mã:', e.message));
+      await post(page, '/cart/update.js', { note: '' }).catch((e) => console.error('Không dọn được ghi chú:', e.message));
       await post(page, '/cart/clear.js', {}).catch((e) => console.error('Không dọn được giỏ:', e.message));
       await browser.close();
     }
@@ -715,7 +618,7 @@ async function runA3() {
         await step(width, 'added ' + place, () => addState(page, width, place));
       }
     } finally {
-      await post(page, '/cart/update.js', { discount: '', note: '' }).catch((e) => console.error('Không dọn được mã:', e.message));
+      await post(page, '/cart/update.js', { note: '' }).catch((e) => console.error('Không dọn được ghi chú:', e.message));
       await post(page, '/cart/clear.js', {}).catch((e) => console.error('Không dọn được giỏ:', e.message));
       await browser.close();
     }

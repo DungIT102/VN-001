@@ -52,11 +52,18 @@ C5 ; assets/*.js ; replaceChildren|replaceWith|innerHTML|\.remove\(\)|\.hidden\b
 C6 ; {sections,blocks,snippets}/*.liquid ; position-try|position-area|anchor-name
 C7 ; {sections,blocks,snippets}/*.liquid ; swatch
 C8 ; {sections,blocks,snippets}/*.liquid ; opacity
+C9 ; {sections,blocks,snippets}/*.liquid ; aspect-ratio
+C10 ; {sections,blocks,snippets}/*.liquid ; display: grid
+C11 ; {sections,blocks,snippets}/*.liquid ; object-fit: cover
+C12 ; {sections,blocks,snippets}/*.liquid ; <video
 A1 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; aria-live|role="status"|cart/|showModal\(
 A2 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; iframe|video_tag|scroll-snap
 A3 ; {sections,blocks,snippets}/*.liquid ; video_tag|media_tag
 A4 ; assets/*.js ; \.focus\(|replaceChildren\(|replaceWith\(
 A5 ; assets/*.js ; replaceChildren\(|replaceWith\(|setTimeout[^;]*textContent
+A6 ; {snippets,sections}/*.liquid ; <dialog|overlay-dialog|cart-sheet
+A7 ; {sections,blocks,snippets}/*.liquid ; alt: 
+A8 ; {sections,blocks,snippets}/*.liquid ; focus-visible [^{]*__[a-z-]*(icon|disc)
 H1 ; assets/*.js ; showModal\(|\.close\(
 H2 ; {sections,blocks,snippets}/*.liquid ; image_tag|fetchpriority
 H3 ; {sections,blocks,snippets}/*.liquid ; \bsizes\b
@@ -108,6 +115,10 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | C6 | Menu neo (anchor positioning) lật lên dù dưới đủ chỗ, hoặc co lại mà không lật (PRD-22) | Chỉ thử một vị trí nút | Chromium chỉ thử tối đa 5 fallback; `max-height` theo % ở trạng thái gốc làm menu co thay vì lật: đặt nó trong `@position-try` cuối cùng | `collection-facets-layout.cjs menu` ở nhiều độ cao màn hình · ĐÃ RÀ collection (nơi duy nhất dùng) |
 | C7 | Ô màu mất màu ở forced-colors, trông như ô tick thừa (PRD-22) | Chỉ kiểm chữ và viền | Màu là NỘI DUNG (swatch) thì `forced-color-adjust: none` | Bật forced-colors, xem mọi swatch · ĐÃ RÀ 2026-12-24 bằng Grep (thẻ sản phẩm, trang sản phẩm đã có) |
 | C8 | Làm mờ vùng đang tải bằng opacity 0,75 kéo giá gạch xuống 3,42:1 (PRD-22) | Lead đặt ngưỡng 3:1 cho nội dung đang tải dù thẻ vẫn bấm được; axe chạy khi bảng modal mở nên không chấm nền phía sau | Chọn opacity theo màu chữ NHẠT NHẤT trong vùng trên mọi scheme; chữ phụ scheme 3 chỉ 4,63:1 nên gần như không làm mờ được, dùng chỉ báo khác | Grep `opacity` trên vùng có chữ; axe lúc đang chờ với mọi dialog đóng · CHƯA RÀ |
+| C9 | Khung ảnh có `aspect-ratio` cộng `max-height` thì hẹp lại (540 trong ô 720), không cắt ảnh (PRD-23 H1b) | Lead thêm trần chiều cao sau khi CSS đã đo xong và không đo lại; theme check không kiểm bố cục | Khung có `aspect-ratio` và trần chiều cao phải có `width: 100%`; sửa CSS sau lượt đo thì đo lại chính số đó | Tìm luật có cả `aspect-ratio` và `max-height`; đo khung so với ô cha ở 1440×900 và 1440×500 · ĐÃ RÀ 2026-12-24 (0 chỗ khác) |
+| C10 | Đổi khối chữ sang `display: grid` để căn giữa: một từ dài (URL) kéo cột rộng 911 trong ô 353, trang cuộn ngang (PRD-23 H1b) | Lead chỉ đo độ lệch tâm; chữ dài liền chỉ có ở fixture của section bên cạnh; `overflow-wrap: break-word` không làm giảm min-content | Grid chứa chữ của merchant hoặc khách phải khai `grid-template-columns: minmax(0, 1fr)` | Tìm `display: grid` không có `grid-template-columns`/`grid-auto-columns`; thử từ 120 ký tự ở 375, 768, 1440 · ĐÃ TÌM 2026-12-24, còn khoảng 25 chỗ có sẵn CHƯA THỬ (backlog) |
+| C11 | Ảnh ngang trong khung dọc tải thiếu pixel, chỉ được 0,42–0,50 số pixel cần (PRD-23 H1b) | `sizes` kiểm theo bề rộng cột nên PASS giả; `object-fit: cover` cần bề rộng nguồn bằng cao khung nhân tỉ lệ ảnh | Khung cắt ảnh: tính `sizes` theo pixel cần sau khi cắt, thử ảnh ngang trong khung dọc | Đo rộng file tải / max(rộng khung, cao khung × tỉ lệ ảnh) × DPR; xác nhận mọi ảnh fixture thật sự ra thẻ img · CHƯA RÀ nơi khác (thẻ sản phẩm, thẻ bộ sưu tập) |
+| C12 | `<video controls preload="none">` không có `poster` là khối xám đặc trên Chromium, che ảnh bìa đặt bên dưới tới khi JS chạy (PRD-23 H1c) | Kế hoạch giả định video chưa tải thì trong suốt; ca thử chỉ xem `visibility` nên PASS | Ảnh bìa nằm dưới video thì video cần `poster` trong suốt (GIF 1×1 dạng data URI) | Chặn file JS, so màu điểm ảnh của khung với ảnh bìa đứng riêng · ĐÃ RÀ 2026-12-24 video.liquid; CHƯA RÀ _slide-video |
 
 ## A. Trợ năng
 | ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
@@ -117,6 +128,9 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | A3 | `video_tag` sinh `<img>` không có `alt` (FIX-38) | Đã vá ở một file, không quét file khác dùng cùng filter | Gặp lỗi của một filter thì Grep mọi nơi dùng filter đó trong cùng lượt | Grep `video_tag` · ĐÃ RÀ 2026-12-23 (2 block, đều đã xử lý) |
 | A4 | Giỏ vẽ lại xong kéo focus về dòng vừa sửa, dù khách đã Tab sang nút khác (FIX-44) | Người kiểm đo focus ngay sau cú bấm, không chuyển focus trong lúc request đang chạy | Vẽ lại sau `await`: focus giữ ở control khách ĐANG đứng (tìm theo id hoặc khóa dòng); chỉ đặt lại khi focus không ở đâu (WebKit bấm chuột) hoặc control đã mất | Làm trễ request 1500 ms, chuyển focus đi nơi khác; mẫu: ca `a1-*` của `cart-apps.cjs steps` · ĐÃ RÀ giỏ, CHƯA RÀ nơi khác |
 | A5 | Lưới bị thay trong lúc xem nhanh đang mở, đóng xem nhanh thì focus rơi về `body`; đóng bảng lọc trong 100 ms thì số sản phẩm được ghi vào vùng live đã đóng (PRD-22) | Người kiểm chờ yên rồi mới thao tác tiếp; đo focus ngay sau khi vẽ lại | Thay nội dung một vùng phải tính dialog đang mở hoặc đang tải từ control trong vùng; vùng live chọn lúc GHI, không phải lúc hẹn giờ | Mở dialog từ thẻ, thay lưới, đóng dialog, đọc `document.activeElement`; thao tác trong khoảng trễ · CHƯA RÀ nơi khác |
+| A6 | WebKit: `<dialog>` mở bằng `showModal` nằm TRONG một dialog khác thì Tab lọt ra dialog ngoài, Enter xóa dòng giỏ (PRD-20c T03a) | Các ca focus chỉ xem lúc mở và lúc đóng, chỉ Tab trên Chromium | Dialog chồng nhau là anh em trong DOM, không lồng nhau; JS không dựa vào quan hệ lồng | Tìm dialog render trong `content`/`footer` của `overlay-dialog`; mở rồi Tab và Shift+Tab 10 lần trên WebKit, xem `elementFromPoint` của phần tử đang focus · ĐÃ RÀ 2026-12-24 (0 chỗ khác: bảng quốc gia, bảng size, xem nhanh đều không lồng) |
+| A7 | Ảnh chưa nhập alt trong Files thì `image_tag: alt: image.alt` bỏ hẳn thuộc tính `alt`, axe `image-alt` critical (PRD-23 H1b) | Rà tĩnh chỉ thấy có tham số `alt`; chưa mở trang thật với ảnh không alt | Gán `image.alt` vào biến với filter `default` rỗng rồi mới truyền; trang thử phải có ảnh không alt | Grep `alt:` nhận thẳng `.alt`; đếm `img:not([alt])` = 0 · ĐÃ TÌM 2026-12-24: `newsletter-popup`, `collection-banner` đã sửa (FIX-46), 0 chỗ khác |
+| A8 | Nút phủ cả khung lớn mà dấu focus chỉ vẽ ở phần tử con nhỏ: Firefox không cuộn khi nút đã ló một phần nên khách không thấy focus ở đâu; Firefox còn cho `<video>` không `controls` vào thứ tự Tab (PRD-23 H1c, WCAG 2.4.7, 2.4.3) | Chỉ thử Tab ở Chromium, nơi trình duyệt tự cuộn | Vẽ vòng focus trên cả khung của nút; `tabIndex = -1` cho video không có thanh điều khiển | Firefox 1440×900: Tab và Shift+Tab qua khung cao hơn nửa màn hình, chụp ảnh từng điểm dừng, đo riêng chiều Shift+Tab (kết quả khác hẳn chiều Tab) · ĐÃ RÀ 2026-12-24 video.liquid; CHƯA RÀ _slide-video |
 
 ## H. Hiệu năng
 | ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
