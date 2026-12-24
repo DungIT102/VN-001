@@ -1,0 +1,441 @@
+{%- comment -%}
+  One image with its caption beside up to 8 products: the hand-picked ones, or else those of a collection.
+  The image block always comes first in the source so phones show it first; image_side only moves it.
+  The caption link stretches over the closest positioned box, which must be the image block, never the cards.
+{%- endcomment -%}
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+
+  assign image = section.settings.image
+  # image_tag drops the attribute when it gets nil, and an image without alt fails axe.
+  assign image_alt = image.alt | default: ''
+  assign title = section.settings.title | strip
+  assign text = section.settings.text | strip
+  assign link_label = section.settings.link_label | strip
+  assign link = section.settings.link
+
+  assign source_title = ''
+  if section.settings.products.count > 0
+    assign product_source = section.settings.products
+  else
+    assign product_source = section.settings.collection.products
+    assign source_title = section.settings.collection.title
+  endif
+
+  assign is_grid = true
+  assign columns_mobile = '2'
+  if section.settings.products_layout == 'carousel'
+    assign is_grid = false
+    assign columns_mobile = '1.2'
+  endif
+
+  # sizes cannot read var(): keep these px in step with the page padding tokens.
+  # From 48em a card takes a quarter of the content width: 2 per row in half of it, or 4 across all of it.
+  assign page_width = settings.page_width
+  assign card_width_max = page_width | divided_by: 4
+  assign card_sizes = '(min-width: ' | append: page_width | append: 'px) ' | append: card_width_max | append: 'px, '
+  assign card_sizes = card_sizes | append: '(min-width: 75em) calc((100vw - 64px) / 4), '
+  assign card_sizes = card_sizes | append: '(min-width: 48em) calc((100vw - 48px) / 4), '
+  assign card_sizes = card_sizes | append: 'calc((100vw - 40px) / ' | append: columns_mobile | append: ')'
+-%}
+
+{%- capture image_loading -%}{%- render 'image-loading', index: section.index -%}{%- endcapture -%}
+{%- liquid
+  assign image_loading = image_loading | strip
+  assign image_fetchpriority = nil
+  if image_loading == 'high'
+    assign image_loading = 'eager'
+    assign image_fetchpriority = 'high'
+  endif
+
+  # Without an image the first card is what a visitor sees first, so it takes over the image's priority.
+  assign first_card_loading = 'lazy'
+  assign first_card_fetchpriority = ''
+  if image == blank
+    if section.index == 1 or request.page_type != 'product'
+      assign first_card_loading = image_loading
+      assign first_card_fetchpriority = image_fetchpriority
+    endif
+  endif
+  assign card_count = 0
+-%}
+
+{%- capture items_html -%}
+  {%- for card_product in product_source limit: 8 -%}
+    {%- liquid
+      assign card_count = forloop.length
+      assign card_loading = 'lazy'
+      assign card_fetchpriority = ''
+      if forloop.first
+        assign card_loading = first_card_loading
+        assign card_fetchpriority = first_card_fetchpriority
+      endif
+    -%}
+    <li class="s-shop-the-image__item{% unless is_grid %} scroll-row__item{% endunless %}">
+      {%- render 'product-card', product: card_product, id_prefix: section.id, sizes: card_sizes, loading: card_loading, fetchpriority: card_fetchpriority -%}
+    </li>
+  {%- endfor -%}
+{%- endcapture -%}
+{%- capture heading_html -%}
+  {%- content_for 'block', type: 'header-text', id: 'heading' -%}
+{%- endcapture -%}
+{%- capture caption_html -%}
+  {%- render 'media-caption', heading: title, text: text, link_label: link_label, link: link -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign heading_text = heading_html | strip
+  assign caption_text = caption_html | strip
+
+  # The caption title sits one level below the section heading. Under an h1 it already does as h2.
+  if heading_text contains '</h'
+    unless heading_text contains '</h1>'
+      assign caption_html = caption_html | replace: '<h2 data-media-title', '<h3 data-media-title' | replace: '</h2><!--/media-title-->', '</h3><!--/media-title-->'
+    endunless
+  endif
+
+  assign has_products = false
+  if items_html != blank
+    assign has_products = true
+  endif
+  assign has_media = false
+  if image != blank or caption_text != blank
+    assign has_media = true
+  endif
+  assign has_content = false
+  if has_media or has_products
+    assign has_content = true
+  endif
+
+  # The editor keeps both columns, with a placeholder or a hint in the missing one.
+  if request.design_mode
+    assign has_media = true
+  endif
+  assign show_products = has_products
+  if request.design_mode
+    assign show_products = true
+  endif
+
+  assign modifiers = ''
+  if section.settings.image_side == 'right'
+    assign modifiers = ' s-shop-the-image--image-right'
+  endif
+  if has_media != show_products
+    assign modifiers = modifiers | append: ' s-shop-the-image--single'
+  endif
+  # From 5 grid cards (3 rows) the products are far taller than the image, so the image follows the scroll.
+  # Never with a text: its end and the link could stay below the screen until the section ends.
+  if is_grid and card_count > 4 and text == blank
+    assign modifiers = modifiers | append: ' s-shop-the-image--follow'
+  endif
+
+  assign list_modifier = ''
+  # Same condition as --stf-product-grid-border-width in css-variables.
+  if settings.listing_column_gap == 'none'
+    if is_grid
+      assign list_modifier = ' s-shop-the-image__grid--bordered'
+    else
+      assign list_modifier = ' s-shop-the-image__row--bordered'
+    endif
+  endif
+
+  # 75vw on phones on purpose: their screens are dense enough, and the image file is much lighter.
+  assign half_width_max = page_width | divided_by: 2
+  if show_products
+    assign image_sizes = '(min-width: ' | append: page_width | append: 'px) ' | append: half_width_max | append: 'px, (min-width: 48em) 50vw, 75vw'
+  else
+    assign image_sizes = '(min-width: ' | append: page_width | append: 'px) ' | append: page_width | append: 'px, (min-width: 48em) 100vw, 75vw'
+  endif
+
+  assign row_label = title | default: source_title
+  if row_label == blank
+    assign row_label = 'shop_the_image.row_label' | t
+  endif
+-%}
+
+{%- if has_content or request.design_mode -%}
+  <div class="s-shop-the-image color-{{ scheme }}{{ modifiers }}">
+    {%- if heading_text != blank -%}
+      <div class="s-shop-the-image__heading">
+        {{- heading_html -}}
+      </div>
+    {%- endif -%}
+
+    <div class="s-shop-the-image__columns">
+      {%- if has_media -%}
+        <div class="s-shop-the-image__media">
+          {%- if image != blank -%}
+            {{- image | image_url: width: 2200 | image_tag: class: 's-shop-the-image__image', alt: image_alt, widths: '360, 550, 750, 900, 1100, 1500, 1800, 2200', sizes: image_sizes, loading: image_loading, fetchpriority: image_fetchpriority -}}
+          {%- elsif request.design_mode -%}
+            {{- 'image' | placeholder_svg_tag: 's-shop-the-image__placeholder' -}}
+          {%- endif -%}
+          {{- caption_html -}}
+        </div>
+      {%- endif -%}
+
+      {%- if show_products -%}
+        <div class="s-shop-the-image__products">
+          {%- if has_products == false -%}
+            <p class="s-shop-the-image__hint body-md">{{ 'shop_the_image.editor_empty' | t }}</p>
+          {%- elsif is_grid -%}
+            <ul class="s-shop-the-image__grid{{ list_modifier }}" role="list">
+              {{- items_html -}}
+            </ul>
+          {%- else -%}
+            {%- assign row_id = 'ShopTheImageRow-' | append: section.id -%}
+            {%- assign row_class = 's-shop-the-image__row' | append: list_modifier -%}
+            {%- render 'scroll-row', id: row_id, label: row_label, items: items_html, class: row_class, arrows: 'over' -%}
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+{%- endif -%}
+
+{% comment %}
+  Public knob (printed per section below): --stf-s-shop-the-image-media-ratio (image ratio for the arrow layer when the card ratio is "adapt").
+  .s-shop-the-image: --stf-parent-align is the contract header blocks read
+  .s-shop-the-image (--stf-local-s-shop-the-image-columns): cards per row, 4 when the section has one block only
+  .s-shop-the-image__columns: auto-fit with a 34% minimum gives two equal columns, and one full column when a block is missing
+  .s-shop-the-image--image-right: order moves the image on large screens only; the source keeps it first for phones
+  .s-shop-the-image__media: the positioned box the caption link stretches over; overflow clip keeps the hover zoom inside, the caption padding leaves room for its focus ring
+  .s-shop-the-image__media:hover: the zoom only answers a hover when there is a link
+  .s-shop-the-image--follow: the image gives up height so that its title and link fit between the header (--stf-sh-height, written by site-header.js) and the bottom of the screen; not on low screens, where hardly any image would be left
+  .s-shop-the-image__grid > :only-child: one product sits centred under or beside the image instead of leaving an empty half
+  .s-shop-the-image__row: margin 0 undoes .scroll-row (two classes beat it); below 48em one card plus 0.2 of the next
+  .s-shop-the-image__row--bordered, .s-shop-the-image__grid--bordered: listing gap "none" only, one line between cards, outer line clipped
+  MOVE→base.css: .s-shop-the-image__grid--bordered (shared bordered grid, FIX-33)
+{% endcomment %}
+{%- stylesheet -%}
+  .s-shop-the-image {
+    --stf-parent-align: center;
+    --stf-local-s-shop-the-image-columns: 2;
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .s-shop-the-image__heading {
+    margin-block-end: var(--stf-space-20);
+  }
+
+  .s-shop-the-image__columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--stf-space-20) var(--stf-space-16);
+    max-width: var(--stf-page-width);
+    margin-inline: auto;
+  }
+
+  .s-shop-the-image__media {
+    position: relative;
+    overflow: clip;
+  }
+
+  .s-shop-the-image__image,
+  .s-shop-the-image__placeholder {
+    width: 100%;
+    max-height: var(--stf-local-s-shop-the-image-image-max, 80svh);
+    object-fit: cover;
+  }
+
+  .s-shop-the-image__placeholder {
+    display: block;
+    fill: var(--stf-scheme-text-secondary);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .s-shop-the-image__hint {
+    padding: var(--stf-space-32) var(--stf-space-16);
+    border: var(--stf-border-thin) dashed var(--stf-scheme-border);
+    text-align: center;
+  }
+
+  .s-shop-the-image__grid {
+    display: grid;
+    grid-template-columns: repeat(var(--stf-local-s-shop-the-image-columns), minmax(0, 1fr));
+    gap: var(--stf-product-grid-gap);
+  }
+
+  .s-shop-the-image__grid > :only-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(100% / var(--stf-local-s-shop-the-image-columns));
+  }
+
+  .s-shop-the-image .s-shop-the-image__row {
+    --stf-scroll-row-item: calc((100% - var(--stf-product-grid-gap)) / 1.2);
+    --stf-scroll-row-media-ratio: var(--stf-s-shop-the-image-media-ratio, var(--stf-card-image-aspect-ratio));
+    --stf-scroll-row-gap: var(--stf-product-grid-gap);
+    --stf-scroll-row-justify: safe center;
+    margin-block-start: 0;
+  }
+
+  .s-shop-the-image__row--bordered {
+    --stf-scroll-row-inset: 0px;
+    --stf-scroll-row-clip: inset(0 var(--stf-border-thin));
+  }
+
+  .s-shop-the-image__grid--bordered {
+    clip-path: inset(0 var(--stf-border-thin) var(--stf-border-thin));
+  }
+
+  .s-shop-the-image__row--bordered .s-shop-the-image__item:not(:first-child) {
+    border-inline-start: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .s-shop-the-image__grid--bordered > :not(:only-child) {
+    border-inline-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  @media (min-width: 48em) {
+    .s-shop-the-image--single {
+      --stf-local-s-shop-the-image-columns: 4;
+    }
+
+    .s-shop-the-image__columns {
+      grid-template-columns: repeat(auto-fit, minmax(34%, 1fr));
+    }
+
+    .s-shop-the-image--image-right .s-shop-the-image__media {
+      order: 1;
+    }
+
+    .s-shop-the-image .s-shop-the-image__row {
+      --stf-scroll-row-item: calc((100% - (var(--stf-local-s-shop-the-image-columns) - 1) * var(--stf-product-grid-gap)) / var(--stf-local-s-shop-the-image-columns));
+    }
+  }
+
+  @media (min-width: 48em) and (min-height: 36em) {
+    .s-shop-the-image--follow .s-shop-the-image__media {
+      --stf-local-s-shop-the-image-image-max: min(80svh, 100svh - var(--stf-sh-height, var(--stf-size-56)) - var(--stf-space-32) - var(--stf-size-148));
+      position: sticky;
+      top: calc(var(--stf-sh-height, var(--stf-size-56)) + var(--stf-space-16));
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .s-shop-the-image__image {
+      transition: transform var(--stf-duration-base) var(--stf-ease-out);
+    }
+
+    .s-shop-the-image__media:has([data-media-link]):hover .s-shop-the-image__image {
+      transform: scale(1.03);
+    }
+  }
+{%- endstylesheet -%}
+
+{%- if is_grid == false and settings.card_image_ratio == 'adapt' -%}
+  {%- style -%}
+    #shopify-section-{{ section.id }} {
+      --stf-s-shop-the-image-media-ratio: 4 / 5;
+    }
+  {%- endstyle -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:shop_the_image.name",
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:shop_the_image.settings.image_header.content"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:shop_the_image.settings.image.label"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "t:shop_the_image.settings.title.label"
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "t:shop_the_image.settings.text.label"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:shop_the_image.settings.link.label"
+    },
+    {
+      "type": "text",
+      "id": "link_label",
+      "label": "t:shop_the_image.settings.link_label.label",
+      "info": "t:shop_the_image.settings.link_label.info"
+    },
+    {
+      "type": "header",
+      "content": "t:shop_the_image.settings.products_header.content"
+    },
+    {
+      "type": "product_list",
+      "id": "products",
+      "label": "t:shop_the_image.settings.products.label",
+      "limit": 8
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:shop_the_image.settings.collection.label",
+      "info": "t:shop_the_image.settings.collection.info"
+    },
+    {
+      "type": "header",
+      "content": "t:shop_the_image.settings.layout_header.content"
+    },
+    {
+      "type": "select",
+      "id": "image_side",
+      "label": "t:shop_the_image.settings.image_side.label",
+      "info": "t:shop_the_image.settings.image_side.info",
+      "options": [
+        { "value": "left", "label": "t:shop_the_image.settings.image_side.options.left" },
+        { "value": "right", "label": "t:shop_the_image.settings.image_side.options.right" }
+      ],
+      "default": "right"
+    },
+    {
+      "type": "select",
+      "id": "products_layout",
+      "label": "t:shop_the_image.settings.products_layout.label",
+      "options": [
+        { "value": "grid", "label": "t:shop_the_image.settings.products_layout.options.grid" },
+        { "value": "carousel", "label": "t:shop_the_image.settings.products_layout.options.carousel" }
+      ],
+      "default": "grid"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:shop_the_image.name",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "heading": "t:shop_the_image.presets.heading",
+            "subheading": "",
+            "description": ""
+          }
+        }
+      }
+    }
+  ]
+}
+{% endschema %}

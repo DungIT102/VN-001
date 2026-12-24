@@ -922,6 +922,31 @@
       }
     }
   },
+  "shop_the_image": {
+    "name": "Shop the image",
+    "settings": {
+      "image_header": { "content": "Image" },
+      "image": { "label": "Image" },
+      "title": { "label": "Title under the image" },
+      "text": { "label": "Text under the image" },
+      "link": { "label": "Link" },
+      "link_label": { "label": "Link label", "info": "Leave empty to make the title the link." },
+      "products_header": { "content": "Products" },
+      "products": { "label": "Products" },
+      "collection": { "label": "Collection", "info": "Shows the first 8 products when none are picked above." },
+      "layout_header": { "content": "Layout" },
+      "image_side": {
+        "label": "Image side",
+        "info": "Large screens only. On phones, the image sits above the products.",
+        "options": { "left": "Left", "right": "Right" }
+      },
+      "products_layout": {
+        "label": "Product layout",
+        "options": { "grid": "Grid", "carousel": "Carousel" }
+      }
+    },
+    "presets": { "heading": "Shop the look" }
+  },
   "names": {
     "home": "Home",
     "appearance": "Appearance",

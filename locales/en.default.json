@@ -425,6 +425,10 @@
     "loading": "Loading video",
     "editor_empty": "Choose a video to show this section."
   },
+  "shop_the_image": {
+    "row_label": "Products",
+    "editor_empty": "Pick products or a collection to show beside the image."
+  },
   "blocks": {
     "button": {
       "default_label": "Button"

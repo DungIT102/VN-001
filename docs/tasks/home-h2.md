@@ -165,7 +165,7 @@ Lead kiểm HTML đủ sản phẩm trước khi giao lượt đo.
 **LƯU Ý**
 1. Link của `media-caption` phủ kín phần tử `position: relative` gần nhất: đặt ở KHỐI ẢNH. Thiếu thì link đè lên thẻ và nút mua.
 2. `media-caption` in `h2`: có tiêu đề section không phải `h1` thì đổi thành `h3` bằng chuỗi đánh dấu, như `media-columns.liquid`.
-3. `image.alt` qua `default: ''` (A7). `loading` từ `image-loading` phải `strip`; chỉ ảnh lớn được sớm, thẻ luôn `lazy`.
+3. `image.alt` qua `default: ''` (A7). `loading` từ `image-loading` phải `strip`; chỉ ảnh lớn được sớm, thẻ `lazy` (không có ảnh lớn: thẻ 1 nhận ưu tiên đó, trừ trang sản phẩm khi không đứng đầu).
 4. Ảnh bên phải vẫn đứng trước trong DOM (điện thoại cần ảnh trước), nên focus đi phải → trái: chấp nhận như `image-with-text`.
 5. `max-height: 80svh` phải kèm `width: 100%` (C9).
 
@@ -175,8 +175,8 @@ Lead kiểm HTML đủ sản phẩm trước khi giao lượt đo.
 |N2|`s1` 8 thẻ đúng thứ tự; `s2`, `s3` ≤ 8 thẻ của bộ sưu tập; `s6` đúng 1 thẻ (không rơi về `sale`); `s3` có chữ, 0 khung ảnh; `s4` 0 danh sách; `s5` 0 phần tử (không tính vỏ `div.shopify-section`)|curl|FQ|
 |N3|Bấm giữa một thẻ của `s1`: tới sản phẩm; bấm ảnh: tới `link`; `s2` mũi tên hàng cuộn được; `<b>` hiện thành chữ, xuống dòng giữ nguyên|Chrome, 1440 và 375|FQ|
 |A1|axe 0 mọi mức (include `.s-shop-the-image`) 375, 1440; mọi `img` có `alt`; cấp tiêu đề h2 → h3; Tab: link ảnh → thẻ, vòng focus luôn thấy ở Firefox; zoom 400% không cuộn ngang|axe, Tab|AA|
-|P1|Ảnh lớn: `s1` `eager` + `high`, `s2` `eager`, `s4`, `s6` `lazy`; ảnh trong thẻ `lazy` hết; tệp ảnh 0,9–1,5 lần bề rộng cần ở 1440 DPR 1; CLS lúc tải ≤ 0,01 (chặn font)|HTML thô, log mạng|FQ|
-|R1|R chung; CSS ≤ 1.300 B min (ước tính); 0 file JS mới|lệnh, bảng|CR|
+|P1|Ảnh lớn: `s1` `eager` + `high`, `s2` `eager`, `s4`, `s6` `lazy`; ảnh trong thẻ `lazy` hết (trừ thẻ 1 của `s3`, section không ảnh lớn); tệp ảnh 0,9–1,5 lần bề rộng cần ở 1440 DPR 1; CLS lúc tải ≤ 0,01 (chặn font)|HTML thô, log mạng|FQ|
+|R1|R chung; CSS ≤ 3.100 B min; 0 file JS mới|lệnh, bảng|CR|
 
 ### Task.06 perf chung (perf-auditor)
 Lượt 1 dựng `index.qa-home-h2-{base,tabs3rd,image3rd,tabs1st,image1st}.json` (`base` = bản sao `index.json`; bản khác chèn `t1` hoặc `s1` ở vị trí ghi), chạy thử, nộp lệnh. Lượt 2 đo bằng `lighthouse-interleave.cjs`, `BLOCK=theme`, 3 vòng × 3 lượt, mobile và desktop.
@@ -212,6 +212,11 @@ CHỜ NGƯỜI ở mốc template (07): NVDA/VoiceOver, iPhone Safari, theme edi
 - 24-12, lead chạy lại sau CSS cuối: switch, slow, cls (Chromium), error, fallback, editor (Firefox) ĐẠT; validate_theme sạch. 1 FAIL Firefox là điều kiện dựng ca "trước khi nâng cấp", kết quả ca vẫn đúng.
 - 24-12, CR task b: 0 P0/P1, 6 P2; nhận sửa #1–#4, #6; #5 (rê qua lại nạp lặp) ghi backlog. FN: N1–N6 ĐẠT (Chromium, WebKit; Firefox do người viết và lead chạy); FAIL Firefox của ca `editor` là lỗi dựng ca (Firefox hoãn `load` tới khi `import()` xong). 5 lỗ hổng của bộ ca thử: sửa cùng lượt.
 - 24-12, AA task b: A1, A2 ĐẠT. Cách hiểu A1: "tab → thẻ đầu" = vào panel đang hiện, hai nút mũi tên của `scroll-row` đứng trước thẻ là thứ tự có sẵn của snippet; A2 "300 ms im" tính TỔNG thời gian trả lời. Chấp nhận: panel giữ tên tab cũ trong lúc tải (khớp nội dung đang hiện); gạch chân nhấp nháy tới khi có trả lời (chỉ báo tải, reduced motion thì đứng yên). CR rà nhỏ: 0 P0/P1.
+- 24-12, Liquid task c xong: N2, phần HTML của N3, P1, A1, R1 ĐẠT. Nhận `--bordered`; tên hàng lấy tên bộ sưu tập chỉ khi thẻ đến từ bộ sưu tập; `sizes` ảnh lớn ở điện thoại 75vw (H3, như `image-with-text`).
+- 24-12, CSS task c: trần nâng 1.300 → 3.100 B min (đo 3.050, 906 B gzip): viền lưới, hàng cuộn, giữ chỗ editor, cột dính. Nhận: cột ảnh `sticky` từ 48em khi lưới ≥ 5 thẻ (không có thì trống cả nghìn px dưới ảnh), ảnh thấp bớt để chữ còn trong màn hình; một thẻ thì căn giữa. Lead rút gọn CSS (biến số cột, `auto-fit`, `order`), đo lại N1, N3 giống bản trước.
+- 24-12, CR task c: 1 P1 + 5 P2. Chốt: cột ảnh chỉ dính khi KHÔNG có `text` (chữ dài làm phần dưới khuất tới cuối section, Shift+Tab về link không thấy focus, WCAG 2.4.11), modifier in từ Liquid thay `:has()`; chiều cao header đọc biến có sẵn; bỏ viền lẻ khi 1 thẻ; section đứng đầu mà không có ảnh thì thẻ 1 `eager` + `high`; `info` bộ sưu tập nói rõ 8 sản phẩm đầu. Lặp h2 → h3 và lưới viền: backlog. MẤT được chấp nhận: có đoạn chữ và danh sách dài thì dưới ảnh trống; merchant chọn Carousel để tránh.
+- 24-12, FQ task c: N1, N2, N3, P1, V1 ĐẠT ba trình duyệt (trước lượt sửa gộp). Lead đã sửa gộp 5 điểm CR (CSS 3.035 B); fixture thêm `s7` (8 thẻ, `link_label`, không `text` = ca cột dính). `s3` chỉ có chữ: giữ hai cột.
+- 24-12, AA task c: A1, A1b, A1c ĐẠT; A1d trượt ở màn thấp + chữ 200 % (ảnh còn 0–28 px): cột dính chỉ bật khi màn cao ≥ 36em; lead chạy lại script tái hiện: ảnh 312–400 px, 7/7 ca focus PASS, CLS 0, CSS 3.080 B. `scroll-row` không có vùng đặt tên: backlog.
 
 ## Lịch sử
 - 2026-12-24: bản đầu.
