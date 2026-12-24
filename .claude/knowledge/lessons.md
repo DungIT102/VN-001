@@ -57,6 +57,7 @@ C9 ; {sections,blocks,snippets}/*.liquid ; aspect-ratio
 C10 ; {sections,blocks,snippets}/*.liquid ; display: grid
 C11 ; {sections,blocks,snippets}/*.liquid ; object-fit: cover
 C13 ; {sections,blocks,snippets}/*.liquid ; position: sticky|svh -
+C14 ; {sections,blocks,snippets}/*.liquid ; \| money|overflow: hidden
 C12 ; {sections,blocks,snippets}/*.liquid ; <video
 A1 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; aria-live|role="status"|cart/|showModal\(
 A2 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; iframe|video_tag|scroll-snap
@@ -123,6 +124,7 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | C10 | Đổi khối chữ sang `display: grid` để căn giữa: một từ dài (URL) kéo cột rộng 911 trong ô 353, trang cuộn ngang (PRD-23 H1b) | Lead chỉ đo độ lệch tâm; chữ dài liền chỉ có ở fixture của section bên cạnh; `overflow-wrap: break-word` không làm giảm min-content | Grid chứa chữ của merchant hoặc khách phải khai `grid-template-columns: minmax(0, 1fr)` | Tìm `display: grid` không có `grid-template-columns`/`grid-auto-columns`; thử từ 120 ký tự ở 375, 768, 1440 · ĐÃ TÌM 2026-12-24, còn khoảng 25 chỗ có sẵn CHƯA THỬ (backlog) |
 | C11 | Ảnh ngang trong khung dọc tải thiếu pixel, chỉ được 0,42–0,50 số pixel cần (PRD-23 H1b) | `sizes` kiểm theo bề rộng cột nên PASS giả; `object-fit: cover` cần bề rộng nguồn bằng cao khung nhân tỉ lệ ảnh | Khung cắt ảnh: tính `sizes` theo pixel cần sau khi cắt, thử ảnh ngang trong khung dọc | Đo rộng file tải / max(rộng khung, cao khung × tỉ lệ ảnh) × DPR; xác nhận mọi ảnh fixture thật sự ra thẻ img · CHƯA RÀ nơi khác (thẻ sản phẩm, thẻ bộ sưu tập) |
 | C13 | Cột ảnh dính: chữ dài đẩy link xuống dưới màn hình, Shift+Tab không thấy focus; sửa bằng `100svh - <rem>` thì ảnh co còn 0–28 px ở màn thấp + chữ 200 % (PRD-24) | Fixture chữ ngắn, chỉ đo màn 900 px; lượt sửa đầu chỉ đo link, không đo ảnh | Khối dính chứa chữ của merchant phải vừa màn hình ở nội dung dài nhất, không thì không dính; phép trừ khỏi `svh` phải kèm điều kiện `min-height` (đơn vị em) | Tìm `position: sticky` và `svh -`; thử 1024×500, 844×390, chữ 200 %, Shift+Tab từ cuối khối · CHƯA RÀ nơi khác (main-product, collection-banner) |
+| C14 | Giá trên thẻ tràn 76 px và bị che khi chữ 200 % (FIX-48, WCAG 1.4.4) | `scrollWidth` của trang không lộ vì thẻ có `overflow` ẩn; chưa ai so chữ với khung thẻ; padding rem to gấp đôi theo chữ | Chuỗi liền của dữ liệu (giá, mã, SKU) trong khung hẹp: `overflow-wrap: anywhere`; padding ngang trong khung hẹp chặn bằng `min(<token>, 10%)` | Chữ gốc 200 % ở 320 và 375, so Range của chữ với khung chứa (`card-text-zoom.cjs`) · CHƯA RÀ dòng giỏ, quick view, bảng lọc |
 | C12 | `<video controls preload="none">` không có `poster` là khối xám đặc trên Chromium, che ảnh bìa đặt bên dưới tới khi JS chạy (PRD-23 H1c) | Kế hoạch giả định video chưa tải thì trong suốt; ca thử chỉ xem `visibility` nên PASS | Ảnh bìa nằm dưới video thì video cần `poster` trong suốt (GIF 1×1 dạng data URI) | Chặn file JS, so màu điểm ảnh của khung với ảnh bìa đứng riêng · ĐÃ RÀ 2026-12-24 video.liquid; CHƯA RÀ _slide-video |
 
 ## A. Trợ năng
