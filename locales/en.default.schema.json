@@ -346,6 +346,17 @@
         "label": "Collections",
         "info": "Each card shows the collection image and name. A collection without an image uses a product photo."
       },
+      "text": { "label": "Text" },
+      "link_label": {
+        "label": "Link label",
+        "info": "The link shows only when both the label and the link are filled in."
+      },
+      "link": { "label": "Link" },
+      "heading_position": {
+        "label": "Heading position",
+        "info": "Beside places the heading on the left on large screens. Add text, or a link and its label, to use it.",
+        "options": { "above": "Above the collections", "beside": "Beside the collections" }
+      },
       "color_scheme": { "label": "Color scheme" }
     }
   },
