@@ -153,3 +153,11 @@ Nguồn: shopify.dev requirements và checklist, tra 2026-12-23. **Người dùn
 - (CR, 24-12, P2) đoạn đổi h2 → h3 theo tiêu đề section lặp ở media-columns và shop-the-image: để `media-caption` nhận tham số cấp tiêu đề.
 - (AA, 24-12, P2) `scroll-row`: danh sách cuộn nhận focus ở Firefox mà không có tên truy cập; tên chỉ nằm ở hai mũi tên.
 - (lead, 24-12) rà bài C13: `position: sticky` + `svh -` ở main-product, collection-banner, menu-drawer.
+
+- (AA, 24-12, P2) header dính: Firefox, Shift+Tab, phần tử nhận focus bị header hiện lại che một phần (20/44 px, trang thử outfits); Chromium vòng focus sát mép header mất khoảng 4 px. Rà scroll-padding-top khi header hiện lại.
+- (AA, 24-12) tools/qa: ảnh forced-colors chụp bằng locator.screenshot() của Playwright có thể ra màu theme gốc; rà script có forcedColors, chụp bằng CDP Page.captureScreenshot.
+- (lead, 24-12, chưa thử) đổi biến thể ở trang thẻ quà tặng có thể xóa thông tin người nhận đã gõ, vì main-product.js thay cả form: thử khi làm FIX-50.
+- (CR, 24-12, P1 có sẵn, chưa thử; đề xuất FIX-51) mở thẳng trang ở biến thể hết hàng: vùng mua không có form (Notify me bật) hoặc form không có ô id (tắt), app gói định kỳ có thể lỗi khi khởi tạo và không theo khi khách đổi sang cỡ còn hàng. _product-buy-buttons.liquid:31, product-form.liquid:123.
+- (CR, 24-12, P2) product-form.js:66: mạng chậm, chọn cỡ rồi Tab đi trước khi phản hồi về thì focus bị kéo lại ô cỡ.
+- (CR, 24-12, P2, suy luận) FIX-50 giữ ô ẩn của app nhưng không giữ ô nhìn thấy app chèn TRONG form (trước đây cũng mất); refactor: chỉ cập nhật id, giá, nút thay vì thay ruột form.
+- (lead, 24-12, cần quyết TRƯỚC khi nộp Theme Store) sidebar của theme editor không hiện tên từng khối vì id thiết lập không phải heading, title, text: _collection-tab, _faq-item (question), button, text-link (label), _product-perks. Đổi id thì mất chữ đã nhập ở khối đó, nên chỉ đổi trước khi phát hành.
