@@ -396,6 +396,16 @@
   "faq": {
     "editor_empty_item": "Add a question and an answer to show this item."
   },
+  "collection_tabs": {
+    "tabs_label": "Product collections",
+    "view_all": "View all {{ name }}",
+    "loading": "Loading products…",
+    "loaded": "Products loaded",
+    "error": "Products could not be loaded.",
+    "empty": "No products yet",
+    "editor_empty": "Choose a collection in a tab's settings to show its products.",
+    "editor_tab": "Empty tab"
+  },
   "media_columns": {
     "scroll_label": "Images, scroll sideways to see more",
     "editor_empty": "Add an image or text to show this item."
@@ -414,6 +424,10 @@
     "label": "Video",
     "loading": "Loading video",
     "editor_empty": "Choose a video to show this section."
+  },
+  "shop_the_image": {
+    "row_label": "Products",
+    "editor_empty": "Pick products or a collection to show beside the image."
   },
   "blocks": {
     "button": {

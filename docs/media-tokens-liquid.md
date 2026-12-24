@@ -3,7 +3,7 @@
 File: `snippets/media-tokens.liquid`, `snippets/media-caption.liquid`
 Liên quan: [image-loading-liquid.md](image-loading-liquid.md) · [media-columns-liquid.md](media-columns-liquid.md) · [image-with-text-liquid.md](image-with-text-liquid.md) · [_media-column-liquid.md](_media-column-liquid.md) · [_image-text-row-liquid.md](_image-text-row-liquid.md) · [en-default-json.md](en-default-json.md)
 
-**Tài liệu gộp hai snippet** vì chúng luôn đi cùng nhau trong `media-columns` và `image-with-text`. `media-tokens` điền `loading`/`sizes` cho ảnh (mục 1–4); `media-caption` in chữ và link của một mục (mục 5). Cả hai viết tay.
+**Tài liệu gộp hai snippet** vì chúng luôn đi cùng nhau trong `media-columns` và `image-with-text` (`shop-the-image` chỉ gọi `media-caption`). `media-tokens` điền `loading`/`sizes` cho ảnh (mục 1–4); `media-caption` in chữ và link của một mục (mục 5). Cả hai viết tay.
 
 ## 0. Trước khi sửa
 Block in chữ giữ chỗ; section capture toàn bộ HTML của block rồi gọi `media-tokens`. Quy tắc ảnh nào tải sớm nằm ở `image-loading`, không chép lại ở đây.

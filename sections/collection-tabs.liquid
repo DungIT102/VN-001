@@ -1,0 +1,402 @@
+{%- comment -%}
+  A row of collection tabs with the products of the first one. The other tabs are links to their collection
+  until script upgrades them, then their cards come from the collection-tab-cards section.
+  A section cannot read the settings of its blocks, so the first tab's collection is read from the
+  blocks' captured output. The match keeps its quote, which escaped merchant text cannot contain.
+{%- endcomment -%}
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+
+  assign is_grid = false
+  assign columns_mobile = '1.2'
+  if section.settings.layout == 'grid'
+    assign is_grid = true
+    assign columns_mobile = '2'
+  endif
+
+  # Same card sizes formula as product-recommendations; in a carousel part of the next card shows below 48em.
+  # sizes cannot read var(): keep these px in step with the page padding tokens.
+  assign columns_desktop = section.settings.columns_desktop
+  assign card_sizes = '(min-width: 75em) calc((100vw - 64px) / ' | append: columns_desktop | append: '), '
+  assign columns_tablet = columns_desktop
+  if columns_desktop == '5'
+    assign columns_tablet = '4'
+  endif
+  assign card_sizes = card_sizes | append: '(min-width: 48em) calc((100vw - 48px) / ' | append: columns_tablet | append: '), '
+  assign card_sizes = card_sizes | append: 'calc((100vw - 40px) / ' | append: columns_mobile | append: ')'
+
+  # Same condition as --stf-product-grid-border-width in css-variables.
+  assign list_modifier = ''
+  if settings.listing_column_gap == 'none'
+    if is_grid
+      assign list_modifier = ' s-collection-tabs__grid--bordered'
+    else
+      assign list_modifier = ' s-collection-tabs__row--bordered'
+    endif
+  endif
+
+  assign tabs_id = 'CollectionTabs-' | append: section.id
+  assign row_id = 'CollectionTabsRow-' | append: section.id
+  assign row_class = 's-collection-tabs__row' | append: list_modifier
+-%}
+
+{%- capture heading_html -%}
+  {%- content_for 'block', type: 'header-text', id: 'heading' -%}
+{%- endcapture -%}
+{%- capture tabs_html -%}
+  {%- content_for 'blocks' -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign heading_text = heading_html | strip
+
+  assign first_handle = ''
+  assign first_view_all = ''
+  assign handle_parts = tabs_html | split: 'data-tab-handle="'
+  if handle_parts.size > 1
+    assign first_tab = handle_parts[1]
+    assign first_handle = first_tab | split: '"' | first
+    assign view_all_parts = first_tab | split: 'data-view-all="'
+    assign first_view_all = view_all_parts[1] | split: '"' | first
+    assign tabs_html = tabs_html | replace_first: 'data-tab-handle="', 'aria-current="true" data-tab-handle="'
+  endif
+  assign first_collection = collections[first_handle]
+  assign tab_limit = section.settings.products_per_tab
+
+  # Same rule as featured-collections: at most the first card loads early, never far down or below a product.
+  # section.index is nil in the editor and in Section Rendering, which then counts as near the top.
+  assign early_cards = 1
+  assign early_priority = ''
+  if section.index == 1
+    assign early_priority = 'high'
+  elsif section.index > 3 or request.page_type == 'product'
+    assign early_cards = 0
+  endif
+-%}
+
+{%- capture items_html -%}
+  {%- if first_handle != blank -%}
+    {%- for tab_product in first_collection.products limit: tab_limit -%}
+      {%- liquid
+        assign card_loading = 'lazy'
+        assign card_fetchpriority = ''
+        if forloop.index <= early_cards
+          assign card_loading = 'eager'
+          assign card_fetchpriority = early_priority
+        endif
+      -%}
+      <li class="scroll-row__item s-collection-tabs__item">
+        {%- render 'product-card', product: tab_product, id_prefix: section.id, sizes: card_sizes, loading: card_loading, fetchpriority: card_fetchpriority -%}
+      </li>
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- if first_handle != blank or request.design_mode -%}
+  <collection-tabs
+    class="s-collection-tabs color-{{ scheme }}"
+    id="{{ tabs_id }}"
+    data-tabs-src="{{ 'product-tabs.js' | asset_url }}"
+    data-product-card-src="{{ 'product-card.js' | asset_url }}"
+    data-scroll-row-src="{{ 'scroll-row.js' | asset_url }}"
+    data-card-sizes="{{ card_sizes | escape }}"
+    data-limit="{{ tab_limit }}"
+    data-layout="{{ section.settings.layout }}"
+    data-text-loading="{{ 'collection_tabs.loading' | t }}"
+    data-text-loaded="{{ 'collection_tabs.loaded' | t }}"
+    data-text-error="{{ 'collection_tabs.error' | t }}"
+    data-text-empty="{{ 'collection_tabs.empty' | t }}"
+  >
+    {%- if heading_text != blank -%}
+      <div class="s-collection-tabs__heading">
+        {{- heading_html -}}
+      </div>
+    {%- endif -%}
+
+    <div class="s-collection-tabs__tabs" role="group" aria-label="{{ 'collection_tabs.tabs_label' | t }}" data-collection-tabs-list>
+      {{- tabs_html -}}
+    </div>
+
+    <p class="visually-hidden" role="status" data-collection-tabs-status></p>
+
+    <div class="s-collection-tabs__panels" data-collection-tabs-panels>
+      <div class="s-collection-tabs__panel" data-collection-tabs-panel>
+        {%- if first_handle == blank -%}
+          <div class="s-collection-tabs__message">
+            <p class="s-collection-tabs__message-text">{{ 'collection_tabs.editor_empty' | t }}</p>
+          </div>
+        {%- elsif items_html == blank -%}
+          <div class="s-collection-tabs__message">
+            <p class="s-collection-tabs__message-text">{{ 'collection_tabs.empty' | t }}</p>
+            <a class="s-collection-tabs__message-link" href="{{ first_collection.url }}">{{ first_view_all }}</a>
+          </div>
+        {%- elsif is_grid -%}
+          <ul class="s-collection-tabs__grid{{ list_modifier }}" role="list" data-row-list>
+            {{- items_html -}}
+          </ul>
+        {%- else -%}
+          {%- render 'scroll-row', id: row_id, label: first_collection.title, items: items_html, class: row_class, arrows: 'over' -%}
+        {%- endif -%}
+      </div>
+    </div>
+
+    {%- if section.settings.show_view_all and first_handle != blank -%}
+      <a class="s-collection-tabs__view-all" href="{{ first_collection.url }}" data-collection-tabs-view-all>
+        {{- first_view_all -}}
+      </a>
+    {%- endif -%}
+
+    {%- comment -%} Empty row and message that the script copies for the other tabs; it puts the tab name in place of "tab-row-name". {%- endcomment -%}
+    <template data-collection-tabs-row>
+      {%- if is_grid -%}
+        <ul class="s-collection-tabs__grid{{ list_modifier }}" role="list" data-row-list></ul>
+      {%- else -%}
+        {%- assign template_row_id = row_id | append: '-template' -%}
+        {%- render 'scroll-row', id: template_row_id, label: 'tab-row-name', items: '', class: row_class, arrows: 'over' -%}
+      {%- endif -%}
+    </template>
+    <template data-collection-tabs-message>
+      <div class="s-collection-tabs__message">
+        <p class="s-collection-tabs__message-text" data-collection-tabs-message-text></p>
+        <a class="s-collection-tabs__message-link" data-collection-tabs-message-link></a>
+      </div>
+    </template>
+  </collection-tabs>
+  <script type="module" src="{{ 'collection-tabs.js' | asset_url }}"></script>
+{%- endif -%}
+
+{% comment %}
+  Public knobs (printed per section below): --stf-s-collection-tabs-columns (cards per row from 48em, default 4; 5 waits for 75em, below that the cards are too narrow to read),
+  --stf-s-collection-tabs-media-ratio (image ratio for the arrow layer when the card ratio is "adapt").
+  .s-collection-tabs: display block because a custom element is inline; --stf-parent-align is the contract header blocks read
+  .s-collection-tabs__row (--stf-scroll-row-item): below 48em one card plus 0.2 of the next; the grid has 2 columns there
+  .s-collection-tabs__tabs: "safe" keeps the first tab reachable on overflow; padding with the same negative inline margin keeps the focus ring inside the scroll box
+  .s-collection-tabs__panels: the script holds the tallest height seen, so the page does not jump between tabs
+  .s-collection-tabs__row: margin 0 undoes .scroll-row, the panels own the spacing (two classes beat it)
+  .s-collection-tabs__row--bordered, .s-collection-tabs__grid--bordered: listing gap "none" only, one line between cards; the clip hides the outer line (the card focus ring is inset, so it is not cut)
+  .s-collection-tabs__message: minmax(0, 1fr), max-width on the text and the link, and anywhere, keep a long word from widening the page (base.css gives p break-word, which only breaks once the width is capped)
+  .s-collection-tabs__panels:has(...) + .s-collection-tabs__view-all: a visible message already links to the collection, so "View all" would repeat it; hidden but keeping its place, so the page below does not move between tabs
+  .s-collection-tabs[data-upgraded] .s-collection-tabs__panel: a panel that the script shows fades in; data-upgraded keeps the first one from fading at load; base.css ends it at once with reduced motion
+  MOVE→base.css: .s-collection-tabs__grid--bordered (shared bordered grid, FIX-33)
+{% endcomment %}
+{%- stylesheet -%}
+  .s-collection-tabs {
+    --stf-parent-align: center;
+    display: block;
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .s-collection-tabs__heading {
+    margin-block-end: var(--stf-space-20);
+  }
+
+  .s-collection-tabs__tabs {
+    display: flex;
+    justify-content: safe center;
+    gap: var(--stf-space-32);
+    margin-inline: calc(var(--stf-space-4) * -1);
+    padding: var(--stf-space-4);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--stf-space-4);
+    scrollbar-width: none;
+  }
+
+  .s-collection-tabs__panels {
+    min-height: var(--stf-local-s-collection-tabs-hold, 0);
+    margin-block-start: var(--stf-space-20);
+  }
+
+  .s-collection-tabs .s-collection-tabs__row {
+    --stf-scroll-row-item: calc((100% - var(--stf-product-grid-gap)) / 1.2);
+    --stf-scroll-row-media-ratio: var(--stf-s-collection-tabs-media-ratio, var(--stf-card-image-aspect-ratio));
+    --stf-scroll-row-gap: var(--stf-product-grid-gap);
+    --stf-scroll-row-justify: safe center;
+    margin-block-start: 0;
+  }
+
+  .s-collection-tabs__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--stf-product-grid-gap);
+  }
+
+  .s-collection-tabs__row--bordered {
+    --stf-scroll-row-inset: 0px;
+    --stf-scroll-row-clip: inset(0 var(--stf-border-thin));
+  }
+
+  .s-collection-tabs__grid--bordered {
+    clip-path: inset(0 var(--stf-border-thin) var(--stf-border-thin));
+  }
+
+  .s-collection-tabs__row--bordered .s-collection-tabs__item:not(:first-child) {
+    border-inline-start: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .s-collection-tabs__grid--bordered > .s-collection-tabs__item {
+    border-inline-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .s-collection-tabs__message {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--stf-space-12);
+    padding-block: var(--stf-space-32);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .s-collection-tabs__message-text {
+    max-width: 100%;
+  }
+
+  .s-collection-tabs__message-link,
+  .s-collection-tabs__view-all {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    min-height: var(--stf-size-44);
+    text-align: center;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  .s-collection-tabs__view-all {
+    margin: var(--stf-space-20) auto 0;
+  }
+
+  .s-collection-tabs__panels:has(> :not([hidden]) > .s-collection-tabs__message) + .s-collection-tabs__view-all {
+    visibility: hidden;
+  }
+
+  .s-collection-tabs[data-upgraded] .s-collection-tabs__panel {
+    transition: opacity var(--stf-duration-base) var(--stf-ease-out);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .s-collection-tabs .s-collection-tabs__row {
+      --stf-scroll-row-item: calc((100% - (var(--stf-s-collection-tabs-columns, 4) - 1) * var(--stf-product-grid-gap)) / var(--stf-s-collection-tabs-columns, 4));
+    }
+
+    .s-collection-tabs__grid {
+      grid-template-columns: repeat(var(--stf-s-collection-tabs-columns, 4), minmax(0, 1fr));
+    }
+  }
+{%- endstylesheet -%}
+
+{%- comment -%} Printed only when a value differs from the stylesheet fallback (keep in step with the schema default). {%- endcomment -%}
+{%- if columns_desktop != '4' or settings.card_image_ratio == 'adapt' -%}
+  {%- style -%}
+    #shopify-section-{{ section.id }} {
+      {%- if columns_desktop != '4' %}
+      --stf-s-collection-tabs-columns: {{ columns_desktop }};
+      {%- endif %}
+      {%- if settings.card_image_ratio == 'adapt' %}
+      --stf-s-collection-tabs-media-ratio: 4 / 5;
+      {%- endif %}
+    }
+    {%- if columns_desktop == '5' %}
+    @media (min-width: 48em) and (max-width: 74.99em) {
+      #shopify-section-{{ section.id }} {
+        --stf-s-collection-tabs-columns: 4;
+      }
+    }
+    {%- endif %}
+  {%- endstyle -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:collection_tabs.name",
+  "blocks": [{ "type": "_collection-tab" }],
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:collection_tabs.settings.tabs_note.content"
+    },
+    {
+      "type": "range",
+      "id": "products_per_tab",
+      "label": "t:collection_tabs.settings.products_per_tab.label",
+      "min": 4,
+      "max": 12,
+      "step": 1,
+      "default": 8
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "t:collection_tabs.settings.layout.label",
+      "options": [
+        { "value": "carousel", "label": "t:collection_tabs.settings.layout.options.carousel" },
+        { "value": "grid", "label": "t:collection_tabs.settings.layout.options.grid" }
+      ],
+      "default": "carousel"
+    },
+    {
+      "type": "select",
+      "id": "columns_desktop",
+      "label": "t:collection_tabs.settings.columns_desktop.label",
+      "info": "t:collection_tabs.settings.columns_desktop.info",
+      "options": [
+        { "value": "3", "label": "t:collection_tabs.settings.columns_desktop.options.three" },
+        { "value": "4", "label": "t:collection_tabs.settings.columns_desktop.options.four" },
+        { "value": "5", "label": "t:collection_tabs.settings.columns_desktop.options.five" }
+      ],
+      "default": "4"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_view_all",
+      "label": "t:collection_tabs.settings.show_view_all.label",
+      "default": true
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:collection_tabs.name",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "heading": "t:collection_tabs.presets.heading",
+            "subheading": "",
+            "description": ""
+          }
+        },
+        "tab_1": {
+          "type": "_collection-tab"
+        },
+        "tab_2": {
+          "type": "_collection-tab"
+        },
+        "tab_3": {
+          "type": "_collection-tab"
+        }
+      },
+      "block_order": ["tab_1", "tab_2", "tab_3"]
+    }
+  ]
+}
+{% endschema %}
