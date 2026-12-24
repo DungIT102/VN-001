@@ -133,6 +133,8 @@ g3 columns 5: 7 ảnh, đều []
 2. `leave` trả lời muộn: nút giữ bận, không ghi "Added". `stay`: ghi "Added" tại form.
 3. Chọn nơi báo lúc GHI (A5).
 4. `pagehide` khi đang gửi: không báo lỗi giả, không hủy request.
+5. (lead, 2026-12-24, thử editor thật) Đổi id thiết lập `label` của `_outfit` thành `title` (cả khóa locale và fixture): sidebar chỉ hiện tên khối khi id là heading, title hoặc text; hiện mọi bộ đều ghi Outfit. Chưa phát hành nên không mất dữ liệu.
+6. (lead, 2026-12-24) Chọn khối Outfit trong editor phải mở đúng tab của nó (T11, `shopify:block:select`): hiện chưa đổi tab vì chưa có JS.
 
 |ID|Đạt khi|Cách kiểm|Ai|
 |-|-|-|-|
