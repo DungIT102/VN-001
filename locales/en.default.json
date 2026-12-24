@@ -393,6 +393,9 @@
       "other": "Rated {{ rating }} out of {{ max }} from {{ count }} reviews"
     }
   },
+  "faq": {
+    "editor_empty_item": "Add a question and an answer to show this item."
+  },
   "blocks": {
     "button": {
       "default_label": "Button"

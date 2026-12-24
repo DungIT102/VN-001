@@ -1,0 +1,146 @@
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+-%}
+
+{%- capture heading_html -%}
+  {%- content_for 'block', type: 'header-text', id: 'heading' -%}
+{%- endcapture -%}
+{%- capture list_html -%}
+  {%- content_for 'blocks' -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign heading_text = heading_html | strip
+  assign list_text = list_html | strip
+
+  assign modifiers = ''
+  if section.settings.layout == 'split' and heading_text != blank
+    assign modifiers = ' s-faq--split'
+  endif
+
+  # An empty question prints no marker, so the first match is the first question that has content.
+  if section.settings.open_first
+    assign list_html = list_html | replace_first: 'data-faq-item', 'data-faq-item open'
+  endif
+-%}
+
+{%- if heading_text != blank or list_text != blank or request.design_mode -%}
+  <div class="s-faq color-{{ scheme }}{{ modifiers }}">
+    <div class="s-faq__inner">
+      {%- if heading_text != blank -%}
+        <div class="s-faq__heading">
+          {{- heading_html -}}
+        </div>
+      {%- endif -%}
+      {%- if list_text != blank -%}
+        <div class="s-faq__list">
+          {{- list_html -}}
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .s-faq: --stf-parent-align is the existing contract read by header blocks whose alignment is "inherit"
+  .s-faq--split: one column until 75em, then heading beside the list, aligned to the start
+{% endcomment %}
+{%- stylesheet -%}
+  .s-faq {
+    --stf-parent-align: center;
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .s-faq__inner {
+    display: grid;
+    grid-template-columns: var(--stf-local-s-faq-columns, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--stf-space-24) var(--stf-space-64);
+    max-width: var(--stf-local-s-faq-max, var(--stf-container-md));
+    margin-inline: auto;
+  }
+
+  @media (min-width: 75em) {
+    .s-faq--split {
+      --stf-parent-align: start;
+      --stf-local-s-faq-columns: minmax(0, 1fr) minmax(0, 2fr);
+      --stf-local-s-faq-max: var(--stf-page-width);
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:faq.name",
+  "blocks": [{ "type": "_faq-item" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "t:faq.settings.layout.label",
+      "info": "t:faq.settings.layout.info",
+      "options": [
+        { "value": "centered", "label": "t:faq.settings.layout.options.centered" },
+        { "value": "split", "label": "t:faq.settings.layout.options.split" }
+      ],
+      "default": "centered"
+    },
+    {
+      "type": "checkbox",
+      "id": "open_first",
+      "label": "t:faq.settings.open_first.label",
+      "default": false
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:faq.name",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "heading": "t:faq.presets.heading",
+            "subheading": "",
+            "description": ""
+          }
+        },
+        "item_1": {
+          "type": "_faq-item"
+        },
+        "item_2": {
+          "type": "_faq-item",
+          "settings": {
+            "question": "t:faq.presets.question_2"
+          }
+        },
+        "item_3": {
+          "type": "_faq-item",
+          "settings": {
+            "question": "t:faq.presets.question_3"
+          }
+        },
+        "item_4": {
+          "type": "_faq-item",
+          "settings": {
+            "question": "t:faq.presets.question_4"
+          }
+        }
+      },
+      "block_order": ["item_1", "item_2", "item_3", "item_4"]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,147 @@
+{%- doc -%}
+  One question and its answer. Outside the theme editor nothing is printed unless both have text.
+  The data-faq-item attribute comes before any merchant text: the faq section opens the first item through it.
+
+  @example
+  {%- content_for 'blocks' -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign question = block.settings.question | strip
+  assign answer = block.settings.answer
+  assign answer_text = answer | strip_html | strip
+-%}
+
+{%- if question != blank and answer_text != blank -%}
+  <details class="b-faq-item" data-faq-item {{ block.shopify_attributes }}>
+    <summary class="b-faq-item__summary">
+      <h3 class="b-faq-item__question heading-xl">{{ question | escape }}</h3>
+    </summary>
+    <div class="b-faq-item__answer body-base">{% render 'safe-rich-text', content: answer %}</div>
+  </details>
+{%- elsif request.design_mode -%}
+  <div class="b-faq-item b-faq-item--empty" {{ block.shopify_attributes }}>
+    <p class="b-faq-item__hint body-md">{{ 'faq.editor_empty_item' | t }}</p>
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .b-faq-item__summary: the plus and minus are two borders (they stay visible in forced colors); the upright one turns flat when open; display flex drops the marker, the ::-webkit rule covers Safari
+  .b-faq-item__question, __answer: anywhere (base.css has break-word) lets a long unbroken string shrink inside the grid
+  .b-faq-item__answer: merchant rich text; base.css removes all margins, so paragraphs and lists get their rhythm back here; the top padding keeps the focus ring of a first line link inside the clipped box
+  @media .b-faq-item::details-content: browsers without it, or without interpolate-size, open at once; only the block axis is clipped so focus rings are not cut at the sides
+{% endcomment %}
+{%- stylesheet -%}
+  .b-faq-item {
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .b-faq-item__summary {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: var(--stf-size-56);
+    padding-block: var(--stf-space-12);
+    padding-inline-end: var(--stf-space-32);
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-end: 0;
+      width: var(--stf-size-12);
+      border-block-start: var(--stf-border-thin) solid currentColor;
+    }
+
+    &::after {
+      rotate: 90deg;
+      transition: rotate var(--stf-duration-base) var(--stf-ease-out);
+    }
+  }
+
+  .b-faq-item[open] > .b-faq-item__summary::after {
+    rotate: 0deg;
+  }
+
+  .b-faq-item__question {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .b-faq-item__answer {
+    padding-block: var(--stf-space-4) var(--stf-space-24);
+    overflow-wrap: anywhere;
+
+    & > * + * {
+      margin-block-start: var(--stf-space-12);
+    }
+
+    & :where(ul, ol) {
+      padding-inline-start: var(--stf-space-20);
+    }
+
+    & :where(h1, h2, h3, h4, h5, h6) {
+      font-size: inherit;
+      font-weight: var(--stf-fw-bold);
+      line-height: inherit;
+    }
+  }
+
+  .b-faq-item--empty {
+    border-block-end-style: dashed;
+  }
+
+  .b-faq-item__hint {
+    padding-block: var(--stf-space-16);
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .b-faq-item {
+      interpolate-size: allow-keywords;
+    }
+
+    .b-faq-item::details-content {
+      height: 0;
+      overflow-y: clip;
+      transition:
+        height var(--stf-duration-base) var(--stf-ease-out),
+        content-visibility var(--stf-duration-base) allow-discrete;
+    }
+
+    .b-faq-item[open]::details-content {
+      height: auto;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:faq_item.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "question",
+      "label": "t:faq_item.settings.question.label",
+      "default": "t:faq_item.settings.question.default"
+    },
+    {
+      "type": "richtext",
+      "id": "answer",
+      "label": "t:faq_item.settings.answer.label",
+      "default": "t:faq_item.settings.answer.default"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:faq_item.name"
+    }
+  ]
+}
+{% endschema %}

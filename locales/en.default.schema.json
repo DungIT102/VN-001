@@ -762,6 +762,44 @@
       "sidebar": "Sidebar"
     }
   },
+  "rich_text": {
+    "name": "Rich text",
+    "settings": {
+      "text_width": {
+        "label": "Text width",
+        "options": { "narrow": "Narrow", "medium": "Medium", "wide": "Wide" }
+      },
+      "highlight": {
+        "label": "Highlight italic text",
+        "info": "Italicize words in the heading to highlight them. Set their font in Theme settings > Typography > Highlighted heading.",
+        "options": { "none": "None", "background": "Background", "underline": "Underline" }
+      }
+    }
+  },
+  "faq": {
+    "name": "FAQ",
+    "settings": {
+      "layout": {
+        "label": "Layout",
+        "info": "On smaller screens, the heading sits above the questions.",
+        "options": { "centered": "Centered", "split": "Heading on the left" }
+      },
+      "open_first": { "label": "Open first question" }
+    },
+    "presets": {
+      "heading": "Frequently asked questions",
+      "question_2": "What is your return policy?",
+      "question_3": "Do you ship internationally?",
+      "question_4": "How can I contact you?"
+    }
+  },
+  "faq_item": {
+    "name": "Question",
+    "settings": {
+      "question": { "label": "Question", "default": "How long does shipping take?" },
+      "answer": { "label": "Answer", "default": "<p>Write a short, clear answer to this question.</p>" }
+    }
+  },
   "names": {
     "home": "Home",
     "appearance": "Appearance",

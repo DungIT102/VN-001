@@ -1,0 +1,155 @@
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+
+  assign modifiers = ''
+  assign text_width = section.settings.text_width
+  if text_width == 'narrow' or text_width == 'wide'
+    assign modifiers = modifiers | append: ' s-rich-text--' | append: text_width
+  endif
+  assign highlight = section.settings.highlight
+  if highlight == 'background' or highlight == 'underline'
+    assign modifiers = modifiers | append: ' s-rich-text--highlight-' | append: highlight
+  endif
+-%}
+
+{%- capture blocks_html -%}
+  {%- content_for 'blocks' -%}
+{%- endcapture -%}
+{%- assign blocks_text = blocks_html | strip -%}
+
+{%- if blocks_text != blank or request.design_mode -%}
+  <div class="s-rich-text color-{{ scheme }}{{ modifiers }}">
+    <div class="s-rich-text__inner">
+      {{- blocks_html -}}
+    </div>
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .s-rich-text: --stf-parent-align is the existing contract read by header blocks whose alignment is "inherit"
+  .s-rich-text--narrow, --wide: only change the local max width read by __inner
+  .s-rich-text__inner lists: inline-block, so a list follows the alignment of its text block as one piece while its own lines start on one edge and bullets stay in a column; nested lists keep the browser layout
+  .s-rich-text__inner > :where(a): a text link is stretched by the grid and its underline would run across the whole column
+  .s-rich-text--highlight-* em: the em is typed by the merchant inside a heading, it cannot carry a class
+  .s-rich-text--highlight-* em: the font comes from the theme setting "Highlighted heading"; only its upright face is loaded, so normal avoids a synthetic slant
+  .s-rich-text--highlight-background em: box-decoration-break repeats the padding on every wrapped line; links inside take the em color, the accent color is not checked against the inverted background
+{% endcomment %}
+{%- stylesheet -%}
+  .s-rich-text {
+    --stf-parent-align: center;
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .s-rich-text--narrow {
+    --stf-local-s-rich-text-max: var(--stf-container-sm);
+  }
+
+  .s-rich-text--wide {
+    --stf-local-s-rich-text-max: var(--stf-container-xl);
+  }
+
+  .s-rich-text__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--stf-space-24);
+    max-width: var(--stf-local-s-rich-text-max, var(--stf-container-md));
+    margin-inline: auto;
+    text-align: center;
+
+    & > :where(a) {
+      justify-self: center;
+    }
+
+    & :where(ul, ol):not(:where(li *)) {
+      display: inline-block;
+      padding-inline-start: var(--stf-space-20);
+      text-align: start;
+    }
+  }
+
+  .s-rich-text--highlight-background :where(h1, h2, h3, h4, h5, h6) em {
+    padding-inline: var(--stf-space-8);
+    font-family: var(--stf-ff-heading-highlight);
+    font-style: normal;
+    color: var(--stf-scheme-bg);
+    background-color: var(--stf-scheme-text);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+
+    & :where(a) {
+      color: inherit;
+    }
+  }
+
+  .s-rich-text--highlight-underline :where(h1, h2, h3, h4, h5, h6) em {
+    font-family: var(--stf-ff-heading-highlight);
+    font-style: normal;
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--stf-border-bold);
+    text-underline-offset: var(--stf-space-4);
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:rich_text.name",
+  "blocks": [{ "type": "header-text" }, { "type": "header-button" }, { "type": "text-link" }, { "type": "custom-liquid" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "text_width",
+      "label": "t:rich_text.settings.text_width.label",
+      "options": [
+        { "value": "narrow", "label": "t:rich_text.settings.text_width.options.narrow" },
+        { "value": "medium", "label": "t:rich_text.settings.text_width.options.medium" },
+        { "value": "wide", "label": "t:rich_text.settings.text_width.options.wide" }
+      ],
+      "default": "medium"
+    },
+    {
+      "type": "select",
+      "id": "highlight",
+      "label": "t:rich_text.settings.highlight.label",
+      "info": "t:rich_text.settings.highlight.info",
+      "options": [
+        { "value": "none", "label": "t:rich_text.settings.highlight.options.none" },
+        { "value": "background", "label": "t:rich_text.settings.highlight.options.background" },
+        { "value": "underline", "label": "t:rich_text.settings.highlight.options.underline" }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:rich_text.name",
+      "blocks": {
+        "header_text": {
+          "type": "header-text"
+        },
+        "header_button": {
+          "type": "header-button",
+          "blocks": {
+            "button": {
+              "type": "button"
+            }
+          },
+          "block_order": ["button"]
+        }
+      },
+      "block_order": ["header_text", "header_button"]
+    }
+  ]
+}
+{% endschema %}
