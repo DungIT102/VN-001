@@ -1,5 +1,5 @@
 {%- doc -%}
-  Prints the buying form of one variant: hidden variant id, optional quantity control, "Add to cart" and optional "Buy it now". A variant that is missing or unavailable gets a disabled "Sold out" button and no variant id. The form posts to the cart without script.
+  Prints the buying form of one variant: hidden variant id, optional quantity control, "Add to cart" and optional "Buy it now". An unavailable variant gets a disabled "Sold out" button and a disabled variant id, which is never sent; a missing variant gets the same button and no variant id. The form posts to the cart without script.
 
   @param {product} product - Required. Product being bought.
   @param {variant} [variant] - Variant to buy; defaults to product.selected_or_first_available_variant.
@@ -46,6 +46,7 @@
   Recipient fields are not required: HTML cannot make them required only while the checkbox is on, and Shopify ignores them when the box is off.
   Recipient email and name use autocomplete="off": they describe the recipient, not the buyer, so browser autofill would send the gift to the wrong person (WCAG 1.3.5 covers only the user's own data).
   send_on_max is 90 days (7776000 s) from now, the limit Shopify documents for Send on.
+  Sold out: the variant id is printed because subscription apps look for it once, when the page loads; without it they stay on the first variant after the customer picks an available one. It is disabled so a sold-out variant is never posted.
 {% endcomment %}
 
 {%- form 'product', product, id: form_id, class: 'product-form', data-product-form: '' -%}
@@ -121,6 +122,9 @@
       {%- endif -%}
     </div>
   {%- else -%}
+    {%- if form_variant -%}
+      <input type="hidden" name="id" value="{{ form_variant.id }}" disabled>
+    {%- endif -%}
     {%- if keeps_stepper -%}
       {%- render 'quantity-input',
         quantity: 1,

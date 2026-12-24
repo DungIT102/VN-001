@@ -9,8 +9,10 @@
    sold-out "buy" region (data-sold-out), [data-status] says data-soldout.
    Buying form: apps (subscriptions, bundles) bind to the <form> of the first load and add hidden fields to it, so that element
    is kept for the life of the page: a swap gives it the content of the server's new form and puts the app's fields back
-   (appFields); its attributes stay, they never depend on the variant and an app may have marked them. It is remembered while a sold-out "buy" has no form. Once a swap is over (quantity, focus and URL
-   included), "change" is fired on its variant id field, the signal apps wait for; no theme listener reacts to that field.
+   (appFields); its attributes stay, they never depend on the variant and an app may have marked them. The
+   server prints the form for a sold-out variant too (in a hidden wrapper when "Notify me" replaces it), so it is there from
+   the first load. Once a swap is over (quantity, focus and URL included), "change" is fired on its variant id field, the
+   signal apps wait for; no theme listener reacts to that field.
    Gallery: the server filters the media by colour and lists the ids shown in data-media-key on .product-media. Another key =
    the whole block is replaced in the same task as the regions (the new carousel-slider sets itself up, the old one cleans up
    on disconnect); same key (another size) = not touched; no block here or in the response = skipped.
@@ -35,7 +37,7 @@ const quickAddReady = window.productCardQuickAdd ? null : import(firstRoot.datas
 const { bindProductForm } = await import(firstRoot.dataset.productFormSrc);
 await quickAddReady;
 const controllers = new WeakMap(); // root -> AbortController of its bindings
-const buyForms = new WeakMap(); // root -> its buying <form>, in the page or waiting for an available variant
+const buyForms = new WeakMap(); // root -> its buying <form>, also when a region came without one
 
 // A gallery of one media ships no carousel script, and the page may have started with one
 const loadCarousel = (gallery) => {
@@ -51,8 +53,8 @@ const swapGallery = (root, doc) => {
   loadCarousel(next);
 };
 
-// Hidden fields an app added: the server prints no hidden field of that name. The variant id is named apart because a
-// sold-out form has none: the old one must not come back as an app field.
+// Hidden fields an app added: the server prints no hidden field of that name. The variant id is named apart because the
+// form of a combination that does not exist has none: the old one must not come back as an app field.
 const appFields = (form, serverForm) => {
   const hiddenFields = (owner) => Array.from(owner.querySelectorAll(HIDDEN_FIELDS));
   const serverNames = new Set([VARIANT_ID_NAME, ...hiddenFields(serverForm).map((field) => field.name)]);
@@ -63,7 +65,7 @@ const appFields = (form, serverForm) => {
 // new content connects once, with the region
 const keepForm = (root, currentRegion, nextRegion) => {
   const form = currentRegion.querySelector(FORM) || buyForms.get(root);
-  if (!form) return; // sold out since the page loaded: the server's form becomes the page's own
+  if (!form) return; // no form in the page yet: the server's one becomes the page's own
   buyForms.set(root, form);
   const serverForm = nextRegion.querySelector(FORM);
   if (!serverForm) return;
@@ -121,7 +123,8 @@ const updateUrl = (variantId) => {
 const onVariantChange = (scope) => {
   const variantId = scope.querySelector(PICKER_REGION)?.dataset.variantId;
   if (variantId) updateUrl(variantId);
-  // last, so an app reading the page or the URL finds the new variant; a sold-out form has no id field and nothing to sell
+  // last, so an app reading the page or the URL finds the new variant, sold out or not; a combination that does not exist
+  // has no id field
   scope.querySelector(VARIANT_ID_FIELD)?.dispatchEvent(new Event('change', { bubbles: true }));
 };
 
