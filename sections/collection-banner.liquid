@@ -51,7 +51,7 @@
   {%- if cb_layout == 'background_image' -%}
     <div class="collection-banner__media">
       {%- liquid
-        assign cb_alt = cb_image.alt
+        assign cb_alt = cb_image.alt | default: ''
         if cb_alt == collection.title
           assign cb_alt = ''
         endif
