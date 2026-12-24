@@ -7,11 +7,8 @@
 | Shopify CLI | 5.2.1 (Theme Check 4.1.0) |
 | tools/ (`tools/package.json`) | lighthouse 13.6.0 · @playwright/test 1.65.1 · @axe-core/playwright 4.14.1 · esbuild 0.28.2 |
 | Trình duyệt Playwright | chromium-1255 (159), firefox-1572, webkit-2388 |
-| tools/qa/ | CÓ (lập 2026-11-29): preview, axe/a11y/focus/behavior/CLS/longtask/lighthouse cho dialog — xem tools/qa/README.md |
-| MCP figma | Connected, `whoami` OK (dự án hiện dùng ảnh Sources/, không Figma) |
 | MCP shopify-dev-mcp | Connected; `validate_theme` chạy được (2026-12-23) |
 | Preview | Theme dev 193003979048, cổng 9239, lead tự bật/tắt khi cần (mục Quyền); probe `/` và `/cart.js` = 200 trước khi đo. Lighthouse: lead chạy nền `H2=1` gzip-proxy (https 9242) |
-| theme check | `.theme-check.yml` bỏ qua Sources/, tools/, docs/ → 22 file 0 offense |
 
 ## Subagent refactor (2026-12-22)
 Agent `.claude/agents/refactor.md` + luật `.claude/knowledge/refactor.md`. **Đợt refactor CHƯA mở**, chờ lệnh người dùng.
@@ -35,6 +32,7 @@ Agent `.claude/agents/refactor.md` + luật `.claude/knowledge/refactor.md`. **�
 | Chạy `shopify theme dev` nền (store dev-somehow, port 9239) | cả dự án | 2026-11-29 |
 | Ghi nợ kiểm (CLAUDE.md 12.4) | cả dự án | 2026-11-29 |
 | Sản phẩm thử tag `qa-test` + collection `qa-test` (tools/qa/qa-products.mjs) | ĐÃ TẠO · XÓA trước dev→staging: `node qa/qa-products.mjs delete --store dev-somehow.myshopify.com` (từ tools/) | 2026-12-11 |
+| Bộ sưu tập rỗng `qa-empty` trên store dev (thử tab trống, PRD-24; quyền tự chủ 24-12) | ĐÃ TẠO · XÓA trước dev→staging: `node qa/qa-empty-collection.mjs delete` (từ tools/) | 2026-12-24 |
 | Merge CỤC BỘ vào `dev` (git-branch-manager "kiểm merge" → CẦN → "merge"; lead theme check sau; không main/staging/production; nợ kiểm không chặn) | cả dự án (người dùng "ok" 3 mặc định) | 2026-12-03 |
 | Merge vào `dev` TỰ ĐỘNG: lead tự khởi động khi block XONG/XONG-NỢ-KIỂM (+ C2) hoặc FIX snapshot nhánh cuối, không chờ người dùng yêu cầu; vẫn chỉ `dev`, không push | cả dự án (người dùng "cho phép các subagent có thể merge… không phải chạy tay") | 2026-12-06 |
 | Đẩy bản `dev` lên theme UNPUBLISHED #193039761704 "VN-003 settings-audit" để đo so sánh, ghi đè nội dung cũ; chỉ theme này | cả dự án | 2026-12-23 |
@@ -84,9 +82,10 @@ Agent `.claude/agents/refactor.md` + luật `.claude/knowledge/refactor.md`. **�
 | FIX-01/02/06/09/10, FIX-HOVER, FR-TOKENS | FIX | XONG (FIX-09: 12-20 ĐẠT khi banner ẩn; CHỜ NGƯỜI banner hiện/Accept/Decline trên store thật) |
 | FIX-20/21/22/26–30/32/33 | FIX | XONG, không nợ (FIX-08/11 HỦY) · chi tiết docs/reports/progress-history-2026-12-20.md |
 | FIX-31, 37, 38, 39, 40, 41, 44, 45, product-description (PRD-19 F08) | FIX | XONG-NỢ-KIỂM 12-18…12-24, đã merge dev · nợ chung: Firefox, WebKit một phần, theme editor, NVDA/VO; FIX-41 chờ iPhone thật; FIX-31 chờ designer · nguyên văn: progress-history-2026-12-24.md (Grep id) |
-| reference-home-cart | PRD-20 | ĐANG-LÀM · docs/plans/reference-home-cart.md · G1, 20b, PRD-21a, FIX-42/43/44 đã merge dev (XONG-NỢ-KIỂM; docs/tasks/cart-tools-b.md, app-blocks.md) · CHỜ NGƯỜI: NVDA/VO (T07-A4) · **Thứ tự kế, đều ĐÃ-CHỐT:** 20c → **H1 = PRD-23** (docs/plans/home-h1.md; lead đổi thứ tự 12-24) → H2 → H3 → H4; **20d CHỜ NGƯỜI DÙNG** (Theme Store chưa rõ, docs/tasks/cart-tools-d.md câu 1) · hai khối Custom Liquid thử của người dùng còn trong `overlay-group.json`, `cart.json`, xóa khi xong · script đo giỏ: `tools/qa/.state/prd-20b/` (CART_VARIANT_IDS=68913452089640,68913452056872,68913452024104) |
-| cart-tools | PRD-20c | **XONG-NỢ-KIỂM 12-24 (phần được làm)**, merge dev 64157b7 · docs/tasks/cart-tools-c.md mục 7 · t00 ebef696, t01-02 18cde6a, t03a 35fc41a, docs b85845f · nợ: ghi chú từ /cart trên WebKit, Firefox, checkout thật khi đang lưu, editor, iPhone, NVDA/VO · **CHỜ NGƯỜI DÙNG: có xây ước tính vận chuyển (T03b) không (RỦI RO Theme Store, đề xuất không xây)** · `enqueue`, `runJob`, `TOOL_FORM` giữ cho 20d, 20d không dùng thì gỡ · trước lượt a11y sau sửa `cart-tools-a11y.cjs` (còn chọn `summary` thời 20b) |
-| home-h1 | PRD-23, FIX-46 | **XONG-NỢ-KIỂM 12-24**, merge dev a5383b5 · docs/tasks/home-h1{,b,c}.md (quyết định của lead, số đo) · `rich-text`, `faq`, `media-columns`, `image-with-text`, `video`, `featured-collections` Beside · Lighthouse mobile 92–93, desktop 94–96, A11y 100 · nợ: theme editor, NVDA/VO, iPhone (video tự phát lặp, toàn màn hình), WebKit một phần, popup FIX-46 trên trang thật · mobile LCP 2,79–2,92 s như trang gốc: đợt refactor · mô tả PR video: docs/reports/pr-home-h1c-video.md |
-| home-h2 | PRD-24 (đề xuất) | **CHƯA BẮT ĐẦU** · `collection-tabs`, `shop-the-image` (docs/plans/reference-home-cart.md) · **Điểm dừng:** H1 merge a5383b5 → H2 viết kế hoạch · chưa commit: chỉ sổ và file người dùng |
+| reference-home-cart | PRD-20 | ĐANG-LÀM · docs/plans/reference-home-cart.md · giỏ hàng, H1, H2 đã merge dev · **kế, ĐÃ-CHỐT:** FIX-48 → H3 (`outfits`, `shoppable-gallery`) → H4 · **20d CHỜ NGƯỜI DÙNG** (docs/tasks/cart-tools-d.md câu 1) · hai khối Custom Liquid thử còn trong `overlay-group.json`, `cart.json` · CART_VARIANT_IDS=68913452089640,68913452056872,68913452024104 |
+| cart-tools | PRD-20c | **XONG-NỢ-KIỂM 12-24**, merge dev 64157b7 · docs/tasks/cart-tools-c.md mục 7 · nợ: ghi chú từ /cart trên WebKit, Firefox, checkout thật, editor, iPhone, NVDA/VO · **CHỜ NGƯỜI DÙNG: ước tính vận chuyển (T03b), rủi ro Theme Store, đề xuất không xây** · `enqueue`, `runJob`, `TOOL_FORM` giữ cho 20d |
+| home-h1 | PRD-23, FIX-46 | **XONG-NỢ-KIỂM 12-24**, merge dev a5383b5 · docs/tasks/home-h1{,b,c}.md · 6 section · Lighthouse mobile 92–93, desktop 94–96, A11y 100 · nợ: theme editor, NVDA/VO, iPhone (video), WebKit một phần, popup FIX-46 trang thật |
+| home-h2 | PRD-24 | **XONG-NỢ-KIỂM 12-24**, đã merge dev (git log) · docs/tasks/home-h2.md mục 6 (quyết định, số đo) · `collection-tabs` 33e6426, c36428e; `shop-the-image` 07631b7; docs ed965d5 · Lighthouse vị trí 3: mobile 92–93, desktop 93–94, A11y 100 · nợ: theme editor, NVDA/VO, iPhone, sản phẩm chọn tay đều ẩn, quick view đang mở khi đổi tab · LCP mobile 2,8–2,9 s: đợt refactor |
+| fix-card-price-zoom | FIX-48 | **ĐÃ-CHỐT 12-24** (quyền trong ngày) · docs/plans/fix-card-price-zoom.md · **Điểm dừng:** chưa bắt đầu code; nhánh từ `dev` · còn thay đổi chưa commit: không (trừ file người dùng) |
 | collection-facets-live | PRD-22 | **XONG-NỢ-KIỂM 12-24**, merge dev 9e5e072 · docs/tasks/collection-facets-live.md mục 5 · nợ: theme editor thật (người dùng cho ghi nợ), Safari/iPhone, NVDA/VO, Firefox, F5 collection rỗng, tiền tệ có phần lẻ · Chrome không nối được: tiện ích nối với Claude Desktop → thoát hẳn Claude Desktop, mở lại Chrome, /chrome |
 | cart-essentials | PRD-20a (G1) | **XONG-NỢ-KIỂM 12-23**, đã merge dev · docs/tasks/cart-essentials.md (Lịch sử) · nợ: nút ví (store chưa có cổng), Firefox, WebKit, NVDA/VO, iPhone, editor |

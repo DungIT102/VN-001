@@ -145,3 +145,11 @@ Nguồn: shopify.dev requirements và checklist, tra 2026-12-23. **Người dùn
 - (H1c, 24-12, P2) snippets/text-link.liquid: hover không khác lúc nghỉ (link đã có gạch chân sẵn). Thêm một dấu hiệu hover bằng CSS cho mọi nơi gọi.
 - (a11y, 24-12, P1, có sẵn, CHỜ NGƯỜI DÙNG) site-header.liquid: chữ 200 % ở 375 và 320 làm trang rộng 400 px, cuộn ngang; nguồn là .site-header__icons và .site-header__cart (ẩn header thì 375 hết tràn, ẩn announcement-bar không đổi; đo 24-12). File người dùng đang sửa nên không tự sửa. Ẩn header, 320 px vẫn dư 5 px (325): chưa tìm nguồn.
 - (a11y, 24-12, P2, có sẵn) snippets/scroll-row.liquid: Firefox cho ul cuộn được nhận focus, thừa một điểm Tab không tên mỗi hàng; thử tabindex -1 như media-columns. Shift+Tab ở Firefox: thẻ cao chỉ ló một phần (assets/scroll-row.js reveal()).
+- (CR, 24-12, P2) công thức `sizes` của hàng thẻ lặp ở product-recommendations và collection-tabs: một snippet tính `sizes`. Lưới viền lặp: FIX-33.
+- (AA, 24-12, P1, có sẵn → FIX-48) snippets/product-card.liquid: chữ 200 % ở 320 và 375, lưới 2 cột: giá và đơn giá tràn khỏi thẻ tới 76 px và bị che. scrollWidth của trang không lộ lỗi này: phải so chữ với khung thẻ. Kèm P2: nút cỡ tràn chữ ở 1440.
+- (H2, 24-12, P2) assets/product-tabs.js: export `reveal` để collection-tabs.js bỏ bản sao `revealTab`.
+- (H2, 24-12, P2) assets/collection-tabs.js: rê chuột qua lại nhiều tab bỏ kết quả nạp trước chưa dùng (một ô `ahead`): giữ theo tab bằng Map nếu đo thấy 429.
+- (J9, 24-12, P2, chưa thử) assets/cart-drawer-update.js: có `fetch` và `disconnectedCallback`; thử dời phần tử lúc đang cập nhật giỏ trong editor.
+- (CR, 24-12, P2) đoạn đổi h2 → h3 theo tiêu đề section lặp ở media-columns và shop-the-image: để `media-caption` nhận tham số cấp tiêu đề.
+- (AA, 24-12, P2) `scroll-row`: danh sách cuộn nhận focus ở Firefox mà không có tên truy cập; tên chỉ nằm ở hai mũi tên.
+- (lead, 24-12) rà bài C13: `position: sticky` + `svh -` ở main-product, collection-banner, menu-drawer.

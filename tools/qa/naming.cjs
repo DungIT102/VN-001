@@ -103,8 +103,9 @@ function questionsFor(name) {
 
 // Shared contract set by any parent and read by header-text / header-button (alignment "inherit").
 // --stf-icon-size is the public size knob of snippets/icon.liquid.
-// Both are older than CLAUDE.md 5.1; to be renamed in the refactor, with all their readers at once.
-const PARENT_CONTRACT = new Set(['--stf-parent-align', '--stf-icon-size']);
+// --stf-scroll-row-* are the public knobs of snippets/scroll-row.liquid, set by every calling section.
+// All are older than CLAUDE.md 5.1; to be renamed in the refactor, with all their readers at once.
+const PARENT_CONTRACT = new Set(['--stf-parent-align', '--stf-icon-size', '--stf-scroll-row-item', '--stf-scroll-row-gap', '--stf-scroll-row-media-ratio', '--stf-scroll-row-justify', '--stf-scroll-row-inset', '--stf-scroll-row-clip']);
 
 function check(filters) {
   const wanted = (file) => !filters.length || filters.some((part) => file.includes(part));
