@@ -10,6 +10,8 @@
    The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
    On the cart page (<cart-page> in the DOM, upgraded or not) the header link stays a plain link: nothing is added to
    it or intercepted.
+   Theme editor: the drawer is open while its section, or a block in it, is selected, on the cart page too. The editor
+   selects again after each re-render, so the new element opens by itself.
    One instance per page (overlay-group). Listeners are removed with one AbortController on disconnect. */
 if (!customElements.get('cart-drawer')) {
   const triggerSelector = '[data-cart-drawer-trigger]';
@@ -43,6 +45,9 @@ if (!customElements.get('cart-drawer')) {
       }, { signal });
       // the theme editor may re-render the header or add the cart section: bring the links up to date
       document.addEventListener('shopify:section:load', () => this.upgrade(), { signal });
+      document.addEventListener('shopify:section:select', (event) => { if (event.detail.sectionId === this.dataset.sectionId) this.open(); }, { signal });
+      document.addEventListener('shopify:block:select', (event) => { if (this.contains(event.target)) this.open(); }, { signal });
+      document.addEventListener('shopify:section:deselect', (event) => { if (event.detail.sectionId === this.dataset.sectionId) this.close(); }, { signal });
       document.addEventListener('cart:refresh', () => this.load().then((api) => api && api.refresh()), { signal });
       this.dialog.addEventListener('close', () => {
         // a tool dialog left open inside a closed drawer stays modal and locks the whole page

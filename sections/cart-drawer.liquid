@@ -63,13 +63,13 @@
     <div class="cart-drawer__content" id="CartDrawer-Content" data-live-updated="{{ live_updated | escape_once }}" data-live-removed="{{ live_removed | escape_once }}" data-live-added="{{ live_added | escape_once }}">
       {%- if cart.item_count > 0 -%}
         {%- render 'cart-free-shipping' -%}
-        <form id="CartDrawer-Form" action="{{ routes.cart_url }}" method="post" novalidate>
+        {%- form 'cart', cart, id: 'CartDrawer-Form', novalidate: '' -%}
           <ul class="cart-drawer__items" id="CartDrawer-Items" role="list" aria-label="{{ 'cart_drawer.items_label' | t }}" tabindex="-1">
             {%- for item in cart.items -%}
               {%- render 'cart-line-item', item: item, index: forloop.index, stepper: true -%}
             {%- endfor -%}
           </ul>
-        </form>
+        {%- endform -%}
       {%- else -%}
         <div class="cart-drawer__empty">
           <p class="cart-drawer__empty-message heading-5xl">{{ empty_message | escape }}</p>

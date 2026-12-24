@@ -6,9 +6,12 @@
   The title link covers the whole card (CSS pseudo-element); the card has no heading, the caller owns the page outline.
   Zones: a.product-card__zone per image (at most 5, decorative: aria-hidden, tabindex -1). Zone 1 holds the first image; zones 2..n keep
   their <img> inside <template> in .product-card__zone-image, so those images are not requested on load.
+  Color on load: the images belong to the color whose swatch is checked, when the product has images of that color. The card then
+  prints the state product-card.js sets on a swatch click (data-swatch-selected, .product-card__image--swatch) next to its own
+  images, hidden and not requested, which come back for a color without images. One image of the color: no hover image.
   Icons: a[data-quick-view] (needs the quick_view parameter and settings.card_quick_view_show; the swatch "+N" link,
   a.product-card__swatch-more, carries data-quick-view under the same condition; under 48em, or without it, it is a plain link to the product page) and, for a product with one available
-  variant and settings.card_quick_add_show, a quick add submit button (icon from settings.card_quick_add_icon) in form[data-product-card-form] (works without JS: posts to /cart/add).
+  variant and settings.card_quick_add_show, a quick add submit button (icon from settings.card_quick_add_icon) in a product form, form[data-product-card-form] (works without JS: posts to /cart/add).
   Size grid: a product whose option "Size" has 2 to 10 values (alone, or with one color option) shows form.product-card__sizes
   (data-product-card-form) instead of the "+": a fieldset of button[name=id] per size, sold out sizes disabled. Each swatch
   color also ships its own grid in <template data-swatch-sizes="<radio id>"> (not when the product has more than 250 variants).
@@ -17,9 +20,9 @@
   Styles live in the stylesheet tag at the end of this file.
 
   @param {product} product - Required. The product to show.
-  @param {string} [id_prefix] - Prefix for element ids (for example section.id); a "-" and the product id follow. Needed when the same product can appear twice on the page.
+  @param {string} [id_prefix] - Prefix for element ids (for example section.id); a "-" and the product id follow. Needed, and different for each card, when the same product can appear twice on the page: swatch, quick add and size grid form ids are built from it.
   @param {string} [sizes] - Image sizes attribute; defaults to "(min-width: 768px) 25vw, 50vw".
-  @param {string} [loading] - 'lazy' (default) or 'eager'. Applies to the first image only; the other images are always lazy.
+  @param {string} [loading] - 'lazy' (default) or 'eager'. Applies to the first image shown on load only; the other images are always lazy.
   @param {boolean} [quick_view] - True when the page prints the Quick view shell (quick-view-dialog); the quick view icon (data-quick-view) is then printed; under 48em it is hidden and "+N" goes to the product page. Blank prints no icon.
   @param {string} [fetchpriority] - 'high' for the likely LCP image; any other value prints nothing.
 
@@ -50,6 +53,7 @@
   assign images_count = card_images.size
 
   # Images: setting card_image_hover = none | second_image | zones (one zone per image, at most 5, needs 2+ images)
+  # Changing max_zones: extend the positions string of own_positions below as well
   assign max_zones = 5
   assign max_secondary_swatch_images = 2
   assign zone_count = images_count | at_most: max_zones
@@ -68,13 +72,6 @@
     assign has_secondary = true
     assign swatch_match_limit = max_secondary_swatch_images
     assign swatch_image_classes = 'product-card__image product-card__image--primary product-card__image--swatch|product-card__image product-card__image--secondary product-card__image--swatch' | split: '|'
-  endif
-
-  # Media ratio: global token; "adapt" takes the ratio of the first image
-  assign media_style = ''
-  if settings.card_image_ratio == 'adapt'
-    assign adapt_ratio = card_image.aspect_ratio | default: 0.8
-    assign media_style = '--stf-product-card-ratio: ' | append: adapt_ratio
   endif
 
   # Price and badges
@@ -123,6 +120,8 @@
   if quick_view and settings.card_quick_view_show
     assign has_quick_view = true
   endif
+  # form tag default (product_form_<product id>) would repeat with the same product in two sections
+  assign quick_add_form_id = 'QuickAdd-' | append: card_uid
   assign quick_add_scheme = settings.card_quick_add_color_scheme.id
   assign quick_view_scheme = settings.card_quick_view_color_scheme.id
   assign quick_add_icon = settings.card_quick_add_icon | remove_first: 'icon-' | replace: 'header', 'cart' | replace: 'basket-minimal', 'basket' | replace: 'basket-classic', 'basket-modern' | replace: 'tote-bag-minimal', 'cart'
@@ -219,8 +218,10 @@
   Swatches: a fieldset of radios (on load, with 2+ colors, the default variant's color is checked; with 1 color or when that color is hidden behind "+n", none). Per color: the URL of one variant (data-swatch-url) and, in the media box,
   a <template data-swatch-images="<radio id>"> with product images (at most 5 when the card has hover zones, else at most 2) whose alt text or file name contains the color name
   as a whole word (handleize, wrapped in "-"). An alt equal to the product title is ignored (it may be returned when alt is empty).
+  color_positions / color_images: positions in product.images ("2-3-") and <img> tags of the checked color; blank without a checked swatch.
 {%- endcomment -%}
 {%- assign swatch_templates = '' -%}
+{%- assign color_positions = '' -%}
 {%- capture card_swatches -%}
   {%- if swatch_option -%}
     {%- assign swatch_shown = 0 -%}
@@ -247,7 +248,7 @@
     {%- capture swatch_hays -%}
       {%- for card_media in card_images limit: 50 -%}
         {%- assign hay_alt = '' -%}
-        {%- if card_media.alt != blank and card_media.alt != product.title -%}
+        {%- if card_media.alt != product.title -%}
           {%- assign hay_alt = card_media.alt | handleize -%}
         {%- endif -%}
         {%- assign hay_file = card_media | image_url: width: 100 | split: '?' | first | split: '/' | last | handleize -%}
@@ -280,6 +281,7 @@
             {%- assign swatch_needle = color_handle | default: '~' | prepend: '-' | append: '-' -%}
             {%- assign swatch_match = 0 -%}
             {%- assign swatch_tpl_imgs = '' -%}
+            {%- assign swatch_positions = '' -%}
             {%- for swatch_hay in swatch_hay_list -%}
               {%- if swatch_hay contains swatch_needle and swatch_match < swatch_match_limit -%}
                 {%- assign swatch_media = card_images[forloop.index0] -%}
@@ -298,13 +300,16 @@
                       alt: ''
                   -}}
                 {%- endcapture -%}
-                {%- assign swatch_tpl_imgs = swatch_tpl_imgs | append: swatch_tpl_img -%}
+                {%- assign swatch_tpl_imgs = swatch_tpl_imgs | append: swatch_tpl_img | append: '||' -%}
+                {%- assign swatch_positions = swatch_positions | append: forloop.index0 | append: '-' -%}
               {%- endif -%}
             {%- endfor -%}
             {%- if swatch_tpl_imgs != blank -%}
-              {%- assign swatch_templates = swatch_templates | append: '<template data-swatch-images="' | append: swatch_input_id | append: '">' | append: swatch_tpl_imgs | append: '</template>' -%}
+              {%- assign swatch_tpl_html = swatch_tpl_imgs | remove: '||' -%}
+              {%- assign swatch_templates = swatch_templates | append: '<template data-swatch-images="' | append: swatch_input_id | append: '">' | append: swatch_tpl_html | append: '</template>' -%}
             {%- endif -%}
-            <input type="radio" class="product-card__swatch-input" id="{{ swatch_input_id }}" name="swatch-{{ card_uid }}" value="{{ option_value.name | escape }}" data-swatch-url="{{ swatch_url }}"{% if color_handle == swatch_default_handle %} data-swatch-default-marker{% endif %}>
+            {%- comment -%} The marker branch also keeps the default color's images: a second condition here would exceed the LiquidComplexity limit. {%- endcomment -%}
+            <input type="radio" class="product-card__swatch-input" id="{{ swatch_input_id }}" name="swatch-{{ card_uid }}" value="{{ option_value.name | escape }}" data-swatch-url="{{ swatch_url }}"{% if color_handle == swatch_default_handle %} data-swatch-default-marker{% assign default_positions = swatch_positions %}{% assign default_images = swatch_tpl_imgs %}{% endif %}>
             {%- if option_value.swatch.image != blank -%}
               <label class="product-card__swatch" for="{{ swatch_input_id }}" style="--stf-product-card-swatch-image: url('{{ option_value.swatch.image | image_url: width: 64 | escape }}')"><span class="visually-hidden">{{ option_value.name | escape }}</span></label>
             {%- else -%}
@@ -317,7 +322,11 @@
       {%- endfor -%}
     {%- endcapture -%}
     {%- comment -%} swatch_shown is only known after the loop; the marker becomes checked only when 2+ colors are shown (one color: no border). {%- endcomment -%}
-    {%- if swatch_shown > 1 -%}{%- assign swatch_items = swatch_items | replace: ' data-swatch-default-marker', ' checked' -%}{%- endif -%}
+    {%- if swatch_shown > 1 -%}
+      {%- assign swatch_items = swatch_items | replace: ' data-swatch-default-marker', ' checked' -%}
+      {%- assign color_positions = default_positions -%}
+      {%- assign color_images = default_images | split: '||' -%}
+    {%- endif -%}
     {%- if swatch_shown > 0 -%}
       <fieldset class="product-card__swatches product-card__swatches--{{ swatch_where | replace: '_', '-' }}" data-product-card-swatches>
         <legend class="visually-hidden">{{ swatch_option.name | escape }}</legend>
@@ -345,8 +354,15 @@
 -%}
 {%- for size_grid_job in size_grid_job_list -%}
   {%- assign job_parts = size_grid_job | split: '||' -%}
+  {%- assign size_grid_form_id = 'SizeGrid-' | append: card_uid | append: '-' | append: forloop.index0 -%}
   {%- capture size_grid_html -%}
-    {%- render 'product-card-sizes', size_map: size_grid_map, map_token: job_parts[1], option_name: size_option.name -%}
+    {%- render 'product-card-sizes',
+      product: product,
+      form_id: size_grid_form_id,
+      size_map: size_grid_map,
+      map_token: job_parts[1],
+      option_name: size_option.name
+    -%}
   {%- endcapture -%}
   {%- if size_grid_html == blank -%}{%- continue -%}{%- endif -%}
   {%- if job_parts[0] == 'main' -%}
@@ -371,8 +387,63 @@
   {%- endif -%}
 {%- endcapture -%}
 
+{%- comment -%}
+  Images shown on load. When the checked color has images and they are not already the card's own ones, the card starts in the state
+  of a click on that swatch: the first image of the color takes loading and fetchpriority, the card's own images turn lazy and are hidden
+  by the data-swatch-selected rules (no box, no request). In zones 2..n the color image waits in a <template> like the own one;
+  the class on that <template> tells the :has() rules that the zone is in use, and lets product-card.js remove it.
+{%- endcomment -%}
+{%- liquid
+  assign first_image = card_image
+  assign color_first_image = ''
+  assign color_zone_html = ''
+  assign root_state = ''
+  assign own_loading = card_loading
+  assign own_fetchpriority = card_fetchpriority
+  # One "<position>-" per image that the card shows by itself: 1, 2 (hover image) or one per zone
+  assign own_positions_length = swatch_match_limit | at_most: images_count | times: 2
+  assign own_positions = '0-1-2-3-4-' | slice: 0, own_positions_length
+  assign color_positions = color_positions | default: own_positions
+-%}
+{%- if color_positions != own_positions -%}
+  {%- assign first_position = color_positions | split: '-' | first | plus: 0 -%}
+  {%- assign first_image = card_images[first_position] -%}
+  {%- assign root_state = ' data-swatch-selected' -%}
+  {%- assign own_loading = 'lazy' -%}
+  {%- assign own_fetchpriority = nil -%}
+  {%- capture color_first_image -%}
+    {{-
+      first_image
+      | image_url: width: 1066
+      | image_tag:
+        class: 'product-card__image product-card__image--primary product-card__image--swatch',
+        widths: card_widths,
+        sizes: card_sizes,
+        loading: card_loading,
+        fetchpriority: card_fetchpriority,
+        alt: ''
+    -}}
+  {%- endcapture -%}
+  {%- for color_image in color_images -%}
+    {%- assign color_zone_html = color_zone_html | append: '<template class="product-card__image--swatch">' | append: color_image | append: '</template>||' -%}
+  {%- endfor -%}
+{%- else -%}
+  {%- assign color_images = nil -%}
+{%- endif -%}
+{%- liquid
+  assign color_zone_templates = color_zone_html | split: '||'
+
+  # Media ratio: global token; "adapt" takes the ratio of the first image shown
+  assign media_style = ''
+  if settings.card_image_ratio == 'adapt'
+    assign adapt_ratio = first_image.aspect_ratio | default: 0.8
+    assign media_style = ' style="--stf-product-card-ratio: ' | append: adapt_ratio | append: '"'
+  endif
+-%}
+
 {%- capture card_main_images -%}
   {%- if card_image != blank -%}
+    {{- color_first_image }}
     {{
       card_image
       | image_url: width: 1066
@@ -380,11 +451,12 @@
         class: 'product-card__image product-card__image--primary',
         widths: card_widths,
         sizes: card_sizes,
-        loading: card_loading,
-        fetchpriority: card_fetchpriority,
+        loading: own_loading,
+        fetchpriority: own_fetchpriority,
         alt: ''
     }}
     {%- if has_secondary -%}
+      {{- color_images[1] }}
       {{
         card_images[1]
         | image_url: width: 1066
@@ -405,8 +477,8 @@
   Hover zones: one decorative link per image (aria-hidden, out of the Tab order). Zone 1 holds the first image (loading and
   fetchpriority follow the parameters); zones 2..n keep their <img> in a <template>, so they are not requested on load.
 {%- endcomment -%}
-<div class="{{ root_class }}" data-product-card>
-  <div class="product-card__media"{% if media_style != blank %} style="{{ media_style }}"{% endif %}>
+<div class="{{ root_class }}" data-product-card{{ root_state }}>
+  <div class="product-card__media"{{ media_style }}>
     {%- if has_zones -%}
       <div class="product-card__zones">
         {%- for zone_image in card_images limit: zone_count -%}
@@ -428,6 +500,7 @@
                       alt: ''
                   -}}
                 </template>
+                {{- color_zone_templates[forloop.index0] -}}
               {%- endif -%}
             </span>
           </a>
@@ -454,12 +527,12 @@
             {%- if has_size_grid -%}
               {{- size_grid_main_html -}}
             {%- else -%}
-              <form class="product-card__form" action="{{ routes.cart_add_url }}" method="post" data-product-card-form>
+              {%- form 'product', product, id: quick_add_form_id, class: 'product-card__form', data-product-card-form: '' -%}
                 <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
                 <button type="submit" class="product-card__icon product-card__icon--add" aria-label="{{ 'product_card.add_to_cart_named' | t: product: product.title }}">
                   {%- render 'icon', name: quick_add_icon -%}
                 </button>
-              </form>
+              {%- endform -%}
             {%- endif -%}
             <div class="product-card__status" role="status" aria-live="polite" data-adding="{{ 'product_card.adding' | t }}" data-added="{{ 'product_card.added' | t }}" data-failed="{{ 'product_card.add_error' | t }}"></div>
           </div>
@@ -573,7 +646,7 @@
   - .product-card__action:is([data-error], [data-success]) .product-card__status: Error or added: one small line laid over the media, above the lens icon that sits over the size grid / "+" (scheme bg + text, never bare on the image)
   - .product-card__action:is([data-error], [data-success]) .product-card__status: fits the 156 px card next to the 12 px end inset of the lone "+"
   - .product-card__image--secondary: Second image on hover (zones off)
-  - .product-card[data-swatch-selected] .product-card__image:not(.product-card__image--swatch): Color selected (flag set by product-card.js): the swatch images, prepended to the media, replace the product images
+  - .product-card[data-swatch-selected] .product-card__image:not(.product-card__image--swatch): Color selected (flag printed on load when the checked color has other images, then set by product-card.js): the swatch images, first in the media, replace the product images
   - .product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch)), .product-card[data-swatch-selected] .product-card__zones:not(:has(.product-card__zone:nth-child(2) .product-card__image--swatch)) .product-card__zone::after: A color with k images (k < zones): zones without a swatch image leave the grid, so the k left share the width; one left = no bar.
       Swatch images fill the zones in order, so k = 1 exactly when zone 2 holds none
   - .product-card:hover .product-card__image--secondary, .product-card__zone:hover .product-card__zone-image: only with a real pointer: touch :hover sticks after a tap

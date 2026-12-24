@@ -6,17 +6,19 @@
   Colors: the cells read --stf-scheme-text and --stf-scheme-bg from the nearest ancestor with a color-* class; the caller
   must place the grid inside one (product-card uses .product-card__action). Without it the cells have no colors.
 
+  @param {product} product - Required. The product the sizes belong to.
+  @param {string} form_id - Required. Id of the form. Must differ for each grid of the page, including the grids that wait in a template.
   @param {string} size_map - Required. Entries "<token><url-encoded size name>^<variant id>^<available true|false>", one per size, back to back.
   @param {string} map_token - Required. The token that starts each entry of the wanted color, for example "~#main=" or "~red=". Entries of other colors are skipped.
   @param {string} option_name - Required. Name of the size option (legend and button labels), for example "Size".
 
   @example
-  {%- render 'product-card-sizes', size_map: size_grid_map, map_token: '~#main=', option_name: size_option.name -%}
+  {%- render 'product-card-sizes', product: product, form_id: size_grid_form_id, size_map: size_grid_map, map_token: '~#main=', option_name: size_option.name -%}
 {%- enddoc -%}
 
 {%- assign size_pieces = size_map | split: map_token -%}
 {%- if size_pieces.size > 1 -%}
-  <form class="product-card__sizes" action="{{ routes.cart_add_url }}" method="post" data-product-card-form>
+  {%- form 'product', product, id: form_id, class: 'product-card__sizes', data-product-card-form: '' -%}
     <fieldset class="product-card__sizes-set">
       <legend class="visually-hidden">{{ option_name | escape }}</legend>
       {%- for size_piece in size_pieces offset: 1 -%}
@@ -29,7 +31,7 @@
         {%- endif -%}
       {%- endfor -%}
     </fieldset>
-  </form>
+  {%- endform -%}
 {%- endif -%}
 
 {% comment %}

@@ -190,7 +190,8 @@ if (!customElements.get('carousel-slider')) {
       }
       if (type === 'shopify:block:select') {
         if (!this.contains(event.target)) return;
-        const i = this.slides.findIndex((slide) => slide.contains(event.target));
+        // A theme block fires on the wrapper Shopify prints around the slide, a block inside a slide fires from within it
+        const i = this.slides.findIndex((slide) => slide.contains(event.target) || event.target.contains(slide));
         if (i >= 0) this.go(i, 'instant');
         if (!f) return;
         f.sel = true;

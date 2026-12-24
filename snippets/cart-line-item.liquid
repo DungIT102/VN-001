@@ -1,6 +1,7 @@
 {%- doc -%}
-  Renders one cart line as a list item: variant image, product link, details (named options, selling plan, line item properties, line discounts, price of one item), line price with the original price struck through when discounted, quantity control, remove link and an empty alert paragraph for line errors.
+  Renders one cart line as a list item: image, product link, details (named options, selling plan, line item properties, line discounts, price of one item), line price with the original price struck through when discounted, quantity control, remove link and an empty alert paragraph for line errors.
   Render it inside a <ul role="list"> that sits inside the cart <form>.
+  Image: the variant's own image, else the first product media of the variant's color (media-for-color), else the image of the line.
 
   @param {object} item - Required. A line_item from cart.items.
   @param {number} index - Required. 1-based position of the line (forloop.index).
@@ -25,6 +26,18 @@
   if item.original_line_price > item.final_line_price
     assign is_discounted = true
   endif
+
+  # item.image falls back to the product's first image, which can show another color than the line
+  assign line_image = item.variant.featured_image
+  if line_image == blank and item.product
+    capture color_media_ids
+      render 'media-for-color', product: item.product, variant: item.variant
+    endcapture
+    assign color_media_id = color_media_ids | split: ',' | slice: 1 | first | plus: 0
+    assign color_media = item.product.media | where: 'id', color_media_id | first
+    assign line_image = color_media.preview_image
+  endif
+  assign line_image = line_image | default: item.image
 -%}
 
 {%- capture line_details -%}
@@ -78,12 +91,12 @@
 
 <li class="cart-line-item" data-line="{{ index }}" data-key="{{ item.key | escape }}">
   <div class="cart-line-item__media">
-    {%- if item.image -%}
+    {%- if line_image -%}
       {%- liquid
-        assign image_height = image_width | divided_by: item.image.aspect_ratio | round
+        assign image_height = image_width | divided_by: line_image.aspect_ratio | round
       -%}
       {{-
-        item.image
+        line_image
         | image_url: width: 176
         | image_tag:
           widths: '88, 176',
