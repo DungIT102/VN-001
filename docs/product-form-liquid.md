@@ -3,7 +3,7 @@
 File: `snippets/product-form.liquid`
 Liên quan: [_product-buy-buttons-liquid.md](_product-buy-buttons-liquid.md) · [variant-options-liquid.md](variant-options-liquid.md) · [product-price-liquid.md](product-price-liquid.md) · [product-form-js.md](product-form-js.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [quick-view-liquid.md](quick-view-liquid.md) · [product-card-js.md](product-card-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
 
-Snippet in form mua của một biến thể: `id` ẩn, ô số lượng tùy chọn, nút "Add to cart" và tùy chọn "Buy it now". Biến thể thiếu hoặc hết hàng thì chỉ có nút "Sold out" bị `disabled`, không có `id`. Form POST thẳng tới giỏ nên không JS vẫn mua được. Viết tay, tầng 3; `assets/product-form.js` gắn hành vi qua `data-product-form`. Từ PRD-17c (2026-12-14) form dùng tag `{% form 'product' %}`, có thêm nhánh trang sản phẩm (ví `payment_button`, giữ stepper khi biến thể hết, form người nhận gift card, select dự phòng không JS); quick view chạy nhánh cũ.
+Snippet in form mua của một biến thể: `id` ẩn, ô số lượng tùy chọn, nút "Add to cart" và tùy chọn "Buy it now". Biến thể hết hàng thì nút là "Sold out" bị `disabled`, ô `id` vẫn in nhưng cũng `disabled` nên không gửi đi (từ FIX-51). Tổ hợp không tồn tại thì không có ô `id`. Form POST thẳng tới giỏ nên không JS vẫn mua được. Viết tay, tầng 3; `assets/product-form.js` gắn hành vi qua `data-product-form`. Từ PRD-17c (2026-12-14) form dùng tag `{% form 'product' %}`, có thêm nhánh trang sản phẩm (ví `payment_button`, giữ stepper khi biến thể hết, form người nhận gift card, select dự phòng không JS); quick view chạy nhánh cũ.
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật.
@@ -34,13 +34,14 @@ Giá trị gọi thật: quick view không truyền 3 tham số mới; PDP (`blo
 | Trạng thái | Nội dung form |
 |---|---|
 | Còn hàng | `input[type=hidden][name=id]` · (nếu `show_variant_fallback` và nhiều biến thể) `noscript > .product-form__variant-fallback` · (nếu `show_quantity`) `quantity-input` · (nếu gift card + `show_gift_card_recipient`) `fieldset.product-form__recipient` · `.product-form__actions` chứa `button.product-form__submit[name=add]` "Add to cart" và: ví `.product-form__payment` (khi `show_dynamic` + `use_payment_button`, không gift-card-recipient) **hoặc** `button.product-form__buy[name=return_to]` (khi `show_dynamic` mà không `use_payment_button`) |
-| Hết hàng, quick view (không `use_payment_button`) / không có biến thể | `.product-form__actions` chứa `button.product-form__submit.product-form__submit--sold-out[disabled]` "Sold out"; **không** có `input[name=id]`, không có ô số lượng |
-| Biến thể hết nhưng sản phẩm còn hàng, PDP (`keeps_stepper`) | như dòng trên **cộng** `quantity-input` ở trước `.product-form__actions` (cùng tham số, `mark_min`); Sold out dùng cột 2 như Add nên giữ đúng rect (AC-T04-N1: chênh 0 px) |
+| Hết hàng, quick view (không `use_payment_button`) | `input[type=hidden][name=id][disabled]` · `.product-form__actions` chứa `button.product-form__submit.product-form__submit--sold-out[disabled]` "Sold out"; không có ô số lượng |
+| Không có biến thể (tổ hợp không tồn tại) | Như dòng trên nhưng **không** có `input[name=id]`; trên PDP vẫn có `quantity-input` nếu `keeps_stepper` |
+| Biến thể hết nhưng sản phẩm còn hàng, PDP (`keeps_stepper`) | như dòng "Hết hàng, quick view" **cộng** `quantity-input` ở trước `.product-form__actions` (cùng tham số, `mark_min`); Sold out dùng cột 2 như Add nên giữ đúng rect (AC-T04-N1: chênh 0 px) |
 | Sản phẩm hết hoàn toàn (`product.available` false) | như quick view: không stepper (AC-T04-N2) |
 
 `keeps_stepper` = `show_quantity` và `use_payment_button` và `product.available`. Nó khóa theo `use_payment_button` để quick view giữ markup baseline mà không cần tham số mới (chú thích trong snippet). Cả hai nhánh gọi `quantity-input` với `quantity: 1, min: 1, name: 'quantity', stepper: true, key: product.id, id_prefix: id_prefix, mark_min: use_payment_button`. **Bẫy:** quên `name: 'quantity'` thì ô gửi `updates[]` (xem [quantity-input-liquid.md](quantity-input-liquid.md)).
 
-Vì sao hết hàng bỏ `id` ẩn: form không thể gửi biến thể không bán được; nút bị `disabled` nên cũng không gửi. Khóa locale: bảng dưới.
+Vì sao hết hàng vẫn in ô `id`, và vì sao nó `disabled`: mục 4.6. Khóa locale: bảng dưới.
 
 | Khóa | Giá trị |
 |---|---|
@@ -136,7 +137,15 @@ CSS: `@media (scripting: none) { .product-form noscript { display: contents } }`
 ### 4.5 `mark_min` truyền xuống `quantity-input`
 Cả hai lần gọi `quantity-input` (còn hàng và hết hàng giữ stepper) truyền `mark_min: use_payment_button`: PDP `true` nên nút "−" ở số lượng tối thiểu mang `aria-disabled="true"`; quick view `false`, markup không đổi. Lý do và cách khác: [quantity-input-liquid.md](quantity-input-liquid.md) mục 4.4. `assets/product-form.js` (`syncMinState`) cập nhật thuộc tính khi số đổi, **chỉ nếu markup đã có `aria-disabled`**.
 
-## 5. Nơi gọi (Grep 2026-12-14)
+### 4.6 Ô `id` khi hết hàng: có in, nhưng `disabled` (FIX-51, 2026-12-24)
+- **Vấn đề.** App gói định kỳ tìm ô `name="id"` một lần, lúc trang tải. Không có ô này thì app kẹt ở biến thể đầu, kể cả sau khi khách đổi sang cỡ còn hàng.
+- **Giải pháp.** Nhánh hết hàng in `<input type="hidden" name="id" value="…" disabled>` khi có biến thể. Trình duyệt không gửi ô `disabled`, nên biến thể hết hàng không vào giỏ được.
+- **Ưu.** App đọc được `value`; form vẫn an toàn. `product-form.js` đọc cùng ô này nên `product-form:variant-change` nay mang `variantId` cả khi hết hàng.
+- **Nhược.** Code nào coi "có ô `id`" là "mua được" sẽ sai: phải xét thêm `disabled`. Quick view cũng có ô này.
+- **Bẫy (từ FIX-50).** Thêm ô ẩn mới vào snippet thì in ở CẢ nhánh còn hàng và hết hàng. Nếu chỉ in ở một nhánh, `main-product.js` coi nó là ô do app chèn và giữ lại giá trị cũ ([main-product-js.md](main-product-js.md) mục 1.6).
+- **CHƯA KIỂM:** app thật trong theme editor (E24). Quick view thay cả form khi đổi biến thể nên app gói định kỳ mất gắn kết ở đó (có từ trước, `docs/refactor-backlog.md`).
+
+## 5. Nơi gọi (Grep 2026-12-24)
 | File | Tham số |
 |---|---|
 | `sections/quick-view.liquid` | `variant: current_variant, show_quantity: true, show_dynamic: true, form_id: form_id, id_prefix: 'QuickView'` (không `use_payment_button`, không gift card, không fallback) |
@@ -153,7 +162,7 @@ Cả hai lần gọi `quantity-input` (còn hàng và hết hàng giữ stepper)
 ## Tự kiểm tra / Checklist khi sửa
 1. `shopify theme check --path .`: 0 error.
 2. Quick view sản phẩm còn hàng: 1 `input[name=id]`, 1 `[name=quantity]` min 1 value 1, nút Add và Buy it now (`name="return_to"`), 0 `.shopify-payment-button`, 0 `[aria-disabled]` trên nút "−".
-3. Quick view hết hàng: 0 `input[name=id]`, 0 stepper, nút "Sold out" `disabled`, không CLS.
+3. Quick view hết hàng: 1 `input[name=id]` có `disabled`, `new FormData(form).has('id')` = `false`, 0 stepper, nút "Sold out" `disabled`, không CLS.
 4. PDP, biến thể hết nhưng sản phẩm còn (`keeps_stepper`): có stepper, "Sold out" rect = rect Add (chênh 0 px ở 1440 và 375), 0 `.shopify-payment-button`.
 5. Tắt JS ở PDP nhiều biến thể, chọn biến thể ≠ mặc định ở select noscript, qty 2, Add: `/cart.js` có đúng biến thể, qty 2 (T01-N2).
 6. PDP còn hàng: `.product-form__payment` cao >= `--stf-bh` trước khi ví render; CLS trang product <= 0,0005 (T06: 12 lượt).

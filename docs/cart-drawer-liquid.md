@@ -38,7 +38,7 @@ Nguồn sự thật: file thật, rồi Biên bản §0 của `docs/plans/cart-d
 | Dialog | `render 'overlay-dialog'`, `id: 'CartDrawer-Dialog'` → tiêu đề `#CartDrawer-Dialog-title` | update.js chép tiêu đề mới |
 | Vùng thông báo | `<p class="visually-hidden" id="CartDrawer-Live" aria-live="polite">` | update.js `say()` |
 | Nội dung | `<div id="CartDrawer-Content" class="cart-drawer__content" data-live-updated data-live-removed data-live-added>` | update.js: vùng bị thay; `aria-busy`; đọc chuỗi live từ HTML mới |
-| Form | `<form id="CartDrawer-Form" action="{{ routes.cart_url }}" method="post" novalidate>` | nút Checkout (`form_id`), textarea ghi chú (`form="…"`) |
+| Form | `{% form 'cart', cart, id: 'CartDrawer-Form', novalidate: '' %}` (FIX-49, mục 2.4) | nút Checkout (`form_id`), textarea ghi chú (`form="…"`) |
 | Danh sách | `<ul id="CartDrawer-Items" role="list" tabindex="-1" aria-label>` | đích focus khi xóa dòng |
 | Chân | `<div class="cart-drawer__footer" id="CartDrawer-Footer">` (chỉ khi `cart.item_count > 0`) | update.js thay/xóa/thêm |
 | Công cụ | `render 'cart-tools'` trong chân: nút `#CartDrawer-Note-Open` và dòng `#CartDrawer-Note-Error[data-note-error]` ([cart-tools-liquid.md](cart-tools-liquid.md)) | update.js trả focus, ghi câu lỗi |
@@ -103,6 +103,13 @@ p#CartDrawer-Note-SheetError[data-note-error]
 
 Bảng in cả khi giỏ trống (chỉ phụ thuộc `cart_note`), còn nút mở chỉ có khi giỏ có hàng.
 
+### 2.4 Form giỏ do `{% form 'cart' %}` in (FIX-49, 2026-12-24)
+- **Vấn đề.** Từ 2026-12-24 Shopify từ chối tải lên file có `<form … action=…>` viết tay ("Invalid request").
+- **Giải pháp** (người dùng: "chốt phương án B"). Dùng thẻ `form` loại `cart`. HTML vẫn có `method="post"`, `action="/cart"`, `novalidate` và `id="CartDrawer-Form"`, nên nút Checkout, ô ghi chú và JS không phải sửa.
+- **Khác bản cũ.** Thêm hai ô ẩn `form_type`, `utf8` ở đầu form, `accept-charset` và `enctype`; Shopify tự đặt `class="shopify-cart-form"` vì section không truyền `class` (theme không có luật nào dùng class này).
+- **Bẫy.** Bỏ `id:` thì Shopify đặt `cart_form`: mọi `form="CartDrawer-Form"` mất đích mà không báo lỗi.
+- **Kiểm.** +/−, ghi chú, xóa, Checkout đạt ở Chromium, Firefox, WebKit. **CHƯA KIỂM:** sửa section trong theme editor thật rồi thao tác (E25); app thật gắn vào form giỏ.
+
 ## 3. Cấu trúc HTML
 ```
 <cart-drawer #CartDrawer>
@@ -121,7 +128,7 @@ Bảng in cả khi giỏ trống (chỉ phụ thuộc `cart_note`), còn nút m�
 | Thẻ | Vì sao |
 |---|---|
 | `<ul role="list">` + `<li>` | Danh sách dòng hàng; `role="list"` giữ ngữ nghĩa vì base.css reset list style |
-| `<form>` + `<button type="submit" name="checkout">` | Checkout là gửi form tới `routes.cart_url` (cách chuẩn Shopify) |
+| `{% form 'cart' %}` + `<button type="submit" name="checkout">` | Checkout là gửi form tới `/cart` (cách chuẩn Shopify) |
 | `<button command="show-modal">` + `<dialog>` | Mở bảng ghi chú bằng cơ chế của trình duyệt |
 | `<label>` ẩn + `<textarea>` | Ô có tên dù mắt chỉ thấy chữ gợi ý |
 | `<p aria-live="polite">` | Thông báo kết quả; xem [cart-drawer-update-js.md](cart-drawer-update-js.md) |
@@ -254,6 +261,8 @@ Lưu ý: số DOM ≈ 87 ở bước 3 đo trước PRD-20a; chưa đo lại.
 12. (PRD-21a) Có khối trong "App area": mép trên vùng cách nội dung giỏ 24 px, `#CartDrawer-Content` có `min-height` 0; chưa có: 0 `[data-cart-apps]`. Kết quả máy kiểm T01-02 đo trên Chromium, vùng chèn bằng kịch bản; vị trí máy chủ in trong ngăn giỏ do người dùng xác nhận trong editor.
 
 13. (FIX-44) Đứng ở View cart hoặc Checkout khi `cart/change` còn đang chạy: sau khi vẽ lại, focus vẫn ở đúng nút đó.
+
+13b. (FIX-49) `document.getElementById('CartDrawer-Form')`: `action` kết thúc bằng `/cart`, `noValidate` = `true`, có `input[name=form_type]`; nút `[name=checkout]` có `.form` là chính form này.
 
 14. (PRD-20c) Một `#CartDrawer-NoteSheet` đứng sau `#CartDrawer-Dialog`; tắt `cart_note`: không có.
 

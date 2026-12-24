@@ -52,7 +52,7 @@ Trạng thái JS đặt: `aria-busy="true"` trên `scope` khi chờ biến thể
 ## 3. Sự kiện
 | Sự kiện | Hướng | Chi tiết |
 |---|---|---|
-| `product-form:variant-change` | phát | `CustomEvent` trên `scope`, `bubbles: true`, `detail: { variantId }`, sau khi swap thành công (17b sẽ nghe). `variantId` rỗng/undefined nếu markup mới hết hàng (không có `[name=id]`). |
+| `product-form:variant-change` | phát | `CustomEvent` trên `scope`, `bubbles: true`, `detail: { variantId }`, sau khi swap thành công. Người nghe: `main-product.js`, `sticky-buy.js`. Từ FIX-51 `variantId` có cả khi biến thể hết hàng (ô `[name=id]` vẫn in, `disabled`); chỉ `undefined` khi tổ hợp không tồn tại. **Bẫy:** có `variantId` không có nghĩa là mua được. |
 | `change` / `input` / `click` / `submit` / `formdata` | nhận | trên `scope`, gắn bằng `{ signal }`; `input` (17c) chỉ lọc `QUANTITY_FIELD` và gọi `syncMinState` |
 | Thêm giỏ | gọi | `window.productCardQuickAdd.add(form.action + '.js', new FormData(form), opener, onAdded)`; **không** phát `cart:refresh` (cart-drawer sẽ refresh hai lần) |
 
@@ -84,7 +84,7 @@ Hành vi chi tiết: chặn submit khi đang chờ hoặc đang thêm và `say` 
 
 Cả hai URL đều là `{{ 'product-form.js' | asset_url }}` (`sections/main-product.liquid`, `snippets/quick-view-dialog.liquid`) nên trình duyệt chạy MỘT bản module mỗi trang. Đo T03b-P1: trang có cả hai, `product-form.js` request đúng 1 lần, 1 URL (`docs/reports/product-info.md` AC-6).
 - Nhược (1) và (2) ở mục 5 (import tĩnh +1 RTT, không `?v=`) **đã được xử lý bằng thay import tĩnh bằng `import(src)`**; phần +1 RTT còn lại là fetch tuần tự sau import ([quick-view-js.md](quick-view-js.md) mục 2.9).
-- PDP truyền `bindProductForm` chỉ `signal`, `sectionUrl`, `render`, `say`; **không** truyền `opener`, `onAdded` (17c thêm vùng `buy`). `product-form:variant-change` được `main-product.js` nghe: cập nhật `?variant=` và chuyển carousel (`go()`).
+- PDP truyền `bindProductForm` chỉ `signal`, `sectionUrl`, `render`, `say`; **không** truyền `opener`, `onAdded` (17c thêm vùng `buy`). `product-form:variant-change` được `main-product.js` nghe: cập nhật `?variant=` rồi bắn `change` trên ô `id` cho app ([main-product-js.md](main-product-js.md) mục 1.6).
 - **P2 dời 17c** (`docs/reports/product-info.md`): (a) khi request lỗi, `bindProductForm` trả radio về `defaultChecked` nhưng focus có thể ở radio chưa checked; (b) `sayInto` lặp ở `quick-view.js` và `main-product.js`; (c) ~~PDP chưa có đường thêm giỏ~~ **đã xử lý ở 17c**: `main-product.js` nạp `product-card.js` (URL `data-product-card-src`) trước khi bind, nên `window.productCardQuickAdd` có khi PDP gọi `bindProductForm` ([main-product-js.md](main-product-js.md) mục 1.1b). PDP vẫn không truyền `opener`/`onAdded` (đọc code `main-product.js`); cách `add` xử lý thiếu hai tham số này chưa kiểm ở tài liệu này, hỏi lead nếu cần.
 - Theme editor với PDP: `main-product.js` bind lại ở `shopify:section:load` (đọc code); chưa xác minh bằng kiểm thử.
 

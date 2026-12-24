@@ -40,13 +40,13 @@ Chép từ Biên bản chốt 2026-12-14 (`docs/plans/product-buy-buttons.md` §
 ## 1b. PRD-19c (2026-12-22): Notify me và `data-sold-out`
 | Ca (`show_notify` bật) | Trong vùng `buy` |
 |---|---|
-| Biến thể tồn tại và hết hàng | chỉ `notify-form`: **không có `[data-product-form]`**, không stepper, không ví |
+| Biến thể tồn tại và hết hàng | Khách thấy chỉ `notify-form`. `product-form` vẫn được in, nằm trong `<div hidden>` (từ FIX-51, mục 1d); không ví |
 | Còn hàng | `product-form`; phía trên là khung kết quả nếu URL là trang quay về sau khi gửi |
 | Tổ hợp không tồn tại (`variant` rỗng) | `product-form` như cũ (Sold out), không nút Notify me; vẫn có thể hiện khung kết quả |
 
 Tắt `show_notify`: như trước 19c. Vùng mang `data-sold-out` khi biến thể hết hàng hoặc không tồn tại (không phụ thuộc `show_notify`); `main-product.js` đọc nó để báo "Sold out". Id form Notify: `NotifyForm-<section.id>`.
 
-**Lưu ý:** không có form `ProductForm-<section.id>` thì radio của picker (`form=`) không có form chủ; xem `docs/refactor-backlog.md` về hai section cùng hết hàng.
+Từ FIX-51, form `ProductForm-<section.id>` luôn có trong trang, nên radio của picker (`form=`) luôn có form chủ, kể cả khi hết hàng.
 
 ## 1c. PRD-19d: thanh mua dính
 - **Vấn đề.** Cuộn qua nút mua thì khách không còn chỗ bấm mua. Thanh cần `show_notify` và `show_sticky_bar`, mà section không đọc được setting của block.
@@ -54,6 +54,16 @@ Tắt `show_notify`: như trước 19c. Vùng mang `data-sold-out` khi biến th
 - **Ưu.** Thanh dùng đúng form và id của block; vùng `buy` và vùng `sticky` được thay độc lập.
 - **Nhược.** Ẩn block thì mất cả thanh. Block nay làm thêm việc gọi thanh mua (xem Câu hỏi mở).
 - **Cách khác.** Đặt ở section: loại vì lý do setting ở trên (task T01b, LƯU Ý 1).
+
+## 1d. FIX-51 (2026-12-24): form mua luôn được in, ẩn khi Notify me thay chỗ
+- **Vấn đề.** App gói định kỳ gắn vào form mua đúng một lần, lúc trang tải. Mở thẳng link biến thể hết hàng thì trước đây trang không có form (`show_notify` bật) hoặc form không có ô `id` (tắt). App ném lỗi, khối app đứng ở cỡ cũ, giỏ nhận hàng mua một lần. Đã tái hiện trên Chromium (`docs/plans/fix-sold-out-entry.md`).
+- **Giải pháp.** Block luôn render `product-form`, bọc trong một `<div>`; `div` này có `hidden` khi `notify_replaces_form`. Phần ô `id` nằm ở [product-form-liquid.md](product-form-liquid.md) mục 4.6.
+- **Bẫy: đừng đặt `hidden` lên `<form>`.** `main-product.js` giữ phần tử `<form>` của lần tải đầu và không chép thuộc tính mới sang, nên `hidden` trên form sẽ dính lại khi khách đổi sang biến thể còn hàng. `div` bọc thì được thay cùng vùng `buy`.
+- **Ưu.** Sửa được cả hai trường hợp, không đổi logic JS. Số lượng khách đã chọn được giữ khi đi qua biến thể hết hàng (trước đây về 1 khi `show_notify` bật).
+- **Nhược.** Thêm ít DOM ẩn khi hết hàng. Script đếm nút hay form trong vùng `buy` phải loại phần nằm trong `[hidden]`.
+- **Cách khác.** Hướng ban đầu là in một form ẩn riêng chỉ để app gắn vào; lead thay bằng cách trên vì sửa được cả khi `show_notify` tắt.
+- **Đã kiểm:** `product-app-sold-entry.cjs`, `show_notify` bật và tắt, Chromium, Firefox, WebKit. Phần ẩn không vào thứ tự Tab, axe 0, 0 `id` trùng (Chromium).
+- **CHƯA KIỂM:** app Subscriptions thật trong theme editor (E24, `docs/tasks/editor-debts.md`); thanh mua dính và Buy it now sau khi sửa; đo riêng số request.
 
 ## 2. Setting
 Lý do thêm 3 setting cấp block (CLAUDE §0.2): bật/tắt theo từng trang sản phẩm, setting toàn cục không biểu diễn được (kế hoạch §4). Bỏ có chủ đích (Biên bản §0 mục 1): "Add spacing around selector" (khoảng cố định `--stf-space-8`), "Button style Outline/Solid" và 4 ô màu (màu theo color scheme).
@@ -63,7 +73,7 @@ Lý do thêm 3 setting cấp block (CLAUDE §0.2): bật/tắt theo từng trang
 | `show_quantity` | Hiện ô số lượng với nút −/+ | **bật**/tắt | truyền `show_quantity` cho `product-form`; ẩn tự động khi sản phẩm hết hàng hoàn toàn (`product.available` false) | Ngay |
 | `show_dynamic_checkout` | Hiện nút thanh toán nhanh (Shop Pay, v.v.) | **bật**/tắt | truyền `show_dynamic`; cùng `use_payment_button: true` thì in `{{ form \| payment_button }}` | Ngay |
 | `show_gift_card_recipient` | Form người nhận cho gift card | **bật**/tắt | truyền `show_gift_card_recipient`; chỉ có tác dụng khi `product.gift_card?`; bật thì KHÔNG in nút ví (form người nhận không hỗ trợ ví, tài liệu Shopify) | Ngay |
-| `show_notify` | "Notify me" cho biến thể hết hàng; email tới cửa hàng, không tự báo khách | **bật**/tắt | gọi `notify-form`, thay `product-form` | Ngay |
+| `show_notify` | "Notify me" cho biến thể hết hàng; email tới cửa hàng, không tự báo khách | **bật**/tắt | gọi `notify-form`; khi hết hàng thì `product-form` bị ẩn (mục 1d) | Ngay |
 | `show_sticky_bar` | Thanh mua dính ở đáy màn hình, hiện sau khi cuộn qua nút mua ("Show sticky buy bar") | **bật**/tắt | gọi `sticky-buy` | Ngay |
 
 Lý do `show_sticky_bar` (kế hoạch §4, task mục 3.6): setting mới, bật sẵn nên cửa hàng cập nhật theme là thấy thanh. Khóa dịch: `product_buy_buttons.settings.show_sticky_bar.{label,info}`.
@@ -76,7 +86,7 @@ Khóa dịch schema: `product_buy_buttons.name`, `product_buy_buttons.settings.{
 ```
 div.product-buy-buttons[data-product-region="buy"]  (+ block.shopify_attributes)
 ├─ render 'notify-form'   (khi show_notify bật; có thể không in gì)
-└─ render 'product-form'  (bỏ khi Notify me thay thế)
+└─ div  (có hidden khi Notify me thay thế) > render 'product-form'
      └─ form#ProductForm-<section.id>.product-form[data-product-form]   (do {% form 'product' %})
 sticky-buy   (anh em của div trên; chỉ khi show_sticky_bar bật)
           ├─ input[name=id] ẩn · (noscript > select[name=id])
@@ -145,7 +155,7 @@ Nguồn: báo cáo T06. Điều kiện: `/products/qa-three-options`, theme 1923
 ## 8. Trạng thái và nội dung biên
 | Trạng thái | Kết quả | Nguồn |
 |---|---|---|
-| Biến thể đang chọn hết hàng, `show_notify` bật (19c) | chỉ Notify me | T01a-N2 |
+| Biến thể đang chọn hết hàng, `show_notify` bật (19c) | Khách chỉ thấy Notify me; form mua nằm trong `div[hidden]`, ô `id` bị `disabled` | T01a-N2; FIX-51 N2 |
 | Biến thể đang chọn hết hàng, sản phẩm còn, `show_notify` tắt | stepper giữ, "Sold out" `disabled` cùng kích thước nút Add (chênh 0 px), không ví | AC-T04-N1 ĐẠT |
 | Sản phẩm hết hàng hoàn toàn | `show_notify` bật: Notify me; tắt: không stepper, chỉ "Sold out" | AC-T04-N2 (qua `qa-sold-out`) |
 | Sản phẩm 1 biến thể | không in `noscript` select (`has_only_default_variant`) | `product-form` |
@@ -166,11 +176,12 @@ Block chỉ có `main-product` gọi (Grep `_product-buy-buttons`: `sections/mai
 2. `/products/<nhiều biến thể>`: đúng 1 `form#ProductForm-<section.id>[data-product-form]`; mọi radio của picker có `form` = id đó; 1 `input[name=id]` ẩn.
 3. Bật cả 3 setting: có stepper, Add, `.shopify-payment-button` trong form; tắt `show_dynamic_checkout`: 0 phần tử ví; 0 `button[name=return_to]` trên PDP.
 4. Đổi biến thể: URL có `?variant=<id>`, `input[name=id]` = biến thể mới, khu mua đổi không tải lại; số lượng giữ lại.
-5. `/products/qa-sold-out` ở 1440 và 375: `show_notify` bật: 1 nút Notify me, 0 Add; tắt: "Sold out" `disabled`, 0 stepper. Axe 0 vi phạm ở cả hai viewport.
+5. `/products/qa-sold-out` ở 1440 và 375: `show_notify` bật: 1 nút Notify me, 0 nút mua nhìn thấy, 1 `form[data-product-form]` trong `div[hidden]`; tắt: "Sold out" `disabled`, 0 stepper, 0 `div[hidden]` bọc form. Cả hai: `input[name=id]` có `disabled`. Axe 0 vi phạm ở cả hai viewport.
 6. Tắt JS, chọn biến thể ≠ mặc định ở select noscript, qty 2, Add: `/cart.js` có đúng biến thể, qty 2.
 7. `node tools/qa/js-size.cjs`: JS lúc tải ≤ 7.220 B gzip. CSS tăng ≤ 2.050 B min. `node tools/qa/stylesheet-comments.cjs`: 0 chú thích.
 8. Quick view mở từ trang collection: vẫn có nút `return_to`, 0 `.shopify-payment-button` (hồi quy).
 9. `show_sticky_bar` bật: đúng 1 `sticky-buy`, nút "Add to cart" của nó có `form` = `ProductForm-<section.id>`. Tắt: 0 `sticky-buy`.
+10. (FIX-51) `node qa/product-app-sold-entry.cjs <app-block.js>` (từ `tools/`; cách lấy `app-block.js` ghi trong `tools/qa/README.md`): mã thoát 0.
 
 Cập nhật tài liệu này khi: đổi setting id hoặc mặc định, đổi id form hoặc `data-product-region`, block được thêm stylesheet, store có sản phẩm gift card để trả nợ kiểm, hoặc ví thật đã bật để đo CLS.
 

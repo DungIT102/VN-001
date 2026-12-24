@@ -19,7 +19,7 @@ Custom element `<product-share>` viết tay (PRD-19c). Bấm nút thì mở bả
 | Sự kiện | không phát, không nhận (chỉ `click` trên `button`) | |
 
 ## 2. Quyết định: lấy biến thể từ địa chỉ trang
-**Vấn đề.** Block Share nằm ngoài vùng được thay khi đổi biến thể, nên `data-share-url` cũ. `detail.variantId` của sự kiện `product-form:variant-change` đọc từ `[name=id]`, mà biến thể hết hàng (đang có Notify me) không có trường này.
+**Vấn đề.** Block Share nằm ngoài vùng được thay khi đổi biến thể, nên `data-share-url` cũ. `detail.variantId` của sự kiện `product-form:variant-change` đọc từ `[name=id]`, mà lúc viết file này biến thể hết hàng không có trường đó. Từ FIX-51 (24-12) form hết hàng có ô `id` `disabled`; chỉ tổ hợp không tồn tại mới thiếu.
 **Giải pháp.** Lấy `data-share-url`, ghi đè `variant` bằng `?variant=` của `location.search` (do `main-product.js` ghi), chỉ khi giá trị toàn chữ số. Không chép cả `location.href` để không chia sẻ `contact_posted`, `view`, `#`.
 **Ưu.** Đúng cả khi hết hàng; không cần nối sự kiện.
 **Nhược.** Khi chọn tổ hợp không tồn tại, `main-product.js` không đổi URL (picker không có `data-variant-id`), nên nút chia sẻ biến thể trước đó (suy từ code, chưa đo).

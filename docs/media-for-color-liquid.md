@@ -3,7 +3,7 @@
 File: `snippets/media-for-color.liquid`
 Liên quan: [_product-media-liquid.md](_product-media-liquid.md) · [quick-view-liquid.md](quick-view-liquid.md) · [product-card-liquid.md](product-card-liquid.md) · [main-product-js.md](main-product-js.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/product-page-plus.md`
 
-Snippet viết tay, không in markup. Nó trả lời một câu hỏi: "media nào của sản phẩm thuộc màu của biến thể này?" và in ra danh sách id. Gallery trang sản phẩm và quick view đọc kết quả bằng `capture` rồi tự lọc. Trách nhiệm duy nhất: chọn id. Sắp thứ tự, giới hạn số ảnh và dựng HTML là việc của nơi gọi.
+Snippet viết tay, không in markup. Nó trả lời một câu hỏi: "media nào của sản phẩm thuộc màu của biến thể này?" và in ra danh sách id. Bốn nơi gọi (mục 1) đọc kết quả bằng `capture` rồi tự lọc. Trách nhiệm duy nhất: chọn id. Sắp thứ tự, giới hạn số ảnh và dựng HTML là việc của nơi gọi.
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: code file này. Không generator.
@@ -27,7 +27,15 @@ endcapture
 assign matched_media_ids = matched_media_ids | strip
 ```
 
-**Nơi gọi** (Grep 2026-12-22): `blocks/_product-media.liquid` và `sections/quick-view.liquid`.
+**Nơi gọi** (Grep 2026-12-24):
+| File | Dùng kết quả để |
+|---|---|
+| `blocks/_product-media.liquid` | lọc gallery trang sản phẩm |
+| `sections/quick-view.liquid` | lọc ảnh quick view (chỉ `media_type == 'image'`) |
+| `snippets/sticky-buy.liquid` | ảnh của thanh mua dính khi biến thể chưa gán ảnh |
+| `snippets/cart-line-item.liquid` (FIX-54) | ảnh dòng giỏ khi biến thể chưa gán ảnh |
+
+**Lưu ý:** `sticky-buy` và `cart-line-item` lấy media khớp ĐẦU TIÊN, kể cả video hay 3D; khi đó ảnh hiện ra là ảnh bìa của nó (`docs/refactor-backlog.md`).
 
 ## 2. Quyết định: lọc theo alt và tên file
 - **Vấn đề.** Đổi màu mà gallery vẫn hiện đủ ảnh mọi màu thì khách phải tự tìm ảnh đúng màu.
@@ -68,6 +76,7 @@ assign matched_media_ids = matched_media_ids | strip
 2. `/products/strappy-back-midi-dress?section_id=quick-view&variant=<id>`: Red 6 ảnh, Ivory 6, Black 5 (dữ liệu store dev, AC-T03b-N1).
 3. Sản phẩm `qa-five-images` (không ảnh khớp): đủ 5 ảnh.
 4. Màu "Chocolate Brown" không có ảnh khớp: hiện như trước khi lọc.
-5. Đổi luật: sửa cả `snippets/product-card.liquid`, rồi kiểm swatch trên collection.
+5. Đổi luật: sửa cả `snippets/product-card.liquid`, rồi kiểm trên collection: ảnh lúc tải và ảnh sau khi bấm ô màu.
+6. (FIX-54) Thêm Gathered knot midi dress, Black / L vào giỏ: ngăn giỏ và `/cart` hiện ảnh đen.
 
 Cập nhật tài liệu này khi: đổi cách nhận option màu, chuỗi so khớp, giới hạn 50, định dạng đầu ra, hoặc gộp với luật của `product-card`.

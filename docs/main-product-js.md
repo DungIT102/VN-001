@@ -13,7 +13,8 @@ Host lười của trang sản phẩm: ES module do loader nạp khi khách ch�
 | Đầu vào | `data-section-url`, `data-product-form-src`, `data-product-card-src` trên `[data-main-product]`; `.main-product__info`, `[data-status]` |
 | Byte (đo 2026-12-14, `js-size.cjs`, báo cáo T06) | **2.178 B minified / 1.003 B gzip** (lười, ghi riêng, không cộng vào trần lúc tải); `product-form.js` 1.106 B gzip và `product-card.js` 1.283 B gzip nạp cùng. Nguồn có chú thích: 4.527 B raw, 1.796 B gzip (tôi đo bằng `wc -c`/`gzip -c`) |
 | Byte sau PRD-19a | gzip 902 → 868 B (mô tả PR T03) |
-| Ngân sách | ≤ 1,5 KB gzip, tính riêng (không cộng vào trần lúc tải) |
+| Byte sau FIX-51 (`js-size.cjs`, 2026-12-24) | 3.340 B minified / 1.398 B gzip |
+| Ngân sách | Không còn trần byte JS (CLAUDE §1, từ 2026-12-17); trần cũ ≤ 1,5 KB gzip chỉ để tham khảo |
 
 **Trước khi sửa tay.** Code là nguồn sự thật. Tên `data-*` và `data-product-region` khớp [main-product-liquid.md](main-product-liquid.md); đổi một nơi mà quên nơi kia thì `swapRegions` ném lỗi (riêng vùng `buy` và `pickup`: vắng thì không ném, xem 1.1 và 1.4).
 
@@ -64,6 +65,16 @@ Kiểm: đổi sang biến thể hết hàng thì `[data-status]` kết thúc b�
 
 [sticky-buy.js](sticky-buy-js.md) cũng nghe `product-form:variant-change` trên `[data-main-product]` để quan sát lại vùng `buy` mới. Đổi tên sự kiện thì sửa cả ở đó. Nguồn file sau 19d: 5.781 B raw (`wc -c`); gzip và minified chưa đo lại.
 
+### 1.6 Giữ phần tử `<form>` của lần tải đầu cho app (FIX-50, FIX-51, 2026-12-24)
+- **Vấn đề.** App (gói định kỳ, combo) gắn vào `<form>` lúc trang tải và chèn ô ẩn vào đó, ví dụ `selling_plan`. Thay cả vùng `buy` là mất form: khách chọn gói, đổi cỡ, giỏ nhận hàng mua một lần trong khi khối app vẫn hiện gói.
+- **Giải pháp.** `keepForm` đặt form cũ vào chỗ form mới của máy chủ, chuyển nội dung mới vào, rồi trả lại các ô ẩn của app. `appFields` nhận ra ô của app: ô ẩn có `name` mà form của máy chủ không in. Xong hết (số lượng, focus, URL) thì `onVariantChange` bắn `change` trên ô `id` của form mua: đây là tín hiệu app chờ.
+- **FIX-51: hết hàng cũng có form.** Máy chủ luôn in form và ô `id` ([_product-buy-buttons-liquid.md](_product-buy-buttons-liquid.md) mục 1d), nên app gắn được cả khi khách vào bằng link biến thể hết hàng. Kéo theo: `change` nay cũng bắn khi đổi SANG biến thể hết hàng. Chỉ tổ hợp không tồn tại mới không có ô `id`, và khi đó không bắn.
+- **Ưu.** Đúng cách app nghe; không thêm request; giúp cả app khác gắn vào form.
+- **Nhược.** Thuộc tính trên `<form>` không được cập nhật khi đổi biến thể (cố ý: app có thể đã đánh dấu form), nên trạng thái theo biến thể phải đặt ở phần tử khác. Ô nhìn thấy được mà app chèn trong form vẫn mất khi đổi biến thể.
+- **Cách khác** (`docs/plans/fix-app-selling-plan.md`): chép `selling_plan` sang form mới, loại vì gói có thể không có ở biến thể mới và giá trong khối app vẫn sai; theme tự làm bộ chọn gói, loại vì block lớn và trùng với khối app.
+- **Nợ dọn:** `buyForms` và nhánh `if (!serverForm) return` không còn đường chạy với theme này (`docs/refactor-backlog.md`).
+- **Kiểm:** `product-app-selling-plan.cjs` 15 ca và `product-app-sold-entry.cjs`, Chromium, Firefox, WebKit: đạt. App thật trong editor: ca của FIX-50 đạt; ca vào từ biến thể hết hàng (E24) **CHƯA KIỂM**. Cũng chưa kiểm: ví thật, thẻ quà tặng, thiết bị thật.
+
 ## 2. Giao diện
 | Loại | Tên | Chi tiết |
 |---|---|---|
@@ -81,7 +92,7 @@ Kiểm: đổi sang biến thể hết hàng thì `[data-status]` kết thúc b�
 | | `shopify:section:load` / `unload` | bind lại / gỡ |
 | Phương thức gọi | `bindProductForm(scope, { signal, sectionUrl, render, say })` | |
 | | `customElements.get('carousel-slider')` | kiểm đã định nghĩa chưa |
-| Sự kiện phát | không | |
+| Sự kiện phát | `change` (bubbles) trên ô `[name="id"]` của `[data-product-form]` trong vùng `buy` | dành cho app; không listener nào của theme xử lý ô này (mục 1.6) |
 
 `scope = .main-product__info`: gallery không bao giờ `aria-busy`, dù nay có thể bị thay.
 
@@ -108,10 +119,11 @@ Kiểm: đổi sang biến thể hết hàng thì `[data-status]` kết thúc b�
 3. 3 lần bấm nhanh: Network chỉ áp 1 render cuối; ảnh LCP không nạp lại; CLS ≤ 0,01.
 4. Network giả lỗi: radio về giá trị cũ, `[data-status]` đọc `data-error`.
 5. Editor: đổi cài đặt section (nạp lại) rồi chọn biến thể: vẫn hoạt động, 1 listener (không lặp request).
-6. Kích thước: bản minified ≈ 1.003 B gzip (≤ 1.500; đo 2026-12-14).
+6. Kích thước: ≈ 1.398 B gzip sau minify (đo 2026-12-24, số ghi nhận).
 7. Bấm Add ở tương tác đầu: 1 request `product-card.js` và 1 `product-form.js`, 1 POST `/cart/add.js`, drawer mở. Chặn `product-card.js`: Add vẫn thêm giỏ bằng POST thường, 0 lỗi chặn trang.
 8. Đổi biến thể: vùng `buy` được thay (nút Add/ví đúng biến thể mới); ẩn block buy-buttons trong editor: không ném lỗi.
 9. Đổi biến thể khi thanh dính bật: chữ, giá, ảnh, nút của thanh khớp trang mở thẳng `?variant=<id>`. Tắt `show_sticky_bar`: 0 `sticky-buy`, đổi biến thể 0 lỗi console.
+10. (FIX-50, 51) Lưu `const f = document.querySelector('[data-product-form]')`, đổi biến thể còn → hết → còn hàng: `f.isConnected` vẫn `true`, đúng 1 ô `[name=id]` trong form, mỗi lần đổi sang biến thể có thật có 1 `change` trên ô đó.
 
 Cập nhật tài liệu này khi: đổi vùng thay (`REGIONS`), đổi tên `data-*`, đổi cách thay gallery (`data-media-key`), hoặc `product-form.js` đổi chữ ký `bindProductForm`.
 

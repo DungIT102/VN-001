@@ -75,11 +75,12 @@ Người dùng bấm Play (kể cả khi focus trong carousel) thì xóa `still/
 `show(index, isAuto)` ghi `data-label-slide` (thay `[i]`) vào `[data-carousel-status]` khi: không phải lần đầu **và** (do người dùng **hoặc** autoplay đang không chạy) **và** chữ khác chữ cũ. Không ghi khi tự chạy (WCAG 2.2.2, không làm ồn). Người dùng chuyển (`!isAuto`) → `sync()` ngay để cờ cập nhật. Lý do tồn tại: `aria-live` trên track không đọc khi Next vì DOM không đổi (a11y-auditor T04, người dùng "Ok").
 
 ## 7. Theme editor
-- `shopify:block:select`: **mọi** carousel nghe trên `document`; chỉ xử lý nếu `this.contains(event.target)`; nhảy `go(i, 'instant')` tới slide chứa block; đặt `sel`.
+- `shopify:block:select`: **mọi** carousel nghe trên `document`; chỉ xử lý nếu `this.contains(event.target)`; nhảy `go(i, 'instant')` tới slide liên quan; đặt `sel`. Slide được tìm theo hai chiều (FIX-52): slide CHỨA `event.target` (khối con trong slide, hoặc chính slide), hoặc `event.target` CHỨA slide (thẻ bọc của Shopify).
 - `shopify:section:select`: `sel = event.target.contains(this)`.
 - `deselect` (section hoặc block) chỉ tác dụng nếu liên quan carousel này; xóa `sel`.
 - `Shopify.designMode` → `still` (không tự chạy trong editor).
-- Mới kiểm bằng mô phỏng; **editor thật chưa kiểm**, nợ ở PRD-03.
+- **FIX-52 (2026-12-24), vì sao phải xét hai chiều.** Slide của slideshow là theme block; Shopify bọc mỗi khối trong `div.shopify-block` và bắn `shopify:block:select` vào thẻ BỌC đó. Bản cũ chỉ tìm slide chứa thẻ nhận sự kiện nên không khớp: bấm khối 2 hay 3 mà khung xem trước đứng ở slide 1. **Bẫy khi thử:** bắn sự kiện vào chính slide thì bản cũ cũng đạt, không lộ lỗi. Cách khác: bỏ thẻ bọc bằng `"tag": null`, loại vì phải sửa markup và CSS của slideshow mà không được gì hơn.
+- **Đã kiểm trong editor thật** (2026-12-24, trang chủ): chọn khối 2, khối chữ trong slide 3, khối 1 đều ra đúng slide. Script: `tools/qa/carousel-editor-select.cjs`, đạt ở Chromium, Firefox, WebKit.
 
 ## 8. Dọn vòng đời
 `disconnectedCallback`: `clearTimeout(timer)`, `endSlide()` (FIX-25: gỡ `data-sliding`, `data-slide-move` và hai biến khỏi DOM còn sót), `abort.abort()` (gỡ mọi listener, kể cả trên `document` và `matchMedia`), `disconnect()` hai observer, đặt về `null`. Đo: mô phỏng Section Rendering, số listener 78 → 78 sau thay markup (T04-N4). Connect lại chạy đúng vì `connectedCallback` dựng lại từ đầu. **Bẫy:** `customElements.get('carousel-slider')` bảo vệ khỏi định nghĩa hai lần nếu module nạp lại.
@@ -100,6 +101,7 @@ FIX-38: `disconnectedCallback` còn gọi `setFrameInert(false)` để gỡ mọ
 | Raw sau PRD-11d (`wc -c`, 2026-12-18) | 15.647 B |
 | Sau PRD-11c (tôi đo 2026-12-17) | raw 15.882 B (`wc -c`); gzip của file raw 5.148 B |
 | Sau FIX-38 (đo 2026-12-23) | raw 19.374 B (`wc -c`); gzip của file raw 6.185 B (`gzip -c`); gồm cả thay đổi của các đợt giữa hai lần đo |
+| Sau FIX-52 (`js-size.cjs`, 2026-12-24) | minified 8.550 B; gzip minified 3.052 B |
 **Không còn trần byte JS** (người dùng bỏ 2026-12-17; trần mềm 1843 B và "~2.2 KB", "16 KB" trong tài liệu cũ hết hiệu lực): byte chỉ là số ghi nhận để lần ra nguyên nhân khi điểm tụt. Hiệu năng: connect ≤ 5.3 ms CPU (4× throttle), 1 request cho 7 instance, home 0 request carousel.
 Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carousel-autoplay`, `carousel-longtask`, `minify-stylesheet`).
 
@@ -121,6 +123,7 @@ Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carous
 5. Reduced-motion bật → không tự chạy, `go()` dùng `instant`.
 6. Khi tự chạy, `[data-carousel-status]` rỗng/không đổi trong 15 s; khi dừng bấm Next → ghi "2 of 3".
 7. Thay `outerHTML` section 3 lần: số listener không tăng (78 → 78).
+7b. (FIX-52) `node qa/carousel-editor-select.cjs /` (từ `tools/`): mã thoát 0.
 8. Ghi nhận byte: `wc -c assets/carousel-slider.js` = 12.968 B raw (không còn trần).
    (Số hiện tại sau FIX-38: 19.374 B.)
 9. (PRD-17a) Trang sản phẩm ≥ 5 ảnh, 1440: chọn slide 4, bấm Zoom → carousel dialog ở ảnh 4 (không về 1, không nhảy sau 1 s); lặp 40 lần: 0 lần sai. Sản phẩm có video ở vị trí 2: slide dialog khớp theo `data-media-id`. Đóng bằng Esc → focus về nút Zoom.
@@ -288,6 +291,6 @@ Chạy từ `tools/`: `node qa/fix38-video-focus.cjs <ca>` (biến môi trườn
 
 ## Câu hỏi mở
 - (PRD-11d) Vuốt ngang ở Bottom trên thiết bị thật (iPhone Safari) và VoiceOver: CHỜ NGƯỜI (AC-T07-A2). Thay đổi nhịp ở F1@767 là có chủ đích theo Lịch sử task; tôi chưa đọc chi tiết, cần hỏi lead.
-- Kết quả editor thật (`shopify:block:select`) — chờ PRD-03.
+- (FIX-52) `announcement-bar-t04.cjs` có 3 ca trượt, giống hệt với file cũ: chưa tìm nguyên nhân.
 - Trùng chuỗi status với tên group slide có gây đọc đôi không — chờ NVDA/VoiceOver.
 - (PRD-17a) Lý do `followSource()` tìm nguồn bằng anh em của nút mở (`parentElement.querySelector`) thay vì `data-*` trỏ id nguồn: kế hoạch ghi hợp đồng nhưng không ghi phương án khác. Cần hỏi lead/js-builder.

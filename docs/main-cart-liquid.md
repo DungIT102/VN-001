@@ -41,7 +41,7 @@ Section của trang giỏ hàng `/cart`, viết tay. Bản đầu (PRD-07) là t
 - **Nhược.** Sửa hai snippet chung thì phải kiểm lại cả drawer và `/cart`. Luật busy (`aria-busy`) trùng với drawer: đề xuất gộp vào `cart-line-item` đã ghi `docs/refactor-backlog.md`.
 
 ### 1.3 Không JS vẫn mua được
-- Form `method="post"` tới `routes.cart_url`; khi `@media (scripting: none)` nút −/+ ẩn (không làm gì khi không script), ô số vẫn gõ được; nút **Update** hiện. Khi `@media (scripting: enabled)` Update ẩn vì stepper tự cập nhật.
+- Form do `{% form 'cart' %}` in (mục 1.13), `method="post"` tới `/cart`; khi `@media (scripting: none)` nút −/+ ẩn (không làm gì khi không script), ô số vẫn gõ được; nút **Update** hiện. Khi `@media (scripting: enabled)` Update ẩn vì stepper tự cập nhật.
 - **Ưu.** Đúng AC-18-3. **Nhược.** Dựa vào media feature `scripting`; **WebKit cho đường không JS chưa kiểm** (nợ từ PRD-07).
 - Chi tiết loader khi import lỗi (trả về form gốc): [cart-page-js.md](cart-page-js.md) mục 4.
 
@@ -103,6 +103,11 @@ Các thẻ còn lại lazy. Có hàng bộ sưu tập thì mọi thẻ sản ph�
 ### 1.12 PRD-21a: vùng ứng dụng dưới giỏ (2026-12-23)
 Ngay sau `</cart-page>`, section đặt static block `{%- content_for 'block', type: '_cart-apps', id: 'cart-apps', placement: 'page' -%}`. **Đừng dời nó vào trong `<cart-page>`:** phần trong đó bị vẽ lại, form của ứng dụng bị chặn submit, và `data-key`/`data-quantity-field` của ứng dụng bị coi là dòng giỏ. Chưa có khối con thì không in gì. Ứng dụng đổi giỏ phải phát cả `cart:refresh` và `cart:updated`: [_cart-apps-liquid.md](_cart-apps-liquid.md) mục 5.1.
 
+### 1.13 FIX-49: form giỏ dùng `{% form 'cart' %}` (2026-12-24)
+Section in `{% form 'cart', cart, id: form_id, class: 'main-cart__form', novalidate: '' %}` thay cho `<form>` viết tay, vì Shopify từ chối tải lên file có `<form … action=…>` viết tay. `id`, class, `action`, `novalidate` như cũ; thêm hai ô ẩn `form_type`, `utf8`. **Bẫy:** phải truyền cả `id` lẫn `class`, nếu không Shopify đặt `cart_form` và `shopify-cart-form`: lưới hai cột mất, không báo lỗi. Lý do đầy đủ: [cart-drawer-liquid.md](cart-drawer-liquid.md) mục 2.4.
+
+Kiểm: đổi số lượng, xóa, ghi chú, Checkout, có JS và tắt JS, đạt ở Chromium, Firefox, WebKit. **CHƯA KIỂM:** sửa section trong theme editor thật (E25); app thật gắn vào form giỏ.
+
 ## 2. Cấu trúc HTML
 ```
 cart-page.main-cart#MainCart-<section.id>   data-section-id data-update-src data-error-network
@@ -110,7 +115,7 @@ cart-page.main-cart#MainCart-<section.id>   data-section-id data-update-src data
   div.main-cart__content[data-cart-content] data-live-updated data-live-removed data-live-added
     h1.main-cart__title.display-7xl         "Cart" + "(n)" + chữ ẩn
     div.main-cart__shipping                 (khi thanh có nội dung)
-    form.main-cart__form#MainCart-Form-<id> (giỏ có hàng)
+    form.main-cart__form#MainCart-Form-<id> (giỏ có hàng; {% form 'cart' %})
       div.main-cart__lines
         div.main-cart__head[aria-hidden]    Product | Quantity | Total
         ul.main-cart__items[data-cart-items][tabindex=-1] > li.cart-line-item × n  (id_prefix 'CartPage', stepper true)
@@ -185,6 +190,8 @@ Template `cart`. Dùng chung: `cart-line-item`, `quantity-input`, `button`, `pay
 11. (PRD-20c) `/cart`: 0 ô nhập mã, 0 `form[data-cart-tool-form]`; danh sách block trong editor không còn "Discount code".
 
 12. (PRD-21a) Chưa thêm khối: 0 `[data-cart-apps]`. Thêm Custom Liquid vào "App area": đúng 1 `[data-cart-apps]` nằm ngoài `cart-page`, mép trái và phải lệch `.main-cart` ≤ 1 px; bấm +: node đó giữ nguyên.
+
+13. (FIX-49) Form giỏ có `id="MainCart-Form-<section.id>"`, class `main-cart__form`, `novalidate` và 1 `input[name=form_type]`; từ 768 px vẫn hai cột.
 
 Cập nhật tài liệu này khi: đổi `min-block-size`, ngưỡng 35rem/48em, tiền tố `CartPage`, thêm setting, đổi khóa `cart.page.*`, hoặc tìm được cách −/+ không JS.
 

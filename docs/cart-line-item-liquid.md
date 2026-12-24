@@ -3,7 +3,7 @@
 File: `snippets/cart-line-item.liquid`
 Liên quan: [quantity-input-liquid.md](quantity-input-liquid.md) · [cart-drawer-liquid.md](cart-drawer-liquid.md) · [main-cart-liquid.md](main-cart-liquid.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
 
-Snippet render MỘT dòng giỏ hàng (`<li>`): ảnh biến thể, tên sản phẩm, khối chi tiết (tùy chọn có tên, gói định kỳ, thuộc tính dòng, giảm giá của dòng, giá một món), stepper, nút xóa, thành tiền (kèm giá gốc gạch ngang khi có giảm), đoạn lỗi rỗng. Viết tay, tầng 3 (snippet render markup thì sở hữu CSS của nó). Hai nơi gọi: drawer và trang `/cart`.
+Snippet render MỘT dòng giỏ hàng (`<li>`): ảnh theo màu của biến thể (mục 4.8), tên sản phẩm, khối chi tiết (tùy chọn có tên, gói định kỳ, thuộc tính dòng, giảm giá của dòng, giá một món), stepper, nút xóa, thành tiền (kèm giá gốc gạch ngang khi có giảm), đoạn lỗi rỗng. Viết tay, tầng 3 (snippet render markup thì sở hữu CSS của nó). Hai nơi gọi: drawer và trang `/cart`.
 
 ## 0. Trước khi sửa tay
 Nguồn sự thật: file thật. `data-key`, `data-line`, class `cart-line-item__remove`, `cart-line-item__media` và id lỗi là hợp đồng với [cart-drawer-update-js.md](cart-drawer-update-js.md): đổi không báo lỗi.
@@ -91,6 +91,21 @@ Khi `original_line_price > final_line_price`: in chữ ẩn `sale_price`, giá m
 - **Cách khác đã loại:** chỉ nhận file của chính shop (ai cũng tải file lên được qua form của shop nên không kín).
 - **Bẫy:** so phần **đầu** chuỗi, để chữ khách gõ có nhắc `/uploads/` không bị cắt. Đừng thêm lại link: `escape` không biến một URL lạ thành an toàn.
 
+### 4.8 Ảnh đúng màu của dòng (FIX-54, 2026-12-24)
+- **Vấn đề.** `item.image` rơi về ảnh đầu của sản phẩm khi biến thể chưa gán ảnh. Dòng ghi "Color: Black" mà ảnh là váy vàng.
+- **Giải pháp.** Biến `line_image`, lấy theo thứ tự:
+
+| Thứ tự | Nguồn | Khi nào |
+|---|---|---|
+| 1 | `item.variant.featured_image` | biến thể có ảnh riêng |
+| 2 | `preview_image` của media khớp màu đầu tiên ([media-for-color-liquid.md](media-for-color-liquid.md)) | biến thể không có ảnh, có media khớp tên màu |
+| 3 | `item.image` | không có gì khớp, như trước |
+
+- **Ưu.** Cùng luật màu với trang sản phẩm, quick view và thanh mua dính; merchant không phải cấu hình gì.
+- **Nhược.** Media khớp đầu tiên có thể là video hay 3D: dòng giỏ hiện ảnh bìa của nó. Màu "Blue" khớp cả ảnh "Light blue" (cả hai ghi ở `docs/refactor-backlog.md`).
+- **Bẫy.** `media-for-color` trả chuỗi `,id,id,`. Code tách bằng `split: ','` rồi lấy phần tử thứ hai (`slice: 1`), vì trước dấu phẩy đầu là chuỗi rỗng; `plus: 0` đổi chữ thành số để `where: 'id'` khớp. Đổi định dạng chuỗi ở snippet kia thì ảnh lặng lẽ quay về `item.image`.
+- **Kiểm.** `card-color-image.cjs cart` (AC N4) đạt. Theme editor thật (E23): **CHƯA KIỂM**.
+
 ## 5. CSS (stylesheet của snippet, tầng 3)
 | Quy tắc | Vì sao |
 |---|---|
@@ -133,6 +148,7 @@ Tên link = tên sản phẩm; nút xóa có `aria-label` kèm tên; lỗi qua `
 8. `node qa/cart-price-wrap.cjs` (từ `tools/`): ở `/cart` 600, 768, 1024, 1440, giá dòng và giá đơn vị mỗi chuỗi 1 dòng.
 9. Thêm vào giỏ với `properties {"Engraving":"A&B","_id":"x"}`: thấy "Engraving: A&B", 0 lần `_id`; số lượng 1 không có dòng "each", số lượng 2 có.
 10. Thuộc tính `https://cdn.shopify.com.example.invalid/uploads/x`: in nguyên giá trị, 0 link. `/uploads/ok.pdf`: hiện `ok.pdf`, 0 link.
+10b. (FIX-54) Gathered knot midi dress, Black / L: ảnh đen ở ngăn giỏ và `/cart`. Biến thể có ảnh riêng: đúng ảnh đó. Sản phẩm không ảnh: có `.cart-line-item__placeholder`.
 11. Từ `tools/` (cần theme dev và biến `STORE_PASSWORD`): `node qa/security-cart-search.cjs a b c d` thoát 0 (lead đo 2026-12-23 sau FIX-39, Chromium 1280).
 
 Cập nhật tài liệu này khi: đổi tham số (kể cả `image_loading`), đổi class hoặc biến ở mục 5.1, đổi `data-*`/id lỗi, thêm nơi gọi (PRD-08), FR-CD-2/6 được áp.
