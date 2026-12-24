@@ -12,9 +12,26 @@
     assign fc_label = 'featured_collections.label' | t
   endif
 
+  # visible_if only hides the fields in the editor, so the layout is checked here. Without text and without a complete link it prints as Above.
+  assign fc_beside = false
+  assign fc_has_link = false
+  if section.settings.heading_position == 'beside'
+    if section.settings.link != blank and section.settings.link_label != blank
+      assign fc_has_link = true
+    endif
+    if fc_has_link or section.settings.text != blank
+      assign fc_beside = true
+    endif
+  endif
+
   # Same breakpoints and page padding as product-recommendations: 3 cards from 48em, 1 card and part of the next below.
+  # Beside: from 75em the row takes 3 of the 4 columns.
   # sizes cannot read var(): keep these px in step with the page padding tokens.
-  assign fc_sizes = '(min-width: 75em) calc((100vw - 64px) / 3), (min-width: 48em) calc((100vw - 48px) / 3), calc((100vw - 40px) / 1.2)'
+  assign fc_sizes_wide = '(min-width: 75em) calc((100vw - 64px) / 3)'
+  if fc_beside
+    assign fc_sizes_wide = '(min-width: 75em) calc((100vw - 96px) / 4)'
+  endif
+  assign fc_sizes = fc_sizes_wide | append: ', (min-width: 48em) calc((100vw - 48px) / 3), calc((100vw - 40px) / 1.2)'
 
   # Only an image that can be the LCP is eager: the first card at most (on phones only it is fully in view).
   # The card gives fetchpriority="high" to index 1, so only the first section counts from 1; the others count from 2.
@@ -31,9 +48,23 @@
 -%}
 
 {%- if fc_count > 0 or request.design_mode -%}
-  <section class="featured-collections color-{{ fc_scheme }}" id="FeaturedCollections-{{ section.id }}">
+  <section class="featured-collections{% if fc_beside %} featured-collections--beside{% endif %} color-{{ fc_scheme }}" id="FeaturedCollections-{{ section.id }}">
+    {%- if fc_beside -%}
+      <div class="featured-collections__intro">
+    {%- endif -%}
+
     {%- if fc_heading != blank -%}
       <h2 class="featured-collections__heading heading-5xl">{{ fc_heading | escape }}</h2>
+    {%- endif -%}
+
+    {%- if fc_beside -%}
+        {%- if section.settings.text != blank -%}
+          <p class="featured-collections__text body-lg">{{ section.settings.text | escape | newline_to_br }}</p>
+        {%- endif -%}
+        {%- if fc_has_link -%}
+          {%- render 'text-link', href: section.settings.link, label: section.settings.link_label, class: 'featured-collections__link' -%}
+        {%- endif -%}
+      </div>
     {%- endif -%}
 
     {%- if fc_count > 0 -%}
@@ -68,6 +99,9 @@
   CSS notes (kept out of the shipped stylesheet):
   - .featured-collections: same section spacing as product-recommendations; padding-inline = page padding token, keeps the sizes formula above in step
   - .featured-collections .featured-collections__row: 3 cards in view from 48em, 1 card and --stf-fc-peek of the next below; fewer cards than a row are centred. Ratio = the ratio passed to the card (portrait_3_4). Two classes beat .scroll-row margin; no heading = no gap above the row
+  - .featured-collections__intro: heading, text and link of Beside; minmax(0, 1fr) lets long words wrap inside the column; the link keeps its own width (justify-self) so its underline stays under the label
+  - .featured-collections--beside: from 75em one column of intro and three of row (3 cards in view, matches the sizes above); the script tag after the row is display: none and takes no cell
+  - .featured-collections__intro + .featured-collections__row: stacked, same gap as under the Above heading; beside, one or two cards start next to the text instead of being centred away from it
 {% endcomment %}
 {%- stylesheet -%}
   .featured-collections {
@@ -101,6 +135,43 @@
       --stf-scroll-row-item: calc((100% - var(--stf-scroll-row-gap) * 2) / 3);
     }
   }
+
+  .featured-collections__intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--stf-space-16);
+    text-align: center;
+  }
+
+  .featured-collections__link {
+    justify-self: center;
+  }
+
+  .featured-collections__intro + .featured-collections__row {
+    margin-block-start: var(--stf-space-44);
+  }
+
+  @media (min-width: 75em) {
+    .featured-collections--beside {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+      align-items: center;
+      gap: var(--stf-space-32);
+    }
+
+    .featured-collections__intro > * {
+      text-align: start;
+    }
+
+    .featured-collections__link {
+      justify-self: start;
+    }
+
+    .featured-collections__intro + .featured-collections__row {
+      --stf-scroll-row-justify: start;
+      margin-block-start: 0;
+    }
+  }
 {%- endstylesheet -%}
 
 {% schema %}
@@ -120,6 +191,36 @@
       "label": "t:featured_collections.settings.collections.label",
       "info": "t:featured_collections.settings.collections.info",
       "limit": 6
+    },
+    {
+      "type": "select",
+      "id": "heading_position",
+      "label": "t:featured_collections.settings.heading_position.label",
+      "info": "t:featured_collections.settings.heading_position.info",
+      "options": [
+        { "value": "above", "label": "t:featured_collections.settings.heading_position.options.above" },
+        { "value": "beside", "label": "t:featured_collections.settings.heading_position.options.beside" }
+      ],
+      "default": "above"
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "t:featured_collections.settings.text.label",
+      "visible_if": "{{ section.settings.heading_position == 'beside' }}"
+    },
+    {
+      "type": "text",
+      "id": "link_label",
+      "label": "t:featured_collections.settings.link_label.label",
+      "info": "t:featured_collections.settings.link_label.info",
+      "visible_if": "{{ section.settings.heading_position == 'beside' }}"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:featured_collections.settings.link.label",
+      "visible_if": "{{ section.settings.heading_position == 'beside' }}"
     },
     {
       "type": "color_scheme",

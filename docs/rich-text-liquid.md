@@ -1,6 +1,7 @@
 # rich-text.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `snippets/rich-text.liquid`
+**Trùng tên, khác file:** section `sections/rich-text.liquid` có tài liệu riêng ở [rich-text-section-liquid.md](rich-text-section-liquid.md).
 Liên quan: [_product-description-liquid.md](_product-description-liquid.md) · [main-product-liquid.md](main-product-liquid.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/product-description.md` (PRD-19, F08)
 
 Snippet hiển thị HTML do merchant soạn trong admin, sao cho dễ đọc và không vỡ khung. Viết tay. Hiện chỉ [`_product-description`](_product-description-liquid.md) gọi nó; kế hoạch dự kiến dùng thêm cho trang và bài viết (chưa làm). Trách nhiệm duy nhất: biến một chuỗi HTML thành một khối đọc được (markup và CSS của khối đó).

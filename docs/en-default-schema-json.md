@@ -325,5 +325,7 @@ Lý do và phương án A/B: [settings-schema-json.md](settings-schema-json.md) 
 
 Cập nhật tài liệu này khi: thêm khóa hoặc ngôn ngữ, đổi giá trị `shop_now`, hoặc đã tài liệu hóa các khối còn lại.
 
+(PRD-23, H1) Nhóm khóa mới: `rich_text`, `faq`, `faq_item`, `media_columns`, `media_column`, `image_with_text`, `image_text_row`, `video`; thêm khóa trong `featured_collections` (vị trí tiêu đề, chữ, link). Ý nghĩa từng khóa: tài liệu của section tương ứng.
+
 ## Câu hỏi mở
 - (PRD-11d) Chuỗi `info` mới chỉ có ở `en.default.schema.json`; `locales/` hiện chỉ có `en.default.json` và `en.default.schema.json` (ls 2026-12-18), nên không có ngôn ngữ khác cần đồng bộ.

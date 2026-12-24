@@ -14,6 +14,7 @@
   {%- liquid
     assign popup_scheme = section.settings.color_scheme.id
     assign popup_image = section.settings.image
+    assign popup_image_alt = popup_image.alt | default: ''
     assign popup_title = section.settings.heading | strip_html | escape_once | strip
     if popup_title == blank
       assign popup_title = 'newsletter_popup.title_fallback' | t
@@ -55,7 +56,7 @@
             widths: '480, 720, 960',
             sizes: '(min-width: 48em) 480px, 100vw',
             loading: 'lazy',
-            alt: popup_image.alt
+            alt: popup_image_alt
         }}
       </div>
     {%- endif -%}

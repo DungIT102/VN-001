@@ -65,6 +65,8 @@ Hợp đồng: `<h1>` duy nhất (`collection.title | escape`); `<nav aria-label
 ### 3.1 Logic `alt`
 `cb_alt = cb_image.alt`; nếu bằng `collection.title` thì đặt `''` (ảnh trang trí, tránh đọc trùng với h1). Lý do ghi nhận: Biên bản T05 ("alt rỗng cho ảnh collection"). **Bẫy / P2:** so sánh phân biệt hoa thường, alt "T-Shirts" khác title "T-shirts" thì vẫn bị đọc.
 
+**Bẫy (FIX-46, commit `3ec8237`):** ảnh chưa nhập alt thì `image.alt` là `nil`, và `image_tag` bỏ hẳn thuộc tính `alt` (axe `image-alt`). Vì vậy code gán `cb_alt = cb_image.alt | default: ''` để luôn in `alt=""`.
+
 ## 4. CSS: nhà của từng quy tắc
 ### 4.1 Tầng
 Tầng 1/2: dùng sẵn `color-*`, `.display-7xl`/`.heading-*`, `.rte`, token `--stf-space-*`. Tầng 3: không. Tầng 4 `{% stylesheet %}`: lưới một ô, tỉ lệ, 9 vị trí, lớp phủ, nav (2298 B min). Tầng 5 `{% style %}`: 2 biến, neo `#CollectionBanner-<id>`, chỉ khi `background_image`.

@@ -1,0 +1,116 @@
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+-%}
+
+{%- capture list_html -%}
+  {%- content_for 'blocks' -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign list_text = list_html | strip
+
+  assign modifiers = ''
+  if section.settings.image_side == 'right' or section.settings.image_side == 'alternate'
+    assign modifiers = ' s-image-with-text--' | append: section.settings.image_side
+  endif
+  if section.settings.sticky_image
+    assign modifiers = modifiers | append: ' s-image-with-text--sticky'
+  endif
+-%}
+
+{%- capture list_html -%}
+  {%- render 'media-tokens', html: list_html, sizes: '(min-width: 48em) 50vw, 75vw', index: section.index -%}
+{%- endcapture -%}
+
+{%- if list_text != blank or request.design_mode -%}
+  <div class="s-image-with-text color-{{ scheme }}{{ modifiers }}">
+    {%- if list_text != blank -%}
+      <ul class="s-image-with-text__list" role="list">
+        {{- list_html -}}
+      </ul>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .s-image-with-text: images run edge to edge on phones, rows sit inside the page width from 48em
+  .s-image-with-text--*: sets only the public --stf-b-image-text-row-media-* knobs of the row block
+  .s-image-with-text--alternate: every second printed row swaps sides
+  .s-image-with-text--sticky from 48em: room is the extra scroll under the image; max keeps the whole image below the header while it is stuck
+{% endcomment %}
+{%- stylesheet -%}
+  .s-image-with-text--right,
+  .s-image-with-text--alternate .s-image-with-text__list > :nth-child(even) {
+    --stf-b-image-text-row-media-column: 2;
+  }
+
+  @media (min-width: 48em) {
+    .s-image-with-text {
+      padding: var(--stf-space-64) var(--stf-layout-padding);
+    }
+
+    .s-image-with-text__list {
+      display: grid;
+      gap: var(--stf-space-8);
+      max-width: var(--stf-page-width);
+      margin-inline: auto;
+    }
+
+    .s-image-with-text--sticky {
+      --stf-b-image-text-row-media-position: sticky;
+      --stf-b-image-text-row-media-room: 20svh;
+      --stf-b-image-text-row-media-max: calc(100svh - var(--stf-size-56) - var(--stf-space-32));
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:image_with_text.name",
+  "blocks": [{ "type": "_image-text-row" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "image_side",
+      "label": "t:image_with_text.settings.image_side.label",
+      "info": "t:image_with_text.settings.image_side.info",
+      "options": [
+        { "value": "left", "label": "t:image_with_text.settings.image_side.options.left" },
+        { "value": "right", "label": "t:image_with_text.settings.image_side.options.right" },
+        { "value": "alternate", "label": "t:image_with_text.settings.image_side.options.alternate" }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "checkbox",
+      "id": "sticky_image",
+      "label": "t:image_with_text.settings.sticky_image.label",
+      "info": "t:image_with_text.settings.sticky_image.info",
+      "default": false
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:image_with_text.name",
+      "blocks": {
+        "row_1": {
+          "type": "_image-text-row"
+        }
+      },
+      "block_order": ["row_1"]
+    }
+  ]
+}
+{% endschema %}

@@ -346,6 +346,17 @@
         "label": "Collections",
         "info": "Each card shows the collection image and name. A collection without an image uses a product photo."
       },
+      "text": { "label": "Text" },
+      "link_label": {
+        "label": "Link label",
+        "info": "The link shows only when both the label and the link are filled in."
+      },
+      "link": { "label": "Link" },
+      "heading_position": {
+        "label": "Heading position",
+        "info": "Beside places the heading on the left on large screens. Add text, or a link and its label, to use it.",
+        "options": { "above": "Above the collections", "beside": "Beside the collections" }
+      },
       "color_scheme": { "label": "Color scheme" }
     }
   },
@@ -760,6 +771,127 @@
       "click": "Click",
       "below": "Below",
       "sidebar": "Sidebar"
+    }
+  },
+  "rich_text": {
+    "name": "Rich text",
+    "settings": {
+      "text_width": {
+        "label": "Text width",
+        "options": { "narrow": "Narrow", "medium": "Medium", "wide": "Wide" }
+      },
+      "highlight": {
+        "label": "Highlight italic text",
+        "info": "Italicize words in the heading to highlight them. Set their font in Theme settings > Typography > Highlighted heading.",
+        "options": { "none": "None", "background": "Background", "underline": "Underline" }
+      }
+    }
+  },
+  "faq": {
+    "name": "FAQ",
+    "settings": {
+      "layout": {
+        "label": "Layout",
+        "info": "On smaller screens, the heading sits above the questions.",
+        "options": { "centered": "Centered", "split": "Heading on the left" }
+      },
+      "open_first": { "label": "Open first question" }
+    },
+    "presets": {
+      "heading": "Frequently asked questions",
+      "question_2": "What is your return policy?",
+      "question_3": "Do you ship internationally?",
+      "question_4": "How can I contact you?"
+    }
+  },
+  "faq_item": {
+    "name": "Question",
+    "settings": {
+      "question": { "label": "Question", "default": "How long does shipping take?" },
+      "answer": { "label": "Answer", "default": "<p>Write a short, clear answer to this question.</p>" }
+    }
+  },
+  "media_columns": {
+    "name": "Media columns",
+    "settings": {
+      "image_ratio": {
+        "label": "Image shape",
+        "options": { "portrait": "Portrait", "square": "Square", "landscape": "Landscape" }
+      },
+      "mobile_layout": {
+        "label": "On phones",
+        "options": { "swipe": "Swipe", "stack": "Stack" }
+      },
+      "gap": { "label": "Space between images" }
+    }
+  },
+  "media_column": {
+    "name": "Column",
+    "settings": {
+      "image": { "label": "Image" },
+      "heading": { "label": "Heading", "default": "Heading" },
+      "text": { "label": "Text", "default": "Tell shoppers what they will find here." },
+      "link_label": { "label": "Link label", "info": "Leave empty to make the heading the link." },
+      "link": { "label": "Link" }
+    }
+  },
+  "image_with_text": {
+    "name": "Image with text",
+    "settings": {
+      "image_side": {
+        "label": "Image side",
+        "info": "Large screens only. On phones, the image sits above the text.",
+        "options": { "left": "Left", "right": "Right", "alternate": "Alternate" }
+      },
+      "sticky_image": {
+        "label": "Keep image in view while scrolling",
+        "info": "Large screens only. Most noticeable when the text is longer than the image."
+      }
+    }
+  },
+  "image_text_row": {
+    "name": "Row",
+    "settings": {
+      "image": { "label": "Image" },
+      "subheading": { "label": "Subheading" },
+      "heading": { "label": "Heading", "default": "Heading" },
+      "text": { "label": "Text", "default": "Tell shoppers the story behind this picture." },
+      "link_label": { "label": "Link label", "info": "Leave empty to make the heading the link." },
+      "link": { "label": "Link" }
+    }
+  },
+  "video": {
+    "name": "Video",
+    "settings": {
+      "video": {
+        "label": "Video",
+        "info": "If people speak in it, pick a version with captions already in the picture."
+      },
+      "mobile_video": {
+        "label": "Video for phones",
+        "info": "Upload a 720p version to save data: Shopify sends the file at the size you upload. Leave empty to show the main video on phones too."
+      },
+      "image": {
+        "label": "Cover image",
+        "info": "Shown before the video plays. Leave empty to use a picture from the video."
+      },
+      "description": {
+        "label": "Video description",
+        "info": "Read aloud to shoppers who use a screen reader. Leave empty to use the alt text of the video."
+      },
+      "playback": {
+        "label": "Playback",
+        "options": { "click": "On click, with sound", "auto": "Automatic, muted" }
+      },
+      "width": {
+        "label": "Width",
+        "options": { "full": "Full width", "page": "Page width" }
+      },
+      "shape": {
+        "label": "Shape",
+        "info": "Wide trims the top and bottom on large screens and the sides on phones, including captions. Original keeps the most of the picture. Large screens limit the height, so Square looks wider there.",
+        "options": { "original": "Original", "wide": "Wide", "square": "Square" }
+      }
     }
   },
   "names": {

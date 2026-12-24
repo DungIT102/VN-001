@@ -1,0 +1,242 @@
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+-%}
+
+{%- capture heading_html -%}
+  {%- content_for 'block', type: 'header-text', id: 'heading' -%}
+{%- endcapture -%}
+{%- capture list_html -%}
+  {%- content_for 'blocks' -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign heading_text = heading_html | strip
+  assign list_text = list_html | strip
+
+  # Every marker searched for below holds a quote or an opening bracket, which escaped merchant text cannot.
+  assign item_count = list_html | split: 'data-media-item=""' | size | minus: 1 | at_least: 0
+  assign columns = item_count | at_least: 1 | at_most: 4
+
+  # A landscape image fills a portrait or square frame by its height and needs 1.5 to 2.4 times the column width.
+  # 1.5 is the compromise between sharpness and weight.
+  assign column_width = '25vw'
+  assign landscape_width = '37.5vw'
+  case columns
+    when 1
+      assign column_width = '100vw'
+      assign landscape_width = '100vw'
+    when 2
+      assign column_width = '50vw'
+      assign landscape_width = '75vw'
+    when 3
+      assign column_width = '33.34vw'
+      assign landscape_width = '50vw'
+  endcase
+  assign image_sizes = '(min-width: 48em) ' | append: column_width | append: ', 75vw'
+  assign landscape_sizes = image_sizes
+  if section.settings.image_ratio != 'landscape'
+    assign landscape_sizes = '(min-width: 48em) ' | append: landscape_width | append: ', 110vw'
+  endif
+
+  # Item titles sit one level below the section heading. Under an h1 they already do as h2.
+  if heading_text contains '</h'
+    unless heading_text contains '</h1>'
+      assign list_html = list_html | replace: '<h2 data-media-title', '<h3 data-media-title' | replace: '</h2><!--/media-title-->', '</h3><!--/media-title-->'
+    endunless
+  endif
+
+  assign modifiers = ''
+  if section.settings.image_ratio == 'square' or section.settings.image_ratio == 'landscape'
+    assign modifiers = ' s-media-columns--' | append: section.settings.image_ratio
+  endif
+  if section.settings.gap
+    assign modifiers = modifiers | append: ' s-media-columns--gap'
+  endif
+
+  assign is_swipe = false
+  if section.settings.mobile_layout == 'swipe' and item_count > 1
+    assign is_swipe = true
+    assign modifiers = modifiers | append: ' s-media-columns--swipe'
+  endif
+
+  # A scrolling row with nothing focusable inside has to take focus itself to be keyboard scrollable.
+  # With links inside, tabindex -1 stops Firefox from adding a nameless tab stop.
+  assign needs_focus = false
+  if is_swipe
+    unless list_html contains 'data-media-link=""'
+      assign needs_focus = true
+    endunless
+  endif
+-%}
+
+{%- capture list_html -%}
+  {%- render 'media-tokens', html: list_html, sizes: image_sizes, sizes_landscape: landscape_sizes, index: section.index -%}
+{%- endcapture -%}
+
+{%- if heading_text != blank or list_text != blank or request.design_mode -%}
+  <div class="s-media-columns color-{{ scheme }}{{ modifiers }}">
+    {%- if heading_text != blank -%}
+      <div class="s-media-columns__heading">
+        {{- heading_html -}}
+      </div>
+    {%- endif -%}
+    {%- if list_text != blank -%}
+      <div
+        class="s-media-columns__scroller"
+        {%- if needs_focus %} tabindex="0" role="group" aria-label="{{ 'media_columns.scroll_label' | t }}"{% elsif is_swipe %} tabindex="-1"{% endif -%}
+      >
+        <ul class="s-media-columns__list" role="list">
+          {{- list_html -}}
+        </ul>
+      </div>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .s-media-columns: --stf-parent-align is the existing contract read by header blocks; no inline padding, images run edge to edge
+  .s-media-columns__heading: the header block prints an empty box in the editor, so the block padding sits only on a box with content
+  .s-media-columns--*: --stf-b-media-column-ratio is the public knob of the column block, portrait is its default
+  .s-media-columns--swipe: 1.2 columns per screen leaves a part of the next one in view
+  .s-media-columns__scroller: a negative outline offset keeps the focus ring inside the screen edges; while focused the list is layered under it, otherwise the positioned items paint over the ring
+  .s-media-columns__list from 48em: 22% allows at most four tracks, auto-fit lets one to three items share the row
+  .s-media-columns__scroller from 48em: it no longer scrolls; visibility hidden takes its tabindex out of the tab order while the visible list stays in the accessibility tree
+{% endcomment %}
+{%- stylesheet -%}
+  .s-media-columns {
+    --stf-parent-align: center;
+  }
+
+  .s-media-columns__heading {
+    padding-inline: var(--stf-layout-padding);
+
+    & > :where(:not(:empty)) {
+      padding-block: var(--stf-space-40) var(--stf-space-24);
+    }
+  }
+
+  .s-media-columns--square {
+    --stf-b-media-column-ratio: 1;
+  }
+
+  .s-media-columns--landscape {
+    --stf-b-media-column-ratio: 4 / 3;
+  }
+
+  .s-media-columns--gap {
+    --stf-local-s-media-columns-gap: var(--stf-space-8);
+  }
+
+  .s-media-columns--swipe {
+    --stf-local-s-media-columns-item: calc((100% - var(--stf-local-s-media-columns-gap, 0px)) / 1.2);
+    --stf-local-s-media-columns-flow: column;
+  }
+
+  .s-media-columns__scroller {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+
+    &:focus-visible {
+      outline-offset: calc(-1 * var(--stf-border-bold));
+      isolation: isolate;
+
+      & .s-media-columns__list {
+        position: relative;
+        z-index: -1;
+      }
+    }
+  }
+
+  .s-media-columns__list {
+    display: grid;
+    grid-auto-flow: var(--stf-local-s-media-columns-flow, row);
+    grid-auto-columns: var(--stf-local-s-media-columns-item, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--stf-local-s-media-columns-gap, 0);
+  }
+
+  @media (min-width: 48em) {
+    .s-media-columns__scroller {
+      overflow-x: visible;
+      visibility: hidden;
+    }
+
+    .s-media-columns__list {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(auto-fit, minmax(22%, 1fr));
+      visibility: visible;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:media_columns.name",
+  "blocks": [{ "type": "_media-column" }],
+  "settings": [
+    {
+      "type": "select",
+      "id": "image_ratio",
+      "label": "t:media_columns.settings.image_ratio.label",
+      "options": [
+        { "value": "portrait", "label": "t:media_columns.settings.image_ratio.options.portrait" },
+        { "value": "square", "label": "t:media_columns.settings.image_ratio.options.square" },
+        { "value": "landscape", "label": "t:media_columns.settings.image_ratio.options.landscape" }
+      ],
+      "default": "portrait"
+    },
+    {
+      "type": "select",
+      "id": "mobile_layout",
+      "label": "t:media_columns.settings.mobile_layout.label",
+      "options": [
+        { "value": "swipe", "label": "t:media_columns.settings.mobile_layout.options.swipe" },
+        { "value": "stack", "label": "t:media_columns.settings.mobile_layout.options.stack" }
+      ],
+      "default": "swipe"
+    },
+    {
+      "type": "checkbox",
+      "id": "gap",
+      "label": "t:media_columns.settings.gap.label",
+      "default": false
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:media_columns.name",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "heading": "",
+            "subheading": "",
+            "description": ""
+          }
+        },
+        "column_1": {
+          "type": "_media-column"
+        },
+        "column_2": {
+          "type": "_media-column"
+        }
+      },
+      "block_order": ["column_1", "column_2"]
+    }
+  ]
+}
+{% endschema %}

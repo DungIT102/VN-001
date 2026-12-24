@@ -53,7 +53,7 @@
 {%- if should_render -%}
   <a
     class="{{ classes | escape }}"
-    {%- if has_link -%}
+    {%- if has_link %}
       href="{{ href | escape }}"
     {% endif -%}
     {%- if opens_new_tab -%}
