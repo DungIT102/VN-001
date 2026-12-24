@@ -18,3 +18,5 @@ Dùng cùng `CLAUDE.md` §5.1. `tools/qa/naming.cjs check` đọc bảng này: t
 | box | dùng | từ đầy đủ | lead, 2026-12-23 |
 | nav | dùng | tên thẻ HTML `<nav>` | lead, 2026-12-23 |
 | sh, od, lc, md | không dùng | tên file viết tắt: ghi đủ tên file | người dùng, 2026-12-23 |
+| was | dùng | từ đầy đủ (giá cũ: price-was) | lead, 2026-12-24 |
+| out | dùng | từ đầy đủ (sold-out) | lead, 2026-12-24 |

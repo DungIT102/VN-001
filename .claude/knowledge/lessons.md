@@ -39,6 +39,7 @@ J6 ; assets/*.js ; \.open\(|showModal\(|cart:refresh
 J7 ; assets/*.js ; submitter|addEventListener\('submit'
 J8 ; assets/*.js ; location\.(reload|assign|replace)|\.submit\(
 J9 ; assets/*.js ; disconnectedCallback
+J10 ; assets/{main-product,quick-view,cart-drawer-update,cart-page}.js ; replaceWith|replaceChildren
 L1 ; {sections,blocks,snippets,layout}/*.liquid ; \{%-?\s*(if|unless)[^%]*%\}\s*[a-z-]+=
 L2 ; {sections,blocks,snippets}/*.liquid ; (append|prepend):\s*['"][?&]
 L3 ; {sections,blocks}/*.liquid ; "presets"
@@ -98,6 +99,7 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | J7 | Enter ở ô số lượng trong ngăn giỏ gửi thẳng tới thanh toán khi JS chưa nạp xong (FIX-43) | Trình duyệt gửi ngầm form bằng nút submit mặc định, nên `event.submitter` là nút Checkout; kiểm bằng `submitter` không phân biệt được, và chỉ thử khi module đã nạp | Form có nhiều ô và một nút submit mang hành động lớn: chặn Enter ở `keydown` ngay trong loader. Thử với module bị giữ và bị chặn | Tìm form có ô nhập mà nút submit mặc định không phải việc khách muốn khi nhấn Enter; ca mẫu: `cart-apps.cjs enter` · CHƯA RÀ |
 | J8 | Tick lọc rồi bấm ngay vào sản phẩm: khách bị kéo về collection (PRD-22, trang thật, WebKit và Firefox) | Chromium chỉ hủy `fetch` khi trang mới đã về; Safari và Firefox hủy ngay khi điều hướng bắt đầu, `catch` tưởng là lỗi mạng và gọi `location.replace` đè cú bấm. Ca chặn request không bấm link lúc request đang chạy | Đường lui tự điều hướng (`location.*`, `form.submit()`) đặt sau `catch` phải tính trường hợp khách đang rời trang | `leave-while-loading.cjs` trên Firefox và WebKit; Grep `location\.(reload\|assign\|replace)` sau `await` · ĐÃ RÀ collection; còn hở `cart-page.js` (backlog 12-24) · nơi khác CHƯA RÀ |
 | J9 | Editor dời section đúng lúc tab đang tải: request bị hủy, tab B được chọn nhưng thẻ của A hiện mãi (PRD-24, code-reviewer thấy trước khi commit) | `disconnectedCallback` hủy việc đang dở, `connectedCallback` chỉ gắn lại listener; ca dời phần tử chỉ thử lúc trang đã yên | Thành phần có request: gắn lại thì đọc trạng thái từ DOM và chạy lại việc dở | Trễ request, thao tác, dời phần tử (`parent.append(root)`), so trạng thái với nội dung đang hiện; mẫu `collection-tabs.cjs reattach` · CHƯA RÀ |
+| J10 | (kèm: HTML đọc bằng DOMParser biến noscript thành phần tử thật, form gửi hai ô id; script kiểm gộp trùng bằng Set nên che lỗi) Khách chọn gói định kỳ, đổi cỡ, giỏ nhận mua một lần (FIX-50, app Shopify Subscriptions) | Đổi biến thể thay cả thẻ form nên mất listener và ô ẩn của app; mọi cổng chỉ thử trang không có app | Không thay phần tử mà app gắn vào (form mua, dòng giỏ): giữ phần tử, thay nội dung, giữ ô ẩn lạ, bắn change trên ô id. Vùng mua nên có form và ô id ở mọi trạng thái | product-app-selling-plan.cjs; Grep replaceWith và replaceChildren trong assets/ rồi xem có form bên trong · ĐÃ RÀ trang sản phẩm; CHƯA RÀ quick view, ngăn giỏ, trang giỏ khi có app thật |
 
 ## L. Liquid, HTML, schema
 | ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
