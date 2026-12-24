@@ -7,6 +7,10 @@
    Several "pickup" blocks are swapped in document order;
    one with no counterpart in the response is emptied (tag and attributes kept). When a variant change ends on a
    sold-out "buy" region (data-sold-out), [data-status] says data-soldout.
+   Buying form: apps (subscriptions, bundles) bind to the <form> of the first load and add hidden fields to it, so that element
+   is kept for the life of the page: a swap gives it the content of the server's new form and puts the app's fields back
+   (appFields); its attributes stay, they never depend on the variant and an app may have marked them. It is remembered while a sold-out "buy" has no form. Once a swap is over (quantity, focus and URL
+   included), "change" is fired on its variant id field, the signal apps wait for; no theme listener reacts to that field.
    Gallery: the server filters the media by colour and lists the ids shown in data-media-key on .product-media. Another key =
    the whole block is replaced in the same task as the regions (the new carousel-slider sets itself up, the old one cleans up
    on disconnect); same key (another size) = not touched; no block here or in the response = skipped.
@@ -18,6 +22,10 @@ const SCOPE = '.main-product__info';
 const REGIONS = ['info', 'picker', 'buy', 'pickup', 'sticky'];
 const REQUIRED_REGIONS = ['info', 'picker'];
 const SOLD_OUT_REGION = '[data-product-region="buy"][data-sold-out]';
+const FORM = '[data-product-form]';
+const HIDDEN_FIELDS = 'input[type="hidden"][name]';
+const VARIANT_ID_NAME = 'id';
+const VARIANT_ID_FIELD = `[data-product-region="buy"] ${FORM} [name="${VARIANT_ID_NAME}"]`;
 const PICKER_REGION = '[data-product-region="picker"]';
 const GALLERY = '.product-media';
 const STATUS = '[data-status]';
@@ -27,6 +35,7 @@ const quickAddReady = window.productCardQuickAdd ? null : import(firstRoot.datas
 const { bindProductForm } = await import(firstRoot.dataset.productFormSrc);
 await quickAddReady;
 const controllers = new WeakMap(); // root -> AbortController of its bindings
+const buyForms = new WeakMap(); // root -> its buying <form>, in the page or waiting for an available variant
 
 // A gallery of one media ships no carousel script, and the page may have started with one
 const loadCarousel = (gallery) => {
@@ -42,8 +51,37 @@ const swapGallery = (root, doc) => {
   loadCarousel(next);
 };
 
+// Hidden fields an app added: the server prints no hidden field of that name. The variant id is named apart because a
+// sold-out form has none: the old one must not come back as an app field.
+const appFields = (form, serverForm) => {
+  const hiddenFields = (owner) => Array.from(owner.querySelectorAll(HIDDEN_FIELDS));
+  const serverNames = new Set([VARIANT_ID_NAME, ...hiddenFields(serverForm).map((field) => field.name)]);
+  return hiddenFields(form).filter((field) => !serverNames.has(field.name));
+};
+
+// Puts the page's own form in place of the one in the new region, which is still out of the document: the wallet in its
+// new content connects once, with the region
+const keepForm = (root, currentRegion, nextRegion) => {
+  const form = currentRegion.querySelector(FORM) || buyForms.get(root);
+  if (!form) return; // sold out since the page loaded: the server's form becomes the page's own
+  buyForms.set(root, form);
+  const serverForm = nextRegion.querySelector(FORM);
+  if (!serverForm) return;
+  const fields = appFields(form, serverForm);
+  serverForm.replaceWith(form);
+  form.replaceChildren(...serverForm.childNodes, ...fields);
+};
+
+const swapRegion = (root, current, next) => {
+  const region = document.importNode(next, true);
+  if (region.dataset.productRegion === 'buy') keepForm(root, current, region);
+  current.replaceWith(region);
+};
+
 const swapRegions = (root, scope, html) => {
   const doc = new DOMParser().parseFromString(html, 'text/html'); // inert
+  // parsed without scripting, <noscript> holds real elements: its variant select would post a second id
+  doc.querySelectorAll('noscript').forEach((fallback) => fallback.remove());
   const pairs = REGIONS.flatMap((name) => {
     const selector = `[data-product-region="${name}"]`;
     const current = Array.from(scope.querySelectorAll(selector));
@@ -52,7 +90,7 @@ const swapRegions = (root, scope, html) => {
     return current.map((region, index) => [region, next[index]]);
   });
   pairs.forEach(([current, next]) => {
-    if (next) current.replaceWith(document.importNode(next, true));
+    if (next) swapRegion(root, current, next);
     else if (current.dataset.productRegion === 'pickup') current.replaceChildren(); // no answer beats the previous variant's
   });
   swapGallery(root, doc);
@@ -83,6 +121,8 @@ const updateUrl = (variantId) => {
 const onVariantChange = (scope) => {
   const variantId = scope.querySelector(PICKER_REGION)?.dataset.variantId;
   if (variantId) updateUrl(variantId);
+  // last, so an app reading the page or the URL finds the new variant; a sold-out form has no id field and nothing to sell
+  scope.querySelector(VARIANT_ID_FIELD)?.dispatchEvent(new Event('change', { bubbles: true }));
 };
 
 const bind = (root) => {
@@ -103,6 +143,7 @@ const bind = (root) => {
 const unbind = (root) => {
   controllers.get(root)?.abort();
   controllers.delete(root);
+  buyForms.delete(root);
 };
 
 document.querySelectorAll(ROOT).forEach(bind);
