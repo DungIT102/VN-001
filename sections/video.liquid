@@ -1,0 +1,482 @@
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+
+  assign modifiers = ''
+  if section.settings.width == 'page'
+    assign modifiers = ' s-video--page'
+  endif
+  assign shape = section.settings.shape
+  if shape == 'square' or shape == 'original'
+    assign modifiers = modifiers | append: ' s-video--' | append: shape
+  endif
+
+  # A lone phone video is the main video, so picking the wrong field never hides the section.
+  assign video = section.settings.video
+  if video == blank
+    assign video = section.settings.mobile_video
+  endif
+  assign phone_video = section.settings.mobile_video
+  if phone_video == blank
+    assign phone_video = video
+  endif
+-%}
+
+{%- capture source_url -%}
+  {%- render 'video-source', video: video, max_short_side: 1080 -%}
+{%- endcapture -%}
+{%- capture phone_source_url -%}
+  {%- render 'video-source', video: phone_video, max_short_side: 720 -%}
+{%- endcapture -%}
+{%- capture heading_html -%}
+  {%- content_for 'block', type: 'header-text', id: 'heading' -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign source_url = source_url | strip
+  assign phone_source_url = phone_source_url | strip
+  if phone_source_url == blank
+    assign phone_source_url = source_url
+  endif
+  assign heading_text = heading_html | strip
+
+  assign playback = 'click'
+  if section.settings.playback == 'auto'
+    assign playback = 'auto'
+  endif
+
+  assign media_description = section.settings.description | strip
+  if media_description == blank
+    assign media_description = video.alt | strip
+  endif
+
+  assign cover_image = section.settings.image
+  assign phone_cover_image = blank
+  if cover_image == blank
+    assign cover_image = video.preview_image
+    if phone_video.id != video.id
+      assign phone_cover_image = phone_video.preview_image
+    endif
+  endif
+
+  capture image_loading
+    render 'image-loading', index: section.index
+  endcapture
+  assign image_loading = image_loading | strip
+  assign image_fetchpriority = 'auto'
+  if image_loading == 'high'
+    assign image_loading = 'eager'
+    assign image_fetchpriority = 'high'
+  endif
+
+  # On phones a landscape cover fills a square frame by its height and is cropped at the sides, so 75vw would be blurry.
+  # 110vw is the compromise between sharpness and weight. The original shape only crops when the image and video differ.
+  assign phone_sizes = '75vw'
+  if shape != 'original' and cover_image.aspect_ratio > 1.1
+    assign phone_sizes = '110vw'
+  endif
+  assign image_sizes = '(min-width: 48em) 100vw, ' | append: phone_sizes
+  assign phone_cover_sizes = '75vw'
+  if shape != 'original' and phone_cover_image.aspect_ratio > 1.1
+    assign phone_cover_sizes = '110vw'
+  endif
+  if section.settings.width == 'page'
+    assign page_width = settings.page_width | append: 'px'
+    assign image_sizes = '(min-width: ' | append: page_width | append: ') ' | append: page_width | append: ', ' | append: image_sizes
+  endif
+-%}
+
+{%- if source_url != blank or request.design_mode -%}
+  <div class="s-video color-{{ scheme }}{{ modifiers }}">
+    {%- if heading_text != blank -%}
+      <div class="s-video__heading">
+        {{- heading_html -}}
+      </div>
+    {%- endif -%}
+    {%- if source_url != blank -%}
+      <video-player class="s-video__player" data-mode="{{ playback }}">
+        {%- if cover_image != blank -%}
+          <picture class="s-video__picture">
+            {%- if phone_cover_image != blank -%}
+              {%- liquid
+                assign phone_max = phone_cover_image.width | at_most: 1500
+                assign phone_widths = '360,550,750,1100' | split: ','
+                assign phone_srcset = ''
+                for width in phone_widths
+                  assign width_number = width | plus: 0
+                  if width_number < phone_max
+                    assign entry = phone_cover_image | image_url: width: width_number
+                    assign phone_srcset = phone_srcset | append: entry | append: ' ' | append: width_number | append: 'w, '
+                  endif
+                endfor
+                assign entry = phone_cover_image | image_url: width: phone_max
+                assign phone_srcset = phone_srcset | append: entry | append: ' ' | append: phone_max | append: 'w'
+              -%}
+              <source
+                media="(max-width: 47.99em)"
+                srcset="{{ phone_srcset }}"
+                sizes="{{ phone_cover_sizes }}"
+                width="{{ phone_cover_image.width }}"
+                height="{{ phone_cover_image.height }}"
+              >
+            {%- endif -%}
+            {{- cover_image | image_url: width: 2800 | image_tag: class: 's-video__image', alt: '', widths: '360, 550, 750, 900, 1100, 1500, 1800, 2200, 2800', sizes: image_sizes, loading: image_loading, fetchpriority: image_fetchpriority -}}
+          </picture>
+        {%- endif -%}
+        <video
+          class="s-video__media"
+          controls
+          playsinline
+          preload="none"
+          poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          {%- if playback == 'auto' %} muted loop{% endif %}
+          aria-label="{% if media_description != blank %}{{ media_description | escape }}{% else %}{{ 'video.label' | t }}{% endif %}"
+        >
+          {%- if phone_source_url != source_url -%}
+            <source media="(max-width: 47.99em)" src="{{ phone_source_url }}" type="video/mp4">
+          {%- endif -%}
+          <source src="{{ source_url }}" type="video/mp4">
+        </video>
+        {%- liquid
+          if media_description != blank
+            assign play_label = 'video.play_described' | t: description: media_description
+            assign pause_label = 'video.pause_described' | t: description: media_description
+          else
+            assign play_label = 'video.play' | t
+            assign pause_label = 'video.pause' | t
+          endif
+        -%}
+        {%- if playback == 'auto' -%}
+          <button
+            type="button"
+            class="s-video__toggle"
+            data-video-toggle
+            hidden
+            aria-label="{{ pause_label }}"
+            data-label-play="{{ play_label }}"
+            data-label-pause="{{ pause_label }}"
+          >
+            {%- render 'icon', name: 'pause' -%}
+            {%- render 'icon', name: 'play' -%}
+          </button>
+        {%- else -%}
+          <button type="button" class="s-video__cover" data-video-cover hidden aria-label="{{ play_label }}">
+            <span class="s-video__icon">
+              {%- render 'icon', name: 'play' -%}
+            </span>
+          </button>
+          {%- comment -%}Printed empty at load so that screen readers announce the text video-player.js writes later.{%- endcomment -%}
+          <span class="visually-hidden" role="status" data-video-status data-label-loading="{{ 'video.loading' | t }}"></span>
+        {%- endif -%}
+      </video-player>
+      <script src="{{ 'video-player.js' | asset_url }}" defer></script>
+    {%- else -%}
+      <div class="s-video__player s-video__player--empty">
+        {{- 'image' | placeholder_svg_tag: 's-video__placeholder' -}}
+        <p class="s-video__hint body-md">{{ 'video.editor_empty' | t }}</p>
+      </div>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{%- if shape == 'original' and video.aspect_ratio -%}
+  {% style %}
+    #shopify-section-{{ section.id }} {
+      --stf-s-video-ratio: {{ video.aspect_ratio }};
+      --stf-s-video-phone-ratio: {{ phone_video.aspect_ratio | at_least: 0.8 }};
+    }
+  {% endstyle %}
+{%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet). --stf-s-video-ratio and --stf-s-video-phone-ratio are set per section by the style tag above.
+  .s-video: --stf-parent-align is the existing contract read by header blocks
+  .s-video--page: the only variant with its own spacing and page width; full width without a heading touches the edges
+  .s-video__heading: the header block prints an empty box in the editor, so the block padding sits only on a box with content
+  .s-video__player: width 100% keeps the frame full width when max-height applies; video-player is inline by default
+  .s-video__media: the transparent poster in the markup lets the cover image below show through; without it Chromium paints an opaque grey box until playback
+  .s-video__player:has(> … :focus-visible)::after: two-colour ring above the picture, a single outline can vanish into a frame; also for the cover button, whose disc can be off screen (Firefox does not scroll a partly visible element on focus)
+  .s-video__cover:focus-visible: the disc gets its own ring: a light line between two dark ones, so it shows next to a light or dark disc on any picture
+  .s-video__icon, .s-video__toggle: hover tints the disc with 16% of the text colour; the icon colour never changes, so contrast holds through the transition
+  .s-video__player[data-state] .s-video__icon::after: loading arc; base.css reduced motion stops it, the gap still marks loading
+{% endcomment %}
+{%- stylesheet -%}
+  .s-video {
+    --stf-parent-align: center;
+  }
+
+  .s-video--page {
+    --stf-local-s-video-width: var(--stf-page-width, var(--stf-container-xl));
+    --stf-local-s-video-inset: 0;
+    --stf-local-s-video-lead: 0;
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .s-video--square {
+    --stf-local-s-video-ratio: 1;
+  }
+
+  .s-video--original {
+    --stf-local-s-video-ratio: var(--stf-s-video-phone-ratio, 16 / 9);
+  }
+
+  .s-video__heading,
+  .s-video__player {
+    max-width: var(--stf-local-s-video-width, none);
+    margin-inline: auto;
+  }
+
+  .s-video__heading {
+    padding-inline: var(--stf-local-s-video-inset, var(--stf-layout-padding));
+
+    & > :where(:not(:empty)) {
+      padding-block: var(--stf-local-s-video-lead, var(--stf-space-40)) var(--stf-space-24);
+    }
+  }
+
+  .s-video__player {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: var(--stf-local-s-video-ratio, 1);
+  }
+
+  .s-video__picture,
+  .s-video__media,
+  .s-video__placeholder,
+  .s-video__cover {
+    position: absolute;
+    inset: 0;
+  }
+
+  .s-video__image,
+  .s-video__media,
+  .s-video__placeholder,
+  .s-video__cover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .s-video__media:fullscreen {
+    object-fit: contain;
+  }
+
+  .s-video__player[data-mode='click']:is([data-state='idle'], [data-state='loading']) > .s-video__media {
+    visibility: hidden;
+  }
+
+  .s-video__player:has(> :is(.s-video__media, .s-video__cover):focus-visible)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: var(--stf-border-bold) solid var(--stf-color-on-media);
+    box-shadow: inset 0 0 0 var(--stf-border-bold) var(--stf-color-scrim);
+    pointer-events: none;
+  }
+
+  .s-video__cover,
+  .s-video__icon,
+  .s-video__toggle {
+    display: grid;
+    place-items: center;
+  }
+
+  .s-video__icon,
+  .s-video__toggle {
+    border-radius: var(--stf-radius-full);
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
+    transition: background-color var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .s-video__icon {
+    --stf-icon-size: var(--stf-size-24);
+    position: relative;
+    width: var(--stf-size-64);
+    height: var(--stf-size-64);
+  }
+
+  .s-video__toggle {
+    position: absolute;
+    inset-block-end: var(--stf-space-16);
+    inset-inline-end: var(--stf-space-16);
+    width: var(--stf-size-44);
+    height: var(--stf-size-44);
+  }
+
+  .s-video__cover:hover .s-video__icon,
+  .s-video__toggle:hover {
+    background-color: color-mix(in srgb, var(--stf-scheme-text) 16%, var(--stf-scheme-bg));
+  }
+
+  .s-video__cover:focus-visible {
+    outline: none;
+  }
+
+  .s-video__cover:focus-visible .s-video__icon,
+  .s-video__toggle:focus-visible {
+    outline: var(--stf-border-bold) solid var(--stf-color-on-media);
+    outline-offset: var(--stf-border-bold);
+    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 3) var(--stf-color-scrim);
+  }
+
+  .s-video__player:is([data-state='playing'], [data-state='paused']) > .s-video__cover,
+  .s-video__player:not([data-state='paused']) .s-video__toggle > :last-child,
+  .s-video__player[data-state='paused'] .s-video__toggle > :first-child {
+    display: none;
+  }
+
+  .s-video__player[data-state='loading'] .s-video__icon::after {
+    content: '';
+    position: absolute;
+    inset: var(--stf-space-4);
+    border: var(--stf-border-bold) solid;
+    border-block-start-color: transparent;
+    border-radius: var(--stf-radius-full);
+    animation: s-video-spin calc(var(--stf-duration-base) * 3) linear infinite;
+  }
+
+  @keyframes s-video-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  .s-video__player--empty {
+    display: grid;
+    align-content: end;
+    justify-items: center;
+  }
+
+  .s-video__placeholder {
+    fill: var(--stf-scheme-text-secondary);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .s-video__hint {
+    position: relative;
+    margin-block-end: var(--stf-space-16);
+    padding: var(--stf-space-8) var(--stf-space-16);
+    text-align: center;
+    background-color: var(--stf-scheme-bg);
+  }
+
+  @media (min-width: 48em) {
+    .s-video--square,
+    .s-video--original {
+      --stf-local-s-video-max: 80svh;
+    }
+
+    .s-video--original {
+      --stf-local-s-video-ratio: var(--stf-s-video-ratio, 16 / 9);
+    }
+
+    .s-video__player {
+      aspect-ratio: var(--stf-local-s-video-ratio, 5 / 2);
+      max-height: var(--stf-local-s-video-max, none);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .s-video__icon,
+    .s-video__toggle {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+
+    .s-video__player[data-state='loading'] .s-video__icon::after {
+      border-block-start-color: ButtonFace;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:video.name",
+  "settings": [
+    {
+      "type": "video",
+      "id": "video",
+      "label": "t:video.settings.video.label",
+      "info": "t:video.settings.video.info"
+    },
+    {
+      "type": "video",
+      "id": "mobile_video",
+      "label": "t:video.settings.mobile_video.label",
+      "info": "t:video.settings.mobile_video.info"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:video.settings.image.label",
+      "info": "t:video.settings.image.info"
+    },
+    {
+      "type": "text",
+      "id": "description",
+      "label": "t:video.settings.description.label",
+      "info": "t:video.settings.description.info"
+    },
+    {
+      "type": "select",
+      "id": "playback",
+      "label": "t:video.settings.playback.label",
+      "options": [
+        { "value": "click", "label": "t:video.settings.playback.options.click" },
+        { "value": "auto", "label": "t:video.settings.playback.options.auto" }
+      ],
+      "default": "click"
+    },
+    {
+      "type": "select",
+      "id": "width",
+      "label": "t:video.settings.width.label",
+      "options": [
+        { "value": "full", "label": "t:video.settings.width.options.full" },
+        { "value": "page", "label": "t:video.settings.width.options.page" }
+      ],
+      "default": "full"
+    },
+    {
+      "type": "select",
+      "id": "shape",
+      "label": "t:video.settings.shape.label",
+      "info": "t:video.settings.shape.info",
+      "options": [
+        { "value": "original", "label": "t:video.settings.shape.options.original" },
+        { "value": "wide", "label": "t:video.settings.shape.options.wide" },
+        { "value": "square", "label": "t:video.settings.shape.options.square" }
+      ],
+      "default": "wide"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:video.name",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "heading": "",
+            "subheading": "",
+            "description": ""
+          }
+        }
+      }
+    }
+  ]
+}
+{% endschema %}

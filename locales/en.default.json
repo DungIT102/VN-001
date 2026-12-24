@@ -406,6 +406,15 @@
   "image_with_text": {
     "editor_empty": "Add an image or text to show this row."
   },
+  "video": {
+    "play": "Play video",
+    "play_described": "Play video: {{ description }}",
+    "pause": "Pause video",
+    "pause_described": "Pause video: {{ description }}",
+    "label": "Video",
+    "loading": "Loading video",
+    "editor_empty": "Choose a video to show this section."
+  },
   "blocks": {
     "button": {
       "default_label": "Button"

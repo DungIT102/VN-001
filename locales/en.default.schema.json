@@ -849,6 +849,40 @@
       "link": { "label": "Link" }
     }
   },
+  "video": {
+    "name": "Video",
+    "settings": {
+      "video": {
+        "label": "Video",
+        "info": "If people speak in it, pick a version with captions already in the picture."
+      },
+      "mobile_video": {
+        "label": "Video for phones",
+        "info": "Upload a 720p version to save data: Shopify sends the file at the size you upload. Leave empty to show the main video on phones too."
+      },
+      "image": {
+        "label": "Cover image",
+        "info": "Shown before the video plays. Leave empty to use a picture from the video."
+      },
+      "description": {
+        "label": "Video description",
+        "info": "Read aloud to shoppers who use a screen reader. Leave empty to use the alt text of the video."
+      },
+      "playback": {
+        "label": "Playback",
+        "options": { "click": "On click, with sound", "auto": "Automatic, muted" }
+      },
+      "width": {
+        "label": "Width",
+        "options": { "full": "Full width", "page": "Page width" }
+      },
+      "shape": {
+        "label": "Shape",
+        "info": "Wide trims the top and bottom on large screens and the sides on phones, including captions. Original keeps the most of the picture. Large screens limit the height, so Square looks wider there.",
+        "options": { "original": "Original", "wide": "Wide", "square": "Square" }
+      }
+    }
+  },
   "names": {
     "home": "Home",
     "appearance": "Appearance",
