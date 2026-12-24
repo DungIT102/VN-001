@@ -213,6 +213,8 @@ assign quick_view_icon = settings.card_quick_view_icon | replace: 'expand', 'zoo
 
 **Giá theo đơn vị (FIX-37).** Cuối `.product-card__price` có `render 'unit-price', product: product`, nên tắt `card_show_price` thì dòng này cũng mất. Snippet tự chọn biến thể khớp giá đang hiện, kể cả dạng "From"; không có số đo thì không thêm phần tử nào. Chi tiết và giới hạn: [unit-price-liquid.md](unit-price-liquid.md). Kiểm: `node qa/unit-price.cjs card` (từ `tools/`) ra `24.000₫/100ml` cạnh giá 120.000₫.
 
+**Giá ở chữ 200 % (FIX-48, WCAG 1.4.4).** Giá là một chuỗi liền: ở lưới 2 cột trên điện thoại nó từng tràn khỏi thẻ tới 76 px và bị che. `.product-card__price` có `overflow-wrap: anywhere` (không dùng `break-word`, vì nó không làm giảm min-content của flex item), và lề ngang của `.product-card__info` là `min(var(--stf-space-12), 10%)` để lề rem không ăn hết chỗ khi chữ to (chỉ dưới 48em; từ 48em lề 24 px thay thế). Cỡ chữ thường không đổi (đo 276 thẻ). **Cái giá:** ở 320 px chữ 200 %, giá dài gãy giữa các chữ số. Kiểm: `node qa/card-text-zoom.cjs zoom`.
+
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
 | `product` | product | Có | — | Sản phẩm cần hiện |
