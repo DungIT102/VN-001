@@ -208,6 +208,10 @@ CHỜ NGƯỜI ở mốc template (07): NVDA/VoiceOver, iPhone Safari, theme edi
 - 24-12, AA task a: A1 ĐẠT cả 7 vế (axe 0; thấp nhất 6,16:1). Đã sửa P2 tên nút trùng: hàng tab đầu lấy tên bộ sưu tập ("Next: Sale"); template dùng chuỗi thay thế `tab-row-name`, JS thay bằng tên tab trong `aria-label` trước khi chèn. Bỏ khóa `row_label`.
 - 24-12, task b thêm: `tabindex="-1"` cho hộp `tablist` (Firefox cho hộp cuộn nhận focus); tab nhận focus hoặc được chọn thì cuộn hiện trọn, thử Shift+Tab Firefox 375.
 - 24-12: giá trong thẻ bị cắt khi chữ 200 % ở lưới 2 cột là lỗi có sẵn của `product-card` (đo giống hệt ở `/collections/sale`): tách FIX-48, không thuộc H2.
+- 24-12, JS task b: nhận cả 6 chỗ lệch: "View all" khi có câu báo dùng `visibility: hidden` (giữ chỗ, không xê dịch; đổi quyết định `display: none` cũ); thêm `data-state` (ready, empty, error) trên panel; `isThrottled` chung mọi section; nạp trước hỏng thì bỏ; không viết lại reduced motion (`base.css` đã lo); `revealTab` lặp `reveal` của `product-tabs.js` → backlog (export khi được sửa file đó).
+- 24-12, lead chạy lại sau CSS cuối: switch, slow, cls (Chromium), error, fallback, editor (Firefox) ĐẠT; validate_theme sạch. 1 FAIL Firefox là điều kiện dựng ca "trước khi nâng cấp", kết quả ca vẫn đúng.
+- 24-12, CR task b: 0 P0/P1, 6 P2; nhận sửa #1–#4, #6; #5 (rê qua lại nạp lặp) ghi backlog. FN: N1–N6 ĐẠT (Chromium, WebKit; Firefox do người viết và lead chạy); FAIL Firefox của ca `editor` là lỗi dựng ca (Firefox hoãn `load` tới khi `import()` xong). 5 lỗ hổng của bộ ca thử: sửa cùng lượt.
+- 24-12, AA task b: A1, A2 ĐẠT. Cách hiểu A1: "tab → thẻ đầu" = vào panel đang hiện, hai nút mũi tên của `scroll-row` đứng trước thẻ là thứ tự có sẵn của snippet; A2 "300 ms im" tính TỔNG thời gian trả lời. Chấp nhận: panel giữ tên tab cũ trong lúc tải (khớp nội dung đang hiện); gạch chân nhấp nháy tới khi có trả lời (chỉ báo tải, reduced motion thì đứng yên). CR rà nhỏ: 0 P0/P1.
 
 ## Lịch sử
 - 2026-12-24: bản đầu.

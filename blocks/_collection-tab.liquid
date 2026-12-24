@@ -39,6 +39,7 @@
   .b-collection-tab: color inherit undoes the accent colour base.css gives every link; max-width wraps a very long name and keeps part of the next tab in view
   .b-collection-tab (min-height): 44px touch target, the underline marks the selected tab (not colour alone)
   .b-collection-tab--empty: theme editor only, a tab that has no collection yet
+  .b-collection-tab[data-busy]: set by collection-tabs.js while the tab loads; dashed (also seen in forced colors, and without motion), blinking; base.css stops the blink with reduced motion
 {% endcomment %}
 {%- stylesheet -%}
   .b-collection-tab {
@@ -61,6 +62,17 @@
 
   .b-collection-tab--empty {
     color: var(--stf-scheme-text-secondary);
+  }
+
+  .b-collection-tab[data-busy] {
+    text-decoration-style: dashed;
+    animation: b-collection-tab-busy var(--stf-duration-base) linear infinite alternate;
+  }
+
+  @keyframes b-collection-tab-busy {
+    to {
+      text-decoration-color: transparent;
+    }
   }
 {%- endstylesheet -%}
 

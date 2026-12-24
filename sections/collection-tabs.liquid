@@ -165,6 +165,7 @@
       </div>
     </template>
   </collection-tabs>
+  <script type="module" src="{{ 'collection-tabs.js' | asset_url }}"></script>
 {%- endif -%}
 
 {% comment %}
@@ -177,7 +178,8 @@
   .s-collection-tabs__row: margin 0 undoes .scroll-row, the panels own the spacing (two classes beat it)
   .s-collection-tabs__row--bordered, .s-collection-tabs__grid--bordered: listing gap "none" only, one line between cards; the clip hides the outer line (the card focus ring is inset, so it is not cut)
   .s-collection-tabs__message: minmax(0, 1fr), max-width on the text and the link, and anywhere, keep a long word from widening the page (base.css gives p break-word, which only breaks once the width is capped)
-  .s-collection-tabs__panels:has(...) + .s-collection-tabs__view-all: a visible message already links to the collection, so "View all" would repeat it
+  .s-collection-tabs__panels:has(...) + .s-collection-tabs__view-all: a visible message already links to the collection, so "View all" would repeat it; hidden but keeping its place, so the page below does not move between tabs
+  .s-collection-tabs[data-upgraded] .s-collection-tabs__panel: a panel that the script shows fades in; data-upgraded keeps the first one from fading at load; base.css ends it at once with reduced motion
   MOVE→base.css: .s-collection-tabs__grid--bordered (shared bordered grid, FIX-33)
 {% endcomment %}
 {%- stylesheet -%}
@@ -271,7 +273,15 @@
   }
 
   .s-collection-tabs__panels:has(> :not([hidden]) > .s-collection-tabs__message) + .s-collection-tabs__view-all {
-    display: none;
+    visibility: hidden;
+  }
+
+  .s-collection-tabs[data-upgraded] .s-collection-tabs__panel {
+    transition: opacity var(--stf-duration-base) var(--stf-ease-out);
+
+    @starting-style {
+      opacity: 0;
+    }
   }
 
   @media (min-width: 48em) {
