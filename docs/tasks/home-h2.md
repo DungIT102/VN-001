@@ -217,6 +217,7 @@ CHỜ NGƯỜI ở mốc template (07): NVDA/VoiceOver, iPhone Safari, theme edi
 - 24-12, CR task c: 1 P1 + 5 P2. Chốt: cột ảnh chỉ dính khi KHÔNG có `text` (chữ dài làm phần dưới khuất tới cuối section, Shift+Tab về link không thấy focus, WCAG 2.4.11), modifier in từ Liquid thay `:has()`; chiều cao header đọc biến có sẵn; bỏ viền lẻ khi 1 thẻ; section đứng đầu mà không có ảnh thì thẻ 1 `eager` + `high`; `info` bộ sưu tập nói rõ 8 sản phẩm đầu. Lặp h2 → h3 và lưới viền: backlog. MẤT được chấp nhận: có đoạn chữ và danh sách dài thì dưới ảnh trống; merchant chọn Carousel để tránh.
 - 24-12, FQ task c: N1, N2, N3, P1, V1 ĐẠT ba trình duyệt (trước lượt sửa gộp). Lead đã sửa gộp 5 điểm CR (CSS 3.035 B); fixture thêm `s7` (8 thẻ, `link_label`, không `text` = ca cột dính). `s3` chỉ có chữ: giữ hai cột.
 - 24-12, AA task c: A1, A1b, A1c ĐẠT; A1d trượt ở màn thấp + chữ 200 % (ảnh còn 0–28 px): cột dính chỉ bật khi màn cao ≥ 36em; lead chạy lại script tái hiện: ảnh 312–400 px, 7/7 ca focus PASS, CLS 0, CSS 3.080 B. `scroll-row` không có vùng đặt tên: backlog.
+- 24-12, Task.06 (lead đo, 5 trang × 9 lượt, xen kẽ, `BLOCK=theme`): P1 ĐẠT. Mobile: base 93 / 2,78 s; tabs3rd 93 / 2,86 (+0,08); image3rd 92 / 2,91 (+0,13). Desktop: 94 / 1,34; 94 / 1,35; 93 / 1,37. A11y 100, CLS ≤ 0,0014. P2: tabs1st mobile 93 / 2,84 (LCP = ảnh thẻ 1), image1st 93 / 2,91 (LCP = ảnh lớn); desktop 97 / 1,04 và 97 / 1,08. TTFB 1,11–1,24 s mọi trang (bản xem thử), tải ảnh ~0,1 s: LCP > 2,5 s ghi nợ refactor. Đổi tab ở Grid: CLS ≤ 0,005 mỗi lần.
 
 ## Lịch sử
 - 2026-12-24: bản đầu.
