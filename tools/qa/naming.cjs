@@ -101,6 +101,11 @@ function questionsFor(name) {
   return { words, questions };
 }
 
+// Shared contract set by any parent and read by header-text / header-button (alignment "inherit").
+// --stf-icon-size is the public size knob of snippets/icon.liquid.
+// Both are older than CLAUDE.md 5.1; to be renamed in the refactor, with all their readers at once.
+const PARENT_CONTRACT = new Set(['--stf-parent-align', '--stf-icon-size']);
+
 function check(filters) {
   const wanted = (file) => !filters.length || filters.some((part) => file.includes(part));
   const problems = [];
@@ -114,7 +119,7 @@ function check(filters) {
     }
   }
   for (const [name, set] of declared) {
-    if (name.startsWith('--shopify-')) continue;
+    if (name.startsWith('--shopify-') || PARENT_CONTRACT.has(name)) continue;
     const isPrivate = name.startsWith('--stf-local-');
     const owner = ownerOf(localPart(name));
     for (const file of set) {

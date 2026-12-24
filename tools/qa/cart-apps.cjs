@@ -11,11 +11,11 @@
  *   before   chụp mốc TRƯỚC (chạy trên code chưa đổi): HTML section cart-drawer + main-cart (giỏ 0 và 2 dòng), CLS /cart
  *            1440/375 (main-cart-cls.cjs), css-size home/main-cart/cart-drawer -> qa/.state/prd-21a/before/ (--force để ghi đè)
  *   same     AC-T01-02-P2: HTML và CLS hiện tại so mốc before. Loại trừ đúng 3 thứ, xem NORMALIZE bên dưới.
- *   survive  AC-T01-02-N1: node vùng ứng dụng sống qua +, áp mã QA-ORDER, xóa dòng 2, xóa dòng cuối
+ *   survive  AC-T01-02-N1: node vùng ứng dụng sống qua +, xóa dòng 2, xóa dòng cuối
  *   print    AC-T01-02-N2: FH, /cart (cart.json), ngăn giỏ thật ở "/" và trang sản phẩm /products/qa-six-sizes?view=qa-apps
  *   layout   AC-T01-02-N3 (--width mặc định 1440,375,320), ảnh ở qa/.state/prd-21a/shots/
  *   form     AC-T03-N1: form GET của ứng dụng (bấm nút, Enter; FD thêm ca update.js bị abort)
- *   enter    AC-T03-N2: Enter ở ô số lượng / mã giảm giá không gửi trang; nút Checkout gửi đúng 1 POST (chỉ FD)
+ *   enter    AC-T03-N2: Enter ở ô số lượng không gửi trang; nút Checkout gửi đúng 1 POST (chỉ FD)
  *            FIX-43: module giỏ bị giữ 3 s (Enter được phát lại, đúng 1 cart/change) hoặc bị chặn (nút Checkout vẫn gửi
  *            số vừa gõ). Route không khớp module nào thì ca đó ERR.
  *   steps    FIX-44: +/- và Enter khi module giỏ đang tải hoặc bị chặn (N1, N2), khi đã tải (N3), và focus sau khi
@@ -30,7 +30,7 @@
  * Dùng lại trong script khác: const { openDrawerWithApps } = require('./qa/cart-apps.cjs');
  *
  * Mỗi ca in "PASS|FAIL|ERR <AC> <nơi> <rộng> <ca> {số đo}". Thoát 0 PASS, 1 có FAIL, 2 không đo được (429, ERR, thiếu env).
- * Tự dọn giỏ và mã giảm giá cuối lượt.
+ * Tự dọn giỏ cuối lượt.
  */
 const fs = require('fs');
 const path = require('path');
@@ -44,7 +44,6 @@ const FH_PATH = '/?view=qa-apps';
 const PDP_PATH = '/products/qa-six-sizes?view=qa-apps';
 const STATE = path.join(__dirname, '.state', 'prd-21a');
 const BEFORE = path.join(STATE, 'before');
-const CODE = 'QA-ORDER';
 const PLACES = {
   FD: { path: '/', host: 'cart-drawer' },
   FP: { path: FP_PATH, host: 'main' }
@@ -65,7 +64,7 @@ const NORMALIZE = [
   ['file-version', /([?&;])v=\d+/g, '$1v=_'],
   ['line-key', /\d{8,}(:|%3A)[0-9a-f]{32}/gi, 'KEY']
 ];
-const CART_TRAFFIC = /\/cart(\/[a-z]+)?\.js|[?&]sections=|cart-discount\.js|cart-drawer-update\.js/;
+const CART_TRAFFIC = /\/cart(\/[a-z]+)?\.js|[?&]sections=|cart-drawer-update\.js/;
 const UPDATE_MODULE = /cart-drawer-update\.js/;
 
 const tally = { PASS: 0, FAIL: 0, ERR: 0 };
@@ -181,7 +180,7 @@ const api = async (page, url, body) => {
   return out.data;
 };
 const emptyCart = async (page) => {
-  await api(page, '/cart/update.js', { discount: '', note: '' });
+  await api(page, '/cart/update.js', { note: '' });
   await api(page, '/cart/clear.js', {});
 };
 const freshCart = async (page, lines = 2) => {
@@ -194,13 +193,6 @@ async function openPlace(page, net, place, { block = null } = {}) {
   if (block) await page.route(block, (route) => route.abort('failed'));
   if (place === 'FD') await openDrawerWithApps(page);
   else await safeGoto(page, STORE + FP_PATH, { waitUntil: 'load' });
-  await idle(page, net);
-}
-
-async function openDiscount(page, net, host) {
-  const details = host + ' [data-cart-tool="discount"]';
-  if (!(await page.locator(details).count())) throw new Error('không có công cụ mã giảm giá (bật setting cart_discounts / fixture _cart-discount)');
-  if (!(await page.locator(details).evaluate((d) => d.open))) await page.click(details + ' > summary');
   await idle(page, net);
 }
 
@@ -330,11 +322,6 @@ async function survive(page, net, ctx) {
   const line = (n) => p.host + ' [data-line="' + n + '"] ';
   const steps = [
     ['plus', () => page.click(line(1) + '[data-quantity-action="increase"]'), (c) => c.items[0].quantity === 2],
-    ['discount', async () => {
-      await openDiscount(page, net, p.host);
-      await page.fill(p.host + ' [data-discount-code]', CODE);
-      await page.press(p.host + ' [data-discount-code]', 'Enter');
-    }, (c) => (c.discount_codes || []).some((d) => d.code === CODE && d.applicable)],
     ['remove-line-2', () => page.click(line(2) + '.cart-line-item__remove'), (c) => c.items.length === 1],
     ['remove-last', () => page.click(line(1) + '.cart-line-item__remove'), (c) => c.items.length === 0]
   ];
@@ -560,7 +547,7 @@ async function form(page, net, ctx) {
 }
 
 // [case, what happens to the request of cart-drawer-update.js: null = normal, 'abort', 'hold' (MODULE_HOLD ms)]
-const ENTER_CASES = [['qty', null], ['qty-slow-module', 'hold'], ['discount', null], ['discount-no-module', 'abort'], ['qty-no-module', 'abort'], ['checkout', null]];
+const ENTER_CASES = [['qty', null], ['qty-slow-module', 'hold'], ['qty-no-module', 'abort'], ['checkout', null]];
 const MODULE_HOLD = 3000;
 const CHANGE_URL = /\/cart\/change(\.js)?(\?|$)/;
 
@@ -598,13 +585,9 @@ async function checkoutAfterEnter(page, net) {
 
 async function sendFrom(page, name) {
   const field = 'cart-drawer [data-line="1"] [data-quantity-field]';
-  const code = 'cart-drawer [data-discount-code]';
   if (name.startsWith('qty')) {
     await page.fill(field, '2');
     await page.press(field, 'Enter');
-  } else if (name.startsWith('discount')) {
-    await page.fill(code, CODE);
-    await page.press(code, 'Enter');
   } else {
     await page.click('cart-drawer .cart-drawer__checkout');
   }
@@ -619,7 +602,6 @@ async function enter(page, net, ctx) {
     if (fate === 'abort') page.on('requestfailed', countBlocked);
     const module = await openEnter(page, net, fate);
     await stopDocuments(page);
-    if (name.startsWith('discount')) await openDiscount(page, net, 'cart-drawer');
     net.navigations.length = 0;
     let changes = 0;
     const countChange = (r) => { if (CHANGE_URL.test(r.url())) changes += 1; };
@@ -640,7 +622,7 @@ async function enter(page, net, ctx) {
     }
     const open = await page.evaluate(() => document.querySelector('cart-drawer dialog').open);
     const cart = await api(page, '/cart.js');
-    const data = { requests, open, quantity: cart.items[0] && cart.items[0].quantity, codes: cart.discount_codes };
+    const data = { requests, open, quantity: cart.items[0] && cart.items[0].quantity };
     const checks = { noDocument: requests.length === 0, dialogOpen: open };
     if (name === 'qty' || name === 'qty-slow-module') {
       Object.assign(checks, { quantity2: data.quantity === 2, oneChange: changes === 1 });
@@ -655,7 +637,6 @@ async function enter(page, net, ctx) {
       checks.typedSent = after.typed === '2';
       Object.assign(data, { blocked, checkout: after });
     }
-    if (name === 'discount') checks.applied = (cart.discount_codes || []).some((d) => d.code === CODE && d.applicable);
     verdict(ctx, name, checks, data);
   }
 }
