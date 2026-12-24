@@ -49,6 +49,8 @@ Setting section (không phải Theme settings). Hiệu lực ở đây = section
 | `button_label` | Chữ nút | **"Subscribe"** | `button` snippet | Ngay |
 | `secondary_text` (`richtext`) | Dòng phụ (privacy) | mặc định có | `.newsletter-popup__secondary` | Ngay |
 
+**Bẫy (FIX-46, commit `3ec8237`):** ảnh không alt phải in `alt=""`, vì `image_tag` bỏ hẳn thuộc tính khi nhận `nil`; code gán `popup_image_alt = popup_image.alt | default: ''`. Chưa thử trên trang thật.
+
 `text` và `secondary_text` in qua `safe-rich-text`: thẻ ngoài danh sách cho phép hiện thành chữ (FIX-40). Xem [safe-rich-text-liquid.md](safe-rich-text-liquid.md).
 
 - Trong editor (`request.design_mode`) điều kiện `home_only`/`hide_for_customers` bị bỏ qua để popup luôn render và chọn section là thấy.

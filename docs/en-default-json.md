@@ -357,3 +357,5 @@ Chỉ có `en.default*`.
 5. (PRD-21a) Dán một bảng vào Custom Liquid: khung có `aria-label` "Table, scroll sideways to see more".
 
 Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.skip_to_content`, `carousel.*`, `site_header.*`, `cart_drawer.*` hoặc `cart.*`, `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`, `scroll_row.*`, `products.sticky_bar.*`, `products.videos.*`, `products.style_with.*`.
+
+(PRD-23, H1) Nhóm khóa mới: `faq`, `media_columns`, `image_with_text`, `media_caption`, `video` (chủ yếu là câu báo trong editor khi section trống; `video` còn có tên nút phát, dừng và câu "Loading video" cho trình đọc màn hình). Ý nghĩa từng khóa: tài liệu của section tương ứng.

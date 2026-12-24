@@ -170,3 +170,15 @@ Lượt 1 dựng `index.qa-home-h1c-{base,v1st,v3rd,auto3rd}.json` (`base` = b�
 - 24-12, Task c design-fidelity-qa: N2, P1 ĐẠT (thẻ 326,9 px ở 1440, tỉ số pixel 1,03, CLS 0); N3 đủ sau khi thêm b6 (có link, thiếu nhãn: 0 thẻ a). Sửa P2: hàng 1-2 thẻ bám cột chữ (justify start từ 75em), CSS 1.384 B. Giữ: chữ căn giữa theo cả hàng gồm tên thẻ; hover của text-link chưa có hiệu ứng (snippet dùng chung, backlog).
 - 24-12, Task c code-reviewer bản cuối: 0 P0; một P1 (chữ dài trong p không ngắt) lead BÁC: base.css:398 khai overflow-wrap cho cả p, và design-fidelity-qa đo chuỗi 150 ký tự ở 1440, 1200, 375, 320 không tràn. validate_theme 2/2, theme check 0 error.
 - 24-12, Task c a11y-auditor: A1 ĐẠT (axe 0 ở Chromium 375, 1200, 1440; 320 và 320×256 không cuộn ngang; chữ 200 % không tràn trong section; Tab và Shift+Tab Firefox luôn thấy vòng focus). Lead chốt cách hiểu: vòng focus còn thấy một phần là đạt (WCAG 2.4.7); Shift+Tab ở Firefox chỉ ló 21-30 % thẻ, có cả ở kiểu Above. Nợ kiểm: NVDA/VoiceOver, theme editor, cảm ứng thật, thứ tự loading trên trang sản phẩm (kiểu Beside).
+
+### Kết quả Task.06 (lead chạy, 24-12, tools/qa/lighthouse-interleave.cjs, BLOCK=theme, 3 vòng × 3 lượt xen kẽ, trung vị 9 lượt)
+
+|Trang|Mobile Perf / LCP (so base)|Desktop Perf / LCP (so base)|CLS lớn nhất|
+|-|-|-|-|
+|base|93 / 2.788 ms|94 / 1.324|0,001|
+|v3rd (video bấm phát, vị trí 3)|93 / 2.833 (+45)|94 / 1.392 (+68)|0,001|
+|auto3rd (video tự phát)|93 / 2.826 (+38)|94 / 1.382 (+58)|0,001|
+|bs3rd (hàng Beside)|92 / 2.918 (+130, khoảng dao động trùng base)|95 / 1.292 (−32)|0,001|
+|v1st (video đứng đầu)|92 / 2.912 (+124)|96 / 1.120 (−204)|0,001|
+
+A11y 100 mọi trang. P1 ĐẠT. P2 ĐẠT: phần tử LCP là img.s-video__image; mobile vượt 2,5 s như base (nợ đợt refactor). Giữ sizes 110vw.

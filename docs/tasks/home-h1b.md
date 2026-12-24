@@ -126,3 +126,15 @@ Lượt 1 dựng `index.qa-home-h1b-{base,mc1st,mc3rd,iwt1st,iwt3rd}.json` (`bas
 - 24-12, code-reviewer (bản cuối) và a11y-auditor trên trang thật: P0 ảnh chưa nhập alt mất hẳn thuộc tính alt (image_tag bỏ khi nhận nil): gán rỗng mặc định. P1 từ dài làm tràn cột do F3: __content khai grid-template-columns minmax(0, 1fr). Firefox có điểm dừng Tab thừa ở hàng vuốt có link: tabindex -1. Lead sửa, đo lại bằng tools/qa/media-sections.cjs ở Chromium, Firefox, WebKit × 1440, 768, 375, 320: failed=0 (axe 0, img thiếu alt 0). a-A1, a-A2, b-A1 ĐẠT.
 - Ghi nợ: viền focus của hàng vuốt vẽ trên ảnh, có thể dưới 3:1 ở đoạn qua ảnh tối; hai mục chỉ có ảnh và link thì cùng tên View more (tài liệu khuyên nhập nhãn hoặc alt); NVDA/VoiceOver; Safari thật; theme editor; WebKit chưa thử bấm link, hover.
 - CSS 5 file 4.797 B min (trần 4.800).
+
+### Kết quả Task.06 (lead chạy, 24-12, lighthouse-store-cookie.mjs, BLOCK=theme)
+Lượt 1 (5 lượt mỗi trang, máy có agent khác chạy) bị nhiễu: media-columns desktop +0,23 s. Lượt 2 xen kẽ 3 vòng × 3 lượt, máy rảnh, trung vị 9 lượt:
+
+|Trang|Mobile Perf / LCP|Desktop Perf / LCP|CLS lớn nhất|
+|-|-|-|-|
+|base|93 / 2.839 ms|91 / 1.598|0,001|
+|mc3rd|93 / 2.841|94 / 1.463|0,001|
+|iwt3rd|93 / 2.842|93 / 1.442|0,001|
+|mc3rd, ảnh lazy hết|93 / 2.839|94 / 1.333|0,001|
+
+P1, P2, P5 ĐẠT (không vượt base + 0,15 s). Ảnh lazy hết không nhanh hơn ngoài nhiễu nên giữ quy tắc ảnh 1 eager. P4 ĐẠT (tải tối đa 1,17 lần cần). P3 (mobile, 5 lượt, chỉ có số lượt 1): mc1st 3.234 ms, iwt1st 3.367 ms, phần tử LCP là ảnh đầu: vượt 2,5 s, nợ cho đợt refactor; base cũng vượt (2,84 s).
