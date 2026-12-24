@@ -1,6 +1,7 @@
 /* product-form: shared buying-form behaviour, bound by the host that owns the markup (no custom element, no globals).
    bindProductForm(scope, { signal, sectionUrl(optionValues), render(html), say(key, text), opener, onAdded }):
-   - option change: re-fetch the section with option_values, host render() swaps the markup; only the last response is applied
+   - option change: re-fetch the section with option_values, host render() swaps the markup; only the last response is applied.
+     Focus stays on the control the customer is on by then; it goes to the changed option only when it would be lost
    - quantity stepper ("-" mirrors value <= min in aria-disabled ONLY if the markup already carries that attribute), submit (Add goes through window.productCardQuickAdd; Buy it now or no cart-drawer: normal submit)
    - say(key, text) keys (key omitted = clear the status):
        loading: variant request running, or submit blocked by it
@@ -11,7 +12,9 @@
      The host status region MUST carry data-<key> (loading, adding, added, failed, error) holding the localized
      message; a key without its data-<key> leaves the status empty, so add the attribute with any new key.
    - emits product-form:variant-change (bubbles from scope, detail { variantId }) after a successful swap
-   Listeners and the pending request die with `signal`. */
+   Listeners and the pending request die with `signal`.
+   Also shared by the hosts that fetch their own section (quick-view.js, cart-line-edit.js): fetchHtml, productSectionUrl,
+   installStyle. */
 const OPTION_INPUTS = 'input[data-option-input]';
 const QUANTITY_FIELD = '[data-quantity-field]';
 const BUY_NOW_BUTTON_NAME = 'return_to';
@@ -19,6 +22,55 @@ const ADDED_NOTE = '[data-product-form-added]';
 
 export const fetchHtml = (url, signal) =>
   fetch(url, { signal }).then((res) => (res.ok ? res.text() : Promise.reject(res.status)));
+
+// Section Rendering URL of a product; optionValues (ids of the chosen option values) decide the variant instead of ?variant=
+export const productSectionUrl = (href, sectionId, optionValues) => {
+  const url = new URL(href, location.href);
+  url.searchParams.set('section_id', sectionId);
+  if (optionValues) {
+    url.searchParams.delete('variant');
+    url.searchParams.set('option_values', optionValues);
+  }
+  return url.href;
+};
+
+// The page has no CSS of a section it did not render: keep the one sent with the section (doc) in root, once
+export const installStyle = (root, doc) => {
+  const css = doc.querySelector('style[data-section-stylesheet]');
+  const old = root.querySelector('style[data-section-stylesheet]');
+  if (!css || (old && old.textContent === css.textContent)) return;
+  const style = document.createElement('style');
+  style.setAttribute('data-section-stylesheet', '');
+  style.textContent = css.textContent;
+  if (old) old.replaceWith(style);
+  else root.prepend(style);
+};
+
+// Call before a swap of the markup in scope; the function returned puts focus back after it.
+// The same control is found by its id (positional, so equal in the new markup), else by tag, first class and position,
+// if the new markup has as many of those as the old one (else the position may be another control's).
+const keepFocus = (scope, radio) => {
+  const active = document.activeElement;
+  const byId = (id) => scope.querySelector('#' + CSS.escape(id));
+  const focusRadio = () => byId(radio.id)?.focus();
+  // on a control outside scope: left alone (a close button, the header) unless the host's render() replaced it too (the
+  // product gallery). An ancestor of scope is no control: WebKit does not focus a clicked radio and leaves focus on body
+  // or the dialog
+  if (active && !active.contains(scope) && !scope.contains(active)) return () => active.isConnected || focusRadio();
+  const [firstClass] = active?.classList || [];
+  const selector = active && active.localName + (firstClass ? '.' + CSS.escape(firstClass) : '');
+  const alike = () => (active ? Array.from(scope.querySelectorAll(selector)) : []);
+  const before = alike();
+  return () => {
+    if (active && active === document.activeElement && scope.contains(active)) return; // not replaced
+    const after = alike();
+    const samePlace = after.length === before.length ? after[before.indexOf(active)] : null;
+    const twin = active?.id ? byId(active.id) : samePlace;
+    twin?.focus();
+    // no such control any more, or it is disabled now
+    if (!scope.contains(document.activeElement)) focusRadio();
+  };
+};
 
 const syncMinState = (field) => {
   const decrease = field.closest('[data-quantity-input]')?.querySelector('[data-quantity-action=decrease]');
@@ -60,10 +112,11 @@ export const bindProductForm = (scope, { signal, sectionUrl, render, say, opener
       .then((html) => {
         if (request.signal.aborted) return;
         const keptQuantity = scope.querySelector(QUANTITY_FIELD)?.value; // read late: the stepper may have moved meanwhile
+        const restoreFocus = keepFocus(scope, radio);
         render(html);
         const field = scope.querySelector(QUANTITY_FIELD);
         if (field && keptQuantity) setQuantity(field, keptQuantity);
-        document.getElementById(radio.id)?.focus(); // ids are positional: the same radio exists in the new markup
+        restoreFocus();
         say();
         finish();
         const variantId = scope.querySelector('[data-product-form] [name=id]')?.value;

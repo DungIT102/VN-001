@@ -25,16 +25,6 @@ const loadForm = () => {
   return formModule;
 };
 
-const sectionUrl = (href, optionValues) => {
-  const url = new URL(href, location.href);
-  url.searchParams.set('section_id', SECTION_ID);
-  if (optionValues) {
-    url.searchParams.delete('variant'); // option_values must decide the variant
-    url.searchParams.set('option_values', optionValues);
-  }
-  return url.href;
-};
-
 // status text and its state flag; no key clears both. Texts come from data-* rendered by the server
 const sayInto = (status) => (key, text) => {
   if (!status) return;
@@ -44,10 +34,10 @@ const sayInto = (status) => (key, text) => {
 };
 
 export const prefetch = (link) => {
-  const url = sectionUrl(link.href);
+  const url = link.href;
   if (!cache.has(url)) {
     const request = loadForm()
-      .then(({ fetchHtml }) => fetchHtml(url))
+      .then(({ fetchHtml, productSectionUrl }) => fetchHtml(productSectionUrl(url, SECTION_ID)))
       .catch((error) => {
         cache.delete(url);
         throw error;
@@ -69,17 +59,6 @@ const parseSection = (html) => {
   return { doc, product, title };
 };
 
-const installStyle = (root, doc) => {
-  const css = doc.querySelector('style[data-section-stylesheet]');
-  const old = root.querySelector('style[data-section-stylesheet]');
-  if (!css || (old && old.textContent === css.textContent)) return;
-  const style = document.createElement('style');
-  style.setAttribute('data-section-stylesheet', '');
-  style.textContent = css.textContent;
-  if (old) old.replaceWith(style);
-  else root.prepend(style);
-};
-
 const loadCarousel = (doc) => {
   const script = doc.querySelector('script[src*="carousel-slider"]');
   if (script && !customElements.get('carousel-slider')) import(script.src).catch(() => {});
@@ -88,7 +67,7 @@ const loadCarousel = (doc) => {
 const render = (ctx, html) => {
   const { doc, product, title } = parseSection(html);
   ctx.content.replaceChildren(document.importNode(product, true));
-  installStyle(ctx.root, doc);
+  ctx.form.installStyle(ctx.root, doc);
   loadCarousel(doc);
   return title.id;
 };
@@ -115,12 +94,13 @@ export const open = (link, detail) => {
   ctx.say();
   link.setAttribute('aria-busy', 'true'); // the dialog is still closed: its status region is not announced yet
   return Promise.all([prefetch(link), loadForm()])
-    .then(([html, { bindProductForm }]) => {
+    .then(([html, form]) => {
       if (controller.signal.aborted) return;
+      ctx.form = form; // product-form.js: render() uses it too
       dialog.setAttribute('aria-labelledby', render(ctx, html));
-      bindProductForm(content, {
+      form.bindProductForm(content, {
         signal: controller.signal,
-        sectionUrl: (optionValues) => sectionUrl(link.href, optionValues),
+        sectionUrl: (optionValues) => form.productSectionUrl(link.href, SECTION_ID, optionValues),
         render: (markup) => render(ctx, markup),
         say: ctx.say,
         opener: link,

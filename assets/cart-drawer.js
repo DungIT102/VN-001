@@ -5,6 +5,7 @@
    the field changes), stops Enter in a quantity field and notes a number typed there; each touched field is handed to
    commit() once attached. A note typed meanwhile is saved by the module when it attaches; after a failed import the
    loader says it is not saved (the text stays and goes with Checkout). Closing the drawer closes an open tool dialog.
+   A press on [data-line-edit] writes the line's key and URL on the dialog it opens (data-edit-key, data-edit-url).
    Tool dialogs are children of this element AFTER the drawer dialog, never inside it (WebKit: Tab leaves a nested modal
    dialog), so the drawer dialog must stay the first dialog in the element.
    The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
@@ -62,9 +63,13 @@ if (!customElements.get('cart-drawer')) {
           trigger.focus();
         });
       }, { signal });
-      this.addEventListener('click', (event) => this.holdStep(event), { signal });
+      this.addEventListener('click', (event) => {
+        this.noteEditedLine(event);
+        this.holdStep(event);
+      }, { signal });
       this.addEventListener('keydown', (event) => this.holdEnter(event), { signal });
       this.addEventListener('change', (event) => this.holdTyped(event), { signal });
+      this.addEventListener('overlay:open', (event) => this.checkTool(event.target), { signal });
       this.addEventListener('overlay:close', () => this.warnUnsavedNote(), { signal });
       // Only the Checkout button may send the drawer form. Enter in a quantity field submits with that same button
       // as submitter, so it cannot be told apart here: it is stopped on keydown (holdEnter, then the module).
@@ -100,6 +105,27 @@ if (!customElements.get('cart-drawer')) {
           : Promise.resolve(null);
       }
       return this.pending;
+    }
+
+    // the dialog learns which line it edits before it opens, also while the module (which reads this) is on its way
+    noteEditedLine(event) {
+      const pencil = event.target.closest('[data-line-edit]');
+      const sheet = pencil && document.getElementById(pencil.getAttribute('commandfor'));
+      if (!sheet) return;
+      sheet.dataset.editKey = pencil.closest('[data-key]').dataset.key;
+      sheet.dataset.editUrl = pencil.dataset.editUrl;
+    }
+
+    // "loading" until the tool module takes over; without it nothing fills the dialog: say so each time one is opened
+    async checkTool(sheet) {
+      const root = sheet.querySelector('[data-cart-tool-src]');
+      if (!root) return;
+      const error = root.querySelector('[data-cart-tool-error]');
+      root.dataset.state = 'loading';
+      error.textContent = ''; // left by the opening before
+      if ((await this.load()) || !this.abort || this.abort.signal.aborted) return;
+      root.dataset.state = 'error';
+      error.textContent = root.dataset.textNetwork;
     }
 
     // the control this event is the loader's to handle: none once the module listens, never one of an app's own

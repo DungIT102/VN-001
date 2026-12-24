@@ -1,17 +1,19 @@
 /* cart-drawer-update: lazy ES module loaded by cart-drawer.js (data-update-src) on first open or first cart:refresh.
    attach(el, signal, scope = DRAWER) wires the cart updates (Cart AJAX API: /cart/change.js with bundled section HTML, /cart/update.js for the note)
-   and returns { refresh, announce, enqueue, say, commit } (announce('added') reads the "added" live string of the
+   and returns { refresh, announce, enqueue, say, commit, currentKey } (announce('added') reads the "added" live string of the
    last refresh; empty after a failed or aborted refresh, so it stays silent). Every listener and request is tied to
    `signal` (aborted in disconnectedCallback). commit(field, kind) sends the number of a quantity field as if it had
    just been entered; kind ('field' | 'increase' | 'decrease') says which control gets focus back. Only the drawer
    loader calls it, for what was pressed before this module was attached.
-   enqueue(job) and say(text) are for the lazy tool modules: a tool is a [data-cart-tool] details whose
+   enqueue(job) and say(text) are for the lazy tool modules: a tool is a [data-cart-tool] dialog (or details) whose
    [data-cart-tool-src] module is import()ed when it opens, then attach(el, api, signal) returns { submit(controlId) }.
    job({ post, sectionId }) resolves { isChanged, html } and runs while no other cart write is in flight; enqueue settles
    after the cart is redrawn. A redraw keeps open tools, typed text and focus, and fires cart-tools:swap on el.
    The drawer's tools are dialogs (dialog[data-cart-tool]) after the drawer dialog, not inside it, so outside the redrawn
    regions, opened by a command="show-modal" button that may be redrawn: closing one saves the note and gives focus back
-   (not when the drawer around the button is closed); one whose button is gone is closed.
+   (not when the drawer around the button is closed); one whose button is gone is closed. A dialog opened from a cart line
+   carries data-edit-key, written by the loader on the press: the key printed on that line, moved along by each redraw
+   (empty: the line is gone). Its button is the one of that line only. currentKey(key) gives the server's key of a printed one.
    A note that could not be saved stays typed, is shown on every scope.noteError match and said once. An open tool dialog
    locks scope.live: the latest sentence (and line refusals) is held and written when the dialog closes.
    scope maps roles to CSS selectors inside el (content, live, items, empty, note, noteError?, count?, title?, footer?) plus errorPrefix
@@ -130,7 +132,7 @@ function restoreSpot(el, spot) {
   if (!spot) return false;
   let node = null;
   if (spot.selector) {
-    const line = spot.key && el.querySelector('[data-key="' + CSS.escape(spot.key) + '"]');
+    const line = spot.key && lineOf(el, spot.key);
     node = line && line.querySelector(spot.selector);
   } else if (spot.id) node = byId(el, spot.id);
   if (!node) return false;
@@ -139,49 +141,60 @@ function restoreSpot(el, spot) {
   return true;
 }
 
-const openerOf = (el, sheet) => el.querySelector('[command="show-modal"][commandfor="' + CSS.escape(sheet.id) + '"]');
+const lineOf = (el, key) => el.querySelector('[data-key="' + CSS.escape(key) + '"]');
+// the button that opened this dialog; of a dialog opened from a cart line, the one in that line (null: the line is gone)
+const openerOf = (el, sheet) => {
+  const { editKey } = sheet.dataset;
+  const owner = editKey === undefined ? el : lineOf(el, editKey);
+  return owner && owner.querySelector('[command="show-modal"][commandfor="' + CSS.escape(sheet.id) + '"]');
+};
 const openSheets = (el) => el.querySelectorAll('dialog[data-cart-tool][open]');
 
 const showLoadError = (root) => {
   const line = root && root.querySelector('[data-cart-tool-error]');
-  if (line) line.textContent = root.dataset.textNetwork || '';
+  if (!line) return;
+  line.textContent = root.dataset.textNetwork || '';
+  root.dataset.state = 'error';
 };
 
-// Imports a tool module the first time its details opens, once per URL, and routes the tool forms to it.
+// Imports a tool module the first time its details or dialog opens, once per URL, and routes the tool forms to it.
 function bindTools(el, signal, api) {
   // Keyed by path: redrawn HTML may name the same file on another host (theme dev does), and a second
   // import would attach the tool twice.
   const modules = new Map(); // path -> promise of the tool; null when the import failed (not retried)
-  const load = (details) => {
-    const root = details.querySelector('[data-cart-tool-src]');
+  const load = (tool) => {
+    const root = tool.querySelector('[data-cart-tool-src]');
     if (!root) return Promise.resolve(null);
     const src = root.dataset.cartToolSrc;
     const path = new URL(src, location.href).pathname;
     if (!modules.has(path)) {
-      modules.set(path, import(src)
+      modules.set(path, import(new URL(src, location.href))
         .then((mod) => (signal.aborted ? null : mod.attach(el, api, signal)))
-        .catch(() => { showLoadError(root); return null; }));
+        .catch(() => null)); // shown by open() and by the submit handler, each time
     }
     return modules.get(path);
   };
+  const open = (tool) => load(tool).then((handler) => { if (!handler) showLoadError(tool.querySelector('[data-cart-tool-src]')); });
 
   el.addEventListener('toggle', (event) => {
-    if (event.target.matches('[data-cart-tool]') && event.target.open) load(event.target);
+    if (event.target.matches('[data-cart-tool]') && event.target.open) open(event.target);
   }, { capture: true, signal }); // toggle does not bubble
+  // not every browser fires toggle on a dialog; where it does, open() running twice is harmless
+  el.addEventListener('overlay:open', (event) => { if (event.target.matches('[data-cart-tool]')) open(event.target); }, { signal });
   el.addEventListener('submit', (event) => {
     const form = event.target;
     if (!form.matches('[data-cart-tool-form]')) return;
     event.preventDefault();
     // Enter clicks the FIRST button of the form, so the focused field names the instance before the submitter does
     const control = [document.activeElement, event.submitter].find((node) => node && node.form === form);
-    const details = control && control.closest('[data-cart-tool]');
-    if (!details) return;
-    load(details).then((tool) => {
-      if (tool) tool.submit(control.id);
-      else showLoadError(details.querySelector('[data-cart-tool-src]'));
+    const tool = control && control.closest('[data-cart-tool]');
+    if (!tool) return;
+    load(tool).then((handler) => {
+      if (handler) handler.submit(control.id);
+      else showLoadError(tool.querySelector('[data-cart-tool-src]'));
     });
   }, { signal });
-  el.querySelectorAll('[data-cart-tool][open]').forEach(load);
+  el.querySelectorAll('[data-cart-tool][open]').forEach(open);
 }
 
 export function attach(el, signal, scope = DRAWER) {
@@ -288,7 +301,7 @@ export function attach(el, signal, scope = DRAWER) {
   const focusCart = () => focusOn(el.querySelector(scope.items) || el.querySelector(scope.empty));
 
   const restoreFocus = ({ key, kind }) => {
-    const line = el.querySelector('[data-key="' + CSS.escape(key) + '"]');
+    const line = lineOf(el, key);
     let target = null;
     if (line && kind !== 'remove') {
       target = line.querySelector(kind === 'field' ? '[data-quantity-field]' : '[data-quantity-action="' + kind + '"]');
@@ -362,9 +375,15 @@ export function attach(el, signal, scope = DRAWER) {
     committed.delete(field);
   };
 
-  // the redraw removed the button that opens it (the cart is now empty)
+  // the redraw removed the button that opens it: the cart is now empty, or the line being edited is gone
   const closeOrphanSheets = () => {
     for (const sheet of openSheets(el)) if (!openerOf(el, sheet)) sheet.close();
+  };
+
+  // Before the swap: the line each dialog edits, by its server key. The function returned prints the new keys after it.
+  const rememberEdited = () => {
+    const edited = Array.from(el.querySelectorAll('dialog[data-edit-key]'), (sheet) => [sheet, currentKey(sheet.dataset.editKey)]);
+    return (follow) => { for (const [sheet, key] of edited) sheet.dataset.editKey = follow(key) || ''; };
   };
 
   const apply = (html, ctrl) => {
@@ -380,6 +399,7 @@ export function attach(el, signal, scope = DRAWER) {
     const isOnNoControl = !active || active.contains(content) || active.matches(scope.items);
     const spot = rememberSpot([content, scope.footer && el.querySelector(scope.footer)], currentKey);
     const view = rememberView(el, scope.note);
+    const moveEdited = rememberEdited();
     const before = serverLines || domLines();
 
     isSwapping = true;
@@ -389,6 +409,7 @@ export function attach(el, signal, scope = DRAWER) {
     isSwapping = false;
     const follow = followKeys(before, domLines());
     if (spot && spot.key) spot.key = follow(spot.key);
+    moveEdited(follow);
     renamed.clear(); // the DOM shows the server keys again
     serverLines = null;
     restoreView(el, view);
@@ -660,7 +681,7 @@ export function attach(el, signal, scope = DRAWER) {
 
   const announce = (kind) => { if (kind === 'added') say(messages.added); };
 
-  const api = { refresh, announce, enqueue, say, commit: (field, kind) => commit(field, true, kind) };
+  const api = { refresh, announce, enqueue, say, commit: (field, kind) => commit(field, true, kind), currentKey };
   bindTools(el, signal, api);
   // typed and closed before this module was listening; a dialog still open saves when it closes
   const early = el.querySelector(scope.note);
