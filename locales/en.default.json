@@ -127,6 +127,7 @@
     "saved": "Options updated",
     "failed": "Couldn't save your change. Please try again.",
     "both": "The new option was added, but the old one couldn't be removed. Your cart has both.",
+    "unknown": "We couldn't confirm your change. Check your cart before trying again.",
     "plan_note": "This option has no subscription. It will be a one-time purchase.",
     "plan_required": "This option is only sold with a subscription."
   },
