@@ -20,7 +20,7 @@
   Styles live in the stylesheet tag at the end of this file.
 
   @param {product} product - Required. The product to show.
-  @param {string} [id_prefix] - Prefix for element ids (for example section.id); a "-" and the product id follow. Needed, and different for each card, when the same product can appear twice on the page: swatch and quick add form ids are built from it.
+  @param {string} [id_prefix] - Prefix for element ids (for example section.id); a "-" and the product id follow. Needed, and different for each card, when the same product can appear twice on the page: swatch, quick add and size grid form ids are built from it.
   @param {string} [sizes] - Image sizes attribute; defaults to "(min-width: 768px) 25vw, 50vw".
   @param {string} [loading] - 'lazy' (default) or 'eager'. Applies to the first image shown on load only; the other images are always lazy.
   @param {boolean} [quick_view] - True when the page prints the Quick view shell (quick-view-dialog); the quick view icon (data-quick-view) is then printed; under 48em it is hidden and "+N" goes to the product page. Blank prints no icon.
@@ -354,8 +354,15 @@
 -%}
 {%- for size_grid_job in size_grid_job_list -%}
   {%- assign job_parts = size_grid_job | split: '||' -%}
+  {%- assign size_grid_form_id = 'SizeGrid-' | append: card_uid | append: '-' | append: forloop.index0 -%}
   {%- capture size_grid_html -%}
-    {%- render 'product-card-sizes', size_map: size_grid_map, map_token: job_parts[1], option_name: size_option.name -%}
+    {%- render 'product-card-sizes',
+      product: product,
+      form_id: size_grid_form_id,
+      size_map: size_grid_map,
+      map_token: job_parts[1],
+      option_name: size_option.name
+    -%}
   {%- endcapture -%}
   {%- if size_grid_html == blank -%}{%- continue -%}{%- endif -%}
   {%- if job_parts[0] == 'main' -%}

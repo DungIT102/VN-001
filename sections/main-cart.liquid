@@ -75,7 +75,7 @@
       <div class="main-cart__shipping">{{ shipping_bar }}</div>
     {%- endif -%}
     {%- if cart.item_count > 0 -%}
-      <form class="main-cart__form" id="{{ form_id }}" action="{{ routes.cart_url }}" method="post" novalidate>
+      {%- form 'cart', cart, id: form_id, class: 'main-cart__form', novalidate: '' -%}
         <div class="main-cart__lines">
           <div class="main-cart__head body-sm" aria-hidden="true">
             <span>{{ 'cart.page.product' | t }}</span>
@@ -105,7 +105,7 @@
           <h2 class="visually-hidden" id="{{ summary_id }}">{{ 'cart.page.summary' | t }}</h2>
           {%- content_for 'blocks' -%}
         </aside>
-      </form>
+      {%- endform -%}
     {%- else -%}
       <div class="main-cart__empty">
         <p class="main-cart__empty-message heading-5xl" tabindex="-1">{{ empty_message | escape }}</p>
