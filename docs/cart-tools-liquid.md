@@ -1,77 +1,77 @@
 # cart-tools.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `snippets/cart-tools.liquid`
-Liên quan: [cart-drawer-liquid.md](cart-drawer-liquid.md) · [cart-discount-liquid.md](cart-discount-liquid.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [impact-map.md](impact-map.md) · `docs/plans/cart-tools.md`
+Liên quan: [cart-drawer-liquid.md](cart-drawer-liquid.md) · [cart-sheet-liquid.md](cart-sheet-liquid.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [impact-map.md](impact-map.md) · `docs/plans/cart-tools.md` · `docs/tasks/cart-tools-c.md`
 
-Hàng công cụ ở chân ngăn giỏ: mỗi công cụ là một `<details>`, mỗi lúc mở một ô. Hiện có Order note và Discount. Snippet thay khối ghi chú cũ của `cart-drawer`. Viết tay. Trang `/cart` không dùng snippet này (dùng block `_cart-note`, `_cart-discount`).
+Hàng công cụ ở chân ngăn giỏ: nút "Order note" mở bảng ghi chú, kèm một dòng báo khi lưu ghi chú lỗi. Viết tay. Trang `/cart` không dùng snippet này (dùng block `_cart-note`).
+
+**Lịch sử:** hàng này từng có ô nhập mã giảm giá (PRD-20b). Đã gỡ 2026-12-24 vì Theme Store cấm ô nhập mã ở giỏ (`docs/plans/remove-cart-discount.md`). Giảm giá đã áp vẫn hiện ở dòng hàng và tổng tiền.
 
 ## 0. Trước khi sửa tay
-- Nguồn sự thật: file thật và Biên bản `docs/plans/cart-tools.md`.
-- Cần hai form trên trang: `CartDrawer-Form` (ghi chú) và `CartDrawer-DiscountForm` (mã). Cả hai do `sections/cart-drawer.liquid` in.
+- Nguồn sự thật: file thật và `docs/tasks/cart-tools-c.md`.
+- Trang phải có dialog `CartDrawer-NoteSheet` ([cart-sheet-liquid.md](cart-sheet-liquid.md)); textarea ở đó gắn `form="CartDrawer-Form"`. Cả hai do `sections/cart-drawer.liquid` in.
 
 ## 1. Tham số và nơi gọi
 Không tham số. Đọc setting toàn cục:
+
 | Setting | Mặc định | Tác dụng | Hiệu lực |
 |---|---|---|---|
-| `cart_note` | bật | in ô Order note | Ngay |
-| `cart_discounts` | bật | in ô Discount | Ngay |
+| `cart_note` | bật | in hàng Order note | **Ngay** |
 
-Tắt cả hai thì không in gì. Nơi gọi (Grep 2026-12-23): `sections/cart-drawer.liquid`, một lần, trong chân ngăn giỏ khi giỏ có hàng: `{%- render 'cart-tools' -%}`.
+Tắt thì không in gì. Nơi gọi: `sections/cart-drawer.liquid`, một lần, trong chân ngăn giỏ khi giỏ có hàng: `{%- render 'cart-tools' -%}`.
 
 ## 2. Đầu ra
 ```
 div.sn-cart-tools
-  details.sn-cart-tools__tool[name=CartDrawer-Tools][data-cart-tool=note]
-    summary#CartDrawer-Note-Summary
-    div.sn-cart-tools__panel > label + textarea#CartDrawer-Note[name=note][form=CartDrawer-Form]
-  details.sn-cart-tools__tool[name=CartDrawer-Tools][data-cart-tool=discount]
-    summary#CartDrawer-Discount-Summary
-    div.sn-cart-tools__panel > render 'cart-discount'
+  button#CartDrawer-Note-Open.sn-cart-tools__button.body-sm
+      [type=button][command=show-modal][commandfor=CartDrawer-NoteSheet][aria-haspopup=dialog][aria-describedby=CartDrawer-Note-Error]
+  p#CartDrawer-Note-Error.sn-cart-tools__error.body-sm[data-note-error]   (rỗng khi không lỗi)
 ```
-`id` của `summary` là thứ JS dùng để mở lại đúng ô sau khi giỏ vẽ lại.
+`id` của nút dùng để trả focus về đúng nút sau khi chân ngăn bị vẽ lại.
 
 ## 3. Quyết định
 
-### 3.1 `<details name>` thay vì tab viết bằng JS
-- **Vấn đề.** Chân ngăn giỏ hẹp; nhiều ô mở cùng lúc đẩy Checkout đi.
-- **Giải pháp.** Cùng `name` nên trình duyệt tự đóng ô kia; không cần JS.
-- **Ưu.** Ghi chú vẫn dùng được khi tắt JS; bàn phím và trạng thái mở có sẵn.
-- **Nhược.** Trình duyệt chưa hỗ trợ `name` trên `details` sẽ cho mở nhiều ô (chưa kiểm trên trình duyệt như vậy).
+### 3.1 Nút mở bảng thay vì `<details>`
+- **Vấn đề.** Chân ngăn giỏ thấp; ô mở ngay trong chân đẩy Checkout đi.
+- **Giải pháp** (người dùng chốt 2026-12-24, theo video). Một nút; ô ghi chú nằm trong bảng đè lên đáy ngăn. `command="show-modal"` mở dialog không cần JS của theme (`overlay-dialog.js` dự phòng cho trình duyệt chưa có).
+- **Ưu.** Chân ngăn không đổi chiều cao khi mở ghi chú; bảng ở ngoài vùng vẽ lại nên không mất chữ.
+- **Nhược.** Thêm một dialog; phải tự lo lưu khi đóng và trả focus.
+- **Cách khác.** `<details name>` của PRD-20b: thay bằng bảng theo video mới.
 
-### 3.2 Nút trên một hàng, bảng rộng hết hàng
-- **Vấn đề.** Bảng nằm trong cột của nút thì quá hẹp.
-- **Giải pháp.** Grid các cột bằng nhau. `:has(> :nth-child(2))` đếm số cột vào `--stf-local-sn-cart-tools-count`; bảng rộng `100% × số cột` và lùi trái theo `--stf-local-sn-cart-tools-index`. Ví dụ 2 cột, ô Discount là cột thứ 2: `width: 200%`, `margin-inline-start: -100%`.
-- **Ưu.** Thứ tự DOM = thứ tự đọc; CSS đã sẵn cho cột thứ ba (Shipping, PRD-20c).
-- **Nhược.** Thêm công cụ thứ tư phải thêm luật `:nth-child(4)`. `align-self: start` là bắt buộc: **cột bên cạnh bị kéo cao sẽ đè lên bảng đang mở và nuốt cú bấm**.
-- **Cách khác đã loại.** `display: contents` trên `details` (kế hoạch ghi không dùng; lý do chi tiết chưa ghi ngoài việc giữ thứ tự đọc).
+### 3.2 Dòng lỗi cạnh nút
+- **Vấn đề.** Lưu ghi chú lỗi sau khi bảng đã đóng thì khách không thấy gì.
+- **Giải pháp.** `<p data-note-error>` cạnh nút, không `role`; nút trỏ tới bằng `aria-describedby`. Câu được đọc một lần qua `#CartDrawer-Live`. Dòng thứ hai nằm trong bảng ([cart-drawer-liquid.md](cart-drawer-liquid.md) mục 2.3).
+- **Ưu.** Thấy được, và nghe được khi quay lại nút.
+- **Nhược.** Chiếm thêm chỗ ở chân ngăn khi có lỗi (mục 5.2 của tài liệu section); câu lỗi có thể bị đọc hai lần (chưa kiểm bằng trình đọc màn hình).
 
 ### 3.3 Tắt JS
-`@media (scripting: none)`: ẩn ô Discount (chỉ chạy bằng script; checkout vẫn nhập mã được). Ô ghi chú chiếm cả hàng; không có ô ghi chú thì ẩn cả hàng.
+Ngăn giỏ cần JS để mở, nên link giỏ sang `/cart`; ghi chú ở đó nằm trong block `_cart-note`, gửi cùng Update cart hoặc Checkout.
 
 ## 4. CSS và chữ
+
 | Điểm | Vì sao |
 |---|---|
-| `text-decoration: underline` ở ô đang mở | biết bảng thuộc nút nào mà không dựa vào màu |
-| `summary` cao `--stf-size-48`, IN HOA, bỏ marker | theo nút ghi chú cũ (FR-CD-2) |
-| `.sn-cart-tools__field` viền `--stf-input-border` | `base.css` không đặt viền cho textarea |
+| Nút `width: 100%`, cao tối thiểu `--stf-size-48` | Thiết kế cao 50 |
+| `text-transform: uppercase` | Ghi đè kiểu chữ của preset `body-sm` |
+| `.sn-cart-tools__error` căn giữa | `<p>` rỗng không chiếm chiều cao (base.css đặt margin 0), nên không cần luật ẩn |
 
-`--stf-local-sn-cart-tools-*` là biến nội bộ: file khác không đặt, không đọc. Khóa dịch: `cart_drawer.note_toggle`, `cart_drawer.note_label`, `cart_discount.toggle`.
+Khóa dịch: `cart_drawer.note_label`. Hai đường kẻ trên và dưới hàng đã bỏ có chủ ý (khoảng trắng đủ tách hàng).
 
 **Tên cũ → mới.** CSS hay script viết theo tên cũ không báo lỗi.
-| Tên cũ (`cart-drawer.liquid`) | Tên mới |
+
+| Tên cũ | Tên mới |
 |---|---|
-| `.cart-drawer__note` | `.sn-cart-tools__tool[data-cart-tool='note']` |
-| `.cart-drawer__note-summary` | `.sn-cart-tools__summary` |
-| `.cart-drawer__note-field` | `.sn-cart-tools__field` |
+| `.cart-drawer__note`, `.sn-cart-tools__tool`, `.sn-cart-tools__summary`, `.sn-cart-tools__panel` | `.sn-cart-tools__button` và `.sn-cart-sheet` |
+| `.sn-cart-tools__field` | `.cart-drawer__note-field` (ở section) |
+| `#CartDrawer-Note-Summary` | `#CartDrawer-Note-Open` |
 
 ## 5. Checklist khi sửa
-1. Ngăn giỏ 1440 và 375: hai nút cùng hàng; mở ô này thì ô kia đóng; bảng rộng bằng hàng (lệch ≤ 1 px).
-2. Tắt một setting: còn 1 cột rộng hết hàng; tắt cả hai: 0 `.sn-cart-tools`.
-3. Đang gõ ghi chú, phát `cart:refresh`: ô vẫn mở, chữ và con trỏ còn.
-4. Mở một ô: hàng nút `.cart-drawer__actions` hết dính đáy.
-5. CSS của đợt T02a (`cart-drawer` + `main-cart` + 3 file mới) tăng 2647 B min so `dev`, trần 2700 B (Lịch sử task).
+1. Ngăn giỏ 1440 và 375: một nút rộng hết hàng, cao tối thiểu 48.
+2. Tắt `cart_note`: 0 `.sn-cart-tools`, 0 `#CartDrawer-NoteSheet`.
+3. Bấm nút: bảng mở, focus vào ô. Đóng: focus về nút.
+4. Cho `cart/update.js` trả 500, gõ rồi đóng: dòng dưới nút hiện "Your note isn't saved yet. It will be sent when you check out."
 
-Cập nhật tài liệu này khi: thêm công cụ (PRD-20c Shipping), đổi `name`/`data-cart-tool`/id `summary`.
+Cập nhật tài liệu này khi: thêm công cụ (ước tính vận chuyển), đổi `id` nút hoặc dòng lỗi.
 
 ## Câu hỏi mở
-- Designer: gạch chân ô đang mở, IN HOA, cao 48 chưa được xác nhận bằng Figma.
+- Designer: chữ IN HOA, cao 48 chưa được xác nhận bằng Figma (đợt này nguồn là video).

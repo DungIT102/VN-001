@@ -5,7 +5,7 @@ Liên quan: [main-cart-liquid.md](main-cart-liquid.md) · [cart-drawer-update-js
 
 Custom element `<cart-page>` (PRD-18, PRD-20a), viết tay. Đây là **loader**: nó không chứa logic giỏ, chỉ (1) chặn submit sai, (2) nạp `cart-drawer-update.js` bằng `import()` ở lần tương tác đầu, (3) giữ và phát lại thao tác đầu tiên khi module chưa sẵn, (4) đồng bộ trang với drawer và thẻ sản phẩm qua sự kiện `cart:updated`, (5) cứu focus sau thêm nhanh từ thẻ gợi ý. Người gọi: `sections/main-cart.liquid`.
 
-**PRD-20b (2026-12-23):** thêm tín hiệu mở công cụ, giữ lại submit của form công cụ, và đọc câu "added" khi thẻ trong trang thêm hàng mà trang ở lại. Xem mục 3.3 và 3.4.
+**PRD-20b (2026-12-23):** thêm tín hiệu mở công cụ, giữ lại submit của form công cụ, và đọc câu "added" khi thẻ trong trang thêm hàng mà trang ở lại (mục 3.3, 3.4). **PRD-20c (2026-12-24):** ô mã giảm giá đã gỡ, nên hiện không còn gì trên `/cart` kích hoạt hai phần công cụ (mục 3.3). File này không đổi trong PRD-20c.
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật. Tên `data-*` và selector trong `SCOPE` do `main-cart.liquid` + `cart-line-item`/`quantity-input` in ra; đổi bên Liquid mà quên ở đây **không báo lỗi**, chỉ mất chức năng.
@@ -69,9 +69,9 @@ cart:updated (source khác: drawer, 'product-card') ──► redraw(detail) ─
 - **Ưu:** không sửa `cart-drawer.js`. **Nhược:** đích là danh sách, không phải nút cũ (nút đó không còn).
 - **Bẫy:** `opener` bị quên ngay cả khi focus đang ở chỗ khác, để lần đóng sau không kéo focus về danh sách.
 
-### 3.3 Công cụ mã giảm giá (PRD-20b)
-- Mở một `[data-cart-tool]` (hoặc đã mở sẵn lúc gắn) thì gọi `load()`: module giỏ phải có trước để nó `import()` `cart-discount.js`.
-- Submit của `[data-cart-tool-form]` khi module chưa sẵn: giữ bằng `hold()` và phát lại. Vẫn chỉ giữ MỘT sự kiện.
+### 3.3 Nhánh công cụ giỏ (PRD-20b; hiện không có nơi dùng)
+- Code vẫn còn: mở một `[data-cart-tool]` bên trong `<cart-page>` (hoặc đã mở sẵn lúc gắn) thì gọi `load()`; submit của `[data-cart-tool-form]` khi module chưa sẵn được giữ bằng `hold()` và phát lại.
+- Từ PRD-20c không markup nào trên `/cart` in hai thuộc tính đó (công cụ mã giảm giá đã gỡ). `[data-cart-tool]` nay chỉ có ở bảng ghi chú của ngăn giỏ ([cart-sheet-liquid.md](cart-sheet-liquid.md)), nằm ngoài `<cart-page>`. Chú thích đầu file vẫn nhắc công cụ: lệch với thực tế.
 
 ### 3.4 Thêm hàng từ thẻ trong trang mà trang ở lại (PRD-20b, sửa ở FIX-45)
 - **Vấn đề.** Thẻ gợi ý nằm trong `<cart-page>` sắp bị vẽ lại, nên `product-card.js` không cho thẻ đọc câu "added". Và nếu không vẽ lại được, trang vẫn hiện giỏ cũ: khách dễ thêm lần hai.
@@ -113,7 +113,7 @@ Lịch sử: T03b/T06-P1 766 B gzip (raw 3.535 B); sau PRD-20b 3.044 B min, 1.26
 6. Ghi lại gzip của file để theo dõi (không còn trần).
 7. (FIX-45) Giỏ trống có gợi ý, bấm thêm nhanh: 0 `dialog[open]`, `.main-cart` có 1 dòng không tải lại, đếm `cart:updated` trên `document` = 1, focus ở `[data-cart-items]`. Chặn `cart-drawer-update.js`: trang tải lại đúng 1 lần.
 
-8. (PRD-20b) Tải `/cart`, không mở gì: 0 request `cart-discount.js`; mở Discount: module giỏ rồi `cart-discount.js`, mỗi file 1 lần.
+8. (PRD-20c) Tải `/cart`, không tương tác: 0 request `cart-drawer-update.js`; `cart-page [data-cart-tool]` = 0 phần tử.
 9. (PRD-20b) Giỏ trống, `data-after-add` = `none` hoặc `page`: bấm thêm ở thẻ gợi ý: 0 điều hướng, giỏ có 1 dòng, `[data-cart-live]` đọc "added" đúng 1 lần, focus ở `[data-cart-items]`.
 
 10. (FIX-42) `node qa/cross-origin-import.cjs cross` (từ `tools/`): ca `a-cart-page` PASS.

@@ -156,7 +156,7 @@ html {
 ## FR-CD-1 — Setting toàn cục cho cart drawer chưa có trong theme
 - **Trạng thái:** ĐỀ XUẤT, chờ chủ dự án (Biên bản PRD-07 2026-12-02, người dùng "ok": không lặp `cart_*` trong section).
 - **Tầng đích:** `config/settings_schema.json` (nhóm Cart) + `docs/design-system/theme-settings.csv`.
-- **Đề xuất (từ `Sources/Cart drawer-03_setting.png`):** `cart_show_checkout_button` (checkbox, mặc định true), `cart_show_taxes_text` (checkbox, true), `cart_show_view_cart` (checkbox, false), `cart_terms_checkbox` (checkbox, false). Ảnh cũng có "Allow discount application" TẮT trong khi `cart_discounts` mặc định true — chủ dự án chọn mặc định.
+- **Đề xuất (từ `Sources/Cart drawer-03_setting.png`):** `cart_show_checkout_button` (checkbox, mặc định true), `cart_show_taxes_text` (checkbox, true), `cart_show_view_cart` (checkbox, false), `cart_terms_checkbox` (checkbox, false). Ảnh cũng có "Allow discount application" TẮT trong khi `cart_discounts` mặc định true — chủ dự án chọn mặc định. (Đóng: `cart_discounts` đã gỡ 2026-12-24, PRD-20c.)
 - **Trong lúc chờ:** PRD-07 luôn hiện nút Checkout và dòng thuế/ship; View cart, điều khoản, mã giảm giá HOÃN.
 - **Block dùng:** cart-drawer, main-cart.
 

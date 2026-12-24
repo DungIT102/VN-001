@@ -87,7 +87,9 @@ Dùng ở `sections/cart-drawer.liquid`, `sections/main-cart.liquid`, `snippets/
 | `cart_drawer.title_empty` | `Cart` | Giỏ rỗng |
 | `cart_drawer.empty_message` / `empty_button` | `Your cart is empty` / `Continue shopping` | Dự phòng khi `settings.cart_empty_*` trống (drawer và `/cart`) |
 | `cart_drawer.items_label` | `Cart items` | `aria-label` của `<ul>` |
-| `cart_drawer.note_toggle` / `note_label` | `Order note` / `Order note` | Summary và nhãn ẩn của textarea |
+| `cart_drawer.note_label` | `Order note` | Nút mở và tiêu đề bảng ghi chú (ngăn giỏ), nhãn ẩn của textarea; nhãn của block `_cart-note` ở `/cart` |
+| `cart_drawer.note_placeholder` (PRD-20c) | `Add a note to your order` | `placeholder` của `#CartDrawer-Note` |
+| `cart_drawer.note_error` (PRD-20c) | `Your note isn't saved yet. It will be sent when you check out.` | `data-error-note` trên `<cart-drawer>` (chỉ khi `cart_note` bật); JS ghi vào `[data-note-error]` |
 | `cart_drawer.total` / `checkout` / `taxes_shipping` | `Total` / `Checkout` / `Taxes and shipping calculated at checkout` | Chân drawer và `/cart`; từ PRD-20a `total` và câu thuế do `snippets/cart-summary.liquid` in |
 | `cart_drawer.error_network` | `Something went wrong. Please try again.` | In vào `data-error-network` (có `\| escape`); JS ghi vào dòng lỗi |
 | `cart_drawer.live_updated.one/other` | `Cart updated: {{ count }} item/items` | `data-live-updated` trên `#CartDrawer-Content` |
@@ -315,18 +317,15 @@ Dùng lại `products.product.sold_out` cho `data-soldout` ở `sections/main-pr
 
 **Bẫy:** `amount` và `price` phải được `strip_html` trước khi truyền vào `t`.
 
-## 1w. PRD-20b: khối `cart_discount` (11 khóa, 2026-12-23)
-| Khóa | Giá trị | Nơi dùng |
-|---|---|---|
-| `cart_discount.toggle` | `Discount` | `summary` ở `cart-tools` và `_cart-discount` |
-| `cart_discount.label` / `apply` / `list_label` | `Discount code` / `Apply` / `Applied discount codes` | `cart-discount` |
-| `cart_discount.applied` | `Discount code [code] applied` | vùng live |
-| `cart_discount.replaced` | `[code] applied. It replaced [old].` | vùng live |
-| `cart_discount.removed` / `remove` | `Discount code [code] removed` / `Remove discount code [code]` | vùng live / tên nút gỡ |
-| `cart_discount.empty` | `Enter a discount code.` | dòng lỗi |
-| `cart_discount.duplicate` / `invalid` | `[code] is already applied.` / `[code] can't be used on this cart.` | dòng lỗi |
+## 1w. PRD-20b: khối `cart_discount` (đã gỡ 2026-12-24, PRD-20c)
+Lịch sử: PRD-20b thêm 11 khóa `cart_discount.*`; cả nhóm đã gỡ cùng ô nhập mã (`ebef696`). Trong đợt PRD-20c khóa `cart_drawer.note_toggle` cũng bị bỏ.
 
-`[code]`, `[old]` là chỗ `cart-discount.js` điền lúc chạy, không phải biến Liquid. **Bẫy:** đổi thành `{{ code }}` thì chữ điền mất mà không báo lỗi. `cart_drawer.live_added` nay còn được `sections/main-cart.liquid` in; `product_card.added` còn dùng ở `main-product` và `product-form`. Chỉ có `en.default*` (không có việc "cần dịch").
+| Khóa cũ | Thay bằng |
+|---|---|
+| `cart_drawer.note_toggle` | `cart_drawer.note_label` |
+| `cart_discount.*` | không có |
+
+**Bẫy:** code viết tay còn gọi khóa cũ sẽ hiện chữ báo thiếu bản dịch trên trang. Còn lại từ PRD-20b: `cart_drawer.live_added` được `sections/main-cart.liquid` in; `product_card.added` dùng ở `main-product` và `product-form`. Chỉ có `en.default*` (không có việc "cần dịch").
 
 ## 1x. PRD-21a: khối `custom_liquid` (1 khóa, 2026-12-23)
 | Khóa | Giá trị | Nơi dùng |
