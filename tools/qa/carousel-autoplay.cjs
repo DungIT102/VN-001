@@ -23,7 +23,10 @@ const SNAP = (el) => ({
   async function open(contextOptions, init) {
     const r = await openPreview({ path, browserName, viewport: { width: 1440, height: 900 }, contextOptions });
     r.page.on('pageerror', (e) => errors.push(String(e)));
-    if (init) { await r.context.addInitScript(init); await r.page.reload({ waitUntil: 'load' }); }
+    // Thanh thong bao that o header cung tu chay: go no de carousel dau tien la cua trang thu (2026-12-24)
+    await r.page.context().addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[id*="announcement-bar-carousel"]').forEach((bar) => bar.remove())));
+    if (init) await r.page.context().addInitScript(init);
+    await r.page.reload({ waitUntil: 'load' });
     await r.page.waitForSelector('carousel-slider[data-autoplay] .carousel__pause');
     return r;
   }

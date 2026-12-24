@@ -157,7 +157,7 @@ async function n2(ctx) {
   // search drawer + gõ
   {
     const p = await fresh(ctx);
-    await p.click('[data-search-drawer-trigger]');
+    await p.locator('[data-search-drawer-trigger]:visible').first().click();
     await p.waitForFunction(() => document.querySelector('dialog[open]:not(newsletter-popup dialog)'));
     await p.keyboard.type('ab');
     await p.clock.runFor(6000);

@@ -29,7 +29,7 @@ const [mode = 'n1', engine = 'chromium', outFile] = process.argv.slice(2);
   page.on('requestfailed', (r) => { if (r.url().includes('search/suggest')) failed.push({ url: r.url(), err: r.failure() && r.failure().errorText }); });
   const resp = [];
   page.on('response', (r) => { if (r.url().includes('search/suggest')) resp.push({ url: r.url(), status: r.status() }); });
-  await page.locator('[data-search-drawer-trigger]').first().click();
+  await page.locator('[data-search-drawer-trigger]:visible').first().click();
   const inp = page.locator('#SearchDrawer-Input');
   await inp.waitFor({ state: 'visible' });
   await sleep(600);
