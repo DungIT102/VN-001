@@ -1,5 +1,5 @@
 {%- doc -%}
-  Modal sheet of one cart tool, opened inside the cart drawer (header with title and close button, body).
+  Modal sheet of one cart tool, shown over the cart drawer; render it next to the drawer dialog, not inside it (header with title and close button, body).
   Open it with a button: command="show-modal" commandfor="<id>" aria-haspopup="dialog".
   overlay-dialog.js drives it through data-overlay-dialog; the overlay-dialog classes are not used.
 
@@ -41,6 +41,7 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .sn-cart-sheet: same place and width as the drawer (overlay-dialog--drawer-end), physical margins so it stays right in RTL. Overrides base.css dialog margin:auto and the UA modal max sizes, padding and border; the panel fills it so only the backdrop closes it
+  - .sn-cart-sheet overflow-wrap: long words wrap as they do in the drawer body; the sheet sits outside it
   - .sn-cart-sheet: position fixed + inset 0 hold it in place while it fades out in browsers without the overlay transition
   - .sn-cart-sheet::backdrop: covers the viewport (click anywhere closes) but paints only the drawer below its header: the taller of the close button (36) and one title line, + 2 x space-16 + hairline. font-size and line-height mirror the h2 preset so 1lh is the title line; a title that wraps is not covered
   - .sn-cart-sheet::backdrop (reduced motion): the base.css reset does not reach ::backdrop
@@ -60,6 +61,7 @@
     padding: 0;
     border: 0;
     overflow: hidden;
+    overflow-wrap: anywhere;
     opacity: 0;
     transform: translateY(100%);
     transition: opacity, transform, display allow-discrete, overlay allow-discrete;

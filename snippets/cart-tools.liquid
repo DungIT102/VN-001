@@ -15,10 +15,11 @@
       command="show-modal"
       commandfor="CartDrawer-NoteSheet"
       aria-haspopup="dialog"
+      aria-describedby="CartDrawer-Note-Error"
     >
       {{- 'cart_drawer.note_label' | t -}}
     </button>
-    <p class="sn-cart-tools__error body-sm" id="CartDrawer-Note-Error"></p>
+    <p class="sn-cart-tools__error body-sm" id="CartDrawer-Note-Error" data-note-error></p>
   </div>
 {%- endif -%}
 
