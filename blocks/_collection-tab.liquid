@@ -1,0 +1,90 @@
+{%- doc -%}
+  One tab of the collection tabs section: a link to its collection, so it still works without script.
+  The section reads data-tab-handle and data-view-all from this output to print the first tab's products.
+  A tab without a collection is printed in the theme editor only.
+
+  @example
+  {%- content_for 'blocks' -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign tab_collection = block.settings.collection
+  assign tab_label = block.settings.label | strip
+  if tab_label == blank
+    assign tab_label = tab_collection.title
+  endif
+-%}
+
+{%- if tab_collection.handle != blank -%}
+  <a
+    class="b-collection-tab"
+    id="CollectionTab-{{ section.id }}-{{ block.id }}"
+    href="{{ tab_collection.url }}"
+    data-collection-tab=""
+    data-tab-handle="{{ tab_collection.handle }}"
+    data-view-all="{{ 'collection_tabs.view_all' | t: name: tab_label }}"
+    {{ block.shopify_attributes }}
+  >{{ tab_label | escape }}</a>
+{%- elsif request.design_mode -%}
+  <span class="b-collection-tab b-collection-tab--empty" {{ block.shopify_attributes }}>
+    {%- if tab_label != blank -%}
+      {{- tab_label | escape -}}
+    {%- else -%}
+      {{- 'collection_tabs.editor_tab' | t -}}
+    {%- endif -%}
+  </span>
+{%- endif -%}
+
+{% comment %}
+  .b-collection-tab: color inherit undoes the accent colour base.css gives every link; max-width wraps a very long name and keeps part of the next tab in view
+  .b-collection-tab (min-height): 44px touch target, the underline marks the selected tab (not colour alone)
+  .b-collection-tab--empty: theme editor only, a tab that has no collection yet
+{% endcomment %}
+{%- stylesheet -%}
+  .b-collection-tab {
+    display: flex;
+    flex: none;
+    align-items: center;
+    max-width: 80%;
+    min-height: var(--stf-size-44);
+    color: inherit;
+    text-align: center;
+    text-transform: uppercase;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .b-collection-tab:is([aria-current='true'], [aria-selected='true']) {
+    text-decoration: underline var(--stf-border-thin);
+    text-underline-offset: var(--stf-space-8);
+  }
+
+  .b-collection-tab--empty {
+    color: var(--stf-scheme-text-secondary);
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:collection_tab.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:collection_tab.settings.collection.label"
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "t:collection_tab.settings.label.label",
+      "info": "t:collection_tab.settings.label.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:collection_tab.name"
+    }
+  ]
+}
+{% endschema %}

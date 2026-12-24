@@ -787,6 +787,34 @@
       }
     }
   },
+  "collection_tabs": {
+    "name": "Collection tabs",
+    "settings": {
+      "tabs_note": { "content": "Each tab block shows one collection. Up to 6 tabs work best." },
+      "products_per_tab": { "label": "Products per tab" },
+      "layout": {
+        "label": "Layout",
+        "options": { "carousel": "Carousel", "grid": "Grid" }
+      },
+      "columns_desktop": {
+        "label": "Products per row on desktop",
+        "info": "With 5, medium screens show 4.",
+        "options": { "three": "3", "four": "4", "five": "5" }
+      },
+      "show_view_all": { "label": "Show the \"View all\" link" }
+    },
+    "presets": { "heading": "Shop by collection" }
+  },
+  "collection_tab": {
+    "name": "Collection tab",
+    "settings": {
+      "collection": { "label": "Collection" },
+      "label": { "label": "Tab name", "info": "Leave empty to use the collection title." }
+    }
+  },
+  "collection_tab_cards": {
+    "name": "Collection tab cards"
+  },
   "faq": {
     "name": "FAQ",
     "settings": {
