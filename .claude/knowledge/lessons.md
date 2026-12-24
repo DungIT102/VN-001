@@ -38,6 +38,7 @@ J5 ; assets/*.js ; \bimport\(
 J6 ; assets/*.js ; \.open\(|showModal\(|cart:refresh
 J7 ; assets/*.js ; submitter|addEventListener\('submit'
 J8 ; assets/*.js ; location\.(reload|assign|replace)|\.submit\(
+J9 ; assets/*.js ; disconnectedCallback
 L1 ; {sections,blocks,snippets,layout}/*.liquid ; \{%-?\s*(if|unless)[^%]*%\}\s*[a-z-]+=
 L2 ; {sections,blocks,snippets}/*.liquid ; (append|prepend):\s*['"][?&]
 L3 ; {sections,blocks}/*.liquid ; "presets"
@@ -55,6 +56,7 @@ C8 ; {sections,blocks,snippets}/*.liquid ; opacity
 C9 ; {sections,blocks,snippets}/*.liquid ; aspect-ratio
 C10 ; {sections,blocks,snippets}/*.liquid ; display: grid
 C11 ; {sections,blocks,snippets}/*.liquid ; object-fit: cover
+C13 ; {sections,blocks,snippets}/*.liquid ; position: sticky|svh -
 C12 ; {sections,blocks,snippets}/*.liquid ; <video
 A1 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; aria-live|role="status"|cart/|showModal\(
 A2 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; iframe|video_tag|scroll-snap
@@ -70,6 +72,7 @@ H3 ; {sections,blocks,snippets}/*.liquid ; \bsizes\b
 K1 ; assets/*.js ; \bimport\(
 K2 ; {sections,blocks,snippets}/*.liquid ; product\.variants|cart\.items|collection\.products|section\.blocks|product\.url
 K3 ; tools/qa/*.{cjs,mjs} ; \.route\(
+K5 ; tools/qa/*.cjs ; tabIndex|waitUntil: .load|setTimeout
 ```
 K4 dành cho lead khi chẩn đoán, không gắn file.
 
@@ -93,6 +96,7 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | J6 | Ngăn giỏ mở ra với nội dung cũ vì mở trước khi làm mới xong (PRD-08) | Mạng nhanh nên khó thấy | Chờ làm mới xong rồi mới mở và thông báo; thử với mạng chậm | Đọc các chỗ gọi `open()` sau `fetch` · CHƯA RÀ |
 | J7 | Enter ở ô số lượng trong ngăn giỏ gửi thẳng tới thanh toán khi JS chưa nạp xong (FIX-43) | Trình duyệt gửi ngầm form bằng nút submit mặc định, nên `event.submitter` là nút Checkout; kiểm bằng `submitter` không phân biệt được, và chỉ thử khi module đã nạp | Form có nhiều ô và một nút submit mang hành động lớn: chặn Enter ở `keydown` ngay trong loader. Thử với module bị giữ và bị chặn | Tìm form có ô nhập mà nút submit mặc định không phải việc khách muốn khi nhấn Enter; ca mẫu: `cart-apps.cjs enter` · CHƯA RÀ |
 | J8 | Tick lọc rồi bấm ngay vào sản phẩm: khách bị kéo về collection (PRD-22, trang thật, WebKit và Firefox) | Chromium chỉ hủy `fetch` khi trang mới đã về; Safari và Firefox hủy ngay khi điều hướng bắt đầu, `catch` tưởng là lỗi mạng và gọi `location.replace` đè cú bấm. Ca chặn request không bấm link lúc request đang chạy | Đường lui tự điều hướng (`location.*`, `form.submit()`) đặt sau `catch` phải tính trường hợp khách đang rời trang | `leave-while-loading.cjs` trên Firefox và WebKit; Grep `location\.(reload\|assign\|replace)` sau `await` · ĐÃ RÀ collection; còn hở `cart-page.js` (backlog 12-24) · nơi khác CHƯA RÀ |
+| J9 | Editor dời section đúng lúc tab đang tải: request bị hủy, tab B được chọn nhưng thẻ của A hiện mãi (PRD-24, code-reviewer thấy trước khi commit) | `disconnectedCallback` hủy việc đang dở, `connectedCallback` chỉ gắn lại listener; ca dời phần tử chỉ thử lúc trang đã yên | Thành phần có request: gắn lại thì đọc trạng thái từ DOM và chạy lại việc dở | Trễ request, thao tác, dời phần tử (`parent.append(root)`), so trạng thái với nội dung đang hiện; mẫu `collection-tabs.cjs reattach` · CHƯA RÀ |
 
 ## L. Liquid, HTML, schema
 | ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
@@ -118,6 +122,7 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | C9 | Khung ảnh có `aspect-ratio` cộng `max-height` thì hẹp lại (540 trong ô 720), không cắt ảnh (PRD-23 H1b) | Lead thêm trần chiều cao sau khi CSS đã đo xong và không đo lại; theme check không kiểm bố cục | Khung có `aspect-ratio` và trần chiều cao phải có `width: 100%`; sửa CSS sau lượt đo thì đo lại chính số đó | Tìm luật có cả `aspect-ratio` và `max-height`; đo khung so với ô cha ở 1440×900 và 1440×500 · ĐÃ RÀ 2026-12-24 (0 chỗ khác) |
 | C10 | Đổi khối chữ sang `display: grid` để căn giữa: một từ dài (URL) kéo cột rộng 911 trong ô 353, trang cuộn ngang (PRD-23 H1b) | Lead chỉ đo độ lệch tâm; chữ dài liền chỉ có ở fixture của section bên cạnh; `overflow-wrap: break-word` không làm giảm min-content | Grid chứa chữ của merchant hoặc khách phải khai `grid-template-columns: minmax(0, 1fr)` | Tìm `display: grid` không có `grid-template-columns`/`grid-auto-columns`; thử từ 120 ký tự ở 375, 768, 1440 · ĐÃ TÌM 2026-12-24, còn khoảng 25 chỗ có sẵn CHƯA THỬ (backlog) |
 | C11 | Ảnh ngang trong khung dọc tải thiếu pixel, chỉ được 0,42–0,50 số pixel cần (PRD-23 H1b) | `sizes` kiểm theo bề rộng cột nên PASS giả; `object-fit: cover` cần bề rộng nguồn bằng cao khung nhân tỉ lệ ảnh | Khung cắt ảnh: tính `sizes` theo pixel cần sau khi cắt, thử ảnh ngang trong khung dọc | Đo rộng file tải / max(rộng khung, cao khung × tỉ lệ ảnh) × DPR; xác nhận mọi ảnh fixture thật sự ra thẻ img · CHƯA RÀ nơi khác (thẻ sản phẩm, thẻ bộ sưu tập) |
+| C13 | Cột ảnh dính: chữ dài đẩy link xuống dưới màn hình, Shift+Tab không thấy focus; sửa bằng `100svh - <rem>` thì ảnh co còn 0–28 px ở màn thấp + chữ 200 % (PRD-24) | Fixture chữ ngắn, chỉ đo màn 900 px; lượt sửa đầu chỉ đo link, không đo ảnh | Khối dính chứa chữ của merchant phải vừa màn hình ở nội dung dài nhất, không thì không dính; phép trừ khỏi `svh` phải kèm điều kiện `min-height` (đơn vị em) | Tìm `position: sticky` và `svh -`; thử 1024×500, 844×390, chữ 200 %, Shift+Tab từ cuối khối · CHƯA RÀ nơi khác (main-product, collection-banner) |
 | C12 | `<video controls preload="none">` không có `poster` là khối xám đặc trên Chromium, che ảnh bìa đặt bên dưới tới khi JS chạy (PRD-23 H1c) | Kế hoạch giả định video chưa tải thì trong suốt; ca thử chỉ xem `visibility` nên PASS | Ảnh bìa nằm dưới video thì video cần `poster` trong suốt (GIF 1×1 dạng data URI) | Chặn file JS, so màu điểm ảnh của khung với ảnh bìa đứng riêng · ĐÃ RÀ 2026-12-24 video.liquid; CHƯA RÀ _slide-video |
 
 ## A. Trợ năng
@@ -146,3 +151,4 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | K2 | Dữ liệu thử quá sạch: URL không có `?`, giỏ không giảm giá, ít ảnh, một instance (L2, J4, C3, J3) | AC nhóm N có ít nhất một ca "dữ liệu bẩn" hợp với block: URL có tham số, giá giảm tự động, số phần tử nhiều nhất, hai instance, chữ dài |
 | K3 | Script giả lập có thể báo PASS khi phép giả lập không khớp gì (FIX-42, code-reviewer) | Script chặn hoặc đổi request phải đếm số lần khớp và thoát 2 khi bằng 0; luôn chạy một lần trên code lỗi để thấy FAIL |
 | K4 | Lỗi chỉ xảy ra ở một môi trường bị đoán nguyên nhân nhiều vòng (FIX-42) | Lấy lỗi nguyên văn tại đúng môi trường đó trước, rồi mới lập giả thuyết |
+| K5 | Ca thử luôn PASS hoặc FAIL giả (PRD-24): `div.tabIndex` không có thuộc tính vẫn là -1; Firefox hoãn `load` tới khi `import()` xong nên ca "trước khi nâng cấp" không thử được; "trễ 300 ms" cộng lên mạng thật thành 877 ms | Đọc thuộc tính bằng `getAttribute`; ca thử trước khi JS gắn mở bằng `domcontentloaded`; ca thử theo ngưỡng thời gian trả nội dung lấy sẵn; mỗi ca có một bản JS hỏng để thấy FAIL |
