@@ -277,7 +277,7 @@ Cột "Giá trị" của hai dòng `info` là bản diễn lại tiếng Việt;
 
 **Bẫy:** tên khóa `the_selected_product_price_is_used_as_the` giữ nguyên dù chữ đã khác; đừng suy nội dung từ tên khóa.
 
-**PRD-20b (2026-12-23):** thêm 1 khóa `main_cart.blocks.discount.name` = `Discount code` (tên và preset của `blocks/_cart-discount.liquid`).
+**Đã gỡ 2026-12-24 (PRD-20c):** `main_cart.blocks.discount.name` (PRD-20b) và `settings.allow_discounts_in_cart`, cùng block `_cart-discount` và setting `cart_discounts`.
 
 ## 1s. Khóa PRD-21a: `apps`, `cart_apps`, `custom_liquid` (2026-12-23)
 | Khóa | Giá trị | Dùng ở |

@@ -1,0 +1,153 @@
+{%- doc -%}
+  Modal sheet of one cart tool, shown over the cart drawer; render it next to the drawer dialog, not inside it (header with title and close button, body).
+  Open it with a button: command="show-modal" commandfor="<id>" aria-haspopup="dialog".
+  overlay-dialog.js drives it through data-overlay-dialog; the overlay-dialog classes are not used.
+
+  @param {string} id - Required. Unique dialog id on the page; the title id is "<id>-title".
+  @param {string} title - Required. Already translated title; it is the dialog accessible name, so never leave it blank.
+  @param {string} tool - Required. Tool name printed in data-cart-tool, e.g. 'note'.
+  @param {string} content - Required. Body HTML (use capture).
+
+  @example
+  {%- capture sheet_body -%}<p>Body</p>{%- endcapture -%}
+  {%- assign sheet_title = 'cart_drawer.note_label' | t -%}
+  {%- render 'cart-sheet', id: 'CartDrawer-NoteSheet', title: sheet_title, tool: 'note', content: sheet_body -%}
+{%- enddoc -%}
+
+<dialog
+  id="{{ id | escape }}"
+  class="sn-cart-sheet color-{{ settings.drawer_color_scheme.id }}"
+  aria-labelledby="{{ id | escape }}-title"
+  data-overlay-dialog
+  data-cart-tool="{{ tool | escape }}"
+>
+  <div class="sn-cart-sheet__panel">
+    <div class="sn-cart-sheet__header">
+      <h2 id="{{ id | escape }}-title" class="sn-cart-sheet__title heading-3xl">{{ title }}</h2>
+      <button
+        type="button"
+        class="sn-cart-sheet__close"
+        command="close"
+        commandfor="{{ id | escape }}"
+        aria-label="{{ 'accessibility.close' | t }}"
+      >
+        {%- render 'icon', name: 'close' -%}
+      </button>
+    </div>
+    <div class="sn-cart-sheet__body">{{ content }}</div>
+  </div>
+</dialog>
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .sn-cart-sheet: same place and width as the drawer (overlay-dialog--drawer-end), physical margins so it stays right in RTL. Overrides base.css dialog margin:auto and the UA modal max sizes, padding and border; the panel fills it so only the backdrop closes it
+  - .sn-cart-sheet overflow-wrap: long words wrap as they do in the drawer body; the sheet sits outside it
+  - .sn-cart-sheet: position fixed + inset 0 hold it in place while it fades out in browsers without the overlay transition
+  - .sn-cart-sheet::backdrop: covers the viewport (click anywhere closes) but paints only the drawer below its header: the taller of the close button (36) and one title line, + 2 x space-16 + hairline. font-size and line-height mirror the h2 preset so 1lh is the title line; a title that wraps is not covered
+  - .sn-cart-sheet::backdrop (reduced motion): the base.css reset does not reach ::backdrop
+  - .sn-cart-sheet__close: stays at the top edge when the title wraps
+  - .sn-cart-sheet__body: the top padding keeps the focus ring of the first field unclipped
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-cart-sheet {
+    --stf-local-sn-cart-sheet-width: 100%;
+    position: fixed;
+    inset: 0;
+    flex-direction: column;
+    width: var(--stf-local-sn-cart-sheet-width);
+    max-width: none;
+    max-height: 100%;
+    margin: auto 0 0 auto;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    opacity: 0;
+    transform: translateY(100%);
+    transition: opacity, transform, display allow-discrete, overlay allow-discrete;
+    transition-duration: calc(var(--stf-duration-base) / 2);
+    transition-timing-function: var(--stf-ease-out);
+  }
+
+  .sn-cart-sheet[open] {
+    display: flex;
+    opacity: 1;
+    transform: none;
+  }
+
+  .sn-cart-sheet::backdrop {
+    font-size: var(--stf-fs-5xl);
+    line-height: var(--stf-lh-heading, var(--stf-lh-5xl));
+    background: linear-gradient(var(--stf-overlay-backdrop-color) 0 0) right bottom / var(--stf-local-sn-cart-sheet-width) calc(100% - max(var(--stf-size-36), 1lh) - 2 * var(--stf-space-16) - var(--stf-border-thin)) no-repeat;
+    opacity: 0;
+    transition: opacity calc(var(--stf-duration-base) / 2) var(--stf-ease-out);
+  }
+
+  .sn-cart-sheet[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .sn-cart-sheet[open] {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+
+    .sn-cart-sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .sn-cart-sheet {
+      --stf-local-sn-cart-sheet-width: min(var(--stf-size-600), 100%);
+    }
+  }
+
+  .sn-cart-sheet__panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .sn-cart-sheet__header {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-16);
+    padding: var(--stf-space-16) var(--stf-layout-padding);
+  }
+
+  .sn-cart-sheet__close {
+    display: grid;
+    place-items: center;
+    align-self: flex-start;
+    flex-shrink: 0;
+    width: var(--stf-size-44);
+    height: var(--stf-size-44);
+    margin-inline-start: auto;
+    border-radius: var(--stf-radius-full);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .sn-cart-sheet__body {
+    padding: var(--stf-space-4) var(--stf-layout-padding) var(--stf-space-16);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sn-cart-sheet::backdrop {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .sn-cart-sheet {
+      border: var(--stf-border-thin) solid CanvasText;
+    }
+
+    .sn-cart-sheet__close {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+  }
+{%- endstylesheet -%}

@@ -3,7 +3,10 @@
    from data-update-src; attach(el, signal) returns { refresh, commit, … }. A failed import is swallowed (no retry): the drawer still opens/closes.
    Until the module is attached (or after a failed import), this loader does the +/- buttons itself (only the number in
    the field changes), stops Enter in a quantity field and notes a number typed there; each touched field is handed to
-   commit() once attached.
+   commit() once attached. A note typed meanwhile is saved by the module when it attaches; after a failed import the
+   loader says it is not saved (the text stays and goes with Checkout). Closing the drawer closes an open tool dialog.
+   Tool dialogs are children of this element AFTER the drawer dialog, never inside it (WebKit: Tab leaves a nested modal
+   dialog), so the drawer dialog must stay the first dialog in the element.
    The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
    On the cart page (<cart-page> in the DOM, upgraded or not) the header link stays a plain link: nothing is added to
    it or intercepted.
@@ -21,6 +24,7 @@ if (!customElements.get('cart-drawer')) {
       if (!this.dialog) return;
       this.trigger = null;
       this.api = null;
+      this.isFailed = false; // the module will never arrive
       this.held = new Map(); // quantity field -> last action on it: 'increase' | 'decrease' | 'field' (typed)
 
       this.upgrade();
@@ -41,19 +45,22 @@ if (!customElements.get('cart-drawer')) {
       document.addEventListener('shopify:section:load', () => this.upgrade(), { signal });
       document.addEventListener('cart:refresh', () => this.load().then((api) => api && api.refresh()), { signal });
       this.dialog.addEventListener('close', () => {
+        // a tool dialog left open inside a closed drawer stays modal and locks the whole page
+        for (const sheet of this.querySelectorAll('dialog[data-cart-tool][open]')) sheet.close();
         const trigger = this.trigger;
         this.trigger = null;
         // WebKit settles focus after the close event: restore on the next task, unless another handler moved it
         setTimeout(() => {
           if (!trigger || !trigger.isConnected || this.dialog.open) return;
           const active = document.activeElement;
-          if (active && active !== document.body && !this.dialog.contains(active)) return;
+          if (active && active !== document.body && !this.contains(active)) return;
           trigger.focus();
         });
       }, { signal });
       this.addEventListener('click', (event) => this.holdStep(event), { signal });
       this.addEventListener('keydown', (event) => this.holdEnter(event), { signal });
       this.addEventListener('change', (event) => this.holdTyped(event), { signal });
+      this.addEventListener('overlay:close', () => this.warnUnsavedNote(), { signal });
       // Only the Checkout button may send the drawer form. Enter in a quantity field submits with that same button
       // as submitter, so it cannot be told apart here: it is stopped on keydown (holdEnter, then the module).
       // The module listens on this same element but is attached later, so no click, keydown or change is handled twice.
@@ -131,12 +138,28 @@ if (!customElements.get('cart-drawer')) {
     // from here the loader stands aside; a failed import (api null) hands over nothing and the numbers stay shown
     handOver(api) {
       this.api = api;
+      this.isFailed = !api;
+      this.warnUnsavedNote();
       for (const [field, action] of this.held) {
         // unchanged numbers (+ then -) are not sent
         if (api && field.isConnected && field.value !== field.defaultValue) api.commit(field, action);
       }
       this.held.clear();
       return api;
+    }
+
+    // only without the module: shown on the note's lines and said once; an open tool dialog waits for its close
+    // (#CartDrawer-Note, -Live, [data-note-error] and the 50 ms repeat DRAWER and say() in cart-drawer-update.js)
+    warnUnsavedNote() {
+      const field = this.isFailed && this.querySelector('#CartDrawer-Note');
+      if (!field || field.closest('dialog[data-cart-tool]').open) return;
+      const lines = Array.from(this.querySelectorAll('[data-note-error]'));
+      const text = field.value === field.defaultValue ? '' : this.dataset.errorNote || '';
+      if (lines.every((line) => line.textContent === text)) return;
+      for (const line of lines) line.textContent = text;
+      const live = this.querySelector('#CartDrawer-Live');
+      // a later tick: the region was locked while the tool dialog was open
+      setTimeout(() => { if (live) live.textContent = text; }, 50);
     }
 
     upgrade() {

@@ -1,7 +1,7 @@
 # cart-drawer.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/cart-drawer.liquid`
-Liên quan: [cart-drawer-js.md](cart-drawer-js.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [cart-line-item-liquid.md](cart-line-item-liquid.md) · [cart-free-shipping-liquid.md](cart-free-shipping-liquid.md) · [cart-summary-liquid.md](cart-summary-liquid.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [main-cart-liquid.md](main-cart-liquid.md) · [overlay-group-json.md](overlay-group-json.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [site-header-liquid.md](site-header-liquid.md) · [theme-liquid.md](theme-liquid.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · `docs/plans/cart-drawer.md`
+Liên quan: [cart-drawer-js.md](cart-drawer-js.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [cart-tools-liquid.md](cart-tools-liquid.md) · [cart-sheet-liquid.md](cart-sheet-liquid.md) · [cart-line-item-liquid.md](cart-line-item-liquid.md) · [cart-free-shipping-liquid.md](cart-free-shipping-liquid.md) · [cart-summary-liquid.md](cart-summary-liquid.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [main-cart-liquid.md](main-cart-liquid.md) · [overlay-group-json.md](overlay-group-json.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [site-header-liquid.md](site-header-liquid.md) · [theme-liquid.md](theme-liquid.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · `docs/plans/cart-drawer.md`
 
 Section drawer giỏ hàng (PRD-07), mở từ icon giỏ ở header. Viết tay. Nó chỉ sống trong section group `overlay-group` (`enabled_on.groups: ["custom.overlay"]`), mỗi trang một instance, không có setting riêng: cấu hình đọc từ Theme settings `cart_*` và `drawer_color_scheme`. Khung dialog do snippet `overlay-dialog` vẽ; section lo nội dung, chân và hợp đồng DOM cho JS.
 
@@ -28,20 +28,21 @@ Nguồn sự thật: file thật, rồi Biên bản §0 của `docs/plans/cart-d
 - **Designer (mặc định đến khi có trả lời):** ORDER NOTE mở ô nhập (`<details>` + textarea); xóa dòng = nút icon `delete` cạnh stepper; mobile = panel toàn màn hình theo overlay-dialog; nút đóng giữ vị trí của overlay-dialog.
 - **Mọi giá dùng `money_with_currency`** (người dùng, T01, 2026-12-02), thay mặc định "dòng `money`" ở Biên bản gốc.
 
-- **PRD-20b (2026-12-23):** khối ghi chú thành hàng công cụ (`cart-tools`, thêm ô mã giảm giá), thêm form rỗng cho mã và in setting "sau khi thêm" lên `<cart-drawer>` (mục 2.1).
+- **PRD-20b (2026-12-23):** khối ghi chú thành hàng công cụ (`cart-tools`) và in setting "sau khi thêm" lên `<cart-drawer>` (mục 2.1). PRD-20b từng thêm ô mã giảm giá; đã gỡ 2026-12-24 vì Theme Store cấm (`docs/plans/remove-cart-discount.md`).
+- **PRD-20c (2026-12-24):** ghi chú chuyển vào bảng `cart-sheet` đè lên ngăn (mục 2.3).
 
 ## 2. Hợp đồng DOM
 | Phần tử | `id` / thuộc tính | Dùng bởi |
 |---|---|---|
-| `<cart-drawer>` | `id="CartDrawer"`, `data-section-id`, `data-update-src`, `data-error-network`, `data-after-add`, `data-after-add-url` | `cart-drawer.js`; update.js; `product-card.js` |
+| `<cart-drawer>` | `id="CartDrawer"`, `data-section-id`, `data-update-src`, `data-error-network`, `data-error-note` (khi `cart_note`), `data-after-add`, `data-after-add-url` | `cart-drawer.js`; update.js; `product-card.js` |
 | Dialog | `render 'overlay-dialog'`, `id: 'CartDrawer-Dialog'` → tiêu đề `#CartDrawer-Dialog-title` | update.js chép tiêu đề mới |
 | Vùng thông báo | `<p class="visually-hidden" id="CartDrawer-Live" aria-live="polite">` | update.js `say()` |
 | Nội dung | `<div id="CartDrawer-Content" class="cart-drawer__content" data-live-updated data-live-removed data-live-added>` | update.js: vùng bị thay; `aria-busy`; đọc chuỗi live từ HTML mới |
 | Form | `<form id="CartDrawer-Form" action="{{ routes.cart_url }}" method="post" novalidate>` | nút Checkout (`form_id`), textarea ghi chú (`form="…"`) |
 | Danh sách | `<ul id="CartDrawer-Items" role="list" tabindex="-1" aria-label>` | đích focus khi xóa dòng |
 | Chân | `<div class="cart-drawer__footer" id="CartDrawer-Footer">` (chỉ khi `cart.item_count > 0`) | update.js thay/xóa/thêm |
-| Công cụ | `render 'cart-tools'`: `details[data-cart-tool][name=CartDrawer-Tools]`; ghi chú vẫn là `#CartDrawer-Note` với `form="CartDrawer-Form"` ([cart-tools-liquid.md](cart-tools-liquid.md)) | update.js giữ ô mở, chữ, focus |
-| Form mã | `<form id="CartDrawer-DiscountForm" method="get" data-cart-tool-form>` (khi `cart_discounts`, kể cả giỏ trống), ngoài `#CartDrawer-Content` | update.js chặn `submit` |
+| Công cụ | `render 'cart-tools'` trong chân: nút `#CartDrawer-Note-Open` và dòng `#CartDrawer-Note-Error[data-note-error]` ([cart-tools-liquid.md](cart-tools-liquid.md)) | update.js trả focus, ghi câu lỗi |
+| Bảng ghi chú | `dialog#CartDrawer-NoteSheet[data-cart-tool="note"]`, sau `#CartDrawer-Dialog` (mục 2.3) | `cart-drawer.js`, update.js, `overlay-dialog.js` |
 | Dòng tiền | `render 'cart-summary', class: 'cart-drawer__summary'`; số tổng có `data-cart-total` | Không JS theme nào đọc (Grep 2026-12-23) |
 | Hàng nút | `<div class="cart-drawer__actions">`: View cart (`<a>` kiểu `outline`, `id="CartDrawer-ViewCart"`) và Checkout (`id="CartDrawer-Checkout"`) | Checkout giữ `form_id` và `name: 'checkout'` mà `cart-drawer.js` dựa vào. Hai `id` (FIX-44) để update.js trả focus về đúng nút sau khi chân bị vẽ lại; bỏ `id` thì focus rơi về `<body>` |
 | Thanh vận chuyển | `render 'cart-free-shipping'`, đầu `#CartDrawer-Content` khi giỏ có hàng | Nằm trong vùng bị thay nên tự cập nhật |
@@ -54,6 +55,8 @@ Nguồn sự thật: file thật, rồi Biên bản §0 của `docs/plans/cart-d
 **`data-live-added` (FIX-19).** `cart-drawer-update.js` đọc vào `messages.added`; `announce('added')` ghi vào `#CartDrawer-Live` sau Add (xem [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 9).
 
 **Bẫy 2.** Template đếm dùng class `site-header__cart-count` của section khác: `theme check` cảnh báo `ValidScopedCSSClass`, nên có cặp `theme-check-disable/enable` quanh nó. Đổi class bong bóng ở site-header thì phải đổi cả ở đây.
+
+**Bẫy 4.** Dialog ngăn phải là `<dialog>` **đầu tiên** trong `<cart-drawer>`: loader lấy bằng `querySelector('dialog')`.
 
 **Bẫy 3.** `id="CartDrawer"` cố định + một instance mỗi trang. Đặt thêm section này vào group khác → id trùng.
 
@@ -80,6 +83,26 @@ Nguồn sự thật: file thật, rồi Biên bản §0 của `docs/plans/cart-d
 - **Editor:** phải mở ngăn giỏ trong khung xem trước mới thấy ứng dụng.
 - Tên ứng dụng phải tránh và sự kiện dùng chung: [_cart-apps-liquid.md](_cart-apps-liquid.md) mục 5.
 
+### 2.3 Bảng ghi chú (PRD-20c, 2026-12-24)
+Section dựng thân bảng bằng `capture` rồi gọi [cart-sheet-liquid.md](cart-sheet-liquid.md), sau `render 'overlay-dialog'`:
+```
+label.visually-hidden[for=CartDrawer-Note]
+textarea#CartDrawer-Note.cart-drawer__note-field[name=note][form=CartDrawer-Form][autofocus][autocomplete=off][aria-describedby=CartDrawer-Note-SheetError]
+p#CartDrawer-Note-SheetError[data-note-error]
+```
+
+| Điểm | Vì sao |
+|---|---|
+| Bảng là anh em của `#CartDrawer-Dialog`, không lồng trong | Lồng thì WebKit để Tab lọt ra ngăn phía sau, Enter xóa dòng hàng ([cart-sheet-liquid.md](cart-sheet-liquid.md) mục 3.1) |
+| `form="CartDrawer-Form"` | Bấm Checkout gửi luôn ghi chú đang có trong ô, kể cả khi chưa lưu được |
+| Lưu khi đóng bảng | Ghi vào giỏ cả khi khách không bấm Checkout ([cart-drawer-update-js.md](cart-drawer-update-js.md) mục 14) |
+| `autocomplete="off"` | Firefox khôi phục chữ cũ khi tải lại, module sẽ tự lưu đè lên ghi chú |
+| `cart.note \| escape` | Ghi chú là dữ liệu khách nhập |
+| Hai dòng `[data-note-error]` | Một cạnh nút (chân ngăn), một trong bảng; nút và ô trỏ tới bằng `aria-describedby`. Không `role` vì câu được đọc qua `#CartDrawer-Live` |
+| `data-error-note` | Khóa `cart_drawer.note_error` cho JS, chỉ in khi `cart_note` |
+
+Bảng in cả khi giỏ trống (chỉ phụ thuộc `cart_note`), còn nút mở chỉ có khi giỏ có hàng.
+
 ## 3. Cấu trúc HTML
 ```
 <cart-drawer #CartDrawer>
@@ -92,13 +115,15 @@ Nguồn sự thật: file thật, rồi Biên bản §0 của `docs/plans/cart-d
         form#CartDrawer-Form > ul#CartDrawer-Items > li.cart-line-item × n   (hoặc .cart-drawer__empty)
       div.b-cart-apps[data-cart-apps]   (chỉ khi App area có nội dung)
     .overlay-dialog__footer > div#CartDrawer-Footer (.sn-cart-tools, .sn-cart-summary, .cart-drawer__actions: View cart + Checkout)
+  dialog#CartDrawer-NoteSheet.sn-cart-sheet   (khi cart_note; không nằm trong dialog ngăn)
   template#CartDrawer-CountTemplate
 ```
 | Thẻ | Vì sao |
 |---|---|
 | `<ul role="list">` + `<li>` | Danh sách dòng hàng; `role="list"` giữ ngữ nghĩa vì base.css reset list style |
 | `<form>` + `<button type="submit" name="checkout">` | Checkout là gửi form tới `routes.cart_url` (cách chuẩn Shopify) |
-| `<details>`/`<summary>` | Ghi chú và mã giảm giá mở/đóng không cần JS (ghi chú vẫn dùng được khi tắt JS) |
+| `<button command="show-modal">` + `<dialog>` | Mở bảng ghi chú bằng cơ chế của trình duyệt |
+| `<label>` ẩn + `<textarea>` | Ô có tên dù mắt chỉ thấy chữ gợi ý |
 | `<p aria-live="polite">` | Thông báo kết quả; xem [cart-drawer-update-js.md](cart-drawer-update-js.md) |
 | `<template>` | Mang bản sao bong bóng đếm mà không hiện, không nhân đôi id |
 
@@ -108,8 +133,7 @@ Tiêu đề: `cart_drawer.title` nội suy `count: cart.item_count`; giỏ rỗn
 Section không có setting. Nó đọc Theme settings (trạng thái hiệu lực: **Ngay** = file này đọc trực tiếp bằng `settings.<id>`):
 | Setting `id` | Ảnh hưởng | Hiệu lực |
 |---|---|---|
-| `cart_note` | Ô ghi chú (do `cart-tools` đọc) | **Ngay** |
-| `cart_discounts` | Ô mã và form mã | **Ngay** (PRD-20b) |
+| `cart_note` | Nút, bảng ghi chú, `data-error-note` | **Ngay** |
 | `cart_action_after_add`, `cart_action_custom_link` | `data-after-add*` | **Ngay** (PRD-20b) |
 | `cart_empty_message` / `cart_empty_button_label` / `cart_empty_button_link` | Giỏ rỗng | **Ngay** |
 | `drawer_color_scheme` | Màu khung (do `overlay-dialog` đọc) | **Ngay** (qua snippet) |
@@ -121,11 +145,11 @@ Chưa có toggle cho Checkout, câu thuế, View cart (FR-CD-1 là đề xuất)
 |---|---|---|
 | 1 | focus ring, `visually-hidden`, reset `ul[role=list]` | `assets/base.css` |
 | 3 | Dòng hàng, stepper, thanh vận chuyển, dòng tiền | `cart-line-item`, `quantity-input`, `cart-free-shipping`, `cart-summary` |
-| 4 | Bố cục nội dung, danh sách, giỏ rỗng, chân, hàng nút, busy (CSS ghi chú đã chuyển sang `cart-tools`, tầng 3) | `{% stylesheet %}` của file này |
+| 4 | Bố cục nội dung, danh sách, giỏ rỗng, chân, hàng nút, busy, ô ghi chú (`.cart-drawer__note-field`) và khoảng cách dòng lỗi trong bảng | `{% stylesheet %}` của file này |
 | 5 | — | Không có `{% style %}` (không setting) |
 - **Busy:** `.cart-drawer__content[aria-busy='true']` → `cursor: progress`; chỉ `.cart-line-item__media` mờ `opacity: 0.6` với transition `--stf-duration-base`/`--stf-ease-out`. Không mờ chữ để axe `color-contrast` không bắt (Biên bản T04 A1).
-- **Chữ:** dùng class preset trong markup; chữ hoa của nút công cụ nằm ở `cart-tools` (dòng tiền tự viết hoa trong `cart-summary`). Người dùng xác nhận: cỡ chữ ăn theo preset, KHÔNG thêm setting cỡ chữ (T02).
-- **Giá trị chưa có token (FR-CD-2):** rộng nút giỏ rỗng 210 = `calc(var(--stf-size-200) + var(--stf-size-10))`; cao summary ghi chú 50 → `--stf-size-48` (nay ở `cart-tools`).
+- **Chữ:** dùng class preset trong markup; chữ hoa của nút Order note nằm ở `cart-tools` (dòng tiền tự viết hoa trong `cart-summary`). Người dùng xác nhận: cỡ chữ ăn theo preset, KHÔNG thêm setting cỡ chữ (T02).
+- **Giá trị chưa có token (FR-CD-2):** rộng nút giỏ rỗng 210 = `calc(var(--stf-size-200) + var(--stf-size-10))`; cao nút ghi chú 50 → `--stf-size-48` (nay ở `cart-tools`).
 - **Bẫy:** `.cart-drawer__empty .button` dùng hai class (P2 T02). `margin-block-start` cho `ul` vì base.css reset `padding` của `ul[role=list]`.
 - Không `!important`, không hard-code màu.
 - **Lưu ý (cần designer xác nhận):** `opacity: 0.6` khi busy, nền hover và gạch chân tên sản phẩm (ở `cart-line-item`) do builder chọn; design-fidelity-qa "duyệt" ở T04 nhưng chưa có xác nhận của designer.
@@ -138,11 +162,32 @@ Chưa có toggle cho Checkout, câu thuế, View cart (FR-CD-1 là đề xuất)
 |---|---|
 | `.cart-drawer__footer` `max-height: 45dvh; overflow-y: auto` | Chân không lấn hết chỗ của danh sách dòng |
 | `margin-inline` âm + `padding` `--stf-space-4`, `scroll-padding` | Vòng focus không bị cắt ở mép vùng cuộn |
-| `.cart-drawer__actions` `position: sticky; bottom: min(0px, 100% - var(--stf-size-148))` | Checkout luôn thấy; chân thấp hơn 148 thì hàng nút tụt xuống để không che hết nội dung phía trên |
-| `.cart-drawer__footer:has([open]) > .cart-drawer__actions { position: static }` | Mở một công cụ thì bỏ dính: nút dính sẽ che ô đang gõ (WCAG 2.4.11). PRD-20b đổi từ `[open] ~` vì `<details>` nay lồng sâu hơn nên selector anh em không còn khớp |
+| `.cart-drawer__actions` `position: sticky` + công thức `bottom` ở mục 5.2 | Checkout luôn thấy; chân thấp thì hàng nút chìm bớt để chừa chỗ cho nút Order note và câu lỗi |
+| `.cart-drawer__actions:has(:focus-visible) { bottom: 0 }` | Focus không tự cuộn hàng đang chìm vào tầm nhìn, nên focus bàn phím kéo cả hàng lên. `:focus-visible` để bấm chuột không làm hàng nhảy dưới con trỏ |
 | `.cart-drawer__actions > *` `flex: 1 1 var(--stf-size-148); min-height: var(--stf-size-44)` | Hai nút một hàng, hẹp quá thì xuống dòng; vùng chạm 44 |
 
 - **Ưu:** chỉ CSS. **Nhược:** thêm một vùng cuộn lồng trong drawer. **Lưu ý:** 45dvh và 148 chưa có designer xác nhận.
+
+### 5.2 Công thức `bottom` của hàng nút (PRD-20c)
+`bottom: max(-1 * size-28, min(0px, 100% - 148 - 24))`. `100%` tính theo chiều cao vùng cuộn (chân ngăn). Các token tính bằng `rem` nên lớn theo cỡ chữ.
+
+| Vế | Để làm gì |
+|---|---|
+| `100% - size-148` | Chân thấp hơn 148 thì ra số âm: hàng nút chìm, không che hết nội dung phía trên |
+| `- size-24` | Chìm sớm và thêm 24, chừa chỗ cho câu lỗi ba dòng và nút Order note |
+| `min(0px, …)` | Chân đủ cao thì bằng 0: dính đúng đáy |
+| `max(-1 * size-28, …)` | Trần chìm 28. Không có nó, ở zoom 400% (320×256) hàng chìm 57 px, Checkout chỉ còn khoảng 3 px |
+
+| Điều kiện đo (số của lead, 2026-12-24) | Checkout nhìn thấy |
+|---|---|
+| 320×256 | 32 / 44 px |
+| Chữ 200%, 375×667 | 68 / 88 px |
+
+Ví dụ 320×256: hàng chìm 28, trong đó 16 là `padding-bottom` của hàng, nên nút khuất 12 px: 44 - 12 = 32.
+
+- **Cái mất đã chấp nhận:** lúc mới mở ngăn ở hai cỡ trên, Checkout bị khuất một phần; nhãn vẫn đọc được, cuộn hoặc focus thì thấy trọn.
+- **Nợ P2:** chữ 200%, vừa dùng phím vừa bấm chuột thì hàng có thể nhảy lúc bấm, làm trượt nút.
+- **Đã bỏ:** luật `.cart-drawer__footer:has([open])` (không còn `<details>` trong chân).
 
 **Tên đã bỏ** (CSS hay script viết theo tên cũ không báo lỗi): các class phần tử dòng tổng và câu thuế của khối `cart-drawer` nay là `.sn-cart-summary__row`, `.sn-cart-summary__amount`, `.sn-cart-summary__taxes`; số tổng vẫn chọn được bằng `[data-cart-total]`.
 
@@ -177,16 +222,18 @@ Xem [cart-drawer-js.md](cart-drawer-js.md) và [cart-drawer-update-js.md](cart-d
 | Trạng thái | Hành vi |
 |---|---|
 | Giỏ rỗng | Không form, không chân; thông điệp + nút căn giữa |
-| Tắt `cart_note` / `cart_discounts` | Không in ô tương ứng; tắt cả hai thì không có hàng công cụ |
+| Tắt `cart_note` | Không hàng Order note, không bảng, không `data-error-note` |
 | Tên dài | `overflow-wrap: anywhere` ở cart-line-item |
 | Vượt tồn kho (422) | Lỗi tại dòng |
 | Không ảnh | `.cart-line-item__placeholder` |
 | Giỏ 20 dòng | Đo task dài chuyển T06; chưa có số liệu |
 | Thanh vận chuyển | Ẩn theo [cart-free-shipping-liquid.md](cart-free-shipping-liquid.md) mục 3.1 |
-| Đang gõ ở ô công cụ khi giỏ cập nhật | Ô vẫn mở, chữ và focus giữ nguyên (PRD-20b, [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 11.3) |
+| Đang gõ trong bảng ghi chú khi giỏ cập nhật | Bảng vẫn mở, chữ và con trỏ nguyên (bảng nằm ngoài vùng vẽ lại) |
+| Giỏ thành trống khi bảng mở | Nút mở mất nên module đóng bảng |
+| Lưu ghi chú lỗi | Chữ giữ nguyên, hai dòng lỗi hiện, đọc qua vùng live |
 
 ## 10. Phạm vi ảnh hưởng
-`layout/theme.liquid` (mọi trang), `sections/site-header.liquid` (`data-cart-drawer-trigger`, `[data-cart-count]`), `snippets/overlay-dialog.liquid` (phụ thuộc class nội bộ), `snippets/cart-line-item.liquid`, `snippets/cart-free-shipping.liquid`, `snippets/cart-summary.liquid`, `sections/overlay-group.json`, locale `cart_drawer.*`, `cart.free_shipping.*`. Chi tiết: [impact-map.md](impact-map.md). Kiểm lại: header icon giỏ + count, menu-drawer và localization cùng trang (3 dialog, chỉ một mở), mọi template.
+`layout/theme.liquid` (mọi trang), `sections/site-header.liquid` (`data-cart-drawer-trigger`, `[data-cart-count]`), `snippets/overlay-dialog.liquid` (phụ thuộc class nội bộ), `snippets/cart-line-item.liquid`, `snippets/cart-free-shipping.liquid`, `snippets/cart-summary.liquid`, `snippets/cart-tools.liquid`, `snippets/cart-sheet.liquid`, `assets/overlay-dialog.js`, `sections/overlay-group.json`, locale `cart_drawer.*`, `cart.free_shipping.*`. Chi tiết: [impact-map.md](impact-map.md). Kiểm lại: header icon giỏ + count, menu-drawer và localization cùng trang (3 dialog, chỉ một mở), mọi template.
 
 ## 11. Tự kiểm tra / Checklist khi sửa file này
 1. `shopify theme check --path .` → 0 error (cảnh báo `ValidScopedCSSClass` ở template đếm là đã biết).
@@ -198,7 +245,7 @@ Xem [cart-drawer-js.md](cart-drawer-js.md) và [cart-drawer-update-js.md](cart-d
 7. Axe toàn trang với drawer mở ở rỗng / 3 dòng: 0.
 8. Theme editor: tải lại section `cart-drawer`, bấm icon giỏ: mở đúng 1 lần (CHỜ NGƯỜI).
 9. Giỏ có hàng: chân có đúng 1 `.sn-cart-summary`, 2 nút trong `.cart-drawer__actions`; bấm +, câu vận chuyển và tổng khớp `/cart.js`.
-10. Chữ 200%: cuộn được chân, Checkout vẫn thấy; mở ghi chú thì nút không che ô gõ.
+10. Chữ 200% ở 375×667: cuộn được chân; Tab tới Checkout thì thấy trọn nút. Ở 320×256, lúc mới mở ngăn, Checkout thấy khoảng 32 px.
 
 Lưu ý: số DOM ≈ 87 ở bước 3 đo trước PRD-20a; chưa đo lại.
 
@@ -208,10 +255,14 @@ Lưu ý: số DOM ≈ 87 ở bước 3 đo trước PRD-20a; chưa đo lại.
 
 13. (FIX-44) Đứng ở View cart hoặc Checkout khi `cart/change` còn đang chạy: sau khi vẽ lại, focus vẫn ở đúng nút đó.
 
+14. (PRD-20c) Một `#CartDrawer-NoteSheet` đứng sau `#CartDrawer-Dialog`; tắt `cart_note`: không có.
+
+**Chưa kiểm (PRD-20c):** lưu ghi chú từ `/cart` trên WebKit, Firefox, thanh toán thật khi đang lưu, theme editor, iPhone/Safari thật, NVDA/VoiceOver (câu lỗi có thể đọc hai lần).
+
 Cập nhật tài liệu này khi: đổi `id`/`data-*` ở mục 2, thêm setting (FR-CD-1), đổi khung overlay-dialog, FR-CD-2/4/5/6 được áp, hoặc ngân sách đổi.
 
 ## Câu hỏi mở
 - Designer: `opacity: 0.6` khi busy; hover nền (249) và gạch chân tên; cỡ/màu/icon chữ lỗi (đang `body-sm`, màu scheme text); có giữ chỗ dòng lỗi không (hiện 0 chiều cao khi rỗng).
-- Designer: ESTIMATE SHIPPING (hoãn sang G2), ORDER NOTE dạng `<details>` (mặc định, chưa trả lời).
+- Người dùng: ước tính vận chuyển còn chờ quyết (rủi ro Theme Store, `docs/plans/cart-tools.md`).
 - Chủ dự án: FR-CD-1 (toggle checkout/taxes/view cart), FR-CD-2 (giá trị 88/105/72/45/14/#EDEDED), FR-CD-4, FR-CD-6.
 - `[data-cart-total]`: không JS nào đọc; `docs/refactor-backlog.md` đề xuất bỏ. Hỏi chủ dự án.

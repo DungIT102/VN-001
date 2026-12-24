@@ -127,7 +127,6 @@
 126,setting,Product cards,Actions,Quick view icon,card_quick_view_icon,select,expand = Expand/Scale | magnifier = Magnifier | eye = Eye,expand,expand,expand,expand,expand,,,,Chưa nối
 127,setting,Product listing,,Column gap,listing_column_gap,select,none = None | 2xs = 2xs (4px) | xs = Extra small (8px) | sm = Small (12px) | md = Medium (16px) | lg = Large (24px) | xl = Extra large (32px) | 2xl = 2xl (48px),xs,xs,xs,xs,xs,"If set to none, a border will be added to separate product cards.",snippets/css-variables.liquid,"--stf-product-grid-border-width, --stf-product-grid-gap",Biến CSS
 128,setting,Cart,,Allow note to seller,cart_note,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
-129,setting,Cart,,Allow discounts in cart,cart_discounts,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
 130,setting,Cart,,Installments,cart_installments,checkbox,true | false,FALSE,FALSE,FALSE,FALSE,FALSE,,,,Chưa nối
 131,setting,Cart,,Accelerated checkout buttons,cart_accelerated_checkout,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối
 132,setting,Cart,,Allow shipping rate calculation,cart_shipping_calculator,checkbox,true | false,TRUE,TRUE,TRUE,TRUE,TRUE,,,,Chưa nối

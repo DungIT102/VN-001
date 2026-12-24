@@ -38,6 +38,6 @@ Sau FIX-44 và merge chuỗi PRD-21a (cùng file giỏ), trước PRD-20c.
 | Tính năng | Quy định nói gì | Đề xuất |
 |---|---|---|
 | Báo khi có hàng lại (`notify-form`) | Không nêu tên; "bản thay thế hạn chế của một ứng dụng" là điều bị cấm | Rủi ro. compliance-auditor soi trước khi nộp |
-| Ước tính vận chuyển (PRD-20c, chưa làm) | Không nêu tên | Chưa rõ. Tra kỹ trước khi xây |
+| Ước tính vận chuyển (PRD-20c, chưa làm) | Không nêu tên | RỦI RO (tra 2026-12-24), chờ người dùng: xem dòng cuối `cart-tools.md` |
 | Đếm ngược | Cấm đếm ngược giả | Đang dùng ngày thật, không tự đặt lại (báo cáo 12-23): được |
 | Đã xem gần đây, bảng cỡ, thanh mua dính | Không nêu tên | Rủi ro thấp hơn, soi cùng lượt |

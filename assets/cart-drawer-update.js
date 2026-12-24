@@ -9,7 +9,12 @@
    [data-cart-tool-src] module is import()ed when it opens, then attach(el, api, signal) returns { submit(controlId) }.
    job({ post, sectionId }) resolves { isChanged, html } and runs while no other cart write is in flight; enqueue settles
    after the cart is redrawn. A redraw keeps open tools, typed text and focus, and fires cart-tools:swap on el.
-   scope maps roles to CSS selectors inside el (content, live, items, empty, note, count?, title?, footer?) plus errorPrefix
+   The drawer's tools are dialogs (dialog[data-cart-tool]) after the drawer dialog, not inside it, so outside the redrawn
+   regions, opened by a command="show-modal" button that may be redrawn: closing one saves the note and gives focus back
+   (not when the drawer around the button is closed); one whose button is gone is closed.
+   A note that could not be saved stays typed, is shown on every scope.noteError match and said once. An open tool dialog
+   locks scope.live: the latest sentence (and line refusals) is held and written when the dialog closes.
+   scope maps roles to CSS selectors inside el (content, live, items, empty, note, noteError?, count?, title?, footer?) plus errorPrefix
    (id prefix of the per-line error node, searched inside el). Optional keys switch their step off when absent, so the
    cart page can reuse the module. Without content attach is a no-op.
    Fires cart:updated on document ({ detail: { source: el.id } }) once per chain with >= 1 successful change/update
@@ -22,15 +27,17 @@ const DRAWER = {
   items: '#CartDrawer-Items',
   empty: '.cart-drawer__empty-message',
   note: '#CartDrawer-Note',
+  noteError: '[data-note-error]', // one line by the opener (redrawn with the footer), one in the note dialog
   errorPrefix: 'CartLine-Error-',
   title: '#CartDrawer-Dialog-title',
   footer: '.overlay-dialog__footer',
   count: '#CartDrawer-CountTemplate'
 };
 const root = () => (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
-const post = (path, body, signal) => fetch(root() + path, {
+const post = (path, body, signal, keepalive) => fetch(root() + path, {
   method: 'POST',
   signal,
+  keepalive,
   headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
   body: JSON.stringify(body)
 });
@@ -132,8 +139,11 @@ function restoreSpot(el, spot) {
   return true;
 }
 
+const openerOf = (el, sheet) => el.querySelector('[command="show-modal"][commandfor="' + CSS.escape(sheet.id) + '"]');
+const openSheets = (el) => el.querySelectorAll('dialog[data-cart-tool][open]');
+
 const showLoadError = (root) => {
-  const line = root && root.querySelector('[data-discount-error]');
+  const line = root && root.querySelector('[data-cart-tool-error]');
   if (line) line.textContent = root.dataset.textNetwork || '';
 };
 
@@ -197,6 +207,9 @@ export function attach(el, signal, scope = DRAWER) {
   const ctrl = { signal };
   let messages = { updated: '', removed: '', added: '' }; // live strings read from the NEW content of the last response
   let liveTimer = 0;
+  let pending = ''; // latest sentence not written yet; an older one it replaces describes an older cart
+  let isNoteFailed = false; // the last note write failed: its line is written again after each redraw
+  let isNoteUnheard = false; // that failure has not been said yet
 
   const lineError = (key) => el.querySelector('#' + CSS.escape(scope.errorPrefix + key));
 
@@ -232,12 +245,21 @@ export function attach(el, signal, scope = DRAWER) {
   };
 
   // Clear, then write on a later tick so an identical repeated string is still announced.
+  // A tool dialog locks the live region: nothing is written while one is open, and overlay:close calls again.
+  // The note failure joins at write time, so it counts as said only once it is in the region.
   const say = (text) => {
+    if (text) pending = text;
     const live = el.querySelector(scope.live);
-    if (!live || !text) return;
+    if (!live || openSheets(el).length || !(pending || isNoteUnheard)) return;
     clearTimeout(liveTimer);
     live.textContent = '';
-    liveTimer = setTimeout(() => { if (!signal.aborted) live.textContent = text; }, 50);
+    liveTimer = setTimeout(() => {
+      if (signal.aborted || openSheets(el).length) return;
+      const isNoteDue = isNoteUnheard && !busy; // while a request runs, the end of its chain says it
+      live.textContent = [pending, isNoteDue && el.dataset.errorNote].filter(Boolean).join(' ');
+      pending = '';
+      if (isNoteDue) isNoteUnheard = false;
+    }, 50);
   };
   signal.addEventListener('abort', () => clearTimeout(liveTimer), { once: true });
 
@@ -258,16 +280,20 @@ export function attach(el, signal, scope = DRAWER) {
     for (const field of el.querySelectorAll('[data-quantity-field]')) field.value = field.defaultValue;
   };
 
+  const focusOn = (target) => {
+    if (!target) return;
+    if (!target.hasAttribute('tabindex') && target.tabIndex < 0) target.tabIndex = -1;
+    target.focus();
+  };
+  const focusCart = () => focusOn(el.querySelector(scope.items) || el.querySelector(scope.empty));
+
   const restoreFocus = ({ key, kind }) => {
     const line = el.querySelector('[data-key="' + CSS.escape(key) + '"]');
     let target = null;
     if (line && kind !== 'remove') {
       target = line.querySelector(kind === 'field' ? '[data-quantity-field]' : '[data-quantity-action="' + kind + '"]');
     }
-    if (!target) target = el.querySelector(scope.items) || el.querySelector(scope.empty);
-    if (!target) return;
-    if (!target.hasAttribute('tabindex') && target.tabIndex < 0) target.tabIndex = -1;
-    target.focus();
+    if (target) focusOn(target); else focusCart();
   };
 
   // Focus stays on the control the customer is on now; target (the line just changed) is only the way out.
@@ -303,6 +329,44 @@ export function attach(el, signal, scope = DRAWER) {
     for (const count of document.querySelectorAll('[data-cart-count]')) count.replaceWith(document.importNode(bubble, true));
   };
 
+  const showNoteError = () => {
+    if (!scope.noteError) return;
+    const text = isNoteFailed ? el.dataset.errorNote || '' : '';
+    for (const line of el.querySelectorAll(scope.noteError)) line.textContent = text;
+  };
+
+  const settleNote = (isSaved) => {
+    isNoteFailed = isNoteUnheard = !isSaved;
+    showNoteError();
+  };
+
+  // Writes the refusals on their lines (role="alert"). Returns those an open tool dialog keeps from being read.
+  const showLineErrors = () => {
+    const isLocked = openSheets(el).length > 0;
+    const unread = [];
+    for (const [key, text] of errors) {
+      const error = lineError(key);
+      if (!error) continue;
+      error.textContent = text;
+      if (isLocked) unread.push(text);
+    }
+    return unread;
+  };
+
+  // A note field outside the redrawn content is not replaced: give it the server's text unless the customer changed it.
+  const syncNote = (doc, content) => {
+    const field = el.querySelector(scope.note);
+    const next = doc.querySelector(scope.note);
+    if (!field || !next || content.contains(field) || field.value !== field.defaultValue) return;
+    field.value = field.defaultValue = next.defaultValue;
+    committed.delete(field);
+  };
+
+  // the redraw removed the button that opens it (the cart is now empty)
+  const closeOrphanSheets = () => {
+    for (const sheet of openSheets(el)) if (!openerOf(el, sheet)) sheet.close();
+  };
+
   const apply = (html, ctrl) => {
     if (ctrl.signal.aborted) return;
     const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -328,6 +392,9 @@ export function attach(el, signal, scope = DRAWER) {
     renamed.clear(); // the DOM shows the server keys again
     serverLines = null;
     restoreView(el, view);
+    syncNote(doc, content);
+    showNoteError();
+    closeOrphanSheets();
     applyCount(doc);
 
     if (body) body.scrollTop = scrollTop;
@@ -355,7 +422,7 @@ export function attach(el, signal, scope = DRAWER) {
       if (res.ok) {
         hasWritten = true;
         const cart = await res.clone().json().catch(() => null);
-        if (cart) followCart(cart.items); // a discount code re-keys lines too
+        if (cart) followCart(cart.items); // a tool write can re-key lines too
       }
       return res;
     };
@@ -374,13 +441,16 @@ export function attach(el, signal, scope = DRAWER) {
     return isChanged;
   };
 
+  // keepalive: the request outlives the page when the customer leaves right after closing the note
   const writeNote = async (note) => {
-    const saved = await post('cart/update.js', { note }, signal).catch(() => null);
+    // safe to ignore here: a failed save is shown and said below (settleNote)
+    const saved = await post('cart/update.js', { note }, signal, true).catch(() => null);
     const isSaved = Boolean(saved && saved.ok);
     const field = el.querySelector(scope.note);
     // saved text is no longer "typed": the next redraw takes the server's
     if (field && isSaved) field.defaultValue = note;
-    else if (field) committed.delete(field);
+    else if (field && committed.get(field) === note) committed.delete(field); // a newer text stays committed
+    if (!signal.aborted) settleNote(isSaved);
     return isSaved;
   };
 
@@ -389,6 +459,7 @@ export function attach(el, signal, scope = DRAWER) {
     const id = el.dataset.sectionId;
     let liveKind = null; // 'updated' | 'removed' for the LAST successful user action of this chain; null = stay silent
     lastKey = null;
+    let unread = []; // line refusals that could not be read as alerts
     let isUpdated = false; // at least one change/update succeeded in this chain
     try {
       for (;;) {
@@ -400,7 +471,8 @@ export function attach(el, signal, scope = DRAWER) {
           if (wantNote !== null) {
             const note = wantNote;
             wantNote = null;
-            if (await writeNote(note)) isUpdated = true;
+            // HTML received before this write holds the old note: draw from a new request
+            if (await writeNote(note)) isUpdated = stale = true;
             continue;
           }
           const [key, w] = want.entries().next().value;
@@ -431,22 +503,18 @@ export function attach(el, signal, scope = DRAWER) {
         if (changed || reload) {
           reload = false;
           if (html && !stale) apply(html, ctrl); else await load(ctrl); // only the LAST response is applied
-          for (const [key, text] of errors) {
-            const error = lineError(key);
-            if (error) error.textContent = text;
-          }
+          unread = showLineErrors();
         }
         if (jobs.length && !want.size && wantNote === null && (await runJob(jobs.shift()))) isUpdated = true;
         if (!want.size && wantNote === null && !reload && !jobs.length) break;
       }
-      say(notice || (liveKind && messages[liveKind])); // exactly once per chain
+      say([notice || (liveKind && messages[liveKind]), ...unread].filter(Boolean).join(' ')); // once per chain
       notice = '';
     } catch (error) {
       if (!signal.aborted) {
         want.clear();
         sent.clear();
-        wantNote = null;
-        reload = false;
+        reload = false; // wantNote stays: run() below still tries it, so typed text is never dropped unsaid
         focusTarget = null;
         try { await load(ctrl); } catch (e) { fail(); } // resync the DOM with the server
         notice = ''; // the network message below covers it, and any line that resync could not tell apart
@@ -454,7 +522,9 @@ export function attach(el, signal, scope = DRAWER) {
           // network error: on the failing line if it survived the resync, else in the live region
           const text = el.dataset.errorNetwork || '';
           const failedLine = lastKey && lineError(lastKey);
-          if (failedLine) failedLine.textContent = text; else say(text);
+          if (failedLine) failedLine.textContent = text;
+          // the line's alert is enough unless a tool dialog locks it; say('') still reads a failed note
+          say(failedLine && !openSheets(el).length ? '' : text);
         }
       }
     } finally {
@@ -502,12 +572,26 @@ export function attach(el, signal, scope = DRAWER) {
     run();
   });
 
-  // on change, and on focusout for text put back by a redraw (which fires no change)
+  // on change, on focusout for text put back by a redraw (which fires no change) and on closing the note dialog
   const saveNote = (field) => {
     if (isSwapping || committed.get(field) === field.value) return;
     committed.set(field, field.value);
     wantNote = field.value;
     run();
+  };
+
+  // committed: a text typed back to what it was while the earlier save is still on its way must be sent too
+  const saveIfEdited = (field) => {
+    if (committed.has(field) || field.value !== field.defaultValue) saveNote(field);
+    else if (isNoteFailed) settleNote(true); // typed back to what the server has
+  };
+
+  // after overlay-dialog.js, which cannot give focus back to a button that a redraw replaced
+  const returnToOpener = (sheet) => {
+    const opener = openerOf(el, sheet);
+    const drawer = opener && opener.closest('dialog');
+    if (signal.aborted || openSheets(el).length || (drawer && !drawer.open)) return;
+    if (opener) opener.focus(); else focusCart(); // no-op when overlay-dialog.js already focused it
   };
 
   const commit = (field, force, kind = 'field') => {
@@ -561,13 +645,26 @@ export function attach(el, signal, scope = DRAWER) {
   }, { signal });
 
   el.addEventListener('focusout', (event) => {
-    const field = event.target;
-    if (field.matches(scope.note) && field.value !== field.defaultValue) saveNote(field);
+    if (event.target.matches(scope.note)) saveIfEdited(event.target);
+  }, { signal });
+  // WebKit may fire no change when a dialog closes around the edited field
+  el.addEventListener('overlay:close', (event) => {
+    const sheet = event.target;
+    if (!sheet.matches('dialog[data-cart-tool]')) return;
+    const field = el.querySelector(scope.note);
+    if (field && sheet.contains(field)) saveIfEdited(field);
+    say(); // what was held back while the dialog was open
+    // the microtask queues our timer behind the one overlay-dialog.js sets after this event
+    queueMicrotask(() => setTimeout(() => returnToOpener(sheet)));
   }, { signal });
 
   const announce = (kind) => { if (kind === 'added') say(messages.added); };
 
   const api = { refresh, announce, enqueue, say, commit: (field, kind) => commit(field, true, kind) };
   bindTools(el, signal, api);
+  // typed and closed before this module was listening; a dialog still open saves when it closes
+  const early = el.querySelector(scope.note);
+  const earlySheet = early && early.closest('dialog[data-cart-tool]');
+  if (earlySheet && !earlySheet.open && early.value !== early.defaultValue) saveNote(early);
   return api;
 }

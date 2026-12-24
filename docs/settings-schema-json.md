@@ -96,11 +96,12 @@ Mục THÊM. Một setting mới, còn lại là nối setting có sẵn.
 
 **Chủ dự án:** đối chiếu `docs/design-system/theme-settings.csv` và thêm dòng cho `cart_free_shipping_product_international` nếu chưa có (agent không sửa CSV).
 
-**PRD-20b (2026-12-23), schema không đổi, ba setting nhóm Cart đổi trạng thái:**
+**PRD-20b (2026-12-23), schema không đổi, hai setting nhóm Cart đổi trạng thái:**
 | id | Mặc định | Nơi đọc | Hiệu lực |
 |---|---|---|---|
-| `cart_discounts` | bật | `cart-tools`, `_cart-discount`, `cart-drawer`, `main-cart` | **Ngay** (trang giỏ cần thêm block) |
 | `cart_action_after_add` | `drawer` | `cart-drawer` | **Ngay** |
 | `cart_action_custom_link` | trống | `cart-drawer` | **Ngay** |
 
-`theme-settings.csv` còn ghi "Chưa nối" cho các dòng này; chủ dự án cập nhật. `cart_shipping_calculator` vẫn **Chưa nối** (PRD-20c).
+`theme-settings.csv` còn ghi "Chưa nối" cho các dòng này; chủ dự án cập nhật. `cart_shipping_calculator` vẫn **Chưa nối** (ước tính vận chuyển chờ người dùng quyết, `docs/tasks/cart-tools-c.md` mục 7).
+
+**PRD-20c (2026-12-24), schema ĐỔI:** đã gỡ checkbox `cart_discounts` (mặc định cũ: bật) vì ô nhập mã giảm giá bị Theme Store cấm; người dùng cho phép sửa vùng nền tảng riêng cho việc này (`docs/plans/remove-cart-discount.md`). Giá trị đã lưu trong `settings_data.json` không bị sửa và không còn file theme nào đọc. `cart_note` giữ nguyên id và mặc định (bật); nay quyết nút và bảng ghi chú ở ngăn giỏ, block `_cart-note` ở `/cart`: **Ngay**.
