@@ -542,13 +542,14 @@
   - .product-card__swatch-more: a link to quick view (or the product): no underline; hover swaps the two media colors, focus-visible shares the wide bg halo of .product-card__icon over the base outline (forced-colors keeps the outline)
   - .product-card__icon--quick-view: hidden under 48em (a phone card keeps only the quick add); same specificity as .product-card__icon, so this rule must stay after its display: grid
   - .product-card__action:is([data-error], [data-success]) .product-card__status: under 48em there is no icon above the "+", so the line sits one gap above the button
-  - .product-card__info: Info
+  - .product-card__info: Info; the 10% cap gives enlarged text (WCAG 1.4.4) the room that a rem padding would take (below 48em only: the 24px side padding replaces it above)
   - .product-card__title: WCAG 2.5.8: keeps the link box >= 24px; it is a flex item of .product-card__info, so min-height applies
   - .product-card__title: a { color: accent } of base.css
   - .product-card__title-text: long unbroken words (translations, SKUs) must wrap, not widen the card
   - .product-card__title::after: The link covers the whole card; controls and action sit above it with z-index
   - .product-card__title:focus-visible: Ring on the overlay (not on the text): two tones for any background, inset so nothing clips it
   - .product-card__title:focus-visible::after: forced-colors: becomes a system color
+  - .product-card__price: a price is one unbreakable word: at 200% text on phones it ran past the card and was clipped (WCAG 1.4.4). anywhere (not break-word) also shrinks the flex items' min-content; it breaks only when a whole price cannot fit a line of its own
   - .product-card__swatches, .product-card__price, .product-card__rating: Stars: outline glyphs, a filled copy clipped to the rating width
   - .product-card__zones: Zones (2 to 5 images): decorative strips over the media. z-index lifts them above the title link overlay so the pointer reaches them
   - .product-card__zones: share of text color in the resting bar (spec 2.2)
@@ -772,7 +773,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--stf-space-4);
-    padding: var(--stf-space-12);
+    padding: var(--stf-space-12) min(var(--stf-space-12), 10%);
     text-align: var(--stf-card-content-align, left);
   }
 
@@ -835,6 +836,7 @@
     font-weight: var(--stf-fw-product-price, var(--stf-fw-regular));
     line-height: var(--stf-lh-md);
     letter-spacing: var(--stf-ls-product-price, 0);
+    overflow-wrap: anywhere;
   }
 
   .product-card__price-compare {
