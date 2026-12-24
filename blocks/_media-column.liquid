@@ -1,0 +1,151 @@
+{%- doc -%}
+  One column of the media columns section: an image with its caption. Outside the theme editor an item
+  without image, heading, text and link prints nothing, and a missing image prints no frame.
+  The loading and sizes values are tokens: only the section knows the position and the column count.
+
+  @example
+  {%- content_for 'blocks' -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign image = block.settings.image
+  # image_tag drops the attribute when it gets nil, and an image without alt fails axe.
+  assign image_alt = image.alt | default: ''
+  assign heading = block.settings.heading | strip
+  assign text = block.settings.text | strip
+  assign link_label = block.settings.link_label | strip
+  assign link = block.settings.link
+
+  assign has_content = false
+  if image != blank or heading != blank or text != blank or link != blank
+    assign has_content = true
+  endif
+
+  # A landscape image is cropped at the sides by a portrait or square frame, so it needs more pixels than the column is wide.
+  assign sizes_token = 'media-sizes'
+  if image.aspect_ratio > 1.1
+    assign sizes_token = 'media-sizes-landscape'
+  endif
+-%}
+
+{%- if has_content -%}
+  <li class="b-media-column" data-media-item="" {{ block.shopify_attributes }}>
+    {%- if image != blank -%}
+      <div class="b-media-column__media">
+        {{- image | image_url: width: 2200 | image_tag: class: 'b-media-column__image', alt: image_alt, widths: '360, 550, 750, 900, 1100, 1500, 1800, 2200', sizes: sizes_token, loading: 'media-loading' -}}
+      </div>
+    {%- elsif request.design_mode -%}
+      <div class="b-media-column__media">
+        {{- 'image' | placeholder_svg_tag: 'b-media-column__placeholder' -}}
+      </div>
+    {%- endif -%}
+    {%- render 'media-caption', heading: heading, text: text, link_label: link_label, link: link -%}
+  </li>
+{%- elsif request.design_mode -%}
+  <li class="b-media-column b-media-column--empty" {{ block.shopify_attributes }}>
+    <div class="b-media-column__media">
+      {{- 'image' | placeholder_svg_tag: 'b-media-column__placeholder' -}}
+    </div>
+    <p class="b-media-column__hint body-md">{{ 'media_columns.editor_empty' | t }}</p>
+  </li>
+{%- endif -%}
+
+{% comment %}
+  .b-media-column: the positioned box the caption link stretches over
+  .b-media-column__media: min-height 0 keeps the shape when the image ratio differs from the frame
+  .b-media-column__media from 48em: one or two wide columns would be taller than the screen, the image crops instead; without width 100% the ratio would narrow the frame
+  .b-media-column__image: the zoom only answers a hover on an item that has a link
+{% endcomment %}
+{%- stylesheet -%}
+  .b-media-column {
+    position: relative;
+    scroll-snap-align: start;
+  }
+
+  .b-media-column--empty {
+    border: var(--stf-border-thin) dashed var(--stf-scheme-border);
+  }
+
+  .b-media-column__media {
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: var(--stf-b-media-column-ratio, 3 / 4);
+    overflow: clip;
+  }
+
+  @media (min-width: 48em) {
+    .b-media-column__media {
+      max-height: 80svh;
+    }
+  }
+
+  .b-media-column__image,
+  .b-media-column__placeholder {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .b-media-column__placeholder {
+    display: block;
+    fill: var(--stf-scheme-text-secondary);
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .b-media-column__hint {
+    padding: var(--stf-space-16) var(--stf-layout-padding);
+    text-align: center;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .b-media-column__image {
+      transition: transform var(--stf-duration-base) var(--stf-ease-out);
+    }
+
+    .b-media-column:has([data-media-link]):hover .b-media-column__image {
+      transform: scale(1.03);
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:media_column.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:media_column.settings.image.label"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:media_column.settings.heading.label",
+      "default": "t:media_column.settings.heading.default"
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "t:media_column.settings.text.label",
+      "default": "t:media_column.settings.text.default"
+    },
+    {
+      "type": "text",
+      "id": "link_label",
+      "label": "t:media_column.settings.link_label.label",
+      "info": "t:media_column.settings.link_label.info"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:media_column.settings.link.label"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:media_column.name"
+    }
+  ]
+}
+{% endschema %}

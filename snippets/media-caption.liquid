@@ -1,0 +1,87 @@
+{%- doc -%}
+  Subheading, title, text and the single link of one media item. Prints nothing without content.
+  With a link and no label the title becomes the link; with neither, a fallback label is used.
+  The caller sets position relative on its item so the link can cover the whole of it.
+
+  The title is always printed as h2 and followed by a marker comment; the calling section may turn it into h3.
+  Data attributes carry quotes or an opening bracket so escaped merchant text can never match them.
+
+  @param {string} [subheading] - plain text above the title
+  @param {string} [heading] - plain text title
+  @param {string} [text] - plain text, line breaks are kept
+  @param {string} [link_label] - visible link text, ignored without a link
+  @param {string} [link] - destination url
+
+  @example
+  {% render 'media-caption', heading: heading, text: text, link_label: link_label, link: link %}
+{%- enddoc -%}
+
+{%- liquid
+  assign caption_link_label = link_label
+  assign has_title_link = false
+  if link != blank and link_label == blank
+    if heading != blank
+      assign has_title_link = true
+    else
+      assign caption_link_label = 'media_caption.link_fallback' | t
+    endif
+  endif
+-%}
+
+{%- if subheading != blank or heading != blank or text != blank or link != blank -%}
+  <div class="sn-media-caption">
+    {%- if subheading != blank -%}
+      <p class="sn-media-caption__subheading">{{ subheading | escape }}</p>
+    {%- endif -%}
+    {%- if heading != blank -%}
+      <h2 data-media-title class="sn-media-caption__title heading-xl">
+        {%- if has_title_link -%}
+          <a class="sn-media-caption__link" href="{{ link | escape }}" data-media-link="">{{ heading | escape }}</a>
+        {%- else -%}
+          {{- heading | escape -}}
+        {%- endif -%}
+      </h2><!--/media-title-->
+    {%- endif -%}
+    {%- if text != blank -%}
+      <p class="sn-media-caption__text body-base">{{ text | escape | newline_to_br }}</p>
+    {%- endif -%}
+    {%- if link != blank and has_title_link == false -%}
+      {%- render 'text-link', href: link, label: caption_link_label, class: 'sn-media-caption__link', attributes: 'data-media-link=""' -%}
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .sn-media-caption: items stay stretched so the break-word rule of base.css can wrap long strings
+  .sn-media-caption__link: one link per item; its ::after covers the positioned item of the caller, so the link itself must stay unpositioned
+  .sn-media-caption__link: color inherit because the title link would otherwise take the accent color of base.css
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-media-caption {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-space-8);
+    padding: var(--stf-space-16) var(--stf-layout-padding) var(--stf-space-32);
+    text-align: center;
+  }
+
+  .sn-media-caption__subheading {
+    font-family: var(--stf-ff-subheading);
+    font-size: var(--stf-fs-subheading, var(--stf-fs-lg));
+    line-height: var(--stf-lh-lg);
+    font-weight: var(--stf-fw-subheading, var(--stf-fw-regular));
+    letter-spacing: var(--stf-ls-subheading, 0);
+    text-transform: var(--stf-tt-subheading, none);
+  }
+
+  .sn-media-caption__link {
+    align-self: center;
+    color: inherit;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+  }
+{%- endstylesheet -%}

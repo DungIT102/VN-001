@@ -800,6 +800,55 @@
       "answer": { "label": "Answer", "default": "<p>Write a short, clear answer to this question.</p>" }
     }
   },
+  "media_columns": {
+    "name": "Media columns",
+    "settings": {
+      "image_ratio": {
+        "label": "Image shape",
+        "options": { "portrait": "Portrait", "square": "Square", "landscape": "Landscape" }
+      },
+      "mobile_layout": {
+        "label": "On phones",
+        "options": { "swipe": "Swipe", "stack": "Stack" }
+      },
+      "gap": { "label": "Space between images" }
+    }
+  },
+  "media_column": {
+    "name": "Column",
+    "settings": {
+      "image": { "label": "Image" },
+      "heading": { "label": "Heading", "default": "Heading" },
+      "text": { "label": "Text", "default": "Tell shoppers what they will find here." },
+      "link_label": { "label": "Link label", "info": "Leave empty to make the heading the link." },
+      "link": { "label": "Link" }
+    }
+  },
+  "image_with_text": {
+    "name": "Image with text",
+    "settings": {
+      "image_side": {
+        "label": "Image side",
+        "info": "Large screens only. On phones, the image sits above the text.",
+        "options": { "left": "Left", "right": "Right", "alternate": "Alternate" }
+      },
+      "sticky_image": {
+        "label": "Keep image in view while scrolling",
+        "info": "Large screens only. Most noticeable when the text is longer than the image."
+      }
+    }
+  },
+  "image_text_row": {
+    "name": "Row",
+    "settings": {
+      "image": { "label": "Image" },
+      "subheading": { "label": "Subheading" },
+      "heading": { "label": "Heading", "default": "Heading" },
+      "text": { "label": "Text", "default": "Tell shoppers the story behind this picture." },
+      "link_label": { "label": "Link label", "info": "Leave empty to make the heading the link." },
+      "link": { "label": "Link" }
+    }
+  },
   "names": {
     "home": "Home",
     "appearance": "Appearance",

@@ -396,6 +396,16 @@
   "faq": {
     "editor_empty_item": "Add a question and an answer to show this item."
   },
+  "media_columns": {
+    "scroll_label": "Images, scroll sideways to see more",
+    "editor_empty": "Add an image or text to show this item."
+  },
+  "media_caption": {
+    "link_fallback": "View more"
+  },
+  "image_with_text": {
+    "editor_empty": "Add an image or text to show this row."
+  },
   "blocks": {
     "button": {
       "default_label": "Button"
