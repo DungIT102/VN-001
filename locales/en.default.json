@@ -117,6 +117,19 @@
       "other": "Added to cart. Your cart has {{ count }} items."
     }
   },
+  "cart_line_edit": {
+    "title": "Edit options",
+    "open": "Edit options of {{ product }}",
+    "save": "Save",
+    "loading": "Loading options…",
+    "error": "Couldn't load the options. Please try again.",
+    "saving": "Saving…",
+    "saved": "Options updated",
+    "failed": "Couldn't save your change. Please try again.",
+    "both": "The new option was added, but the old one couldn't be removed. Your cart has both.",
+    "plan_note": "This option has no subscription. It will be a one-time purchase.",
+    "plan_required": "This option is only sold with a subscription."
+  },
   "cart": {
     "page": {
       "title": "Cart",

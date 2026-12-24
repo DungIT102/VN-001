@@ -66,7 +66,7 @@
         {%- form 'cart', cart, id: 'CartDrawer-Form', novalidate: '' -%}
           <ul class="cart-drawer__items" id="CartDrawer-Items" role="list" aria-label="{{ 'cart_drawer.items_label' | t }}" tabindex="-1">
             {%- for item in cart.items -%}
-              {%- render 'cart-line-item', item: item, index: forloop.index, stepper: true -%}
+              {%- render 'cart-line-item', item: item, index: forloop.index, stepper: true, edit_dialog_id: 'CartDrawer-LineEdit' -%}
             {%- endfor -%}
           </ul>
         {%- endform -%}
@@ -119,6 +119,7 @@
     {%- assign note_title = 'cart_drawer.note_label' | t -%}
     {%- render 'cart-sheet', id: 'CartDrawer-NoteSheet', title: note_title, tool: 'note', content: note_body -%}
   {%- endif -%}
+  {%- render 'cart-line-edit-dialog', id_prefix: 'CartDrawer' -%}
 
   {%- comment -%} Copy of the site-header count bubble (JS clones it into [data-cart-count]); its class belongs to site-header. {%- endcomment -%}
   <template id="CartDrawer-CountTemplate">

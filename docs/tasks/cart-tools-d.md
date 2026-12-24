@@ -1,5 +1,5 @@
 # cart-tools-d — kế hoạch task (PRD-20d: sửa biến thể trong giỏ)
-Nguồn: `docs/plans/cart-tools.md` (KH, chốt 2026-12-23), code nhánh 20c. 2026-12-24. DỰ THẢO.
+Nguồn: `docs/plans/cart-tools.md` (KH, chốt 2026-12-23), code nhánh 20c. 2026-12-24. Người dùng chốt làm (câu 1: A) 2026-12-24; lead soát lại theo code mới trước T01-02.
 
 ## 0. Tóm tắt
 **Đường:** đầy đủ (12.2: có JS, file dùng chung, biến thể động).
@@ -106,11 +106,23 @@ Env, viết tắt (CR, FQ, AX, L, F, Ả), FD, FP: `cart-tools-c.md` mục 4; PA
 | T07-A4 | NVDA, VoiceOver, iPhone, theme editor thật | Thử tay | người dùng | xác nhận |
 
 ## 6. Câu hỏi mở
-1. **Người dùng:** Theme Store? A làm (được: đổi cỡ tại giỏ; mất: có thể phải gỡ) · B hỏi Shopify trước (được: chắc; mất: chờ) · C bỏ (được: hết rủi ro; mất: tính năng). Mặc định A; báo TRƯỚC T01-02.
+1. **Người dùng:** Theme Store? A làm (được: đổi cỡ tại giỏ; mất: có thể phải gỡ) · B hỏi Shopify trước (được: chắc; mất: chờ) · C bỏ (được: hết rủi ro; mất: tính năng). **ĐÃ TRẢ LỜI 2026-12-24: A, làm ngay bằng Opus.** Mặc định A; báo TRƯỚC T01-02.
 2. **Người dùng:** biến thể mới không có gói? Mặc định: cho lưu, báo trước là mua một lần (được: không kẹt; mất: dễ mất gói). Khác: khóa Save.
 3. **Lead:** sửa thêm 5 file ngoài KH mục 3 (`overlay-dialog.liquid`; `product-form`, `quick-view`, `cart-page`, `cart-drawer`.js)? Mặc định: có (được: không lặp code; mất: thêm hồi quy).
 
 ## 7. Lịch sử
 - 2026-12-24: bản đầu.
-
-**Lead 2026-12-24:** CHỜ NGƯỜI DÙNG câu hỏi 1 (Theme Store) trước khi mở; H1 trang chủ làm trước (`docs/plans/home-h1.md`). Câu 2, 3: lead nghiêng theo mặc định, chốt lại khi mở. Không cần 20d thì gỡ `enqueue`, `runJob`, `result.html`, `TOOL_FORM`.
+- 2026-12-24, lead mở block (người dùng chốt A). Câu 2: cho lưu, báo trước là mua một lần. Câu 3: có, sửa thêm 5 file. Nền: `dev` f479912b (đã có FIX-49, 51, 53, 54).
+- Soát theo code mới: form của `cart-drawer`, `main-cart` nay là `{% form %}`, không viết lại `<form … action>` (Shopify từ chối tải lên); `product-form` in ô `id` disabled khi hết hàng (FIX-51); `cart-drawer.js` mở ngăn khi chọn trong editor (FIX-53); ảnh dòng giỏ theo màu (FIX-54): sau khi đổi màu dòng mới phải hiện ảnh màu mới.
+- **M1:** không còn ca "nhận một phần" thật: `qa-stock-states` S × 5 và `qa-unit-price` 1 L × 15 đều 200, đủ số. T03b-N3 thay "S × 5 (422 thật)" bằng 422 giả + `/cart.js` giả nhận một phần, cộng 422 thật khi thêm biến thể hết hàng (`qa-stock-states` M).
+- **M2:** `_a`, `Note` có ký tự đặc biệt, `selling_plan` còn nguyên trong `/cart.js`; `properties: null` được nhận.
+- **M3:** add dòng khác không đổi key dòng cũ; key của món giảm giá tự động ĐỔI khi số lượng của chính nó đổi (gồm ca gộp vào dòng trùng). Dòng mới nằm ĐẦU giỏ.
+- **THAY vỏ ở mục 0, H2, H3 (lead, 2026-12-24):** dùng lại `snippets/cart-sheet.liquid` (có từ 20c, sau bản nháp), KHÔNG dùng `overlay-dialog`, KHÔNG sửa `overlay-dialog.liquid`. Vỏ `snippets/cart-line-edit-dialog.liquid` chỉ dựng ruột rồi render `cart-sheet` với id `{P}-LineEdit`, tool `line-edit`. Đặt: ngăn giỏ SAU `#CartDrawer-Dialog` (cạnh bảng ghi chú, không lồng: WebKit làm Tab thoát ra); `/cart` trong `<cart-page>`, ngoài vùng vẽ lại và ngoài form. Thêm tham số tùy chọn `is_page` cho `cart-sheet`: nền phủ cả trang (mặc định chỉ phủ phần ngăn dưới tiêu đề); không truyền thì in như cũ. Vùng nội dung có `min-height` để bảng không nhảy khi nội dung về (T06-P2).
+  Được: 0 sửa file dùng chung lớn, đóng theo ngăn, trả focus, khóa vùng live đã có sẵn ở `cart-drawer.js`, `cart-drawer-update.js`. Mất: thêm một biến thể CSS. T01-R1 đọc `thiếu tool thì overlay-dialog in như cũ` thành `thiếu is_page thì cart-sheet in như cũ`.
+- **T01-02 Liquid xong (2026-12-24), hợp đồng cho T03:** bút chì `button[data-line-edit][data-edit-url]` (đã có `?variant=`, nối `&section_id=cart-line-edit`); `cart-line-item` nhận `edit_dialog_id`, không truyền thì không in bút chì. Ruột `[data-cart-tool-src][data-product-form-src]` + `data-text-{network,loading,error,saving,saved,failed,both,plan-required}`; `p[data-line-edit-status][role=status]`, `p[data-cart-tool-error][role=alert]`, `div[data-line-edit-content]`. Section: `[data-line-edit-product][data-variant-id][data-selling-plans][data-requires-plan]` (variant-id rỗng = tổ hợp không tồn tại: Shopify trả biến thể khác nên section so lại), `p[data-plan-note][hidden]`, `form[data-cart-tool-form]`, nút `[data-line-edit-save]`. JS tự khóa Save theo gói; phải xóa ruột khi đóng vì hai vỏ ở /cart dùng chung id.
+- **Trạng thái (lead chốt):** JS đặt `data-state="loading|error|both"` và `aria-busy` trên `.sn-cart-line-edit-dialog`; không có `data-state` = đã tải xong. `edit.svg` đổi sang `currentColor`.
+- Chưa kiểm bằng hàng thật: bundle, dòng cha con, thẻ quà tặng, sản phẩm bắt buộc gói.
+- **Trần CSS T01-P1 nâng lên 1,95 KB min** (đo: +1.902 B, gzip +777 B): người dùng "ok. làm theo đề xuất". Đo điểm Performance ở T06.
+- **CR T01-02 (0 P0/P1 ở Liquid, CSS); việc cho T03, KHÔNG merge t01-02 riêng vào `dev`:** (H1) `openerOf` (`cart-drawer-update.js:142, 590`) kéo focus về bút chì dòng 1 dù mở từ dòng 2; (H3) `closeOrphanSheets` chỉ đóng khi không còn bút chì nào; (H4) nghe thêm `overlay:open` vì `toggle` của dialog không có ở mọi trình duyệt; (H5) dời focus trước khi đặt `data-state=both` hoặc `error` lúc ruột trống. T06: đo `shopify theme profile` với giỏ dài (vòng lặp cart.items trong từng dòng).
+- **Sửa sau CR (lead):** gói bút chì và nút xóa trong một `span` (bỏ mẹo margin); `--stf-main-cart-qty-col` 160 → 200 và ngưỡng 35rem → 37.5rem ở `main-cart.liquid` để hai nút nằm cùng hàng trên máy tính (mất: khung 560 đến 600 px chuyển sang bố cục hẹp). File của task gồm thêm `snippets/cart-sheet.liquid`, `assets/edit.svg`, `assets/cart-line-edit.js` (bản tạm).
+- **T01-02 qua cổng (2026-12-25):** T01-N1, N3, S, A1 đạt (Chromium, WebKit); CSS sau khi sửa: tổng giảm 265 B so với bản đầu; ô số lượng và tiêu đề Quantity căn mép đầu cột (lệch có chủ ý, trước là căn giữa). Nhánh `feat/PRD-20d-cart-line-edit-t01-02-frame-style`, KHÔNG merge riêng.

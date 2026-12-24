@@ -1,5 +1,5 @@
 {%- doc -%}
-  Renders one cart line as a list item: image, product link, details (named options, selling plan, line item properties, line discounts, price of one item), line price with the original price struck through when discounted, quantity control, remove link and an empty alert paragraph for line errors.
+  Renders one cart line as a list item: image, product link, details (named options, selling plan, line item properties, line discounts, price of one item), line price with the original price struck through when discounted, quantity control, edit button (products with several variants), remove link and an empty alert paragraph for line errors.
   Render it inside a <ul role="list"> that sits inside the cart <form>.
   Image: the variant's own image, else the first product media of the variant's color (media-for-color), else the image of the line.
 
@@ -7,6 +7,7 @@
   @param {number} index - Required. 1-based position of the line (forloop.index).
   @param {string} [id_prefix] - Id prefix for the error paragraph and the quantity field; defaults to 'CartLine'. Use another prefix when two carts are on one page.
   @param {boolean} [stepper] - Print minus/plus buttons in the quantity control. Default false.
+  @param {string} [edit_dialog_id] - Id of the dialog the edit button opens (snippets/cart-line-edit-dialog.liquid). Omit to print no edit button.
   @param {string} [image_loading] - 'lazy' (default) or 'eager'; pass 'eager' for a line that can be the LCP image.
 
   @example
@@ -38,6 +39,23 @@
     assign line_image = color_media.preview_image
   endif
   assign line_image = line_image | default: item.image
+
+  # Editing swaps the line for another variant: only when there is one to pick and no other line hangs on this one
+  assign is_editable = false
+  if edit_dialog_id != blank and item.product.available and item.product.variants_count > 1
+    assign is_editable = true
+  endif
+  if item.gift_card or item.product.gift_card? or item.item_components.size > 0 or item.parent_relationship
+    assign is_editable = false
+  endif
+  if is_editable
+    for cart_item in cart.items
+      if cart_item.parent_relationship.parent.key == item.key
+        assign is_editable = false
+        break
+      endif
+    endfor
+  endif
 -%}
 
 {%- capture line_details -%}
@@ -89,6 +107,16 @@
   {%- endif -%}
 {%- endcapture -%}
 
+{%- capture remove_link -%}
+  <a
+    class="cart-line-item__remove"
+    href="{{ item.url_to_remove }}"
+    aria-label="{{ 'cart.line.remove' | t: product: item.product.title }}"
+  >
+    {%- render 'icon', name: 'delete' -%}
+  </a>
+{%- endcapture -%}
+
 <li class="cart-line-item" data-line="{{ index }}" data-key="{{ item.key | escape }}">
   <div class="cart-line-item__media">
     {%- if line_image -%}
@@ -125,13 +153,25 @@
         stepper: stepper,
         error_id: error_id
       -%}
-      <a
-        class="cart-line-item__remove"
-        href="{{ item.url_to_remove }}"
-        aria-label="{{ 'cart.line.remove' | t: product: item.product.title }}"
-      >
-        {%- render 'icon', name: 'delete' -%}
-      </a>
+      {%- if is_editable -%}
+        <span class="cart-line-item__tools">
+          <button
+            type="button"
+            class="cart-line-item__edit"
+            command="show-modal"
+            commandfor="{{ edit_dialog_id | escape }}"
+            aria-haspopup="dialog"
+            aria-label="{{ 'cart_line_edit.open' | t: product: item.product.title }}"
+            data-line-edit
+            data-edit-url="{{ item.url | escape }}"
+          >
+            {%- render 'icon', name: 'edit' -%}
+          </button>
+          {{- remove_link -}}
+        </span>
+      {%- else -%}
+        {{- remove_link -}}
+      {%- endif -%}
     </div>
   </div>
   <div class="cart-line-item__price body-sm">
@@ -152,6 +192,8 @@
   CSS notes (kept out of the shipped stylesheet):
   - .cart-line-item: Narrow: price under the name. FR-CD-2: media 88 = 80 + 8 (no token). Empty error row has 0 height because there is no row-gap.
   - .cart-line-item columns: the text column never gets narrower than its content (quantity control), so the image column (up to --stf-cli-media) gives way when text is enlarged. main-cart's own grid uses the same columns.
+  - .cart-line-item__tools: one flex item, so the edit button and the remove link always wrap below the quantity control together
+  - @media (scripting: none) .cart-line-item__edit: the dialog is filled by script, without it the button does nothing
   - .cart-line-item__actions: the remove link wraps below the quantity control when the column is narrow.
   - .cart-line-item__name, .cart-line-item__variant, .cart-line-item__variant p: Long unbroken strings must wrap; base.css sets break-word on p, which would override the inherited value. The price is left out so an amount never breaks between digits.
   - .cart-line-item__name: anchors the touch-target ::after
@@ -162,7 +204,7 @@
   - .cart-line-item__property: customer text and file names keep their typed case.
   - .cart-line-item__price-compare: own line, so both prices fit the narrow price column of main-cart and leave room for the name in the drawer.
   - .cart-line-item__remove: base.css a color is accent
-  - .cart-line-item__name, .cart-line-item__remove: 2.4.7: keep the focus ring (2px + 2px offset) uncropped when the overlay-dialog body scrolls the target into view.
+  - .cart-line-item__name, .cart-line-item__edit, .cart-line-item__remove: 2.4.7: keep the focus ring (2px + 2px offset) uncropped when the overlay-dialog body scrolls the target into view.
   - .cart-line-item__error: Empty <p role="alert"> has no box height (no row-gap, no margin); the gap below is added only once JS writes a message.
   - .cart-line-item__error: FR-CD-6: color omitted (inherits scheme text, same as the name); set --stf-status-danger when it passes contrast on all schemes
   - .cart-line-item__info, .cart-line-item__price: text block is vertically centered on the image; a long name grows the row
@@ -251,6 +293,12 @@
     margin-block-start: var(--stf-space-12);
   }
 
+  .cart-line-item__tools {
+    display: flex;
+    gap: var(--stf-space-8);
+  }
+
+  .cart-line-item__edit,
   .cart-line-item__remove {
     display: grid;
     place-items: center;
@@ -259,7 +307,14 @@
     color: inherit;
   }
 
+  @media (scripting: none) {
+    .cart-line-item__edit {
+      display: none;
+    }
+  }
+
   .cart-line-item__name,
+  .cart-line-item__edit,
   .cart-line-item__remove {
     scroll-margin-block: var(--stf-space-8);
   }
@@ -278,6 +333,7 @@
       text-decoration: underline;
     }
 
+    .cart-line-item__edit:hover,
     .cart-line-item__remove:hover {
       background: var(--stf-scheme-bg-secondary);
     }
