@@ -1,0 +1,145 @@
+{%- doc -%}
+  One outfit of the outfits section: an image and the list of products to buy together.
+  The section builds its tabs from data-outfit-label and the id, and fills an empty name (also in
+  data-set-name) with "Look" and the position. The image prints the media tokens that the section replaces.
+  An outfit with neither image nor product is printed in the theme editor only.
+
+  @example
+  {%- content_for 'blocks' -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign outfit_name = block.settings.label | strip
+  assign image = block.settings.image
+  # image_tag drops the attribute when it gets nil, and an image without alt fails axe.
+  assign image_alt = image.alt | default: ''
+  assign image_sizes_token = 'media-sizes'
+  # The frame is 4 by 5 (0.8): from about square up, cropping needs more source width than the column is wide.
+  if image.aspect_ratio > 0.9
+    assign image_sizes_token = 'media-sizes-landscape'
+  endif
+  assign set_prefix = section.id | append: '-' | append: block.id
+-%}
+
+{%- capture set_html -%}
+  {%- render 'product-set', products: block.settings.products, id_prefix: set_prefix, set_name: outfit_name -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign set_text = set_html | strip
+  assign has_image = false
+  if image != blank
+    assign has_image = true
+  endif
+  assign has_set = false
+  if set_text != blank
+    assign has_set = true
+  endif
+  assign has_content = false
+  if has_image or has_set
+    assign has_content = true
+  endif
+  assign modifier = ''
+  if has_image != has_set
+    assign modifier = ' b-outfit--single'
+  endif
+-%}
+
+{%- if has_content or request.design_mode -%}
+  <div
+    class="b-outfit{{ modifier }}"
+    data-outfit-panel
+    data-outfit-label="{{ outfit_name | escape }}"
+    id="Outfit-{{ set_prefix }}"
+    {{ block.shopify_attributes }}
+  >
+    {%- if has_image -%}
+      <div class="b-outfit__media">
+        {{- image | image_url: width: 2200 | image_tag: class: 'b-outfit__image', alt: image_alt, widths: '360, 550, 750, 900, 1100, 1500, 1800, 2200', sizes: image_sizes_token, loading: 'media-loading' -}}
+      </div>
+    {%- endif -%}
+    {%- if has_set -%}
+      <div class="b-outfit__products">
+        {{- set_html -}}
+      </div>
+    {%- elsif has_content == false -%}
+      <p class="b-outfit__hint body-md">{{ 'outfits.editor_empty_item' | t }}</p>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .b-outfit: image above the list, two equal columns from 48em.
+  .b-outfit__media: public knob --stf-b-outfit-media-order (default 0); a parent sets 1 to put the image last.
+  .b-outfit__image: the sizes attribute is computed for this 4 by 5 frame; no max-height.
+  .b-outfit--single: image or list alone; declared after the media query so it wins there.
+{% endcomment %}
+{%- stylesheet -%}
+  .b-outfit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--stf-space-20) var(--stf-layout-gutter);
+  }
+
+  .b-outfit__media {
+    order: var(--stf-b-outfit-media-order, 0);
+  }
+
+  .b-outfit__image {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+
+  .b-outfit__hint {
+    padding: var(--stf-space-32) var(--stf-space-16);
+    border: var(--stf-border-thin) dashed var(--stf-scheme-border);
+    text-align: center;
+  }
+
+  @media (min-width: 48em) {
+    .b-outfit {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .b-outfit--single {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: var(--stf-size-560);
+    margin-inline: auto;
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:outfit.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "label",
+      "label": "t:outfit.settings.label.label",
+      "info": "t:outfit.settings.label.info"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:outfit.settings.image.label"
+    },
+    {
+      "type": "product_list",
+      "id": "products",
+      "label": "t:outfit.settings.products.label",
+      "info": "t:outfit.settings.products.info",
+      "limit": 6
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:outfit.name"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,371 @@
+{%- doc -%}
+  A shopping list with one row per product (thumbnail, linked name, price, variant select) and one button
+  that adds them all. The form posts to the cart, so it works without script. Sold out products stay listed and
+  are named beside the button; products with more than 50 variants or that need a selling plan link to their
+  page instead. Prints nothing when the list has no visible product.
+
+  Each select option carries the formatted data-price, data-compare-price and data-unit-price of its variant.
+
+  @param {object} products - Products to list, for example a product_list setting.
+  @param {string} id_prefix - Unique on the page; used in the ids of the selects.
+  @param {string} [set_name] - Name of the set, printed as data-set-name on the form.
+
+  @example
+  {% render 'product-set', products: block.settings.products, id_prefix: prefix, set_name: 'Weekend' %}
+{%- enddoc -%}
+
+{%- liquid
+  # items[n] counts only the rows the form sends, without gaps.
+  assign item_count = 0
+  assign sold_out_count = 0
+  assign link_only_count = 0
+  assign sold_out_names = ''
+  assign form_product = blank
+  assign fallback_product = blank
+-%}
+
+{%- liquid
+  # The row loop stays in this file: render cannot hand may_compare and may_have_unit back from the option loop.
+  # Prices do not use the product-price and unit-price snippets: every part a change of variant can show has to
+  # be printed even while hidden, with the data-set-price-* hooks the script writes into.
+-%}
+
+{%- capture rows_html -%}
+  {%- for set_product in products -%}
+    {%- liquid
+      # A draft or hidden product stays in the list as an empty drop.
+      if set_product.handle == blank
+        continue
+      endif
+
+      assign is_sold_out = false
+      assign is_link_only = false
+      assign is_sendable = false
+      if set_product.available == false
+        assign is_sold_out = true
+      elsif set_product.variants_count > 50 or set_product.requires_selling_plan
+        assign is_link_only = true
+        assign link_only_count = link_only_count | plus: 1
+      else
+        assign is_sendable = true
+      endif
+
+      assign chosen = set_product.selected_or_first_available_variant
+      assign has_select = false
+      if is_sendable
+        unless set_product.has_only_default_variant
+          assign has_select = true
+        endunless
+        unless chosen.available
+          assign available_variants = set_product.variants | where: 'available'
+          assign chosen = available_variants | first
+        endunless
+        assign item_index = item_count
+        assign item_count = item_count | plus: 1
+        if item_index == 0
+          assign form_product = set_product
+        endif
+      elsif is_sold_out
+        assign sold_out_count = sold_out_count | plus: 1
+        if sold_out_names != blank
+          assign sold_out_names = sold_out_names | append: ', '
+        endif
+        assign sold_out_names = sold_out_names | append: set_product.title
+      endif
+
+      if fallback_product == blank
+        assign fallback_product = set_product
+      endif
+
+      # The parts a change of variant can show are printed even when the chosen variant hides them.
+      assign may_compare = false
+      if chosen.compare_at_price > chosen.price
+        assign may_compare = true
+      endif
+      assign may_have_unit = false
+      if chosen.unit_price_measurement != blank
+        assign may_have_unit = true
+      endif
+    -%}
+
+    {%- capture options_html -%}
+      {%- if has_select -%}
+        {%- for variant in set_product.variants -%}
+          {%- liquid
+            assign option_price = variant.price | money | strip_html
+            assign option_compare = ''
+            if variant.compare_at_price > variant.price
+              assign option_compare = variant.compare_at_price | money | strip_html
+              assign may_compare = true
+            endif
+            assign option_unit = ''
+            if variant.unit_price_measurement != blank
+              assign option_unit = variant.unit_price | unit_price_with_measurement: variant.unit_price_measurement | strip_html | strip
+              assign may_have_unit = true
+            endif
+          -%}
+          <option value="{{ variant.id }}" data-price="{{ option_price | escape_once }}" data-compare-price="{{ option_compare | escape_once }}" data-unit-price="{{ option_unit | escape_once }}"{% if variant.id == chosen.id %} selected{% endif %}{% unless variant.available %} disabled{% endunless %}>
+            {%- if set_product.price_varies -%}
+              {%- comment -%}
+                An _html key keeps the entities of the money format (&euro;); t then escapes nothing, so do it here.
+              {%- endcomment -%}
+              {%- assign option_title = variant.title | escape -%}
+              {%- assign option_price_html = option_price | escape_once -%}
+              {{- 'product_set.option_with_price_html' | t: option: option_title, price: option_price_html -}}
+            {%- else -%}
+              {{- variant.title | escape -}}
+            {%- endif -%}
+          </option>
+        {%- endfor -%}
+      {%- endif -%}
+    {%- endcapture -%}
+
+    <li class="sn-product-set__item" data-set-item>
+      <span class="sn-product-set__media">
+        {%- if set_product.featured_image != blank -%}
+          {%- liquid
+            # The 80 by 100 box crops with cover, so a wide image is drawn wider than the box.
+            assign thumb_width = set_product.featured_image.aspect_ratio | times: 100 | ceil | at_least: 80
+            assign thumb_sizes = thumb_width | append: 'px'
+          -%}
+          {{- set_product.featured_image | image_url: width: 480 | image_tag: class: 'sn-product-set__image', alt: '', widths: '80, 120, 160, 240, 320, 480', sizes: thumb_sizes, loading: 'lazy' -}}
+        {%- endif -%}
+      </span>
+      <a class="sn-product-set__title" href="{{ set_product.url }}">{{ set_product.title | escape }}</a>
+
+      <span class="sn-product-set__price" data-set-price>
+        {%- if may_compare -%}
+          <span class="visually-hidden" data-set-sale-label{% unless chosen.compare_at_price > chosen.price %} hidden{% endunless %}>{{ 'products.product.sale_price' | t }}</span>
+        {%- endif -%}
+        <span class="sn-product-set__price-current" data-set-price-current>{{ chosen.price | default: set_product.price | money }}</span>
+        {%- if may_compare -%}
+          <span class="sn-product-set__price-was" data-set-price-compare{% unless chosen.compare_at_price > chosen.price %} hidden{% endunless %}>
+            <span class="visually-hidden">{{ 'products.product.regular_price' | t }}</span>
+            <s class="sn-product-set__price-compare" data-set-price-compare-value>
+              {%- if chosen.compare_at_price > chosen.price -%}
+                {{- chosen.compare_at_price | money -}}
+              {%- endif -%}
+            </s>
+          </span>
+        {%- endif -%}
+        {%- if may_have_unit -%}
+          <span class="sn-product-set__unit body-xs" data-set-price-unit{% if chosen.unit_price_measurement == blank %} hidden{% endif %}>
+            <span class="visually-hidden">{{ 'products.product.unit_price' | t }}</span>
+            <span data-set-price-unit-value>
+              {%- if chosen.unit_price_measurement != blank -%}
+                {{- chosen.unit_price | unit_price_with_measurement: chosen.unit_price_measurement -}}
+              {%- endif -%}
+            </span>
+          </span>
+        {%- endif -%}
+      </span>
+
+      {%- if has_select -%}
+        {%- liquid
+          assign select_id = 'ProductSet-' | append: id_prefix | append: '-' | append: forloop.index
+          assign option_names = set_product.options | join: ', '
+        -%}
+        <label class="visually-hidden" for="{{ select_id }}">{{ 'product_set.options_label' | t: product: set_product.title, options: option_names }}</label>
+        <select class="sn-product-set__select" id="{{ select_id }}" name="items[{{ item_index }}][id]">
+          {{- options_html -}}
+        </select>
+      {%- elsif is_sendable -%}
+        <input type="hidden" name="items[{{ item_index }}][id]" value="{{ chosen.id }}">
+      {%- endif -%}
+      {%- if is_sendable -%}
+        <input type="hidden" name="items[{{ item_index }}][quantity]" value="1">
+      {%- endif -%}
+
+      {%- if is_sold_out -%}
+        <span class="sn-product-set__sold-out">{{ 'products.product.sold_out' | t }}</span>
+      {%- elsif is_link_only -%}
+        <a class="sn-product-set__choose" href="{{ set_product.url }}">
+          {{- 'product_set.choose_options' | t -}}
+          <span class="visually-hidden"> {{ set_product.title | escape }}</span>
+        </a>
+      {%- endif -%}
+    </li>
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- liquid
+  # The button says how many it adds when a row is left out. It stays, disabled, only when every row is sold out:
+  # a row that links to its page can still be bought, so "Sold out" would be wrong for that list.
+  assign left_out_count = sold_out_count | plus: link_only_count
+  assign submit_label = ''
+  assign submit_disabled = false
+  if item_count > 1 and left_out_count > 0
+    assign submit_label = 'product_set.add_count' | t: count: item_count
+  elsif item_count > 1
+    assign submit_label = 'product_set.add_all' | t
+  elsif item_count == 1
+    assign submit_label = 'products.product.add_to_cart' | t
+  elsif sold_out_count > 0 and link_only_count == 0
+    assign submit_label = 'products.product.sold_out' | t
+    assign submit_disabled = true
+  endif
+-%}
+
+{%- if rows_html != blank -%}
+  {%- liquid
+    if form_product == blank
+      assign form_product = fallback_product
+    endif
+    assign form_id = 'ProductSetForm-' | append: id_prefix
+    # The form tag prints attribute values as they are.
+    assign form_set_name = set_name | default: '' | escape
+    assign text_adding = 'product_card.adding' | t | escape_once
+    assign text_added = 'product_card.added' | t | escape_once
+    assign text_failed = 'product_card.add_error' | t | escape_once
+  -%}
+  {%- comment -%}
+    The form tag prints the action: a hand-written action was rejected on upload, 2026-12-24.
+    The tag demands one product although the set sends several, so the first one sent is passed. Its hidden
+    product-id input is taken out: it names one item only, and an app reading it would take the set for that item.
+    The string removed is the input exactly as Shopify prints it; if that changes, the input stays and the form works.
+  {%- endcomment -%}
+  {%- capture form_html -%}
+    {%- form 'product', form_product, id: form_id, class: 'sn-product-set', data-product-set: '', data-set-name: form_set_name, data-text-adding: text_adding, data-text-added: text_added, data-text-failed: text_failed -%}
+      <ul class="sn-product-set__list" role="list">
+        {{- rows_html -}}
+      </ul>
+      {%- if item_count > 0 and sold_out_count > 0 -%}
+        <p class="sn-product-set__missing body-sm">{{ 'product_set.not_included' | t: products: sold_out_names }}</p>
+      {%- endif -%}
+      {%- if submit_label != blank -%}
+        {%- render 'button', tag: 'button', type: 'submit', label: submit_label, disabled: submit_disabled, class: 'sn-product-set__submit' -%}
+      {%- endif -%}
+      <p class="sn-product-set__status body-sm" role="status" data-set-status></p>
+    {%- endform -%}
+  {%- endcapture -%}
+  {%- liquid
+    assign product_id_input = '<input type="hidden" name="product-id" value="' | append: form_product.id | append: '" />'
+  -%}
+  {{- form_html | remove_first: product_id_input -}}
+{%- endif -%}
+
+{% comment %}
+  .sn-product-set__item: the thumbnail is absolute so the other parts stack beside it whatever their number; the
+  padding and minimum height reserve its 4 by 5 box.
+  --stf-local-sn-product-set-media: 80px, never more than a quarter of the screen, so large text keeps room for prices.
+  .sn-product-set__item is also a size container: its content box is the room beside the thumbnail, and em follows the
+  text size. Under 19em, about the width of a long size name, .sn-product-set__select takes the whole row, under the
+  thumbnail, and .sn-product-set__price of a row with a select grows so title and price stand as tall as the thumbnail.
+  iOS draws select text at 16px, so at 17em a long size name was cut on 375 and 390 screens. The two rules depend on
+  each other, so both sit behind @supports selector(:has(*)): without :has the select stays beside the thumbnail.
+  A native select never wraps, so a name longer than the whole row is still cut until the list is opened.
+  .sn-product-set__price: prices are unbroken strings and must be able to wrap (FIX-48).
+  .sn-product-set__select: iOS text size comes from base.css.
+  .sn-product-set__submit: 44px also when the theme's button size is 40px; the button is full width, so its side padding
+  is cut to leave the label room at large text. The label wraps at large text or in a long translation, so the fixed
+  height of .button becomes a minimum; the block padding is small enough to leave one line at that minimum for every
+  body line height. Two classes beat .button whatever the order of the bundle.
+  .sn-product-set__status: takes up space only when it has a message to show.
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-product-set__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--stf-space-20);
+  }
+
+  .sn-product-set__item {
+    --stf-local-sn-product-set-media: min(var(--stf-size-80), 25vw);
+    --stf-local-sn-product-set-indent: calc(var(--stf-local-sn-product-set-media) + var(--stf-space-12));
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--stf-space-4);
+    position: relative;
+    min-height: calc(var(--stf-local-sn-product-set-media) * 1.25);
+    padding-inline-start: var(--stf-local-sn-product-set-indent);
+    overflow-wrap: anywhere;
+  }
+
+  .sn-product-set__media {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    width: var(--stf-local-sn-product-set-media);
+    aspect-ratio: 4 / 5;
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .sn-product-set__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sn-product-set__title {
+    min-height: var(--stf-size-24);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .sn-product-set__price {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--stf-space-8);
+    max-width: 100%;
+  }
+
+  .sn-product-set__price-was,
+  .sn-product-set__unit,
+  .sn-product-set__sold-out,
+  .sn-product-set__missing {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .sn-product-set__unit {
+    flex-basis: 100%;
+  }
+
+  .sn-product-set__select {
+    width: 100%;
+    min-height: var(--stf-size-44);
+    padding: var(--stf-space-8);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+    text-overflow: ellipsis;
+  }
+
+  @supports selector(:has(*)) {
+    @container (max-width: 19em) {
+      .sn-product-set__price:has(~ .sn-product-set__select) {
+        align-content: flex-start;
+        min-height: calc(var(--stf-local-sn-product-set-media) * 1.25 - var(--stf-size-24));
+      }
+
+      .sn-product-set__select {
+        width: calc(100% + var(--stf-local-sn-product-set-indent));
+        margin-inline-start: calc(-1 * var(--stf-local-sn-product-set-indent));
+      }
+    }
+  }
+
+  .sn-product-set__choose {
+    display: flex;
+    align-items: center;
+    min-height: var(--stf-size-44);
+  }
+
+  .sn-product-set__missing {
+    margin-block-start: var(--stf-space-16);
+  }
+
+  .sn-product-set__list ~ .sn-product-set__submit {
+    --stf-sn-button-label-wrap: normal;
+    width: 100%;
+    height: auto;
+    min-height: max(var(--stf-bh), var(--stf-size-44));
+    margin-block-start: var(--stf-space-16);
+    padding: var(--stf-space-4) var(--stf-space-8);
+    overflow-wrap: anywhere;
+  }
+
+  .sn-product-set__status:not(:empty) {
+    margin-block-start: var(--stf-space-8);
+    text-align: center;
+  }
+{%- endstylesheet -%}

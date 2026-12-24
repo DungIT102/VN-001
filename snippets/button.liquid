@@ -116,6 +116,8 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - @media (hover: hover): Sau có hiệu ứng thì làm lại sau
+  - .button__label: public knob --stf-sn-button-label-wrap (default nowrap). A caller that sets normal must also free
+    the fixed height of .button, or the second line spills out.
 {% endcomment %}
 {%- stylesheet -%}
   .button {
@@ -149,7 +151,7 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: var(--stf-sn-button-label-wrap, nowrap);
   }
 
   .button__icon {
