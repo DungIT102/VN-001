@@ -249,7 +249,8 @@ const runN3 = async (page) => {
   await page.waitForFunction((s) => document.querySelector(s + ' shopify-accelerated-checkout button'), FORM, { timeout: 8000 }).catch(() => {});
   const form = await readForm(page);
   const probe = await readProbe(page);
-  check('N3 ve con hang: form goc, listener con', probe.isSameForm && probe.changes === 1, probe);
+  // two swaps (sold out, then back): since FIX-51 the sold-out form keeps its variant id, so each swap tells the app once
+  check('N3 ve con hang: form goc, listener con', probe.isSameForm && probe.changes === 2, probe);
   check('N3 ve con hang: form dung', form.ids.join() === String(near.id) && form.wallet && form.status === '', { quantityBefore: kept, ...form });
   await page.locator('[data-quantity-action="increase"]').first().click();
   const wanted = Number((await readForm(page)).quantity);

@@ -289,7 +289,8 @@ const readBuy = (page) => page.evaluate((buy) => {
   const buttons = [...root.querySelectorAll('button, summary')];
   return {
     notify: buttons.filter((b) => b.textContent.replace(/\s+/g, ' ').trim() === 'Notify me').length,
-    quantity: root.querySelectorAll('[data-quantity-field]').length,
+    // FIX-51: the buying form stays in the page, hidden, while Notify me replaces it
+    quantity: Array.from(root.querySelectorAll('[data-quantity-field]')).filter((field) => !field.closest('[hidden]')).length,
     add: root.querySelectorAll('button[name="add"]:not(.product-form__submit--sold-out)').length,
     wallet: root.querySelectorAll('.product-form__payment').length,
     soldOut: root.querySelectorAll('.product-form__submit--sold-out').length

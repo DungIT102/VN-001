@@ -21,6 +21,7 @@ const browserName = flag('browser', 'chromium');
 const width = Number(flag('width', '1440'));
 const only = flag('only', '');
 const OLD = process.env.OLD || '';
+const OLD_FORM = process.env.OLD_FORM || ''; // FIX-49 A/B: 1 = serve '/' with the drawer form as the hand-written tag it was, 0 = same route, nothing changed
 const IDS = (process.env.CART_VARIANT_IDS || '').split(',').filter(Boolean).map(Number);
 
 const DRAWER = '#CartDrawer-Dialog';
@@ -116,6 +117,13 @@ const openSheet = async (page) => {
 };
 
 const closeSheet = async (page, how) => {
+  // what the page received, printed when the sheet does not close
+  await page.evaluate((how) => {
+    window.qaClose = [how];
+    ['pointerdown', 'click', 'keydown'].forEach((type) => window.addEventListener(type, (event) => {
+      window.qaClose.push([type, event.target.id || event.target.localName, Math.round(event.clientX), Math.round(event.clientY)].join(' '));
+    }, { capture: true, once: true }));
+  }, how);
   if (how === 'x') await page.locator(SHEET + ' button[command="close"]').click();
   else if (how === 'esc') await page.keyboard.press('Escape');
   else {
@@ -396,8 +404,18 @@ const MODES = { note, early, redraw, live };
       });
     }
   }
+  if (OLD_FORM) {
+    await page.route((url) => url.pathname === '/' && !url.search, async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      const tag = /<form [^>]*id="CartDrawer-Form"[^>]*>(<input type="hidden"[^>]*>)*/;
+      const body = OLD_FORM === '1' ? html.replace(tag, '<form id="CartDrawer-Form" action="/cart" method="post" novalidate>') : html;
+      if (tag.test(html) && (OLD_FORM === '0' || body !== html)) oldHits.form = (oldHits.form || 0) + 1;
+      return route.fulfill({ response, body });
+    });
+  }
   try {
-    const served = await page.evaluate(async () => {
+    const served =await page.evaluate(async () => {
       const src = document.querySelector('cart-drawer').dataset.updateSrc;
       return (await (await fetch(src)).text()).includes('returnToOpener');
     });
@@ -409,11 +427,12 @@ const MODES = { note, early, redraw, live };
         await run({ page, seen });
       } catch (error) {
         if (/BLOCKED_429|password/.test(error.message)) throw error;
-        report(`${name} (ca dừng)`, false, { error: error.message.split('\n')[0] });
+        const at = await page.evaluate(() => ({ close: window.qaClose, url: location.href, module: !!document.querySelector('cart-drawer')?.api, dialogs: Array.from(document.querySelectorAll('dialog[open]'), (dialog) => dialog.id), focus: document.activeElement?.id || document.activeElement?.localName, opener: !!document.querySelector('#CartDrawer-Note-Open') })).catch((reason) => reason.message);
+        report(`${name} (ca dừng)`, false, { error: error.message.split('\n').slice(0, 4).join(' / '), at });
         await page.unrouteAll({ behavior: 'ignoreErrors' });
       }
     }
-    console.log(`pageerrors ${JSON.stringify(seen.errors)}${OLD ? ' oldHits ' + JSON.stringify(oldHits) : ''}`);
+    console.log(`pageerrors ${JSON.stringify(seen.errors)}${OLD || OLD_FORM ? ' oldHits ' + JSON.stringify(oldHits) : ''}`);
     if (seen.errors.length) failed += 1;
   } finally {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
