@@ -333,7 +333,7 @@ html {
 - **Trạng thái: HẾT CẦN (2026-12-23, PRD-19e).** `product-recommendations` chuyển sang hàng cuộn nên viền khác hẳn (chỉ đường giữa thẻ); khối dưới đây chỉ còn một nơi dùng là `main-collection`. Mở lại khi có lưới sản phẩm thứ hai.
 - Tầng đích: 1 (base.css) hoặc snippet tầng 3 dùng chung cho lưới thẻ sản phẩm.
 - Lý do: `sections/main-collection.liquid` và `sections/product-recommendations.liquid` lặp y hệt khối (~380 B mỗi file): lưới `clip-path: inset(calc(-1 * var(--stf-space-16)) var(--stf-product-grid-border-width) var(--stf-product-grid-border-width) calc(-1 * var(--stf-space-16)))` + item `border-inline-end`/`border-block-end: var(--stf-product-grid-border-width) solid var(--stf-scheme-border)`. Khi có class lưới chung (ví dụ `.product-grid` / `.product-grid__item`), hai section bỏ khối riêng.
-- Block dùng: FIX-33 (main-collection, product-recommendations), PRD-24 (collection-tabs: `.s-collection-tabs__grid--bordered`); các lưới sản phẩm sau này.
+- Block dùng: FIX-33 (main-collection, product-recommendations), PRD-24 (collection-tabs: `.s-collection-tabs__grid--bordered`; shop-the-image: `.s-shop-the-image__grid--bordered`); các lưới sản phẩm sau này.
 
 ## FR-PB-1: Luật nhãn Sale / Sold out dùng chung (product-info, PRD-19b T02)
 - **Trạng thái:** CHỜ CHỦ DỰ ÁN. **Tầng đích:** 1 (`assets/base.css`), một class nhãn chung.
