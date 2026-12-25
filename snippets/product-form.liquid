@@ -159,7 +159,7 @@
   .product-form noscript: display contents only when scripting is off, so the fallback block is the grid item and spans the row; with scripting on the noscript body is raw text and display contents would print it as a grid item (measured 312 px wide, squeezed ADD to 34 px)
   .product-form__payment: --shopify-accelerated-checkout-* are the only handles into the wallet shadow DOM; min-block-size reserves the row before the wallet script renders (CLS)
   .shopify-payment-button__button--unbranded: Shopify default white on #1990c6 is 3.59:1 (axe color-contrast); two classes + :not([disabled]) mirror Shopify's own hover selector so the scheme colors win
-  .product-form .quantity-input ~ .product-form__actions .product-form__submit--sold-out: with a stepper (product page, variant out of stock) Sold out takes column 2 like ADD so it keeps its rect; without a stepper (quick view) it stays full row
+  .product-form .quantity-input ~ .product-form__actions .product-form__submit: with a stepper Add to cart and Sold out share column 2, so the button keeps its rect when the variant changes; without a stepper (setting off, or sold out in quick view) the button takes the full row, not the narrow auto column
   .product-form__recipient: fieldset border/padding/min-width are reset by base.css; fields stay display none until the checkbox is on so hidden inputs get no Tab; without :has support all fields show (safe)
   .product-form__recipient-checkbox: 24 px box meets the 24 x 24 target size (2.5.8); focus ring from base.css
   .product-form__recipient-input: text size and line height come from the base.css input rule and presets, not redefined here
@@ -184,7 +184,7 @@
   .product-form__added,
   .product-form__payment,
   .product-form__buy,
-  .product-form__submit--sold-out,
+  .product-form__submit,
   .product-form__recipient,
   .product-form__terms {
     grid-column: 1 / -1;
@@ -199,7 +199,7 @@
     overflow-wrap: anywhere;
   }
 
-  .product-form .quantity-input ~ .product-form__actions .product-form__submit--sold-out {
+  .product-form .quantity-input ~ .product-form__actions .product-form__submit {
     grid-column: auto;
   }
 
