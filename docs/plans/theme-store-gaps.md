@@ -16,3 +16,5 @@ Nguồn: 29 mục ở cuối `docs/refactor-backlog.md`. Người dùng chốt 2
 **Phản biện của lead:** đợt 1–4 thêm nhiều file trước refactor, nên refactor sẽ lớn hơn. Đổi lại, refactor có đủ tính năng để thiết kế cấu trúc một lần. Để giảm phần làm lại: F12 thiết kế ngay theo cấu trúc đích, file mới dùng chuẩn tên mới, và không tối ưu LCP riêng lẻ ở các đợt này.
 
 **Cập nhật 2026-12-23 (người dùng chốt `reference-home-cart.md`):** đợt 1 thành G1 + G2; đợt 4 thành H1–H4 (H4 đi sau trang blog của đợt 3). Thứ tự đợt 2, 3, 5 so với H1–H3 chưa được duyệt riêng.
+
+**Cập nhật 2026-12-25 (người dùng):** trước mắt chỉ làm home, collection, product, cart. Đợt 3 (404, trang, liên hệ, blog, bài viết, mật khẩu, thẻ quà tặng) và mọi section, block cần các trang đó TẠM NGƯNG tới khi người dùng mở lại.
