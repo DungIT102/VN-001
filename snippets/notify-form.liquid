@@ -101,8 +101,7 @@
   - .notify-form__success / __failure: focus lands here on page load, the base.css focus ring applies
   - .notify-form__input[aria-invalid]: thicker error-colored edge in addition to the message text
   - .notify-form__intro, __label, __error, __success, __failure: same size as the pickup line and accordion content around them
-  - .notify-form__error, __failure: error color of the scheme; the message text stays the main cue
-  - __failure has no fill: on the secondary background the scheme-2 error color drops below 4.5:1
+  - .notify-form__error, __failure: text keeps the scheme color; the shared error color drops to 1.57:1 on some schemes. The wording marks the error
 {% endcomment %}
 {%- stylesheet -%}
   .notify-form__form,
@@ -170,11 +169,6 @@
   .notify-form__failure {
     font-size: var(--stf-fs-md);
     line-height: var(--stf-lh-md);
-  }
-
-  .notify-form__error,
-  .notify-form__failure {
-    color: var(--stf-status-danger);
   }
 
   .notify-form__success,
