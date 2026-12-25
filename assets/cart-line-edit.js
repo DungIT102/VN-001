@@ -14,7 +14,8 @@
    When a write got no usable answer and the cart cannot be read either, nobody knows what the cart holds ("unknown"):
    no second try from this opening, and the next one redraws the cart before it shows the options.
    State, on the [data-cart-tool-src] root: data-state="loading" (also while saving) | "error" | "both" | "unknown"
-   (none: loaded), with its text in [data-line-edit-status] or [data-cart-tool-error].
+   (none: loaded), with its text in [data-line-edit-status] or [data-cart-tool-error]. While no request runs, the status
+   tells what the chosen option means for a save: why Save is locked, or that the subscription is lost.
    aria-busy, while a request runs, is on [data-line-edit-content] only: the two message lines are outside it, because
    screen readers may hold back live regions inside a busy element.
    Closing cancels the option requests and empties the content: on the cart page two of these dialogs share the ids of
@@ -167,33 +168,44 @@ const applyPlan = (product, { plan }) => {
   const isPlanRequired = product.dataset.requiresPlan === 'true';
   save.disabled = isPlanRequired;
   product.toggleAttribute('data-plan-missing', isPlanRequired);
-  product.querySelector('[data-plan-note]').hidden = isPlanRequired || !plan;
+  product.toggleAttribute('data-plan-lost', !isPlanRequired && Boolean(plan));
 };
 
 const textOf = (root, key) => root.dataset['text' + key[0].toUpperCase() + key.slice(1)];
+
+// What the options on screen mean for a save ('': nothing to tell)
+const noteOf = (root) => {
+  const product = root.querySelector(PRODUCT);
+  if (!product || DEAD_ENDS.includes(root.dataset.state)) return '';
+  if (product.hasAttribute('data-plan-missing')) return root.dataset.textPlanRequired || '';
+  if (product.hasAttribute('data-plan-lost')) return root.dataset.textPlanNote || '';
+  const save = product.querySelector(SAVE);
+  return save.disabled ? save.textContent.trim() : ''; // its label tells why: sold out, or no such combination
+};
 
 // say(key, text): a key of STATES, or none = loaded. text replaces the string of the theme.
 const sayInto = (root) => (key, text) => {
   const state = STATES[key];
   const message = key ? text || textOf(root, key) : '';
-  const isLocked = !DEAD_ENDS.includes(state) && root.querySelector('[data-plan-missing]');
-  root.querySelector('[data-line-edit-status]').textContent =
-    state === 'loading' ? message : (isLocked && root.dataset.textPlanRequired) || '';
-  root.querySelector('[data-cart-tool-error]').textContent = state === 'loading' ? '' : message;
   if (state) root.dataset.state = state;
   else delete root.dataset.state;
+  root.querySelector('[data-line-edit-status]').textContent = state === 'loading' ? message : noteOf(root);
+  root.querySelector('[data-cart-tool-error]').textContent = state === 'loading' ? '' : message;
 };
 
 export const attach = (el, api, signal) => {
   const sheet = el.querySelector(SHEET);
   const root = sheet.querySelector('[data-cart-tool-src]');
   const content = root.querySelector('[data-line-edit-content]');
+  const status = root.querySelector('[data-line-edit-status]');
   const firstFocus = sheet.querySelector('[command="close"]'); // where showModal() puts focus, however late this module is
   const say = sayInto(root);
   // the current opening, null while the dialog is closed: { abort, line (null until read), isSaving }
   let opening = null;
   let isReplacing = false; // a save is running, maybe of a dialog closed since
-  let isCartStale = false; // the cart on screen may not be the real one: the next opening redraws it first
+  // not empty: the cart on screen may not be the real one, and this tells why. The next opening redraws it first; the
+  // queue writes the text on the line when that fails too.
+  let staleText = '';
 
   const setBusy = (isBusy) => {
     if (isBusy) content.setAttribute('aria-busy', 'true');
@@ -210,9 +222,9 @@ export const attach = (el, api, signal) => {
       const item = (await readCart()).find(({ key }) => key === lineKey());
       if (!item) throw new Error('line'); // the queue redraws the cart, which closes the dialog of a line that is gone
       current.line = { ...describe(item), url: item.url };
-      return { isChanged: isCartStale }; // true: the queue redraws the cart, and rejects when it cannot
+      return { isChanged: Boolean(staleText), staleText }; // true: the queue redraws the cart, and rejects when it cannot
     }, sheet.dataset.editKey);
-    isCartStale = false;
+    staleText = '';
   };
 
   const takeLine = async (current, reading) => {
@@ -228,15 +240,18 @@ export const attach = (el, api, signal) => {
       return;
     }
     const product = content.querySelector(PRODUCT);
-    if (product) applyPlan(product, current.line); // else render() does it
-    if (!root.dataset.state) say(); // the text about the plan
+    if (!product) return; // render() does the rest
+    applyPlan(product, current.line);
+    const note = noteOf(root);
+    // while loading, the end of the request tells it; "Sold out" is there already and must not be read twice
+    if (root.dataset.state !== STATES.loading && status.textContent !== note) status.textContent = note;
   };
 
   const fill = async (current, reading) => {
     const request = current.abort.signal;
     // the line is being replaced by a save still running: its URL is known after that. A stale cart is redrawn before
     // there is anything to save; when that fails, so does this opening.
-    if (isReplacing || isCartStale) await reading;
+    if (isReplacing || staleText) await reading;
     const url = current.line?.url || sheet.dataset.editUrl;
     const form = await import(new URL(root.dataset.productFormSrc, location.href));
     const render = (html) => {
@@ -317,22 +332,24 @@ export const attach = (el, api, signal) => {
     let result = null; // null: not saved
     let lineKey = null; // still answers after the job: the old line may have a new key by then
     let error = null;
+    let isDrawn = true;
     try {
       await api.enqueue(async (cart) => {
         lineKey = cart.lineKey;
         result = await job(cart);
-        return result;
+        return { ...result, staleText: root.dataset.textSavedStale };
       }, sheet.dataset.editKey);
     } catch (reason) {
-      if (!result) error = reason; // after a save only the redraw can have failed: the queue tries again, then says so
-      if (result || DEAD_ENDS.includes(reason.key)) isCartStale = true;
+      isDrawn = false;
+      if (!result) error = reason; // after a save only the redraw can have failed: the queue writes staleText on the line
+      if (result || DEAD_ENDS.includes(reason.key)) staleText = textOf(root, result ? 'savedStale' : reason.key);
     }
     isReplacing = false;
     if (signal.aborted) return;
     // else closed meanwhile, or open for another line: neither its content nor focus is ours
     const isShown = opening === current && sheet.open;
     if (!error) {
-      if (result.isChanged) api.say(root.dataset.textSaved); // held until the dialog is closed
+      if (result.isChanged && isDrawn) api.say(root.dataset.textSaved); // held until the dialog is closed
       if (isShown) sheet.close(); // focus goes to the pencil of data-edit-key: the new line since the redraw
     } else if (isShown) showFailure(error);
     else api.reportLine(lineKey(), error.text || textOf(root, error.key || 'failed') || root.dataset.textFailed);

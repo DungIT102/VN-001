@@ -125,6 +125,7 @@
     "error": "Couldn't load the options. Please try again.",
     "saving": "Saving…",
     "saved": "Options updated",
+    "saved_stale": "Options updated, but the cart couldn't be refreshed. Reload the page.",
     "failed": "Couldn't save your change. Please try again.",
     "both": "The new option was added, but the old one couldn't be removed. Your cart has both.",
     "unknown": "We couldn't confirm your change. Check your cart before trying again.",
