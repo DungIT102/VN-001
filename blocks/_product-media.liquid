@@ -110,10 +110,11 @@
       endif
     endif
 
-    if media.media_type == 'video'
-      assign main_html = media | video_tag: image_size: '1200x', controls: true, autoplay: false, preload: 'metadata', loading: media_loading, class: 'product-media__video' | replace: '<img ', '<img alt="" '
-    elsif media.media_type == 'external_video'
-      assign main_html = media | external_video_tag: class: 'product-media__video', loading: media_loading
+    if media.media_type == 'video' or media.media_type == 'external_video'
+      capture main_html
+        render 'product-media-video', media: media, class: 'product-media__video', loading: media_loading
+      endcapture
+      assign main_html = main_html | strip
     else
       assign main_html = media.preview_image | image_url: width: 1500 | image_tag: widths: image_widths, sizes: slide_sizes, loading: media_loading, fetchpriority: media_priority, alt: media_alt, class: 'product-media__image'
     endif

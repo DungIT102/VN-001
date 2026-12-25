@@ -2,7 +2,8 @@
   Quick view content. Not placed in templates: fetched by script as
   <product url>?section_id=quick-view (optionally &option_values=<ids>) and inserted into the quick view dialog.
   Only the images matching the selected variant's color are shown (see snippets/media-for-color.liquid); all of them
-  when none matches. Media order: the selected variant's image first, then the rest (max 8, counted after the filter).
+  when none matches. Videos are always shown; 3D models are skipped. Media order: the selected variant's media first,
+  then the rest in the product's order (max 8 images, counted after the filter; videos do not count).
 {%- endcomment -%}
 
 {%- liquid
@@ -14,73 +15,82 @@
   endif
   assign form_id = 'QuickViewForm-' | append: product.id
   assign option_id_prefix = 'QuickView-' | append: product.id
-  assign images = product.images
-  assign first_image_id = current_variant.featured_image.id
+  assign max_images = 8
+
+  # Moved to the front before the image limit, so the variant media is kept even when it comes later in the product
+  assign ordered_media = product.media
+  assign lead_media_id = current_variant.featured_media.id
+  if lead_media_id != blank
+    assign lead_media = product.media | where: 'id', lead_media_id
+    assign other_media = product.media | reject: 'id', lead_media_id
+    assign ordered_media = lead_media | concat: other_media
+  endif
 
   capture matched_media_ids
     render 'media-for-color', product: product, variant: current_variant
   endcapture
   assign matched_media_ids = matched_media_ids | strip
-  if matched_media_ids != ''
-    # The snippet returns media ids, which differ from the image ids of product.images: work on product.media
-    assign matched_images = '' | split: ','
-    for media in product.media limit: 50
-      assign media_token = ',' | append: media.id | append: ','
-      if matched_media_ids contains media_token and media.media_type == 'image'
-        assign matched_media = product.media | where: 'id', media.id
-        assign matched_images = matched_images | concat: matched_media
-      endif
-    endfor
-    # Only videos or 3D models matched: keep every image
-    if matched_images.size > 0
-      assign images = matched_images
-      assign first_image_id = current_variant.featured_media.id
-      if first_image_id != blank
-        # Moved to the front before the limit of 8, so it is kept even when it comes later in the set
-        assign lead_images = images | where: 'id', first_image_id
-        assign other_images = images | reject: 'id', first_image_id
-        assign images = lead_images | concat: other_images
+  # Only videos or 3D models matched: keep every image
+  assign has_matched_image = false
+  assign image_media = product.media | where: 'media_type', 'image'
+  for media in image_media limit: 50
+    assign media_token = ',' | append: media.id | append: ','
+    if matched_media_ids contains media_token
+      assign has_matched_image = true
+      break
+    endif
+  endfor
+
+  assign gallery_media = '' | split: ','
+  assign image_count = 0
+  assign has_video = false
+  for media in ordered_media limit: 50
+    assign media_token = ',' | append: media.id | append: ','
+    assign is_shown = false
+    if media.media_type == 'video' or media.media_type == 'external_video'
+      assign is_shown = true
+      assign has_video = true
+    elsif media.media_type == 'image' and image_count < max_images
+      if has_matched_image == false or matched_media_ids contains media_token
+        assign is_shown = true
+        assign image_count = image_count | plus: 1
       endif
     endif
-  endif
-
-  assign media_count = images.size
-  if media_count > 8
-    assign media_count = 8
-  endif
-  if first_image_id == blank
-    assign first_image_id = images.first.id
+    if is_shown
+      assign shown_media = product.media | where: 'id', media.id
+      assign gallery_media = gallery_media | concat: shown_media
+    endif
+  endfor
+  assign media_count = gallery_media.size
+  assign carousel_class = ''
+  if has_video
+    assign carousel_class = 'quick-view__carousel--video'
   endif
 -%}
 
 <div class="quick-view" data-quick-view-content>
   {%- if media_count > 0 -%}
     {%- liquid
-      assign slide_index = 0
       capture carousel_slides
-        for pass in (1..2)
-          for image in images limit: 8
-            assign is_first = false
-            if image.id == first_image_id
-              assign is_first = true
-            endif
-            if pass == 1 and is_first == false
-              continue
-            endif
-            if pass == 2 and is_first
-              continue
-            endif
-            assign slide_index = slide_index | plus: 1
-            assign slide_label = 'carousel.slide_label' | t: index: slide_index, count: media_count
-            assign image_alt = image.alt | default: product.title
-            assign image_loading = 'lazy'
-            if slide_index == 1
-              assign image_loading = 'eager'
-            endif
-            echo '<div class="carousel__slide quick-view__slide" role="group" aria-roledescription="slide" aria-label="' | append: slide_label | append: '">'
-            echo image | image_url: width: 960 | image_tag: width: 480, height: 600, widths: '320, 480, 720, 960', sizes: '(min-width: 768px) 480px, 100vw', alt: image_alt, loading: image_loading, class: 'quick-view__image'
-            echo '</div>'
-          endfor
+        for media in gallery_media
+          assign slide_label = 'carousel.slide_label' | t: index: forloop.index, count: media_count
+          assign media_loading = 'lazy'
+          if forloop.first
+            assign media_loading = 'eager'
+          endif
+          # Only video slides carry the type: the script needs it to stop them
+          assign slide_type = ''
+          if media.media_type != 'image'
+            assign slide_type = ' data-media-type="' | append: media.media_type | append: '"'
+          endif
+          echo '<div class="carousel__slide quick-view__slide" role="group" aria-roledescription="slide" aria-label="' | append: slide_label | append: '"' | append: slide_type | append: '>'
+          if media.media_type == 'image'
+            assign image_alt = media.alt | default: product.title
+            echo media.preview_image | image_url: width: 960 | image_tag: width: 480, height: 600, widths: '320, 480, 720, 960', sizes: '(min-width: 768px) 480px, 100vw', alt: image_alt, loading: media_loading, class: 'quick-view__image'
+          else
+            render 'product-media-video', media: media, class: 'quick-view__video', loading: media_loading
+          endif
+          echo '</div>'
         endfor
       endcapture
     -%}
@@ -93,7 +103,8 @@
         variant: 'hero',
         controls_position: 'bottom',
         autoplay: false,
-        landmark: false
+        landmark: false,
+        class: carousel_class
       -%}
     </div>
   {%- endif -%}
@@ -136,10 +147,15 @@
       from 48em it stays in the image half, clear of the info column
   - .quick-view-dialog [data-quick-view-status]: same as the close button; the token form would push CSS over the 6144 B cap
   - .quick-view-dialog [data-quick-view-status]: symmetric: clears the close button
-  - .quick-view-dialog: modal: only the info column scrolls
-  - .quick-view__info:only-child: no images
+  - .quick-view-dialog .overlay-dialog__panel: container of the two-column layout. The media query ignores a larger root font size set on the page; 37.5rem (600px, same as main-cart) follows it, so with 200% text a narrow panel goes back to one scrolling column instead of cutting the quantity control and buttons. At the normal size the panel is always wider than that from 48em
+  - .quick-view-dialog .overlay-dialog__body: modal: only the info column scrolls. Grid, because the wrapper between the body and .quick-view has no height of its own: the minmax(0, 1fr) row gives it the visible height, and only then does height 100% on .quick-view resolve. Without both, the bottom of the media is cut when the dialog reaches its max-height
+  - .quick-view__info:only-child: no images or videos
   - .quick-view__info: --stf-product-price-margin-end 12 + gap 16 = 28 below the price
   - .quick-view__purchase: owns the rule above the option rows and the buying form (they moved to snippets)
+  - .quick-view__video: same box as the images, reserved before the player loads; display block because an iframe is inline (gap under it)
+  - .quick-view__video:focus-visible: the track clips an outer ring, and a ring drawn on a dark player would vanish: the padding opens a strip of the media background under the ring
+  - .carousel.quick-view__carousel--video: class passed to the carousel snippet when the gallery holds a video; two classes, so it beats the .carousel--hero rules whatever the order. The player owns the bottom of the frame (play, timeline). Below 48em the carousel controls sit under the frame, where wrapped rows cannot cover the player; from 48em they float 136px above the bottom (120 + margin 16), clear of the 72px native bar and of the YouTube full screen button (its top is 128px above the bottom). Same place on every slide, so the buttons never move under the pointer
+  - .carousel.quick-view__carousel--video .carousel__dots: videos add to the 8 images: 12 dots (288px) are wider than the 320 frame with a classic scrollbar
   - [data-quick-view-content][aria-busy='true'] .quick-view__media: Variant switch in flight: same size, only the images dim (text keeps full contrast)
   - .quick-view-dialog [data-quick-view-status]:is([data-state='error'], [data-state='failed']): error: thicker edge besides the words
 {% endcomment %}
@@ -151,6 +167,7 @@
   .quick-view-dialog .overlay-dialog__panel {
     position: relative;
     grid-template-rows: minmax(0, 1fr);
+    container-type: inline-size;
   }
 
   .quick-view-dialog .overlay-dialog__header {
@@ -173,10 +190,40 @@
     background-color: var(--stf-scheme-bg-secondary);
   }
 
-  .quick-view__image {
+  .quick-view__image,
+  .quick-view__video {
     width: 100%;
     aspect-ratio: 1;
     object-fit: cover;
+  }
+
+  .quick-view__video {
+    display: block;
+    object-fit: contain;
+
+    &:focus-visible {
+      padding: var(--stf-space-4);
+      outline-offset: calc(var(--stf-border-bold) * -1);
+    }
+  }
+
+  .carousel.quick-view__carousel--video {
+    display: flex;
+    flex-flow: column-reverse;
+
+    & .carousel__dots {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    & .carousel__controls {
+      bottom: var(--stf-space-120);
+      margin-block: var(--stf-space-16);
+
+      @media (width < 48em) {
+        position: static;
+      }
+    }
   }
 
   .quick-view__info {
@@ -196,45 +243,50 @@
   }
 
   @media (min-width: 48em) {
-    .quick-view-dialog [data-quick-view-status] {
-      inset-inline-end: calc(50% + var(--stf-space-16));
-    }
-
-    .quick-view-dialog {
-      & .overlay-dialog__body {
-        overflow: hidden;
+    @container (min-width: 37.5rem) {
+      .quick-view-dialog [data-quick-view-status] {
+        inset-inline-end: calc(50% + var(--stf-space-16));
       }
 
-      & .quick-view {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: minmax(0, 1fr);
-        height: 100%;
+      .quick-view-dialog {
+        & .overlay-dialog__body {
+          display: grid;
+          grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+          overflow: hidden;
+        }
+
+        & .quick-view {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          grid-template-rows: minmax(0, 1fr);
+          height: 100%;
+        }
+
+        & .quick-view__media {
+          --stf-carousel-height: 100%;
+          min-height: 0;
+        }
+
+        & .carousel {
+          height: 100%;
+        }
+
+        & .quick-view__image,
+        & .quick-view__video {
+          aspect-ratio: auto;
+          height: 100%;
+        }
+
+        & .quick-view__info {
+          min-height: 0;
+          padding: var(--stf-space-48);
+          overflow-y: auto;
+          overscroll-behavior: contain;
+        }
       }
 
-      & .quick-view__media {
-        --stf-carousel-height: 100%;
-        min-height: 0;
+      .quick-view__info:only-child {
+        grid-column: 1 / -1;
       }
-
-      & .carousel,
-      & .quick-view__image {
-        height: 100%;
-      }
-
-      & .quick-view__image {
-        aspect-ratio: auto;
-      }
-
-      & .quick-view__info {
-        min-height: 0;
-        padding: var(--stf-space-48);
-        overflow-y: auto;
-        overscroll-behavior: contain;
-      }
-    }
-
-    .quick-view__info:only-child {
-      grid-column: 1 / -1;
     }
   }
 
