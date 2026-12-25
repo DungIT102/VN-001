@@ -444,6 +444,20 @@
     "row_label": "Products",
     "editor_empty": "Pick products or a collection to show beside the image."
   },
+  "product_set": {
+    "options_label": "{{ product }}: {{ options }}",
+    "option_with_price_html": "{{ option }} - {{ price }}",
+    "choose_options": "Choose options",
+    "not_included": "Sold out, so not added: {{ products }}",
+    "add_all": "Add all to cart",
+    "add_count": "Add {{ count }} items to cart"
+  },
+  "outfits": {
+    "tabs_label": "Outfits",
+    "default_name": "Look {{ number }}",
+    "editor_empty": "Add an outfit to show this section.",
+    "editor_empty_item": "Add an image or products to show this outfit."
+  },
   "blocks": {
     "button": {
       "default_label": "Button"

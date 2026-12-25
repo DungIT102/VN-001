@@ -1,0 +1,254 @@
+{%- comment -%}
+  Outfits to buy together, one panel per block, with a row of tabs from two outfits up.
+  Every panel is in the HTML; the tabs are links to the panel ids, so they work without script.
+  A section cannot read the settings of its blocks, so names and ids are read from the blocks' captured
+  output. The split marks keep their quote, which escaped merchant text cannot contain.
+{%- endcomment -%}
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+
+  assign modifiers = ''
+  if section.settings.image_side == 'right'
+    assign modifiers = ' s-outfits--image-right'
+  endif
+-%}
+
+{%- capture heading_html -%}
+  {%- content_for 'block', type: 'header-text', id: 'heading' -%}
+{%- endcapture -%}
+{%- capture blocks_html -%}
+  {%- content_for 'blocks' -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign heading_text = heading_html | strip
+  assign outfit_parts = blocks_html | split: 'data-outfit-label="'
+  assign outfit_count = outfit_parts.size | minus: 1
+  assign panels_html = outfit_parts | first
+  assign tabs_html = ''
+  assign media_index = section.index
+-%}
+
+{%- for outfit_part in outfit_parts offset: 1 -%}
+  {%- liquid
+    assign panel_html = outfit_part
+    assign tab_name = panel_html | split: '"' | first
+    assign after_id = panel_html | split: 'id="'
+    assign panel_id = after_id[1] | split: '"' | first
+
+    # Only the image of the first outfit may load early; without one, no later image takes its place.
+    if forloop.first
+      unless panel_html contains 'loading="media-loading"'
+        assign media_index = 4
+      endunless
+    endif
+
+    assign panels_html = panels_html | append: 'data-outfit-label="'
+    if tab_name == blank
+      assign tab_name = 'outfits.default_name' | t: number: forloop.index
+      assign panels_html = panels_html | append: tab_name
+      assign set_name_attribute = 'data-set-name="' | append: tab_name | append: '"'
+      assign panel_html = panel_html | replace: 'data-set-name=""', set_name_attribute
+    endif
+    assign panels_html = panels_html | append: panel_html
+  -%}
+  {%- capture tab_html -%}
+    <a class="s-outfits__tab" id="OutfitTab-{{ panel_id }}" href="#{{ panel_id }}"{% if forloop.first %} aria-current="true"{% endif %}>{{ tab_name }}</a>
+  {%- endcapture -%}
+  {%- assign tabs_html = tabs_html | append: tab_html -%}
+{%- endfor -%}
+
+{%- liquid
+  # sizes cannot read var(): from 48em the image takes half of the page. Phones use 75vw on purpose.
+  # The frame is 4 by 5, so a 3 by 2 image needs 1.875 times its width.
+  assign page_width = settings.page_width
+  assign column_width = page_width | divided_by: 2
+  assign landscape_width = column_width | times: 15 | divided_by: 8
+  assign image_sizes = '(min-width: ' | append: page_width | append: 'px) ' | append: column_width | append: 'px, (min-width: 48em) 50vw, 75vw'
+  assign landscape_sizes = '(min-width: ' | append: page_width | append: 'px) ' | append: landscape_width | append: 'px, (min-width: 48em) 94vw, 140vw'
+-%}
+
+{%- if outfit_count > 0 or request.design_mode -%}
+  <outfit-tabs
+    class="s-outfits color-{{ scheme }}{{ modifiers }}"
+    data-tabs-src="{{ 'product-tabs.js' | asset_url }}"
+  >
+    {%- if heading_text != blank -%}
+      <div class="s-outfits__heading">
+        {{- heading_html -}}
+      </div>
+    {%- endif -%}
+
+    {%- if outfit_count > 1 -%}
+      <div class="s-outfits__tabs" role="group" aria-label="{{ 'outfits.tabs_label' | t }}" data-outfits-tabs>
+        {{- tabs_html -}}
+      </div>
+    {%- endif -%}
+
+    <div class="s-outfits__panels">
+      {%- if outfit_count > 0 -%}
+        {%- render 'media-tokens', html: panels_html, sizes: image_sizes, sizes_landscape: landscape_sizes, index: media_index -%}
+      {%- else -%}
+        <p class="s-outfits__hint body-md">{{ 'outfits.editor_empty' | t }}</p>
+      {%- endif -%}
+    </div>
+  </outfit-tabs>
+{%- endif -%}
+
+{% comment %}
+  .s-outfits: display block because a custom element is inline; --stf-parent-align is the contract header blocks read.
+  .s-outfits__tabs: wraps, so no name is off screen and no focus ring is clipped.
+  [data-outfit-panel]: scroll-margin leaves two rows of tabs in view above a targeted outfit; the sticky header is already
+  covered by its scroll-padding-top on html.
+  :not([data-upgraded]): without script the first outfit shows, or the one in the URL fragment; :has rules are apart
+  so that a browser without :has keeps the others. The underline follows the target, up to max_blocks (6).
+  [data-upgraded]: the script owns hidden and aria-selected.
+  .s-outfits--image-right: sets the knob of the _outfit block.
+{% endcomment %}
+{%- stylesheet -%}
+  .s-outfits {
+    --stf-parent-align: center;
+    display: block;
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .s-outfits__heading {
+    margin-block-end: var(--stf-space-20);
+  }
+
+  .s-outfits__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: var(--stf-space-32);
+    margin-block-end: var(--stf-space-20);
+  }
+
+  .s-outfits__tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--stf-size-44);
+    max-width: 100%;
+    min-height: var(--stf-size-44);
+    color: inherit;
+    text-align: center;
+    text-transform: uppercase;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .s-outfits:not([data-upgraded]) .s-outfits__tab[aria-current],
+  .s-outfits__tab[aria-selected='true'] {
+    text-decoration: underline var(--stf-border-thin);
+    text-underline-offset: var(--stf-space-8);
+  }
+
+  .s-outfits__panels {
+    max-width: var(--stf-page-width);
+    margin-inline: auto;
+  }
+
+  .s-outfits__hint {
+    padding: var(--stf-space-32) var(--stf-space-16);
+    border: var(--stf-border-thin) dashed var(--stf-scheme-border);
+    text-align: center;
+  }
+
+  [data-outfit-panel] {
+    scroll-margin-top: var(--stf-size-120);
+  }
+
+  .s-outfits:not([data-upgraded]) [data-outfit-panel] ~ [data-outfit-panel]:not(:target) {
+    display: none;
+  }
+
+  .s-outfits:not([data-upgraded]) [data-outfit-panel]:has(~ :target) {
+    display: none;
+  }
+
+  .s-outfits:not([data-upgraded]):has([data-outfit-panel] ~ :target) .s-outfits__tab[aria-current] {
+    text-decoration: none;
+  }
+
+  .s-outfits:not([data-upgraded]) {
+    &:has(:target:nth-child(2)) .s-outfits__tab:nth-child(2),
+    &:has(:target:nth-child(3)) .s-outfits__tab:nth-child(3),
+    &:has(:target:nth-child(4)) .s-outfits__tab:nth-child(4),
+    &:has(:target:nth-child(5)) .s-outfits__tab:nth-child(5),
+    &:has(:target:nth-child(6)) .s-outfits__tab:nth-child(6) {
+      text-decoration: underline var(--stf-border-thin);
+      text-underline-offset: var(--stf-space-8);
+    }
+  }
+
+  .s-outfits[data-upgraded] [data-outfit-panel] {
+    transition: opacity var(--stf-duration-base) var(--stf-ease-out);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .s-outfits--image-right {
+      --stf-b-outfit-media-order: 1;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:outfits.name",
+  "blocks": [{ "type": "_outfit" }],
+  "max_blocks": 6,
+  "settings": [
+    {
+      "type": "select",
+      "id": "image_side",
+      "label": "t:outfits.settings.image_side.label",
+      "info": "t:outfits.settings.image_side.info",
+      "options": [
+        { "value": "left", "label": "t:outfits.settings.image_side.options.left" },
+        { "value": "right", "label": "t:outfits.settings.image_side.options.right" }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:outfits.name",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "heading": "t:outfits.presets.heading",
+            "subheading": "",
+            "description": ""
+          }
+        },
+        "outfit_1": {
+          "type": "_outfit"
+        },
+        "outfit_2": {
+          "type": "_outfit"
+        }
+      },
+      "block_order": ["outfit_1", "outfit_2"]
+    }
+  ]
+}
+{% endschema %}
