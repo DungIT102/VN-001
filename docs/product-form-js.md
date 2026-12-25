@@ -3,7 +3,7 @@
 File: `assets/product-form.js`
 Liên quan: [product-form-liquid.md](product-form-liquid.md) · [variant-options-liquid.md](variant-options-liquid.md) · [product-price-liquid.md](product-price-liquid.md) · [quick-view-js.md](quick-view-js.md) · [product-card-js.md](product-card-js.md) · [cart-drawer-js.md](cart-drawer-js.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [impact-map.md](impact-map.md)
 
-Module ES (không phải custom element, không có biến toàn cục) gắn hành vi cho vùng mua hàng: đổi biến thể bằng Section Rendering API, nút −/+ số lượng, gửi giỏ. Nơi sở hữu markup gọi (từ PRD-17b, 2026-12-14: `assets/quick-view.js` và `assets/main-product.js`; xem mục 5b) `bindProductForm(scope, options)` một lần mỗi phiên mở. Viết tay, nạp lười (nằm ngoài ngân sách 16 KB JS lúc tải).
+Module ES (không phải custom element, không có biến toàn cục) gắn hành vi cho vùng mua hàng: đổi biến thể bằng Section Rendering API, nút −/+ số lượng, gửi giỏ. Nơi sở hữu markup gọi (từ PRD-17b, 2026-12-14: `assets/quick-view.js` và `assets/main-product.js`; từ PRD-20d thêm `assets/cart-line-edit.js`; xem mục 5b) `bindProductForm(scope, options)` một lần mỗi phiên mở. Viết tay, nạp lười (nằm ngoài ngân sách 16 KB JS lúc tải).
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật (không minify trong repo).
@@ -19,6 +19,8 @@ import { bindProductForm, fetchHtml } from './product-form.js';
 |---|---|---|
 | `bindProductForm` | `(scope, { signal, sectionUrl, render, say, opener, onAdded })` | gắn mọi listener vào `scope`; mọi thứ chết theo `signal` |
 | `fetchHtml` | `(url, signal)` | `fetch` rồi `res.text()`; không ok thì reject bằng mã trạng thái |
+| `productSectionUrl` (PRD-20d) | `(href, sectionId, optionValues)` | URL lấy một section của sản phẩm. Có `optionValues` thì bỏ `variant` và đặt `option_values` |
+| `installStyle` (PRD-20d, dời từ `quick-view.js`) | `(root, doc)` | chép CSS gửi kèm section vào `root`, một thẻ duy nhất. Trang không có sẵn CSS của section nó không in |
 
 | Tùy chọn | Bắt buộc | Ý nghĩa |
 |---|---|---|
@@ -67,7 +69,7 @@ Không có `connectedCallback`. Tuổi thọ = `signal` của host:
 - Theo task T03-R1: mở x5 + `shopify:section:load` x3, listener không tăng (đã ĐẠT, báo cáo `product-form-core.md`).
 - Trong theme editor: host (quick-view) không nằm trong template, nên chưa xác minh hành vi editor với PDP (17b).
 
-Hành vi chi tiết: chặn submit khi đang chờ hoặc đang thêm và `say` lý do; giữ số lượng qua lần swap (đọc muộn, vì stepper có thể đã đổi); trả focus radio theo `id`; loại trường radio khỏi `formdata`; **lỗi mạng trả radio về `defaultChecked`** (markup server mang `checked`, nên đó là lựa chọn tốt cuối cùng).
+Hành vi chi tiết: chặn submit khi đang chờ hoặc đang thêm và `say` lý do; giữ số lượng qua lần swap (đọc muộn, vì stepper có thể đã đổi); giữ focus ở control khách đang đứng (mục 5d); loại trường radio khỏi `formdata`; **lỗi mạng trả radio về `defaultChecked`** (markup server mang `checked`, nên đó là lựa chọn tốt cuối cùng).
 
 ## 5. Quyết định chính: một module dùng chung, nạp lười
 **Vấn đề.** Logic đổi biến thể/số lượng/giỏ nằm trong `quick-view.js`; PDP cần cùng logic. Nhân đôi vi phạm §0.5 luật 4.
@@ -81,8 +83,9 @@ Hành vi chi tiết: chặn submit khi đang chờ hoặc đang thêm và `say` 
 |---|---|---|
 | `assets/main-product.js` (PDP) | `await import(document.querySelector('[data-main-product]').dataset.productFormSrc)`; host này chính nó được `main-product-loader.js` nạp lười ở ý định đầu tiên trong vùng chọn biến thể (`pointerdown`, `focusin`, `change`) | trang sản phẩm có ≥ 2 biến thể |
 | `assets/quick-view.js` | `import(dataset.productFormSrc)` của `[data-quick-view-root]`, bắt đầu ở prefetch đầu tiên | collection có quick view |
+| `assets/cart-line-edit.js` (PRD-20d) | `import(new URL(root.dataset.productFormSrc, location.href))`, URL in ở `snippets/cart-line-edit-dialog.liquid` | mở bút chì của một dòng giỏ |
 
-Cả hai URL đều là `{{ 'product-form.js' | asset_url }}` (`sections/main-product.liquid`, `snippets/quick-view-dialog.liquid`) nên trình duyệt chạy MỘT bản module mỗi trang. Đo T03b-P1: trang có cả hai, `product-form.js` request đúng 1 lần, 1 URL (`docs/reports/product-info.md` AC-6).
+Hai URL đầu đều là `{{ 'product-form.js' | asset_url }}` (`sections/main-product.liquid`, `snippets/quick-view-dialog.liquid`) nên trình duyệt chạy MỘT bản module mỗi trang. Đo T03b-P1: trang có cả hai, `product-form.js` request đúng 1 lần, 1 URL (`docs/reports/product-info.md` AC-6).
 - Nhược (1) và (2) ở mục 5 (import tĩnh +1 RTT, không `?v=`) **đã được xử lý bằng thay import tĩnh bằng `import(src)`**; phần +1 RTT còn lại là fetch tuần tự sau import ([quick-view-js.md](quick-view-js.md) mục 2.9).
 - PDP truyền `bindProductForm` chỉ `signal`, `sectionUrl`, `render`, `say`; **không** truyền `opener`, `onAdded` (17c thêm vùng `buy`). `product-form:variant-change` được `main-product.js` nghe: cập nhật `?variant=` rồi bắn `change` trên ô `id` cho app ([main-product-js.md](main-product-js.md) mục 1.6).
 - **P2 dời 17c** (`docs/reports/product-info.md`): (a) khi request lỗi, `bindProductForm` trả radio về `defaultChecked` nhưng focus có thể ở radio chưa checked; (b) `sayInto` lặp ở `quick-view.js` và `main-product.js`; (c) ~~PDP chưa có đường thêm giỏ~~ **đã xử lý ở 17c**: `main-product.js` nạp `product-card.js` (URL `data-product-card-src`) trước khi bind, nên `window.productCardQuickAdd` có khi PDP gọi `bindProductForm` ([main-product-js.md](main-product-js.md) mục 1.1b). PDP vẫn không truyền `opener`/`onAdded` (đọc code `main-product.js`); cách `add` xử lý thiếu hai tham số này chưa kiểm ở tài liệu này, hỏi lead nếu cần.
@@ -102,7 +105,23 @@ const syncMinState = (field) => {
 - **Nhược.** Hợp đồng ngầm với markup: ai bỏ `aria-disabled` khỏi `quantity-input` thì mờ không bao giờ cập nhật, không báo lỗi. `|| 1` là mức tối thiểu mặc định khi `field.min` rỗng/0.
 - **Cách khác.** `disabled` thật: loại vì mất focus (2.4.3), theo Biên bản. Phương án thứ hai (gắn `aria-disabled` cho mọi nút "−" kể cả giỏ) không được ghi trong Biên bản; tôi không suy diễn.
 
+## 5d. `keepFocus`: focus sau khi đổi tùy chọn (PRD-20d, 2026-12-25)
+- **Vấn đề.** Bản cũ luôn đưa focus về radio vừa đổi. Mạng chậm, khách đã Tab sang nút khác thì bị kéo ngược lại.
+- **Giải pháp.** Gọi `keepFocus(scope, radio)` ngay TRƯỚC khi thay markup, chạy hàm nó trả về SAU khi thay:
+
+| Focus lúc phản hồi về | Sau khi thay markup |
+|---|---|
+| Control ngoài `scope`, còn trong trang (nút X, header) | để yên |
+| Control ngoài `scope` nhưng `render()` cũng thay mất (thư viện ảnh) | radio vừa đổi |
+| Control trong `scope` có `id` | control cùng `id` |
+| Control trong `scope` không `id` | control cùng thẻ, cùng class đầu, cùng vị trí, chỉ khi số lượng trước và sau bằng nhau |
+| Không ở đâu (`body`, dialog), hoặc control mới bị khóa | radio vừa đổi |
+
+- **Ưu.** Áp cho cả ba nơi dùng: trang sản phẩm, quick view, hộp thoại sửa dòng giỏ. **Nhược.** Thêm logic; control không `id` dựa vào vị trí nên đổi thứ tự markup thì focus về radio.
+
 ## 6. Byte và kiểm
+Sau PRD-20d (`js-size.cjs`, 2026-12-25): `product-form.js` raw 10.019 B, minified 3.458 B, gzip 1.567 B; `quick-view.js` gzip 1.098 B. Bảng dưới là số cũ.
+
 | Đối tượng | Đo | Nguồn |
 |---|---|---|
 | `product-form.js` | **2.302 B minified / 1.106 B gzip** (đo 2026-12-14, báo cáo `product-buy-buttons.md` T06; trước 17c: 1.050 B gzip). Nguồn có chú thích: 6.427 B raw, 2.432 B gzip (tôi đo) | báo cáo T06 |
@@ -118,13 +137,13 @@ Kiểm lại (từ `tools/`): `node qa/js-size.cjs ../assets/quick-view.js ../as
 - Tách `bindProductForm` khi có dư byte (backlog).
 
 ## Tự kiểm tra / Checklist khi sửa
-1. Đổi biến thể 3 lần liên tiếp nhanh: chỉ 1 phản hồi áp dụng; `aria-busy` gỡ; radio vừa chọn giữ focus.
+1. Đổi biến thể 3 lần liên tiếp nhanh: chỉ 1 phản hồi áp dụng; `aria-busy` gỡ; không rời đi thì radio vừa chọn giữ focus, đã Tab sang control khác thì focus ở nguyên đó (`node qa/cart-line-edit.cjs pick`, các ca `focus-*`).
 2. Bấm + để số lượng = 2, rồi đổi biến thể: số lượng vẫn là 2.
 3. Add qty 2: đúng 1 POST `/cart/add.js`, drawer mở, focus trả về `opener` khi đóng.
 4. Buy it now: điều hướng `/checkouts/...`, không qua JS.
 5. Chặn mạng khi đổi biến thể: radio trả về giá trị ban đầu, `say('error')`.
 6. Đóng quick view: 0 request treo, listener không tăng sau mở x5.
-7. Sau 17c: `product-form.js` ≈ 1.106 B gzip (trần 2.200 B tổng lười của `quick-view.js` + file này cần đo lại: 1.150 + 1.106 = 2.256 B nếu `quick-view.js` không đổi, **vượt 2.200 của kế hoạch cũ; chưa có xác nhận trần mới**); mọi tương tác của form <= 200 ms ở CPU x4.
+7. Số hiện hành ở đầu mục 6; không còn trần byte JS. Lịch sử sau 17c: `product-form.js` ≈ 1.106 B gzip (trần 2.200 B tổng lười của `quick-view.js` + file này cần đo lại: 1.150 + 1.106 = 2.256 B nếu `quick-view.js` không đổi, **vượt 2.200 của kế hoạch cũ; chưa có xác nhận trần mới**); mọi tương tác của form <= 200 ms ở CPU x4.
 8. `product-form.js` 0 chuỗi `quick-view`/`QuickView`; 0 chuỗi hiển thị cứng.
 
 Cập nhật tài liệu này khi: đổi chữ ký `bindProductForm`, thêm khóa `say`, đổi hook `data-*`, đổi sự kiện, đổi cách nạp (17b đã đổi 2026-12-14) hoặc 17c nối thêm giỏ cho PDP.

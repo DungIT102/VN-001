@@ -334,6 +334,24 @@ Lịch sử: PRD-20b thêm 11 khóa `cart_discount.*`; cả nhóm đã gỡ cùn
 
 Chỉ có `en.default*`.
 
+## 1y. PRD-20d: khối `cart_line_edit` (13 khóa, 2026-12-25)
+| Khóa | Giá trị | Nơi dùng |
+|---|---|---|
+| `cart_line_edit.title` | `Edit options` | tiêu đề hộp thoại (`cart-line-edit-dialog`) |
+| `cart_line_edit.open` | `Edit options of {{ product }}` | `aria-label` của bút chì (`cart-line-item`) |
+| `cart_line_edit.save` | `Save` | nút lưu (`sections/cart-line-edit.liquid`) |
+| `cart_line_edit.loading` / `saving` | `Loading options…` / `Saving…` | vùng trạng thái |
+| `cart_line_edit.saved` | `Options updated` | đọc ở vùng live của giỏ sau khi đóng |
+| `cart_line_edit.saved_stale` | `Options updated, but the cart couldn't be refreshed. Reload the page.` | ghi ở dòng hàng khi đã lưu mà giỏ không vẽ lại được; thay cho `saved` (Task.07) |
+| `cart_line_edit.error` | `Couldn't load the options. Please try again.` | không tải được tùy chọn |
+| `cart_line_edit.failed` | `Couldn't save your change. Please try again.` | lưu lỗi, giỏ như trước |
+| `cart_line_edit.both` | `The new option was added, but the old one couldn't be removed. Your cart has both.` | giỏ có cả hai món |
+| `cart_line_edit.unknown` | `We couldn't confirm your change. Check your cart before trying again.` | không biết giỏ ra sao |
+| `cart_line_edit.plan_note` | `This option has no subscription. It will be a one-time purchase.` | dòng status của hộp thoại (`cart-line-edit-dialog`, `data-text-plan-note`), khi lựa chọn mới không có gói của dòng |
+| `cart_line_edit.plan_required` | `This option is only sold with a subscription.` | Save bị khóa vì thiếu gói |
+
+Khi nào hiện câu nào: [cart-line-edit-js.md](cart-line-edit-js.md) mục 3.4. **Bẫy:** `failed`, `both`, `unknown` nói ba tình trạng giỏ khác nhau; đừng viết lại cho giống nhau. Chỉ có `en.default*`.
+
 ## 2. Tự kiểm tra
 0n. (PRD-19d) `theme check --path .` không báo `TranslationKeyExists` cho các khóa mục 1u; trang sản phẩm có video, tiêu đề mặc định: mũi tên đọc "Previous: See it in action @stylist", nút đầu tiên đọc "Play video 1 of <số video>".
 0m. (PRD-08d) `theme check --path .` không báo `TranslationKeyExists` cho `product_card.swatch_more_view`; thẻ có "+N": tên truy cập bắt đầu bằng "+23" và có "more colors" (số nhiều) hoặc "more color" khi `count` = 1, đọc "view <tên>", không có "quick view" (FIX-34).
@@ -355,6 +373,7 @@ Chỉ có `en.default*`.
 4. Thanh thông báo ≥ 2 thông báo: chevron có `aria-label="View all announcements"`; dialog có tên "Announcements"; link modal không nhãn hiện "Shop now".
 
 5. (PRD-21a) Dán một bảng vào Custom Liquid: khung có `aria-label` "Table, scroll sideways to see more".
+6. (PRD-20d) Bút chì có tên "Edit options of <tên sản phẩm>"; `theme check` không báo `TranslationKeyExists` cho `cart_line_edit.*`.
 
 Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.skip_to_content`, `carousel.*`, `site_header.*`, `cart_drawer.*` hoặc `cart.*`, `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`, `scroll_row.*`, `products.sticky_bar.*`, `products.videos.*`, `products.style_with.*`.
 

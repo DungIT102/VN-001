@@ -35,7 +35,7 @@ Custom element `<cart-drawer>` (PRD-07). Nó là phần JS NHỎ chạy ở mọ
 | `data-error-note` | Câu lỗi ghi chú | `warnUnsavedNote()`, update.js | Chỉ in khi `cart_note` |
 | `dialog[data-cart-tool]`, `#CartDrawer-Note`, `[data-note-error]`, `#CartDrawer-Live` | Bảng ghi chú, ô, dòng lỗi, vùng live | listener `close`, `warnUnsavedNote()` | Mục 3.4 |
 | `data-cart-drawer-trigger` | trên link giỏ header | click/keydown ủy quyền trên `document` | Thêm ở `sections/site-header.liquid`; nhiều link cùng thuộc tính cũng chạy |
-| Sự kiện nhận | `click`, `keydown` (Space, trên `document`), `click`, `keydown` (Enter), `change` (ba cái này trên chính thẻ, mục 3.2), `overlay:close` (trên thẻ, mục 3.4), `shopify:section:load`, `shopify:section:select`, `shopify:block:select`, `shopify:section:deselect` (mục 3.5), `cart:refresh`, `close` (trên dialog), `submit` | — | Mọi listener gắn với một `AbortController` |
+| Sự kiện nhận | `click`, `keydown` (Space, trên `document`), `click`, `keydown` (Enter), `change` (ba cái này trên chính thẻ, mục 3.2), `overlay:open` (trên thẻ, mục 3.6), `overlay:close` (trên thẻ, mục 3.4), `shopify:section:load`, `shopify:section:select`, `shopify:block:select`, `shopify:section:deselect` (mục 3.5), `cart:refresh`, `close` (trên dialog), `submit` | — | Mọi listener gắn với một `AbortController` |
 | Sự kiện phát | không | — | Không phát sự kiện riêng; `overlay:open`/`overlay:close` do `overlay-dialog.js` phát |
 | Phương thức | `open(trigger)`, `close()`, `load()`, `upgrade()` | — | `load()` trả Promise của `attach(...)` hoặc `null` |
 | `this.api` | Kết quả `attach(...)`, chỉ có khi module **đã gắn** | `ownControl()` | Gán trong `handOver()`. `null` nghĩa là đang chờ hoặc nạp hỏng: loader còn phải tự lo +, −, Enter |
@@ -43,6 +43,8 @@ Custom element `<cart-drawer>` (PRD-07). Nó là phần JS NHỎ chạy ở mọ
 | `api.commit(field, kind)` | Hàm của `cart-drawer-update.js` | `handOver()` | Chỉ loader ngăn giỏ gọi |
 | `[data-quantity-field]`, `[data-quantity-action]`, `[data-quantity-input]` | Ô số, nút −/+, khung bọc | `holdStep()`, `holdEnter()`, `holdTyped()`, `cart-drawer-update.js` | In ở `snippets/quantity-input.liquid` |
 | `[data-cart-apps]` | Vùng ứng dụng | `submit`, `ownControl()` | Loader bỏ qua form và ô nằm trong đó |
+| `[data-line-edit]`, `data-edit-url`, `data-edit-key` (PRD-20d) | Bút chì của dòng giỏ; hai thuộc tính sau được ghi lên hộp thoại | `noteEditedLine()` | Mục 3.6 |
+| `[data-cart-tool-src]`, `[data-cart-tool-error]`, `data-text-network`, `data-state` (PRD-20d) | Ruột hộp thoại công cụ | `checkTool()` | Mục 3.6 |
 
 ## 3. Hành vi từng phần
 | Phần | Làm gì | Vì sao (nguồn) |
@@ -119,6 +121,19 @@ change (gõ số rồi rời ô)     ─► holdTyped
 - **Kiểm.** `node qa/editor-drawers.cjs` (sự kiện mô phỏng): 0 trượt ở Chromium, Firefox, WebKit; bản cũ trượt 7.
 - **CHƯA KIỂM trong editor thật (E22).** Điểm cần để ý: file không nghe `shopify:block:deselect`. Đang chọn một KHỐI trong ngăn rồi bấm thẳng sang section khác, nếu ngăn không đóng thì phải thêm xử lý.
 
+### 3.6 Bút chì sửa dòng giỏ (PRD-20d, 2026-12-25)
+- **Vấn đề.** Hộp thoại mở ngay bằng `command="show-modal"`, còn module có thể đang tải. Module về sau không biết khách đã bấm dòng nào; module hỏng thì hộp thoại trống trơn.
+- **Giải pháp.**
+
+| Hàm | Khi nào | Làm gì |
+|---|---|---|
+| `noteEditedLine(event)` | mọi `click` trên `[data-line-edit]` | ghi khóa dòng vào `data-edit-key`, URL vào `data-edit-url` của hộp thoại |
+| `checkTool(sheet)` | `overlay:open` của hộp thoại có `[data-cart-tool-src]` | đặt `data-state="loading"`, xóa câu lỗi cũ, gọi `load()`. Module giỏ hỏng thì đặt `data-state="error"` và ghi `data-text-network` |
+
+- **Ưu.** Khách luôn thấy hộp thoại đang tải hoặc báo lỗi, không bao giờ trống. Loader không chứa việc sửa dòng.
+- **Nhược.** Hai hàm này lặp nguyên ở `cart-page.js`. Tách file chung thì thêm một request lúc tải, nên để đợt refactor quyết (`docs/refactor-backlog.md`). **Sửa một bên thì sửa cả hai.**
+- Phần còn lại: [cart-line-edit-js.md](cart-line-edit-js.md).
+
 ## 4. Vòng đời và dọn dẹp
 - `connectedCallback`: tạo `AbortController`, tìm `dialog`, gắn listener. Không có `<dialog>` thì thoát sớm.
 - `disconnectedCallback`: `abort()` gỡ MỌI listener một lần; đặt `pending = null` để element mới (editor nạp lại section) `attach` lại — module được trình duyệt cache nên không tải lại.
@@ -127,6 +142,8 @@ change (gõ số rồi rời ô)     ─► holdTyped
 - Trong editor: thử gỡ/gắn lại — 0 rồi 1 bộ listener, mở 1 lần (T03a-R1 ĐẠT). Kiểm trong theme editor thật: CHỜ NGƯỜI (T03a-N2, kịch bản `docs/reports/cart-drawer-t03a-n2.md`).
 
 ## 5. Byte
+Sau PRD-20d (`js-size.cjs`, 2026-12-25): raw 12.050 B, minified 4.740 B, gzip 1.598 B.
+
 Sau FIX-53 (`js-size.cjs`, 2026-12-24): minified 4.124 B, gzip 1.418 B.
 
 Sau PRD-20c (`node qa/js-size.cjs`, 2026-12-24): raw 10.076 B, minified 3.768 B, gzip 1.366 B. Bảng dưới là các mốc trước.
@@ -159,7 +176,7 @@ JS mọi trang toàn theme: 7,7 KB min (báo cáo T06; trần 16 KB). Khi trang 
 | T03a-N2 theme editor | CHỜ NGƯỜI |
 
 ## 7. Tự kiểm tra / Checklist khi sửa file này
-1. `node qa/js-size.cjs ../assets/cart-drawer.js` (từ `tools/`): min ≈ 4.124 B, gzip ≈ 1.418 B (số ghi nhận, không phải trần).
+1. `node qa/js-size.cjs ../assets/cart-drawer.js` (từ `tools/`): min ≈ 4.740 B, gzip ≈ 1.598 B (số ghi nhận, không phải trần).
 2. Trang bất kỳ, chưa bấm gì: Network có `cart-drawer.js`, **không có** `cart-drawer-update.js`.
 3. Bấm icon giỏ ở 1440 và 375: dialog mở (`:modal`), focus ở nút Close, tiêu đề "Cart (n)". Esc → focus về link giỏ.
 4. Ctrl+click icon giỏ: mở `/cart` ở tab mới, drawer KHÔNG mở.
@@ -175,6 +192,7 @@ JS mọi trang toàn theme: 7,7 KB min (báo cáo T06; trần 16 KB). Khi trang 
 11. (PRD-20c) `node qa/cart-sheets.cjs early`: module bị giữ 3 s thì ghi chú lưu 1 lần sau khi gắn; bị chặn thì dòng lỗi hiện và Checkout gửi đúng `note`.
 12. (PRD-20c) `cartDrawer.close()` khi bảng mở: 0 `dialog[open]`, trang bấm được.
 13. (FIX-53) `node qa/editor-drawers.cjs chromium` (từ `tools/`): mã thoát 0.
+14. (PRD-20d) `node qa/cart-line-edit.cjs open --place drawer` (từ `tools/`): mã thoát 0; ca `held` (module giữ 3 s) mở đúng dòng 2, ca `blocked` có chữ lỗi và đóng được.
 
 Cập nhật tài liệu này khi: đổi tên thẻ/thuộc tính ở mục 2, đổi hợp đồng `attach`, đổi cách giữ và giao thao tác (`hold`, `handOver`, `commit`), hoặc thêm sự kiện phát.
 

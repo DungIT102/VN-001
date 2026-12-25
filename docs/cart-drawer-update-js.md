@@ -11,6 +11,8 @@ ES module (không phải custom element) chứa TOÀN BỘ logic cập nhật gi
 
 **PRD-20c (2026-12-24):** ô mã giảm giá (module công cụ duy nhất) đã gỡ vì Theme Store cấm; ghi chú chuyển vào bảng `<dialog>`, lưu khi đóng và báo lỗi. Xem mục 14.
 
+**PRD-20d (2026-12-25):** hàng đợi có nơi dùng thật: hộp thoại sửa tùy chọn của một dòng ([cart-line-edit-js.md](cart-line-edit-js.md)). Hợp đồng công cụ mở rộng, xem mục 15.
+
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật. Module phụ thuộc vào ID/class/`data-*` do `sections/cart-drawer.liquid`, `snippets/cart-line-item.liquid`, `snippets/quantity-input.liquid` in ra (bảng mục 2). Đổi tên ở Liquid mà quên ở đây: **không báo lỗi**, chỉ mất chức năng (ví dụ `#CartDrawer-Live` sai tên → không còn thông báo đọc).
 - Hàm này là kết quả 3 vòng sửa ở T03b (mục 3). Trước khi "đơn giản hóa", đọc mục 3: mỗi nhánh nhìn có vẻ thừa đều chặn một lỗi đã đo được.
@@ -112,7 +114,7 @@ Số byte sau PRD-20b (min/gzip, `tools/qa/js-size.cjs`, 2026-12-23): 5685/2446 
 Cập nhật tài liệu này khi: đổi tên id/class/`data-*` ở mục 2, đổi hàng đợi/chống trùng (mục 3), đổi chuỗi live/lỗi, hoặc byte vượt 5,5 KB min.
 
 ## 9. FIX-19: `announce('added')` — thông báo "đã thêm vào giỏ" (2026-12-13)
-Nguồn: Biên bản `docs/plans/fix-cart-added-announce.md`; code: `announce`, `refresh`, `messages` trong `attach`. Giao diện công khai của `attach()` nay là `{ refresh, announce }` (khi không có `<dialog>`: `{ refresh() {}, announce() {} }`). Người gọi: `assets/product-card.js` (`productCardQuickAdd.add`, dùng chung cho quick add thẻ, quick view qua `product-form.js`, PDP 17c); `assets/cart-drawer.js` (`cart:refresh`, mở) chỉ dùng `refresh`.
+Nguồn: Biên bản `docs/plans/fix-cart-added-announce.md`; code: `announce`, `refresh`, `messages` trong `attach`. Giao diện công khai của `attach()` lúc đó là `{ refresh, announce }`, danh sách hiện hành ở mục 11.1 (khi không có `<dialog>`: `{ refresh() {}, announce() {} }`). Người gọi: `assets/product-card.js` (`productCardQuickAdd.add`, dùng chung cho quick add thẻ, quick view qua `product-form.js`, PDP 17c); `assets/cart-drawer.js` (`cart:refresh`, mở) chỉ dùng `refresh`.
 
 - **Vấn đề.** a11y-auditor FIX-18 T03 (AC-T03-A1): sau Add, drawer mở và focus vào drawer có tên nhưng `#CartDrawer-Live` rỗng, không ai báo "đã thêm" (WCAG 4.1.3). Lỗ hổng có từ trước FIX-18: live chỉ ghi khi đổi/xóa số lượng. Ở quick view, status "Added" nằm trong dialog đã đóng nên không được đọc.
 - **Giải pháp** (người dùng "OK" phương án A, câu đọc mặc định):
@@ -180,27 +182,28 @@ Nguồn: Biên bản `docs/plans/cart-tools.md`, hợp đồng H2–H4 trong `do
 
 ### 11.1 `enqueue(job)` và `say(text)`
 - **Vấn đề.** Công cụ giỏ (lúc làm là ô mã giảm giá, nay đã gỡ) cũng ghi vào giỏ. Nếu nó tự `fetch` thì chạy chồng lên `change.js`, phản hồi về sai thứ tự (lỗi đã đo ở mục 3).
-- **Giải pháp.** `attach()` nay trả `{ refresh, announce, enqueue, say, commit }` (`commit` thêm ở FIX-44, mục 13).
+- **Giải pháp.** `attach()` nay trả `{ refresh, announce, enqueue, say, commit, currentKey, reportLine }` (`commit` thêm ở FIX-44, mục 13; `currentKey`, `reportLine` thêm ở PRD-20d, mục 15).
 
 | Phần | Hợp đồng |
 |---|---|
-| `job` | `({ post, sectionId }) => Promise<{ isChanged, html }>` |
+| `job` | `({ post, readCart, lineKey, sectionId }) => Promise<{ isChanged, html, staleText? }>` (`readCart`, `lineKey`, `staleText` từ PRD-20d, mục 15) |
 | Khi nào chạy | không có request ghi nào khác; sau `want`, `wantNote` |
 | `isChanged: true` | áp `html` (không có thì `load()`), phát `cart:updated` một lần |
-| `enqueue` resolve | SAU khi giỏ đã vẽ lại. Không trả giá trị: module tự giữ kết quả |
+| `enqueue` resolve | SAU khi giỏ đã vẽ lại, kể cả khi lần vẽ đầu hỏng mà lần thứ hai được. Không trả giá trị: module tự giữ kết quả |
+| `enqueue` reject | job lỗi, hoặc job xong mà cả hai lần vẽ lại đều hỏng (màn hình còn giỏ cũ). Nơi gọi phân biệt bằng kết quả tự giữ |
 | Job lỗi | làm mới giỏ TRƯỚC rồi mới reject, để câu lỗi của nơi gọi không bị vẽ đè. Không `say(errorNetwork)`, tránh đọc hai lần |
 | Job lỗi sau khi một POST đã lưu | vẫn phát `cart:updated` |
 
-- **Ưu:** một hàng đợi cho mọi thứ ghi vào giỏ. **Hiện trạng:** ngăn giỏ và `/cart` không còn công cụ nào gọi `enqueue`; `enqueue`, `runJob`, nhánh `result.html` và `TOOL_FORM` (ở `cart-page.js`) giữ cho PRD-20d, không làm 20d thì gỡ (nợ). **Nhược:** closure `attach`/`drain` dài thêm, quá 40 dòng (nợ); job treo thì cả hàng đợi đứng.
+- **Ưu:** một hàng đợi cho mọi thứ ghi vào giỏ. **Hiện trạng (PRD-20d):** nơi gọi `enqueue` duy nhất là `assets/cart-line-edit.js`, ở cả ngăn giỏ và `/cart`. **Nhược:** closure `attach`/`drain` dài thêm, quá 40 dòng (nợ); job treo thì cả hàng đợi đứng.
 - **Cách khác:** Biên bản chốt "hàng đợi duy nhất ghi vào giỏ", không ghi phương án thay thế.
 
 ### 11.2 Nạp module khi mở công cụ
-`bindTools` nghe `toggle` ở pha capture (`toggle` không nổi bọt), và quét ô đã mở sẵn lúc gắn. `import()` URL `data-cart-tool-src`, rồi `attach(el, api, signal)` → `{ submit(controlId) }`. Hiện không markup nào có `data-cart-tool-src`, `data-cart-tool-form` hay `data-cart-tool-error`; bảng ghi chú mang `data-cart-tool` nhưng không có module nên `load` trả `null`.
+`bindTools` nghe `toggle` ở pha capture (`toggle` không nổi bọt), nghe thêm `overlay:open` (PRD-20d: không phải trình duyệt nào cũng phát `toggle` cho dialog; mở hai lần vô hại), và quét công cụ đã mở sẵn lúc gắn. `import()` URL `data-cart-tool-src`, rồi `attach(el, api, signal)` → `{ submit(controlId) }`. Nơi in `data-cart-tool-src`, `data-cart-tool-error`: [cart-line-edit-dialog-liquid.md](cart-line-edit-dialog-liquid.md); `data-cart-tool-form`: [cart-line-edit-liquid.md](cart-line-edit-liquid.md). Bảng ghi chú mang `data-cart-tool` nhưng không có module nên `load` trả `null`.
 
 | Điểm khó đoán | Vì sao |
 |---|---|
 | Nhớ module theo **pathname**, không theo URL đầy đủ | theme dev in cùng một file với host khác nhau; import lần hai sẽ gắn công cụ hai lần |
-| Import lỗi thì không thử lại, ghi `data-text-network` vào `[data-cart-tool-error]` | `showLoadError` dùng chung cho mọi công cụ |
+| Import lỗi thì không thử lại, ghi `data-text-network` vào `[data-cart-tool-error]` và `data-state="error"`, mỗi lần mở | `showLoadError` dùng chung cho mọi công cụ |
 | `submit` của `[data-cart-tool-form]` luôn bị `preventDefault`, chờ module rồi mới `tool.submit` | Enter trước khi module sẵn không làm gửi trang |
 | Bản công cụ được chọn theo `document.activeElement`, rồi mới tới `submitter` | Enter bấm nút ĐẦU TIÊN của form; hai block chung một form |
 
@@ -214,7 +217,7 @@ Việc này đóng nợ "đang gõ ghi chú khi giỏ cập nhật thì ô mất
 
 ## 12. Khóa dòng giỏ đổi sau khi ghi (`key`, PRD-20b T03c)
 - **Vấn đề** (tái hiện được cả trước PRD-20b). `key` của một dòng có dạng `<variant>:<hash>`. Dòng có giảm giá tự động nhận `key` MỚI sau khi đổi số lượng; mã giảm giá áp từ nơi khác (link giảm giá) cũng có thể làm đổi. DOM và hàng đợi còn giữ `key` cũ, nên bấm "+" nhanh 5 lần chỉ lên 2: `change.js` trả 400 "no valid id or line parameter".
-- **Giải pháp.** Sau mỗi phản hồi có `items`, `matchKeys` ghép khóa cũ với khóa mới, `followKeys` chuyển mọi thứ đang giữ theo khóa (`want`, `sent`, `errors`, `focusTarget`, `lastKey`) và ghi vào `renamed` (khóa in trên DOM → khóa hiện tại của server, đến lần vẽ lại sau).
+- **Giải pháp.** Sau mỗi phản hồi có `items`, `matchKeys` ghép khóa cũ với khóa mới, `followKeys` chuyển mọi thứ đang giữ theo khóa (`want`, `sent`, `errors`, `reports`, `focusTarget`, `lastKey`, khóa của job đang chờ) và ghi vào `renamed` (khóa in trên DOM → khóa hiện tại của server, đến lần vẽ lại sau).
 
 | Thứ tự thử | Điều kiện ghép |
 |---|---|
@@ -283,18 +286,61 @@ Loader có đường ghi lỗi riêng cho trường hợp module này không t�
 ### 14.3 Vẽ lại, focus, vùng live
 - Bảng nằm ngoài vùng bị thay nên không bị đóng. `syncNote` chép ghi chú server vào ô **chưa sửa** (ví dụ vừa sửa ở `/cart`).
 - Giỏ thành trống: nút mở biến mất, `closeOrphanSheets` đóng bảng.
-- Đóng bảng: `returnToOpener` tìm nút theo `commandfor` (nút có thể đã được vẽ lại, `overlay-dialog.js` không tìm lại được); không còn nút thì focus vào giỏ. Ngăn đang đóng thì không làm.
+- Đóng bảng: `returnToOpener` tìm nút theo `commandfor` (nút có thể đã được vẽ lại, `overlay-dialog.js` không tìm lại được); không còn nút thì focus vào giỏ. Ngăn đang đóng thì không làm. Hộp thoại mở từ một dòng hàng thì chỉ tìm nút trong dòng đó (mục 15.4).
 - **Bẫy:** bảng mở khóa `#CartDrawer-Live`. `say` giữ câu mới nhất (và câu từ chối 422 của dòng) rồi ghi khi bảng đóng; câu cũ bị câu mới thay.
 
 ### 14.4 Byte, chưa kiểm
-- `node qa/js-size.cjs` (2026-12-24, cây làm việc): raw 33.120 B, minified 11.705 B, gzip 4.629 B. Số ở mục 6, 10, 13.3 là số cũ.
+- Số sau PRD-20c (2026-12-24): raw 33.120 B, minified 11.705 B, gzip 4.629 B. Số hiện hành ở mục 15.6.
 - Script: `node qa/cart-sheets.cjs <note|early|redraw|live>` (từ `tools/`, cần `CART_VARIANT_IDS`).
 - Chưa kiểm: lưu ghi chú từ `/cart` trên WebKit, Firefox, thanh toán thật khi đang lưu, theme editor, iPhone/Safari thật, NVDA/VoiceOver (câu lỗi có thể đọc hai lần).
 - Trang `/cart` không khai `noteError` và `<cart-page>` không có `data-error-note` (đọc code, chưa chạy thử): lưu ghi chú lỗi ở đó không có dòng báo; ô vẫn gửi cùng form.
 
+## 15. PRD-20d: hợp đồng cho công cụ sửa dòng (2026-12-25)
+Nguồn: `docs/tasks/cart-tools-d.md` (H5, H7, mục 7); code `runJob`, `readCart`, `followKeys`, `reportLine`, `openerOf`, `rememberEdited`, `update`. Nơi dùng: [cart-line-edit-js.md](cart-line-edit-js.md).
+
+### 15.1 Bảng tra
+| Tên | Ai dùng | Làm gì |
+|---|---|---|
+| `enqueue(job, key)` | `cart-line-edit.js` | `key` là khóa **in trên DOM** của dòng đang sửa. Job chạy khi không còn lệnh ghi nào |
+| `post(path, body, heir)` (trong job) | như trên | POST rồi theo dõi khóa dòng nếu phản hồi là cả giỏ. `heir` chỉ dùng với `cart/change.js` số lượng 0: khóa của dòng **thay chỗ** dòng bị xóa |
+| `readCart(change)` (trong job) | như trên | đọc `/cart.js`, dời khóa, trả danh sách dòng; đọc lỗi thì reject. `change` = `{ key, quantity: 0, heir }` khi lệnh xóa không có phản hồi |
+| `lineKey()` (trong job) | như trên | khóa hiện tại **của máy chủ** cho dòng đã truyền vào `enqueue`; rỗng hoặc `null` khi dòng mất. Vẫn trả lời sau khi job xong |
+| `sectionId` (trong job) | như trên | id gửi trong `sections` |
+| `reportLine(key, text)` | như trên, và `runJob` | ghi lỗi ở đúng dòng sau lần vẽ lại cuối; dòng đã mất thì đọc ở vùng live |
+| `currentKey(key)` | Có trong `api`, nhưng hiện chỉ code trong file này gọi (Grep 2026-12-25) | khóa in trên DOM → khóa của máy chủ |
+
+### 15.2 `add.js` không phải cả giỏ
+- **Vấn đề.** Phản hồi của `add.js` có `items`, nhưng chỉ là món vừa thêm. Coi nó là cả giỏ thì mọi dòng khác bị xem như đã mất.
+- **Giải pháp.** Chỉ theo dõi khóa khi phản hồi có `item_count`. Công cụ gọi `readCart()` sau khi thêm.
+
+### 15.3 Dòng được thay (`heir`)
+- **Vấn đề.** Đưa dòng cũ về 0 thì dòng đó bị ghi là `REMOVED`, focus và `data-edit-key` mất chỗ bám.
+- **Giải pháp.** Có `heir` thì khóa cũ trỏ sang khóa của dòng mới, nên sau khi vẽ lại focus về bút chì của dòng mới.
+- **Khe giữa lúc thay và lúc vẽ lại.** Số đang in trên hai dòng đó không còn nghĩa. Bấm `+` hoặc `-` trong khe này thì **không gửi**: giỏ vẽ lại và đọc câu `data-error-network` (biến `merged`). Gửi số tính từ con số cũ có thể làm sai số lượng.
+- **Nhược.** Khách phải bấm lại.
+
+### 15.4 Hộp thoại nhớ dòng của nó
+`data-edit-key` do loader ghi khi bấm bút chì; mỗi lần vẽ lại, `rememberEdited` đổi sang khóa mới (rỗng khi dòng mất). `openerOf` tìm nút **trong dòng đó**. Trước đây nó lấy nút đầu tiên khớp `commandfor`, nên mở từ dòng 2 mà đóng thì focus về dòng 1. Dòng mất thì `closeOrphanSheets` đóng hộp thoại và focus vào giỏ.
+
+### 15.5 Job lỗi hoặc vẽ lại lỗi
+| Tình huống | Kết quả |
+|---|---|
+| Job reject | giỏ vẽ lại trước, rồi `enqueue` mới reject |
+| POST đứt mạng | coi như **có thể đã ghi**, nên vẫn phát `cart:updated` cho giỏ kia |
+| Job xong, vẽ lại lỗi, lần thứ hai được | `enqueue` resolve như thường: không có gì để báo |
+| Job xong, cả hai lần vẽ lại đều lỗi | ghi `staleText` của job ở dòng hàng (job không trả thì `data-error-network`), vì màn hình còn giỏ cũ; rồi `enqueue` reject |
+
+**Vì sao có `staleText`** (Task.07). Câu lỗi mạng chung không cho khách biết thay đổi đã được lưu. Chỉ công cụ biết mình vừa làm gì, nên nó đưa sẵn câu cho hàng đợi. **Giới hạn:** câu này có thể ghi lên dòng sau khi việc kế trong hàng đợi đã vẽ lại được giỏ (`docs/refactor-backlog.md`).
+
+### 15.6 Byte, giới hạn, kiểm
+- `node qa/js-size.cjs` (2026-12-25): raw 38.500 B, minified 13.070 B, gzip **5.143 B** (trước Task.07 5.127 B, trước PRD-20d 4.629 B). Số ở mục 6, 8, 10, 13.3, 14.4 là số cũ.
+- Giới hạn: lưu ra kết cục "cả hai" hoặc "chưa rõ" **và** vẽ lại cũng hỏng thì số in là số cũ; bấm `+` lúc mạng về có thể mất 1 món (`docs/refactor-backlog.md`).
+- Nợ (backlog): đóng cả ngăn khi đang lưu thì vùng live nằm trong dialog đã đóng, câu kết quả không được đọc. Các ca a11y khác của PRD-20d đạt ở Task.07 (2026-12-25): [cart-line-edit-js.md](cart-line-edit-js.md) mục 6. Hiệu năng (Task.06): cùng mục đó.
+- **Checklist thêm khi sửa** (từ `tools/`): (16) `node qa/cart-line-edit.cjs redraw`: mã thoát 0. (17) `node qa/cart-line-edit-save.cjs save` và `node qa/cart-line-edit-fail.cjs fail`, `race`: mã thoát 0. (18) `cart-line-key.cjs`, `cart-apps.cjs enter`, `cart-sheets.cjs note`: mã thoát 0.
+
 ## Câu hỏi mở
+- (PRD-20d) `currentKey` được đưa ra `api` theo H5 nhưng chưa module nào khác gọi: giữ hay bỏ? (lead)
 - (PRD-20c) `/cart` có cần báo lỗi lưu ghi chú không? (lead)
-- (PRD-20c) Chú thích đầu file còn tả công cụ là `[data-cart-tool] details`; nay công cụ ở ngăn là dialog (lệch chú thích, tin code).
 - (PRD-18) `/cart`: T03b-N1 đã kiểm Chromium + Firefox; axe chỉ Chromium; WebKit CHƯA KIỂM.
 - (FIX-19) NVDA/VoiceOver đọc câu "Added" trước hay sau tên dialog: CHỜ NGƯỜI, mốc template.
 - Lý do chọn tuần tự thay cho "hủy request cũ" (kế hoạch §7): chỉ có số đo, không có Biên bản; hỏi lead nếu cần ghi lý do chính thức.
