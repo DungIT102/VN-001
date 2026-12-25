@@ -69,10 +69,15 @@
   assign landscape_width = column_width | times: 15 | divided_by: 8
   assign image_sizes = '(min-width: ' | append: page_width | append: 'px) ' | append: column_width | append: 'px, (min-width: 48em) 50vw, 75vw'
   assign landscape_sizes = '(min-width: ' | append: page_width | append: 'px) ' | append: landscape_width | append: 'px, (min-width: 48em) 94vw, 140vw'
+
+  assign has_product_set = false
+  if panels_html contains 'data-product-set'
+    assign has_product_set = true
+  endif
 -%}
 
 {%- if outfit_count > 0 or request.design_mode -%}
-  <outfit-tabs
+  <section-tabs
     class="s-outfits color-{{ scheme }}{{ modifiers }}"
     data-tabs-src="{{ 'product-tabs.js' | asset_url }}"
   >
@@ -83,9 +88,14 @@
     {%- endif -%}
 
     {%- if outfit_count > 1 -%}
-      <div class="s-outfits__tabs" role="group" aria-label="{{ 'outfits.tabs_label' | t }}" data-outfits-tabs>
+      <div class="s-outfits__tabs" role="group" aria-label="{{ 'outfits.tabs_label' | t }}" data-section-tabs>
         {{- tabs_html -}}
       </div>
+    {%- endif -%}
+
+    {%- if has_product_set -%}
+      {%- comment -%} The script fills [set] and [message], for a result that lands while its outfit is hidden. {%- endcomment -%}
+      <p class="s-outfits__notice body-sm" role="status" data-product-set-notice data-text-named="{{ 'product_set.named_message' | t: set: '[set]', message: '[message]' }}"></p>
     {%- endif -%}
 
     <div class="s-outfits__panels">
@@ -95,17 +105,27 @@
         <p class="s-outfits__hint body-md">{{ 'outfits.editor_empty' | t }}</p>
       {%- endif -%}
     </div>
-  </outfit-tabs>
+  </section-tabs>
+
+  {%- if outfit_count > 1 -%}
+    <script type="module" src="{{ 'section-tabs.js' | asset_url }}"></script>
+  {%- endif -%}
+  {%- if has_product_set -%}
+    <script src="{{ 'product-card.js' | asset_url }}" defer></script>
+    <script type="module" src="{{ 'product-set.js' | asset_url }}"></script>
+  {%- endif -%}
 {%- endif -%}
 
 {% comment %}
   .s-outfits: display block because a custom element is inline; --stf-parent-align is the contract header blocks read.
   .s-outfits__tabs: wraps, so no name is off screen and no focus ring is clipped.
-  [data-outfit-panel]: scroll-margin leaves two rows of tabs in view above a targeted outfit; the sticky header is already
-  covered by its scroll-padding-top on html.
+  .s-outfits [data-section-tab-panel]: under .s-outfits because other sections share the hook. scroll-margin leaves two rows of
+  tabs in view above a targeted outfit; the sticky header is already covered by its scroll-padding-top on html.
   :not([data-upgraded]): without script the first outfit shows, or the one in the URL fragment; :has rules are apart
   so that a browser without :has keeps the others. The underline follows the target, up to max_blocks (6).
   [data-upgraded]: the script owns hidden and aria-selected.
+  .s-outfits__notice:not(:empty): above the panels, so that a result is seen from the tabs. Empty, the notice takes no space
+  but stays rendered, because it is a live region.
   .s-outfits--image-right: sets the knob of the _outfit block.
 {% endcomment %}
 {%- stylesheet -%}
@@ -158,19 +178,28 @@
     text-align: center;
   }
 
-  [data-outfit-panel] {
+  .s-outfits__notice:not(:empty) {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto var(--stf-space-20);
+    padding: var(--stf-space-12) var(--stf-space-16);
+    border: var(--stf-border-thin) solid;
+    text-align: center;
+  }
+
+  .s-outfits [data-section-tab-panel] {
     scroll-margin-top: var(--stf-size-120);
   }
 
-  .s-outfits:not([data-upgraded]) [data-outfit-panel] ~ [data-outfit-panel]:not(:target) {
+  .s-outfits:not([data-upgraded]) [data-section-tab-panel] ~ [data-section-tab-panel]:not(:target) {
     display: none;
   }
 
-  .s-outfits:not([data-upgraded]) [data-outfit-panel]:has(~ :target) {
+  .s-outfits:not([data-upgraded]) [data-section-tab-panel]:has(~ :target) {
     display: none;
   }
 
-  .s-outfits:not([data-upgraded]):has([data-outfit-panel] ~ :target) .s-outfits__tab[aria-current] {
+  .s-outfits:not([data-upgraded]):has([data-section-tab-panel] ~ :target) .s-outfits__tab[aria-current] {
     text-decoration: none;
   }
 
@@ -185,7 +214,7 @@
     }
   }
 
-  .s-outfits[data-upgraded] [data-outfit-panel] {
+  .s-outfits[data-upgraded] [data-section-tab-panel] {
     transition: opacity var(--stf-duration-base) var(--stf-ease-out);
 
     @starting-style {

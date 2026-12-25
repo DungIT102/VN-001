@@ -964,7 +964,7 @@
   "outfit": {
     "name": "Outfit",
     "settings": {
-      "label": { "label": "Outfit name", "info": "Shown on the tab. Left empty, it is called Look 1, Look 2 and so on." },
+      "title": { "label": "Outfit name", "info": "Shown on the tab. Left empty, it is called Look 1, Look 2 and so on." },
       "image": { "label": "Image" },
       "products": { "label": "Products", "info": "Shoppers can add them all to the cart at once." }
     }

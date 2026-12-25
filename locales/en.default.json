@@ -450,7 +450,11 @@
     "choose_options": "Choose options",
     "not_included": "Sold out, so not added: {{ products }}",
     "add_all": "Add all to cart",
-    "add_count": "Add {{ count }} items to cart"
+    "add_count": "Add {{ count }} items to cart",
+    "add_one": "Add",
+    "add_one_named": "Add {{ product }} to cart",
+    "partly_added": "Some items may already be in your cart.",
+    "named_message": "{{ set }}: {{ message }}"
   },
   "outfits": {
     "tabs_label": "Outfits",

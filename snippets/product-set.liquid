@@ -6,6 +6,10 @@
 
   Each select option carries the formatted data-price, data-compare-price and data-unit-price of its variant.
 
+  Behavior: product-set.js. The section that renders this snippet loads product-card.js and product-set.js, and prints one
+  p[role=status][data-product-set-notice] for results that land while the list is hidden. The "Add" button of a
+  row works only when the script has put data-ready on the form.
+
   @param {object} products - Products to list, for example a product_list setting.
   @param {string} id_prefix - Unique on the page; used in the ids of the selects.
   @param {string} [set_name] - Name of the set, printed as data-set-name on the form.
@@ -174,6 +178,14 @@
       {%- endif -%}
       {%- if is_sendable -%}
         <input type="hidden" name="items[{{ item_index }}][quantity]" value="1">
+        {%- capture add_one_attributes -%}
+          data-set-add-one aria-label="{{ 'product_set.add_one_named' | t: product: set_product.title }}"
+        {%- endcapture -%}
+        {%- assign add_one_label = 'product_set.add_one' | t -%}
+        {%- capture add_one_html -%}
+          {%- render 'button', tag: 'button', type: 'button', label: add_one_label, style: 'outline', class: 'sn-product-set__add', attributes: add_one_attributes -%}
+        {%- endcapture -%}
+        {{- add_one_html -}}
       {%- endif -%}
 
       {%- if is_sold_out -%}
@@ -200,6 +212,8 @@
     assign submit_label = 'product_set.add_all' | t
   elsif item_count == 1
     assign submit_label = 'products.product.add_to_cart' | t
+    # The main button already adds that one row, so its own button would be a duplicate.
+    assign rows_html = rows_html | remove_first: add_one_html
   elsif sold_out_count > 0 and link_only_count == 0
     assign submit_label = 'products.product.sold_out' | t
     assign submit_disabled = true
@@ -217,6 +231,7 @@
     assign text_adding = 'product_card.adding' | t | escape_once
     assign text_added = 'product_card.added' | t | escape_once
     assign text_failed = 'product_card.add_error' | t | escape_once
+    assign text_partial = 'product_set.partly_added' | t | escape_once
   -%}
   {%- comment -%}
     The form tag prints the action: a hand-written action was rejected on upload, 2026-12-24.
@@ -225,7 +240,7 @@
     The string removed is the input exactly as Shopify prints it; if that changes, the input stays and the form works.
   {%- endcomment -%}
   {%- capture form_html -%}
-    {%- form 'product', form_product, id: form_id, class: 'sn-product-set', data-product-set: '', data-set-name: form_set_name, data-text-adding: text_adding, data-text-added: text_added, data-text-failed: text_failed -%}
+    {%- form 'product', form_product, id: form_id, class: 'sn-product-set', data-product-set: '', data-set-name: form_set_name, data-text-adding: text_adding, data-text-added: text_added, data-text-failed: text_failed, data-text-partial: text_partial -%}
       <ul class="sn-product-set__list" role="list">
         {{- rows_html -}}
       </ul>
@@ -236,6 +251,9 @@
         {%- render 'button', tag: 'button', type: 'submit', label: submit_label, disabled: submit_disabled, class: 'sn-product-set__submit' -%}
       {%- endif -%}
       <p class="sn-product-set__status body-sm" role="status" data-set-status></p>
+      {%- if item_count > 1 -%}
+        <template data-set-cart-link><a class="sn-product-set__cart-link" href="{{ routes.cart_url }}">{{ 'cart_drawer.view_cart' | t }}</a></template>
+      {%- endif -%}
     {%- endform -%}
   {%- endcapture -%}
   {%- liquid
@@ -256,11 +274,31 @@
   A native select never wraps, so a name longer than the whole row is still cut until the list is opened.
   .sn-product-set__price: prices are unbroken strings and must be able to wrap (FIX-48).
   .sn-product-set__select: iOS text size comes from base.css.
-  .sn-product-set__submit: 44px also when the theme's button size is 40px; the button is full width, so its side padding
+  .sn-product-set__add: beside the select from 26em (19em for a long size name plus the button), else on its own row. The
+  4px margin keeps its focus ring clear of the select. As wide as the thumbnail, so it also fits a 320 screen at large text;
+  a percentage would shrink the auto column.
+  .sn-product-set__title and the other parts at 1 / -1 are named one by one: on the thumbnail, which is absolute, the same
+  rule would move it into the padding.
+  .sn-product-set:not([data-ready]) .sn-product-set__add: hidden but keeps its room, so nothing moves when the script starts.
+  .sn-product-set [aria-disabled='true'], .sn-product-set [data-loading]: only buttons inside the form carry these. The
+  pressed one keeps its label and gets a moving bar, drawn as a border so that forced colors keep it; base.css ends the
+  animation at once under reduced motion, which leaves a full still bar. The others dim, except a focused one: at half
+  opacity its focus ring is under 3 to 1 on scheme-3.
+  .sn-product-set__submit: 44px also when the theme's button size is 40px; the side padding of both buttons
   is cut to leave the label room at large text. The label wraps at large text or in a long translation, so the fixed
   height of .button becomes a minimum; the block padding is small enough to leave one line at that minimum for every
   body line height. Two classes beat .button whatever the order of the bundle.
-  .sn-product-set__status: takes up space only when it has a message to show.
+  .sn-product-set:not([data-error], [data-success]) .sn-product-set__status: "Adding" is for screen readers only and takes no
+  room, so no padding or border either; not display none, because a live region has to stay in the accessibility tree.
+  .sn-product-set__status: sticks to the bottom of the screen, because the pressed button can be far above the end of the
+  form; at the end of the form it rests under the submit button. No z-index: it comes last in the form, so it paints over
+  the rows and stays under the header. An ancestor with overflow hidden would stop it from sticking. Keeps the text color,
+  the danger token fails contrast on scheme-3. --stf-sticky-buy-space is the room of the sticky buy bar, set on :root by
+  sticky-buy.liquid on pages that have the bar, safe area included; the message rests above it, also while the bar is hidden.
+  .sn-product-set__title and the other controls, scroll-margin-block-end: room for the message and the buy bar under it, also
+  at 200% text, so that a control reached with Tab is not under it (WCAG 2.4.11). The cart link is in the message and needs
+  none. .sn-product-set__submit shares the rule for this only: the form is not a grid, so grid-column does nothing there.
+  .sn-product-set__cart-link: the notice of the section shows a copy of it.
 {% endcomment %}
 {%- stylesheet -%}
   .sn-product-set__list {
@@ -273,14 +311,26 @@
     --stf-local-sn-product-set-media: min(var(--stf-size-80), 25vw);
     --stf-local-sn-product-set-indent: calc(var(--stf-local-sn-product-set-media) + var(--stf-space-12));
     container-type: inline-size;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--stf-space-4);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    justify-items: start;
+    gap: var(--stf-space-4) var(--stf-space-8);
     position: relative;
     min-height: calc(var(--stf-local-sn-product-set-media) * 1.25);
     padding-inline-start: var(--stf-local-sn-product-set-indent);
     overflow-wrap: anywhere;
+  }
+
+  .sn-product-set__title,
+  .sn-product-set__price,
+  .sn-product-set__select,
+  .sn-product-set__add,
+  .sn-product-set__sold-out,
+  .sn-product-set__choose,
+  .sn-product-set__submit {
+    grid-column: 1 / -1;
+    scroll-margin-block-end: calc(var(--stf-size-148) + var(--stf-sticky-buy-space, 0px));
   }
 
   .sn-product-set__media {
@@ -330,6 +380,21 @@
     text-overflow: ellipsis;
   }
 
+  .sn-product-set__select,
+  .sn-product-set__add {
+    margin-block-start: var(--stf-space-4);
+  }
+
+  @container (min-width: 26em) {
+    .sn-product-set__select {
+      grid-column: 1;
+    }
+
+    .sn-product-set__add {
+      grid-column: 2;
+    }
+  }
+
   @supports selector(:has(*)) {
     @container (max-width: 19em) {
       .sn-product-set__price:has(~ .sn-product-set__select) {
@@ -350,22 +415,92 @@
     min-height: var(--stf-size-44);
   }
 
-  .sn-product-set__missing {
+  .sn-product-set__missing,
+  .sn-product-set__submit {
     margin-block-start: var(--stf-space-16);
   }
 
+  .sn-product-set__item .sn-product-set__add,
   .sn-product-set__list ~ .sn-product-set__submit {
     --stf-sn-button-label-wrap: normal;
-    width: 100%;
     height: auto;
     min-height: max(var(--stf-bh), var(--stf-size-44));
-    margin-block-start: var(--stf-space-16);
     padding: var(--stf-space-4) var(--stf-space-8);
     overflow-wrap: anywhere;
   }
 
-  .sn-product-set__status:not(:empty) {
+  .sn-product-set__item .sn-product-set__add {
+    justify-self: end;
+    min-width: var(--stf-local-sn-product-set-media);
+  }
+
+  .sn-product-set__list ~ .sn-product-set__submit {
+    width: 100%;
+  }
+
+  .sn-product-set:not([data-ready]) .sn-product-set__add {
+    visibility: hidden;
+  }
+
+  .sn-product-set [aria-disabled='true'] {
+    cursor: progress;
+
+    &:not([data-loading], :focus-visible) {
+      opacity: var(--stf-opacity-50);
+    }
+  }
+
+  .sn-product-set [data-loading] {
+    overflow: hidden;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: var(--stf-size-4) solid;
+      animation: sn-product-set-progress calc(var(--stf-duration-base) * 3) var(--stf-ease-out) infinite;
+    }
+  }
+
+  @keyframes sn-product-set-progress {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+
+  .sn-product-set__status {
+    position: sticky;
+    inset-block-end: var(--stf-sticky-buy-space, env(safe-area-inset-bottom));
     margin-block-start: var(--stf-space-8);
+    padding: var(--stf-space-8);
+    border: var(--stf-border-thin) solid;
+    background-color: var(--stf-scheme-bg);
     text-align: center;
+
+    .sn-product-set:not([data-error], [data-success]) & {
+      position: absolute;
+      inset: auto;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  .sn-product-set__cart-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--stf-size-24);
+    color: inherit;
+  }
+
+  @media (forced-colors: active) {
+    .sn-product-set [aria-disabled='true']:not([data-loading]) {
+      border-color: GrayText;
+      color: GrayText;
+      opacity: 1;
+    }
   }
 {%- endstylesheet -%}
