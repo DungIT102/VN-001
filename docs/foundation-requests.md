@@ -351,3 +351,10 @@ html {
 - **Đoạn sẵn:** `max-width: var(--stf-page-width, var(--stf-container-xl)); margin-inline: auto; padding-inline: var(--stf-layout-padding);`
 - **Lý do:** `sections/apps.liquid`, `sections/custom-liquid.liquid`, `sections/main-product.liquid`, `sections/main-list-collections.liquid` lặp cùng khung (~100 B mỗi file).
 - **Block dùng:** bốn file trên, và các trang còn thiếu (F01).
+
+## FR-FIX65-1: Giãn mục danh sách có liên kết (2026-12-26)
+- **Trạng thái:** CHỜ CHỦ DỰ ÁN. **Tầng đích:** 1 (`assets/base.css`).
+- **Đoạn sẵn:** `:where(li:has(a) + li:has(a), li:has(a) > :is(ul, ol):has(a)) { margin-block-start: var(--stf-space-8); }` (cần loại menu, danh sách thẻ, `role="list"` trước khi áp chung; phải đo hồi quy).
+- **Lý do:** người bán gõ danh sách liên kết trong ô richtext thì hai link cách nhau dưới 24 px (WCAG 2.5.8), Lighthouse Accessibility tụt còn 97. Đã sửa riêng ở `_product-accordion`, `rich-text` (FIX-65).
+- **Nơi còn lại, suy từ CSS, chưa đo:** _faq-item, header-text, site-footer, newsletter-popup, contact-form, size-chart, collection-banner.
+- **Không duyệt thì:** sửa từng file như FIX-65, khoảng 120 B mỗi file.

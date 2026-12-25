@@ -111,6 +111,7 @@
   .sn-rich-text (font-size): same small body size as the accordion content, so the information column reads as one
   .sn-rich-text :where(* + *): base.css removes all margins; inline elements ignore block margins, so only blocks are spaced, also inside pasted wrappers
   .sn-rich-text :where(h1, h2): same size as the block heading above, typed headings must not outsize it; lower levels switch to the body font, because one pixel alone does not show the difference
+  .sn-rich-text :where(li:has(a)): short links in neighbouring list items need their centres 24px apart (WCAG 2.5.8); this rule must stay after the li + li rule
   .sn-rich-text :where(iframe): CSS wins over the width and height attributes of pasted embeds
   .sn-rich-text__table: scroll area; the focus ring of base.css is drawn outside its own box, so it is not clipped
   .sn-rich-text :where(th, td): the root breaks long words anywhere, which would squeeze columns instead of scrolling; the min width keeps ranges such as 82-86 on one line
@@ -151,6 +152,10 @@
 
     & :where(li + li, li > ul, li > ol) {
       margin-block-start: var(--stf-space-4);
+    }
+
+    & :where(li:has(a) + li:has(a), li:has(a) > :is(ul, ol):has(a)) {
+      margin-block-start: var(--stf-space-8);
     }
 
     & :where(blockquote) {
