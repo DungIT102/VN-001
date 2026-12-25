@@ -295,12 +295,22 @@
   the rows and stays under the header. An ancestor with overflow hidden would stop it from sticking. Keeps the text color,
   the danger token fails contrast on scheme-3. --stf-sticky-buy-space is the room of the sticky buy bar, set on :root by
   sticky-buy.liquid on pages that have the bar, safe area included; the message rests above it, also while the bar is hidden.
+  dialog .sn-product-set: --stf-local-sn-product-set-bottom, read by the message and the scroll margins, drops the room of
+  the buy bar, which lies under an open dialog. The element is named, not a class, because the reason is the top layer.
   .sn-product-set__title and the other controls, scroll-margin-block-end: room for the message and the buy bar under it, also
   at 200% text, so that a control reached with Tab is not under it (WCAG 2.4.11). The cart link is in the message and needs
   none. .sn-product-set__submit shares the rule for this only: the form is not a grid, so grid-column does nothing there.
   .sn-product-set__cart-link: the notice of the section shows a copy of it.
 {% endcomment %}
 {%- stylesheet -%}
+  .sn-product-set {
+    --stf-local-sn-product-set-bottom: var(--stf-sticky-buy-space, env(safe-area-inset-bottom));
+  }
+
+  dialog .sn-product-set {
+    --stf-local-sn-product-set-bottom: env(safe-area-inset-bottom);
+  }
+
   .sn-product-set__list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -330,7 +340,7 @@
   .sn-product-set__choose,
   .sn-product-set__submit {
     grid-column: 1 / -1;
-    scroll-margin-block-end: calc(var(--stf-size-148) + var(--stf-sticky-buy-space, 0px));
+    scroll-margin-block-end: calc(var(--stf-size-148) + var(--stf-local-sn-product-set-bottom));
   }
 
   .sn-product-set__media {
@@ -470,7 +480,7 @@
 
   .sn-product-set__status {
     position: sticky;
-    inset-block-end: var(--stf-sticky-buy-space, env(safe-area-inset-bottom));
+    inset-block-end: var(--stf-local-sn-product-set-bottom);
     margin-block-start: var(--stf-space-8);
     padding: var(--stf-space-8);
     border: var(--stf-border-thin) solid;

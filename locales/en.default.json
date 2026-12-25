@@ -28,6 +28,7 @@
     "pause": "Pause",
     "play": "Play",
     "go_to_slide": "Go to slide {{ index }} of {{ count }}",
+    "go_to_model_slide": "Go to slide {{ index }} of {{ count }}, 3D model",
     "slide_label": "{{ index }} of {{ count }}"
   },
   "scroll_row": {
@@ -46,6 +47,13 @@
     "zoom": "Zoom",
     "zoom_image": "Zoom image {{ index }} of {{ count }}",
     "zoom_title": "Product images, zoomed"
+  },
+  "product_model": {
+    "open": "View in 3D: {{ name }}",
+    "close": "Close 3D view",
+    "loading": "Loading 3D view",
+    "error": "The 3D view could not be loaded. Please try again.",
+    "view_in_space": "View in your space"
   },
   "slideshow": {
     "label": "Slideshow",
@@ -455,6 +463,15 @@
     "add_one_named": "Add {{ product }} to cart",
     "partly_added": "Some items may already be in your cart.",
     "named_message": "{{ set }}: {{ message }}"
+  },
+  "shoppable_gallery": {
+    "shop_products": {
+      "one": "Shop {{ count }} product",
+      "other": "Shop {{ count }} products"
+    },
+    "shop_products_named": "{{ label }}: {{ products }}",
+    "editor_empty": "Add an image to show this section.",
+    "editor_empty_item": "Choose an image to show it here."
   },
   "outfits": {
     "tabs_label": "Outfits",

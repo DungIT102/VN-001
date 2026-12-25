@@ -950,6 +950,31 @@
     },
     "presets": { "heading": "Shop the look" }
   },
+  "shoppable_gallery": {
+    "name": "Shoppable gallery",
+    "settings": {
+      "columns_desktop": {
+        "label": "Images per row on desktop",
+        "info": "Phones always show 2. With 5, medium screens show 4.",
+        "options": { "three": "3", "four": "4", "five": "5" }
+      },
+      "image_shape": {
+        "label": "Image shape",
+        "options": { "portrait": "Portrait", "square": "Square" }
+      }
+    },
+    "presets": { "heading": "Shop our favorite looks" },
+    "image_block": {
+      "name": "Gallery image",
+      "settings": {
+        "image": { "label": "Image" },
+        "products": {
+          "label": "Products in this image",
+          "info": "With one product, the image links to it. With more, a button on the image opens the list."
+        }
+      }
+    }
+  },
   "outfits": {
     "name": "Outfits",
     "settings": {

@@ -1,0 +1,226 @@
+{%- comment -%}
+  A grid of lifestyle images; each image can link to a product or open a drawer with the products it shows.
+  The images print media tokens, because a block knows neither the position of its section nor the columns.
+{%- endcomment -%}
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+
+  # A 3 by 2 image cropped by the frame needs this many times the column width: 1.5 / 0.8 in 4 by 5, 1.5 in a square.
+  assign modifier = ''
+  assign crop_factor = '1.875'
+  if section.settings.image_shape == 'square'
+    assign modifier = ' s-shoppable-gallery--square'
+    assign crop_factor = '1.5'
+  endif
+
+  # sizes cannot read var(): keep these px in step with the page padding (64, 48, 40) and gutter (32, 20, 16) tokens.
+  # With 5 columns, screens under 75em show 4, as in collection-tabs.
+  assign columns_desktop = section.settings.columns_desktop
+  assign columns_medium = columns_desktop
+  if columns_desktop == '5'
+    assign columns_medium = '4'
+  endif
+  assign wide_taken = columns_desktop | minus: 1 | times: 32 | plus: 64
+  assign medium_taken = columns_medium | minus: 1 | times: 20 | plus: 48
+  assign wide_column = '(min-width: 75em) calc((100vw - ' | append: wide_taken | append: 'px) / ' | append: columns_desktop
+  assign medium_column = '(min-width: 48em) calc((100vw - ' | append: medium_taken | append: 'px) / ' | append: columns_medium
+  assign phone_column = 'calc((100vw - 56px) / 2'
+  assign crop = ' * ' | append: crop_factor | append: '), '
+  assign image_sizes = wide_column | append: '), ' | append: medium_column | append: '), ' | append: phone_column | append: ')'
+  assign landscape_sizes = wide_column | append: crop | append: medium_column | append: crop | append: phone_column | append: ' * ' | append: crop_factor | append: ')'
+
+  # On a product page the main product image is the one that counts, so nothing here loads early unless it comes first.
+  assign media_index = section.index
+  if request.page_type == 'product' and section.index != 1
+    assign media_index = 4
+  endif
+-%}
+
+{%- capture heading_html -%}
+  {%- content_for 'block', type: 'header-text', id: 'heading' -%}
+{%- endcapture -%}
+{%- capture blocks_html -%}
+  {%- content_for 'blocks' -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign heading_text = heading_html | strip
+  assign images_html = blocks_html | strip
+  assign has_product_set = false
+  if images_html contains 'data-product-set'
+    assign has_product_set = true
+  endif
+-%}
+
+{%- if images_html != blank or request.design_mode -%}
+  <div class="s-shoppable-gallery color-{{ scheme }}{{ modifier }}">
+    {%- if heading_text != blank -%}
+      <div class="s-shoppable-gallery__heading">
+        {{- heading_html -}}
+      </div>
+    {%- endif -%}
+
+    {%- if has_product_set -%}
+      {%- comment -%} The script fills it with a result that lands after its drawer was closed. {%- endcomment -%}
+      <p class="s-shoppable-gallery__notice body-sm" role="status" data-product-set-notice></p>
+    {%- endif -%}
+
+    {%- if images_html != blank -%}
+      <ul class="s-shoppable-gallery__grid" role="list">
+        {%- render 'media-tokens', html: images_html, sizes: image_sizes, sizes_landscape: landscape_sizes, index: media_index -%}
+      </ul>
+    {%- else -%}
+      <p class="s-shoppable-gallery__hint body-md">{{ 'shoppable_gallery.editor_empty' | t }}</p>
+    {%- endif -%}
+  </div>
+
+  {%- if has_product_set -%}
+    <script src="{{ 'product-card.js' | asset_url }}" defer></script>
+    <script type="module" src="{{ 'product-set.js' | asset_url }}"></script>
+  {%- endif -%}
+{%- endif -%}
+
+{% comment %}
+  Public knob --stf-s-shoppable-gallery-columns (images per row from 48em, default 4), printed per section below.
+  .s-shoppable-gallery: --stf-parent-align is the contract header blocks read.
+  .s-shoppable-gallery--square: sets the knob of the _gallery-image block.
+  .s-shoppable-gallery__grid: the page gutter, not the product listing gap: that one can be 0, which leaves no room for the
+  focus ring of a linked image, and sizes could not follow it.
+  .s-shoppable-gallery__notice:not(:empty): sticks under the header (--stf-sh-height, written by site-header.js), so a result
+  is seen from the last image too. It keeps that place while the header is hidden, so the header never covers it. Empty,
+  the notice takes no space but stays rendered, because it is a live region.
+{% endcomment %}
+{%- stylesheet -%}
+  .s-shoppable-gallery {
+    --stf-parent-align: center;
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .s-shoppable-gallery--square {
+    --stf-b-gallery-image-ratio: 1;
+  }
+
+  .s-shoppable-gallery__heading {
+    margin-block-end: var(--stf-space-20);
+  }
+
+  .s-shoppable-gallery__notice:not(:empty) {
+    position: sticky;
+    top: calc(var(--stf-sh-height, var(--stf-size-56)) + var(--stf-space-8));
+    z-index: var(--stf-z-raised);
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto var(--stf-space-20);
+    padding: var(--stf-space-12) var(--stf-space-16);
+    border: var(--stf-border-thin) solid;
+    background-color: var(--stf-scheme-bg);
+    text-align: center;
+  }
+
+  .s-shoppable-gallery__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--stf-layout-gutter);
+  }
+
+  .s-shoppable-gallery__hint {
+    padding: var(--stf-space-32) var(--stf-space-16);
+    border: var(--stf-border-thin) dashed var(--stf-scheme-border);
+    text-align: center;
+  }
+
+  @media (min-width: 48em) {
+    .s-shoppable-gallery__grid {
+      grid-template-columns: repeat(var(--stf-s-shoppable-gallery-columns, 4), minmax(0, 1fr));
+    }
+  }
+{%- endstylesheet -%}
+
+{%- comment -%} Printed only when the value differs from the stylesheet fallback (keep in step with the schema default). {%- endcomment -%}
+{%- if columns_desktop != '4' -%}
+  {%- style -%}
+    #shopify-section-{{ section.id }} {
+      --stf-s-shoppable-gallery-columns: {{ columns_desktop }};
+    }
+    {%- if columns_desktop == '5' %}
+    @media (min-width: 48em) and (max-width: 74.99em) {
+      #shopify-section-{{ section.id }} {
+        --stf-s-shoppable-gallery-columns: 4;
+      }
+    }
+    {%- endif %}
+  {%- endstyle -%}
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:shoppable_gallery.name",
+  "blocks": [{ "type": "_gallery-image" }],
+  "max_blocks": 12,
+  "settings": [
+    {
+      "type": "select",
+      "id": "columns_desktop",
+      "label": "t:shoppable_gallery.settings.columns_desktop.label",
+      "info": "t:shoppable_gallery.settings.columns_desktop.info",
+      "options": [
+        { "value": "3", "label": "t:shoppable_gallery.settings.columns_desktop.options.three" },
+        { "value": "4", "label": "t:shoppable_gallery.settings.columns_desktop.options.four" },
+        { "value": "5", "label": "t:shoppable_gallery.settings.columns_desktop.options.five" }
+      ],
+      "default": "4"
+    },
+    {
+      "type": "select",
+      "id": "image_shape",
+      "label": "t:shoppable_gallery.settings.image_shape.label",
+      "options": [
+        { "value": "portrait", "label": "t:shoppable_gallery.settings.image_shape.options.portrait" },
+        { "value": "square", "label": "t:shoppable_gallery.settings.image_shape.options.square" }
+      ],
+      "default": "portrait"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:shoppable_gallery.name",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "heading": "t:shoppable_gallery.presets.heading",
+            "subheading": "",
+            "description": ""
+          }
+        },
+        "image_1": {
+          "type": "_gallery-image"
+        },
+        "image_2": {
+          "type": "_gallery-image"
+        },
+        "image_3": {
+          "type": "_gallery-image"
+        },
+        "image_4": {
+          "type": "_gallery-image"
+        }
+      },
+      "block_order": ["image_1", "image_2", "image_3", "image_4"]
+    }
+  ]
+}
+{% endschema %}

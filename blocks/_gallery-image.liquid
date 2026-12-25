@@ -1,0 +1,180 @@
+{%- doc -%}
+  One image of the shoppable-gallery section, as a list item. Without products it is an image; with one it links to
+  the product; from two up it has a button that opens a drawer with the products to buy (product-set).
+  The image prints the media tokens that the section replaces. Without an image, it is printed in the theme editor only.
+
+  @example
+  {%- content_for 'blocks' -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign image = block.settings.image
+  # image_tag drops the attribute when it gets nil, and an image without alt fails axe.
+  assign image_alt = image.alt | default: ''
+  assign image_sizes_token = 'media-sizes'
+  # The frame is 4 by 5 (0.8) or square: from about square up, cropping needs more source width than the column is wide.
+  if image.aspect_ratio > 0.9
+    assign image_sizes_token = 'media-sizes-landscape'
+  endif
+
+  # A draft or hidden product stays in the list as an empty drop; product-set skips it too.
+  assign product_count = 0
+  assign product_names = ''
+  assign linked_product = blank
+  for listed_product in block.settings.products
+    if listed_product.handle == blank
+      continue
+    endif
+    assign product_count = product_count | plus: 1
+    if product_count == 1
+      assign linked_product = listed_product
+      assign product_names = listed_product.title
+    else
+      assign product_names = product_names | append: ', ' | append: listed_product.title
+    endif
+  endfor
+
+  # The name of the link is the product title alone.
+  if product_count == 1
+    assign image_alt = ''
+  endif
+-%}
+
+{%- capture image_html -%}
+  {%- if image != blank -%}
+    {{- image | image_url: width: 1800 | image_tag: class: 'b-gallery-image__image', alt: image_alt, widths: '180, 270, 360, 550, 750, 900, 1100, 1500, 1800', sizes: image_sizes_token, loading: 'media-loading' -}}
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- if image != blank or request.design_mode -%}
+  <li class="b-gallery-image" {{ block.shopify_attributes }}>
+    {%- if image == blank -%}
+      <p class="b-gallery-image__hint body-md">{{ 'shoppable_gallery.editor_empty_item' | t }}</p>
+    {%- elsif product_count == 0 -%}
+      {{- image_html -}}
+    {%- elsif product_count == 1 -%}
+      <a class="b-gallery-image__link" href="{{ linked_product.url }}">
+        {{- image_html -}}
+        <span class="visually-hidden">{{ linked_product.title | escape }}</span>
+      </a>
+    {%- else -%}
+      {%- liquid
+        assign set_prefix = section.id | append: '-' | append: block.id
+        assign dialog_id = 'GalleryDialog-' | append: set_prefix
+        assign shop_label = 'shoppable_gallery.shop_products' | t: count: product_count
+      -%}
+      {%- capture shop_attributes -%}
+        command="show-modal" commandfor="{{ dialog_id }}" aria-haspopup="dialog" aria-label="{{ 'shoppable_gallery.shop_products_named' | t: label: shop_label, products: product_names }}"
+      {%- endcapture -%}
+      <div class="b-gallery-image__media">
+        {{- image_html -}}
+        {%- render 'button', tag: 'button', type: 'button', label: shop_label, class: 'b-gallery-image__button', attributes: shop_attributes -%}
+      </div>
+      <noscript>
+        <ul class="b-gallery-image__products" role="list">
+          {%- for listed_product in block.settings.products -%}
+            {%- if listed_product.handle != blank -%}
+              <li><a class="b-gallery-image__product" href="{{ listed_product.url }}">{{ listed_product.title | escape }}</a></li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      </noscript>
+      {%- capture dialog_body -%}
+        {%- render 'product-set', products: block.settings.products, id_prefix: set_prefix -%}
+      {%- endcapture -%}
+      {%- render 'overlay-dialog', id: dialog_id, title: shop_label, variant: 'drawer-end', content: dialog_body -%}
+    {%- endif -%}
+  </li>
+{%- endif -%}
+
+{% comment %}
+  Public knob --stf-b-gallery-image-ratio (image frame, default 4 / 5); the section sets 1 for square images.
+  .b-gallery-image__link: a block box, so the focus ring goes around the whole image.
+  .b-gallery-image__link, .b-gallery-image__button: the scroll margin keeps them clear of the sticky notice of the section
+  when they are reached with Shift+Tab (WCAG 2.4.11). It is sized for the bottom edge of a long notice at 200% text on a
+  phone: Firefox scrolls to the focused element differently from Chromium, and 9.25rem left the link fully covered.
+  .b-gallery-image__media: image and button share one grid cell, so a button taller than the image makes the frame grow.
+  .b-gallery-image__button: two classes beat .button whatever the order of the bundle. The label wraps, so the fixed height
+  becomes a minimum; the percentages keep margin and padding small at 200% text on a phone, so "products" stays on one line,
+  and the minimum width makes up for the thin padding at normal text.
+  .b-gallery-image__button:focus-visible: the ring lies on the photo; the band inside it gives it a known background.
+{% endcomment %}
+{%- stylesheet -%}
+  .b-gallery-image__link {
+    display: block;
+  }
+
+  .b-gallery-image__link,
+  .b-gallery-image__button {
+    scroll-margin-block-start: calc(var(--stf-size-200) + var(--stf-space-32));
+  }
+
+  .b-gallery-image__image,
+  .b-gallery-image__hint {
+    width: 100%;
+    aspect-ratio: var(--stf-b-gallery-image-ratio, 4 / 5);
+    object-fit: cover;
+  }
+
+  .b-gallery-image__hint {
+    padding: var(--stf-space-16);
+    border: var(--stf-border-thin) dashed var(--stf-scheme-border);
+    text-align: center;
+  }
+
+  .b-gallery-image__media {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .b-gallery-image__media .b-gallery-image__image,
+  .b-gallery-image__media .b-gallery-image__button {
+    grid-area: 1 / 1;
+  }
+
+  .b-gallery-image__media .b-gallery-image__button {
+    --stf-sn-button-label-wrap: normal;
+    place-self: end center;
+    height: auto;
+    min-width: min(var(--stf-size-120), 90%);
+    min-height: max(var(--stf-bh), var(--stf-size-44));
+    margin: min(var(--stf-space-12), 4%);
+    padding: var(--stf-space-4) min(var(--stf-button-pad), 4%);
+    overflow-wrap: anywhere;
+
+    &:focus-visible {
+      box-shadow: 0 0 0 var(--stf-size-4) var(--stf-scheme-bg);
+    }
+  }
+
+  .b-gallery-image__product {
+    display: block;
+    padding-block: var(--stf-space-4);
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:shoppable_gallery.image_block.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:shoppable_gallery.image_block.settings.image.label"
+    },
+    {
+      "type": "product_list",
+      "id": "products",
+      "label": "t:shoppable_gallery.image_block.settings.products.label",
+      "info": "t:shoppable_gallery.image_block.settings.products.info",
+      "limit": 6
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:shoppable_gallery.image_block.name"
+    }
+  ]
+}
+{% endschema %}
