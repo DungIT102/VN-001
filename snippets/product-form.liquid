@@ -1,5 +1,5 @@
 {%- doc -%}
-  Prints the buying form of one variant: hidden variant id, optional quantity control, "Add to cart" and optional "Buy it now". An unavailable variant gets a disabled "Sold out" button and a disabled variant id, which is never sent; a missing variant gets the same button and no variant id. The form posts to the cart without script.
+  Prints the buying form of one variant: hidden variant id, optional quantity control, "Add to cart", optional "Buy it now" and optional installments banner. An unavailable variant gets a disabled "Sold out" button and a disabled variant id, which is never sent; a missing variant gets the same button and no variant id. The form posts to the cart without script.
 
   @param {product} product - Required. Product being bought.
   @param {variant} [variant] - Variant to buy; defaults to product.selected_or_first_available_variant.
@@ -9,6 +9,7 @@
   @param {boolean} [show_gift_card_recipient] - Gift card products only: the recipient fields (checkbox, email, name, message, send-on date) are printed, which wallets do not support, so no payment button is printed. Default false.
   @param {boolean} [show_variant_fallback] - Prints, inside noscript and after the hidden variant id, a select of every variant so visitors without JavaScript can pick one (the last "id" field wins). Not for products with a single default variant. Default false.
   @param {boolean} [show_added_note] - Prints a hidden "Added to cart" line next to "Add to cart" that the script shows when the page stays after an add. Visual only (aria-hidden): the caller's status region announces it. Only the product page sets it. Default false.
+  @param {boolean} [show_payment_terms] - Prints Shopify's Shop Pay Installments banner under the buttons of an available variant. Shopify writes the text, and prints nothing when the store or the price is not eligible. Only the product page sets it. Default false.
   @param {string} form_id - Required. Id of the form; the option radios point to it with the form attribute. Must be unique on the page: include the section id or product id.
   @param {string} id_prefix - Required. Prefix of the quantity input id and of the variant select id. Must be unique on the page: include the section id or product id.
 
@@ -47,6 +48,7 @@
   Recipient email and name use autocomplete="off": they describe the recipient, not the buyer, so browser autofill would send the gift to the wrong person (WCAG 1.3.5 covers only the user's own data).
   send_on_max is 90 days (7776000 s) from now, the limit Shopify documents for Send on.
   Sold out: the variant id is printed because subscription apps look for it once, when the page loads; without it they stay on the first variant after the customer picks an available one. It is disabled so a sold-out variant is never posted.
+  payment_terms sits in this form, not in a second product form next to the price: that form would come first in the page, and subscription apps that look for the first product form could bind to it.
 {% endcomment %}
 
 {%- form 'product', product, id: form_id, class: 'product-form', data-product-form: '' -%}
@@ -121,6 +123,9 @@
         <button type="submit" class="product-form__buy" name="return_to" value="{{ checkout_url }}">{{ 'products.product.buy_it_now' | t }}</button>
       {%- endif -%}
     </div>
+    {%- if show_payment_terms -%}
+      <div class="product-form__terms">{{ form | payment_terms }}</div>
+    {%- endif -%}
   {%- else -%}
     {%- if form_variant -%}
       <input type="hidden" name="id" value="{{ form_variant.id }}" disabled>
@@ -158,6 +163,8 @@
   .product-form__recipient: fieldset border/padding/min-width are reset by base.css; fields stay display none until the checkbox is on so hidden inputs get no Tab; without :has support all fields show (safe)
   .product-form__recipient-checkbox: 24 px box meets the 24 x 24 target size (2.5.8); focus ring from base.css
   .product-form__recipient-input: text size and line height come from the base.css input rule and presets, not redefined here
+  .product-form__terms: Shopify prints no shopify-payment-terms tag when the store or price is not eligible, so the empty block leaves the grid and takes no gap; without :has support only that gap stays
+  .product-form__terms:has(shopify-payment-terms): two inherited text lines are kept before Shopify's script fills the tag (CLS); no overflow clipping, its details dialog opens over the page
   .product-form__payment: under prefers-reduced-motion the skeleton pulse start = end, so it holds still
 {% endcomment %}
 {%- stylesheet -%}
@@ -178,8 +185,18 @@
   .product-form__payment,
   .product-form__buy,
   .product-form__submit--sold-out,
-  .product-form__recipient {
+  .product-form__recipient,
+  .product-form__terms {
     grid-column: 1 / -1;
+  }
+
+  .product-form__terms:not(:has(shopify-payment-terms)) {
+    display: none;
+  }
+
+  .product-form__terms:has(shopify-payment-terms) {
+    min-height: 2lh;
+    overflow-wrap: anywhere;
   }
 
   .product-form .quantity-input ~ .product-form__actions .product-form__submit--sold-out {
