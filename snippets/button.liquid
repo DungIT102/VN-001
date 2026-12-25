@@ -9,7 +9,6 @@
   @param {string} [icon] - file name in assets; 'none' = no icon
   @param {string} [icon_position] - 'none' (default) | 'left' | 'right' | 'only'
   @param {string} [name] - form field name, printed only when tag is 'button' and not blank
-  @param {string} [value] - form field value, printed only when tag is 'button' and not blank
   @param {string} [form_id] - id of the form the button belongs to, printed only when tag is 'button' and not blank.
   @param {string} [accessible_label] - accessible name for icon-only buttons
   @param {string} [attributes] - extra trusted attributes string (block.shopify_attributes; popovertarget...)
@@ -17,7 +16,7 @@
 
   @example
   {% render 'button', tag: 'button', type: 'submit', label: 'Add to cart', disabled: true %}
-  {% render 'button', tag: 'button', type: 'submit', label: 'Add to cart', name: 'id', value: variant.id, form: product_form_id %}
+  {% render 'button', tag: 'button', type: 'submit', label: 'Add to cart', name: 'id', form_id: product_form_id %}
 {%- enddoc -%}
 
 {%- liquid
@@ -90,7 +89,6 @@
       {%- if type == 'submit' or type == 'reset' %} type="{{ type }}"{% else %} type="button"{% endif -%}
       {%- if disabled %} disabled{% endif -%}
       {%- if name != blank %} name="{{ name | escape }}"{% endif -%}
-      {%- if value != blank %} value="{{ value | escape }}"{% endif -%}
       {%- if form_id != blank %} form="{{ form_id | escape }}"{% endif -%}
     {%- endif -%}
     {%- if aria_label != blank %} aria-label="{{ aria_label | escape_once }}"{% endif -%}

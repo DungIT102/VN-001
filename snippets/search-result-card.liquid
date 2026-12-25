@@ -2,7 +2,6 @@
   Renders one compact product card (image 4:5, title, price) as a list item. Place it inside a <ul role="list">.
 
   @param {product} product - Required. The product to show.
-  @param {string} [loading] - 'lazy' (default) or 'eager'
 
   @example
   <ul role="list">
@@ -11,7 +10,6 @@
 {%- enddoc -%}
 
 {%- liquid
-  assign card_loading = loading | default: 'lazy'
   assign card_image = product.featured_image
 -%}
 
@@ -29,7 +27,7 @@
             height: 318,
             widths: '165, 255, 330, 510',
             sizes: '(min-width: 600px) 255px, 50vw',
-            loading: card_loading
+            loading: 'lazy'
         }}
       {%- endif -%}
     </span>
