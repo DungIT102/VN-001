@@ -5,10 +5,9 @@
    product-form.js is imported by the URL in [data-quick-view-root][data-product-form-src] (asset_url, with ?v=): a bare
    './product-form.js' resolves to another URL, so a page that also has the product form would run two copies of the module.
    Videos: closing the dialog unloads them (a closed dialog keeps playing); every opening renders fresh markup from the cache,
-   so sources and embeds are back. Changing slide does not stop a video, same as the product page gallery. */
+   so sources and embeds are back. Changing slide pauses the video left behind, see carousel-slider.js. */
 
 const SECTION_ID = 'quick-view';
-const SHOWN_RATIO = 0.6; // part of a slide in view that makes it the current one, same as carousel-slider.js
 const cache = new Map();
 // the theme editor re-renders sections: prefetched markup may be outdated
 document.addEventListener('shopify:section:load', () => cache.clear());
@@ -81,31 +80,12 @@ const stopVideos = (content) => {
   content.querySelectorAll('[data-media-type] iframe').forEach((frame) => frame.remove());
 };
 
-// Tab must not land on a <video controls> out of view. carousel-slider.js does this only for slides holding an iframe
-const guardHiddenVideos = (content) => {
-  const slides = content.querySelectorAll('[data-media-type="video"]:not(:only-child)');
-  const observer = new IntersectionObserver(
-    (entries) =>
-      entries.forEach(({ target: slide, intersectionRatio }) => {
-        const isHidden = intersectionRatio < SHOWN_RATIO;
-        // inert drops the focus inside (arrow keys on the video change slide): hand it to the track, still in view
-        if (isHidden && slide.contains(document.activeElement)) slide.closest('[tabindex="0"]')?.focus({ preventScroll: true });
-        slide.toggleAttribute('inert', isHidden);
-      }),
-    { root: slides[0]?.parentElement, threshold: SHOWN_RATIO }
-  );
-  slides.forEach((slide) => observer.observe(slide));
-  return observer;
-};
-
 const render = (ctx, html) => {
   const { doc, product, title } = parseSection(html);
   stopVideos(ctx.content);
   ctx.content.replaceChildren(document.importNode(product, true));
   ctx.form.installStyle(ctx.root, doc);
   loadCarousel(doc);
-  ctx.videoGuard?.disconnect();
-  ctx.videoGuard = guardHiddenVideos(ctx.content);
   return title.id;
 };
 
@@ -128,7 +108,6 @@ export const open = (link, detail) => {
   const controller = new AbortController();
   const ctx = { root, dialog, content, link, say: sayInto(root.querySelector('[data-quick-view-status]')) };
   session = { controller, link };
-  controller.signal.addEventListener('abort', () => ctx.videoGuard?.disconnect(), { once: true });
   ctx.say();
   link.setAttribute('aria-busy', 'true'); // the dialog is still closed: its status region is not announced yet
   return Promise.all([prefetch(link), loadForm()])

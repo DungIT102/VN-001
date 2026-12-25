@@ -16,9 +16,14 @@
    public index/slides; no match = slide 0.
    Static: data-static-wide from 48em = a plain list laid out by CSS. No observer, go() and keys do nothing, the track
    is not a Tab stop and nothing is announced as a carousel or slide; below 48em it is a carousel again.
-   Iframes: a slide holding an iframe is inert while it is not the current one. Focus inside an iframe belongs to another
-   document, so the track cannot follow it and Tab would land on a video out of view. */
+   Players: a slide holding an iframe or a <video controls> is inert while it is not the current one, so Tab never lands on a
+   player out of view. Leaving such a slide pauses its player in place (the visitor presses play to go on) and hands the focus
+   it held to the track. Background videos (no controls, slide-video.js) are left alone. */
 if (!customElements.get('carousel-slider')) {
+  const PLAYER = 'iframe, video[controls]';
+  // YouTube and Vimeo: each player ignores the command of the other
+  const EMBED_PAUSE_COMMANDS = ['{"event":"command","func":"pauseVideo","args":""}', '{"method":"pause"}'];
+
   customElements.define('carousel-slider', class CarouselSlider extends HTMLElement {
     connectedCallback() {
       const track = this.querySelector('.carousel__track');
@@ -48,7 +53,7 @@ if (!customElements.get('carousel-slider')) {
         if (this.hasAttribute('data-static-wide')) this.applyMode();
         this.readAxis();
         // Same slide: show() returns early, so no sync() runs and the progress timer is not restarted or doubled
-        this.go(this.index, 'instant');
+        this.go(this.usedPlayerIndex() ?? this.index, 'instant');
       });
       this.motion = matchMedia('(prefers-reduced-motion: reduce)');
       on(this.motion, 'change', () => this.endSlide());
@@ -103,7 +108,7 @@ if (!customElements.get('carousel-slider')) {
       this.endSlide();
       // Server attributes back, so a reconnect saves them again
       this.setStaticAttributes(false);
-      this.setFrameInert(false);
+      this.setPlayersInert(false);
       if (this.abort) this.abort.abort();
       if (this.observer) this.observer.disconnect();
       if (this.viewObserver) this.viewObserver.disconnect();
@@ -118,7 +123,8 @@ if (!customElements.get('carousel-slider')) {
     applyMode() {
       const isStatic = this.isStatic;
       this.setStaticAttributes(isStatic);
-      this.setFrameInert(!isStatic); // also the start state, before the observer's first report
+      // As a carousel the first show() decides: index 0 is a guess here and would stop a player started before this file ran
+      if (isStatic) this.setPlayersInert(false);
       this.observer.disconnect();
       if (isStatic) {
         if (this.status) this.status.textContent = '';
@@ -151,11 +157,40 @@ if (!customElements.get('carousel-slider')) {
       });
     }
 
-    // Only slides with an iframe: image, link and native video slides keep their behavior
-    setFrameInert(isCarousel) {
+    // Only slides with a player: image, link and background video slides keep their behavior
+    setPlayersInert(isCarousel) {
       this.slides.forEach((slide, i) => {
-        if (slide.querySelector('iframe')) slide.toggleAttribute('inert', isCarousel && i !== this.index);
+        const player = slide.querySelector(PLAYER);
+        if (!player) return;
+        const isHidden = isCarousel && i !== this.index;
+        if (isHidden && !slide.hasAttribute('inert')) this.leavePlayer(slide, player);
+        slide.toggleAttribute('inert', isHidden);
       });
+    }
+
+    leavePlayer(slide, player) {
+      // Before inert, which would drop the focus to the body
+      if (slide.contains(document.activeElement)) this.track.focus({ preventScroll: true });
+      if (player.localName === 'video') {
+        player.pause();
+        return;
+      }
+      // '*': a lazy iframe may still be blank, and the command carries no data
+      EMBED_PAUSE_COMMANDS.forEach((command) => player.contentWindow?.postMessage(command, '*'));
+    }
+
+    // In a static list any player can be in use, not only the one of this.index: a phone turned upright keeps it on screen.
+    // Several can play at once: the one holding focus wins. Accepted limit: a YouTube or Vimeo iframe that lost focus is not
+    // recognized as playing, since its state is not readable from here
+    usedPlayerIndex() {
+      if (!this.hasAttribute('data-static-wide')) return null;
+      const findPlayer = (isUsed) => this.slides.findIndex((slide) => {
+        const player = slide.querySelector(PLAYER);
+        return !!player && isUsed(player);
+      });
+      const focused = findPlayer((player) => player === document.activeElement);
+      const index = focused < 0 ? findPlayer((player) => player.paused === false) : focused;
+      return index < 0 ? null : index;
     }
 
     stillMode() {
@@ -280,7 +315,7 @@ if (!customElements.get('carousel-slider')) {
       if (index < 0 || index === this.dotIndex) return;
       const isFirst = this.dotIndex < 0;
       this.index = this.dotIndex = index;
-      this.setFrameInert(true);
+      this.setPlayersInert(true);
       if (this.counter) this.counter.textContent = index + 1 + '/' + this.slides.length;
       // Say the slide only for user moves or while stopped; never while autoplay runs (WCAG 2.2.2)
       const text = this.status && this.dataset.labelSlide.replace('[i]', index + 1);
@@ -358,7 +393,8 @@ if (!customElements.get('carousel-slider')) {
       const target = event.target;
       if (this.isStatic) return; // nothing to step through: the keys keep their default
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (target.closest && target.closest('input, textarea, select, [contenteditable]')) return;
+      // A video seeks with the arrows; an open 3D model keeps them to itself (product-model.js)
+      if (target.closest && target.closest('input, textarea, select, video, [contenteditable]')) return;
       const keys = this.isVertical ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
       let step = keys.indexOf(event.key);
       if (step < 0) return;
