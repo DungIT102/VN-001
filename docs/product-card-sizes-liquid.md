@@ -59,22 +59,33 @@ Xem bảng Được/Mất/Hợp A vs B ở [product-card-liquid.md](product-card
 | Hết hàng: nền xám | Rõ | Thêm màu ngoài scheme | Loại |
 | Hết hàng: gạch chéo | Rõ | Thêm hình, khó với ô nhỏ | Loại |
 
+### 1.7 FIX-49 (2026-12-24): form do `{% form 'product' %}` in
+- **Vấn đề.** Từ 2026-12-24 Shopify từ chối tải lên file có `<form … action=…>` viết tay ("Invalid request").
+- **Giải pháp** (người dùng: "chốt phương án B"). Dùng `{% form 'product', product, id: form_id, class: 'product-card__sizes', data-product-card-form: '' %}`. Snippet vì vậy cần thêm hai tham số `product` và `form_id`.
+- **Vì sao phải truyền `form_id`.** Không truyền thì Shopify tự đặt `product_form_<product.id>`, trùng ngay khi một sản phẩm hiện hai lần hoặc có nhiều lưới theo màu. `product-card.liquid` ghép `SizeGrid-<card_uid>-<số thứ tự>`: 0 là lưới của màu lúc tải, 1 trở đi là lưới từng màu, tính cả lưới còn chờ trong `<template>`.
+- **Ưu.** File tải lên được; đúng cách Shopify hướng dẫn. Đích gửi vẫn là `/cart/add`, JS không phải sửa.
+- **Nhược.** Mỗi lưới thêm bốn ô ẩn (`form_type`, `utf8`, `product-id`, `section-id`). Trang `/collections/all`: HTML +5.680 B thô, +282 B gzip.
+- **Bẫy.** Gọi thiếu `product` thì trang in "Liquid error: product form must be given a product".
+
 ## 2. Giao diện công khai (tham số `{% doc %}`)
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
+| `product` | product | Có | — | Sản phẩm của các size; `{% form 'product' %}` cần nó (FIX-49) |
+| `form_id` | string | Có | — | `id` của form. Phải khác nhau cho mỗi lưới trên trang, kể cả lưới trong `<template>` (FIX-49) |
 | `size_map` | string | Có | — | Entry `<token><tên size url-encoded>^<variant id>^<true\|false>` nối liền nhau, một entry mỗi size |
 | `map_token` | string | Có | — | Token mở entry của màu cần in, ví dụ `~#main=` hoặc `~red=`; entry màu khác bị bỏ qua |
 | `option_name` | string | Có | — | Tên option size (legend ẩn và nhãn nút), ví dụ `Size` |
 
 Đầu ra: một `form` (xem mục 3) hoặc **không in gì** khi map có < 2 size (`size_pieces.size > 1` là điều kiện). Ví dụ gọi (từ `{% doc %}`):
 ```liquid
-{%- render 'product-card-sizes', size_map: size_grid_map, map_token: '~#main=', option_name: size_option.name -%}
+{%- render 'product-card-sizes', product: product, form_id: size_grid_form_id, size_map: size_grid_map, map_token: '~#main=', option_name: size_option.name -%}
 ```
-Nơi gọi (Grep `render 'product-card-sizes'`, 2026-12-11): `snippets/product-card.liquid` (trong vòng lặp `size_grid_job_list`: một lần cho `main`, mỗi màu swatch một lần), fixture `sections/qa-product-card-hover.liquid` (gitignored). Không có nơi gọi nào khác.
+Nơi gọi (Grep `render 'product-card-sizes'`, 2026-12-24): `snippets/product-card.liquid` (trong vòng lặp `size_grid_job_list`: một lần cho `main`, mỗi màu swatch một lần), fixture `sections/qa-product-card-hover.liquid` (gitignored). Không có nơi gọi nào khác.
 
 ## 3. Cấu trúc HTML
 ```
-form.product-card__sizes[action=routes.cart_add_url][method=post][data-product-card-form]
+form.product-card__sizes#<form_id>[action="/cart/add"][method=post][data-product-card-form]   ← {% form 'product' %}
+  input[type=hidden] × 4                           ← Shopify tự in (form_type, utf8, product-id, section-id)
   fieldset.product-card__sizes-set
     legend.visually-hidden                         ← option_name
     button[type=submit].product-card__size.body-xs[name=id][value=<variant id>][aria-label=…]
@@ -129,6 +140,7 @@ Xem [impact-map.md](impact-map.md).
 5. Bấm một ô còn hàng: ô có `data-loading` + `aria-disabled="true"`, chữ ẩn, 3 chấm; ô khác không đổi; POST `/cart/add.js` gồm đúng `id` của ô.
 6. `prefers-reduced-motion: reduce`: 3 chấm đứng yên.
 7. Tắt JS: bấm ô → trang `/cart` có đúng variant.
+7b. (FIX-49) 0 "Liquid error" trong HTML; mọi `form[id^="SizeGrid-"]` trên trang có id khác nhau, đếm cả trong `<template>`.
 8. CSS thẻ (cả hai file): PRD-08d đo 14.396 B min (trần 14.400); FIX-34 giảm thêm 6 B min ở hai file (số tuyệt đối sau FIX-34 chưa đo).
 9. (FIX-34) 375/767 px: không thẻ nào có `.product-card__sizes` với rect > 0, kể cả sau khi đổi swatch; 768/1440: 5 cột như cũ.
 

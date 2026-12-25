@@ -3,7 +3,7 @@
 File: `snippets/cart-sheet.liquid`
 Liên quan: [cart-tools-liquid.md](cart-tools-liquid.md) · [cart-drawer-liquid.md](cart-drawer-liquid.md) · [cart-drawer-js.md](cart-drawer-js.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · `docs/tasks/cart-tools-c.md` · `docs/plans/cart-tools.md`
 
-Snippet vẽ một "bảng công cụ": `<dialog>` trượt lên từ đáy, đè lên ngăn giỏ, gồm tiêu đề, nút X và thân. Trách nhiệm duy nhất là cái khung; nội dung do nơi gọi truyền vào. Viết tay. Hiện chỉ dùng cho bảng ghi chú đơn hàng (PRD-20c).
+Snippet vẽ một "bảng công cụ": `<dialog>` trượt lên từ đáy, đè lên ngăn giỏ, gồm tiêu đề, nút X và thân. Trách nhiệm duy nhất là cái khung; nội dung do nơi gọi truyền vào. Viết tay. Dùng cho bảng ghi chú đơn hàng (PRD-20c) và hộp thoại sửa tùy chọn của dòng giỏ (PRD-20d, [cart-line-edit-dialog-liquid.md](cart-line-edit-dialog-liquid.md)).
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file thật, rồi mục 2 và mục 7 của `docs/tasks/cart-tools-c.md`. Không generator.
@@ -19,10 +19,11 @@ Theo `{% doc %}`:
 | `title` | string | có | không | tiêu đề đã dịch; là tên truy cập của dialog, không để trống |
 | `tool` | string | có | không | in ra `data-cart-tool`, ví dụ `note` |
 | `content` | string (HTML) | có | không | thân bảng, dựng bằng `capture` |
+| `is_page` (PRD-20d) | boolean | không | `false` | bảng mở trên một trang, không phải trên ngăn giỏ: thêm class `sn-cart-sheet--page` (mục 4.1). Không truyền thì in như trước |
 
 **Bẫy:** `title` và `content` in thẳng, không `escape`. Chỉ truyền chuỗi của theme (`t`) hoặc HTML đã escape dữ liệu khách nhập.
 
-Nơi gọi (Grep 2026-12-24): một nơi, `sections/cart-drawer.liquid`, khi `settings.cart_note`:
+Nơi gọi (Grep 2026-12-25): hai nơi. (1) `snippets/cart-line-edit-dialog.liquid`, `tool: 'line-edit'`, chuyển tiếp `is_page`; snippet đó được ngăn giỏ và `/cart` gọi. (2) `sections/cart-drawer.liquid`, khi `settings.cart_note`:
 ```liquid
 {%- render 'cart-sheet', id: 'CartDrawer-NoteSheet', title: note_title, tool: 'note', content: note_body -%}
 ```
@@ -38,8 +39,8 @@ dialog#<id>.sn-cart-sheet.color-<drawer_color_scheme>[aria-labelledby=<id>-title
 | Thứ | Ai đọc |
 |---|---|
 | `data-overlay-dialog` | `assets/overlay-dialog.js`: đóng khi bấm nền, phát `overlay:open` / `overlay:close`, dự phòng cho `command` |
-| `data-cart-tool` | `cart-drawer.js` (đóng bảng khi ngăn đóng), `cart-drawer-update.js` (biết bảng nào đang mở, lưu ghi chú khi đóng) |
-| Nút mở | do nơi khác in: `command="show-modal" commandfor="<id>" aria-haspopup="dialog"` ([cart-tools-liquid.md](cart-tools-liquid.md)) |
+| `data-cart-tool` | `cart-drawer.js` (đóng bảng khi ngăn đóng), `cart-drawer-update.js` (biết bảng nào đang mở, lưu ghi chú khi đóng), `cart-page.js` và `cart-line-edit.js` (PRD-20d) |
+| Nút mở | do nơi khác in: `command="show-modal" commandfor="<id>" aria-haspopup="dialog"` ([cart-tools-liquid.md](cart-tools-liquid.md), bút chì ở [cart-line-item-liquid.md](cart-line-item-liquid.md)) |
 
 Setting đọc: `drawer_color_scheme` (hiệu lực **Ngay**), để bảng cùng màu ngăn.
 
@@ -79,7 +80,12 @@ Phần lặp được chấp nhận, sẽ gộp ở đợt refactor.
 
 **Giới hạn:** tiêu đề ngăn xuống hai dòng thì lớp mờ lấn vào; trình duyệt không hiểu `1lh` thì không có lớp mờ riêng (bấm ngoài vẫn đóng). Lead đã chấp nhận.
 
-Byte: `cart-sheet` + `cart-tools` 2172 B min (đo ở T01-02, trần 2,2 KB); sau đó `cart-tools` còn đổi, chưa đo lại.
+Byte: `cart-sheet` một mình 2.188 B min, 784 B gzip (`node qa/css-size.cjs`, 2026-12-25). Số cũ: `cart-sheet` + `cart-tools` 2.172 B min ở T01-02 của PRD-20c.
+
+### 4.1 Biến thể `sn-cart-sheet--page` (PRD-20d)
+- **Vấn đề.** Mặc định nền chỉ tô phần ngăn giỏ dưới tiêu đề, và bảng nằm góc phải. Ở `/cart` không có ngăn giỏ, nên cả hai đều sai chỗ.
+- **Giải pháp.** Nền tô cả trang bằng `--stf-overlay-backdrop-color` và `--stf-overlay-backdrop-filter`, như các hộp thoại khác. Từ `48em` bảng nằm giữa màn hình; hẹp hơn vẫn trượt lên từ đáy.
+- **Ưu.** Bảng ghi chú không đổi gì. **Nhược.** Thêm một biến thể CSS.
 
 ## 5. Truy cập
 - Tên dialog từ `h2` qua `aria-labelledby`. Nút X có `aria-label` (`accessibility.close`).
@@ -96,6 +102,7 @@ Lưu ghi chú từ `/cart` trên WebKit, Firefox, thanh toán thật khi đang l
 3. Mở bằng Enter và Space: focus vào ô ghi chú; Tab không ra khỏi bảng (Chromium và WebKit).
 4. Esc lần 1 đóng bảng, lần 2 đóng ngăn.
 5. Giảm chuyển động: hiện gần như tức thì (không quá 0,01 s).
+5b. (PRD-20d) `/cart` ở 1440: `#CartPage-LineEdit` có class `sn-cart-sheet--page`, nằm giữa, nền phủ cả trang; `#CartDrawer-NoteSheet` không có class này.
 6. Trang có đúng 1 `#CartDrawer-NoteSheet`; `<dialog>` đầu tiên trong `<cart-drawer>` là `#CartDrawer-Dialog`.
 
 Cập nhật tài liệu này khi: thêm nơi gọi (ước tính vận chuyển), đổi tham số, `data-*`, hoặc vị trí bảng so với ngăn.

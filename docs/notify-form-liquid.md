@@ -61,7 +61,7 @@ Video thiết kế không cho thấy form. Lead chốt: form mở ngay dưới n
 - **`__failure` không có nền phụ**: trên nền phụ, màu lỗi của scheme-2 chỉ đạt 4,16:1 (dưới 4,5).
 - **Trạng thái form contact dùng chung cả trang.** `posted_successfully?` và `errors` của form `contact` đúng cho mọi form contact trên trang. Hôm nay footer và popup dùng form `customer` nên không lẫn; thêm section Contact vào trang sản phẩm thì Notify me sẽ báo theo kết quả của form kia (backlog).
 - **Đổi biến thể khi đang gõ thì mất email** (vùng `buy` bị thay). Đã chấp nhận.
-- Hai section `main-product` cùng hết hàng: radio không còn form, hai nhóm `option-N` gộp làm một (backlog).
+- Từ FIX-51 form mua vẫn ở trong trang (trong `div[hidden]`) khi Notify me thay chỗ, nên radio của picker luôn có form chủ. Lỗi cũ "hai section `main-product` cùng hết hàng thì hai nhóm `option-N` gộp làm một" không còn nguyên nhân (suy từ code, chưa thử hai section).
 
 ## 7. Thử gửi thật
 1. Đẩy code lên một theme dev của store. Mở trang sản phẩm trên domain thật, thêm `?preview_theme_id=<id theme>&variant=<biến thể hết hàng>`. Không dùng `127.0.0.1`.
@@ -74,7 +74,7 @@ Người dùng gửi thật sau khi có kiểu dáng (T01a-N5); NVDA/VoiceOver (
 
 ## 9. Tự kiểm tra / Checklist khi sửa file này
 1. `shopify theme check --path .`: 0 error.
-2. Biến thể hết hàng: đúng 1 `details.notify-form` đóng, 0 nút Add. Biến thể còn hàng: 0 `.notify-form`.
+2. Biến thể hết hàng: đúng 1 `details.notify-form` đóng, 0 nút mua nhìn thấy (form mua nằm trong `div[hidden]`). Biến thể còn hàng: 0 `.notify-form`.
 3. Thêm `?contact_posted=true` (không cần gửi): đúng 1 `.notify-form__success`, 0 form contact của snippet, ở cả biến thể hết hàng và còn hàng.
 4. `?customer_posted=true`: Notify me vẫn đóng, vẫn có form.
 5. `show_notify` tắt: 0 phần tử `.notify-form`.

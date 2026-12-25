@@ -1,17 +1,28 @@
 /* cart-drawer-update: lazy ES module loaded by cart-drawer.js (data-update-src) on first open or first cart:refresh.
    attach(el, signal, scope = DRAWER) wires the cart updates (Cart AJAX API: /cart/change.js with bundled section HTML, /cart/update.js for the note)
-   and returns { refresh, announce, enqueue, say, commit } (announce('added') reads the "added" live string of the
+   and returns { refresh, announce, enqueue, say, commit, currentKey, reportLine } (announce('added') reads the "added" live string of the
    last refresh; empty after a failed or aborted refresh, so it stays silent). Every listener and request is tied to
    `signal` (aborted in disconnectedCallback). commit(field, kind) sends the number of a quantity field as if it had
    just been entered; kind ('field' | 'increase' | 'decrease') says which control gets focus back. Only the drawer
    loader calls it, for what was pressed before this module was attached.
-   enqueue(job) and say(text) are for the lazy tool modules: a tool is a [data-cart-tool] details whose
-   [data-cart-tool-src] module is import()ed when it opens, then attach(el, api, signal) returns { submit(controlId) }.
-   job({ post, sectionId }) resolves { isChanged, html } and runs while no other cart write is in flight; enqueue settles
-   after the cart is redrawn. A redraw keeps open tools, typed text and focus, and fires cart-tools:swap on el.
+   enqueue(job, key?), say(text) and reportLine(key, text) are for the lazy tool modules: a tool is a [data-cart-tool]
+   dialog (or details) whose [data-cart-tool-src] module is import()ed when it opens, then attach(el, api, signal) returns { submit(controlId) }.
+   job({ post, readCart, lineKey, sectionId }) resolves { isChanged, html, staleText? } and runs while no other cart write is
+   in flight; enqueue settles after the cart is redrawn, and rejects when the job failed or the old cart is still on
+   screen. readCart(change?) resolves the lines of /cart.js or rejects; lineKey() is the
+   server's key of the line enqueued with (key: as printed), moved along by each response, falsy when that line is lost.
+   post(path, body, heir) with cart/change.js: heir is the key of the line that takes the place of a line set to 0, so that
+   focus and data-edit-key move on to it; readCart({ key, quantity: 0, heir }) does the same when that answer never came.
+   Until the redraw the numbers printed on those two lines mean nothing: a press there is not sent, but said, and redrawn.
+   A saved job whose redraw fails twice is reported on its line, because the old cart is still on screen: with staleText,
+   the tool's own sentence for that, else the network error.
+   reportLine writes a failure on its line after the last redraw (said instead when the line is gone).
+   A redraw keeps open tools, typed text and focus, and fires cart-tools:swap on el.
    The drawer's tools are dialogs (dialog[data-cart-tool]) after the drawer dialog, not inside it, so outside the redrawn
    regions, opened by a command="show-modal" button that may be redrawn: closing one saves the note and gives focus back
-   (not when the drawer around the button is closed); one whose button is gone is closed.
+   (not when the drawer around the button is closed); one whose button is gone is closed. A dialog opened from a cart line
+   carries data-edit-key, written by the loader on the press: the key printed on that line, moved along by each redraw
+   (empty: the line is gone). Its button is the one of that line only. currentKey(key) gives the server's key of a printed one.
    A note that could not be saved stays typed, is shown on every scope.noteError match and said once. An open tool dialog
    locks scope.live: the latest sentence (and line refusals) is held and written when the dialog closes.
    scope maps roles to CSS selectors inside el (content, live, items, empty, note, noteError?, count?, title?, footer?) plus errorPrefix
@@ -130,7 +141,7 @@ function restoreSpot(el, spot) {
   if (!spot) return false;
   let node = null;
   if (spot.selector) {
-    const line = spot.key && el.querySelector('[data-key="' + CSS.escape(spot.key) + '"]');
+    const line = spot.key && lineOf(el, spot.key);
     node = line && line.querySelector(spot.selector);
   } else if (spot.id) node = byId(el, spot.id);
   if (!node) return false;
@@ -139,49 +150,60 @@ function restoreSpot(el, spot) {
   return true;
 }
 
-const openerOf = (el, sheet) => el.querySelector('[command="show-modal"][commandfor="' + CSS.escape(sheet.id) + '"]');
+const lineOf = (el, key) => el.querySelector('[data-key="' + CSS.escape(key) + '"]');
+// the button that opened this dialog; of a dialog opened from a cart line, the one in that line (null: the line is gone)
+const openerOf = (el, sheet) => {
+  const { editKey } = sheet.dataset;
+  const owner = editKey === undefined ? el : lineOf(el, editKey);
+  return owner && owner.querySelector('[command="show-modal"][commandfor="' + CSS.escape(sheet.id) + '"]');
+};
 const openSheets = (el) => el.querySelectorAll('dialog[data-cart-tool][open]');
 
 const showLoadError = (root) => {
   const line = root && root.querySelector('[data-cart-tool-error]');
-  if (line) line.textContent = root.dataset.textNetwork || '';
+  if (!line) return;
+  line.textContent = root.dataset.textNetwork || '';
+  root.dataset.state = 'error';
 };
 
-// Imports a tool module the first time its details opens, once per URL, and routes the tool forms to it.
+// Imports a tool module the first time its details or dialog opens, once per URL, and routes the tool forms to it.
 function bindTools(el, signal, api) {
   // Keyed by path: redrawn HTML may name the same file on another host (theme dev does), and a second
   // import would attach the tool twice.
   const modules = new Map(); // path -> promise of the tool; null when the import failed (not retried)
-  const load = (details) => {
-    const root = details.querySelector('[data-cart-tool-src]');
+  const load = (tool) => {
+    const root = tool.querySelector('[data-cart-tool-src]');
     if (!root) return Promise.resolve(null);
     const src = root.dataset.cartToolSrc;
     const path = new URL(src, location.href).pathname;
     if (!modules.has(path)) {
-      modules.set(path, import(src)
+      modules.set(path, import(new URL(src, location.href))
         .then((mod) => (signal.aborted ? null : mod.attach(el, api, signal)))
-        .catch(() => { showLoadError(root); return null; }));
+        .catch(() => null)); // shown by open() and by the submit handler, each time
     }
     return modules.get(path);
   };
+  const open = (tool) => load(tool).then((handler) => { if (!handler) showLoadError(tool.querySelector('[data-cart-tool-src]')); });
 
   el.addEventListener('toggle', (event) => {
-    if (event.target.matches('[data-cart-tool]') && event.target.open) load(event.target);
+    if (event.target.matches('[data-cart-tool]') && event.target.open) open(event.target);
   }, { capture: true, signal }); // toggle does not bubble
+  // not every browser fires toggle on a dialog; where it does, open() running twice is harmless
+  el.addEventListener('overlay:open', (event) => { if (event.target.matches('[data-cart-tool]')) open(event.target); }, { signal });
   el.addEventListener('submit', (event) => {
     const form = event.target;
     if (!form.matches('[data-cart-tool-form]')) return;
     event.preventDefault();
     // Enter clicks the FIRST button of the form, so the focused field names the instance before the submitter does
     const control = [document.activeElement, event.submitter].find((node) => node && node.form === form);
-    const details = control && control.closest('[data-cart-tool]');
-    if (!details) return;
-    load(details).then((tool) => {
-      if (tool) tool.submit(control.id);
-      else showLoadError(details.querySelector('[data-cart-tool-src]'));
+    const tool = control && control.closest('[data-cart-tool]');
+    if (!tool) return;
+    load(tool).then((handler) => {
+      if (handler) handler.submit(control.id);
+      else showLoadError(tool.querySelector('[data-cart-tool-src]'));
     });
   }, { signal });
-  el.querySelectorAll('[data-cart-tool][open]').forEach(load);
+  el.querySelectorAll('[data-cart-tool][open]').forEach(open);
 }
 
 export function attach(el, signal, scope = DRAWER) {
@@ -202,7 +224,10 @@ export function attach(el, signal, scope = DRAWER) {
   let lastKey = null; // line of the last change request
   let notice = ''; // message that has no line to sit on; announced instead of the success string
   const renamed = new Map(); // key printed in the DOM -> current server key (null: lost, or REMOVED; until the next redraw)
+  const merged = new Set(); // keys printed on a replaced line and on the one that took its place, until the next redraw
   const errors = new Map(); // key -> 422 message, written after the redraw
+  const reports = new Map(); // key -> failure of a tool job, written once the queue is empty
+  let running = null; // the entry of jobs being run
   const currentKey = (key) => (renamed.has(key) ? renamed.get(key) : key);
   const ctrl = { signal };
   let messages = { updated: '', removed: '', added: '' }; // live strings read from the NEW content of the last response
@@ -218,18 +243,28 @@ export function attach(el, signal, scope = DRAWER) {
     return { key: line.dataset.key, quantity: field ? Number(field.defaultValue) : null };
   });
 
-  // Moves every key held here from the "before" lines to the "after" lines. change: the { key, quantity } just sent.
+  // Moves every key held here from the "before" lines to the "after" lines. change: the { key, quantity } just sent;
+  // with heir, the removed line lives on as that one.
   const followKeys = (before, after, change) => {
-    const isRemoval = Boolean(change) && change.quantity === 0;
+    const isRemoval = Boolean(change) && change.quantity === 0 && !after.some((line) => line.key === change.key);
     const rest = isRemoval ? before.filter((line) => line.key !== change.key) : before;
     const next = matchKeys(rest, after, change);
-    if (isRemoval) next.set(change.key, REMOVED);
+    if (isRemoval) next.set(change.key, change.heir ? next.get(change.heir) || null : REMOVED);
+    // a number asked for either line while they were being merged no longer means what the customer saw
+    if (isRemoval && change.heir) {
+      for (const key of [change.key, change.heir]) if (want.delete(key)) notice = el.dataset.errorNetwork || '';
+    }
     const follow = (key) => (next.has(key) ? next.get(key) : key);
-    for (const { key } of domLines()) renamed.set(key, follow(currentKey(key)));
+    for (const { key } of domLines()) {
+      const known = currentKey(key);
+      if (isRemoval && change.heir && [change.key, change.heir].includes(known)) merged.add(key);
+      renamed.set(key, follow(known));
+    }
     // an action still waiting for a lost line is dropped below; the 422 message of a lost line says more, so it wins
     for (const key of want.keys()) if (follow(key) === null) notice = el.dataset.errorNetwork || '';
-    for (const [key, text] of errors) if (follow(key) === null) notice = text;
-    for (const map of [want, sent, errors]) moveKeys(map, follow);
+    for (const [key, text] of [...errors, ...reports]) if (follow(key) === null) notice = text;
+    for (const map of [want, sent, errors, reports]) moveKeys(map, follow);
+    for (const entry of running ? [running, ...jobs] : jobs) entry.key = follow(entry.key);
     if (focusTarget) focusTarget.key = follow(focusTarget.key);
     lastKey = follow(lastKey);
     return follow;
@@ -270,6 +305,14 @@ export function attach(el, signal, scope = DRAWER) {
     return cart && cart.items;
   };
 
+  // for tool jobs, which must not go on without knowing the cart
+  const readCart = async (change) => {
+    const items = await readItems();
+    if (!items) throw new Error('cart');
+    followCart(items, change);
+    return items;
+  };
+
   const setBusy = (on) => {
     const content = el.querySelector(scope.content);
     if (content) { if (on) content.setAttribute('aria-busy', 'true'); else content.removeAttribute('aria-busy'); }
@@ -288,7 +331,7 @@ export function attach(el, signal, scope = DRAWER) {
   const focusCart = () => focusOn(el.querySelector(scope.items) || el.querySelector(scope.empty));
 
   const restoreFocus = ({ key, kind }) => {
-    const line = el.querySelector('[data-key="' + CSS.escape(key) + '"]');
+    const line = lineOf(el, key);
     let target = null;
     if (line && kind !== 'remove') {
       target = line.querySelector(kind === 'field' ? '[data-quantity-field]' : '[data-quantity-action="' + kind + '"]');
@@ -353,6 +396,26 @@ export function attach(el, signal, scope = DRAWER) {
     return unread;
   };
 
+  const showReports = () => {
+    const isLocked = openSheets(el).length > 0;
+    const unread = [];
+    for (const [key, text] of reports) {
+      const line = domLines().find((printed) => currentKey(printed.key) === key);
+      const error = line && lineError(line.key);
+      if (error) error.textContent = text;
+      if (!error || isLocked) unread.push(text);
+    }
+    reports.clear();
+    if (unread.length) say(unread.join(' '));
+  };
+
+  const reportLine = (key, text) => {
+    if (key) reports.set(key, text);
+    else if (busy) notice = text;
+    else say(text);
+    if (!busy) showReports();
+  };
+
   // A note field outside the redrawn content is not replaced: give it the server's text unless the customer changed it.
   const syncNote = (doc, content) => {
     const field = el.querySelector(scope.note);
@@ -362,9 +425,15 @@ export function attach(el, signal, scope = DRAWER) {
     committed.delete(field);
   };
 
-  // the redraw removed the button that opens it (the cart is now empty)
+  // the redraw removed the button that opens it: the cart is now empty, or the line being edited is gone
   const closeOrphanSheets = () => {
     for (const sheet of openSheets(el)) if (!openerOf(el, sheet)) sheet.close();
+  };
+
+  // Before the swap: the line each dialog edits, by its server key. The function returned prints the new keys after it.
+  const rememberEdited = () => {
+    const edited = Array.from(el.querySelectorAll('dialog[data-edit-key]'), (sheet) => [sheet, currentKey(sheet.dataset.editKey)]);
+    return (follow) => { for (const [sheet, key] of edited) sheet.dataset.editKey = follow(key) || ''; };
   };
 
   const apply = (html, ctrl) => {
@@ -380,6 +449,7 @@ export function attach(el, signal, scope = DRAWER) {
     const isOnNoControl = !active || active.contains(content) || active.matches(scope.items);
     const spot = rememberSpot([content, scope.footer && el.querySelector(scope.footer)], currentKey);
     const view = rememberView(el, scope.note);
+    const moveEdited = rememberEdited();
     const before = serverLines || domLines();
 
     isSwapping = true;
@@ -389,7 +459,9 @@ export function attach(el, signal, scope = DRAWER) {
     isSwapping = false;
     const follow = followKeys(before, domLines());
     if (spot && spot.key) spot.key = follow(spot.key);
+    moveEdited(follow);
     renamed.clear(); // the DOM shows the server keys again
+    merged.clear();
     serverLines = null;
     restoreView(el, view);
     syncNote(doc, content);
@@ -414,31 +486,45 @@ export function attach(el, signal, scope = DRAWER) {
   };
 
   // Runs one tool job. A failed job redraws the cart BEFORE rejecting, so that the caller's error is not swapped away.
-  const runJob = async ({ job, resolve, reject }) => {
-    let isChanged = false;
+  const runJob = async (entry) => {
+    const { job, resolve, reject } = entry;
+    running = entry;
+    let result = null; // still null in the catch below: the job failed; else only its redraw did
     let hasWritten = false; // a job may fail after one of its posts was saved: the other cart must still hear of it
-    const send = async (path, body) => {
-      const res = await post(path, body, signal);
+    const send = async (path, body, heir) => {
+      const res = await post(path, body, signal).catch((error) => {
+        hasWritten = true; // no answer: it may have been saved
+        throw error;
+      });
       if (res.ok) {
         hasWritten = true;
         const cart = await res.clone().json().catch(() => null);
-        if (cart) followCart(cart.items); // a tool write can re-key lines too
+        const change = path === 'cart/change.js' ? { key: body.id, quantity: body.quantity, heir } : undefined;
+        // a tool write can re-key lines too; the items of add.js are only the added ones, and it has no item_count
+        if (cart && cart.item_count !== undefined) followCart(cart.items, change);
       }
       return res;
     };
     try {
-      const result = await job({ post: send, sectionId: el.dataset.sectionId });
-      isChanged = result.isChanged;
-      if (isChanged) {
+      result = await job({ post: send, readCart, lineKey: () => entry.key, sectionId: el.dataset.sectionId });
+      if (result.isChanged) {
         if (result.html) apply(result.html, ctrl); else await load(ctrl);
       }
       resolve();
+      return result.isChanged;
     } catch (error) {
-      isChanged = hasWritten;
-      if (!signal.aborted) await load(ctrl).catch(fail);
-      reject(error);
+      let isRedrawn = !signal.aborted;
+      if (isRedrawn) await load(ctrl).catch(() => {
+        isRedrawn = false;
+        fail();
+        if (result) reportLine(entry.key, result.staleText || el.dataset.errorNetwork || '');
+      });
+      if (result && isRedrawn) resolve(); // the second redraw worked: nothing to report
+      else reject(error);
+      return hasWritten;
+    } finally {
+      running = null;
     }
-    return isChanged;
   };
 
   // keepalive: the request outlives the page when the customer leaves right after closing the note
@@ -453,6 +539,8 @@ export function attach(el, signal, scope = DRAWER) {
     if (!signal.aborted) settleNote(isSaved);
     return isSaved;
   };
+
+  const hasWork = () => want.size > 0 || wantNote !== null || reload || jobs.length > 0;
 
   const drain = async () => {
     setBusy(true);
@@ -506,7 +594,7 @@ export function attach(el, signal, scope = DRAWER) {
           unread = showLineErrors();
         }
         if (jobs.length && !want.size && wantNote === null && (await runJob(jobs.shift()))) isUpdated = true;
-        if (!want.size && wantNote === null && !reload && !jobs.length) break;
+        if (!hasWork()) break;
       }
       say([notice || (liveKind && messages[liveKind]), ...unread].filter(Boolean).join(' ')); // once per chain
       notice = '';
@@ -530,11 +618,12 @@ export function attach(el, signal, scope = DRAWER) {
     } finally {
       busy = false;
       setBusy(false);
+      if (!signal.aborted && !hasWork()) showReports();
       // single emit point: the cart changed even if a later request in the chain failed
       if (isUpdated && !signal.aborted) document.dispatchEvent(new CustomEvent('cart:updated', { detail: { source: el.id } }));
     }
     // actions that arrived while the catch branch was reloading
-    if (!signal.aborted && (want.size || wantNote !== null || reload || jobs.length)) return run();
+    if (!signal.aborted && hasWork()) return run();
   };
 
   const run = () => {
@@ -555,7 +644,9 @@ export function attach(el, signal, scope = DRAWER) {
   const update = (domKey, quantity, kind, force) => {
     const key = currentKey(domKey);
     if (key === REMOVED) return; // pressed on a removed line that is still on screen
-    if (key === null) { // never guess which line was meant: redraw from the server and say the action was not done
+    // never guess which line was meant, nor count on from a number printed before a merge: redraw from the
+    // server and say the action was not done
+    if (key === null || merged.has(domKey)) {
       notice = el.dataset.errorNetwork || ''; // "Something went wrong. Please try again."
       reload = true;
       run();
@@ -567,8 +658,8 @@ export function attach(el, signal, scope = DRAWER) {
     run();
   };
 
-  const enqueue = (job) => new Promise((resolve, reject) => {
-    jobs.push({ job, resolve, reject });
+  const enqueue = (job, domKey) => new Promise((resolve, reject) => {
+    jobs.push({ job, key: currentKey(domKey), resolve, reject });
     run();
   });
 
@@ -660,7 +751,7 @@ export function attach(el, signal, scope = DRAWER) {
 
   const announce = (kind) => { if (kind === 'added') say(messages.added); };
 
-  const api = { refresh, announce, enqueue, say, commit: (field, kind) => commit(field, true, kind) };
+  const api = { refresh, announce, enqueue, say, commit: (field, kind) => commit(field, true, kind), currentKey, reportLine };
   bindTools(el, signal, api);
   // typed and closed before this module was listening; a dialog still open saves when it closes
   const early = el.querySelector(scope.note);

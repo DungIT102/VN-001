@@ -290,6 +290,11 @@ Cột "Giá trị" của hai dòng `info` là bản diễn lại tiếng Việt;
 
 **Lưu ý:** `custom_liquid.table_label` (chuỗi cho khách) nằm ở `en.default.json`, không ở file này.
 
+## 1t. Khóa PRD-20d: `cart_line_edit` (2026-12-25)
+| Khóa | Giá trị | Dùng ở |
+|---|---|---|
+| `cart_line_edit.name` | `Cart line options` | `name` của `sections/cart-line-edit.liquid`. Section không có preset nên merchant không thêm được vào trang |
+
 ## 2. Hai điểm cần biết
 - **`default` dùng `t:`** (Biên bản PRD-03 2026-11-30, đường siêu nhanh): merchant ngôn ngữ khác không thấy chữ mẫu tiếng Anh cứng. Thêm ngôn ngữ mới thì thêm cả hai khóa `.default`.
 - **`info` của `link_label` nhúng chữ "Shop now"** trong chuỗi. Phải đổi cùng khóa `announcement_bar.shop_now` của `en.default.json`. Hệ thống không báo lỗi nếu hai chỗ lệch nhau.

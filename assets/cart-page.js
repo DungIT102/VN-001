@@ -3,6 +3,7 @@
    cart:updated from another source. The last click / change / Enter / tool form submit made before it is ready is held and replayed after attach() (api === undefined while loading).
    If import() fails (api === null) the loader stops blocking: submits and the remove link run natively, a held Enter is lost (pressing it again posts the form).
    The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
+   A press on [data-line-edit] writes the line's key and URL on the dialog it opens (data-edit-key, data-edit-url).
    cart:updated from this page -> cart:refresh (drawer and header bubble); from elsewhere -> refresh() of this page.
    Quick add forms of product cards (form[data-product-card-form]) are left to product-card.js. After an add that kept the
    page (detail.outcome 'stay'): if the cart could not be redrawn (import or section request failed) the page is reloaded;
@@ -36,7 +37,10 @@ if (!customElements.get('cart-page')) {
       this.opener = null;
       this.isReloading = false;
       this.cardControls = new WeakSet(); // card buttons pressed inside this element
-      this.addEventListener('click', (event) => this.noteCardControl(event.target), options);
+      this.addEventListener('click', (event) => {
+        this.noteCardControl(event.target);
+        this.noteEditedLine(event);
+      }, options);
       // Enter in a field must never reach the Checkout button
       this.addEventListener('submit', (event) => {
         if (event.target.matches(CARD_FORM)) this.opener = event.submitter;
@@ -50,7 +54,8 @@ if (!customElements.get('cart-page')) {
       this.addEventListener('toggle', (event) => {
         if (event.target.matches(TOOL) && event.target.open) this.load();
       }, { ...options, capture: true });
-      if (this.querySelector(TOOL + '[open]')) this.load();
+      this.addEventListener('overlay:open', (event) => this.checkTool(event.target), options);
+      for (const sheet of this.querySelectorAll(TOOL + '[open]')) this.adoptTool(sheet);
       for (const type in WATCHED) this.addEventListener(type, (event) => this.onIntent(event), options);
       document.addEventListener('cart:updated', (event) => {
         if (event.detail?.source !== this.id) return this.redraw(event.detail);
@@ -68,6 +73,34 @@ if (!customElements.get('cart-page')) {
     noteCardControl(target) {
       const control = target.closest('[data-product-card] button');
       if (control) this.cardControls.add(control);
+    }
+
+    // the dialog learns which line it edits before it opens, also while the module (which reads this) is on its way
+    noteEditedLine(event) {
+      const pencil = event.target.closest('[data-line-edit]');
+      const sheet = pencil && document.getElementById(pencil.getAttribute('commandfor'));
+      if (!sheet) return;
+      sheet.dataset.editKey = pencil.closest('[data-key]').dataset.key;
+      sheet.dataset.editUrl = pencil.dataset.editUrl;
+    }
+
+    // opened before this script ran. A line dialog without a URL cannot know its line: closed, so that focus is back on
+    // the pencil and the next press works
+    adoptTool(sheet) {
+      if (sheet.matches('[data-cart-tool="line-edit"]') && !sheet.dataset.editUrl) sheet.close();
+      else this.checkTool(sheet);
+    }
+
+    // "loading" until the tool module takes over; without it nothing fills the dialog: say so each time one is opened
+    async checkTool(sheet) {
+      const root = sheet.querySelector('[data-cart-tool-src]');
+      if (!root) return;
+      const error = root.querySelector('[data-cart-tool-error]');
+      root.dataset.state = 'loading';
+      error.textContent = ''; // left by the opening before
+      if ((await this.load()) || !this.abort || this.abort.signal.aborted) return;
+      root.dataset.state = 'error';
+      error.textContent = root.dataset.textNetwork;
     }
 
     async redraw(detail) {

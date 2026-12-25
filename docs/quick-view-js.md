@@ -17,7 +17,7 @@ ES module (không phải custom element) điều khiển MỘT phiên quick view
 |---|---|
 | Cách nạp | `import(src)` từ `product-card.js`, `src` = `[data-quick-view-root]` `dataset.quickViewSrc` |
 | Export | `prefetch(link)` → `Promise<string>` (HTML, có cache theo URL); `open(link, detail)` → mở dialog |
-| Import (17b) | `import(src)` động, `src` = `dataset.productFormSrc` của `[data-quick-view-root]`; lấy `{ bindProductForm, fetchHtml }` từ module. Thiếu `src` thì reject `product-form src missing` |
+| Import (17b) | `import(src)` động, `src` = `dataset.productFormSrc` của `[data-quick-view-root]`; lấy `bindProductForm`, `fetchHtml`, và từ PRD-20d `productSectionUrl`, `installStyle` từ module. Thiếu `src` thì reject `product-form src missing` |
 | Thuộc tính `data-*` đọc | `[data-quick-view-root]`, `[data-quick-view-content]`, `[data-quick-view-status]` (+ `data-loading/error/adding/failed`, đọc trong `sayInto`). Các hook `data-product-form`, `data-option-input`, `data-quantity-*` giờ do `product-form.js` đọc |
 | Thuộc tính ghi | `aria-busy` trên link mở; `data-state` trên vùng status; `data-section-stylesheet` trên thẻ `<style>` chèn; `aria-labelledby` của dialog. `aria-busy` trên `[data-quick-view-content]`, `data-loading` + `aria-disabled` trên nút Add: do `product-form.js` ghi (Grep: `aria-busy`, `data-loading`, `aria-disabled` đều nằm trong `assets/product-form.js`; xem [product-form-js.md](product-form-js.md)) |
 | Sự kiện nghe | `overlay:close` (từ dialog, `once`); `shopify:section:load/unload` và `cart:updated` (PRD-20b) đều xóa cache. Các sự kiện `change`, `click`, `submit`, `formdata` do `bindProductForm` gắn |
@@ -39,7 +39,7 @@ ES module (không phải custom element) điều khiển MỘT phiên quick view
 
 ### 2.3 Đổi biến thể: fetch lại, chỉ phản hồi cuối thắng
 - **Vấn đề:** đổi Color/Size nhanh liên tiếp; phản hồi cũ đến sau không được ghi đè.
-- **Giải pháp:** `changeVariant` hủy request trước bằng `AbortController` (`ctx.pending`); `aria-busy="true"` trên nội dung; sau khi chèn, khôi phục số lượng (`restoreQuantity`, kẹp theo `max`) và focus lại radio cùng id.
+- **Giải pháp:** `changeVariant` hủy request trước bằng `AbortController` (`ctx.pending`); `aria-busy="true"` trên nội dung; sau khi chèn, khôi phục số lượng (`restoreQuantity`, kẹp theo `max`) và giữ focus ở control khách đang đứng, chỉ về radio khi focus bị mất (PRD-20d, [product-form-js.md](product-form-js.md) mục 5d).
 - **Lỗi:** `restoreChecked` trả radio về lựa chọn tốt gần nhất, hiện trạng thái `error`, nội dung cũ vẫn dùng được.
 - **Nhược:** mỗi lần đổi chờ ~150–300 ms (Biên bản); trong lúc chờ `submitForm` chặn gửi (variant id đã cũ) và nói lý do qua live region.
 
@@ -59,11 +59,11 @@ Nút Add dùng `aria-disabled="true"` + `data-loading` để focus ở lại nú
 Radio `quick-view-option-*` nằm trong form giỏ để dùng được bàn phím; listener `formdata` xóa chúng khỏi mọi lần gửi (kể cả submit thường), chỉ `id` và `quantity` còn lại.
 
 ### 2.7 Thẻ style chèn trước `showModal()`
-`installStyle` lấy `style[data-section-stylesheet]` của phản hồi, tạo thẻ mới `textContent` và `prepend` vào root (thay nếu nội dung khác). Chỉ một thẻ. Lý do cơ chế: [quick-view-liquid.md](quick-view-liquid.md) mục 1.2. **Rủi ro:** phản hồi không có thẻ này (local dev) → không style; chỉ preview online xác nhận.
+`installStyle` lấy `style[data-section-stylesheet]` của phản hồi, tạo thẻ mới `textContent` và `prepend` vào root (thay nếu nội dung khác). Chỉ một thẻ. Từ PRD-20d hàm này nằm ở `product-form.js` (`ctx.form.installStyle`), dùng chung với hộp thoại sửa dòng giỏ. Lý do cơ chế: [quick-view-liquid.md](quick-view-liquid.md) mục 1.2. **Rủi ro:** phản hồi không có thẻ này (local dev) → không style; chỉ preview online xác nhận.
 
 ### 2.8 Tách lõi form sang `product-form.js` (PRD-17r)
 - **Vấn đề:** trang product (17a–17d) cần cùng logic đổi biến thể/stepper/gửi giỏ; chép lại là lặp (§0.5 luật 4).
-- **Giải pháp:** `quick-view.js` giữ phần của riêng nó (cache, `sectionUrl`, `render`, `say`, dialog) và, sau khi chèn markup, gọi `bindProductForm(content, { signal: controller.signal, sectionUrl, render, say: ctx.say, opener: link, onAdded })` MỖI LẦN MỞ; `onAdded` gọi `dialog.close()` (xóa cache nay nằm ở listener `cart:updated`, mục 2.4). `endSession` abort `controller` nên hủy luôn request đang chờ của form.
+- **Giải pháp:** `quick-view.js` giữ phần của riêng nó (cache, `render`, `say`, dialog; dựng URL section từ PRD-20d dùng `productSectionUrl` của `product-form.js`) và, sau khi chèn markup, gọi `bindProductForm(content, { signal: controller.signal, sectionUrl, render, say: ctx.say, opener: link, onAdded })` MỖI LẦN MỞ; `onAdded` gọi `dialog.close()` (xóa cache nay nằm ở listener `cart:updated`, mục 2.4). `endSession` abort `controller` nên hủy luôn request đang chờ của form.
 - **Nhược:** import tĩnh +1 RTT, không `?v=` (xem mục 0); phụ thuộc `window.productCardQuickAdd` giữ nguyên.
 - **Cách khác:** chưa có ghi nhận phương án khác ở nguồn đã đọc; 17b cân nhắc `import(src)` (backlog).
 
@@ -75,7 +75,7 @@ click (không Ctrl/Meta/Shift/giữa) → preventDefault → open(link)
          parseSection → replaceChildren → installStyle → loadCarousel
        → aria-labelledby = QuickViewTitle-<id> → bindProductForm(content, {...}) → showModal()
  trong lúc mở (mã ở product-form.js):
-   change radio → fetch ?option_values (qua sectionUrl) → render → focus radio cũ
+   change radio → fetch ?option_values (qua sectionUrl) → render → giữ focus (keepFocus)
    click [data-quantity-action] → stepQuantity (min, max, ±1)
    submit → Buy it now? / không drawer? → submit thường
           → đang chờ|đang thêm? chặn + nói lý do
@@ -90,7 +90,7 @@ Trạng thái (Task.04): `loading` (đang nạp biến thể), `error` (nạp l�
 
 ### 2.9 Nạp `product-form.js` qua `data-product-form-src` (PRD-17b, 2026-12-14)
 - **Vấn đề:** import tĩnh `./product-form.js` có URL khác URL `asset_url` mà trang sản phẩm dùng; trang có cả hai sẽ chạy hai bản module. Cũng không có `?v=`.
-- **Giải pháp:** hàm `loadForm()` giữ MỘT promise `formModule` mỗi trang, tạo bằng `import(src)`; lỗi thì đặt lại `null` để lần sau thử lại. `prefetch` gọi `loadForm().then(({ fetchHtml }) => fetchHtml(url))`; `open` chờ `Promise.all([prefetch(link), loadForm()])` rồi gọi `bindProductForm`. Prefetch đầu tiên đã khởi động import nên lúc mở không chờ thêm.
+- **Giải pháp:** hàm `loadForm()` giữ MỘT promise `formModule` mỗi trang, tạo bằng `import(src)`; lỗi thì đặt lại `null` để lần sau thử lại. `prefetch` gọi `loadForm()` rồi `fetchHtml(productSectionUrl(url, SECTION_ID))` (cache theo `link.href`); `open` chờ `Promise.all([prefetch(link), loadForm()])` rồi gọi `bindProductForm`. Prefetch đầu tiên đã khởi động import nên lúc mở không chờ thêm.
 - **Ưu:** 1 bản module/trang (T03b-P1: `product-form.js` 1 request, 1 URL, `docs/reports/product-info.md` AC-6); có `?v=`.
 - **Nhược:** `fetch` HTML giờ chạy TUẦN TỰ sau khi import xong (trước đây cũng là import tĩnh nạp trước rồi mới fetch, nên không chậm hơn). Lead chấp nhận. Thêm một hợp đồng ngầm `data-product-form-src` ([quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) mục 2.4).
 - **Cách khác:** giữ import tĩnh: loại vì khác URL. Fetch HTML song song với import: chưa được ghi nhận là đã cân nhắc, hỏi lead nếu muốn tối ưu thêm.
@@ -98,6 +98,7 @@ Trạng thái (Task.04): `loading` (đang nạp biến thể), `error` (nạp l�
 ## 5. Byte
 | Đo | Giá trị | Điều kiện |
 |---|---|---|
+| **Sau PRD-20d (2026-12-25):** `quick-view.js` | raw 5.676 B, min 2.435 B, gzip 1.098 B | `node qa/js-size.cjs`; nhỏ đi vì `installStyle` và phần dựng URL chuyển sang `product-form.js` (gzip 1.567 B) |
 | **Sau PRD-17r:** `quick-view.js` gzip | 1.150 B | báo cáo `docs/reports/product-form-core.md` (B5) |
 | **Sau PRD-17r:** `product-form.js` gzip | 1.050 B | cùng báo cáo; tổng 2.200 B = trần kế hoạch |
 | **Sau PRD-17b (2026-12-14):** `quick-view.js` gzip | 1.224 B | gzip của bản minify (esbuild); `node qa/js-size.cjs ../assets/quick-view.js` 2026-12-14: raw 6.302, min 2.806, gzip 1.224 |
@@ -134,12 +135,12 @@ Trạng thái (Task.04): `loading` (đang nạp biến thể), `error` (nạp l�
 1. Trang collection idle (Network): 0 request `quick-view.js`, 0 request `section_id=quick-view`.
 2. Hover MỘT nút "Choose options": đúng 1 module + 1 HTML; hover lại: 0 request thêm; rê ngang thẻ (không vào nút): 0.
 3. Click nút (không phím bổ trợ): dialog modal mở, tên = tiêu đề sản phẩm; Esc đóng và focus về đúng nút; Ctrl/Meta/Shift+click mở tab/trang mới bình thường.
-4. Đổi Color: Network 1 request có `option_values`; đổi hai lần nhanh: request đầu bị hủy; giá, ảnh đầu, nút khớp biến thể; focus ở radio vừa chọn; số lượng giữ nguyên (kẹp theo `max`).
+4. Đổi Color: Network 1 request có `option_values`; đổi hai lần nhanh: request đầu bị hủy; giá, ảnh đầu, nút khớp biến thể; focus ở radio vừa chọn (đã Tab đi thì ở nguyên chỗ mới); số lượng giữ nguyên (kẹp theo `max`).
 5. Add to cart: đúng 1 POST `/cart/add.js`, dialog đóng, cart drawer mở; `/cart.js` đúng variant (C1-I1c: 68445958471976 trên store dev).
 6. Ép lỗi thêm giỏ (số lượng vượt tồn): dialog mở, live region đọc `error.description`, Add dùng lại được.
 7. Buy it now: chuyển checkout, không qua `add.js`.
 8. Đóng dialog giữa lúc fetch: không lỗi console, `aria-busy` của link gỡ.
-9. Đo gzip: `quick-view.js` + `product-form.js` ≤ 2.200 B (hiện 1.150 + 1.050); `product-card.js` +≤ 0,6 KB gzip lúc tải (hiện +240 B). Collection: JS lúc tải 7.496 B gzip = baseline (báo cáo T03-P1).
+9. Đo gzip: `quick-view.js` + `product-form.js` = 1.098 + 1.567 B (2026-12-25, ghi nhận; trần 2.200 B cũ đã hết hiệu lực); `product-card.js` +≤ 0,6 KB gzip lúc tải (hiện +240 B). Collection: JS lúc tải 7.496 B gzip = baseline (báo cáo T03-P1).
 10b. Mở dialog: Network có `quick-view.js` rồi `product-form.js` (hai request tuần tự); đóng mở lại: `bindProductForm` được gắn lại, đổi biến thể vẫn chạy đúng 1 request.
 10. CLS khi mở = 0; axe 0 vi phạm ở vị trí nghỉ (sau `settle()`).
 

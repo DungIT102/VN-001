@@ -1,0 +1,105 @@
+{%- comment -%}
+  Options of one cart line. Not placed in templates: fetched by script as <line url>&section_id=cart-line-edit, then with
+  option_values=<ids> instead of variant after a change, and inserted into the dialog of snippets/cart-line-edit-dialog.liquid.
+  The form has no action: it only works with script, and Shopify refuses a hand-written cart form that has one.
+{%- endcomment -%}
+
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+
+  # For a combination that does not exist Shopify falls back to another variant, which must not be saved in its place
+  for option in product.options_with_values
+    if option.selected_value != current_variant.options[forloop.index0]
+      assign current_variant = nil
+      break
+    endif
+  endfor
+
+  assign is_available = false
+  assign requires_plan = false
+  assign save_label = 'products.product.unavailable' | t
+  if current_variant
+    assign requires_plan = current_variant.requires_selling_plan
+    if current_variant.available
+      assign is_available = true
+      assign save_label = 'cart_line_edit.save' | t
+    else
+      assign save_label = 'products.product.sold_out' | t
+    endif
+  endif
+  assign selling_plan_ids = current_variant.selling_plan_allocations | map: 'selling_plan' | map: 'id' | join: ','
+
+  assign id_prefix = 'CartLineEdit-' | append: product.id
+  assign form_id = id_prefix | append: '-Form'
+-%}
+
+{%- if product -%}
+  <div
+    class="s-cart-line-edit"
+    data-line-edit-product
+    data-variant-id="{{ current_variant.id }}"
+    data-selling-plans="{{ selling_plan_ids }}"
+    data-requires-plan="{{ requires_plan }}"
+  >
+    <h3 class="s-cart-line-edit__name heading-lg">{{ product.title | escape }}</h3>
+    {%- if current_variant -%}
+      {%- render 'product-price', product: product, variant: current_variant -%}
+    {%- endif -%}
+    <div class="s-cart-line-edit__options">
+      {%- render 'variant-options',
+        product: product,
+        form_id: form_id,
+        id_prefix: id_prefix,
+        name_prefix: 'cart-line-edit-option-',
+        variant: 'pdp'
+      -%}
+    </div>
+    <form id="{{ form_id }}" class="s-cart-line-edit__form" data-cart-tool-form>
+      {%- liquid
+        assign save_id = id_prefix | append: '-Save'
+        assign save_attributes = 'id="' | append: save_id | append: '" data-line-edit-save'
+        assign is_save_disabled = true
+        if is_available
+          assign is_save_disabled = false
+        endif
+        render 'button', tag: 'button', type: 'submit', label: save_label, disabled: is_save_disabled, class: 's-cart-line-edit__save', attributes: save_attributes
+      -%}
+    </form>
+  </div>
+{%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .s-cart-line-edit__form: auto margin keeps Save at the bottom of the reserved height for a product with one option
+  - .s-cart-line-edit__save: 44 px touch target whatever the button height setting
+  - .s-cart-line-edit .s-cart-line-edit__save:disabled: the label says "Sold out", so it must stay readable: no half opacity as in snippets/button.liquid. One class more than .button:disabled, so bundle order does not matter; in forced colors the browser paints it as a disabled button
+{% endcomment %}
+{%- stylesheet -%}
+  .s-cart-line-edit {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-space-12);
+  }
+
+  .s-cart-line-edit__form {
+    margin-block-start: auto;
+  }
+
+  .s-cart-line-edit__save {
+    width: 100%;
+    min-height: var(--stf-size-44);
+  }
+
+  .s-cart-line-edit .s-cart-line-edit__save:disabled {
+    border-color: var(--stf-scheme-border);
+    color: var(--stf-scheme-text-secondary);
+    background: var(--stf-scheme-bg-secondary);
+    opacity: 1;
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:cart_line_edit.name"
+}
+{% endschema %}

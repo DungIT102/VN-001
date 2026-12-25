@@ -27,8 +27,9 @@ Snippet in mỗi option của sản phẩm thành một `<fieldset>` radio (nút
 fieldset.variant-options__option
   legend.variant-options__legend.body-xs   "Tên: giá trị đang chọn"
   [size_action]                                (chỉ fieldset của option "Size")
-  input.variant-options__radio.visually-hidden[type=radio][form][data-option-input]
-  label.variant-options__label.body-sm[for]
+  span.variant-options__choice                 (một cái cho mỗi giá trị, PRD-20d)
+    input.variant-options__radio.visually-hidden[type=radio][form][data-option-input]
+    label.variant-options__label.body-sm[for]
 ```
 | Thành phần | Chi tiết |
 |---|---|
@@ -49,13 +50,15 @@ Vì sao `fieldset`+`legend`: nhóm radio cần tên nhóm cho trình đọc màn
 | `.variant-options__option` | flex wrap, `gap` 12, margin dưới 28 (token `--stf-space-28`) |
 | `.variant-options__option > button` (19b) | nút `size_action`: `position: absolute` ở cuối hàng legend |
 | `.variant-options__option:has(> button)` (19b) | đặt `--stf-variant-options-legend-share: 60%`; legend dài xuống dòng trước khi đụng nút |
+| `.variant-options__choice` (20d) | `position: relative`, `display: flex`, `min-width: 0`: giữ radio ẩn nằm trên đúng nhãn của nó; giá trị dài vẫn co và xuống dòng (mục 9) |
+| `.variant-options__radio` (20d) | `width`, `height` 100% (đè 1px của `.visually-hidden`), `scroll-margin` 8 (token `--stf-space-8`) (mục 9) |
 | `.variant-options__label` | ô nút min 64×36 (token `--stf-size-64`, `--stf-size-36`) |
 | `.variant-options__radio:checked + .variant-options__label` | vòng chọn |
 | `.variant-options__radio:focus-visible + …` | focus ring `--stf-border-bold` |
 | `--sold-out` | gạch ngang chữ, cursor not-allowed; 19c: ở `pdp`, ô còn bấm được dùng viền ô thường và `cursor: pointer` |
 | `--swatch` | min-height `--stf-size-24`, nền từ biến inline |
-| `.variant-options__option--pdp …` (17b) | Chỉ trang sản phẩm. Legend `letter-spacing: var(--stf-ls-wider-10)`; `.variant-options__legend-value` và nhãn đang chọn dùng `--stf-scheme-text`, nhãn còn lại `--stf-scheme-text-secondary`; swatch `border-radius: var(--stf-card-swatch-radius)`. Kích thước ô (64×36, swatch 64×24) KHÔNG đổi ở nhánh pdp: vẫn là min-size gốc của `.variant-options__label` và `--swatch` |
-| `@media (forced-colors: active)` | `forced-color-adjust: none` cho swatch; radio chọn dùng `Highlight` |
+| `.variant-options__option--pdp …` (17b) | Trang sản phẩm và, từ PRD-20d, bảng sửa dòng giỏ. Legend `letter-spacing: var(--stf-ls-wider-10)`; `.variant-options__legend-value` và nhãn đang chọn dùng `--stf-scheme-text`, nhãn còn lại `--stf-scheme-text-secondary`; swatch `border-radius: var(--stf-card-swatch-radius)`. Kích thước ô (64×36, swatch 64×24) KHÔNG đổi ở nhánh pdp: vẫn là min-size gốc của `.variant-options__label` và `--swatch` |
+| `@media (forced-colors: active)` | `forced-color-adjust: none` cho swatch; radio chọn dùng `Highlight`; 20d: `:checked:focus-visible` đưa `outline` ra ngoài nhãn để ô đang focus nhìn khác ô chỉ được chọn (mục 9) |
 
 | Custom property | Đặt ở | Giá trị |
 |---|---|---|
@@ -76,6 +79,7 @@ Inline style chỉ khai custom property (CLAUDE §3), `escape` toàn chuỗi.
 |---|---|
 | `sections/quick-view.liquid` | `form_id: 'QuickViewForm-<product.id>'`, `id_prefix: 'QuickView-<product.id>'`, `name_prefix: 'quick-view-option-'` |
 | `blocks/_product-variant-picker.liquid` (PRD-17b, Grep 2026-12-14) | truyền `variant: 'pdp'`, `size_action` (19b) |
+| `sections/cart-line-edit.liquid` (PRD-20d, Grep 2026-12-25) | `variant: 'pdp'`, không truyền `size_action`; xem [cart-line-edit-liquid.md](cart-line-edit-liquid.md) |
 | `sections/qa-product-info-qv.liquid` | fixture QA gitignored, không tính |
 
 ## 6. PRD-17b (2026-12-14): nhánh `pdp`
@@ -101,6 +105,27 @@ Inline style chỉ khai custom property (CLAUDE §3), `escape` toàn chuỗi.
 - **Nhược.** Ô hết hàng nay là control hoạt động nên phải đạt tương phản như ô thường. `:where(:enabled)` giữ đặc hiệu thấp để luật `:checked` vẫn thắng.
 - **Quyết định của lead.** Size hết hàng vẫn gạch dù video không gạch; `show_notify` tắt vẫn chọn được.
 
+## 9. PRD-20d (2026-12-25): viền focus không bị cắt ở chữ 200 %
+- **Vấn đề.** Radio ẩn chỉ 1×1 px và neo theo cả fieldset. Khi bấm phím mũi tên, trình duyệt cuộn cho thấy đúng 1 px đó, không phải nhãn, nên viền focus của nhãn có thể nằm ngoài khung nhìn (WCAG 2.4.7).
+- **Giải pháp.** Ba phần đi cùng nhau: bọc radio và nhãn trong `span.variant-options__choice`; cho radio rộng, cao bằng nhãn; thêm `scroll-margin` 8 để chừa chỗ cho viền (2 khoảng hở + 2 nét). `clip-path` của `.visually-hidden` vẫn giấu radio và để cú bấm rơi vào nhãn.
+- **Vì sao chỉ bọc `span` là chưa đủ.** Radio 1 px vẫn làm trình duyệt cuộn thiếu: HTML tĩnh ở 375 px, số lần viền bị cắt trên 24 còn 3 ở Chromium và 17 ở WebKit.
+
+Số lần viền bị cắt ở chữ 200 %:
+
+| Phép đo (2026-12-25) | Bản cũ | Bản mới |
+|---|---|---|
+| HTML tĩnh, Chromium | 76/192 | 0/192 |
+| HTML tĩnh, Firefox | 74/192 | 2/192 |
+| HTML tĩnh, WebKit | 64/192 | 38/192 |
+| Trang thật, Chromium: trang sản phẩm, xem nhanh, bảng sửa | 7/20, 15/20, 11/18 | 0 ở cả ba |
+
+- **Ưu.** Không thêm JS. Bố cục lệch 0 px (18 ca, Chromium, ba nơi); đổi biến thể vẫn đúng; axe 0.
+- **Nhược.** Thêm một phần tử cho mỗi giá trị và 202 B CSS. Khối CSS nay 3.530 B min, 870 B gzip (`tools/qa/css-size.cjs`).
+- **Giới hạn WebKit.** WebKit không cuộn khi nhãn đã lộ một phần, CSS không sửa hết được. Trên trang sản phẩm thật (375 px, chữ 200 %) còn 2/20 lần viền bị header che một phần.
+- **Cách khác đã cân nhắc.** Gọi `scrollIntoView` bằng JS khi radio nhận focus: lead chọn ghi nợ (`docs/refactor-backlog.md`) thay vì thêm JS, vì viền còn thấy một phần và WCAG 2.4.11 chỉ cấm che hết.
+- **`forced-colors`.** Luật `:checked` kéo `outline` vào trong nhãn và thắng luật focus chung, nên ô đang focus trông như ô chỉ được chọn. Luật `:checked:focus-visible + .variant-options__label` đưa `outline` ra ngoài; viền `Highlight` vẫn báo ô đang chọn. Trang thật, Chromium: hai trạng thái nhìn khác nhau.
+- **Bẫy.** Radio và nhãn phải là hai phần tử liền nhau trong cùng `span`, vì mọi luật trạng thái dùng dấu `+`. Bỏ `position: relative` của `span` thì radio lại to bằng cả fieldset.
+
 ## Câu hỏi mở
 - Không JS: chọn option khác rồi Add có thêm đúng biến thể? Chưa xác minh; hỏi chủ dự án nếu AC-B1 cần.
 - Vì sao `form=` thay vì cách khác: lý do chưa ghi, hỏi liquid-builder T01.
@@ -117,5 +142,6 @@ Inline style chỉ khai custom property (CLAUDE §3), `escape` toàn chuỗi.
 7. Vùng chạm (đo T07): radio màu 64×24, size 64×36 (>= 24×24).
 
 8. (19b) Quick view: 0 `button` trong `fieldset`. PDP có Size chart: đúng 1 nút, cùng hàng legend "Size", mép phải trùng mép fieldset ±1px; tên option 30 ký tự không đè nút.
+9. (20d) Từ `tools/`: `node qa/variant-options-focus.cjs z1` (bố cục lệch 0 px), `z2` (focus ở chữ 200 %: 0 lần bị cắt trên Chromium), `z3`, `z4` cho cả ba nơi (`--place pdp,qv,line`).
 
 Cập nhật tài liệu này khi: đổi công thức id/name, thêm tham số, hoặc đổi kiểu swatch hoặc nhánh `pdp` (17b đã gọi snippet, 2026-12-14).

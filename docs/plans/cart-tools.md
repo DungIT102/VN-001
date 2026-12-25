@@ -3,6 +3,8 @@
 Nguồn: `docs/plans/reference-home-cart.md` mục 1, 3, 5. Nền có sẵn: G1 (`docs/plans/cart-essentials.md`). Không có Figma: theo video và style giỏ hiện có.
 
 ## 0. Biên bản chốt
+- 2026-12-24, người dùng: "ok. làm theo đề xuất": giữ CSS của bảng sửa ở +1,9 KB (vượt ước tính 1,4 KB) để có đủ trạng thái đang tải, báo lỗi và bố cục màn hẹp.
+- 2026-12-24, người dùng: "ok. làm ngay bằng Opus được": PRD-20d theo phương án A (làm; chấp nhận có thể phải gỡ nếu Theme Store coi là chức năng của app). Làm sau FIX-49 vì cart-drawer, main-cart còn form viết tay mà Shopify từ chối.
 - 2026-12-23, người dùng: "chốt" phương án A và cả ba mặc định:
   1. Mã giảm giá, ước tính vận chuyển, sửa màu và cỡ có ở **cả ngăn giỏ và trang giỏ**; phần nặng chỉ tải khi khách mở.
   2. Nhập được **nhiều mã**, mỗi mã có nút gỡ; Shopify quyết định mã nào dùng chung được.

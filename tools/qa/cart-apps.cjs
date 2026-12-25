@@ -569,13 +569,22 @@ async function openEnter(page, net, fate) {
   return module;
 }
 
+// Fields of a sent form: {% form %} prints multipart/form-data, a plain form is urlencoded
+function fieldsOf(body) {
+  const fields = new URLSearchParams();
+  const parts = [...body.matchAll(/name="([^"]*)"\r?\n\r?\n([\s\S]*?)\r?\n--/g)];
+  if (!parts.length) return new URLSearchParams(body);
+  for (const [, name, value] of parts) fields.append(name, value);
+  return fields;
+}
+
 // qty-no-module, second half: Checkout still sends the form, with the number just typed
 async function checkoutAfterEnter(page, net) {
   net.navigations.length = 0;
   await page.click('cart-drawer .cart-drawer__checkout');
   await page.waitForTimeout(1500);
   const [sent] = net.navigations;
-  const body = new URLSearchParams(sent ? sent.body : '');
+  const body = fieldsOf(sent ? sent.body : '');
   return {
     requests: net.navigations.map((n) => n.method + ' ' + n.url),
     hasCheckout: body.has('checkout'),
@@ -617,7 +626,7 @@ async function enter(page, net, ctx) {
     const requests = net.navigations.map((n) => n.method + ' ' + n.url);
     if (name === 'checkout') {
       const [sent] = net.navigations;
-      verdict(ctx, name, { onePost: requests.length === 1 && requests[0] === 'POST /cart', checkout: Boolean(sent) && /(^|&)checkout/.test(sent.body) }, { requests });
+      verdict(ctx, name, { onePost: requests.length === 1 && requests[0] === 'POST /cart', checkout: Boolean(sent) && fieldsOf(sent.body).has('checkout') }, { requests });
       continue;
     }
     const open = await page.evaluate(() => document.querySelector('cart-drawer dialog').open);
