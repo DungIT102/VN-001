@@ -1,7 +1,14 @@
 /* cart-page: tiny loader of the /cart page; the update logic lives in cart-drawer-update.js (shared with the drawer).
    The module is import()ed once, on the first intent inside [data-cart-items], on opening a [data-cart-tool] or on a
-   cart:updated from another source. The last click / change / Enter / tool form submit made before it is ready is held and replayed after attach() (api === undefined while loading).
-   If import() fails (api === null) the loader stops blocking: submits and the remove link run natively, a held Enter is lost (pressing it again posts the form).
+   cart:updated from another source. Until it is attached (api === undefined) this loader changes the number of a line itself
+   (+, -, 0 for Remove) and holds the last action of each line and tool form: +, - and Enter go to commit(), which puts focus
+   back; typed numbers, Remove and submits are replayed. While Checkout is posting the numbers nothing is sent on top of it; if
+   another script blocked it, or the shopper goes on using the page, the held actions are sent after all.
+   If import() fails (api === null) the loader stops blocking: submits and the remove link run natively, + and - still change
+   the number, which Checkout posts, and data-error-network is written on the line (role="alert"): the totals are old.
+   Firefox and Safari cancel the import as soon as the shopper leaves (a link, Checkout, another form). That is not a broken
+   module: it is imported once more, a moment later (the page may stay: mailto:, a download, "Stay on page"), and if that
+   fails too the loader does not navigate or reload by itself.
    The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
    A press on [data-line-edit] writes the line's key and URL on the dialog it opens (data-edit-key, data-edit-url).
    cart:updated from this page -> cart:refresh (drawer and header bubble); from elsewhere -> refresh() of this page.
@@ -16,7 +23,9 @@ if (!customElements.get('cart-page')) {
   const CARD_FORM = '[data-product-card-form]';
   const TOOL = '[data-cart-tool]';
   const TOOL_FORM = '[data-cart-tool-form]';
-  // events that are held while loading (selector) or only signal intent (0)
+  const RETRY_DELAY = 1000; // ms; Safari refuses a request made while a navigation is starting
+  const opensElsewhere = (click) => click.ctrlKey || click.metaKey || click.shiftKey || click.altKey; // new tab, window, file
+  // events that act on a line until the module listens (selector) or only signal intent (0)
   const WATCHED = { pointerover: 0, focusin: 0, click: '.cart-line-item__remove,[data-quantity-action]', change: FIELD, keydown: FIELD };
   const SCOPE = {
     content: '[data-cart-content]',
@@ -33,7 +42,9 @@ if (!customElements.get('cart-page')) {
       const options = { signal: this.abort.signal };
       this.api = undefined;
       this.pending = null;
-      this.held = null;
+      this.held = new Map(); // line or tool form -> its last action: { control, kind } (commit) or { control, event } (replayed)
+      this.checkout = null; // the last Checkout submit; whether another script blocks it is known only after its dispatch
+      this.isLeaving = false; // the shopper went for another page during the import (this one may still stay)
       this.opener = null;
       this.isReloading = false;
       this.cardControls = new WeakSet(); // card buttons pressed inside this element
@@ -41,15 +52,9 @@ if (!customElements.get('cart-page')) {
         this.noteCardControl(event.target);
         this.noteEditedLine(event);
       }, options);
-      // Enter in a field must never reach the Checkout button
-      this.addEventListener('submit', (event) => {
-        if (event.target.matches(CARD_FORM)) this.opener = event.submitter;
-        else if (this.api !== null && (!event.submitter || event.submitter.name !== 'checkout')) event.preventDefault();
-        if (this.api === undefined && event.target.matches(TOOL_FORM)) {
-          this.hold(event, event.target);
-          this.load();
-        }
-      }, options);
+      this.addEventListener('submit', (event) => this.onSubmit(event), options);
+      for (const type of ['pointerdown', 'keydown'])
+        document.addEventListener(type, (event) => this.resumeAfterCheckout(event), { ...options, capture: true });
       // toggle does not bubble
       this.addEventListener('toggle', (event) => {
         if (event.target.matches(TOOL) && event.target.open) this.load();
@@ -67,6 +72,24 @@ if (!customElements.get('cart-page')) {
       document.addEventListener('close', (event) => {
         if (event.target.closest?.('cart-drawer')) setTimeout(() => this.recoverFocus());
       }, { ...options, capture: true });
+    }
+
+    // Enter in a field must never reach the Checkout button
+    onSubmit(event) {
+      if (event.target.matches(CARD_FORM)) this.opener = event.submitter;
+      else if (event.submitter?.name === 'checkout') this.checkout = event; // it posts every number
+      else if (this.api !== null) event.preventDefault();
+      if (this.api === undefined && event.target.matches(TOOL_FORM)) {
+        this.hold(event.target, { control: event.target, event });
+        this.load();
+      }
+    }
+
+    // still used after Checkout was pressed: the page stayed, so what was held is due (pressing Checkout again posts it)
+    resumeAfterCheckout({ target }) {
+      if (!this.checkout || target.closest?.('[name="checkout"]')) return;
+      this.checkout = null;
+      if (this.api !== undefined) this.replay();
     }
 
     // noted at press time: the redraw of an earlier add may remove this card before its own add is answered
@@ -113,6 +136,7 @@ if (!customElements.get('cart-page')) {
       this.removeEventListener('cart-tools:swap', markRedrawn);
       if (signal.aborted) return; // removed meanwhile (theme editor): nothing to reload for
       if (detail?.outcome === 'stay') {
+        if (!api && this.isLeaving) return; // reload() would replace the page the shopper is leaving for
         // the line is in the cart but cannot be drawn: showing the old cart would invite a second add
         if (!isRedrawn) return this.reloadOnce();
         if (this.cardControls.has(detail.opener)) api.announce('added'); // the server string, with the new cart count
@@ -147,35 +171,114 @@ if (!customElements.get('cart-page')) {
     onIntent(event) {
       if (!event.target.closest(ITEMS)) return;
       const control = WATCHED[event.type] && event.target.closest(WATCHED[event.type]);
-      if (control && this.api === undefined && (event.type !== 'keydown' || event.key === 'Enter')) {
-        // the native Enter would submit the form through its default (Checkout) button
-        if (event.type === 'keydown' || (event.type === 'click' && control.matches('a'))) event.preventDefault();
-        this.hold(event, control);
-      }
+      if (control && !this.api && (event.type !== 'keydown' || event.key === 'Enter')) this.actOnLine(event, control);
       this.load();
     }
 
-    // replayed on `control` once the module is attached; only the latest one is kept
-    hold(event, control) {
-      this.held = [new event.constructor(event.type, event), control];
+    // the field always shows the number wanted, so Checkout posts it even if the module never comes
+    actOnLine(event, control) {
+      const isRemove = control.matches('a');
+      if (isRemove && opensElsewhere(event)) return; // the cart stays as it is: the browser's job
+      const line = control.closest('[data-key]');
+      const field = line.querySelector(FIELD);
+      const step = control.dataset.quantityAction;
+      if (step === 'increase') field.stepUp();
+      else if (step) field.stepDown();
+      if (this.api === null) {
+        // Enter and the remove link run natively. A typed number is not reported: its change event comes between the press
+        // and the release of a click on Checkout, and the message would move that button away
+        if (step) this.reportFailure(line);
+        return;
+      }
+      if (isRemove) field.value = 0;
+      // the native Enter would submit the form through its default (Checkout) button
+      if (isRemove || event.type === 'keydown') event.preventDefault();
+      // a typed number is replayed, not committed: commit() would pull focus back to a field the shopper has left
+      this.hold(line, isRemove || event.type === 'change' ? { control, event } : { control: field, kind: step || 'field' });
     }
 
-    // one import per element; failure resolves to null and is not retried
+    // one entry per owner, the latest action last: commit() puts focus back for it
+    hold(owner, { control, kind, event }) {
+      this.held.delete(owner);
+      this.held.set(owner, { control, kind, event: event && new event.constructor(event.type, event) });
+    }
+
+    // from here the module listens (or, api null, never will)
+    handOver(api) {
+      this.api = api;
+      const isPosting = this.checkout && !this.checkout.defaultPrevented;
+      if (!isPosting) this.replay(); // else resumeAfterCheckout() does, if the page stays
+    }
+
+    replay() {
+      const isDue = ({ control }) =>
+        control.isConnected && !(control.matches(FIELD) && control.value === control.defaultValue); // + then -: not sent
+      const held = Array.from(this.held.values()).filter(isDue);
+      this.held.clear();
+      if (!this.api) return this.settleWithoutModule(held);
+      for (const { control, kind, event } of held) {
+        if (event) control.dispatchEvent(event);
+        else this.api.commit(control, kind);
+      }
+    }
+
+    // navigating here while the shopper is leaving would replace the page they asked for
+    settleWithoutModule(held) {
+      const removal = held.find(({ control }) => control.matches('a'));
+      if (removal && !this.isLeaving) return this.removeNatively(removal, held);
+      const line = held.map(({ control }) => control.closest('[data-key]')).filter(Boolean).pop();
+      if (line) this.reportFailure(line);
+    }
+
+    // the number shown is not in the cart yet, so the totals are old; said once per line
+    reportFailure(line) {
+      const error = this.querySelector('#' + CSS.escape(SCOPE.errorPrefix + line.dataset.key));
+      if (error && !error.textContent) error.textContent = this.dataset.errorNetwork;
+    }
+
+    // the link reloads the page and would drop whatever else is held: then the form posts all the numbers instead
+    removeNatively(removal, held) {
+      if (held.length > 1) removal.control.closest('form').submit();
+      else removal.control.dispatchEvent(removal.event);
+    }
+
+    // one module per element; failure resolves to null (shown by settleWithoutModule and checkTool)
     load() {
       const { signal } = this.abort;
-      this.pending ??= import(new URL(this.dataset.updateSrc, location.href))
+      this.pending ??= this.importModule(signal)
         .then((mod) => mod.attach(this, signal, SCOPE))
         .catch(() => null)
         .then((api) => {
           if (signal.aborted) return null;
-          this.api = api;
-          const [event, control] = this.held || [];
-          this.held = null;
-          // after a failed import only the link click is replayed (it follows the href); Enter works again natively
-          if (control && control.isConnected && (api || event.type === 'click')) control.dispatchEvent(event);
+          this.handOver(api);
           return api;
         });
       return this.pending;
+    }
+
+    // Listens for leaving only meanwhile: a beforeunload listener can keep a page out of the back/forward cache.
+    // iOS Safari has no beforeunload, hence the click on a link and the submit of a form nothing blocked (window hears it last).
+    async importModule(signal) {
+      const url = new URL(this.dataset.updateSrc, location.href);
+      const listening = new AbortController();
+      const options = { signal: listening.signal };
+      signal.addEventListener('abort', () => listening.abort(), options);
+      window.addEventListener('beforeunload', () => { this.isLeaving = true; }, options);
+      window.addEventListener('click', (event) => {
+        if (!event.defaultPrevented && !opensElsewhere(event) && event.target.closest?.('a[href]')) this.isLeaving = true;
+      }, options);
+      window.addEventListener('submit', (event) => {
+        if (!event.defaultPrevented) this.isLeaving = true;
+      }, options);
+      try {
+        return await import(url).catch(async (error) => {
+          if (this.isLeaving) await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY));
+          if (!this.isLeaving || signal.aborted) throw error;
+          return import(url);
+        });
+      } finally {
+        listening.abort();
+      }
     }
   });
 }
