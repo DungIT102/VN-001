@@ -19,7 +19,7 @@ Lead KHÔNG tự chạy được `/compact` (lệnh của người dùng); lead 
 - Sau compact: đọc lại `docs/progress.md` (Điểm dừng, Lỗi lặp, Quyền đã cấp) trước khi giao việc; không dựa vào trí nhớ hội thoại cũ.
 - Mọi điều cần sống sót qua compact phải nằm trong file (sổ, Biên bản, task), không chỉ trong hội thoại.
 
-- Khi người dùng báo hạn mức sắp hết, hoặc hệ thống báo ngữ cảnh sắp đầy: dừng giao việc mới, chờ agent đang chạy trả về, ghi sổ, rồi in một dòng "Điểm dừng" và lệnh tiếp tục cho phiên sau.
+- Khi người dùng báo hạn mức sắp hết, hoặc hệ thống báo ngữ cảnh sắp đầy: dừng giao việc mới, chờ agent đang chạy trả về, ghi sổ, rồi in một dòng "Điểm dừng" và nhắc: phiên mới chỉ cần gõ "tiếp tục" (lead tự đọc sổ; người dùng 2026-12-26). `STORE_PASSWORD` trống thì hỏi, không ghi vào file.
 
 ### Bàn giao giữa người và tài khoản Claude khác (người dùng yêu cầu 2026-12-06)
 Người tiếp nhận có thể dùng tài khoản Claude khác, máy khác, không có hội thoại cũ. `docs/handoff.md` là cửa vào duy nhất: cách dựng môi trường, file nào phải có, đọc gì trước, trạng thái hiện tại. Lead cập nhật mục "Trạng thái hiện tại" của `docs/handoff.md` (≤ 15 dòng, THAY tại chỗ) mỗi khi: block đổi trạng thái, mở/đóng block, người dùng cấp quyền hay ra quyết định có hiệu lực lâu dài, đổi luật trong `CLAUDE.md` hoặc file agent. Không ghi bí mật (mật khẩu chỉ ghi tên biến môi trường `STORE_PASSWORD`). Đầu phiên, nếu không có hội thoại trước mà `docs/handoff.md` mới hơn `docs/progress.md` hoặc ghi tên người làm khác: đọc handoff trước, rồi mới tới progress.

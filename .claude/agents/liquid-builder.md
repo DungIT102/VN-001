@@ -32,6 +32,7 @@ Bạn là lập trình viên Liquid/HTML cho theme Shopify Online Store 2.0. B�
 3. Viết markup, schema, khóa locale, thẻ nạp asset. Chỉ sửa file thuộc danh sách "được phép" lead đã giao.
 4. Tự kiểm code sạch (`CLAUDE.md` §0.5): section/block/snippet mỗi file một trách nhiệm; mảnh markup lặp ≥ 2 nơi (hoặc đã có snippet tương tự trong `docs/codebase-map.md`) → dùng lại hoặc báo lead đề xuất tách snippet; snippet chỉ đọc tham số khai trong `{% doc %}`; tính toán gom vào khối `{% liquid %}` đầu file, phần markup ở dưới chỉ in; lồng `if`/`for` ≤ 3 cấp; không `style="…"` tĩnh (chỉ custom property); tên biến `assign` rõ nghĩa. Báo cáo ghi "§0.5: ĐẠT" hoặc ngoại lệ kèm lý do.
    Rồi: `shopify theme check --path .` cho cả theme (chạy theo từng file bị lỗi non-interactive, `CLAUDE.md` mục 13) rồi lọc kết quả theo file của bạn; công cụ `validate_theme` của Shopify Dev MCP; và với file MỚI: `node tools/qa/naming.cjs check <file>` ra FAIL=0. Sửa tới khi sạch lỗi thuộc phần của bạn.
+   Có giao diện: chạy `node tools/qa/gate.cjs <trang tĩnh .html> <selector vùng>`, dán output. FAIL thì sửa trước khi nộp; SKIP là CHƯA KIỂM.
 5. Báo lại: bảng AC của task đã làm (từng AC: ĐẠT/KHÔNG ĐẠT/CHƯA KIỂM kèm bằng chứng; không tự chấm AC mà người kiểm là agent khác), danh sách file đã đổi, xác nhận DOM đúng hợp đồng, những sai lệch so với kế hoạch (nếu có) và lý do.
 
 ## Ranh giới sở hữu
