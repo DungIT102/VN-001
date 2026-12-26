@@ -63,11 +63,12 @@ Mục nào không có dòng "Cách khác" nghĩa là kế hoạch và Lịch s�
 Tầng 3, nằm trong `{% stylesheet %}`. Không có nút chỉnh công khai riêng.
 | Quy tắc | Vì sao |
 |---|---|
-| `.sn-product-model-ar .sn-product-model-ar__button` (hai class) | Thắng chiều cao cố định của snippet `button` dù thứ tự stylesheet thế nào |
-| `height: auto`, `min-height` ít nhất 44 px, `--stf-sn-button-label-wrap: normal` | Chữ 200% trên điện thoại được xuống dòng thay vì bị cắt |
+| `.sn-product-model-ar__button` (một class) đặt `--stf-sn-button-min-height: var(--stf-size-44)` | Nút cao ít nhất 44 px, kể cả khi cỡ nút của theme là 40 px. Chỉ đặt nút chỉnh nên không phải tranh với `.button` |
+| Không còn luật chiều cao hay xuống dòng riêng | Từ FIX-64, gốc `.button` tự xuống dòng và cao theo nhãn |
 | `margin-block-start` nằm trên nút, không trên khung ngoài | Nút ẩn thì không để lại khoảng trống |
+| Khung ngoài (máy cảm ứng): `min-height: calc(max(var(--stf-bh), var(--stf-size-44)) + var(--stf-space-16))` | Giữ chỗ bằng chiều cao tối thiểu của nút cộng khoảng trên (mục 3.2). **Bẫy:** đổi số ở nút chỉnh thì đổi cả công thức này. Biến `--stf-local-sn-product-model-ar-height` cũ đã bỏ |
 
-CSS: 506 B minified, 243 B gzip (`tools/qa/css-size.cjs`, 2026-12-26).
+CSS: 312 B minified, 196 B gzip (`tools/qa/css-size.cjs`, 2026-12-26, sau FIX-64).
 
 ## 5. Khả năng truy cập và trạng thái kiểm
 | Mục | Hiện trạng | Nguồn |

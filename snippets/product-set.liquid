@@ -126,13 +126,17 @@
 
     <li class="sn-product-set__item" data-set-item>
       <span class="sn-product-set__media">
-        {%- if set_product.featured_image != blank -%}
+        {%- liquid
+          # featured_image is blank when the product has only a 3D model or videos: use the preview of its first media
+          assign set_image = set_product.featured_image | default: set_product.featured_media.preview_image
+        -%}
+        {%- if set_image != blank -%}
           {%- liquid
             # The 80 by 100 box crops with cover, so a wide image is drawn wider than the box.
-            assign thumb_width = set_product.featured_image.aspect_ratio | times: 100 | ceil | at_least: 80
+            assign thumb_width = set_image.aspect_ratio | times: 100 | ceil | at_least: 80
             assign thumb_sizes = thumb_width | append: 'px'
           -%}
-          {{- set_product.featured_image | image_url: width: 480 | image_tag: class: 'sn-product-set__image', alt: '', widths: '80, 120, 160, 240, 320, 480', sizes: thumb_sizes, loading: 'lazy' -}}
+          {{- set_image | image_url: width: 480 | image_tag: class: 'sn-product-set__image', alt: '', widths: '80, 120, 160, 240, 320, 480', sizes: thumb_sizes, loading: 'lazy' -}}
         {%- endif -%}
       </span>
       <a class="sn-product-set__title" href="{{ set_product.url }}">{{ set_product.title | escape }}</a>
@@ -285,9 +289,7 @@
   animation at once under reduced motion, which leaves a full still bar. The others dim, except a focused one: at half
   opacity its focus ring is under 3 to 1 on scheme-3.
   .sn-product-set__submit: 44px also when the theme's button size is 40px; the side padding of both buttons
-  is cut to leave the label room at large text. The label wraps at large text or in a long translation, so the fixed
-  height of .button becomes a minimum; the block padding is small enough to leave one line at that minimum for every
-  body line height. Two classes beat .button whatever the order of the bundle.
+  is cut to leave the label room at large text. Two classes beat .button whatever the order of the bundle.
   .sn-product-set:not([data-error], [data-success]) .sn-product-set__status: "Adding" is for screen readers only and takes no
   room, so no padding or border either; not display none, because a live region has to stay in the accessibility tree.
   .sn-product-set__status: sticks to the bottom of the screen, because the pressed button can be far above the end of the
@@ -432,11 +434,8 @@
 
   .sn-product-set__item .sn-product-set__add,
   .sn-product-set__list ~ .sn-product-set__submit {
-    --stf-sn-button-label-wrap: normal;
-    height: auto;
-    min-height: max(var(--stf-bh), var(--stf-size-44));
-    padding: var(--stf-space-4) var(--stf-space-8);
-    overflow-wrap: anywhere;
+    --stf-sn-button-min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-8);
   }
 
   .sn-product-set__item .sn-product-set__add {

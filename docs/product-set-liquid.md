@@ -119,7 +119,7 @@ Danh sách quá 50 biến thể thì chuyển thành link, để ô chọn khôn
 
 | Biến | Chủ | Ở đây làm gì |
 |---|---|---|
-| `--stf-sn-button-label-wrap` (mặc định `nowrap`) | `snippets/button.liquid` | Đặt `normal` để nhãn nút xuống dòng. Trước đó "Add 5 items to cart" bị cắt "…" ở 320 px, chữ 200 % |
+| `--stf-sn-button-min-height` (mặc định `0px`) | `snippets/button.liquid` | Đặt `var(--stf-size-44)` cho nút "Add" và nút thêm cả bộ: cao ít nhất 44 px. Cùng luật đó thu `padding-inline` còn `var(--stf-space-8)`. Nhãn xuống dòng là việc của gốc `.button` từ FIX-64 |
 | `--stf-sticky-buy-space` | `snippets/sticky-buy.liquid`, khai ở `:root` | Chỉ đọc. Đây là ngoại lệ của `CLAUDE.md` §5.1; backlog ghi chuyển thành biến toàn cục ở đợt refactor |
 
 **Bẫy khác:** giá là chuỗi không có dấu cách nên phải xuống dòng được (FIX-48). Hai nút cần selector hai class để thắng `.button` bất kể thứ tự trong bundle.
@@ -149,7 +149,7 @@ Trước FIX-56, ở chữ 200 % và 375, thanh mua cao khoảng 230 px trong kh
 
 ## 6. Hiệu năng
 - Mọi ảnh nhỏ là `loading="lazy"`. `sizes` tính theo phần ảnh bị `cover` cắt: `tỉ lệ × 100`, ít nhất 80. Ví dụ ảnh 3:2 cho ra `150px`.
-- CSS: 4.173 B minified (Lịch sử task 2026-12-25), trần 4.200 B. Lead nâng trần từ 4.000 B khi thêm biến `--stf-local-sn-product-set-bottom`. **Còn 27 B:** thêm luật là phải bớt chỗ khác hoặc hỏi lại lead. `node tools/qa/css-size.cjs snippets/product-set.liquid` in 4.174, lệch 1 B.
+- CSS: 4.090 B minified (`tools/qa/css-size.cjs`, 2026-12-26, sau FIX-64), trần 4.200 B. Lead nâng trần từ 4.000 B khi thêm biến `--stf-local-sn-product-set-bottom`. **Còn 110 B:** thêm nhiều hơn thế là phải bớt chỗ khác hoặc hỏi lại lead.
 
 ## 7. Tự kiểm tra khi sửa file này
 1. `shopify theme check --path .`: 0 error.

@@ -145,7 +145,7 @@
   .s-contact-form__status, .s-contact-form__error: text keeps the scheme color; the shared error color drops to 1.57:1 on some schemes
   .s-contact-form__input[aria-invalid='true']: the thicker border and the message mark the error, not a color; the border takes the text color of the field
   .s-contact-form__fields: items align to the top, so an error under one field does not stretch its neighbor
-  .s-contact-form__submit: a long label wraps instead of being cut; two classes, because .button sets height and padding with one
+  .s-contact-form__submit: 44px touch target also when the button size of the theme is 40px
   .s-contact-form__terms: full width, so a long pasted address wraps instead of widening the centered row
   body:has(...): another contact form on the page was the one sent, so this one goes back to its untouched look; its own rule, because a browser without :has() drops it whole and must keep the rules above
 {% endcomment %}
@@ -208,12 +208,8 @@
     border: var(--stf-border-bold) solid;
   }
 
-  .s-contact-form__actions .s-contact-form__submit {
-    --stf-sn-button-label-wrap: normal;
-    height: auto;
-    min-height: max(var(--stf-bh), var(--stf-size-44));
-    padding-block: var(--stf-space-4);
-    overflow-wrap: anywhere;
+  .s-contact-form__submit {
+    --stf-sn-button-min-height: var(--stf-size-44);
   }
 
   .s-contact-form__terms {

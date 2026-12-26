@@ -114,8 +114,16 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - @media (hover: hover): Sau có hiệu ứng thì làm lại sau
-  - .button__label: public knob --stf-sn-button-label-wrap (default nowrap). A caller that sets normal must also free
-    the fixed height of .button, or the second line spills out.
+  - .button: a long label wraps and the button grows, never cut (WCAG 1.4.4). height fit-content, not auto: a row or grid
+    with align-items stretch would pull an auto height button as tall as its neighbor
+  - .button: public knob --stf-sn-button-min-height raises the minimum height, e.g. a 44px touch target when the theme
+    size is 40px. A min-height of the caller would win or lose with the order of the bundle
+  - .button: overflow-wrap anywhere, not break-word: a long word must also stop counting in the width of a parent that
+    shrinks to its content (countdown bar), or it runs off the screen. min-width keeps the button from collapsing
+  - .button: side padding capped at 10vw, 32px on a 320 screen, so it only gives way when the text is enlarged; without
+    the cap two 56px paddings leave a slide button one letter per line at 200%. vw, not %: a percentage counts as 0 when
+    the button is sized to its label, so the label would wrap
+  - .button--icon-only: 0px with its unit, min() does not take a plain 0
 {% endcomment %}
 {%- stylesheet -%}
   .button {
@@ -126,10 +134,11 @@
     gap: var(--stf-size-8);
 
     position: relative;
-    height: var(--stf-bh);
+    height: fit-content;
+    min-height: max(var(--stf-bh), var(--stf-sn-button-min-height, 0px));
     min-width: var(--stf-size-48);
     max-width: 100%;
-    padding: 0 var(--stf-button-pad);
+    padding: var(--stf-space-4) min(var(--stf-button-pad), 10vw);
 
     color: var(--stf-btn-fg);
     background: var(--stf-btn-bg);
@@ -142,14 +151,13 @@
     line-height: var(--stf-lh-body, var(--stf-button-lh));
     letter-spacing: var(--stf-ls-button, var(--stf-ls-body, var(--stf-button-ls)));
     text-transform: var(--stf-tt-button, none);
+    text-align: center;
     text-decoration: none;
+    overflow-wrap: anywhere;
   }
 
   .button__label {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: var(--stf-sn-button-label-wrap, nowrap);
   }
 
   .button__icon {
@@ -167,7 +175,7 @@
   }
 
   .button--icon-only {
-    --stf-button-pad: 0;
+    --stf-button-pad: 0px;
     --stf-button-pull: 0;
     --stf-button-icon: var(--stf-button-icon-o);
     width: var(--stf-bh);

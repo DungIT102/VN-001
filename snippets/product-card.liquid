@@ -48,7 +48,8 @@
   assign card_widths = '165, 250, 360, 533, 720, 940, 1066'
 
   assign card_scheme = settings.card_color_scheme.id
-  assign card_image = product.featured_image
+  # featured_image is blank when the product has only a 3D model or videos: use the preview of its first media
+  assign card_image = product.featured_image | default: product.featured_media.preview_image
   assign card_images = product.images
   assign images_count = card_images.size
 

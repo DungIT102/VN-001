@@ -12,7 +12,7 @@ Section drawer giỏ hàng (PRD-07), mở từ icon giỏ ở header. Viết tay
 | Nơi dùng | `layout/theme.liquid` qua `{% sections 'overlay-group' %}` → mọi trang |
 | Mã PRD | PRD-07, PRD-20a (thanh miễn phí vận chuyển, dòng tiền, View cart) |
 | JS | Có: [cart-drawer-js.md](cart-drawer-js.md) (mọi trang) + [cart-drawer-update-js.md](cart-drawer-update-js.md) (nạp lười) |
-| Ngân sách | CSS 4 file cụm tiền (`cart-free-shipping`, `cart-summary`, `_cart-totals`, section này): 3.105 B min (T01-02a, PRD-20a). Số PRD-07 ở mục 8 là trước thay đổi |
+| Ngân sách | CSS 4 file cụm tiền (`cart-free-shipping`, `cart-summary`, `_cart-totals`, section này): 2.996 B min (`tools/qa/css-size.cjs`, 2026-12-26, sau FIX-64). Số PRD-07 ở mục 8 là trước thay đổi |
 
 ## 0.1 Trước khi sửa tay
 Nguồn sự thật: file thật, rồi Biên bản §0 của `docs/plans/cart-drawer.md`. Không generator. Merchant không đổi được gì trong section (schema `settings: []`); "editor ghi đè" không áp dụng cho file này, nhưng **`sections/overlay-group.json` có thể bị editor ghi đè** ([overlay-group-json.md](overlay-group-json.md)). Mọi `id`, `data-*` ở mục 2 là hợp đồng với JS: đổi không báo lỗi.
@@ -162,7 +162,7 @@ Chưa có toggle cho Checkout, câu thuế, View cart (FR-CD-1 là đề xuất)
 | 5 | — | Không có `{% style %}` (không setting) |
 - **Busy:** `.cart-drawer__content[aria-busy='true']` → `cursor: progress`; chỉ `.cart-line-item__media` mờ `opacity: 0.6` với transition `--stf-duration-base`/`--stf-ease-out`. Không mờ chữ để axe `color-contrast` không bắt (Biên bản T04 A1).
 - **Chữ:** dùng class preset trong markup; chữ hoa của nút Order note nằm ở `cart-tools` (dòng tiền tự viết hoa trong `cart-summary`). Người dùng xác nhận: cỡ chữ ăn theo preset, KHÔNG thêm setting cỡ chữ (T02).
-- **Giá trị chưa có token (FR-CD-2):** rộng nút giỏ rỗng 210 = `calc(var(--stf-size-200) + var(--stf-size-10))`; cao nút ghi chú 50 → `--stf-size-48` (nay ở `cart-tools`).
+- **Giá trị chưa có token (FR-CD-2):** rộng tối thiểu của nút giỏ rỗng 210 = `min-inline-size: min(100%, calc(var(--stf-size-200) + var(--stf-size-10)))` (`min(100%, …)` để nút không lọt ra ngoài ở chữ lớn, FIX-64); cao nút ghi chú 50 → `--stf-size-48` (nay ở `cart-tools`).
 - **Bẫy:** `.cart-drawer__empty .button` dùng hai class (P2 T02). `margin-block-start` cho `ul` vì base.css reset `padding` của `ul[role=list]`.
 - Không `!important`, không hard-code màu.
 - **Lưu ý (cần designer xác nhận):** `opacity: 0.6` khi busy, nền hover và gạch chân tên sản phẩm (ở `cart-line-item`) do builder chọn; design-fidelity-qa "duyệt" ở T04 nhưng chưa có xác nhận của designer.
@@ -177,7 +177,7 @@ Chưa có toggle cho Checkout, câu thuế, View cart (FR-CD-1 là đề xuất)
 | `margin-inline` âm + `padding` `--stf-space-4`, `scroll-padding` | Vòng focus không bị cắt ở mép vùng cuộn |
 | `.cart-drawer__actions` `position: sticky` + công thức `bottom` ở mục 5.2 | Checkout luôn thấy; chân thấp thì hàng nút chìm bớt để chừa chỗ cho nút Order note và câu lỗi |
 | `.cart-drawer__actions:has(:focus-visible) { bottom: 0 }` | Focus không tự cuộn hàng đang chìm vào tầm nhìn, nên focus bàn phím kéo cả hàng lên. `:focus-visible` để bấm chuột không làm hàng nhảy dưới con trỏ |
-| `.cart-drawer__actions > *` `flex: 1 1 var(--stf-size-148); min-height: var(--stf-size-44)` | Hai nút một hàng, hẹp quá thì xuống dòng; vùng chạm 44 |
+| `.cart-drawer__actions > *` `--stf-sn-button-min-height: var(--stf-size-44); flex: 1 1 var(--stf-size-148)` | Hai nút một hàng, hẹp quá thì xuống dòng; vùng chạm 44. Dùng nút chỉnh của `button` chứ không đặt `min-height`: một luật `min-height` một class thắng hay thua tùy thứ tự gộp CSS. Nhãn dài thì xuống dòng và nút cao thêm (FIX-64) |
 
 - **Ưu:** chỉ CSS. **Nhược:** thêm một vùng cuộn lồng trong drawer. **Lưu ý:** 45dvh và 148 chưa có designer xác nhận.
 
@@ -252,9 +252,9 @@ Xem [cart-drawer-js.md](cart-drawer-js.md) và [cart-drawer-update-js.md](cart-d
 1. `shopify theme check --path .` → 0 error (cảnh báo `ValidScopedCSSClass` ở template đếm là đã biết).
 2. Theme dev upload không "Failed" cho `overlay-group.json` (xem bẫy upload ở [header-group-json.md](header-group-json.md) mục 3).
 3. Giỏ 3 dòng, 1440: DOM drawer ≈ 87 node (không `<path>`); tiêu đề "Cart (3)"; giá có mã tiền tệ.
-4. Giỏ rỗng: tiêu đề "Cart", không chân, nút "Continue shopping" rộng ≥ 210 px.
+4. Giỏ rỗng: tiêu đề "Cart", không chân, nút "Continue shopping" rộng ≥ 210 px (chỗ chứa hẹp hơn 210 px thì rộng bằng chỗ chứa, không tràn).
 5. Trang chỉ có 1 `#CartDrawer`, 0 id trùng.
-6. CSS 4 file cụm tiền = 3.105 B min (`node qa/css-size.cjs`, từ `tools/`).
+6. CSS 4 file cụm tiền = 2.996 B min (`node qa/css-size.cjs`, từ `tools/`).
 7. Axe toàn trang với drawer mở ở rỗng / 3 dòng: 0.
 8. Theme editor: tải lại section `cart-drawer`, bấm icon giỏ: mở đúng 1 lần (CHỜ NGƯỜI).
 9. Giỏ có hàng: chân có đúng 1 `.sn-cart-summary`, 2 nút trong `.cart-drawer__actions`; bấm +, câu vận chuyển và tổng khớp `/cart.js`.
