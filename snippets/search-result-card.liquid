@@ -10,7 +10,8 @@
 {%- enddoc -%}
 
 {%- liquid
-  assign card_image = product.featured_image
+  # featured_image is blank when the product has only a 3D model or videos: use the preview of its first media
+  assign card_image = product.featured_image | default: product.featured_media.preview_image
 -%}
 
 <li class="search-result-card">

@@ -126,13 +126,17 @@
 
     <li class="sn-product-set__item" data-set-item>
       <span class="sn-product-set__media">
-        {%- if set_product.featured_image != blank -%}
+        {%- liquid
+          # featured_image is blank when the product has only a 3D model or videos: use the preview of its first media
+          assign set_image = set_product.featured_image | default: set_product.featured_media.preview_image
+        -%}
+        {%- if set_image != blank -%}
           {%- liquid
             # The 80 by 100 box crops with cover, so a wide image is drawn wider than the box.
-            assign thumb_width = set_product.featured_image.aspect_ratio | times: 100 | ceil | at_least: 80
+            assign thumb_width = set_image.aspect_ratio | times: 100 | ceil | at_least: 80
             assign thumb_sizes = thumb_width | append: 'px'
           -%}
-          {{- set_product.featured_image | image_url: width: 480 | image_tag: class: 'sn-product-set__image', alt: '', widths: '80, 120, 160, 240, 320, 480', sizes: thumb_sizes, loading: 'lazy' -}}
+          {{- set_image | image_url: width: 480 | image_tag: class: 'sn-product-set__image', alt: '', widths: '80, 120, 160, 240, 320, 480', sizes: thumb_sizes, loading: 'lazy' -}}
         {%- endif -%}
       </span>
       <a class="sn-product-set__title" href="{{ set_product.url }}">{{ set_product.title | escape }}</a>

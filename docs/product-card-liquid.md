@@ -342,7 +342,7 @@ Khóa dịch: `product_card.*` (18 khóa, bảng ngay dưới). Khóa schema: xe
 **Đã xóa:** khóa quick view của "+N" (FIX-34, mục 1.10), `swatch_more_label` (PRD-08d), `add_to_cart`, `choose_options`, `choose_options_named` (nút chữ). Grep 2026-12-11 không còn nơi nào trong `snippets/ sections/ blocks/ assets/` dùng ba khóa này (`quick_view.add_to_cart` là khóa khác). Locale ngôn ngữ khác: chỉ có `en.default*.json`, không có gì cần đồng bộ.
 
 ## 5. Ảnh
-`image_url: width: 1066` + `widths: '165, 250, 360, 533, 720, 940, 1066'`, `sizes` do nơi gọi. Ảnh 1: `loading` do nơi gọi, `fetchpriority: 'high'` chỉ khi `fetchpriority == 'high'`. Ảnh vùng 2..n và ảnh swatch: `lazy`, `decoding: async`, nằm trong `<template>` nên chưa request. Không có ảnh: `placeholder_svg_tag` `product-1`, giữ tỉ lệ bằng `aspect-ratio` của `.product-card__media`.
+`image_url: width: 1066` + `widths: '165, 250, 360, 533, 720, 940, 1066'`, `sizes` do nơi gọi. Ảnh 1: `loading` do nơi gọi, `fetchpriority: 'high'` chỉ khi `fetchpriority == 'high'`. Ảnh vùng 2..n và ảnh swatch: `lazy`, `decoding: async`, nằm trong `<template>` nên chưa request. Không có ảnh thì dùng ảnh xem trước của media nổi bật (3D, video; FIX-67); không có cả hai: `placeholder_svg_tag` `product-1`, giữ tỉ lệ bằng `aspect-ratio` của `.product-card__media`.
 
 ## 6. CSS
 Tầng 3: một `{% stylesheet %}` cuối file; KHÔNG có `{% style %}` ngoài `style=""` inline của `--stf-product-card-ratio` và biến ô màu. CSS lưới size ở [product-card-sizes-liquid.md](product-card-sizes-liquid.md). Điểm cần biết:
