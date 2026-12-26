@@ -503,7 +503,7 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `gallery-a11y.cjs <chromium|firefox|webkit> <320|375|1440> <axe,button,zoom,reflow,keys,obscured,obscured200,names>`: PRD-25 gallery A1; axe cả khi hộp thoại, lỗi 422 và notice đang mở; cỡ và tương phản nút; bàn phím; quét 2.4.11 theo vị trí cuộn. Env OUT, BREAK.
 - `product-blocks-migrate.cjs`: PRD-30, chuyển `main-product` trong templates/product*.json từ khối static sang 8 khối kéo được; `--root <dir>`, `--write` (không có thì chỉ in), `--verify <bản sao gốc>`; không dùng mạng; mã thoát 0/1/2.
 - `product-model-ready-static.cjs <chromium|firefox|webkit> [key,leave,noposter,away]`: phím đầu tiên ngay khi `open`, đổi slide quanh `load`, thiếu `poster-dismissed`, focus ở nơi khác; `JS_DIR` để so hai bản, `WHEN` để giới hạn `leave`. Không cần storefront.
-- `streams.cjs` (luồng song song, xung đột file, lượt Shopify; chỉ theme-lead dùng): `node tools/qa/streams.cjs claim <tên> --dir main|draft|none [--files a,b] [--reads c] [--shopify]` · `release <tên>` · `list`. Thoát 1 = xung đột, không giao. Trạng thái: `tools/qa/.state/streams.json`.
+- `streams.cjs` (luồng song song, xung đột file, lượt Shopify; chỉ theme-lead dùng): `node tools/qa/streams.cjs next (việc giao được ngay) hoặc claim <tên> --dir main|draft|none [--files a,b] [--reads c] [--shopify]` · `release <tên>` · `list`. Thoát 1 = xung đột, không giao. Trạng thái: `tools/qa/.state/streams.json`.
 - `contact-form.cjs <browser> <bề rộng,…> <fields|error|success|two|focus|layout|page|fields-send|success-send>`: PRD-31, form liên hệ (giữ chữ khi lỗi, hai form, focus, header che, 200 %) và main-page; env FORMS_PATH, PAGE_PATH, PAGE_EMPTY_PATH, SHOT_DIR; gửi thật chỉ khi SEND=1; thoát 0/1/2/3. Thêm 12-26, trạng thái lỗi: Shopify không cho giả lỗi qua URL nên ca `fields`, `error` báo CHUA KIEM; `fields-send` sau MỘT lần gửi `a@b` đọc lại bốn ô, lưu HTML vào `.state/contact-form/error.html` rồi đo luôn focus, axe trong `main` và bố cục ở 320, 375, 768, 1440, chữ 100 % và 200 %, không gửi thêm. hCaptcha giữ trình duyệt tự động (0 POST): không lách, để người dùng gửi tay.
 - `section-snap.cjs <before|before again|diff again|after|diff> [--only=<trang>] [--dir=] [--templates=] [--force]`: PRD-31 (00-N1, A-N1), chụp HTML máy chủ và ảnh của section `rich-text`, `slideshow`, `trust-icons` trước và sau khi sửa code, ở 375 và 1440, rồi so. Thứ tự: `before`, `before again`, `diff again` (phải 0 khác), sửa code, `after`, `diff`. Hai mốc phải cùng địa chỉ gốc. Mặc định ghi `.state/prd31-before/`; `--force` ghi đè mốc cũ, mất là không chụp lại được. Bỏ qua có đếm: `role`, `tabindex`, `aria-*` của slideshow một slide. Luật chuẩn hóa ở đầu file; env STORE_PASSWORD, QA_BASE, STORE_URL, PREVIEW_THEME_ID; thoát 0 không khác, 1 có khác, 2 lỗi môi trường.
 - `quick-view-3d-static.cjs [chromium|firefox|webkit] [idle,early,paths,cover,esc,fail]`: PRD-29 T03c, 3D trong xem nhanh trên trang tĩnh, không cần storefront nhưng cần mạng (trình xem từ CDN Shopify); env FEATURE=<bản lưu `load_features`>, MUTANT=keep, nocover, nolisten, noretry, nocatch, eager, nofocus, noesc (cố ý làm hỏng, lượt đó phải FAIL); thoát 0/1.
@@ -518,3 +518,20 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 - `quick-view-3d-a11y.cjs <engine> <rộng ≥ 768> <focus,focus2,only,video,axe,cover,cover200,layout,contrast,forced>`: PRD-29 T03c, a11y của 3D trong xem nhanh trên trang thật; env DIR=rtl, OUT, HEIGHT, BREAK=old, always, arrows, noesc, xover, noname. Mã thoát 0/1/2
 - `product-model-static.cjs` (thêm 12-26, FIX-66): `tab` Tab không vào slide 3D khuất, `inert` lưới và carousel, `leave` focus khi rời slide; chạy từng ca một
 - `product-model.cjs` (thêm 12-26): `still` độ tự lắc, `editor` unload/load section 3 lần, `late` đổi slide khi module trễ, `recolor` đổi biến thể, `arriving` bấm lúc slide đang trượt vào; BREAK: noturn → open, swipe · arshift → ar · leak → editor · seenonly → late · keepgallery → recolor · nofinish → arriving. `cross-origin-import.cjs cross e-product-3d`: 3D khi asset khác tên miền; BREAK=nocors, nohost
+
+| `lighthouse-swap-set.cjs` | So Lighthouse trước/sau cho CẢ BỘ file trên một theme dev chạy từ bản sao (--path); SWAP_CHECK=1 để thử chuỗi nhận bản. Tham số ở đầu file |
+
+**Thêm 2026-12-26** (dùng và tham số: đầu mỗi file)
+
+| Script | Việc |
+|---|---|
+| `back-to-top.cjs` | nút về đầu trang: hiện, ẩn, focus, vị trí tránh thanh dính |
+| `button-wrap.cjs` | nhãn nút dài và chữ 200 % xuống dòng, không tràn |
+| `ledger-check.cjs` | sổ docs/progress.md khớp git, đúng trần byte (FAIL=0) |
+| `lighthouse-swap.cjs` | so Lighthouse trước/sau cho MỘT file trên theme dev |
+| `reveal-on-scroll.cjs` | section trượt vào khi cuộn: CLS, reduced-motion, không JS |
+| `search-empty-collection.cjs` | trang tìm kiếm trống hiện bộ sưu tập gợi ý |
+| `newsletter-inline-wrap.cjs` | <engine>: form nhận tin ở chân trang, 320/375 × chữ 100/200 % |
+| `newsletter-captcha-gap.cjs` | <inline|popup> [now|old] [engine]: ô, nút, form không lệch sau khi Shopify chèn hCaptcha; old PHẢI FAIL |
+| `notify-form-error-border.cjs` | [now or old] [engine]: tương phản viền ô lỗi ở 4 scheme, ô không đổi cỡ; old PHẢI FAIL |
+| `notify-form-captcha-gap.cjs` | <notify|contact> [now|old] [engine]: như trên, form báo khi có hàng và form liên hệ |

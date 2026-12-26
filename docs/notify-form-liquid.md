@@ -57,6 +57,7 @@ Video thiết kế không cho thấy form. Lead chốt: form mở ngay dưới n
 
 ## 6. CSS (tầng 3) và bẫy
 - `.notify-form__toggle` giống nút "Add to cart" mà nó thay, dạng viền; `__submit` là nút đặc primary. Cả hai dùng `--stf-bh`, `--stf-button-*`. Kiểu chép từ `product-form` (nợ, `docs/refactor-backlog.md`).
+- **Ô lỗi (FIX-73):** viền dày 2px theo màu chữ của ô, không dùng `--stf-status-danger` (scheme 3 chỉ 1,57:1, WCAG 1.4.11 cần 3:1; nay thấp nhất 6,15:1). Mất: viền không còn đỏ. Cùng cách với [contact-form](contact-form-liquid.md) mục 1.4. Kiểm: `node tools/qa/notify-form-error-border.cjs [now|old] [chromium|firefox|webkit]`, `old` phải FAIL.
 - `scroll-margin-block-start` trên form và khung kết quả giữ chúng không nằm dưới header dính khi nhảy `#`.
 - **`__failure` không có nền phụ**: trên nền phụ, màu lỗi của scheme-2 chỉ đạt 4,16:1 (dưới 4,5).
 - **Trạng thái form contact dùng chung cả trang.** `posted_successfully?` và `errors` của form `contact` đúng cho mọi form contact trên trang. Hôm nay footer và popup dùng form `customer` nên không lẫn; thêm section Contact vào trang sản phẩm thì Notify me sẽ báo theo kết quả của form kia (backlog).
@@ -68,7 +69,7 @@ Video thiết kế không cho thấy form. Lead chốt: form mở ngay dưới n
 - **Giải pháp.** `.notify-form__form > div { position: absolute; }` đưa nó ra khỏi lưới. Không ẩn nó, vì hCaptcha phải chạy tiếp. Được/Mất của các cách khác: [newsletter-form-liquid.md](newsletter-form-liquid.md) mục 1.5.
 - **Bẫy: không thêm `<div>` làm con trực tiếp của form này.** Nó sẽ rời lưới và đè lên phần khác. Cần bọc thì dùng thẻ khác.
 - **Giới hạn.** Nếu Shopify đổi sang captcha có ô tick, ô đó sẽ đè lên form: phải xem lại luật này.
-- **Đã đo** (320 và 1440 px): ô, nút, form lệch 0 px trên trang thật ở Chromium, Firefox và WebKit. NVDA/VoiceOver và máy thật: CHƯA KIỂM. CSS của snippet: 2182 B minified, 644 B gzip.
+- **Đã đo** (320 và 1440 px): ô, nút, form lệch 0 px trên trang thật ở Chromium, Firefox và WebKit. NVDA/VoiceOver và máy thật: CHƯA KIỂM. CSS của snippet: 2157 B minified, 635 B gzip (sau FIX-73).
 
 ## 7. Thử gửi thật
 1. Đẩy code lên một theme dev của store. Mở trang sản phẩm trên domain thật, thêm `?preview_theme_id=<id theme>&variant=<biến thể hết hàng>`. Không dùng `127.0.0.1`.

@@ -11,6 +11,10 @@
 - **06:** URL preview thật, trung vị nhiều lần, mobile + desktop, `shopify theme profile`; file dùng chung bị chạm → kiểm các nơi dùng (`docs/impact-map.md`).
 - **07:** axe trên tổ hợp đã chọn, bàn phím trọn luồng, 400%/320px, forced-colors, vùng chạm; NVDA/VoiceOver liệt kê riêng cho người dùng.
 
+## Dữ kiện để lead chạy song song
+- Mỗi task có một dòng **Điều phối:** `Sửa: … · Đọc: … · Trang thật: không | có | đo · Chờ: Task.NN hoặc -` (đường dẫn đầy đủ; lead chép vào Hàng đợi). Task vừa viết vừa cần trang thật: ghi hai dòng, một cho phần viết ở nháp, một cho phần đo.
+- File dùng chung (`workflow.md` 12.5 mục 1b) chỉ để ở MỘT task khi được; hai task cùng sửa thì ghi task sau chờ task trước.
+
 ## AC khi có schema, setting
 6b. Task nào tạo hoặc sửa `{% schema %}` có `presets` (thường là 01 và FIX schema) phải có một AC R: "Preset trùng default: 0. Mỗi khóa trong `presets[].settings` và trong `presets[].blocks.<id>.settings` đều khác `default` tương ứng (của chính file, hoặc của `blocks/<type>.liquid` với block con)". Người kiểm là code-reviewer; bằng chứng là bảng so khóa với default. Khi viết mục "Làm" và LƯU Ý: KHÔNG ghi "preset với chữ mẫu thô; default giữ chuỗi thô", vì câu này buộc khai cùng một giá trị ở hai nơi. Viết "chữ mẫu đặt ở `default`; preset chỉ khai giá trị khác default (nếu có, nêu rõ khóa và lý do)". Kế hoạch ghi giá trị preset trùng default thì hiểu là default, và báo lead.
 6c. Task nào thêm setting vào `{% schema %}` phải có một AC R (`CLAUDE.md` §0.2): "Mỗi setting mới có dòng lý do trong kế hoạch (vì sao setting toàn cục/preset/token có sẵn không đáp ứng); 0 setting trùng nghĩa với setting trong `config/settings_schema.json`; nhãn và `info` không dùng từ kỹ thuật; block thêm mới với default hiển thị đúng thiết kế". Người kiểm: code-reviewer (bảng setting mới → setting toàn cục gần nhất → lý do).

@@ -3,7 +3,7 @@
  *
  *   node tools/qa/agents-lint.cjs [--root <thư mục chứa CLAUDE.md và .claude>]
  * In: FAIL <phép kiểm> <file:dòng> <chi tiết>; cuối: FAIL=n. Thoát 0 sạch · 1 có FAIL · 2 không đọc được.
- * Kiểm: script được nhắc có thật · file knowledge được nhắc có thật · trần ký tự · frontmatter đủ · "Bước 0" giống nhau.
+ * Kiểm: script được nhắc có thật · file knowledge được nhắc có thật · mục CLAUDE.md được trỏ có thật (ở CLAUDE.md, cột "Mục" của nó, hoặc workflow.md) · trần ký tự · frontmatter đủ · "Bước 0" giống nhau.
  * KHÔNG bắt được: hai luật trái nghĩa nhau, luật lỗi thời mà câu chữ vẫn hợp lệ. Hai thứ đó phải đọc.
  */
 const fs = require('fs');
@@ -45,6 +45,23 @@ function checkReferences({ file, text }) {
   });
 }
 
+// Sections moved out of CLAUDE.md stay reachable through the "Mục" column of its section 2, or in workflow.md
+function loadSections() {
+  const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+  const claude = read('CLAUDE.md');
+  const headings = [claude, read('.claude/knowledge/workflow.md')].flatMap((text) => [...text.matchAll(/^#{2,3} (\d+(?:\.\d+)?)/gm)]);
+  const table = [...claude.matchAll(/^\| `[\w-]+\.md` \| ([^|]+)\|/gm)].flatMap(([, cell]) => [...cell.matchAll(/\b(\d+(?:\.\d+)?)\b/g)]);
+  return new Set([...headings, ...table].map(([, number]) => number));
+}
+
+function checkSections({ file, text }, sections) {
+  text.split('\n').forEach((line, index) => {
+    for (const [, number] of line.matchAll(/CLAUDE\.md`?,? \(?(?:§|mục )?(\d{1,2}(?:\.\d+)?)(?!\d|\.\d)/g)) {
+      if (!sections.has(number)) fail('muc', `${file}:${index + 1}`, `CLAUDE.md mục ${number} không còn`);
+    }
+  });
+}
+
 function checkSize({ file, name, text }) {
   const cap = CAPS[name] || DEFAULT_CAP;
   if (text.length > cap) fail('size', file, `${text.length} ký tự > trần ${cap}`);
@@ -72,7 +89,8 @@ function checkStepZero(agents) {
 try {
   const docs = loadDocs();
   const agents = docs.filter(({ file }) => file.startsWith('.claude/agents/'));
-  docs.forEach((doc) => { checkReferences(doc); checkSize(doc); });
+  const sections = loadSections();
+  docs.forEach((doc) => { checkReferences(doc); checkSections(doc, sections); checkSize(doc); });
   agents.forEach(checkFrontmatter);
   checkStepZero(agents);
   fails.forEach((line) => console.log(line));

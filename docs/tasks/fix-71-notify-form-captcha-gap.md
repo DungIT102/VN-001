@@ -23,3 +23,4 @@ Cỡ S. Lead lập theo quyền tự nhận đề xuất (người dùng, 22:24 
 ## Lịch sử
 - 2026-12-26 23:08: css-builder: N1 tái hiện (form cao thêm 8 px ở 320 và 1440), N2, N3, A1, P1 (+16 B nén), R1 ĐẠT ở Chromium; N2 cả Firefox. validate_theme VALID. code-reviewer: 0 P0, 0 P1, 2 P2 ở script (chế độ old phải ghim mã commit thay vì HEAD; script newsletter phải kiểm CSS cửa hàng trả về đúng bản mới).
 - 2026-12-26 23:12: WebKit: N2 ĐẠT 320 và 1440 (lead, qua proxy 9242). Hai góp ý P2 của code-reviewer đã sửa: chế độ old ghim commit cb195b6d.
+- 2026-12-26 23:22: FIX-73 sửa tiếp cùng file: viền ô lỗi.

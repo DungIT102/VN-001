@@ -119,6 +119,7 @@ const SOURCES = {
   [PLANNER]: [
     s('# ', 'gone', 'đầu file'),
     s('## Bẫy theo tầng', 'plan'),
+    s('## Dữ kiện để lead', 'plan'),
     s('## AC khi có schema', 'setting'),
     s('## AC cho mọi task viết code', 'code'),
     s('## AC khi tạo file', 'place'),

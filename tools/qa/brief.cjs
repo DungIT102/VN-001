@@ -25,6 +25,17 @@ const HISTORY = /Lịch sử/;
 const DECISION = /chốt|quyết định|trần CSS|sửa AC|AC [^.]*(đổi|sửa|thay)/i;
 const CODE_AGENTS = /(builder|reviewer|refactor|planner|engineer)$/;
 
+const TEST_AGENTS = /(auditor|qa)$/;
+const DRAFT_AGENTS = /(builder|refactor|engineer)$/;
+// Rules for running side by side (docs/plans/stream-dispatch.md): kept here once, so no agent file repeats them
+const STREAM_RULES = [
+  { when: () => true, text: '- Chỉ sửa file có trong lời giao. Cần file khác: dừng phần đó, làm phần còn lại, ghi tên file và lý do ở đầu báo cáo.' },
+  { when: (agent) => TEST_AGENTS.test(agent) || DRAFT_AGENTS.test(agent), text: '- Trang thật (9239, 9242, theme editor): chỉ khi lời giao ghi tên luồng. Viết xong script và thử trên trang tĩnh rồi mới `node tools/qa/streams.cjs turn <tên luồng>`; đo xong, gặp lỗi cần sửa code, hoặc bắt đầu đọc code và viết báo cáo thì `pause <tên luồng>` ngay. BẬN thì làm phần khác, không vòng chờ.' },
+  { when: (agent) => DRAFT_AGENTS.test(agent), text: '- Mặc định sửa ở thư mục nháp lead ghi trong lời giao, thử trên trang tĩnh. Sửa file theme ở thư mục chính chỉ khi lời giao ghi rõ.' },
+  { when: () => true, text: '- Lead đang đo Lighthouse (`streams.cjs list` có ĐANG-ĐO): không mở trình duyệt, không chạy lệnh nặng.' },
+  { when: () => true, text: '- Ba dòng cuối báo cáo: **File đã sửa:** … · **Còn cần trang thật:** có (việc gì) hoặc không · **Mở khóa:** việc nào làm tiếp được.' },
+];
+
 class Missing extends Error {}
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n');
 
@@ -207,6 +218,7 @@ function print(pack) {
   out.push(`Nhóm khớp nhưng thuộc vai khác: ${pack.outside.map((name) => MAP.MODULES[name].title).join(', ') || 'không'}.`);
   if (pack.criteria.dropped.length) out.push("", "AC của người kiểm khác (chỉ để hiểu khi AC của bạn nhắc tới, KHÔNG kiểm):", ...pack.criteria.dropped, "");
   out.push('Thấy việc chạm tới phần không có luật ở đây: DỪNG và ghi `HỎI LEAD`.');
+  out.push('', '## 6. Chạy cùng luồng khác', ...STREAM_RULES.filter(({ when }) => when(pack.agent)).map(({ text }) => text));
   return `${out.join('\n')}\n`;
 }
 
@@ -295,6 +307,8 @@ function selftest() {
     'danh sách file ở đoạn sau vẫn đọc được': editableFiles([{ head: '## 1', body: '**File được phép sửa**\n- `sections/x.liquid`\n\nchữ `blocks/y.liquid`\n' }], []).map((file) => file.path).join() === 'sections/x.liquid',
     'agent kiểm không cần file được sửa': editableFiles([{ head: '## 1', body: 'chữ\n' }], [], true).length === 0,
     'lọc AC: bỏ dòng người khác, giữ dòng không đọc được': (({ text, dropped }) => dropped.length === 1 && dropped[0].includes("|N1|") && text.includes('|R1|') && text.includes('|X1|'))(filterCriteria(table2, 'code-reviewer')),
+    'luật chạy song song: agent kiểm có lượt trang thật, doc-writer thì không': STREAM_RULES.filter(({ when }) => when('a11y-auditor')).length === 4 && STREAM_RULES.filter(({ when }) => when('doc-writer')).length === 3,
+    'luật chạy song song: builder có thêm thư mục nháp': STREAM_RULES.filter(({ when }) => when('css-builder')).length === 5,
     'builder nhận đủ AC': filterCriteria(table2, 'css-builder').dropped.length === 0,
   };
   const wrong = Object.entries(cases).filter(([, passed]) => !passed);

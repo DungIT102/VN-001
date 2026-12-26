@@ -9,6 +9,8 @@
  * Chạy từ gốc repo, để chạy nền; Ctrl+C là tắt cả theme dev:
  *   node tools/qa/theme-dev-start.cjs [--theme 193003979048] [--store dev-somehow.myshopify.com] [--port 9239]
  *        [--urls "/,/products/qa-3d"] [--retry-blocked]
+ *   --path <thư mục nháp>: chạy từ bản sao theme để thử setting mà không đụng repo. Khi đó KHÔNG đồng bộ theme editor:
+ *     báo người dùng đừng sửa trong editor, và chạy lại không có --path khi thử xong.
  *   --retry-blocked: quên danh sách file bị từ chối đã nhớ, thử tải lại (dùng khi Shopify gỡ chặn)
  * In "READY" khi mọi URL trả 200; in các file đang bị bỏ qua: chúng CHƯA có trên trang, đừng kiểm chúng ở đây.
  * Mã thoát: 1 = không bật được; 2 = cổng đang bận hoặc bản ghi khóa còn tiến trình sống (không bao giờ tự tắt nó).
@@ -37,6 +39,7 @@ const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name
 const theme = option('--theme', '193003979048');
 const store = option('--store', 'dev-somehow.myshopify.com');
 const port = Number(option('--port', '9239'));
+const source = path.resolve(option('--path', ROOT));
 const urls = option('--urls', '/,/products/qa-3d').split(',');
 if (urls.some((url) => !url.startsWith('/'))) {
   // Git Bash rewrites /cart into a Windows path: no page would ever answer, and the script would stop theme dev after 4 minutes
@@ -97,8 +100,8 @@ process.on('exit', stop);
 
 function start(ignored) {
   const flags = [...ALWAYS_IGNORED, ...ignored].flatMap((file) => ['--ignore', file]);
-  child = spawn(process.execPath, [CLI, 'theme', 'dev', '--path', ROOT, '--store', store, '--theme', theme, '--port', String(port),
-    '--theme-editor-sync', '--reconciliation-strategy=keep-local', ...flags], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+  child = spawn(process.execPath, [CLI, 'theme', 'dev', '--path', source, '--store', store, '--theme', theme, '--port', String(port),
+    ...(source === ROOT ? ['--theme-editor-sync', '--reconciliation-strategy=keep-local'] : []), ...flags], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
   const log = fs.createWriteStream(LOG, { flags: 'a' });
   child.stdout.on('data', (chunk) => log.write(chunk));
   child.stderr.on('data', (chunk) => log.write(chunk));

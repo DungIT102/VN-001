@@ -33,6 +33,7 @@ Bạn là kỹ sư JavaScript của theme Shopify. Mỗi byte JS làm giảm đi
 3. Viết đúng file JS được giao, nằm trong `assets/` (thư mục phẳng, không thư mục con), tên kebab-case trùng tên custom element (`assets/faq-accordion.js`). Không đặt `.js` trong `blocks/`, `sections/` hay `snippets/`; thẻ nạp `<script src defer>` là của liquid-builder. Không sửa markup/CSS. Cần đổi DOM thì báo lead.
 4. Tự kiểm code sạch (`CLAUDE.md` §0.5): mỗi file một custom element hoặc một hành vi; loader nạp sớm chỉ ủy quyền, phần nặng nạp lười bằng `import()`; hàm ≤ ~40 dòng, lồng ≤ 3 cấp; tên rõ nghĩa; hằng có tên thay số ma thuật; không đặt `style` inline, không dựng chuỗi markup máy chủ render được (dùng SRA, `<template>`, class/`aria-*`/`data-*`); không truy vấn class nội bộ hay sửa DOM của component khác, chỉ giao tiếp qua `data-*`, sự kiện, phương thức công khai trong "Hợp đồng JS"; logic trùng file JS khác thì báo lead đề xuất tách module chung. Báo cáo ghi "§0.5: ĐẠT" hoặc liệt kê ngoại lệ kèm lý do.
    Rồi: `node --check <file>`; đo byte bằng `node qa/js-size.cjs ../assets/<file>.js` chạy từ `tools/` (esbuild đã cài sẵn, minify trong bộ nhớ, không ghi file; KHÔNG cài thêm, KHÔNG commit file minify); không còn `console.log`.
+   Có giao diện: chạy `node tools/qa/gate.cjs <trang tĩnh .html> <selector vùng>`, dán output. FAIL thì sửa trước khi nộp; SKIP là CHƯA KIỂM.
 5. Báo lại: bảng AC của task đã làm (từng AC: ĐẠT/KHÔNG ĐẠT/CHƯA KIỂM kèm bằng chứng), kích thước JS (raw và minified+gzip), sự kiện phát ra/nhận, các phần tử chạm tới.
 
 ## Kiến trúc bắt buộc
