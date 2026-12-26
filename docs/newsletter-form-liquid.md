@@ -83,7 +83,7 @@ Không dùng `display: none`: hCaptcha phải tiếp tục chạy.
 | Chọn theo class `.h-captcha` | Chỉ chạm đúng một phần tử | Bên thứ ba đổi tên class thì khe 12 px quay lại, không báo lỗi | Đã loại |
 
 **Bẫy: không thêm `<div>` làm con trực tiếp của form này.** Nó sẽ bị `position: absolute` và đè lên phần khác. Cần bọc thì dùng thẻ khác.
-**Đã đo:** Chromium, 320 và 1440 px, cả hai biến thể: ô, nút, form lệch 0 px, hCaptcha vẫn nạp. Firefox và WebKit: chưa đo.
+**Đã đo:** Chromium, 320 và 1440 px, cả hai biến thể: ô, nút, form lệch 0 px, hCaptcha vẫn nạp. Firefox và WebKit: cùng kết quả (2026-12-26).
 
 ## 2. Tham số `render`
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
