@@ -92,10 +92,18 @@
 
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
-  - .newsletter-form--inline: One row, field:button = 2:1, button never narrower than its label (max-content floor).
-      DOM order is field, error, button: explicit areas keep field + button on row 1 and put the error below, full width
-  - .newsletter-form--inline .newsletter-form__error: Error spans both columns under the row. inline-size 0 + min 100% keeps its text out of column sizing,
-      so a long message cannot widen the button column; anywhere breaks long unbroken strings (base.css p only has break-word).
+  - .newsletter-form--popup > div, .newsletter-form--inline > div: not ours. Shopify appends an empty-looking div (hCaptcha, 0px tall) to the
+      form once the email field is used, and as a grid or flex item it added one more gap (12px). Out of flow, not hidden: hCaptcha must
+      keep running. By tag, so it does not depend on a third-party class. The theme must not add a direct child div to this form
+  - .newsletter-form--inline: One row, field:button = 2:1. The button drops below, both full width, when the two minimum widths
+      no longer fit (enlarged text, long label, WCAG 1.4.4). Flex, not a container query: the break depends on the label length
+  - .newsletter-form--inline .newsletter-form__input: 99999 takes all the free space of a shared row, so the button stays at its third.
+      At least 8rem, capped at 100%: at 200% text 8rem is wider than a 320 screen allows
+  - .newsletter-form--inline .newsletter-form__submit: basis = a third of the row without the gap; grow 1 fills the row when it is alone.
+      A plain 2:1 grow would be off, padding counts before the space is shared. fit-content = one-line label, capped at the row, so a longer label wraps.
+      max-content would run off the screen
+  - .newsletter-form--inline .newsletter-form__error: DOM order is field, error, button; order 1 keeps field + button together and puts
+      the error on its own row last. anywhere, not break-word: a long unbroken string must not widen the auto grid column of the footer block.
   - .newsletter-form__input: FR-NP-1
   - .newsletter-form__input: typed text stays as entered; .body-sm uppercase applies only to the placeholder
   - .newsletter-form__submit: same height as the input; button.liquid reads var(--stf-bh)
@@ -111,24 +119,30 @@
     gap: var(--stf-space-12);
   }
 
+  .newsletter-form--popup > div,
+  .newsletter-form--inline > div {
+    position: absolute;
+  }
+
   .newsletter-form--inline {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(max-content, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--stf-space-12);
   }
 
   .newsletter-form--inline .newsletter-form__input {
-    grid-area: 1 / 1;
+    flex: 99999;
+    min-width: min(var(--stf-size-64) * 2, 100%);
   }
 
   .newsletter-form--inline .newsletter-form__submit {
-    grid-area: 1 / 2;
+    flex: 1 calc((100% - var(--stf-space-12)) / 3);
+    min-width: fit-content;
   }
 
   .newsletter-form--inline .newsletter-form__error {
-    grid-area: 2 / 1 / 3 / -1;
-    inline-size: 0;
-    min-inline-size: 100%;
+    order: 1;
+    width: 100%;
     overflow-wrap: anywhere;
   }
 
