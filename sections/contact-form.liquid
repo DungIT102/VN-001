@@ -114,7 +114,7 @@
 
         <div class="s-contact-form__field s-contact-form__field--full">
           <label class="s-contact-form__label body-md" for="{{ message_id }}">{{ 'contact_form.message_label' | t }}</label>
-          <textarea class="s-contact-form__input s-contact-form__input--message" id="{{ message_id }}" name="contact[body]" rows="6">
+          <textarea class="s-contact-form__input s-contact-form__input--message" id="{{ message_id }}" name="contact[body]" rows="6" required>
             {{- form.body | escape -}}
           </textarea>
         </div>

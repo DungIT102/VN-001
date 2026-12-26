@@ -10,6 +10,7 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet, which reaches every page, so it is kept short):
   .shopify-policy__container: class set by Shopify and only printed on policy pages; .rte is not used as a selector because apps may print it elsewhere. Shopify's own policy stylesheet loads before this one, already centres the column and the title, and limits the column to 65ch, replaced here
+  .shopify-policy__container (text size): not set here, the body text of base.css is inherited, as in the main-page section
   .shopify-policy__container h1: same size as the main-page title, one step below h1 in base.css; its bottom margin collapses with the first margin of the body
   .shopify-policy__container * + *: base.css removes all margins; inline elements ignore block margins, so only blocks are spaced
   .shopify-policy__container :is(h2 to h6): body size like typed headings in rich-text, only h2 is larger and keeps the heading font; letter-spacing is reset because the presets space headings for much larger sizes
@@ -20,8 +21,6 @@
   .shopify-policy__container {
     max-width: var(--stf-container-md);
     padding: var(--stf-space-64) var(--stf-layout-padding);
-    font-size: var(--stf-fs-md);
-    line-height: var(--stf-lh-md);
     overflow-wrap: anywhere;
 
     & h1 {
@@ -41,7 +40,8 @@
     }
 
     & h2 {
-      font-size: var(--stf-fs-lg);
+      font-size: var(--stf-fs-xl);
+      line-height: var(--stf-lh-xl);
       font-family: var(--stf-ff-heading);
     }
 

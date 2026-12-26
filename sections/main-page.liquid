@@ -14,7 +14,7 @@
 -%}
 
 {%- capture content_html -%}
-  {%- render 'rich-text', content: page.content -%}
+  {%- render 'rich-text', content: page.content, class: 'sn-rich-text--large' -%}
 {%- endcapture -%}
 {%- assign content_text = content_html | strip -%}
 
@@ -35,6 +35,7 @@
 
 {% comment %}
   .s-main-page--narrow, --wide: only change the local max width read by __inner; same three widths as the rich-text section
+  Page content text: sn-rich-text--large of the rich-text snippet, so it reads at the body size of base.css
   Tables, images and iframes of the page content are fitted by the rich-text snippet and base.css
 {% endcomment %}
 {%- stylesheet -%}

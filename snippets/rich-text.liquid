@@ -5,7 +5,7 @@
   Nothing is printed when the content has no text, image, iframe or video.
 
   @param {string} content - Required. HTML written by the merchant; printed as is.
-  @param {string} [class] - Optional. Extra class for the root element.
+  @param {string} [class] - Optional. Extra class for the root element; sn-rich-text--large gives page-sized text instead of the small default.
 
   @example
   {% render 'rich-text', content: product.description %}
@@ -113,6 +113,7 @@
   .sn-rich-text :where(h1, h2): same size as the block heading above, typed headings must not outsize it; lower levels switch to the body font, because one pixel alone does not show the difference
   .sn-rich-text :where(li:has(a)): short links in neighbouring list items need their centres 24px apart (WCAG 2.5.8); this rule must stay after the li + li rule
   .sn-rich-text :where(iframe): CSS wins over the width and height attributes of pasted embeds
+  .sn-rich-text--large: takes the size and line height of the text around the snippet (the body text of base.css); typed h1 and h2 go up to xl to stay larger. Must stay after the .sn-rich-text rules, which have the same specificity
   .sn-rich-text__table: scroll area; the focus ring of base.css is drawn outside its own box, so it is not clipped
   .sn-rich-text :where(th, td): the root breaks long words anywhere, which would squeeze columns instead of scrolling; the min width keeps ranges such as 82-86 on one line
 {% endcomment %}
@@ -186,6 +187,16 @@
 
     & :where(th) {
       background-color: var(--stf-scheme-bg-secondary);
+    }
+  }
+
+  .sn-rich-text--large {
+    font-size: inherit;
+    line-height: inherit;
+
+    & :where(h1, h2) {
+      font-size: var(--stf-fs-xl);
+      line-height: var(--stf-lh-xl);
     }
   }
 

@@ -485,7 +485,7 @@
     "name_label": "Name",
     "email_label": "Email (required)",
     "phone_label": "Phone number",
-    "message_label": "Message",
+    "message_label": "Message (required)",
     "submit": "Send message",
     "success": "Thanks for contacting us. Your message has been sent.",
     "error": "Your message was not sent. Please check the form and try again.",
