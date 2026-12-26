@@ -1,0 +1,168 @@
+{%- doc -%}
+  One quote of the press-quotes section: logo, quote, author, publication name and a link to the article.
+  From two quotes up, the section moves the logo into its row of tabs. It finds the root and the logo
+  frame by their exact opening tags, and the name through data-press-name: change them in both files.
+  The text size of the quote is a setting of the section, read here.
+  The logo is decorative (alt=""), because the name is always printed as text next to it.
+  A quote without text is printed in the theme editor only, even when it has a logo.
+
+  @example
+  {%- content_for 'blocks' -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign logo = block.settings.logo
+  assign quote = block.settings.quote
+  assign author = block.settings.author | strip
+  assign link = block.settings.link
+
+  assign quote_class = 'heading-2xl'
+  if section.settings.text_size == 'medium'
+    assign quote_class = 'heading-lg'
+  endif
+
+  assign publication = block.settings.title | strip
+  if publication == blank
+    assign publication = logo.alt | strip
+  endif
+
+  assign nbsp_character = '%C2%A0' | url_decode
+  assign quote_text = quote | strip_html | replace: '&nbsp;', '' | replace: nbsp_character, '' | strip
+
+  # The logo is 40px high (--stf-size-40 in the styles), so its width follows from its own shape.
+  assign logo_height = 40
+  assign logo_ratio = logo.aspect_ratio | default: 1
+  assign logo_sizes = logo_ratio | times: logo_height | ceil | append: 'px'
+-%}
+
+{%- if quote_text != blank or request.design_mode -%}
+  <div class="b-press-quote" id="PressQuote-{{ section.id }}-{{ block.id }}" data-section-tab-panel data-press-name="{{ publication | escape }}" {{ block.shopify_attributes }}>
+    {%- if quote_text == blank -%}
+      <p class="b-press-quote__hint body-md">{{ 'press_quotes.editor_empty_item' | t }}</p>
+    {%- else -%}
+      {%- if logo != blank -%}
+        <div class="b-press-quote__logo" data-press-logo>
+          {{- logo | image_url: width: 960 | image_tag: class: 'b-press-quote__logo-image', alt: '', widths: '60, 80, 120, 160, 240, 320, 480, 640, 960', sizes: logo_sizes, loading: 'lazy' -}}
+        </div>
+      {%- endif -%}
+      <figure class="b-press-quote__figure">
+        <blockquote class="b-press-quote__quote {{ quote_class }}">{% render 'safe-rich-text', content: quote %}</blockquote>
+        {%- if author != blank or publication != blank -%}
+          <figcaption class="b-press-quote__caption body-md">
+            {%- if author != blank -%}
+              <span class="b-press-quote__author">{{ author | escape }}</span>
+              {%- if publication != blank %}, {% endif -%}
+            {%- endif -%}
+            {%- if publication != blank -%}
+              <span class="b-press-quote__publication">{{ publication | escape }}</span>
+            {%- endif -%}
+          </figcaption>
+        {%- endif -%}
+      </figure>
+      {%- if link != blank -%}
+        <a class="b-press-quote__link body-md" href="{{ link | escape }}">
+          {{- 'press_quotes.read_article' | t -}}
+          {%- if publication != blank -%}
+            <span class="visually-hidden">, {{ publication | escape }}</span>
+          {%- endif -%}
+        </a>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{%- comment -%}
+  .b-press-quote: must stay display block, the value the section gives back to a closed quote.
+  .b-press-quote__logo-image: styled on the image itself, because the section moves it out of its frame into a tab.
+  The height is the 40 of logo_height above; width auto beats the width attribute of the image; contain keeps the shape of a logo wider than the screen.
+  .b-press-quote__quote :is(ul, ol): merchant text has no classes; markers stay next to the centered lines.
+{%- endcomment -%}
+{%- stylesheet -%}
+  .b-press-quote {
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .b-press-quote__logo {
+    display: flex;
+    justify-content: center;
+    margin-block-end: var(--stf-space-32);
+  }
+
+  .b-press-quote__logo-image {
+    width: auto;
+    height: var(--stf-size-40);
+    object-fit: contain;
+  }
+
+  .b-press-quote__quote {
+    > * + * {
+      margin-block-start: var(--stf-space-16);
+    }
+
+    :is(ul, ol) {
+      padding: 0;
+      list-style-position: inside;
+    }
+  }
+
+  .b-press-quote__caption {
+    margin-block-start: var(--stf-space-20);
+  }
+
+  .b-press-quote__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--stf-size-44);
+    margin-block-start: var(--stf-space-8);
+    color: inherit;
+  }
+
+  .b-press-quote__hint {
+    padding: var(--stf-space-32) var(--stf-space-16);
+    border: var(--stf-border-thin) dashed var(--stf-scheme-border);
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:press_quote.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "t:press_quote.settings.title.label",
+      "info": "t:press_quote.settings.title.info"
+    },
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "t:press_quote.settings.logo.label",
+      "info": "t:press_quote.settings.logo.info"
+    },
+    {
+      "type": "richtext",
+      "id": "quote",
+      "label": "t:press_quote.settings.quote.label",
+      "default": "t:press_quote.settings.quote.default"
+    },
+    {
+      "type": "text",
+      "id": "author",
+      "label": "t:press_quote.settings.author.label"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:press_quote.settings.link.label",
+      "info": "t:press_quote.settings.link.info"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:press_quote.name"
+    }
+  ]
+}
+{% endschema %}

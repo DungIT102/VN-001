@@ -483,5 +483,12 @@
     "button": {
       "default_label": "Button"
     }
+  },
+  "press_quotes": {
+    "tabs_label": "Press quotes",
+    "default_name": "Quote {{ number }}",
+    "read_article": "Read the article",
+    "editor_empty": "Add a press quote to show this section.",
+    "editor_empty_item": "Add the text of the quote to show it here."
   }
 }

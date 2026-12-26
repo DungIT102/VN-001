@@ -12,11 +12,11 @@
 ### Đổi trích dẫn
 | Cách | Được | Mất |
 |-|-|-|
-| **A. Hàng logo là tab, dùng lại `outfit-tabs.js` của H3 (chọn)** | Đúng ý "logo làm nút chuyển"; không thêm file JS; tắt JS vẫn đọc được | Phải chờ H3 xong; mỗi lúc chỉ thấy một trích dẫn |
+| **A. Hàng logo là tab, dùng lại `section-tabs.js` của H3 (chọn)** | Đúng ý "logo làm nút chuyển"; không thêm file JS; tắt JS vẫn đọc được | Phải chờ H3 xong; mỗi lúc chỉ thấy một trích dẫn |
 | B. Xếp mọi trích dẫn thành lưới, không JS | Nhẹ nhất, đọc hết ngay | Khác điều người dùng đã chốt |
 | C. Carousel tự chạy | Có chuyển động | Chữ tự đổi khó đọc, cần nút dừng; nặng nhất |
 
-Phản biện A: `outfit-tabs.js` mang tên `outfits`. Task-planner xét đổi tên thành `section-tabs.js` ngay ở H3 Task.03 (file chưa phát hành) để dùng chung. Đổi đề xuất nếu hành vi hai bên khác nhau quá một tham số: khi đó tách file.
+Phản biện A: cần file tab không gắn với `outfits`. Đã giải quyết 2026-12-25 ở H3 Task.03: `assets/section-tabs.js` (phần tử `section-tabs`, móc `data-tabs-src`, `data-section-tabs`, `data-section-tab-panel`; tắt JS thì section tự lo CSS `:target`). Đổi đề xuất nếu hành vi hai bên khác nhau quá một tham số: khi đó tách file.
 KHÔNG tự chuyển trích dẫn.
 
 ### Trang blog
@@ -51,6 +51,8 @@ Dùng lại: `header-text`, `scroll-row`, `pagination`, `safe-rich-text`, `image
 - `press-quotes`: `text_size` Medium / **Large** · `color_scheme`. `_press-quote`: `title` (tên báo; chữ của nút khi thiếu logo) · `logo` · `quote` richtext · `author` · `link`.
 - `blog-posts`: `blog` · `posts_to_show` 3–9, **6** · `show_date` · `show_excerpt` · `show_view_all` · `color_scheme`.
 - `main-blog`: `show_date`, `show_author`, `show_excerpt`. `main-article`: `show_date`, `show_author`.
+
+Lý do 7 setting của press-quotes: text_size (câu dài và ngắn cần cỡ khác nhau theo section, giá trị trỏ về preset chữ có sẵn); color_scheme (chọn màu từng section như các section khác); title, logo, quote, author, link (nội dung riêng của từng trích dẫn, không có setting toàn cục tương ứng).
 
 ## 4. Thứ tự
 H3 xong → H4a `press-quotes` (t01-02, t03 nối tab) → H4b `article-card` + `main-blog` + `main-article` → H4c `blog-posts` → perf chung → tài liệu.
