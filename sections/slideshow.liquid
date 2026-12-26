@@ -51,9 +51,10 @@
   - .slideshow: unset = transparent
   - .slideshow .carousel__controls: controls precede the track in DOM and are absolute (hero, every controls_position); the slides' positioned media/overlay/content would paint over them
   - .slideshow .carousel__track > .shopify-block: content_for 'blocks' wraps each slide in div.shopify-block; without this the wrapper, not .carousel__slide, is the flex item of the track
-  - .slideshow--fit_screen: the track needs a definite height: the vertical track (Right controls, every viewport) stacks slides in a column
+  - .slideshow--fit_screen: the frame is as tall as the window. Only the vertical track (Right controls, two or more slides) needs it as a definite height; elsewhere it is a minimum, see the :is() rule
   - .slideshow--medium, --small: the floor is in rem, so it grows with the text size on short screens
-  - .slideshow--medium, --small with one slide (no controls, so no --controls-minimal class) or Bottom controls: the height becomes a minimum, so enlarged text makes the frame grow instead of being cut. Not with Right controls and two or more slides: the vertical track needs a definite height. row: another carousel on the page defines the element, which would turn the track of a single slide vertical. --stf-slide-px-end initial: no controls column to clear, so the text of a single slide stays centered on phones
+  - .slideshow--fit_screen .carousel--controls-minimal.carousel--controls-end: the vertical track cannot grow with its content, so it gets a rem floor only when the text is enlarged. (1rem - 16px) is 0 at the default root size, so min() is 0 and the slide stays 100svh, even on a phone held sideways; from about 104 % text size the product by 999 passes the floor, which then applies. Page zoom leaves 1rem at 16px, so it adds no floor
+  - .slideshow--fit_screen, --medium, --small with one slide (no controls, so no --controls-minimal class) or Bottom controls: the height becomes a minimum, so enlarged text makes the frame grow instead of being cut. Not with Right controls and two or more slides: the vertical track needs a definite height, so very long content can still be cut there, even with the floor above. row: another carousel on the page defines the element, which would turn the track of a single slide vertical. --stf-slide-px-end initial: no controls column to clear, so the text of a single slide stays centered on phones
   - .slideshow .carousel--controls-end (below 48em): --stf-slide-px-end = 64px (read by slide-frame) so slide text clears the Right column (16 inset + 36 button = 52); start padding stays 24px; Bottom sets nothing
   - .slideshow--adapt .carousel__track: adapt: ratio of slide 1 image (set by slide-frame), 16/9 when slide 1 has none; 3/4 on mobile
 {% endcomment %}
@@ -74,6 +75,10 @@
     --stf-carousel-height: 100svh;
   }
 
+  .slideshow--fit_screen .carousel--controls-minimal.carousel--controls-end {
+    --stf-carousel-height: max(100svh, min(var(--stf-size-576), (1rem - 16px) * 999));
+  }
+
   .slideshow--medium {
     --stf-carousel-height: max(70svh, var(--stf-size-480));
   }
@@ -82,7 +87,7 @@
     --stf-carousel-height: max(45svh, var(--stf-size-384));
   }
 
-  :is(.slideshow--medium, .slideshow--small)
+  :is(.slideshow--fit_screen, .slideshow--medium, .slideshow--small)
     :not(.carousel--controls-minimal.carousel--controls-end) > .carousel__track {
     --stf-slide-px-end: initial;
     flex-direction: row;
