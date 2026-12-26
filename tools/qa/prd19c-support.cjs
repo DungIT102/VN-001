@@ -135,7 +135,8 @@ async function pageParts(page, url) {
     const column = doc.querySelector('.main-product__info');
     const region = (name) => doc.querySelector(`.main-product [data-product-region="${name}"]`);
     return {
-      info: region('info') && region('info').outerHTML,
+      // mỗi khối _product-* là một vùng info, nối theo thứ tự tài liệu
+      info: [...doc.querySelectorAll('.main-product [data-product-region="info"]')].map((el) => el.outerHTML).join('\n'),
       picker: region('picker') && region('picker').outerHTML,
       buy: region('buy') && region('buy').outerHTML,
       children: column && [...column.children].map((c) => `${c.tagName.toLowerCase()}.${c.getAttribute('class') || ''}[${c.getAttribute('data-product-region') || ''}]>${(c.firstElementChild && c.firstElementChild.getAttribute('class')) || ''}`).join('\n')
@@ -612,11 +613,20 @@ async function runPickup() {
       check(`pickup ${blocks} block, ${step}`, JSON.stringify(got) === JSON.stringify(texts), got, JSON.stringify(texts));
     }
     await page.evaluate(() => { window.__qaPickup = { texts: null }; });
-    const mark = () => page.evaluate(() => ['info', 'picker', 'buy'].forEach((n) => { document.querySelector(`.main-product [data-product-region="${n}"]`).__qaOld = true; }));
+    const mark = () => page.evaluate(() => ['info', 'picker', 'buy'].forEach((n) => {
+      const regions = document.querySelectorAll(`.main-product [data-product-region="${n}"]`);
+      if (!regions.length) throw new Error(`thiếu vùng ${n}`);
+      regions.forEach((r) => { r.__qaOld = true; });
+    }));
     await mark();
     color = color === 'Black' ? 'Red' : 'Black';
     const isChanged = await change(color).then(() => true, () => false);
-    const kept = await page.evaluate(() => ['info', 'picker', 'buy'].filter((n) => document.querySelector(`.main-product [data-product-region="${n}"]`).__qaOld));
+    // Giữ lại chỉ một vùng cũ cũng là không đổi
+    const kept = await page.evaluate(() => ['info', 'picker', 'buy'].filter((n) => {
+      const regions = [...document.querySelectorAll(`.main-product [data-product-region="${n}"]`)];
+      if (!regions.length) throw new Error(`mất vùng ${n}`);
+      return regions.some((r) => r.__qaOld);
+    }));
     check(`pickup ${blocks} block, phản hồi thiếu vùng pickup`, isChanged && !kept.length, { isChanged, vùngKhôngĐổi: kept }, 'info, picker, buy vẫn đổi');
   }
   check('pickup 0 lỗi console', !consoleErrors.length, consoleErrors.slice(0, 5), '0');

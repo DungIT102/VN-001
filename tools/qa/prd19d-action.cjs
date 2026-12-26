@@ -565,7 +565,8 @@ async function runBarVariant() {
   const isChanged = await pick(page, 1, 'Red', ids['Red/S']);
   const state = await page.evaluate(() => ({
     patched: window.__qaPatched || 0,
-    kept: ['info', 'picker', 'buy'].filter((n) => document.querySelector(`.main-product [data-product-region="${n}"]`)?.__qaOld)
+    // Giữ lại chỉ một vùng cũ cũng là không đổi
+    kept: ['info', 'picker', 'buy'].filter((n) => [...document.querySelectorAll(`.main-product [data-product-region="${n}"]`)].some((r) => r.__qaOld))
   }));
   check('T03b-N2 phản hồi thiếu vùng sticky: vùng khác vẫn đổi', isChanged && state.patched > 0 && !state.kept.length, { isChanged, ...state }, 'info, picker, buy đổi');
   check('T03b-N2 0 lỗi console', consoleErrors.length === errorsBefore && !pageErrors.length, consoleErrors.slice(errorsBefore, errorsBefore + 5), '0');
