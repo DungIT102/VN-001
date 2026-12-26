@@ -19,7 +19,7 @@ const U = STORE + '/?view=qa-home-h3-outfits';
   const geo = () => p.evaluate(() => {
     const s = document.querySelector('.s-outfits');
     const r = (n) => Math.round(n * 10) / 10;
-    const ps = [...s.querySelectorAll('[data-outfit-panel]')];
+    const ps = [...s.querySelectorAll('[data-section-tab-panel]')];
     const header = document.querySelector('.site-header');
     const h = header.getBoundingClientRect();
     const shown = (x) => getComputedStyle(x).display !== 'none' && x.getBoundingClientRect().height > 0;
@@ -32,7 +32,7 @@ const U = STORE + '/?view=qa-home-h3-outfits';
       visible: v, headerPos: getComputedStyle(header).position, headerTop: r(h.top), headerBottom: r(h.bottom), panelTop: r(b.top), gap: r(b.top - h.bottom),
       vh: innerHeight, topHit: !!el && ps[i].contains(el), hit: el && String(el.className), tabTops: tabs.map((t) => r(t.getBoundingClientRect().top)),
       underline: tabs.map((t) => getComputedStyle(t).textDecorationLine), scrollY: r(scrollY),
-      others: [...document.querySelectorAll('.s-outfits')].slice(1).map((o) => [...o.querySelectorAll('[data-outfit-panel]')].map(shown)),
+      others: [...document.querySelectorAll('.s-outfits')].slice(1).map((o) => [...o.querySelectorAll('[data-section-tab-panel]')].map(shown)),
     };
   });
   try {
@@ -54,7 +54,7 @@ const U = STORE + '/?view=qa-home-h3-outfits';
     const g1 = await geo();
     console.log('BACK TO TAB1', JSON.stringify(g1.visible), 'gap', g1.gap);
     await safeGoto(p, U, { waitUntil: 'load' });
-    await p.evaluate((css) => { const s = document.createElement("style"); s.textContent = css; document.head.append(s); }, 'html{scroll-padding-top:0!important}[data-outfit-panel]{scroll-margin-top:0!important}');
+    await p.evaluate((css) => { const s = document.createElement("style"); s.textContent = css; document.head.append(s); }, 'html{scroll-padding-top:0!important}[data-section-tab-panel]{scroll-margin-top:0!important}');
     await press(1);
     const k = await geo();
     console.log('CONTROL no margin: gap', k.gap, 'topHit', k.topHit, k.gap < 0 ? '(detects)' : '(NOT detected)');

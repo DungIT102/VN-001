@@ -1,4 +1,5 @@
 {
+  "agent": "theme-lead",
   "permissions": {
     "deny": [
       "Bash(git push:*)",

@@ -38,6 +38,8 @@ Hai đoạn giống nhau chỉ gộp khi MỘT yêu cầu đổi sẽ buộc đ�
 - **"Hoãn mọi quyết định".** Shopify, Liquid và OS 2.0 là ràng buộc cố định, không phải lựa chọn để ngỏ.
 - **Bỏ hẳn chú thích.** Vẫn cần chú thích VÌ SAO cho bẫy của Shopify; nhưng không đặt trong `{% stylesheet %}`.
 
+**Section, thành phần có JS** (người dùng yêu cầu 2026-12-25): viết lại thành autonomous custom element light DOM theo `.claude/knowledge/custom-elements.md`; section không có JS giữ HTML thuần.
+
 ## 3. LCP, FCP
 **Đã biết [Đ]** (`docs/reports/template-milestone-20261220.md`, mobile giả lập, `BLOCK=theme`): product 2,46–2,64 s, collection 2,85–3,01 s, home 1,90 s; desktop ≤ 1,41 s. FCP 2,0–2,35 s là phần lớn của LCP, tức nghẽn ở đường vẽ đầu tiên, không ở ảnh (ảnh đã `eager`, `fetchpriority=high`, trễ nạp ~60 ms). `<head>` ~151 KB, trong đó ~130 KB là script nội tuyến của Shopify. `styles.css` ~140 KB thô / 19 KB gzip. Bỏ script Shopify: 2,47 s; hoãn toàn bộ `styles.css`: 2,57 s; cả hai: 2,27 s nhưng vỡ giao diện. Cắt CSS không dùng (−20…25%) chưa đưa trang nào về ≤ 2,5 s.
 → **Hệ quả phải nói thẳng khi đề xuất:** chỉ tối ưu CSS khó đạt < 2,0 s ở product và collection. Mức ≤ 2,5 s là đích thực tế; dưới 2,0 s cần bản thử chứng minh.
@@ -83,7 +85,7 @@ Lighthouse 100 không chứng minh các mục trên. NVDA/VoiceOver luôn là CH
 | Ưu tiên ảnh LCP; số request | `image-priority.cjs` (cần fixture FIX-23), `img-requests.cjs "<path>"` | như mốc |
 | Computed style và vị trí trước/sau | chưa có script chung: `prd19c-support.cjs base` (trang sản phẩm) và `token-computed.cjs` (dialog, carousel) là mẫu để viết bản cho cụm | 0 khác ngoài chủ ý |
 | Hành vi của cụm | script có sẵn theo `tools/qa/README.md` | FAIL=0 trước và sau |
-| Perf, A11y, LCP, CLS | `qa/gzip-proxy.mjs` + `qa/lighthouse-store.mjs`, `BLOCK=theme` | Perf ≥ 91, A11y 100, LCP ≤ 2,5 s, CLS ≤ 0,1, không kém mốc quá nhiễu |
+| Perf, A11y, LCP, CLS | `qa/gzip-proxy.mjs` + `qa/lighthouse-store-cookie.mjs`, `BLOCK=theme` | Perf ≥ 91, A11y 100, LCP ≤ 2,5 s, CLS ≤ 0,1, không kém mốc quá nhiễu |
 | Dữ liệu merchant | so danh sách setting id, block type, tên section trước/sau với `templates/*.json`, `config/settings_data.json` | 0 mất, 0 đổi kiểu |
 | Dễ mở rộng | thêm block mẫu theo khuôn trong bản sao | 0 file lõi phải sửa |
 

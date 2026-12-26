@@ -5,13 +5,16 @@
 //   node qa/qa-products.mjs plan                 → in danh sách sản phẩm sẽ tạo, KHÔNG gọi store
 //   node qa/qa-products.mjs create --store <x>.myshopify.com
 //   node qa/qa-products.mjs delete --store <x>.myshopify.com   → xóa mọi sản phẩm tag qa-test + collection qa-test
-//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-six-sizes, qa-seven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video, qa-unit-price, qa-price-range-rating, qa-five-images, qa-stock-states, qa-support, qa-action)
+//   thêm --only qa-ten-sizes,qa-over-250 để (handle: qa-one-image, qa-ten-sizes, qa-eleven-sizes, qa-six-sizes, qa-seven-sizes, qa-three-options, qa-sold-out, qa-over-250, qa-no-media, qa-video, qa-unit-price, qa-price-range-rating, qa-five-images, qa-stock-states, qa-support, qa-action, qa-3d, qa-3d-only)
 //    chỉ tạo/xóa các handle đó (xóa --only giữ collection)
+//   node qa/qa-products.mjs status --store <x> --only qa-3d   → in loại và trạng thái từng media, chờ READY (hỏi tối đa 6 lần)
+//   delete … --plan  → chỉ in thứ sẽ xóa, KHÔNG xóa
+// Mô hình 3D và video tải lên (qa-3d, qa-3d-only): file mẫu CC0 tự tải về thư mục tạm, rồi gửi lên qua stagedUploadsCreate.
 // Trước đó người dùng xác thực MỘT lần (mở trình duyệt):
 //   shopify store auth --store <x>.myshopify.com --scopes read_products,write_products,read_locations,read_inventory,write_inventory,read_publications,write_publications,read_markets_home
 // File tạm ghi vào tools/qa/.state/qa-products/ (gitignored). Không ghi bí mật.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,8 +36,21 @@ const image = (url) => {
   return { originalSource: url, alt: known[1], contentType: 'IMAGE' };
 };
 const VIDEO_URL = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
-// Mục media là chuỗi (ảnh) hoặc { video: url } (EXTERNAL_VIDEO).
-const mediaFile = (m, alt) => (typeof m === 'string' ? image(m) : { originalSource: m.video, alt, contentType: 'EXTERNAL_VIDEO' });
+// File mẫu, đều CC0: Khronos glTF-Sample-Assets (Models/WaterBottle/LICENSE.md), mdn/interactive-examples (LICENSE).
+const SAMPLES = {
+  model: { file: 'WaterBottle.glb', mimeType: 'model/gltf-binary', resource: 'MODEL_3D',
+    url: 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb' },
+  video: { file: 'flower.mp4', mimeType: 'video/mp4', resource: 'VIDEO',
+    url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4' },
+};
+// Mục media là chuỗi (ảnh), { video: url } (EXTERNAL_VIDEO) hoặc { sample: 'model' | 'video', alt } (file tải lên; không có alt thì để trống).
+const mediaFile = (m, alt, uploads) => {
+  if (typeof m === 'string') return image(m);
+  if (m.sample) return { originalSource: uploads.get(m), contentType: SAMPLES[m.sample].resource, ...(m.alt ? { alt: m.alt } : {}) };
+  return { originalSource: m.video, alt, contentType: 'EXTERNAL_VIDEO' };
+};
+const MEDIA_POLLS = 6;
+const MEDIA_POLL_MS = 30000;
 
 // Mỗi mục: nợ kiểm mà sản phẩm phục vụ, option, ảnh, tồn kho theo biến thể.
 const PRODUCTS = [
@@ -98,6 +114,11 @@ const PRODUCTS = [
     options: [], images: [], stock: () => IN_STOCK },
   { handle: 'qa-video', title: 'QA Video', proves: 'PRD-17a main-product (media: ảnh, video ngoài, ảnh; slide video ở giữa)',
     options: [], images: [BAG(1), { video: VIDEO_URL }, BAG(2)], stock: () => IN_STOCK },
+  { handle: 'qa-3d', title: 'QA 3D', proves: 'product-3d-media (ảnh, 3D có alt, ảnh, YouTube, 3D không alt, video tải lên)',
+    options: [], images: [BAG(1), { sample: 'model', alt: 'Water bottle' }, BAG(2), { video: VIDEO_URL }, { sample: 'model' }, { sample: 'video', alt: 'Flower' }],
+    stock: () => IN_STOCK },
+  { handle: 'qa-3d-only', title: 'QA 3D only', proves: 'product-3d-media (media duy nhất là mô hình 3D)',
+    options: [], images: [{ sample: 'model', alt: 'Water bottle' }], stock: () => IN_STOCK },
 ];
 
 const combos = (options) => options.reduce((acc, [, values]) => acc.flatMap((a) => values.map((v) => a.concat([v]))), [[]]);
@@ -116,7 +137,7 @@ function resolveOptions(p, colors) {
   });
 }
 
-function productInput(p, locationId, colors) {
+function productInput(p, locationId, colors, uploads) {
   const opts = resolveOptions(p, colors);
   const linked = (optionName) => p.linkedColor && optionName === 'Color';
   return {
@@ -127,7 +148,7 @@ function productInput(p, locationId, colors) {
     productOptions: opts.map(([name, values]) => (linked(name)
       ? { name, linkedMetafield: { namespace: 'shopify', key: 'color-pattern', values: values.map((v) => colors.get(v)) } }
       : { name, values: values.map((v) => ({ name: v })) })),
-    files: p.images.map((m, i) => mediaFile(m, `${p.title} ${i + 1}`)),
+    files: p.images.map((m, i) => mediaFile(m, `${p.title} ${i + 1}`, uploads)),
     variants: combos(opts).filter((v) => !(p.exclude && p.exclude(v))).map((v) => {
       const isUntracked = Boolean(p.untracked && p.untracked(v));
       const variant = {
@@ -169,6 +190,8 @@ function run(store, query, variables, label) {
 }
 
 const Q = {
+  stagedUploads: 'mutation QaStagedUploads($input: [StagedUploadInput!]!) { stagedUploadsCreate(input: $input) { stagedTargets { url resourceUrl parameters { name value } } userErrors { field message } } }',
+  media: 'query QaMedia($ids: [ID!]!) { nodes(ids: $ids) { ... on Product { id handle status resourcePublications(first: 10) { nodes { isPublished publication { catalog { title } } } } media(first: 20) { nodes { id alt mediaContentType status mediaErrors { code message } } } } } }',
   setup: 'query QaSetup { locations(first: 5) { nodes { id name isActive } } publications(first: 10) { nodes { id catalog { title } } } collections(first: 1, query: "handle:qa-test") { nodes { id } } }',
   metafieldsSet: 'mutation QaMetafields($metafields: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $metafields) { metafields { key } userErrors { field message code } } }',
   productSet: 'mutation QaProductSet($input: ProductSetInput!) { productSet(input: $input, synchronous: true) { product { id handle variantsCount { count } } userErrors { field message code } } }',
@@ -184,7 +207,70 @@ function assertNoErrors(label, userErrors) {
   if (userErrors && userErrors.length) throw new Error(`${label}: ${JSON.stringify(userErrors)}`);
 }
 
-function create(store) {
+async function sampleBytes(sample) {
+  mkdirSync(WORK, { recursive: true });
+  const path = join(WORK, sample.file);
+  if (!existsSync(path)) {
+    const res = await fetch(sample.url);
+    if (!res.ok) throw new Error(`Tải ${sample.file}: HTTP ${res.status}`);
+    writeFileSync(path, Buffer.from(await res.arrayBuffer()));
+  }
+  return readFileSync(path);
+}
+
+// Trả Map: mục media → resourceUrl. Mỗi mục tải riêng vì alt thuộc về file, không thuộc về sản phẩm.
+// Không in url/parameters: chúng chứa chữ ký tải lên.
+async function uploadSamples(store, p) {
+  const items = p.images.filter((m) => m.sample);
+  const uploads = new Map();
+  if (!items.length) return uploads;
+  const bytes = [];
+  for (const m of items) bytes.push(await sampleBytes(SAMPLES[m.sample]));
+  const input = items.map((m, i) => {
+    const { file, mimeType, resource } = SAMPLES[m.sample];
+    return { filename: file, mimeType, resource, fileSize: String(bytes[i].length), httpMethod: 'POST' };
+  });
+  const staged = run(store, Q.stagedUploads, { input }, `${p.handle}-staged`).stagedUploadsCreate;
+  assertNoErrors(`${p.handle}-staged`, staged.userErrors);
+  for (const [i, target] of staged.stagedTargets.entries()) {
+    const form = new FormData();
+    for (const { name, value } of target.parameters) form.append(name, value);
+    form.append('file', new Blob([bytes[i]], { type: input[i].mimeType }), input[i].filename);
+    const res = await fetch(target.url, { method: 'POST', body: form });
+    if (!res.ok) throw new Error(`${p.handle}: gửi ${input[i].filename} lỗi HTTP ${res.status}`);
+    uploads.set(items[i], target.resourceUrl);
+  }
+  return uploads;
+}
+
+const isSettled = (m) => m.status === 'READY' || m.status === 'FAILED';
+
+async function reportMedia(store, ids) {
+  let products = [];
+  for (let poll = 1; poll <= MEDIA_POLLS; poll += 1) {
+    products = run(store, Q.media, { ids }, 'media').nodes;
+    if (products.every((p) => p.media.nodes.every(isSettled))) break;
+    if (poll < MEDIA_POLLS) await new Promise((resolve) => { setTimeout(resolve, MEDIA_POLL_MS); });
+  }
+  for (const p of products) {
+    // Không dùng onlineStoreUrl: store dev trả null cho cả sản phẩm đã đăng
+    const isOnline = p.resourcePublications.nodes.some((n) => n.isPublished && n.publication.catalog && /online store/i.test(n.publication.catalog.title));
+    console.log(`${p.handle} ${p.id} ${p.status} Online Store: ${isOnline ? 'có' : 'KHÔNG'}`);
+    for (const m of p.media.nodes) {
+      console.log(`  ${m.mediaContentType} ${m.status} alt=${JSON.stringify(m.alt)} ${m.id}${m.mediaErrors.length ? ' ' + JSON.stringify(m.mediaErrors) : ''}`);
+    }
+  }
+  if (!products.every((p) => p.media.nodes.every((m) => m.status === 'READY'))) process.exitCode = 1;
+}
+
+async function status(store) {
+  const found = run(store, Q.find, null, 'find').products.nodes;
+  console.log(`Sản phẩm tag ${TAG} trên store: ${found.length}`);
+  const ids = found.filter(selected).map((p) => p.id);
+  if (ids.length) await reportMedia(store, ids);
+}
+
+async function create(store) {
   const setup = run(store, Q.setup, null, 'setup');
   const location = setup.locations.nodes.find((l) => l.isActive);
   const online = setup.publications.nodes.find((p) => p.catalog && /online store/i.test(p.catalog.title));
@@ -198,16 +284,21 @@ function create(store) {
     }
   }
   const existing = new Set(run(store, Q.find, null, 'find').products.nodes.map((n) => n.handle));
+  const withUploads = [];
   for (const p of PRODUCTS.filter(selected)) {
     if (existing.has(p.handle)) { console.log(`SKIP ${p.handle} (đã có)`); continue; }
-    const data = run(store, Q.productSet, { input: productInput(p, location.id, colors) }, p.handle).productSet;
+    const uploads = await uploadSamples(store, p);
+    const data = run(store, Q.productSet, { input: productInput(p, location.id, colors, uploads) }, p.handle).productSet;
     assertNoErrors(p.handle, data.userErrors);
     publish(data.product.id, `${p.handle}-publish`);
     // 12-18: productSet trả OK nhưng không lưu metafield reviews.* → đặt lại bằng metafieldsSet
     if (p.metafields) assertNoErrors(`${p.handle}-metafields`, run(store, Q.metafieldsSet, { metafields: p.metafields.map((m) => ({ ...m, ownerId: data.product.id })) }, `${p.handle}-metafields`).metafieldsSet.userErrors);
     console.log(`OK ${p.handle} ${data.product.id} variants=${data.product.variantsCount.count}`);
+    if (uploads.size) withUploads.push(data.product.id);
   }
-  if (!setup.collections.nodes.length) {
+  if (withUploads.length) await reportMedia(store, withUploads);
+  // --only: chỉ đụng đúng các sản phẩm được nêu, không tạo collection
+  if (!ONLY && !setup.collections.nodes.length) {
     // Dùng input + ruleSet (deprecated nhưng còn chạy ở 2026-10): CollectionCreateInput không có ruleSet.
       const rule = { appliedDisjunctively: false, rules: [{ column: 'TAG', relation: 'EQUALS', condition: TAG }] };
     const c = run(store, Q.collection, { input: { title: 'QA test', handle: 'qa-test', ruleSet: rule } }, 'collection').collectionCreate;
@@ -219,6 +310,11 @@ function create(store) {
 
 function remove(store) {
   const found = run(store, Q.find, null, 'find');
+  if (process.argv.includes('--plan')) {
+    for (const p of found.products.nodes.filter(selected)) console.log(`SẼ XÓA ${p.handle} ${p.id}`);
+    for (const c of ONLY ? [] : found.collections.nodes) console.log(`SẼ XÓA collection qa-test ${c.id}`);
+    return;
+  }
   for (const p of found.products.nodes.filter(selected)) {
     assertNoErrors(p.handle, run(store, Q.productDelete, { input: { id: p.id } }, `del-${p.handle}`).productDelete.userErrors);
     console.log(`DELETED ${p.handle}`);
@@ -236,14 +332,14 @@ function selected(p) { return !ONLY || ONLY.has(p.handle); }
 const storeIdx = process.argv.indexOf('--store');
 const store = storeIdx > 0 ? process.argv[storeIdx + 1] : '';
 if (mode === 'plan') {
-  for (const p of PRODUCTS) {
+  for (const p of PRODUCTS.filter(selected)) {
     const shape = (p.options.length ? p.options : [['Title', ['x']]]).map(([k, v]) => [k, typeof v === 'number' ? Array(v).fill(k) : v]);
     const n = combos(shape).filter((v) => !(p.exclude && p.exclude(v))).length;
-    console.log(`${p.handle}: ${n} biến thể, ${p.images.length} ảnh — ${p.proves}`);
+    console.log(`${p.handle}: ${n} biến thể, ${p.images.length} media — ${p.proves}`);
   }
-} else if ((mode === 'create' || mode === 'delete') && /\.myshopify\.com$/.test(store)) {
-  (mode === 'create' ? create : remove)(store);
+} else if (['create', 'status', 'delete'].includes(mode) && /\.myshopify\.com$/.test(store)) {
+  await { create, status, delete: remove }[mode](store);
 } else {
-  console.error('Dùng: node qa/qa-products.mjs plan | create --store <x>.myshopify.com | delete --store <x>.myshopify.com');
+  console.error('Dùng: node qa/qa-products.mjs plan | create | status | delete [--plan] --store <x>.myshopify.com [--only a,b]');
   process.exit(2);
 }

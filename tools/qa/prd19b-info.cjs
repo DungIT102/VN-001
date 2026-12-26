@@ -100,10 +100,10 @@ async function regionHtml(page, handle, view) {
   const html = await fetchHtml(page, `/products/${handle}?view=${view}`);
   const regions = await page.evaluate((source) => {
     const doc = new DOMParser().parseFromString(source, 'text/html');
-    return ['info', 'picker'].map((name) => {
-      const el = doc.querySelector(`.main-product [data-product-region="${name}"]`);
-      return el && el.outerHTML;
-    });
+    // info: mỗi khối _product-* là một vùng, nối theo thứ tự tài liệu
+    const infos = [...doc.querySelectorAll('.main-product [data-product-region="info"]')];
+    const picker = doc.querySelector('.main-product [data-product-region="picker"]');
+    return [infos.map((el) => el.outerHTML).join('\n'), picker && picker.outerHTML];
   }, html);
   if (regions.some((r) => !r)) throw new Error(`ENV: ${handle} ${view} thiếu vùng info/picker`);
   return normalize(regions.join('\n'));
