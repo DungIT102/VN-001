@@ -164,6 +164,11 @@ function check(filters) {
 
 const mode = process.argv[2] || 'summary';
 if (mode === 'check') {
+  const missing = process.argv.slice(3).filter((file) => !fs.existsSync(path.join(ROOT, file)));
+  if (missing.length) {
+    console.log('FAIL: not found in ' + ROOT + ': ' + missing.join(', '));
+    process.exit(1);
+  }
   check(process.argv.slice(3));
 } else if (mode === 'vars') {
   for (const name of locals) {

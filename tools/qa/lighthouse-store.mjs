@@ -2,6 +2,7 @@
 // Chạy (từ tools/): STORE_PASSWORD=… node qa/lighthouse-store.mjs "<path>" <mobile|desktop> <runs> <outDir> [fileMatch=overlay-dialog.js]
 // Env (12-11, lỗi lặp 403/429): PACE_MS nghỉ giữa lượt (mặc định 30000), ABORT_AFTER số lượt lỗi liền thì dừng (mặc định 2). Ghi summary-<form>.json (trung vị). BLOCK="*wpm*,*perf-kit*" chặn URL (blockedUrlPatterns) để chẩn đoán. KEEP_STORAGE=1 bật disableStorageReset (giữ cookie mật khẩu; lỗi lặp ERRORED_DOCUMENT_REQUEST desktop 12-11); lượt lỗi thì đăng nhập lại trước lượt kế.
 // 12-16: KEEP_STORAGE=1 khiến Lighthouse bỏ cả xóa cache HTTP (prepare.js: disableStorageReset) → script tự xóa cache qua CDP trước MỖI lượt; mỗi lượt ghi cached (số request lấy từ cache, phải là 0) và kb. Số đo KEEP_STORAGE trước 12-16 từ lượt 2 là lượt NÓNG.
+// IGNORE_STATUS=1: đo cả trang trả mã lỗi (trang 404 của theme); chỉ dùng cho URL cố ý 404, vì trang hỏng cũng sẽ có điểm.
 // CART_VARIANT_IDS=a,b → seed giỏ trước khi đo (cho /cart), dùng kèm KEEP_STORAGE=1; ghi cartLines từ DOM trang /cart.
 // Cách làm: mở Chromium có --remote-debugging-port, đăng nhập /password, cho Lighthouse dùng port đó
 // (mỗi lần chạy lạnh: Lighthouse xóa cache HTTP, không xóa cookie). URL thêm preview_theme_id + pb=0. Ghi mỗi lần chạy 1 JSON vào outDir và in tóm tắt.
@@ -51,7 +52,7 @@ let errStreak = 0;
 let aborted = null;
 for (let i = 0; i < +runsArg; i++) {
   if (i > 0 && PACE_MS > 0) await sleep(PACE_MS);
-  const flags = { port: PORT, output: 'json', onlyCategories: ['performance', 'accessibility'], logLevel: 'error', ...(KEEP_STORAGE ? { disableStorageReset: true } : {}), ...(BLOCK.length ? { blockedUrlPatterns: BLOCK } : {}) };
+  const flags = { port: PORT, output: 'json', onlyCategories: ['performance', 'accessibility'], logLevel: 'error', ...(KEEP_STORAGE ? { disableStorageReset: true } : {}), ...(BLOCK.length ? { blockedUrlPatterns: BLOCK } : {}), ...(process.env.IGNORE_STATUS === '1' ? { ignoreStatusCode: true } : {}) };
   await page.goto('about:blank');
   await cdp.send('Network.clearBrowserCache');
   let lhr = null;

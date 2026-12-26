@@ -37,6 +37,7 @@ const moneyOk = (text, cents) => {
     });
     const reqAll = [];
     page.on('request', (r) => { const u = new URL(r.url()); if (/\/cart\/(change|update)\.js/.test(u.pathname) || /[?&](sections|section_id)=/.test(u.search) || /cart-(page|drawer-update)\.js/.test(u.pathname)) reqAll.push({ t: Date.now(), m: r.method(), p: u.pathname + u.search.slice(0, 50) }); });
+    if (process.env.JS_FILE) await page.route(/\/cart-page\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(process.env.JS_FILE, 'utf8') })); // another version of cart-page.js
     if (mode === 'blocked') await page.route(/cart-drawer-update/, (r) => r.abort());
 
     const cartJs = async () => (await context.request.get(origin + '/cart.js')).json();

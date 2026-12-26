@@ -22,11 +22,12 @@
 const pw = require('@playwright/test');
 const fs = require('fs');
 const nodePath = require('path');
+const { spawnSync } = require('child_process');
 
 // QA_BASE (vd http://127.0.0.1:9239 = proxy shopify theme dev): dùng origin đó, KHÔNG thêm preview_theme_id
 const QA_BASE = process.env.QA_BASE || '';
 const STORE = QA_BASE || process.env.STORE_URL || 'https://dev-somehow.myshopify.com';
-const THEME_ID = process.env.PREVIEW_THEME_ID || '192303628584';
+const THEME_ID = process.env.PREVIEW_THEME_ID || '193003979048';
 
 // --- Phiên đăng nhập lưu lại (.auth/) và cầu dao 429 (.state/blocked.json); không commit ---
 const AUTH_DIR = nodePath.join(__dirname, '.auth');
@@ -82,6 +83,44 @@ async function safeRequest(requestCtx, method, url, opts) {
 /** Kết quả fetch trong trang: status 429 -> ghi chặn và ném. */
 function check429(status, url) { if (status === 429) markBlocked(url); }
 
+// File Shopify từ chối nhận (người dùng 2026-12-25: không chờ gỡ chặn, thử ở local): trang vẫn lấy từ theme dev, trình duyệt kiểm thử
+// dùng bản ở máy. Env QA_LOCAL_FILES="assets/quick-view.js,snippets/carousel.liquid", QA_LOCAL_ROOT=<thư mục theme> (mặc định repo).
+// assets/*.js: thay cả file. *.liquid: CHỈ thay khối {% stylesheet %} (bản HEAD → bản ở máy) trong styles.css; markup vẫn là bản trên theme.
+const REPO = nodePath.resolve(__dirname, '../..');
+const LOCAL_ROOT = process.env.QA_LOCAL_ROOT || REPO;
+const localFiles = (process.env.QA_LOCAL_FILES || '').split(',').map((file) => file.trim()).filter(Boolean);
+const stylesheetOf = (liquid) => (liquid.match(/\{%-?\s*stylesheet\s*-?%\}([\s\S]*?)\{%-?\s*endstylesheet/) || ['', ''])[1].replace(/\r\n/g, '\n').trim();
+async function useLocalFiles(context) {
+  const read = (file) => fs.readFileSync(nodePath.join(LOCAL_ROOT, file), 'utf8');
+  for (const file of localFiles.filter((name) => name.startsWith('assets/'))) {
+    const name = file.slice('assets/'.length);
+    await context.route((url) => url.pathname.endsWith('/assets/' + name), (route) => {
+      console.error('[preview] dùng bản ở máy:', file);
+      return route.fulfill({ contentType: name.endsWith('.css') ? 'text/css' : 'text/javascript', body: read(file) });
+    });
+  }
+  const liquid = localFiles.filter((name) => name.endsWith('.liquid'));
+  if (!liquid.length) return;
+  const blocks = liquid.map((file) => {
+    const shown = spawnSync('git', ['show', 'HEAD:' + file], { cwd: REPO, encoding: 'utf8' });
+    return { file, before: stylesheetOf(shown.stdout || ''), after: stylesheetOf(read(file)) };
+  });
+  await context.route((url) => url.pathname.endsWith('/compiled_assets/styles.css'), async (route) => {
+    const response = await route.fetch();
+    let css = (await response.text()).replace(/\r\n/g, '\n');
+    for (const { file, before, after } of blocks) {
+      if (!before || !css.includes(before)) {
+        console.error(`[preview] LỖI: không thấy CSS bản HEAD của ${file} trong styles.css, KHÔNG thay được; kết quả đo không dùng được`);
+        process.exitCode = 2;
+        continue;
+      }
+      css = css.replace(before, () => after);
+      console.error('[preview] dùng CSS ở máy:', file);
+    }
+    await route.fulfill({ response, body: css });
+  });
+}
+
 // noPopup (opt-in, lỗi lặp PRD-18 T03a 2026-12-15): gỡ <newsletter-popup> lúc DOMContentLoaded ở MỌI trang của context,
 // vì popup tự mở theo hẹn giờ che nút (TimeoutError khi click mở drawer). Mặc định false để script kiểm chính popup không đổi.
 // Env QA_NO_POPUP=1 bật cho script cũ không truyền noPopup (lần 2, mốc template 2026-12-20: drawer WebKit lệch vì popup).
@@ -89,9 +128,12 @@ async function openPreview({ path = '/', browserName = 'chromium', viewport, lau
   assertNotBlocked(STORE);
   const af = authFile();
   const hasAuth = reuseAuth && fs.existsSync(af);
+  // Touch in the old headless shell leaves a swipe unfinished (8/8 on a page without theme code, 0/8 here): use the full browser, still without a window
+  if (browserName === 'chromium' && contextOptions.hasTouch && !launchOptions.channel) launchOptions = { ...launchOptions, channel: 'chromium' };
   const browser = await pw[browserName].launch(launchOptions);
   // WebKit không gửi cookie Secure qua http → chạy qua proxy HTTPS cục bộ (gzip-proxy H2=1, cert tự ký): QA_BASE=https://127.0.0.1:9242
   const context = await browser.newContext({ viewport, ...(STORE.startsWith('https://127.0.0.1') ? { ignoreHTTPSErrors: true } : {}), ...(hasAuth ? { storageState: af } : {}), ...contextOptions });
+  if (localFiles.length) await useLocalFiles(context);
   if (noPopup) await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('newsletter-popup').forEach((n) => n.remove())));
   const page = await context.newPage();
   const target = QA_BASE ? `${STORE}${path}` : `${STORE}${path}${path.includes('?') ? '&' : '?'}preview_theme_id=${THEME_ID}`;
