@@ -17,16 +17,17 @@ Nguồn sự thật: file thật. `data-quantity-input`, `data-quantity-field`, 
 | `id_prefix` | string | không | `'CartLine'` | Tiền tố id; id = `<prefix>-Quantity-<key>` |
 | `stepper` | boolean | không | `false` | In nút −/+ (`type="button"`, không chức năng nếu không JS) |
 | `min` | number | không | `0` | `min` của ô; 0 nghĩa là xóa dòng |
-| `max` | number | không | không in | In `max` chỉ khi có giá trị |
 | `error_id` | string | không | — | Id đoạn lỗi; in `aria-describedby` |
 | `name` | string | không | `'updates[]'` | PRD-14. `name` của ô số (`q_name`, được `escape`). Giữ mặc định cho form cập nhật giỏ; truyền `'quantity'` cho form thêm giỏ (`/cart/add`) |
 | `mark_min` | boolean | không | `false` | PRD-17c. Cùng `stepper`: khi `quantity <= min` (`q_min`), nút "−" in `aria-disabled="true"` (**không** `disabled`, để vẫn nhận focus). Không truyền: markup byte-giống trước 17c |
+
+**Đã gỡ (FIX-59, 2026-12-25):** tham số `max`, vì không nơi nào truyền. Truyền `max` bây giờ không báo lỗi, chỉ không có tác dụng. `assets/product-form.js` vẫn đọc `field.max`; ô không có `max` thì nó hiểu là không giới hạn.
 
 **Cùng đầu ra khi không truyền `name`:** `assign q_name = name | default: 'updates[]'` nên cart-drawer, `/cart` và cart-line-item in byte-giống bản trước (AC T06-P2: quantity-input giống byte `dev`, CLS 0).
 **Bẫy.** Quên truyền `name: 'quantity'` ở form thêm giỏ: ô gửi `updates[]` thay vì `quantity` tới `/cart/add`, nên số lượng người dùng chọn không tới được giỏ và không có lỗi (hành vi của `/cart/add` với `updates[]` chưa xác minh bằng thử; đây là suy ra từ tên trường).
 
 ## 2. Nơi gọi (Grep 2026-12-11)
-- `snippets/cart-line-item.liquid` (truyền `quantity, product_title, key, id_prefix, stepper, error_id`; không truyền `min`, `max`, `name`) — dùng cho drawer và `/cart`.
+- `snippets/cart-line-item.liquid` (truyền `quantity, product_title, key, id_prefix, stepper, error_id`; không truyền `min`, `name`) — dùng cho drawer và `/cart`.
 - `snippets/product-form.liquid` (PRD-17r, Grep 2026-12-12): `quantity: 1, product_title: product.title, key: product.id, id_prefix: id_prefix, name: 'quantity', min: 1, stepper: true`, chỉ khi `show_quantity` bật và biến thể còn hàng. Nơi gọi `product-form`: hiện chỉ `sections/quick-view.liquid` (`id_prefix: 'QuickView'` → id `QuickView-Quantity-<product.id>`); trang product (17a–17d) sẽ thêm sau. Trước PRD-17r section quick view gọi thẳng snippet này (PRD-14). Nút −/+ do `assets/product-form.js` điều khiển (`stepQuantity`, đọc `data-quantity-*`), không phải `cart-drawer-update.js`.
 - **PRD-17c (Grep 2026-12-14):** `snippets/product-form.liquid` gọi hai lần (nhánh còn hàng, nhánh hết hàng giữ stepper `keeps_stepper`), cả hai với `mark_min: use_payment_button`. Nghĩa là PDP (`use_payment_button: true`) có "−" `aria-disabled` ở min; quick view (`use_payment_button` không truyền) và giỏ không. `snippets/cart-line-item.liquid` (dòng `render 'quantity-input'`) **không truyền `mark_min`** nên drawer và `/cart` giữ markup cũ (AC-T04-N5). `sections/quick-view.liquid` không gọi trực tiếp snippet này, đi qua `product-form`.
 Ví dụ (cart-line-item):

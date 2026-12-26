@@ -1,7 +1,7 @@
 # quick-view.js — lý do, giải pháp, ưu nhược điểm
 
 File: `assets/quick-view.js`
-Liên quan: [quick-view-liquid.md](quick-view-liquid.md) · [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) · [product-card-js.md](product-card-js.md) · [product-form-js.md](product-form-js.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [cart-drawer-js.md](cart-drawer-js.md) · [carousel-slider-js.md](carousel-slider-js.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/quick-view.md` §6b/§7 · báo cáo `docs/reports/quick-view.md`
+Liên quan: [quick-view-liquid.md](quick-view-liquid.md) · [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) · [product-card-js.md](product-card-js.md) · [product-form-js.md](product-form-js.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [cart-drawer-js.md](cart-drawer-js.md) · [carousel-slider-js.md](carousel-slider-js.md) · [product-media-video-liquid.md](product-media-video-liquid.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/quick-view.md` §6b/§7 · báo cáo `docs/reports/quick-view.md`
 
 ES module (không phải custom element) điều khiển MỘT phiên quick view: lấy HTML sản phẩm từ SRA, chèn vào hộp thoại, mở/đóng, thông báo trạng thái. **Từ PRD-17r, đổi biến thể, nút −/+ số lượng và gửi giỏ nằm ở `assets/product-form.js`** ([product-form-js.md](product-form-js.md)); file này gọi `bindProductForm` mỗi lần mở (mục 2.8). Nạp LƯỜI: không có thẻ `<script>` nào in nó; `product-card.js` `import()` nó khi khách có ý định (hover, focus hoặc click nút "Choose options"). Viết tay. Trách nhiệm duy nhất: phiên quick view. Gọi cart drawer CHỈ qua `window.productCardQuickAdd` (kế hoạch §6b).
 
@@ -18,9 +18,9 @@ ES module (không phải custom element) điều khiển MỘT phiên quick view
 | Cách nạp | `import(src)` từ `product-card.js`, `src` = `[data-quick-view-root]` `dataset.quickViewSrc` |
 | Export | `prefetch(link)` → `Promise<string>` (HTML, có cache theo URL); `open(link, detail)` → mở dialog |
 | Import (17b) | `import(src)` động, `src` = `dataset.productFormSrc` của `[data-quick-view-root]`; lấy `bindProductForm`, `fetchHtml`, và từ PRD-20d `productSectionUrl`, `installStyle` từ module. Thiếu `src` thì reject `product-form src missing` |
-| Thuộc tính `data-*` đọc | `[data-quick-view-root]`, `[data-quick-view-content]`, `[data-quick-view-status]` (+ `data-loading/error/adding/failed`, đọc trong `sayInto`). Các hook `data-product-form`, `data-option-input`, `data-quantity-*` giờ do `product-form.js` đọc |
-| Thuộc tính ghi | `aria-busy` trên link mở; `data-state` trên vùng status; `data-section-stylesheet` trên thẻ `<style>` chèn; `aria-labelledby` của dialog. `aria-busy` trên `[data-quick-view-content]`, `data-loading` + `aria-disabled` trên nút Add: do `product-form.js` ghi (Grep: `aria-busy`, `data-loading`, `aria-disabled` đều nằm trong `assets/product-form.js`; xem [product-form-js.md](product-form-js.md)) |
-| Sự kiện nghe | `overlay:close` (từ dialog, `once`); `shopify:section:load/unload` và `cart:updated` (PRD-20b) đều xóa cache. Các sự kiện `change`, `click`, `submit`, `formdata` do `bindProductForm` gắn |
+| Thuộc tính `data-*` đọc | `[data-quick-view-root]`, `[data-quick-view-content]`, `[data-quick-view-status]` (+ `data-loading/error/adding/failed`, đọc trong `sayInto`); `[data-media-type]` trên slide video (mục 2.10); `[data-model-open]`, `data-src` và `data-state` của `<product-model>` (mục 2.11). Các hook `data-product-form`, `data-option-input`, `data-quantity-*` giờ do `product-form.js` đọc |
+| Thuộc tính ghi | `aria-busy` trên link mở; `data-state` trên vùng status; `data-state` = `loading` hoặc `error` trên `<product-model>` (mục 2.11); `data-section-stylesheet` trên thẻ `<style>` chèn; `aria-labelledby` của dialog. `aria-busy` trên `[data-quick-view-content]`, `data-loading` + `aria-disabled` trên nút Add: do `product-form.js` ghi (Grep: `aria-busy`, `data-loading`, `aria-disabled` đều nằm trong `assets/product-form.js`; xem [product-form-js.md](product-form-js.md)) |
+| Sự kiện nghe | `overlay:close` (từ dialog, `once`); `shopify:section:load/unload` và `cart:updated` (PRD-20b) đều xóa cache; `click` trên `[data-quick-view-content]` để nạp trình xem 3D (mục 2.11). Các sự kiện `change`, `click`, `submit`, `formdata` do `bindProductForm` gắn |
 | Sự kiện phát | Không |
 | API gọi ngoài | `bindProductForm(content, { signal, sectionUrl, render, say, opener, onAdded })`; `window.productCardQuickAdd` do `product-form.js` gọi (không còn gọi trực tiếp từ file này) |
 
@@ -67,20 +67,74 @@ Radio `quick-view-option-*` nằm trong form giỏ để dùng được bàn ph�
 - **Nhược:** import tĩnh +1 RTT, không `?v=` (xem mục 0); phụ thuộc `window.productCardQuickAdd` giữ nguyên.
 - **Cách khác:** chưa có ghi nhận phương án khác ở nguồn đã đọc; 17b cân nhắc `import(src)` (backlog).
 
+### 2.10 Video: dừng khi đóng, không nhận Tab khi khuất (PRD-29 T03b, 2026-12-25)
+**Vấn đề.** Từ T03b xem nhanh có video ([quick-view-liquid.md](quick-view-liquid.md) mục 1.4). Hai chuyện xảy ra nếu không làm gì: (1) `<dialog>` đã đóng vẫn phát tiếng; (2) phím Tab rơi vào `<video controls>` ở slide đang khuất, khách không thấy focus ở đâu.
+
+**Giải pháp 1, `stopMedia(content)`** (tên cũ `stopVideos`, đổi ở PRD-29 T03c vì nay dừng cả mô hình 3D). Chạy khi đóng (`overlay:close`) và ngay trước khi thay nội dung (`render`, tức cả khi đổi biến thể).
+| Loại | Cách dừng | Vì sao |
+|---|---|---|
+| `<video>` | `pause()`, gỡ mọi `<source>` và `src`, gọi `load()` | chỉ `pause()` thì trình duyệt vẫn tải tiếp file video |
+| `<iframe>` (YouTube, Vimeo) | gỡ khỏi DOM | trình phát thuộc trang khác; gỡ là cách duy nhất chạy được với mọi nhà cung cấp |
+| `<product-model>` | thay bằng ảnh bìa của nó (mục 2.11) | rời DOM thì `product-model.js` tự gỡ trình xem |
+
+Mở lại vẫn phát được, vì mỗi lần mở đều render markup mới từ `cache`.
+
+**Giải pháp 2, giao slide khuất cho `carousel-slider.js` (FIX-57, commit c02e5854).** File này không còn canh slide. `carousel-slider.js` đặt `inert` cho slide khuất có trình phát hoặc mô hình 3D (FIX-66), dừng video khi khách chuyển slide và đưa focus về track ([carousel-slider-js.md](carousel-slider-js.md) mục 16).
+
+| Tên cũ (T03b) | Nay |
+|---|---|
+| `guardHiddenVideos`, `SHOWN_RATIO`, `ctx.videoGuard` | đã bỏ khỏi `quick-view.js`; việc này do `setMediaInert`, `leaveMedia` và `pausePlayer` của `carousel-slider.js` làm |
+
+**Ưu.** Trang sản phẩm và xem nhanh dùng chung một cơ chế, ngưỡng 0,6 chỉ còn một nơi.
+**Nhược.** Hai file phụ thuộc nhau: bản mới của chúng phải lên **cùng lúc**. Sửa `carousel-slider.js` thì kiểm lại xem nhanh.
+**Bẫy:** slide video vẫn phải có `data-media-type`. Mất thuộc tính này thì `stopMedia` bỏ qua video của slide, đóng hộp thoại mà tiếng vẫn phát, không báo lỗi.
+
+**Nợ đã biết:** trên WebKit, phím mũi tên bên trong trình phát vẫn đổi slide (như bản cũ); trình phát Vimeo thật chưa thử.
+
+**Kiểm.** AC C-N1, C-N2, C-A1, A-N5 đạt (Lịch sử `docs/tasks/product-3d-media.md`). **CHƯA KIỂM:** đóng khi YouTube đang phát, Space dừng video ở WebKit, NVDA/VoiceOver, iPhone, theme editor (E31).
+
+### 2.11 Mô hình 3D: nạp khi bấm, gỡ khi đóng (PRD-29 T03c, 2026-12-26)
+**Vấn đề.** Mở xem nhanh mà chưa bấm 3D thì không được tải gì của 3D (AC C3-P1). Trang collection cũng không có `main-product-loader.js` để nạp hộ.
+
+**Giải pháp 1, `loadModel(event)`.** Nghe `click` trên `[data-quick-view-content]`, gắn mỗi lần mở với `signal` của phiên. Khi khách bấm `[data-model-open]`:
+1. Bỏ qua nếu mô hình đang `loading`, hoặc `product-model` đã được định nghĩa (khi đó phần tử tự xử lý cú bấm).
+2. Đặt `data-state="loading"`, rồi `import()` địa chỉ ở `data-src`. Phần tử được nâng cấp khi đang `loading` thì tự mở, nên cú bấm đầu không mất.
+3. Lỗi: `data-state="error"` hiện câu lỗi, nút mở bấm lại được. Lần sau thêm `?quick-view-retry=<số lần lỗi>`, vì trình duyệt có thể nhớ lần `import()` hỏng của địa chỉ cũ.
+
+Trang có sẵn `main-product-loader.js`: loader đó nghe trên `document` nên chạy sau, thấy `data-state="loading"` thì bỏ qua. Mô hình chỉ được nạp một lần.
+
+**Giải pháp 2, trong `stopMedia`.** Mỗi `<product-model>` được thay bằng ảnh bìa (`:scope > img`) thay vì xóa hẳn: hộp thoại còn đang mờ dần, slide phải giữ chiều cao. Mô hình còn chờ module thì không bao giờ mở, vì đã rời trang.
+
+**Video và 3D không cùng chạy.** File này không có sự kiện riêng để dừng video khi mở 3D. Mỗi thứ nằm ở một slide: rời slide thì `carousel-slider.js` dừng video, còn mô hình tự đóng khi khuất ([carousel-slider-js.md](carousel-slider-js.md) mục 16.5, [product-model-js.md](product-model-js.md) mục 2.5).
+
+**Ưu.** Mở xem nhanh mà chưa bấm 3D: 0 request 3D.
+**Nhược.** `loadModel` lặp khoảng 10 dòng với `main-product-loader.js`: đổi quy ước `data-state` thì sửa cả hai. **Cách khác:** tách module chung, loại vì thêm một request (lead chấp nhận lặp).
+
+| Kiểm (`docs/tasks/product-3d-media.md`, Lịch sử 2026-12-26) | Kết quả |
+|---|---|
+| Trang thật, Chromium 1440: mở, đổi slide, đổi biến thể (khối ảnh giả), X, Esc, bấm nền; module, trình xem, `.glb` hỏng; CLS | C3-N1, C3-N2, C3-N3, C3-P1 đạt; CLS 0 |
+| Trang thật, Chromium 1440 và 768: bàn phím, axe (C3-A1) | đạt sau FIX-66; axe 0 |
+| Sản phẩm có video tải lên mà không có 3D: HTML như trước | **CHƯA KIỂM** |
+| Trang thật, Firefox và WebKit | đạt 2026-12-26 (`quick-view-3d.cjs`, 1440 và 768). Safari máy thật: **CHỜ NGƯỜI** |
+| NVDA, VoiceOver | **CHỜ NGƯỜI** |
+
+**Giới hạn và nợ.** Script trình xem bị treo thì bấm lại vẫn báo lỗi, tải lại trang mới hết (lead chấp nhận). P2 chưa tái hiện: `tabindex` thừa trong `product-model.js` ([carousel-slider-js.md](carousel-slider-js.md) mục 16.8).
+
 ## 3. Luồng
 ```
 hover/focus nút [data-quick-view]  → import(src) → prefetch(link)  → cache Map<url, Promise<html>>
 click (không Ctrl/Meta/Shift/giữa) → preventDefault → open(link)
  open: link[aria-busy] chặn lặp → session cũ endSession → prefetch → render:
-         parseSection → replaceChildren → installStyle → loadCarousel
-       → aria-labelledby = QuickViewTitle-<id> → bindProductForm(content, {...}) → showModal()
+         parseSection → stopMedia (nội dung cũ) → replaceChildren → installStyle → loadCarousel
+       → aria-labelledby = QuickViewTitle-<id> → nghe click (loadModel) → bindProductForm(content, {...}) → showModal()
+ bấm [data-model-open] → loadModel → data-state="loading" → import(data-src) → mô hình tự mở | lỗi: data-state="error"
  trong lúc mở (mã ở product-form.js):
    change radio → fetch ?option_values (qua sectionUrl) → render → giữ focus (keepFocus)
    click [data-quantity-action] → stepQuantity (min, max, ±1)
    submit → Buy it now? / không drawer? → submit thường
           → đang chờ|đang thêm? chặn + nói lý do
           → productCardQuickAdd.add(...) → 'drawer': onAdded (dialog.close) → drawer mở | 'stay': dialog mở, báo "added"
- overlay:close → abort mọi thứ, say(), aria-labelledby về tiêu đề tạm, link.focus()
+ overlay:close → abort mọi thứ, stopMedia, say(), aria-labelledby về tiêu đề tạm, link.focus()
  mọi lỗi mở dialog → location.assign(link.href)  (rơi về trang sản phẩm)
 ```
 
@@ -98,6 +152,9 @@ Trạng thái (Task.04): `loading` (đang nạp biến thể), `error` (nạp l�
 ## 5. Byte
 | Đo | Giá trị | Điều kiện |
 |---|---|---|
+| **Sau PRD-29 T03c (2026-12-26):** `quick-view.js` | raw 8.270 B, min 3.179 B, gzip 1.353 B | `node tools/qa/js-size.cjs assets/quick-view.js`. Tăng do phần 3D (mục 2.11) |
+| **Sau FIX-57 (2026-12-25):** `quick-view.js` | raw 6.594 B, min 2.686 B, gzip 1.188 B | `node tools/qa/js-size.cjs assets/quick-view.js`. Giảm vì phần canh slide khuất chuyển sang `carousel-slider.js` |
+| **Sau PRD-29 T03b (2026-12-25):** `quick-view.js` | raw 7.628 B, min 3.190 B, gzip 1.400 B | raw: bản đã commit; min và gzip: `node tools/qa/js-size.cjs assets/quick-view.js`. Tăng do phần video (mục 2.10) |
 | **Sau PRD-20d (2026-12-25):** `quick-view.js` | raw 5.676 B, min 2.435 B, gzip 1.098 B | `node qa/js-size.cjs`; nhỏ đi vì `installStyle` và phần dựng URL chuyển sang `product-form.js` (gzip 1.567 B) |
 | **Sau PRD-17r:** `quick-view.js` gzip | 1.150 B | báo cáo `docs/reports/product-form-core.md` (B5) |
 | **Sau PRD-17r:** `product-form.js` gzip | 1.050 B | cùng báo cáo; tổng 2.200 B = trần kế hoạch |
@@ -140,11 +197,15 @@ Trạng thái (Task.04): `loading` (đang nạp biến thể), `error` (nạp l�
 6. Ép lỗi thêm giỏ (số lượng vượt tồn): dialog mở, live region đọc `error.description`, Add dùng lại được.
 7. Buy it now: chuyển checkout, không qua `add.js`.
 8. Đóng dialog giữa lúc fetch: không lỗi console, `aria-busy` của link gỡ.
-9. Đo gzip: `quick-view.js` + `product-form.js` = 1.098 + 1.567 B (2026-12-25, ghi nhận; trần 2.200 B cũ đã hết hiệu lực); `product-card.js` +≤ 0,6 KB gzip lúc tải (hiện +240 B). Collection: JS lúc tải 7.496 B gzip = baseline (báo cáo T03-P1).
+9. Đo gzip: `quick-view.js` 1.353 B (sau PRD-29 T03c), `product-form.js` 1.567 B (sau PRD-20d) (ghi nhận; trần 2.200 B cũ đã hết hiệu lực); `product-card.js` +≤ 0,6 KB gzip lúc tải (hiện +240 B). Collection: JS lúc tải 7.496 B gzip = baseline (báo cáo T03-P1).
 10b. Mở dialog: Network có `quick-view.js` rồi `product-form.js` (hai request tuần tự); đóng mở lại: `bindProductForm` được gắn lại, đổi biến thể vẫn chạy đúng 1 request.
 10. CLS khi mở = 0; axe 0 vi phạm ở vị trí nghỉ (sau `settle()`).
+11. Phát video rồi đóng bằng X, Esc và bấm nền: `<video>` dừng, 0 `<iframe>` trong nội dung, không còn byte mp4 tải thêm; mở lại phát được. Script: `tools/qa/quick-view-video.cjs`, 0 dòng `FAIL`.
+12. Tab trọn vòng từ mỗi slide: không dừng ở video đang khuất. Script: `tools/qa/quick-view-video-a11y.cjs`, ca `tab`.
+13. Phát video rồi bấm nút sang slide khác: tiếng dừng, slide video có `inert` (do `carousel-slider.js`).
+14. Mở xem nhanh có mô hình 3D, chưa bấm: 0 request `product-model.js`, `model-viewer`, `.glb`. Bấm nút 3D: một trình xem; X, Esc hai nhịp, bấm nền: mô hình đóng, mở lại được. Trang tĩnh: `node tools/qa/quick-view-3d-static.cjs chromium`, mã thoát 0; trang thật: `tools/qa/quick-view-3d.cjs`.
 
-Cập nhật tài liệu này khi: đổi export/`data-*`/sự kiện ở mục 1, đổi chữ ký `productCardQuickAdd`, đổi trần byte, PRD-08c đổi điểm mở (icon), hoặc tách file.
+Cập nhật tài liệu này khi: đổi export/`data-*`/sự kiện ở mục 1, đổi chữ ký `productCardQuickAdd`, đổi trần byte, PRD-08c đổi điểm mở (icon), tách file, đổi cách canh slide của `carousel-slider.js`, đổi quy ước `data-state` của `product-model` (mục 2.11), hoặc trả nợ WebKit và Vimeo ở mục 2.10.
 
 ## Câu hỏi mở
 - 17b: `fetch` HTML tuần tự sau import có cần song song không? Lead đã chấp nhận hiện trạng; cần lead xác nhận nếu muốn ghi thành quyết định.

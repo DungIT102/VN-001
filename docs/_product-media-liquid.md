@@ -1,18 +1,18 @@
 # _product-media.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `blocks/_product-media.liquid`
-Liên quan: [main-product-liquid.md](main-product-liquid.md) · [product-json.md](product-json.md) · [carousel-liquid.md](carousel-liquid.md) · [carousel-slider-js.md](carousel-slider-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/main-product.md` · spec `docs/specs/pre-order-product.md` (mục 2.1, 2.2, 13) · báo cáo `docs/reports/main-product.md`
+Liên quan: [main-product-liquid.md](main-product-liquid.md) · [product-json.md](product-json.md) · [carousel-liquid.md](carousel-liquid.md) · [carousel-slider-js.md](carousel-slider-js.md) · [product-media-video-liquid.md](product-media-video-liquid.md) · [product-model-liquid.md](product-model-liquid.md) · [product-model-js.md](product-model-js.md) · [product-model-ar-liquid.md](product-model-ar-liquid.md) · [product-model-ar-js.md](product-model-ar-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/main-product.md` · spec `docs/specs/pre-order-product.md` (mục 2.1, 2.2, 13) · báo cáo `docs/reports/main-product.md`
 
-Block riêng tư (tên bắt đầu bằng `_`) làm gallery của trang sản phẩm: ảnh/video/3D của màu đang chọn, ở một trong hai kiểu do section chọn (Trượt: carousel + thumbnail; Lưới: lưới 2 cột từ 48em, carousel vuốt dưới 48em), và dialog zoom tùy chọn chứa carousel thứ hai chỉ gồm ảnh. Viết tay. Block KHÔNG tự dựng carousel hay dialog: nó chọn media, dựng HTML từng slide rồi giao cho snippet `carousel` và `overlay-dialog`. Việc chọn media theo màu do [media-for-color-liquid.md](media-for-color-liquid.md). Section [main-product-liquid.md](main-product-liquid.md) gọi block bằng `content_for 'block'`.
+Block riêng tư (tên bắt đầu bằng `_`) làm gallery của trang sản phẩm: ảnh/video/3D của màu đang chọn, ở một trong hai kiểu do section chọn (Trượt: carousel + thumbnail; Lưới: lưới 2 cột từ 48em, carousel vuốt dưới 48em), và dialog zoom tùy chọn chứa carousel thứ hai chỉ gồm ảnh. Viết tay. Block KHÔNG tự dựng carousel hay dialog: nó chọn media, dựng HTML từng slide rồi giao cho snippet `carousel` và `overlay-dialog`. Mô hình 3D giao cho `product-model` (trong slide) và `product-model-ar` (nút AR dưới khung). Việc chọn media theo màu do [media-for-color-liquid.md](media-for-color-liquid.md). Section [main-product-liquid.md](main-product-liquid.md) gọi block bằng `content_for 'block'`.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
 |---|---|
 | Đơn vị kiến trúc | Block riêng tư, một đơn vị nội dung: "media của sản phẩm → slide, thumbnail, zoom" (kế hoạch §6b) |
 | Nơi dùng | Static block `media` của `sections/main-product.liquid` (Grep `_product-media`: chỉ section đó + `templates/product.json` gián tiếp) |
-| Mã PRD | PRD-17a · PRD-19a (lưới, lọc theo màu) |
-| JS | Không có file JS riêng. Dùng `carousel-slider.js` (có sẵn, nạp khi ≥ 2 slide) và `overlay-dialog.js` (nạp ở layout) |
-| Ngân sách | Số 17a: CSS block 2.300 B min / 775 B gzip; carousel 5.447 / 1.410. PRD-19a thêm khoảng 2 KB CSS min (tổng cả đợt); số riêng từng file sau 19a chưa đo |
+| Mã PRD | PRD-17a · PRD-19a (lưới, lọc theo màu) · PRD-29 (video qua snippet, xem 3D, commit 57ea2c95) |
+| JS | Block không tự in thẻ script. Dùng `carousel-slider.js` (nạp khi ≥ 2 slide), `overlay-dialog.js` (nạp ở layout). Sản phẩm có mô hình 3D: [main-product-loader.js](main-product-loader-js.md) nạp `product-model.js` ở lần bấm nút 3D đầu tiên và `product-model-ar.js` sau khi trang tải xong |
+| Ngân sách | Hiện tại (2026-12-26): CSS block 3.728 B min / 1.112 B gzip, xem mục 7. Số 17a: CSS block 2.300 B min / 775 B gzip; carousel 5.447 / 1.410. PRD-19a thêm khoảng 2 KB CSS min (tổng cả đợt); số riêng từng file sau 19a chưa đo |
 
 ## 1. Trước khi sửa tay
 - Nguồn sự thật: code, rồi Biên bản chốt `docs/plans/main-product.md` §0. Không generator.
@@ -56,9 +56,16 @@ Theo Biên bản mặc định (1): chỉ `show_thumbnails` và `enable_zoom`. K
 ### 2.5 Lọc ảnh theo màu ở máy chủ (PRD-19a)
 - **Vấn đề.** Trước đó gallery chỉ đưa media của biến thể lên đầu.
 - **Giải pháp.** Gọi `media-for-color`. Có id khớp thì `ordered_media` chỉ gồm media khớp, giữ thứ tự gốc; media gắn biến thể được đưa lên đầu nếu nó nằm trong tập khớp (không thì không thêm lại). Không khớp: đủ media, media của biến thể đứng đầu. Số đếm, nhãn "i of N", `sizes`, eager, thumbnail và dialog đều tính trên tập đã lọc. Khi khách đổi màu, [main-product-js.md](main-product-js.md) thay cả `.product-media` nếu `data-media-key` khác.
+- **Mô hình 3D (PRD-29).** Màu đang chọn khớp vài media nhưng không khớp mô hình nào: giữ MỌI mô hình của sản phẩm, thêm vào tập khớp theo thứ tự gốc. Lý do ghi trong code: một mô hình thường đại diện cho mọi màu. Có ít nhất một mô hình khớp thì chỉ giữ mô hình khớp.
 - **Ưu.** Một luật cho cả tải trang lẫn đổi màu; ít JS hơn; ít ảnh phải tải hơn (Lịch sử task).
 - **Nhược.** Gallery dựng lại khi đổi màu.
 - **Cách khác đã thử** (Lịch sử task): sắp lại slide bằng JS. Dời một slide làm xê dịch bố cục 0,238–0,268 (ngưỡng 0,1); đổi chỗ hai slide đạt 0. Sau đó người dùng yêu cầu lọc theo màu nên lọc ở máy chủ thay cho cách này.
+
+### 2.6 Trình phát video tách ra snippet (PRD-29 T03b, 2026-12-25)
+- **Vấn đề.** Xem nhanh cũng phải phát video. Chép hai filter video sang đó là lặp markup.
+- **Giải pháp.** Media `video` hoặc `external_video`: block gọi `render 'product-media-video', media: media, class: 'product-media__video', loading: media_loading` trong `capture main_html`, rồi `strip` để bỏ khoảng trắng snippet in ra. Block vẫn sở hữu slide bao ngoài và CSS `.product-media__video`.
+- **Ưu.** Một nơi giữ cách phát và bản vá `alt=""`. HTML của `.product-media` và số request giữ như trước (AC A-N5 đạt, Lịch sử `docs/tasks/product-3d-media.md`).
+- **Nhược.** Sửa snippet là đổi cả trang sản phẩm lẫn xem nhanh.
 
 ## 3. Setting và tham số
 | Setting · id | Chỉnh gì | Giá trị | Ảnh hưởng ở đâu | Hiệu lực |
@@ -88,10 +95,12 @@ Biến Liquid đáng biết:
 div.product-media#<media_id_base>[data-media-key]  {{ block.shopify_attributes }}
 ├─ div.product-media__frame[--grid]    (khung 5/6; lưới: 4/5, từ 48em bỏ tỷ lệ)
 │  ├─ carousel-slider (snippet carousel, controls bottom, thumbnails)
-│  │   └─ div.carousel__slide.product-media__slide[data-media-id][data-media-type]  (image_tag | video_tag | external_video_tag)
+│  │   └─ div.carousel__slide.product-media__slide[data-media-id][data-media-type]  (image_tag | video_tag | external_video_tag | product-model)
+│  │       └─ product-model.sn-product-model   ← chỉ media 3D (snippet product-model, ảnh bìa truyền qua poster)
 │  └─ button.product-media__zoom[command=show-modal][commandfor][aria-haspopup=dialog]   ← chỉ kiểu Trượt
 │     (kiểu Lưới: trong mỗi slide ảnh, sau ảnh: button.product-media__open, tên "Zoom image i of N")
 │      └─ span.product-media__zoom-label.body-sm  "Zoom"  + icon plus
+├─ product-model-ar.sn-product-model-ar   ← chỉ khi sản phẩm có mô hình 3D; nút bên trong in ẩn
 └─ dialog (snippet overlay-dialog, variant modal, class product-media__dialog)
     └─ carousel-slider[data-carousel-follow] (sides, chỉ ảnh)
 0 media: div.product-media__frame--empty > placeholder_svg_tag
@@ -103,8 +112,9 @@ Vì sao các thẻ:
 - **Slide dựng bằng `capture`/`append` chuỗi trong Liquid** rồi truyền `slides:`: snippet không tự bọc slide ([carousel-liquid.md](carousel-liquid.md) mục 2). Chú ý `zoom_index` đếm riêng (chỉ ảnh), nhãn zoom "i of zoom_count".
 - Ảnh chính: `image_url: width: 1500`, `widths` `360, 540, 720, 1080, 1500` (kiểu Trượt) hoặc `360, 540, 750, 1080, 1500` (kiểu Lưới, FIX-35: ảnh rộng 100vw, máy 412px DPR 1,75 cần 721px nên mức 720 khiến trình duyệt tải bản 1080); media đầu đang hiện `loading: eager` + `fetchpriority: high`; từ media thứ 2 đều `lazy` ở cả hai kiểu (FIX-35: trên điện thoại ảnh hai nằm ngoài màn hình mà tải 88 KB ngay). Quyết theo `forloop` (không theo `section.index`). `sizes`: `main_sizes` (Trượt) hoặc `grid_half_sizes`/`grid_full_sizes` (Lưới).
 - Ảnh zoom: `width: 2400`, `widths: '720, 1080, 1440, 1920, 2400'`, `sizes: '100vw'`, `lazy`. `alt` = `media.alt` hoặc tiêu đề sản phẩm.
-- Video: `video_tag` (`controls`, `autoplay: false`, `preload: 'metadata'`); video ngoài: `external_video_tag`; 3D: dùng `preview_image` (0 JS, Biên bản mặc định 2026-12-13 (3)). Zoom chỉ áp cho ảnh.
-- **Ảnh dự phòng của `video_tag` có `alt=""` (FIX-38).** Filter này sinh thêm một `<img>` cho trình duyệt không phát được video, và `<img>` đó không có `alt` (WCAG 1.1.1). Block chèn bằng `| replace: '<img ', '<img alt="" '`, giống `_product-videos.liquid`. `alt=""` nghĩa là ảnh trang trí. **Bẫy:** `replace` dựa vào chuỗi `<img ` do Shopify sinh ra; nếu Shopify đổi markup, việc chèn mất mà không báo lỗi.
+- Video và video ngoài: in bởi snippet `product-media-video` ([product-media-video-liquid.md](product-media-video-liquid.md)): `video_tag` (`controls`, `autoplay: false`, `preload: 'metadata'`) hoặc `external_video_tag`. Zoom chỉ áp cho ảnh.
+- Mô hình 3D (PRD-29, thay quyết định "chỉ hiện `preview_image`" của Biên bản 2026-12-13): block dựng ảnh bìa từ `preview_image` như ảnh thường, rồi truyền vào `render 'product-model', media: media, poster: model_poster, name: media_alt`. Khách bấm thì trình xem mới tải ([product-model-liquid.md](product-model-liquid.md)). Nút AR nhận MỌI mô hình của sản phẩm (`product_models`), không theo màu, và phải là con trực tiếp của `.product-media` vì script tìm carousel từ phần tử cha ([product-model-ar-js.md](product-model-ar-js.md)).
+- **Ảnh dự phòng của `video_tag` có `alt=""` (FIX-38).** Filter này sinh thêm một `<img>` cho trình duyệt không phát được video, và `<img>` đó không có `alt` (WCAG 1.1.1). Từ PRD-29 T03b việc chèn nằm trong `snippets/product-media-video.liquid`, bằng `| replace: '<img ', '<img alt="" '`, giống `_product-videos.liquid`. `alt=""` nghĩa là ảnh trang trí. **Bẫy:** `replace` dựa vào chuỗi `<img ` do Shopify sinh ra; nếu Shopify đổi markup, việc chèn mất mà không báo lỗi.
 
 ## 5. CSS: nhà của từng quy tắc
 | Tầng | Có | Nội dung |
@@ -114,21 +124,31 @@ Vì sao các thẻ:
 | 4 `{% stylesheet %}` | Có | khung, nút zoom, nhãn ZOOM, ghi đè dialog |
 | 5 `{% style %}` | Không | không có giá trị theo instance |
 
-Block chỉ chạm biến công khai `--stf-carousel-*` (không `.carousel__*`, §0.5 luật 3), trừ một luật: `.product-media__dialog .carousel { position: static }` (xem bẫy).
+Block chỉnh carousel bằng biến công khai `--stf-carousel-*` (§0.5 luật 3). Class của carousel còn xuất hiện ở ba chỗ: `.product-media__dialog .carousel { position: static }` (xem bẫy), `.carousel--static-wide` làm tổ tiên cho luật của slide lưới, và `.carousel__dot--thumb` trong `:has()` để biết đang có ảnh nhỏ hay chấm. Đổi tên một trong ba ở snippet thì luật ở đây mất tác dụng, không báo lỗi.
 
 Biến carousel mà block đặt:
 | Biến | Đặt ở | Giá trị | Mục đích |
 |---|---|---|---|
 | `--stf-carousel-height` | `.product-media__frame` | `100cqb` | track lấy đúng chiều cao khung (`container-type: size`), ảnh khác tỷ lệ không làm lệch layout |
-| `--stf-carousel-controls-end` | `.product-media__frame` | `24 + 44 + 8` (space-24 + size-44 + space-8) | chừa chỗ nút zoom cuối hàng thumbnail |
+| `--stf-carousel-controls-end` | `.product-media__frame > *`, từ 48em và khi khung ≥ 18rem | `--stf-product-media-zoom-room` (24 + 44 + 8 = 76px ở cỡ chữ thường) | chừa chỗ nút zoom ở góc dưới phải cho hàng ảnh nhỏ hoặc hàng chấm |
+| `--stf-sn-product-model-controls-top` (của snippet `product-model`) | khung có nút zoom và không có ảnh nhỏ; trả về `initial` từ 48em khi khung ≥ 18rem | `--stf-product-media-zoom-room` | hàng nút của trình xem 3D nằm dưới nút zoom đang ở góc trên phải |
 | `--stf-od-inset` | `.overlay-dialog--modal.product-media__dialog` | `0px` | dialog phủ toàn viewport (giữ đơn vị vì overlay-dialog trừ nó trong `calc()`) |
 | `--stf-carousel-button-size/-sides-inset/-fg/-dim` | cùng selector dialog | size-48 / space-32 / `--stf-scheme-text` / `--stf-scheme-bg-secondary` | nút trước/sau 48px nền xám nhạt, mũi tên tối (P06) |
+
+Biến của chính block, đặt ở `.product-media__frame` (FIX-60). Trước đó nút zoom dùng thẳng `rem`, nên chữ 200% làm nút to gấp đôi và che nút 3D cùng câu lỗi 3D:
+| Biến | Công thức | Nghĩa |
+|---|---|---|
+| `--stf-product-media-zoom-size` | `min(var(--stf-size-44), 17.7cqi)` | cỡ nút zoom. 17,7% của khung 249px (khung hẹp nhất, màn 320px có thanh cuộn) là 44px, nên cỡ chữ thường luôn ra 44px |
+| `--stf-product-media-zoom-inset` | `clamp(var(--stf-space-4), 100cqi - 2 * var(--stf-size-120), var(--stf-space-24))` | cách mép: 4px khi khung ≤ 15rem (chữ phóng to), 24px khi khung rộng hơn 15rem ít nhất 24px |
+| `--stf-product-media-zoom-room` | inset + size + `--stf-space-8` | chỗ nút zoom chiếm, dùng cho hai biến ở bảng trên |
+
+**Bẫy: đổi cùng lúc.** `min(44px, 17.7cqi)` và mốc `15rem` lặp ở `snippets/product-model.liquid` (`--stf-local-sn-product-model-corner` và `@container` của trạng thái lỗi). Sửa một nơi thì nút 3D và nút zoom lệch hàng hoặc đè nhau, không báo lỗi.
 
 Lý do từng quy tắc (trích từ `{% comment %}` trong file):
 - Khung 5/6 = thiết kế 580×695 (P01); nền `--stf-scheme-bg-secondary` (CM2, khác #EFF1F5 của thiết kế vì chưa có token).
 - `.product-media__zoom-label`: luôn có hộp cuối cùng (absolute, bên trái nút), chỉ `opacity` 0→1 khi hover/`:focus-visible`: CLS 0 và tên nút vẫn trong cây truy cập (WCAG 2.5.3; `visibility`/`display` sẽ gỡ nó). `pointer-events: none`, không transition (ngân sách byte).
 - Ẩn nút zoom ở video: `.product-media__frame:has([aria-current='true'][data-media-type]:not([data-media-type='image'])) .product-media__zoom { visibility: hidden }`: không Tab stop, không lệch layout.
-- Zoom ở đỉnh phải dưới 48em, đáy phải từ 48em: dưới 48em hàng thumbnail (tối đa 12 chấm, 288px) rộng cả khung; nút đáy phải sẽ che chấm (WCAG 2.5.8). Chưa có thiết kế mobile.
+- Zoom ở đỉnh phải dưới 48em, đáy phải từ 48em **khi khung ≥ 18rem** (`@container`). Từ 48em mà khung hẹp hơn 18rem nghĩa là chữ đang phóng to: hàng ảnh nhỏ và nút không đứng cạnh nhau được, nên nút ở lại góc trên phải. Vì sao không ở đáy dưới 48em: dưới 48em hàng thumbnail (tối đa 12 chấm, 288px) rộng cả khung; nút đáy phải sẽ che chấm (WCAG 2.5.8). Chưa có thiết kế mobile.
 - `.product-media__zoom-image`: 100% dưới 48em, 55% từ 48em = 711/1303 của P06; hẹp hơn khung để ←/→ thuộc carousel, ↑/↓ cuộn body.
 - `.product-media__image { height: 100% }` thắng `height:auto` của `img` trong base.css.
 - Lưới (PRD-19a): khung `--grid` có `aspect-ratio: 4 / 5` (video thiết kế 535×667); từ 48em gỡ `container-type`, `aspect-ratio`, `overflow` và nền để lưới cao thêm được. Ô trong `.carousel--static-wide` có `position: relative` (giữ nút zoom), ảnh `object-fit: cover`; video và 3D vẫn `contain` trên nền xám.
@@ -143,7 +163,8 @@ Lý do từng quy tắc (trích từ `{% comment %}` trong file):
 | Mục | Hiện trạng | Nguồn |
 |---|---|---|
 | Thumbnail | `<button>` có `aria-label` "Go to slide i of N", `aria-current` | carousel; T01a-N1 |
-| Nút zoom (Trượt) | `<button>`, 44×44, `aria-haspopup="dialog"`, tên "Zoom" | T02/T04 |
+| Nút zoom (Trượt) | `<button>`, `min(44px, 17.7cqi)`: 44×44 ở cỡ chữ thường, theo bề rộng khung khi chữ phóng to (mục 5), `aria-haspopup="dialog"`, tên "Zoom" | T02/T04, code |
+| Mô hình 3D | tên nút, focus, phím, trạng thái lỗi: [product-model-liquid.md](product-model-liquid.md) mục 5 | PRD-29 |
 | Nút zoom (Lưới) | mỗi ảnh một nút, tên "Zoom image i of N", không nút ở video | T01-A1, T03-N2 |
 | Lưới từ 48em | không còn thông báo là carousel/slide, track không nhận Tab, Tab đi qua các nút theo thứ tự nhìn | T03-A1 |
 | Focus nút lưới, số đếm | đạt ngưỡng (số đo ở mô tả PR T02) | T02-A1 |
@@ -160,13 +181,14 @@ Lý do từng quy tắc (trích từ `{% comment %}` trong file):
 ## 7. Hiệu năng
 | Mục | Ngân sách | Đo |
 |---|---|---|
-| CSS block | 2.300 B min | 2.300 B min / 775 B gzip |
-| CSS carousel | 5.450 / 1.410 | 5.447 / 1.410 |
+| CSS block | số 17a: 2.300 B min | **3.728 B min / 1.112 B gzip** (57ea2c95; 17a: 2.300 / 775) |
+| CSS carousel | số 17a: 5.450 / 1.410 | **11.996 B min / 2.470 B gzip** (57ea2c95; 17a: 5.447 / 1.410) |
 | JS lúc tải product | trần 16 KB gzip đã bỏ (2026-12-17), chỉ ghi số đo | 15.518 B min / 6.708 B gzip (còn dư 866 B so với 16 KB bản min: 17b/17c nạp lười form mua) |
 | Ảnh đầu (LCP) | eager, `fetchpriority=high` | chọn 1080 @375 DPR3, 720 @1440 (`docs/perf/main-product-t06.json`) |
 | Ảnh zoom trước khi mở | 0 | 0 |
 | CLS | ≤ 0.1 | 0 (`.main-product`); hover 0 |
 Lighthouse thật: mốc template sau 17c (chưa đo).
+Hai số CSS in đậm đo 2026-12-26, chạy từ `tools/`: `node qa/css-size.cjs ../blocks/_product-media.liquid ../snippets/carousel.liquid`.
 
 **PRD-19a (2026-12-22).** Điều kiện: Lighthouse 5 lượt, lấy trung vị, proxy H2 + REPLAY 300 ms, chặn script nền tảng Shopify, trang sản phẩm 12 ảnh. Các số ở bảng trên là của 17a, đo trước khi có lọc và lưới.
 | Kiểu, thiết bị | Perf | A11y | LCP | TBT | CLS |
@@ -188,7 +210,9 @@ Trượt mobile trước khi sửa: Perf 96, LCP 2495 ms. Trước FIX-35, lư�
 | Chỉ video | `zoom_count = 0` nên không in nút |
 | Variant chọn có `featured_media` | media đó đứng đầu nếu nằm trong tập đang hiện |
 | Có media khớp màu | chỉ hiện media khớp (xét 50 media đầu) |
+| Có media khớp màu, không mô hình 3D nào khớp | media khớp cộng mọi mô hình 3D |
 | Không media nào khớp màu | hiện đủ, như không lọc |
+| Có mô hình 3D | slide là ảnh bìa với nút mở 3D; nút AR in ẩn dưới khung, script chỉ hiện khi máy mở được AR |
 | Lưới, số media lẻ | media cuối chiếm cả hàng |
 | Lưới, 1 media | không số đếm, không `aria-roledescription` |
 
@@ -215,7 +239,7 @@ Trượt mobile trước khi sửa: Perf 96, LCP 2495 ms. Trước FIX-35, lư�
 | `data-media-id` trên slide chính và slide zoom | block | `followSource()` | như trên |
 
 ## 11. Phạm vi ảnh hưởng
-Gọi: `snippets/media-for-color.liquid`, `snippets/carousel.liquid` (×2: gallery + zoom), `snippets/overlay-dialog.liquid` (modal, `class`, `content`), `snippets/icon.liquid` (`plus`, đọc `assets/plus.svg`). Locale: `product_media.*`, `carousel.*`, `accessibility.close`. Đổi các file này phải kiểm lại trang sản phẩm. Chi tiết trong [impact-map.md](impact-map.md).
+Gọi: `snippets/media-for-color.liquid`, `snippets/product-media-video.liquid` (dùng chung với `sections/quick-view.liquid`), `snippets/product-model.liquid` (`sections/quick-view.liquid` cũng gọi, PRD-29 T03c), `snippets/product-model-ar.liquid` (chỉ block này), `snippets/carousel.liquid` (×2: gallery + zoom), `snippets/overlay-dialog.liquid` (modal, `class`, `content`), `snippets/icon.liquid` (`plus`, đọc `assets/plus.svg`). Locale: `product_media.*`, `carousel.*`, `accessibility.close`. Đổi các file này phải kiểm lại trang sản phẩm. Chi tiết trong [impact-map.md](impact-map.md).
 
 ## 12. Tự kiểm tra / Checklist khi sửa file này
 1. `shopify theme check --path .` → 0 error; `node tools/qa/stylesheet-comments.cjs` → 0 chú thích; theme dev upload 200.
@@ -226,11 +250,12 @@ Gọi: `snippets/media-for-color.liquid`, `snippets/carousel.liquid` (×2: galle
 6. Bấm zoom ở slide 4: dialog mở tại ảnh 4 (khớp `data-media-id`); Esc → focus về nút zoom (1440 và 375).
 7. Sản phẩm có video: thumbnail video đang chọn → nút zoom `visibility: hidden`; `enable_zoom` tắt → không nút, không dialog.
 8. axe 0 vi phạm ở nghỉ / Tab / dialog mở (1440 và 375); zoom 400% không cuộn ngang (`scrollWidth` ≤ 320).
-9. CSS block ≤ 2.300 B min; JS lúc tải product: ghi số đo, không có trần.
+9. Đo CSS block bằng `css-size.cjs`: hiện 3.728 B min / 1.112 B gzip; tăng thì ghi lý do. JS lúc tải product: ghi số đo, không có trần.
 10. Sau khi đổi `snippets/overlay-dialog.liquid` hoặc `snippets/carousel.liquid`: mở lại dialog zoom và gallery (mục 5 bẫy).
 11. Kiểu Lưới, sản phẩm 5 ảnh, 1440: hàng 2+2+1, 5 nút `.product-media__open` tên khác nhau, ảnh 1 `eager`+`high`, ảnh 2–5 `lazy`; 412px DPR 1,75 ảnh 1 tải bản 750; 375: số "1/5", 0 chấm.
 12. `strappy-back-midi-dress`, chọn lần lượt 3 màu: 6 ảnh (Red), 6 (Ivory), 5 (Black); đổi size cùng màu: node gallery giữ nguyên; scrollY lệch ≤ 1px.
 13. (FIX-38) 375, sản phẩm có video ngoài (`/products/qa-video`): slide video khuất có `inert`, bấm Next tới nó thì hết; sản phẩm có video tải lên: mọi `<img>` trong `video_tag` có `alt=""`.
+14. (PRD-29) `/products/qa-3d`, chưa bấm: mỗi mô hình 1 `<product-model>`, 1 `<product-model-ar>`, 0 request `product-model.js`. Chữ 200% ở 320, 375, 768: nút zoom không đè nút 3D, câu lỗi 3D hay hàng chấm.
 
 Cập nhật tài liệu này khi: thêm setting, đổi `sizes`/số 47/40/55/70, đổi luật lọc hay `data-media-key`, đổi hợp đồng nút zoom ↔ `follow`, đổi trần byte, hoặc designer xác nhận các giá trị tự chọn.
 

@@ -17,4 +17,6 @@ Nguồn: 29 mục ở cuối `docs/refactor-backlog.md`. Người dùng chốt 2
 
 **Cập nhật 2026-12-23 (người dùng chốt `reference-home-cart.md`):** đợt 1 thành G1 + G2; đợt 4 thành H1–H4 (H4 đi sau trang blog của đợt 3). Thứ tự đợt 2, 3, 5 so với H1–H3 chưa được duyệt riêng.
 
+**Rà lại trang sản phẩm 2026-12-25 (lead đọc code, tra trang requirements cùng ngày), người dùng "ok" làm cả bốn mục theo thứ tự dưới, sau trang chủ, mỗi mục vẫn chốt cách làm riêng:** đã có F08 (mô tả), F20 (thẻ quà tặng), F24 (nhận tại cửa hàng), video tải lên và YouTube/Vimeo. Còn thiếu, đều là yêu cầu của Theme Store: F06 trả góp (`payment_terms`, phải nằm trong form sản phẩm); F07 mua kèm theo gợi ý bổ sung của Shopify (hiện chỉ có metafield `custom.style_with`); F10 mô hình 3D (hiện in ảnh xem trước; xem nhanh chỉ in ảnh, thiếu cả video); F12 vendor, tiêu đề, giá phải là khối riêng (hiện gộp trong `_product-info`, khối tĩnh). F15 dữ liệu cho Google (`structured_data`): không thấy trong code, chưa xác nhận là bắt buộc. Đề xuất thứ tự: F06 → F07 → F10 → F12.
+
 **Cập nhật 2026-12-25 (người dùng):** trước mắt chỉ làm home, collection, product, cart. Đợt 3 (404, trang, liên hệ, blog, bài viết, mật khẩu, thẻ quà tặng) và mọi section, block cần các trang đó TẠM NGƯNG tới khi người dùng mở lại.

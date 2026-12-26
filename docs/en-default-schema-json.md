@@ -260,11 +260,11 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn giữa `p
 | `product_videos.name` | `Product videos` | `blocks/_product-videos.liquid` |
 | `product_videos.settings.heading.label` / `.info` / `.default` | `Heading` / cách tạo metafield `custom.action_videos` / **`See it in action @stylist`** | như trên, setting `heading` kiểu `inline_richtext` |
 | `product_style_with.name` | `Style it with` | `blocks/_product-style-with.liquid` |
-| `product_style_with.settings.heading.label` / `.info` / `.default` | `Heading` / cách tạo metafield `custom.style_with` / `Style it with` | như trên, setting `heading` kiểu `text` |
+| `product_style_with.settings.heading.label` / `.info` / `.default` | `Heading` / hai cách chọn sản phẩm: (1) app Search & Discovery của Shopify, sản phẩm bổ sung (complementary), hiện tối đa 10; (2) danh sách riêng ở metafield `custom.style_with`; có cả hai thì danh sách riêng thắng (PRD-28) / `Style it with` | như trên, setting `heading` kiểu `text` |
 
 **Vì sao mặc định của video không có `<em>`** (người dùng chốt 2026-12-22, `docs/plans/product-page-plus.md` mục 0). Bản đầu là `See it in action <em>@stylist</em>`. Chỉ vì chữ nghiêng đó mà trang tải thêm một file phông nghiêng 32 KB ở ưu tiên `VeryHigh`, trong phép đo LCP của đợt d (`docs/reports/product-page-plus-d.md`). Cái mất: khác kiểu nghiêng của bản mặc định cũ. Merchant vẫn tự in nghiêng được trong ô tiêu đề; khi đó phông nghiêng lại được tải. **Đừng thêm `<em>` trở lại vào mặc định.**
 
-**`info` nói cần thêm gì, ở đâu:** sản phẩm chưa có metafield thì block không hiện gì, nên chữ `info` chỉ đường tạo metafield.
+**`info` nói cần thêm gì, ở đâu:** sản phẩm chưa có metafield thì block không hiện gì, nên chữ `info` chỉ đường tạo metafield. Riêng `product_style_with` (từ PRD-28): sản phẩm trống metafield nhưng có sản phẩm bổ sung thì block vẫn hiện, nên `info` nêu cả hai cách.
 
 ## 1r. Khóa nhóm Cart (PRD-20a, 2026-12-23)
 | Khóa | Đổi | Giá trị |
