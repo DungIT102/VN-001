@@ -10,6 +10,7 @@
 {
   "accessibility": {
     "close": "Close",
+    "back_to_top": "Back to top",
     "skip_to_content": "Skip to content",
     "skip_links_label": "Skip links",
     "opens_new_window": "opens in a new window",
