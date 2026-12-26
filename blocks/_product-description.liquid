@@ -3,7 +3,7 @@
   A collapsed description always has a heading, so it can be opened. Nothing is printed when the description has no content.
 
   @example
-  {% content_for 'block', type: '_product-description', id: 'description', closest.product: product %}
+  {%- content_for 'blocks', closest.product: product -%}
 {%- enddoc -%}
 
 {%- liquid

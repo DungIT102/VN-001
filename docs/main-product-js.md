@@ -1,9 +1,9 @@
 # main-product.js — lý do, giải pháp, ưu nhược điểm
 
 File: `assets/main-product.js`
-Liên quan: [main-product-loader-js.md](main-product-loader-js.md) · [main-product-liquid.md](main-product-liquid.md) · [_product-info-liquid.md](_product-info-liquid.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [product-form-js.md](product-form-js.md) · [carousel-slider-js.md](carousel-slider-js.md) · [sticky-buy-js.md](sticky-buy-js.md) · kế hoạch `docs/plans/product-info.md` §6b, §7
+Liên quan: [main-product-loader-js.md](main-product-loader-js.md) · [main-product-liquid.md](main-product-liquid.md) · [_product-price-liquid.md](_product-price-liquid.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [product-form-js.md](product-form-js.md) · [carousel-slider-js.md](carousel-slider-js.md) · [sticky-buy-js.md](sticky-buy-js.md) · kế hoạch `docs/plans/product-info.md` §6b, §7
 
-Host lười của trang sản phẩm: ES module do loader nạp khi khách chạm vào vùng chọn biến thể hoặc vùng nút mua. Nó nạp `product-card.js` (đường thêm giỏ nhanh, từ 17c), gắn `bindProductForm` (từ `product-form.js`) vào mỗi `[data-main-product]`, thay vùng info/picker/buy (và `pickup`, `sticky` nếu có) bằng HTML của Section Rendering API (SRA), thay cả gallery khi tập ảnh đổi, và cập nhật URL. Không custom element.
+Host lười của trang sản phẩm: ES module do loader nạp khi khách chạm vào vùng chọn biến thể hoặc vùng nút mua. Nó nạp `product-card.js` (đường thêm giỏ nhanh, từ 17c), gắn `bindProductForm` (từ `product-form.js`) vào mỗi `[data-main-product]`, thay các vùng `info`, `picker`, `buy`, `pickup`, `sticky` có trên trang bằng HTML của Section Rendering API (SRA), thay cả gallery khi tập ảnh đổi, và cập nhật URL. Không custom element.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
@@ -14,12 +14,15 @@ Host lười của trang sản phẩm: ES module do loader nạp khi khách ch�
 | Byte (đo 2026-12-14, `js-size.cjs`, báo cáo T06) | **2.178 B minified / 1.003 B gzip** (lười, ghi riêng, không cộng vào trần lúc tải); `product-form.js` 1.106 B gzip và `product-card.js` 1.283 B gzip nạp cùng. Nguồn có chú thích: 4.527 B raw, 1.796 B gzip (tôi đo bằng `wc -c`/`gzip -c`) |
 | Byte sau PRD-19a | gzip 902 → 868 B (mô tả PR T03) |
 | Byte sau FIX-51 (`js-size.cjs`, 2026-12-24) | 3.340 B minified / 1.398 B gzip |
+| Byte sau PRD-30 (`js-size.cjs`, 2026-12-26) | 3.333 B minified / 1.399 B gzip; nguồn 8.694 B raw (`wc -c`) |
 | Ngân sách | Không còn trần byte JS (CLAUDE §1, từ 2026-12-17); trần cũ ≤ 1,5 KB gzip chỉ để tham khảo |
 
-**Trước khi sửa tay.** Code là nguồn sự thật. Tên `data-*` và `data-product-region` khớp [main-product-liquid.md](main-product-liquid.md); đổi một nơi mà quên nơi kia thì `swapRegions` ném lỗi (riêng vùng `buy` và `pickup`: vắng thì không ném, xem 1.1 và 1.4).
+**Trước khi sửa tay.** Code là nguồn sự thật. Tên `data-*` và `data-product-region` khớp [main-product-liquid.md](main-product-liquid.md); đổi một nơi mà quên nơi kia thì vùng đó đứng yên mà không báo lỗi; riêng `picker` thì `swapRegions` ném lỗi (PRD-30, xem 1.7).
 
 ## 1. Quyết định
 ### 1.1 Thay vùng, không thay section
+**PRD-30:** chỉ còn `picker` bắt buộc và có nhiều vùng `info`; chỗ nào ở 1.1, 1.4, 1.5 nói `info` bắt buộc thì đọc theo 1.7.
+
 - **Vấn đề.** Thay cả section làm gallery nạp lại: ảnh LCP nhấp nháy, CLS.
 - **Giải pháp.** Gọi SRA `…?section_id=<id>&option_values=a,b`, parse bằng `DOMParser` (inert), thay chỉ `[data-product-region="info"]` và `"picker"` bằng `document.importNode`. Thiếu vùng ở bản cũ hoặc mới thì ném lỗi, `product-form.js` giữ trạng thái cũ và báo lỗi.
 - **Ưu.** Ảnh không nạp lại, CLS ≤ 0,01 (T03a-P3, T02-P2).
@@ -75,6 +78,21 @@ Kiểm: đổi sang biến thể hết hàng thì `[data-status]` kết thúc b�
 - **Nợ dọn:** `buyForms` và nhánh `if (!serverForm) return` không còn đường chạy với theme này (`docs/refactor-backlog.md`).
 - **Kiểm:** `product-app-selling-plan.cjs` 15 ca và `product-app-sold-entry.cjs`, Chromium, Firefox, WebKit: đạt. App thật trong editor: ca của FIX-50 đạt; ca vào từ biến thể hết hàng (E24) **CHƯA KIỂM**. Cũng chưa kiểm: ví thật, thẻ quà tặng, thiết bị thật.
 
+### 1.7 PRD-30: nhiều vùng `info`, chỉ `picker` bắt buộc
+- **Vấn đề.** Cột thông tin tách thành khối merchant xóa được ([main-product-liquid.md](main-product-liquid.md) mục 3.6). Bản cũ đòi có `info`: xóa hết khối thông tin thì đổi màu, cỡ ném lỗi "product region missing".
+- **Giải pháp.** `REQUIRED_REGIONS = ['picker']`, một dòng code. Mọi lần đổi biến thể bắt đầu từ picker nên chỉ nó phải có. Cách ghép giữ nguyên: vùng thứ n cùng tên trên trang nhận vùng thứ n trong phản hồi.
+- **Ưu.** Không phụ thuộc thứ tự khối; hai khối giá cũng ghép được; thêm 1 B gzip.
+- **Nhược, và là bẫy:** ghép theo thứ tự nên số vùng `info` phải bằng nhau ở mọi biến thể. **Khối mang `data-product-region="info"` phải luôn in phần tử gốc, kể cả khi trống.** Khối bỏ hẳn gốc ở một biến thể thì các khối sau nhận nhầm nội dung mà không có lỗi nào.
+
+| Vùng vắng | Kết quả |
+|---|---|
+| `picker` | ném lỗi; không có picker thì khách cũng không có gì để đổi |
+| `info`, `buy`, `sticky` | giữ nguyên |
+| `pickup` thiếu trong phản hồi | làm rỗng, giữ thẻ và thuộc tính |
+
+- **Đã chấp nhận** (lead, 2026-12-25): không có khối nút mua thì `[data-status]` không đọc "Sold out"; merchant đổi thứ tự khối trong lúc khách đang mở trang thì tải lại là hết lệch.
+- **Kiểm:** trang tĩnh, ba trình duyệt: code mới 320 PASS, 0 FAIL; code cũ 60 FAIL ở bố cục không có khối thông tin. Trang thật, Chromium, 375 và 1440 (2026-12-26): đổi biến thể, đổi nhanh, lỗi mạng, nạp lại section ở thứ tự mặc định, đảo thứ tự và không có khối thông tin: đạt; không picker, không nút mua: đạt; CLS (P1): đạt. WebKit, Firefox trên trang thật, app thật: **CHƯA KIỂM**; a11y: xem Lịch sử `docs/tasks/product-blocks.md`.
+
 ## 2. Giao diện
 | Loại | Tên | Chi tiết |
 |---|---|---|
@@ -82,7 +100,7 @@ Kiểm: đổi sang biến thể hết hàng thì `[data-status]` kết thúc b�
 | | `data-section-url` | `<product.url>?section_id=<section.id>`; host thêm `option_values` |
 | | `data-product-form-src` | URL `product-form.js`, cùng `asset_url` với quick view → một instance module |
 | | `data-product-card-src` | URL `product-card.js` (17c), cùng `asset_url` với thẻ script của card nên một instance |
-| | `data-product-region` | `info`, `picker`, `buy`, `pickup` (19c), `sticky` (19d); `buy`, `pickup`, `sticky` tùy chọn |
+| | `data-product-region` | `info` (nhiều vùng, PRD-30), `picker`, `buy`, `pickup` (19c), `sticky` (19d); chỉ `picker` bắt buộc |
 | | `data-sold-out` | trên vùng `buy` (19c) |
 | | `data-variant-id` | trên picker sau khi thay (`data-featured-media-id` đã gỡ ở PRD-19b) |
 | | `data-media-key` | trên `.product-media`, so trước khi thay |
@@ -119,11 +137,12 @@ Kiểm: đổi sang biến thể hết hàng thì `[data-status]` kết thúc b�
 3. 3 lần bấm nhanh: Network chỉ áp 1 render cuối; ảnh LCP không nạp lại; CLS ≤ 0,01.
 4. Network giả lỗi: radio về giá trị cũ, `[data-status]` đọc `data-error`.
 5. Editor: đổi cài đặt section (nạp lại) rồi chọn biến thể: vẫn hoạt động, 1 listener (không lặp request).
-6. Kích thước: ≈ 1.398 B gzip sau minify (đo 2026-12-24, số ghi nhận).
+6. Kích thước: ≈ 1.399 B gzip sau minify (đo 2026-12-26).
 7. Bấm Add ở tương tác đầu: 1 request `product-card.js` và 1 `product-form.js`, 1 POST `/cart/add.js`, drawer mở. Chặn `product-card.js`: Add vẫn thêm giỏ bằng POST thường, 0 lỗi chặn trang.
 8. Đổi biến thể: vùng `buy` được thay (nút Add/ví đúng biến thể mới); ẩn block buy-buttons trong editor: không ném lỗi.
 9. Đổi biến thể khi thanh dính bật: chữ, giá, ảnh, nút của thanh khớp trang mở thẳng `?variant=<id>`. Tắt `show_sticky_bar`: 0 `sticky-buy`, đổi biến thể 0 lỗi console.
 10. (FIX-50, 51) Lưu `const f = document.querySelector('[data-product-form]')`, đổi biến thể còn → hết → còn hàng: `f.isConnected` vẫn `true`, đúng 1 ô `[name=id]` trong form, mỗi lần đổi sang biến thể có thật có 1 `change` trên ô đó.
+11. (PRD-30) Xóa cả năm khối thông tin rồi đổi biến thể: 0 lỗi console, URL có `?variant=<id>`. Đặt giá dưới nút mua rồi đổi: giá, nhãn, tồn kho khớp trang mở thẳng `?variant=<id>`; số `[data-product-region="info"]` không đổi.
 
 Cập nhật tài liệu này khi: đổi vùng thay (`REGIONS`), đổi tên `data-*`, đổi cách thay gallery (`data-media-key`), hoặc `product-form.js` đổi chữ ký `bindProductForm`.
 

@@ -1,0 +1,43 @@
+{%- doc -%}
+  Product name as the heading (h1) of the product page.
+  The page has one h1, so sections/main-product.liquid keeps the heading of the first visible title block only, using the main-product:title comments around it, which it then removes. A second block keeps an empty root, with a hint in the theme editor.
+  The root is always printed: the product page script pairs the elements marked data-product-region="info" by their order, so their number must be the same for every variant.
+
+  Needs closest.product from the caller (falls back to the global product).
+
+  @example
+  {%- content_for 'blocks', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign title_product = closest.product | default: product
+-%}
+
+<div class="b-product-title" data-product-region="info" {{ block.shopify_attributes }}>
+  {{- '<!-- main-product:title -->' -}}
+  <h1 class="b-product-title__heading">{{ title_product.title | escape }}</h1>
+  {{- '<!-- main-product:title -->' -}}
+</div>
+
+{% comment %}
+  .b-product-title__heading: letter spacing set to normal unless the theme settings choose one, the preset negative value is dropped (spec Q15); size and line height stay on the h1 preset; its margin collapses through the root, so the root gets no padding, overflow or flex
+{% endcomment %}
+{%- stylesheet -%}
+  .b-product-title__heading {
+    margin-block-end: var(--stf-space-16);
+    letter-spacing: var(--stf-ls-heading, var(--stf-ls-normal));
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:product_title.name",
+  "tag": null,
+  "settings": [],
+  "presets": [
+    {
+      "name": "t:product_title.name"
+    }
+  ]
+}
+{% endschema %}

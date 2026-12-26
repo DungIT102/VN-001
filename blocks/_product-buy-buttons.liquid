@@ -1,11 +1,12 @@
 {%- doc -%}
   Buying area of the product page: quantity control, "Add to cart", Shopify's accelerated checkout buttons (wallets) and its installments banner. When the block setting is on, a sold-out variant shows the "Notify me" form instead (the buying form stays in the page, hidden), and the result of a posted request shows above the buying controls of any variant. With the sticky bar setting on, the bar (snippets/sticky-buy.liquid) follows the region. The region carries data-sold-out when the variant is sold out or does not exist.
-  Rendered as the static block "buy-buttons" of the main-product section. The product page script replaces the element marked data-product-region="buy" when the variant changes.
+  The product page script replaces the element marked data-product-region="buy" when the variant changes.
+  The ids and the form are made for one buying area per section, so sections/main-product.liquid keeps the first visible one only (with its sticky bar), using the main-product:buy comments around it, which it then removes. A second block is an empty wrapper, with a hint in the theme editor.
 
   Needs closest.product from the caller (falls back to the global product). The form id matches the one the variant picker points to.
 
   @example
-  {%- content_for 'block', type: '_product-buy-buttons', id: 'buy-buttons', closest.product: product -%}
+  {%- content_for 'blocks', closest.product: product -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -27,6 +28,7 @@
 {% comment %}
   The buying form is always printed because subscription apps bind to it once, when the page loads. "hidden" goes on the wrapper, never on the form: main-product.js keeps the form element of the first load when the variant changes, and replaces the wrapper.
 {% endcomment %}
+{{- '<!-- main-product:buy -->' -}}
 <div class="product-buy-buttons" data-product-region="buy" {% if is_sold_out %}data-sold-out{% endif %} {{ block.shopify_attributes }}>
   {%- if block.settings.show_notify -%}
     {%- render 'notify-form', product: buy_product, variant: buy_variant, form_id: notify_form_id -%}
@@ -57,6 +59,7 @@
     notify_form_id: notify_form_id
   -%}
 {%- endif -%}
+{{- '<!-- main-product:buy -->' -}}
 
 {% schema %}
 {

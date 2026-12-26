@@ -531,6 +531,18 @@ const barContent = (page, source = null) => page.evaluate(([s, html]) => {
   };
 }, [S, source]);
 
+// Vùng phải được thay khi đổi biến thể. Đánh dấu node cũ TRƯỚC, so SAU: 0 vùng, bớt vùng hay còn giữ dù chỉ một node cũ đều là lỗi
+const SWAPPED_REGIONS = ['info', 'picker', 'buy'];
+const readRegions = (page, isMarking) => page.evaluate(([names, mark]) => names.map((name) => {
+  const regions = [...document.querySelectorAll(`.main-product [data-product-region="${name}"]`)];
+  if (mark) regions.forEach((region) => { region.__qaOld = true; });
+  return { name, count: regions.length, kept: regions.filter((region) => region.__qaOld).length };
+}), [SWAPPED_REGIONS, isMarking]);
+const markRegions = (page) => readRegions(page, true);
+const brokenRegions = async (page, before) => (await readRegions(page, false))
+  .map((now, index) => ({ name: now.name, before: before[index].count, after: now.count, kept: now.kept }))
+  .filter((region) => !region.before || region.after < region.before || region.kept);
+
 async function runBarVariant() {
   const page = await start();
   const ids = await variantIds(page);
@@ -559,16 +571,13 @@ async function runBarVariant() {
       window.__qaPatched = (window.__qaPatched || 0) + 1;
       return new Response(doc.documentElement.outerHTML, { status: response.status, headers: { 'content-type': 'text/html' } });
     };
-    document.querySelectorAll('.main-product [data-product-region]').forEach((r) => { r.__qaOld = true; });
   }, S.stickyRegion);
+  const before = await markRegions(page);
   const errorsBefore = consoleErrors.length;
   const isChanged = await pick(page, 1, 'Red', ids['Red/S']);
-  const state = await page.evaluate(() => ({
-    patched: window.__qaPatched || 0,
-    // Giữ lại chỉ một vùng cũ cũng là không đổi
-    kept: ['info', 'picker', 'buy'].filter((n) => [...document.querySelectorAll(`.main-product [data-product-region="${n}"]`)].some((r) => r.__qaOld))
-  }));
-  check('T03b-N2 phản hồi thiếu vùng sticky: vùng khác vẫn đổi', isChanged && state.patched > 0 && !state.kept.length, { isChanged, ...state }, 'info, picker, buy đổi');
+  const patched = await page.evaluate(() => window.__qaPatched || 0);
+  const broken = await brokenRegions(page, before);
+  check('T03b-N2 phản hồi thiếu vùng sticky: vùng khác vẫn đổi', isChanged && patched > 0 && !broken.length, { isChanged, patched, vùngLỗi: broken }, 'info, picker, buy đổi, đủ số vùng');
   check('T03b-N2 0 lỗi console', consoleErrors.length === errorsBefore && !pageErrors.length, consoleErrors.slice(errorsBefore, errorsBefore + 5), '0');
 }
 

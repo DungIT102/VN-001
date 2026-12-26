@@ -1,0 +1,68 @@
+{%- doc -%}
+  Price of the selected variant on the product page, with an optional tax and shipping note below it.
+  Prints "Unavailable" in place of both when the chosen option combination has no variant.
+  The product page script pairs the elements marked data-product-region="info" by their order, so the root is always printed.
+
+  Needs closest.product from the caller (falls back to the global product).
+
+  @example
+  {%- content_for 'blocks', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign price_product = closest.product | default: product
+  assign price_variant = price_product.selected_or_first_available_variant
+
+  if shop.shipping_policy.body != blank
+    if cart.taxes_included
+      assign tax_note = 'products.product.tax_included_html' | t: url: shop.shipping_policy.url
+    else
+      assign tax_note = 'products.product.tax_excluded_html' | t: url: shop.shipping_policy.url
+    endif
+  elsif cart.taxes_included
+    assign tax_note = 'products.product.tax_included' | t
+  else
+    assign tax_note = 'products.product.tax_excluded' | t
+  endif
+-%}
+
+<div class="b-product-price" data-product-region="info" {{ block.shopify_attributes }}>
+  {%- if price_variant -%}
+    {%- render 'product-price', product: price_product, variant: price_variant -%}
+    {%- if block.settings.show_tax_note -%}
+      <p class="b-product-price__tax body-xs">{{ tax_note }}</p>
+    {%- endif -%}
+  {%- else -%}
+    <p class="b-product-price__unavailable body-2xl">{{ 'products.product.unavailable' | t }}</p>
+  {%- endif -%}
+</div>
+
+{% comment %}
+  .b-product-price__tax: 16 under the price (video frame)
+{% endcomment %}
+{%- stylesheet -%}
+  .b-product-price__tax {
+    margin-block-start: var(--stf-space-16);
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:product_price.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_tax_note",
+      "label": "t:product_price.settings.show_tax_note.label",
+      "info": "t:product_price.settings.show_tax_note.info",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:product_price.name"
+    }
+  ]
+}
+{% endschema %}

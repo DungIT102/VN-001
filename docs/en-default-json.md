@@ -250,11 +250,11 @@ Dùng lại, không thêm: `carousel.slide_label` (nhãn "i of N" mỗi slide, c
 **Bẫy:** đổi chữ `product_media.zoom` đổi luôn tên truy cập của nút (WCAG 2.5.3: nhãn hiển thị phải nằm trong tên); chữ hiển thị là hoa (CSS `text-transform`), khóa giữ `Zoom`. Locale ngôn ngữ khác: chưa xác minh có file nào cần thêm 3 khóa (Grep `locales/`).
 
 ## 1r. Khối `products.product`: 7 khóa mới của PRD-17b (2026-12-14)
-Nguồn: `git diff 2577d17..42eb137 -- locales/en.default.json`. Cả 7 khóa nằm trong khối `products.product` (mục 1p), ngay sau `option_label`. Không khóa cũ nào đổi giá trị. Tài liệu file dùng: [_product-info-liquid.md](_product-info-liquid.md), [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md), [main-product-liquid.md](main-product-liquid.md), [variant-options-liquid.md](variant-options-liquid.md).
+Nguồn: `git diff 2577d17..42eb137 -- locales/en.default.json`. Cả 7 khóa nằm trong khối `products.product` (mục 1p), ngay sau `option_label`. Không khóa cũ nào đổi giá trị. Tài liệu file dùng: [_product-price-liquid.md](_product-price-liquid.md), [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md), [main-product-liquid.md](main-product-liquid.md), [variant-options-liquid.md](variant-options-liquid.md).
 | Khóa | Giá trị en | Dùng ở (Grep 2026-12-14) |
 |---|---|---|
 | `products.product.option_name_label` | `{{ name }}:` | `snippets/variant-options.liquid`, nhánh `variant == 'pdp'`: phần tên trong `legend` ("Color:"); giá trị đã chọn nằm ở `<span class="variant-options__legend-value">` đứng sau |
-| `products.product.unavailable` | `Unavailable` | `blocks/_product-info.liquid`: đoạn `<p class="product-info__unavailable">` (chữ thay cho giá khi sản phẩm không bán được) |
+| `products.product.unavailable` | `Unavailable` | (Grep 2026-12-26) `blocks/_product-price.liquid`: đoạn `<p class="b-product-price__unavailable body-2xl">`, chữ thay cho giá khi tổ hợp lựa chọn không có biến thể (trước PRD-30 nằm ở `_product-info`, đã xóa); `sections/cart-line-edit.liquid`: giá trị ban đầu của `save_label` |
 | `products.product.variant_label` | `Variant` | `snippets/product-form.liquid`: `<label class="product-form__variant-label">` của `<select>` dự phòng (chuyển từ `_product-variant-picker` sang product-form ở PRD-17c) |
 | `products.product.status_loading` | `Updating product…` | `sections/main-product.liquid`: `data-loading` (vùng báo trạng thái khi đổi biến thể) |
 | `products.product.status_error` | `Couldn't update the product. Please try again.` | `sections/main-product.liquid`: `data-error` |

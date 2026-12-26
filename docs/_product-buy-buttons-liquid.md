@@ -3,12 +3,12 @@
 File: `blocks/_product-buy-buttons.liquid`
 Liên quan: [product-form-liquid.md](product-form-liquid.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [main-product-liquid.md](main-product-liquid.md) · [main-product-js.md](main-product-js.md) · [main-product-loader-js.md](main-product-loader-js.md) · [product-form-js.md](product-form-js.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [sticky-buy-liquid.md](sticky-buy-liquid.md) · [sticky-buy-js.md](sticky-buy-js.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/product-buy-buttons.md` · spec `docs/specs/product-buy-buttons.md`
 
-Block riêng tư (tên bắt đầu bằng `_`), viết tay, PRD-17c. Nó là vùng "mua hàng" của trang sản phẩm: số lượng, "Add to cart", nút thanh toán nhanh (ví) và form người nhận gift card. Block **không tự dựng form**: nó đọc 5 setting rồi gọi `render 'product-form'` và, từ PRD-19c, [`render 'notify-form'`](notify-form-liquid.md) (mục 1b), và từ PRD-19d, `render 'sticky-buy'` (mục 1c). Chỉ `sections/main-product.liquid` gọi nó (static block `buy-buttons`). Khi khách đổi biến thể, `main-product.js` thay cả phần tử `data-product-region="buy"` bằng bản mới lấy từ Section Rendering API.
+Block riêng tư (tên bắt đầu bằng `_`), viết tay, PRD-17c. Nó là vùng "mua hàng" của trang sản phẩm: số lượng, "Add to cart", nút thanh toán nhanh (ví) và form người nhận gift card. Block **không tự dựng form**: nó đọc 5 setting rồi gọi `render 'product-form'` và, từ PRD-19c, [`render 'notify-form'`](notify-form-liquid.md) (mục 1b), và từ PRD-19d, `render 'sticky-buy'` (mục 1c). Chỉ `sections/main-product.liquid` gọi nó (khối thường `buy_buttons` từ PRD-30, trước đó là static block `buy-buttons`). Khi khách đổi biến thể, `main-product.js` thay cả phần tử `data-product-region="buy"` bằng bản mới lấy từ Section Rendering API.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
 |---|---|
-| Đơn vị kiến trúc | Theme block riêng tư, static (`id: 'buy-buttons'`), không block con |
+| Đơn vị kiến trúc | Theme block riêng tư, kéo được (PRD-30; trước là static), không block con |
 | Nơi dùng | `sections/main-product.liquid` → `templates/product.json` (mọi `/products/*`) |
 | Mã PRD | PRD-17c · 19c · 19d · 27 |
 | JS | Không trong block. Hành vi ở `assets/main-product.js` (thay vùng `buy`), `assets/product-form.js` (Add, +/−), `assets/main-product-loader.js` (nạp lúc có ý định) |
@@ -24,6 +24,8 @@ Block riêng tư (tên bắt đầu bằng `_`), viết tay, PRD-17c. Nó là v�
 - Đổi tên `data-product-region="buy"`: host bỏ qua vùng thiếu (không ném lỗi), nên đổi biến thể xong khu mua không cập nhật mà trang không báo gì.
 
 ## 1. Vì sao chọn static block + `product-form` dùng lại
+**PRD-30 (2026-12-26):** khối nay kéo, ẩn, xóa được; phần "static" dưới đây là lịch sử, phần dùng lại `product-form` vẫn đúng. Cả vùng `buy` lẫn thanh mua dính nằm giữa hai dấu `<!-- main-product:buy -->`: thêm khối hai lần thì section chỉ giữ bản đầu, vì id và form chỉ dành cho một bản. **Đổi dấu phải đổi cả bốn file**, xem [main-product-liquid.md](main-product-liquid.md) mục 3.6.
+
 Chép từ Biên bản chốt 2026-12-14 (`docs/plans/product-buy-buttons.md` §0); không thêm suy diễn.
 
 **Vấn đề.** PDP chưa có nút mua. Yêu cầu Theme Store: "Buy it now" trên trang sản phẩm phải dùng `payment_button`, và tài liệu Shopify chỉ cho `payment_button` trên `form` của product form (tag `{% form 'product' %}`). Form thô `<form>` của quick view không đáp ứng.
@@ -186,7 +188,7 @@ Nguồn: báo cáo T06. Điều kiện: `/products/qa-three-options`, theme 1923
 ## 9. Phạm vi ảnh hưởng
 19d: block gọi thêm `snippets/sticky-buy.liquid` (nơi gọi duy nhất), snippet này nạp `assets/sticky-buy.js`.
 
-Block chỉ có `main-product` gọi (Grep `_product-buy-buttons`: `sections/main-product.liquid`, kèm khai static trong preset). Nó kéo theo `snippets/product-form.liquid` và `snippets/quantity-input.liquid`, dùng chung với quick view và giỏ: xem [impact-map.md](impact-map.md) mục PRD-17c. Template `product.json` ảnh hưởng mọi `/products/*`.
+Block chỉ có `main-product` gọi (Grep `_product-buy-buttons`: `sections/main-product.liquid`, khai trong `blocks` và preset). Nó kéo theo `snippets/product-form.liquid` và `snippets/quantity-input.liquid`, dùng chung với quick view và giỏ: xem [impact-map.md](impact-map.md) mục PRD-17c. Template `product.json` ảnh hưởng mọi `/products/*`.
 
 ## 10. Tự kiểm tra khi sửa
 1. `shopify theme check --path .`: 0 error. Theme dev tải block lên không "Failed to upload".

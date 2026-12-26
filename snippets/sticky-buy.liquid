@@ -102,8 +102,9 @@
   - .sticky-buy (container-type) and @container (width < 15rem) .sticky-buy__media: 15rem is 240px at the normal text size, narrower than any phone, so it only acts on enlarged text (480px at 200%). There the image, which is decorative, gives its width to the options, whose text was cut next to "Sold out". A container query because rem in a media query ignores a root font size set by the page. The bar is fixed with both sides set, so inline containment does not change its width; its height still follows the content
   - @container (width < 15rem) .sticky-buy__button: the button never shrinks, so a long translated label ("Nicht mehr verfügbar") squeezed the options button below 24px and pushed past the screen; with enlarged text the label wraps instead. 65% of the bar leaves the options room to stay usable; with the narrower side padding it is wide enough for that label, also in capitals, to stay within the bar's height at 320px. It follows the base button rule so its padding wins
   - .sticky-buy__options-value: at most 3 lines (54px at the normal text size, under the 64px of the room), so many or long options cannot make the bar taller than --stf-sticky-buy-space; the full text stays in the DOM and in the option picker
+  - [data-main-product]:not(:has(picker region)) .sticky-buy__options: the merchant can leave the option picker out, and the button would lead nowhere. Looked up per product section, as the script does. A rule of its own: a browser without :has() drops only this one and keeps the button
   - .sticky-buy__bar: content capped at container-md on wide screens; safe area for the iPhone home bar
-  - .sticky-buy__info: phones show the options instead of title and price (as in the reference); with no options they stay
+  - .sticky-buy__info: phones show the options instead of title and price (as in the reference); with no options, or no option picker in the section, they stay
   - .sticky-buy__button:has(.icon) .sticky-buy__label: phones: icon button, the text stays as its name (visually hidden, not display none); "Sold out" has no icon and keeps the text. From 48em text only
   - .sticky-buy__button: same button tokens as .product-form__submit, copied because that class belongs to snippets/product-form.liquid (debt recorded)
 {% endcomment %}
@@ -185,6 +186,10 @@
     text-align: start;
   }
 
+  [data-main-product]:not(:has([data-product-region='picker'])) .sticky-buy__options {
+    display: none;
+  }
+
   .sticky-buy__options-value {
     display: -webkit-box;
     overflow: hidden;
@@ -236,7 +241,7 @@
   }
 
   @media (width < 48em) {
-    .sticky-buy__bar:has(.sticky-buy__options) .sticky-buy__info {
+    [data-main-product]:has([data-product-region='picker']) .sticky-buy__info:has(+ .sticky-buy__options) {
       display: none;
     }
 

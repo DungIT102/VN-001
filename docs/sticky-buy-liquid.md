@@ -93,17 +93,22 @@ Thứ tự: ảnh của biến thể → ảnh đầu tiên khớp màu (`media-
 | Sát đáy, `fixed` (chọn) | đúng video, CLS 0 | app có thể che thanh | Có |
 | Lớp trên cùng (`popover`) | không lo xếp lớp | che banner cookie, khách không trả lời được | Không |
 
-### 3.6 Section không có khối chọn biến thể (PRD-30, ở nháp, chưa thử trang thật)
+### 3.6 Section không có khối chọn biến thể (PRD-30)
 - **Vấn đề.** Từ PRD-30 merchant xóa được khối chọn biến thể ([main-product-liquid.md](main-product-liquid.md) mục 3.6). Khi đó nút chọn trên thanh không dẫn tới đâu, còn ở mobile tên và giá lại bị ẩn để nhường chỗ cho nút.
-- **Giải pháp.** Hai luật CSS dò `[data-product-region='picker']` trong `[data-main-product]`. Không có thì ẩn `.sticky-buy__options`. Dưới 48em, `.sticky-buy__info` chỉ ẩn khi section có picker và có nút chọn ngay sau nó.
+- **Giải pháp.** Hai luật CSS dò `[data-product-region='picker']` trong `[data-main-product]`:
+
+| Selector | Tác dụng |
+|---|---|
+| `[data-main-product]:not(:has([data-product-region='picker'])) .sticky-buy__options` | không có picker: ẩn nút chọn, mọi bề rộng |
+| `[data-main-product]:has([data-product-region='picker']) .sticky-buy__info:has(+ .sticky-buy__options)` | dưới 48em: chỉ ẩn tên và giá khi có picker và có nút chọn ngay sau |
+
 - **Ưu.** Không thêm tham số, không thêm JS; +132 B. Dò theo từng section sản phẩm, giống cách script dò.
 - **Nhược.** Không có picker thì thanh không ghi tên biến thể (lead giữ, vì cột thông tin cũng không ghi). Trình duyệt không có `:has()` vẫn hiện nút.
-- **Kiểm:** trang tĩnh 74 PASS; trước khi sửa 36 FAIL. Trang thật ở 375 và 1440: **CHƯA KIỂM**.
+- **Kiểm:** trang tĩnh 74 PASS; trước khi sửa 36 FAIL. Trang thật, Chromium, 375 và 1440 (`sticky:nopick`, 2026-12-26): đạt. WebKit, Firefox trên trang thật, 375: đạt các phép hành vi (ở Firefox, phép "0 lỗi console" đỏ vì cookie và script của Shopify trên 127.0.0.1, 0 lỗi của theme).
 
 ### 3.7 Chữ phóng 200 % (FIX-56, commit `70ac0e1d`, 2026-12-26)
 - **Vấn đề.** Ở 375 với chữ 200 %, thanh cao khoảng 230 px trong khi chỗ chừa `--stf-sticky-buy-space` là 161 px, nên thanh che nội dung (`docs/tasks/home-h3.md`).
 - **Giải pháp.** Bốn lớp: (1) ảnh, nút, khoảng hở có trần theo `vw`, bằng đúng phần chúng chiếm ở màn 320, nên cỡ chữ thường không đổi gì; (2) thanh hẹp dưới `15rem` thì ẩn ảnh trang trí; (3) chữ trên nút chọn tối đa 3 dòng; (4) thanh hẹp dưới `15rem` thì nút mua rộng tối đa 65 % và đệm ngang còn `--stf-space-4`, để nhãn dịch dài ("Nicht mehr verfügbar") xuống dòng thay vì ép nút chọn dưới 24 px.
-- **Bẫy khi ghép PRD-30:** bản nháp của file này tách ra trước khi có lớp (4), nên thiếu nó. Ghép riêng hai luật ở mục 3.6 vào bản đã commit; **chép đè cả file từ nháp thì mất lớp (4)**.
 - **Ưu.** Chỉ CSS; chữ được phần chiều rộng mà ảnh và nút nhường lại.
 - **Nhược.** Tùy chọn dài bị cắt trên thanh; chữ đầy đủ vẫn trong DOM và ở khối chọn biến thể.
 - **Vì sao `@container` mà không `@media`:** `rem` trong `@media` bỏ qua cỡ chữ gốc do trang đặt.
@@ -121,7 +126,7 @@ Thứ tự: ảnh của biến thể → ảnh đầu tiên khớp màu (`media-
 | `.sticky-buy__title` | một dòng, `ellipsis` | thanh không cao hơn `--stf-sticky-buy-space` |
 | `.sticky-buy__bar`, `.sticky-buy__media`, `.sticky-buy__button` | `min(<token>, <n>vw)`: 48 → 15vw, 64 → 20vw, 20 → 6.25vw, 12 → 3.75vw | trần khi chữ phóng to (3.7) |
 | `.sticky-buy` | `container-type: inline-size`; `@container (width < 15rem)` ẩn `.sticky-buy__media` | 240 px ở cỡ chữ thường, hẹp hơn mọi điện thoại, nên chỉ tác dụng khi chữ to (3.7) |
-| `@container (width < 15rem)` › `.sticky-buy__button` | `max-width: 65%`, đệm ngang `--stf-space-4` | nhãn dài xuống dòng, chừa chỗ cho nút chọn; đặt sau luật nút gốc để đệm thắng (3.7; chưa có ở nháp PRD-30) |
+| `@container (width < 15rem)` › `.sticky-buy__button` | `max-width: 65%`, đệm ngang `--stf-space-4` | nhãn dài xuống dòng, chừa chỗ cho nút chọn; đặt sau luật nút gốc để đệm thắng (3.7) |
 | `.sticky-buy__options-value` | `-webkit-line-clamp: 3` | nhiều tùy chọn không làm thanh cao hơn chỗ chừa (3.7) |
 | `[data-main-product]:not(:has([data-product-region='picker'])) .sticky-buy__options` | ẩn nút chọn | section không có picker (3.6) |
 | `@media (width < 48em)` | có nút chọn và có picker thì ẩn `__info` (3.6); nút mua chỉ còn icon | chữ nút ẩn kiểu visually hidden nên vẫn là tên nút; "Sold out" không có icon nên giữ chữ |
@@ -138,7 +143,7 @@ Thứ tự: ảnh của biến thể → ảnh đầu tiên khớp màu (`media-
 - **CHỜ NGƯỜI** (T07-A2): iPhone thật (vạch Home, thanh công cụ Safari; chưa có `viewport-fit=cover` nên đệm safe area có thể bằng 0), banner cookie/nút chat, NVDA/VoiceOver, theme editor (tắt thanh, thêm/xóa block).
 - Đo T06 (Lighthouse mobile, `BLOCK=theme`, trung vị 5 lượt, trước Task.06a): tắt thanh LCP 2.736 ms, bật 2.702 ms, CLS 0.
 - CSS: chưa đo riêng file này. T02 đo gộp 5 file 7.294 B min (trần 7.300).
-- File (`wc -c` trên đĩa, 2026-12-26): bản đã commit có FIX-56 12.215 B; bản nháp PRD-30 12.083 B (thiếu lớp 4 ở mục 3.7). Bản trong Git nhỏ hơn, 11.943 và 11.814 B; trước FIX-56 là 9.856 B.
+- File (`wc -c` trên đĩa, 2026-12-26): 12.697 B, gồm FIX-56 và PRD-30; chỉ có FIX-56 là 12.215 B.
 
 | Trạng thái | Kết quả |
 |---|---|
@@ -159,7 +164,7 @@ Thứ tự: ảnh của biến thể → ảnh đầu tiên khớp màu (`media-
 8. (PRD-30) Xóa khối chọn biến thể, 375: 0 nút chọn nhìn thấy, tên và giá hiện. Script: `tools/qa/product-blocks-page.cjs`, ca `sticky:nopick`.
 9. (FIX-56) 375, chữ 200 %: chiều cao thanh không vượt `--stf-sticky-buy-space`; chữ thường: ảnh vẫn 48×64.
 
-Cập nhật tài liệu này khi: PRD-30 được commit, đổi tham số, đổi `data-*`, đổi nơi gọi, đổi công thức chiều cao thanh hoặc kiểu nút chính.
+Cập nhật tài liệu này khi: đổi tham số, đổi `data-*`, đổi nơi gọi, đổi công thức chiều cao thanh hoặc kiểu nút chính.
 
 ## Câu hỏi mở
 - Designer: icon `cart` ở nút "Add to cart" mobile đúng ý không (video không cho thấy)?

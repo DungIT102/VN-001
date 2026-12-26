@@ -67,7 +67,8 @@ Cỡ chữ lấy từ preset (mặc định `body-2xl`, `body-md`; nơi gọi đ
 | File | Cách gọi |
 |---|---|
 | `sections/quick-view.liquid` | `render 'product-price', product: product, variant: current_variant` |
-| `blocks/_product-info.liquid` | `render 'product-price', product: info_product, variant: info_variant` |
+| `blocks/_product-price.liquid` (từ PRD-30, thay `_product-info` đã xóa; xem [_product-price-liquid.md](_product-price-liquid.md)) | `render 'product-price', product: price_product, variant: price_variant` |
+| `sections/cart-line-edit.liquid` | `render 'product-price', product: product, variant: current_variant` |
 | `snippets/sticky-buy.liquid` | `render 'product-price', product: product, variant: variant, text_class: 'body-sm', compare_class: 'body-sm'` |
 
 ## Câu hỏi mở

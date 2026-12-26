@@ -1,0 +1,43 @@
+{%- doc -%}
+  Vendor name of the product page.
+  The root is always printed, empty when the product has no vendor: the product page script pairs the elements marked data-product-region="info" by their order, so their number must be the same for every variant.
+
+  Needs closest.product from the caller (falls back to the global product).
+
+  @example
+  {%- content_for 'blocks', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign vendor_product = closest.product | default: product
+-%}
+
+<div class="b-product-vendor" data-product-region="info" {{ block.shopify_attributes }}>
+  {%- if vendor_product.vendor != blank -%}
+    <p class="b-product-vendor__name body-xs">{{ vendor_product.vendor | escape }}</p>
+  {%- endif -%}
+</div>
+
+{% comment %}
+  .b-product-vendor__name: color of --stf-scheme-text-secondary replaces spec #74767A (plan default 3); its margin collapses through the root, so the root gets no padding, overflow or flex
+{% endcomment %}
+{%- stylesheet -%}
+  .b-product-vendor__name {
+    margin-block-end: var(--stf-space-8);
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase;
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:product_vendor.name",
+  "tag": null,
+  "settings": [],
+  "presets": [
+    {
+      "name": "t:product_vendor.name"
+    }
+  ]
+}
+{% endschema %}

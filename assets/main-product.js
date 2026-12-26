@@ -2,11 +2,11 @@
    Binds every [data-main-product] (module evaluation, then shopify:section:load) with bindProductForm from product-form.js,
    imported from the same asset_url (data-product-form-src) so one module instance serves the page.
    Scope = .main-product__info: the gallery is never aria-busy. Render swaps only [data-product-region="info"|"picker"|
-   "buy"|"pickup"|"sticky"]. "buy", "pickup" and "sticky" (sticky buy bar) are optional (hidden in the editor or turned off =
-   not there to swap; the wallet is upgraded by importNode). A "buy" or "sticky" absent from the response is left as it is.
-   Several "pickup" blocks are swapped in document order;
-   one with no counterpart in the response is emptied (tag and attributes kept). When a variant change ends on a
-   sold-out "buy" region (data-sold-out), [data-status] says data-soldout.
+   "buy"|"pickup"|"sticky"]. Only "picker" is required, as every swap starts there; the others are blocks the merchant can
+   move, hide or remove (the wallet is upgraded by importNode). There can be several "info" (vendor, badges, title, price,
+   stock) and "pickup": the n-th on the page takes the n-th of the response, so the server prints them for every variant. One
+   absent from the response is left as it is, except a "pickup", which is emptied (tag and attributes kept). When a variant
+   change ends on a sold-out "buy" region (data-sold-out), [data-status] says data-soldout.
    Buying form: apps (subscriptions, bundles) bind to the <form> of the first load and add hidden fields to it, so that element
    is kept for the life of the page: a swap gives it the content of the server's new form and puts the app's fields back
    (appFields); its attributes stay, they never depend on the variant and an app may have marked them. The
@@ -22,7 +22,7 @@
 const ROOT = '[data-main-product]';
 const SCOPE = '.main-product__info';
 const REGIONS = ['info', 'picker', 'buy', 'pickup', 'sticky'];
-const REQUIRED_REGIONS = ['info', 'picker'];
+const REQUIRED_REGIONS = ['picker'];
 const SOLD_OUT_REGION = '[data-product-region="buy"][data-sold-out]';
 const FORM = '[data-product-form]';
 const HIDDEN_FIELDS = 'input[type="hidden"][name]';

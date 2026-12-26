@@ -5,6 +5,33 @@
   endif
 -%}
 
+{%- capture info_blocks -%}
+  {%- content_for 'blocks', closest.product: product -%}
+{%- endcapture -%}
+
+{%- liquid
+  # The title, picker and buy blocks print the comment <!-- main-product:NAME --> before and after the part the page may have only once.
+  # They cannot find an earlier copy themselves: in section.blocks every theme block has the type "@theme".
+  assign single_parts = 'title,picker,buy' | split: ','
+  for part_name in single_parts
+    assign mark = '<!-- main-product:' | append: part_name | append: ' -->'
+    assign pieces = info_blocks | split: mark
+    # Even pieces are outside the marks and stay as they are, piece 1 is the first visible copy, pieces 3, 5... are repeats
+    capture info_blocks
+      for piece in pieces
+        assign is_inside = forloop.index0 | modulo: 2
+        if is_inside == 0 or forloop.index0 == 1
+          echo piece
+        elsif request.design_mode
+          echo '<p class="body-md">'
+          echo 'products.product.editor_repeated_block' | t
+          echo '</p>'
+        endif
+      endfor
+    endcapture
+  endfor
+-%}
+
 <div
   class="main-product{% if section.settings.media_layout == 'grid' %} main-product--grid{% endif %} color-{{ mp_scheme }}"
   id="MainProduct-{{ section.id }}"
@@ -29,11 +56,7 @@
       data-failed="{{ 'products.product.status_failed' | t }}"
       data-soldout="{{ 'products.product.sold_out' | t }}"
     ></p>
-    {%- content_for 'block', type: '_product-info', id: 'info', closest.product: product -%}
-    {%- content_for 'block', type: '_product-variant-picker', id: 'picker', closest.product: product -%}
-    {%- content_for 'block', type: '_product-buy-buttons', id: 'buy-buttons', closest.product: product -%}
-    {%- content_for 'block', type: '_product-description', id: 'description', closest.product: product -%}
-    {%- content_for 'blocks', closest.product: product -%}
+    {{- info_blocks -}}
   </div>
 </div>
 <script src="{{ 'main-product-loader.js' | asset_url }}" type="module"></script>
@@ -41,7 +64,11 @@
 {% comment %}
   .main-product: 47% media column from 48em must equal the sizes hint in blocks/_product-media.liquid (47vw); change both together
   .main-product: gap 64 = nearest token to the design 90 (CM17, no token)
-  .main-product__info > .shopify-app-block: app blocks added below the buy buttons only get the common spacing
+  .main-product__info > :where(…) ~ [data-product-region='info']: smallest space between info blocks, for orders such as price above title. The default order keeps its own 8, 12 and 16 because margins collapse. :empty keeps blocks without content out; :where lets the 24 of the next rule win
+  .main-product__info > .shopify-app-block: app blocks get the common spacing wherever they are placed. Kept apart from the next rule on purpose: a browser without :has() drops a whole selector list that contains it, and app blocks would lose their spacing
+  .main-product__info > :not(…) + :is(…): the picker, the buy buttons and the info blocks have no space above of their own, so they get it after any other block. Not after an info block (the line brings 32) nor after the picker (its options or fit guide end with 24 to 28; more would move the buy buttons). Margins only, so an empty block takes no room
+  .main-product__info > [data-product-region='info']:has(+ …): the line under each run of info blocks sits on the last one, even an empty one, and only when something follows; 24 above + 32 below = spec 30..40 and 31..36 (nearest tokens, CM17)
+  .main-product__info > [data-status]:first-child + *: whatever block comes first starts at the top of the column; :first-child makes it outrank .product-perks[role='list'] whatever the bundle order
   .main-product__info (--stf-b-custom-liquid-margin-top): Custom Liquid gets the same spacing as app blocks
   .main-product__info: min-width 0 lets the grid item shrink so wrapping option rows stay inside the column
   .main-product--grid: grid layout (PRD-19a). Full-bleed section, images flush under the header, the info column carries its own padding. Columns 55% from 48em and 70% from 75em (70% at 768 leaves about 180px for the form) must equal grid_half_sizes / grid_full_sizes in blocks/_product-media.liquid; change both together
@@ -60,8 +87,26 @@
     --stf-b-custom-liquid-margin-top: var(--stf-space-24);
   }
 
+  .main-product__info > :where([data-product-region='info']:not(:empty)) ~ [data-product-region='info']:not(:empty) {
+    margin-block-start: var(--stf-space-8);
+  }
+
   .main-product__info > .shopify-app-block {
     margin-block-start: var(--stf-space-24);
+  }
+
+  .main-product__info > :not([data-status], [data-product-region='info'], :has(> [data-product-region='picker'])) + :is(.shopify-block, [data-product-region='info']) {
+    margin-block-start: var(--stf-space-24);
+  }
+
+  .main-product__info > [data-product-region='info']:has(+ :not([data-product-region='info'])) {
+    margin-block-end: var(--stf-space-32);
+    padding-block-end: var(--stf-space-24);
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .main-product__info > [data-status]:first-child + * {
+    margin-block-start: 0;
   }
 
   .main-product--grid {
@@ -136,6 +181,30 @@
   ],
   "blocks": [
     {
+      "type": "_product-vendor"
+    },
+    {
+      "type": "_product-badges"
+    },
+    {
+      "type": "_product-title"
+    },
+    {
+      "type": "_product-price"
+    },
+    {
+      "type": "_product-stock"
+    },
+    {
+      "type": "_product-variant-picker"
+    },
+    {
+      "type": "_product-buy-buttons"
+    },
+    {
+      "type": "_product-description"
+    },
+    {
       "type": "_product-share"
     },
     {
@@ -168,23 +237,32 @@
           "type": "_product-media",
           "static": true
         },
-        "info": {
-          "type": "_product-info",
-          "static": true
+        "vendor": {
+          "type": "_product-vendor"
+        },
+        "badges": {
+          "type": "_product-badges"
+        },
+        "title": {
+          "type": "_product-title"
+        },
+        "price": {
+          "type": "_product-price"
+        },
+        "stock": {
+          "type": "_product-stock"
         },
         "picker": {
-          "type": "_product-variant-picker",
-          "static": true
+          "type": "_product-variant-picker"
         },
-        "buy-buttons": {
-          "type": "_product-buy-buttons",
-          "static": true
+        "buy_buttons": {
+          "type": "_product-buy-buttons"
         },
         "description": {
-          "type": "_product-description",
-          "static": true
+          "type": "_product-description"
         }
-      }
+      },
+      "block_order": ["vendor", "badges", "title", "price", "stock", "picker", "buy_buttons", "description"]
     }
   ]
 }

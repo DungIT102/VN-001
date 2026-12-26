@@ -2,12 +2,13 @@
   Option picker of the product page: one group of radio buttons per product option, then the fit guide and the model line.
   A "Size chart" button opens a drawer with the page of the size_chart product metafield. It sits in the row of the option named "Size", or below the groups when there is no such row.
   Fit guide reads the fit_guide product metafield (1 to 5); the model line reads model_info of the variant, else of the product. Each part is left out when its data is missing.
-  Rendered as the static block "picker" of the main-product section. The product page script replaces the element marked data-product-region="picker" when the variant changes and reads data-variant-id from it.
+  The product page script replaces the element marked data-product-region="picker" when the variant changes and reads data-variant-id from it.
+  The ids and the form are made for one picker per section, so sections/main-product.liquid keeps the first visible one only, using the main-product:picker comments around it, which it then removes. A second block is an empty wrapper, with a hint in the theme editor.
 
   Needs closest.product from the caller (falls back to the global product). The radios belong to the form "ProductForm-<section id>".
 
   @example
-  {%- content_for 'block', type: '_product-variant-picker', id: 'picker', closest.product: product -%}
+  {%- content_for 'blocks', closest.product: product -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -47,6 +48,7 @@
   {%- endif -%}
 {%- endcapture -%}
 
+{{- '<!-- main-product:picker -->' -}}
 <div
   class="product-variant-picker"
   data-product-region="picker"
@@ -73,6 +75,7 @@
     {%- render 'size-chart', page: size_chart_page, id: size_chart_id -%}
   {%- endif -%}
 </div>
+{{- '<!-- main-product:picker -->' -}}
 
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):

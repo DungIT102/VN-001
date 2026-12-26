@@ -3,18 +3,20 @@
 File: `blocks/_product-variant-picker.liquid`
 Liên quan: [main-product-liquid.md](main-product-liquid.md) · [main-product-js.md](main-product-js.md) · [main-product-loader-js.md](main-product-loader-js.md) · [variant-options-liquid.md](variant-options-liquid.md) · [product-form-js.md](product-form-js.md) · [_product-info-liquid.md](_product-info-liquid.md) · [size-chart-liquid.md](size-chart-liquid.md) · [product-fit-liquid.md](product-fit-liquid.md) · kế hoạch `docs/plans/product-info.md`, `docs/plans/product-page-plus.md`
 
-Block riêng tư, viết tay, PRD-17b. Nó dựng bộ chọn biến thể: mỗi option một nhóm radio (do snippet `variant-options` in). **Từ PRD-17c block không còn `<select>` `<noscript>`**: đường không JS (select chọn biến thể) chuyển sang `snippets/product-form.liquid` (tham số `show_variant_fallback`, xem [product-form-liquid.md](product-form-liquid.md)). Chỉ `main-product` gọi nó (static block `picker`). Khi đổi biến thể, `main-product.js` thay cả phần tử `data-product-region="picker"` và đọc `data-variant-id` từ nó. PRD-19b thêm vào block: nút và ngăn "Size chart", Fit guide, dòng Model.
+Block riêng tư, viết tay, PRD-17b. Nó dựng bộ chọn biến thể: mỗi option một nhóm radio (do snippet `variant-options` in). **Từ PRD-17c block không còn `<select>` `<noscript>`**: đường không JS (select chọn biến thể) chuyển sang `snippets/product-form.liquid` (tham số `show_variant_fallback`, xem [product-form-liquid.md](product-form-liquid.md)). Chỉ `main-product` gọi nó (khối thường `picker` từ PRD-30, trước đó là static). Khi đổi biến thể, `main-product.js` thay cả phần tử `data-product-region="picker"` và đọc `data-variant-id` từ nó. PRD-19b thêm vào block: nút và ngăn "Size chart", Fit guide, dòng Model.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
 |---|---|
-| Đơn vị | Theme block riêng tư, static `picker` |
+| Đơn vị | Theme block riêng tư, kéo được (PRD-30; trước là static `picker`) |
 | Mã PRD | PRD-17b, PRD-19b |
 | Setting | 2: `show_size_chart`, `show_fit_guide` |
 | JS | Không trong block; hành vi ở `main-product.js` + `product-form.js`; dialog mở bằng `command` (fallback `overlay-dialog.js`) |
 | CSS | Có `{% stylesheet %}` cho nút Size chart và dòng Model (19b); ô giá trị nằm ở `variant-options` |
 
 **Trước khi sửa tay.** Nguồn sự thật là code. Hai tên là hợp đồng: `data-product-region="picker"`, `data-variant-id`. Id form `ProductForm-<section.id>` phải khớp form mà `snippets/product-form.liquid` render (`form_id` truyền vào `variant-options`).
+
+**PRD-30:** khối in dấu `<!-- main-product:picker -->` trước và sau phần tử gốc. Thêm khối hai lần thì [main-product-liquid.md](main-product-liquid.md) mục 3.6 giữ bản đầu theo dấu này; đổi dấu phải đổi cả bốn file.
 
 | Tên cũ | Trạng thái (PRD-19b) |
 |---|---|

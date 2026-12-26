@@ -14,6 +14,7 @@ Mã tiêu chuẩn bắt đầu bằng Q. Mã không có Q trong ngoặc (J5, C14
 | Mã | Cổng chung | Ngưỡng | Cách kiểm |
 |---|---|---|---|
 | Q0 | Không thụt lùi | mọi số không kém bản trước quá nhiễu đo, kể cả khi vẫn dưới ngưỡng | đo cả hai bản |
+| Q00 | Công cụ tĩnh ở file CŨ (`naming`, `stylesheet-comments`, `lessons-check`…) | file mới FAIL=0; file cũ KHÔNG THÊM FAIL so với HEAD (2026-12-26: hai lần lead ghi "FAIL=0" cho file cũ có tên cũ, agent phải hỏi lại) | chạy trên cả hai bản, ghi hai số |
 
 ## 2. Việc HTML, Liquid (liquid-builder): LCP, DOM và nền a11y
 | Mã | Cổng | Ngưỡng | Cách kiểm |

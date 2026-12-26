@@ -3,18 +3,20 @@
 File: `blocks/_product-description.liquid`
 Liên quan: [rich-text-liquid.md](rich-text-liquid.md) · [main-product-liquid.md](main-product-liquid.md) · [_product-accordion-liquid.md](_product-accordion-liquid.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/product-description.md`
 
-Block in mô tả sản phẩm (`closest.product.description`) trên trang sản phẩm, ngay sau nút mua. Viết tay. Nó chỉ lo tiêu đề và kiểu hiện sẵn/thu gọn; phần HTML giao cho snippet [`rich-text`](rich-text-liquid.md).
+Block in mô tả sản phẩm (`closest.product.description`) trên trang sản phẩm, mặc định ngay sau nút mua. Viết tay. Nó chỉ lo tiêu đề và kiểu hiện sẵn/thu gọn; phần HTML giao cho snippet [`rich-text`](rich-text-liquid.md).
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
 |---|---|
-| Đơn vị kiến trúc | Theme block riêng tư, đặt **tĩnh** trong `main-product` (`id: 'description'`) |
+| Đơn vị kiến trúc | Theme block riêng tư, kéo được trong `main-product` (PRD-30; trước là block tĩnh) |
 | Nơi dùng | Chỉ `sections/main-product.liquid`. Quick view không hiện mô tả |
 | Mã PRD | PRD-19, F08. Theme Store bắt buộc in mô tả (requirements mục 7) |
 | JS | Không; thu gọn dùng `<details>` |
 | Ngân sách CSS | Cộng với `rich-text`: 2388 B minified, trần 2,4 KB (kế hoạch) |
 
 ## 1. Vì sao là static block
+**PRD-30 (2026-12-26):** khối nay kéo, ẩn, xóa được, vì Theme Store đòi mô tả là khối riêng; mục này là lịch sử. `templates/product.json` phải có khối `description` thì mô tả mới hiện. Xem [main-product-liquid.md](main-product-liquid.md) mục 3.6.
+
 **Vấn đề.** Trước đó `product.description` không được in ở đâu.
 
 **Giải pháp.** Block tĩnh ngay sau `_product-buy-buttons`, trước các block merchant thêm.
@@ -102,7 +104,7 @@ Gọi `rich-text`; khóa `products.description.title` (storefront) và `product_
 5. Collapsed + tiêu đề trống: `summary` ghi "Description" (`templates/product.qa-description-untitled.json`).
 6. axe 0 vi phạm, 375 và 1440; 320px không cuộn ngang (`scrollWidth` ≤ 320).
 
-Cập nhật tài liệu này khi: thêm setting, block được chuyển sang kéo thả được (F12), gộp CSS details với accordion, hoặc quick view hiện mô tả.
+Cập nhật tài liệu này khi: thêm setting, gộp CSS details với accordion, hoặc quick view hiện mô tả.
 
 ## Câu hỏi mở
 - Chủ dự án xác nhận gợi ý "khi nào nên thu gọn" ở mục 2.
