@@ -64,22 +64,29 @@
       }
     }
   },
-  "product_info": {
-    "name": "Product info",
+  "product_vendor": {
+    "name": "Vendor"
+  },
+  "product_badges": {
+    "name": "Sold out and sale badges",
+    "paragraph": "To change which badges show, their colors or their font, go to Theme settings: Product badges, Colors and Typography. Changes apply across your store."
+  },
+  "product_title": {
+    "name": "Product title"
+  },
+  "product_price": {
+    "name": "Price",
     "settings": {
-      "show_vendor": { "label": "Show vendor" },
-      "show_badges": {
-        "label": "Show sold out and sale badges",
-        "info": "Shown above the product name. Badge style and wording follow the theme settings."
-      },
       "show_tax_note": {
         "label": "Show tax and shipping note",
         "info": "Shown under the price. Links to your shipping policy when you have one."
-      },
-      "show_stock": {
-        "label": "Show stock status",
-        "info": "Tells shoppers whether the selected option is in stock."
-      },
+      }
+    }
+  },
+  "product_stock": {
+    "name": "Stock status",
+    "paragraph": "Tells shoppers whether the variant they selected is in stock. It updates when they choose another one.",
+    "settings": {
       "stock_full_at": {
         "label": "Show how many are left below",
         "info": "Below this quantity, shoppers see how many are left. At or above it, the stock bar is full."

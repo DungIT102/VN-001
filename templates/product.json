@@ -1,8 +1,114 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "sections": {
     "main": {
       "type": "main-product",
-      "settings": {}
+      "blocks": {
+        "vendor": {
+          "type": "_product-vendor",
+          "settings": {}
+        },
+        "badges": {
+          "type": "_product-badges",
+          "settings": {}
+        },
+        "title": {
+          "type": "_product-title",
+          "settings": {}
+        },
+        "price": {
+          "type": "_product-price",
+          "settings": {
+            "show_tax_note": true
+          }
+        },
+        "stock": {
+          "type": "_product-stock",
+          "settings": {
+            "stock_full_at": 20
+          }
+        },
+        "picker": {
+          "type": "_product-variant-picker",
+          "settings": {
+            "show_size_chart": true,
+            "show_fit_guide": true
+          },
+          "blocks": {}
+        },
+        "buy_buttons": {
+          "type": "_product-buy-buttons",
+          "settings": {
+            "show_quantity": true,
+            "show_dynamic_checkout": true,
+            "show_gift_card_recipient": true,
+            "show_notify": true,
+            "show_sticky_bar": true
+          },
+          "blocks": {}
+        },
+        "description": {
+          "type": "_product-description",
+          "settings": {
+            "heading": "Description",
+            "display": "open"
+          },
+          "blocks": {}
+        },
+        "product_accordion_Jqj9d6": {
+          "type": "_product-accordion",
+          "name": "t:product_accordion.name",
+          "settings": {
+            "heading": "News",
+            "content": "<ul><li>Add details about this product here.</li><li><strong>Hello</strong></li><li><em>hi</em></li><li><a href=\"/collections/bags\" title=\"Bags\"><em>google</em></a></li><li><a href=\"/collections/best-sellers\" target=\"_blank\" title=\"Best sellers\">bye</a></li></ul><p><br/><span style=\"text-decoration:underline\">Hello World</span></p><p><span style=\"text-decoration:underline\"><strong>Xin chào</strong></span></p><p><span style=\"text-decoration:underline\"><em><strong>Nghiên</strong></em></span></p><p><span style=\"text-decoration:underline\"><em><strong>link</strong></em></span></p>",
+            "open_by_default": true
+          },
+          "blocks": {}
+        },
+        "product_accordion_rHDxbD": {
+          "type": "_product-accordion",
+          "name": "t:product_accordion.name",
+          "settings": {
+            "heading": "Details",
+            "content": "<p>Add details about this product here.{{ closest.product.metafields.custom.model_info.value }}</p>",
+            "open_by_default": false
+          },
+          "blocks": {}
+        },
+        "media": {
+          "type": "_product-media",
+          "static": true,
+          "settings": {
+            "show_thumbnails": true,
+            "enable_zoom": true
+          },
+          "blocks": {}
+        }
+      },
+      "block_order": [
+        "vendor",
+        "badges",
+        "title",
+        "price",
+        "stock",
+        "picker",
+        "buy_buttons",
+        "description",
+        "product_accordion_Jqj9d6",
+        "product_accordion_rHDxbD"
+      ],
+      "settings": {
+        "color_scheme": "",
+        "media_layout": "carousel"
+      }
     },
     "recommendations": {
       "type": "product-recommendations",
@@ -11,23 +117,52 @@
           "type": "header",
           "static": true,
           "settings": {
-            "show_buttons": false
+            "alignment": "left",
+            "content_width": "xs",
+            "show_buttons": false,
+            "button_spacing": "lg"
           },
           "blocks": {
             "header_text": {
               "type": "header-text",
               "static": true,
               "settings": {
-                "heading": "Related products",
+                "alignment": "inherit",
+                "spacing": "md",
                 "subheading": "",
+                "heading": "Related products",
+                "heading_tag": "h2",
                 "description": ""
-              }
+              },
+              "blocks": {}
+            },
+            "header_button": {
+              "type": "header-button",
+              "static": true,
+              "settings": {
+                "alignment": "inherit",
+                "gap": "md",
+                "equal_width": false
+              },
+              "blocks": {}
             }
-          }
+          },
+          "block_order": []
         }
       },
-      "settings": {}
+      "settings": {
+        "color_scheme": "",
+        "products_to_show": 4,
+        "columns_desktop": 4,
+        "columns_mobile": "1",
+        "show_recently_viewed": true,
+        "tab_related": "You may also like",
+        "tab_recent": "Recently viewed"
+      }
     }
   },
-  "order": ["main", "recommendations"]
+  "order": [
+    "main",
+    "recommendations"
+  ]
 }

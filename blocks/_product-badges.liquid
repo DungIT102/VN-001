@@ -1,0 +1,35 @@
+{%- doc -%}
+  Sold out and sale badges of the selected variant on the product page.
+  The root is always printed, empty when no badge applies: the product page script pairs the elements marked data-product-region="info" by their order, so their number must be the same for every variant.
+
+  Needs closest.product from the caller (falls back to the global product).
+
+  @example
+  {%- content_for 'blocks', closest.product: product -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign badges_product = closest.product | default: product
+-%}
+
+<div class="b-product-badges" data-product-region="info" {{ block.shopify_attributes }}>
+  {%- render 'product-badges', variant: badges_product.selected_or_first_available_variant -%}
+</div>
+
+{% schema %}
+{
+  "name": "t:product_badges.name",
+  "tag": null,
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "t:product_badges.paragraph"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:product_badges.name"
+    }
+  ]
+}
+{% endschema %}

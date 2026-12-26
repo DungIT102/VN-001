@@ -323,6 +323,7 @@
       },
       "stock_out": "Out of stock",
       "stock_backorder": "Available on backorder",
+      "editor_repeated_block": "This block is already on the page. Only the first one is shown to customers, so you can remove this one.",
       "size_chart": "Size chart",
       "model_info": "Model: {{ info }}",
       "fit_guide": {
