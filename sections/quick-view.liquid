@@ -77,7 +77,12 @@
     {%- liquid
       capture carousel_slides
         for media in gallery_media
-          assign slide_label = 'carousel.slide_label' | t: index: forloop.index, count: media_count
+          # A single media has nothing to scroll, so it is not announced as a slide
+          assign slide_semantics = ''
+          if media_count > 1
+            assign slide_label = 'carousel.slide_label' | t: index: forloop.index, count: media_count
+            assign slide_semantics = ' role="group" aria-roledescription="slide" aria-label="' | append: slide_label | append: '"'
+          endif
           assign media_loading = 'lazy'
           if forloop.first
             assign media_loading = 'eager'
@@ -91,7 +96,7 @@
           if media.media_type == 'model'
             assign slide_type = slide_type | append: ' data-media-id="' | append: media.id | append: '"'
           endif
-          echo '<div class="carousel__slide quick-view__slide" role="group" aria-roledescription="slide" aria-label="' | append: slide_label | append: '"' | append: slide_type | append: '>'
+          echo '<div class="carousel__slide quick-view__slide"' | append: slide_semantics | append: slide_type | append: '>'
           if media.media_type == 'video' or media.media_type == 'external_video'
             render 'product-media-video', media: media, class: 'quick-view__video', loading: media_loading
           else

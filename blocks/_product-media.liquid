@@ -103,13 +103,13 @@
   assign zoom_slides = ''
   assign zoom_index = 0
   for media in ordered_media
-    assign slide_label = 'carousel.slide_label' | t: index: forloop.index, count: media_count
-    assign slide_roledescription = ' aria-roledescription="slide"'
-    # A one-media grid has nothing to scroll, so it is not announced as a slide
-    if is_grid and media_count == 1
-      assign slide_roledescription = ''
+    # A single media has nothing to scroll, so it is not announced as a slide
+    assign slide_semantics = ''
+    if media_count > 1
+      assign slide_label = 'carousel.slide_label' | t: index: forloop.index, count: media_count
+      assign slide_semantics = ' role="group" aria-roledescription="slide" aria-label="' | append: slide_label | append: '"'
     endif
-    assign slide_open = '<div class="carousel__slide product-media__slide" role="group"' | append: slide_roledescription | append: ' aria-label="' | append: slide_label | append: '" data-media-id="' | append: media.id | append: '" data-media-type="' | append: media.media_type | append: '">'
+    assign slide_open = '<div class="carousel__slide product-media__slide"' | append: slide_semantics | append: ' data-media-id="' | append: media.id | append: '" data-media-type="' | append: media.media_type | append: '">'
     assign media_alt = media.alt | default: media_product.title
     assign media_loading = 'lazy'
     assign media_priority = nil
@@ -150,8 +150,13 @@
         assign open_label = 'product_media.zoom_image' | t: index: zoom_index, count: zoom_count
         assign open_button = '<button type="button" class="product-media__open" command="show-modal" commandfor="' | append: dialog_id | append: '" aria-haspopup="dialog" aria-label="' | append: open_label | append: '"></button>'
       endif
-      assign zoom_label = 'carousel.slide_label' | t: index: zoom_index, count: zoom_count
-      assign zoom_open = '<div class="carousel__slide product-media__slide" role="group" aria-roledescription="slide" aria-label="' | append: zoom_label | append: '" data-media-id="' | append: media.id | append: '">'
+      # Counted on its own: the dialog holds the images only
+      assign zoom_semantics = ''
+      if zoom_count > 1
+        assign zoom_label = 'carousel.slide_label' | t: index: zoom_index, count: zoom_count
+        assign zoom_semantics = ' role="group" aria-roledescription="slide" aria-label="' | append: zoom_label | append: '"'
+      endif
+      assign zoom_open = '<div class="carousel__slide product-media__slide"' | append: zoom_semantics | append: ' data-media-id="' | append: media.id | append: '">'
       assign zoom_html = media.preview_image | image_url: width: 2400 | image_tag: widths: '720, 1080, 1440, 1920, 2400', sizes: '100vw', loading: 'lazy', alt: media_alt, class: 'product-media__zoom-image'
       assign zoom_slides = zoom_slides | append: zoom_open | append: zoom_html | append: '</div>'
     endif
