@@ -1,15 +1,17 @@
 // Footer (inline) and popup form: do field, button or form move once Shopify adds its captcha element? Nothing is submitted.
-// node newsletter-captcha-gap.cjs <popup|inline> [old]   old = serve the stylesheet of git HEAD for the snippet
+// node newsletter-captcha-gap.cjs <popup|inline> [now|old] [chromium|firefox|webkit]   old = serve the stylesheet before FIX-70 (must FAIL)
 const fs = require('fs');
 const { spawnSync } = require('child_process');
 const REPO = require('path').resolve(__dirname, '../..');
 const FILE = 'snippets/newsletter-form.liquid';
 const { openPreview, settle, safeGoto, STORE } = require(REPO + '/tools/qa/preview.cjs');
+const BEFORE_FIX = 'cb195b6d'; // pinned: HEAD holds the fix once it is committed
 const variant = process.argv[2] || 'popup';
 const old = process.argv[3] === 'old';
+const browserName = process.argv[4] || 'chromium';
 const css = (s) => s.match(/\{% stylesheet %\}([\s\S]*?)\{% endstylesheet/)[1].replace(/\r\n/g, '\n').trim();
 const now = css(fs.readFileSync(`${REPO}/${FILE}`, 'utf8'));
-const head = css(spawnSync('git', ['show', 'HEAD:' + FILE], { cwd: REPO, encoding: 'utf8' }).stdout);
+const head = css(spawnSync('git', ['show', BEFORE_FIX + ':' + FILE], { cwd: REPO, encoding: 'utf8' }).stdout);
 const read = (page) => page.evaluate((v) => {
   const form = document.querySelector('.newsletter-form--' + v);
   const box = (n) => { const r = n.getBoundingClientRect(); return [r.left, r.top + (v === 'inline' ? scrollY : 0), r.width, r.height].map((x) => Math.round(x * 100) / 100).join('/'); };
@@ -26,7 +28,7 @@ const read = (page) => page.evaluate((v) => {
 (async () => {
   let bad = 0;
   for (const width of [320, 1440]) {
-    const { browser, context, page } = await openPreview({ path: '/collections/all', viewport: { width, height: 900 }, noPopup: variant === 'inline' });
+    const { browser, context, page } = await openPreview({ path: '/collections/all', browserName, viewport: { width, height: 900 }, noPopup: variant === 'inline' });
     let swapped = !old;
     if (old) await context.route((u) => u.pathname.endsWith('/compiled_assets/styles.css'), async (route) => {
       const response = await route.fetch();
@@ -49,8 +51,9 @@ const read = (page) => page.evaluate((v) => {
     const after = await read(page);
     const same = ['field', 'button', 'form'].every((k) => before[k] === after[k]);
     const alive = !!after.captcha && !/none|hidden/.test(after.captcha) && after.iframes > 0;
+    if (!old) swapped = / absolute /.test(after.captcha); // the rule reached the page
     if (!same || !alive || !swapped) bad += 1;
-    console.log(same && alive && swapped ? 'PASS' : 'FAIL', variant, old ? 'HEAD' : 'now', width, JSON.stringify({ swapped, same, alive, before, after }));
+    console.log(same && alive && swapped ? 'PASS' : 'FAIL', variant, old ? BEFORE_FIX : 'now', width, JSON.stringify({ swapped, same, alive, before, after }));
     await browser.close();
   }
   console.log('FAIL=' + bad);

@@ -96,6 +96,8 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .notify-form__form, __success, __failure: targets of the URL fragment after posting; the margin keeps them clear of the sticky header
+  - .notify-form__form > div: not ours. Shopify appends a 0px tall div (hCaptcha) once the email field is used, and as a grid item it added
+      one more gap (8px). Out of flow, not hidden: hCaptcha must keep running. The theme must not add a direct child div to this form
   - .notify-form__toggle: same height, radius and type as the "Add to cart" button it replaces, outlined; the ::-webkit-details-marker rule removes the Safari triangle
   - .notify-form__submit: filled primary button; width because a flex button still shrinks to its text
   - .notify-form__success / __failure: focus lands here on page load, the base.css focus ring applies
@@ -149,6 +151,10 @@
   .notify-form__form {
     display: grid;
     gap: var(--stf-space-8);
+  }
+
+  .notify-form__form > div {
+    position: absolute;
   }
 
   .notify-form__input {
