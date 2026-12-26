@@ -161,7 +161,7 @@ Thẻ `<main>`:
 - **Được.** Một điều kiện, 0 JS, không sửa section nào. **Mất.** R4: mặc định bật ở mọi cửa hàng; snippet chạy *bên trong* thẻ mở, **in thêm thẻ HTML là vỡ `<main>`**; tắt rồi CSS (554 B minified) vẫn có thể nằm trong bundle.
 - **Cách khác.** `{% style %}` trong snippet để tắt là 0 byte: loại, vì luật tĩnh nằm sai tầng CSS.
 
-**Trạng thái kiểm của 1j và 1k (2026-12-26):** code đã rà, đạt trên trang tĩnh ở ba trình duyệt. Trang thật, axe và Lighthouse **CHƯA kiểm**.
+**Trạng thái kiểm của 1j và 1k (2026-12-26):** code đã rà, đạt trên trang tĩnh ở ba trình duyệt. Trang thật, axe và Lighthouse đạt; số đo ở [back-to-top-liquid.md](back-to-top-liquid.md) và [reveal-on-scroll-liquid.md](reveal-on-scroll-liquid.md). NVDA/VoiceOver **CHƯA kiểm**.
 
 ## 2. Tự kiểm tra
 0j. (reveal-on-scroll) Hai setting bật: `#MainContent` có đúng 1 `data-reveal-on-scroll`. Tắt một trong hai: 0 thuộc tính.
