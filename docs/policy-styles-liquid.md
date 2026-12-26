@@ -16,7 +16,7 @@ Snippet chỉ có CSS cho các trang chính sách (`/policies/terms-of-service`,
 |---|---|
 | Đơn vị kiến trúc | Snippet, chỉ có `{% stylesheet %}` |
 | JS | Không |
-| CSS | 700 B minified, 336 B gzip (`tools/qa/minify-stylesheet.cjs`, 2026-12-26); trần 700 B. **Không còn chỗ thừa:** thêm một dòng thì phải bớt dòng khác |
+| CSS | 673 B minified (`tools/qa/minify-stylesheet.cjs`, 2026-12-26); trần 700 B |
 
 ## 1. Vì sao là một snippet do layout gọi
 **Vấn đề.** Shopify không có loại template `policy`. Nội dung đi vào trang qua `content_for_layout`, nên không có section nào của theme ở đó để gắn CSS.
@@ -52,7 +52,7 @@ CSS riêng của Shopify cho trang chính sách nạp trước file này. Nó đ
 
 | Selector (trong `.shopify-policy__container`) | Làm gì | Vì sao |
 |---|---|---|
-| gốc | rộng tối đa `--stf-container-md` (960px), đệm `--stf-space-64` và `--stf-layout-padding`, chữ `--stf-fs-md` | giống `main-page` |
+| gốc | rộng tối đa `--stf-container-md` (960px), đệm `--stf-space-64` và `--stf-layout-padding`, chữ theo `body` của base.css (14px điện thoại, 16px máy tính), h2 `--stf-fs-xl` | giống `main-page` |
 | `h1` | cỡ `--stf-fs-5xl`, cách dưới `--stf-space-32` | bằng tiêu đề của `main-page`; `h1` của `base.css` lớn hơn một bậc |
 | `* + *` | cách trên `--stf-space-12` | `base.css` bỏ hết margin. Thẻ trong dòng như `a`, `strong` không nhận margin dọc, nên chỉ khối được giãn |
 | `:is(h2, h3, h4, h5, h6)` | chữ cỡ nội dung, đậm, cách trên `--stf-space-24`, `letter-spacing: 0` | như tiêu đề gõ trong `rich-text`; giãn chữ của tiêu đề lớn không hợp cỡ nhỏ |

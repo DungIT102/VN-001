@@ -85,7 +85,7 @@ Ví dụ hai form đều có `data-state="success"`:
 > **Vì sao máy không tự gửi được:** Shopify gắn hCaptcha vào form, trình duyệt tự động bị giữ lại trước khi gửi, và dự án không lách captcha. Gửi từ `127.0.0.1` cũng bị chặn ("Your connection needs to be verified"): thử tay ở tên miền myshopify. Để dựng lại trạng thái lỗi mà không gửi, mở URL trên với `contact[body]` và KHÔNG kèm email; kèm một email dạng `a@b` thì `form.errors` trống, phép thử sai.
 
 ### 1.6 Nhãn nằm trên ô
-Video mẫu để chữ mờ trong ô. Người dùng duyệt nhãn phía trên, vì chữ mờ mất khi khách gõ. Chỉ email bắt buộc, và nhãn nói bằng chữ: "Email (required)". Shopify đòi email nên không có setting để ẩn ô này.
+Video mẫu để chữ mờ trong ô. Người dùng duyệt nhãn phía trên, vì chữ mờ mất khi khách gõ. Email và lời nhắn bắt buộc (lời nhắn: người dùng chốt 2026-12-26, để shop không nhận tin trống), nhãn nói bằng chữ: "Email (required)", "Message (required)". Lời nhắn chỉ có dấu cách vẫn qua: chặn phải thêm JS, chưa đáng. Shopify đòi email nên không có setting để ẩn ô này.
 
 ## 2. Setting
 | Nhãn · id | Kiểu | Mặc định | Tác dụng | Hiệu lực |
@@ -161,7 +161,8 @@ Nguồn: `docs/tasks/store-pages.md`, Lịch sử 2026-12-26 14:57 và 15:05.
 | axe, nhãn, tương phản ở ba trạng thái (B-A1); focus và đỉnh form (B-A2) | đạt, giới hạn ghi ở mục 1.3 và 6 |
 | Sau lỗi thật: câu báo hiện, lời nhắn còn; `a@b` bị trình duyệt chặn (B-N2, B-N4) | Đạt, Chromium, Firefox, WebKit; mã chèn sau lỗi thật: **CHƯA KIỂM** |
 | Gửi thành công thật: câu cảm ơn | Đạt (người dùng gửi tay 2026-12-26). Thư tới hộp thư, nút Back: **CHƯA KIỂM** |
-| Gửi lời nhắn trống; khách đã đăng nhập | **CHƯA KIỂM**, script không phủ |
+| Lời nhắn trống: trình duyệt chặn, 0 POST | xem docs/tasks/store-pages.md |
+| Khách đã đăng nhập | **CHƯA KIỂM**, script không phủ |
 | Firefox tắt JavaScript | **CHƯA KIỂM** |
 | NVDA ở form thứ hai (nợ mục 1.2) | **CHỜ NGƯỜI** |
 | CLS ở trạng thái lỗi | **chưa đo** |
@@ -181,6 +182,5 @@ Fixture không commit, có thể không có trên máy bạn. `templates/index.q
 Cập nhật tài liệu này khi: người dùng gửi thử xong (mục 9), đổi setting, đổi cách chọn form, hoặc token màu lỗi được sửa.
 
 ## Câu hỏi mở
-- Shopify nhận lời nhắn trống không? Nếu nhận, có nên bắt buộc ô lời nhắn? Lý do để ô này tự chọn chưa được ghi nhận. Cần chủ dự án quyết sau khi gửi thử.
 - Lý do cấm đặt ở header, footer, overlay chưa được ghi nhận. Cần hỏi lead.
 - Chuỗi `contact_form.*` mới có tiếng Anh. Thêm ngôn ngữ khác thì cần dịch.

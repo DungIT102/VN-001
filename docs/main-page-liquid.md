@@ -88,11 +88,11 @@ Bước 3 đến 5 đã đạt ngày 2026-12-26, trừ iframe. Fixture không co
 2. `node tools/qa/minify-stylesheet.cjs sections/main-page.liquid`: `minBytes` ≤ 500.
 3. Bốn template ở mục 1: đúng 1 `h1` trong `main`, cả khi có và không có nội dung.
 4. Ở 1440, cỡ chữ gốc 16px: `__inner` rộng 720, 960, 1336px theo ba lựa chọn.
+   Chữ nội dung 16/24px ở 1440, 14/22px ở 375; h1, h2 gõ trong nội dung 18/26 và 16/24px (người dùng chốt 2026-12-26). Cỡ này đến từ class `sn-rich-text--large` truyền cho snippet `rich-text`; mô tả sản phẩm không dùng class này nên giữ 13/12px.
 5. Bảng 8 cột, ảnh và iframe ở 320px: trang không cuộn ngang, chỉ bảng cuộn. Tắt tiêu đề và để trống nội dung: 0 phần tử `.s-main-page`.
 
 Cập nhật tài liệu này khi: có số đo LCP, CLS, thêm template `page.*`, hoặc đổi setting.
 
 ## Câu hỏi mở
-- Chữ nội dung 13px ở 1440 (đo trên trang tĩnh) có quá nhỏ không? Lead sẽ hỏi chủ dự án khi trình trang thật. Cỡ này do snippet `rich-text` đặt.
 - Lý do chọn `medium` làm mặc định chưa được ghi nhận. Cần hỏi lead.
 - Chuỗi `main_page.*` mới có tiếng Anh.
