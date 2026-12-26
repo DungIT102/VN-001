@@ -104,7 +104,7 @@ newsletter-popup.newsletter-popup[data-section-id data-delay data-show-once data
 | 1 base.css | Đọc | `.visually-hidden`, `.body-*`, `html { scrollbar-gutter: stable }` ([base-css.md](base-css.md) 2.5) |
 | 2a/2b | Đọc | `--stf-tt-*`, `--stf-bh-md`, `--stf-input-border`, `--stf-button-r`, `--stf-input-radius-factor` |
 | 3 snippet | Đọc | `overlay-dialog` lo khung/vị trí/chuyển động; variant `popup` đệm 48 ([overlay-dialog-liquid.md](overlay-dialog-liquid.md) 4.2b) |
-| 3 snippet (PRD-12b) | Đọc | `newsletter-form` sở hữu CSS form: lưới popup, ô, nút, viền lỗi (1198 B min, dùng chung với footer; xem [newsletter-form-liquid.md](newsletter-form-liquid.md)) |
+| 3 snippet (PRD-12b) | Đọc | `newsletter-form` sở hữu CSS form: lưới popup, ô, nút, viền lỗi (1201 B min, dùng chung với footer; xem [newsletter-form-liquid.md](newsletter-form-liquid.md)). Khi khách dùng ô email, Shopify chèn `div.h-captcha` cao 0 px vào cuối form; snippet đặt nó `position: absolute` để popup không cao thêm 12 px (FIX-70, mới đo ở Chromium; mục 1.5 của tài liệu đó) |
 | 4 `{% stylesheet %}` | **Có** (PRD-10: 1.002 B; **PRD-12b: 477 B**, không Liquid) | bố cục nội dung, ảnh 3:2. Ô + nút đầy rộng và viền lỗi nay nằm ở snippet |
 | 5 `{% style %}` | Không | không có giá trị theo instance (scheme đi qua class) |
 
@@ -140,7 +140,7 @@ Xem [newsletter-popup-js.md](newsletter-popup-js.md). Section chỉ cung cấp 5
 | Chỉ số | Ngân sách | Đo | Điều kiện |
 |---|---|---|---|
 | JS | ≤ 1,4 KB min | 1.382 B min / 693 B gzip | chỉ tải ở `/` |
-| CSS section | ≤ 1,2 KB | 1.002 B (PRD-10, báo cáo T04) → **477 B** (PRD-12b, T06: −526 B vs 1003 B của `dev`; phần form 1198 B sang snippet, popup + snippet tăng ròng +672 B) | `qa/css-size.cjs`, 1 KB = 1024 B |
+| CSS section | ≤ 1,2 KB | 1.002 B (PRD-10, báo cáo T04) → **477 B** (PRD-12b, T06: −526 B vs 1003 B của `dev`; phần form khi đó 1198 B sang snippet, nay 1201 B, popup + snippet tăng ròng +672 B) | `qa/css-size.cjs`, 1 KB = 1024 B |
 | DOM | ≤ 45 | 22 (không ảnh); nhánh ảnh +2 node theo code, **chưa đo thật** | |
 | Request ảnh trước khi mở | 0 | 0 | 375 và 1440 |
 | CLS | 0 | 0 (tải + lúc popup mở, 18/18 lượt) | 1440/375, chặn font, **có** `scrollbar-gutter: stable` |

@@ -242,7 +242,7 @@ Lighthouse cả trang: ở mốc template, chưa đo. 4–7 long task/lần tả
 | Text: không heading, content, follow | Bỏ cả block | code, T01b |
 | Hai block Links cùng tên | axe `landmark-unique` ở fixture | T03/T04 báo cáo ("có sẵn của fixture") |
 | Chuỗi dài 1,5× | `overflow-wrap: anywhere` ở text/link/copyright; 0 tràn ở 320 | T02b-N2, T05-A1 |
-| Nhãn nút newsletter dài hơn 1,5× | Ô email bị bóp (P2, cân nhắc 1 cột ở màn hẹp); đo: ô còn 108,3 px (320), 163,3 px (375) khi nhãn 1,5× | T05 |
+| Nhãn nút newsletter dài hoặc chữ 200 % | Nút xuống dòng, ô và nút rộng hết hàng, câu lỗi ở hàng cuối; xem [newsletter-form-liquid.md](newsletter-form-liquid.md) mục 1.3 | FIX-70: chữ 200 % đạt trên trang thật ở 320 và 375 (Chromium, Firefox, WebKit); nhãn 30 ký tự đo trên trang tĩnh |
 | Form thành công / lỗi | Xem [newsletter-form-liquid.md](newsletter-form-liquid.md) mục 8 | — |
 | Không link social | `show_social` bật nhưng 0 link: snippet in 0 node. **Social render thật CHƯA KIỂM** (store chưa có link) | T01b, T02b nợ kiểm |
 | 1 market + 1 ngôn ngữ | Toggle và dialog 0 node | [localization-form-liquid.md](localization-form-liquid.md) mục 8 |
