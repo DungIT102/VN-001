@@ -134,6 +134,7 @@ Setting liên quan nằm ở nơi khác: `card_quick_view_show` (bật vỏ và 
 div.quick-view[data-quick-view-content]
 ├─ div.quick-view__media            (chỉ khi có ảnh, video hoặc mô hình 3D)
 │   └─ snippet 'carousel' (variant hero, landmark false, autoplay false; class quick-view__carousel--video khi có video)
+│       │  mỗi slide: role=group, aria-roledescription=slide, aria-label "i of N"   ← chỉ khi > 1 media (FIX-74)
 │       ├─ .carousel__slide.quick-view__slide > img.quick-view__image            ×≤8 (đếm sau khi lọc màu)
 │       ├─ .carousel__slide.quick-view__slide[data-media-type] > .quick-view__video   (mọi video, xen theo thứ tự media)
 │       └─ .carousel__slide.quick-view__slide[data-media-type="model"][data-media-id] > product-model > img.quick-view__image   (mọi mô hình 3D; markup: product-model-liquid.md)

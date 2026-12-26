@@ -67,7 +67,7 @@ div.slideshow.slideshow--{fit_screen|medium|small|adapt}[data-transparent-header
 - `content_for 'blocks'` phải được `capture` rồi truyền `slides:` cho carousel (snippet không gọi `content_for` được).
 - Id carousel `Slideshow-{{ section.id }}`, nhãn `accessibility_info` hoặc `slideshow.label`.
 - Slide 1 = h1, các slide sau h2 (preset Slideshow); một h1 / trang (axe và kiểm tay: 1 h1).
-- **Một slide:** không điều khiển, không JS, khung không còn được đọc là "carousel" và không nhận Tab ([carousel-liquid.md](carousel-liquid.md) mục 3.1). Khung vẫn là vùng `region` tên "Slideshow". **Bẫy:** hai slideshow cùng trang mà chưa đặt `accessibility_info` thì trùng tên (axe `landmark-unique`); đã ghi ở `docs/refactor-backlog.md`.
+- **Một slide:** không điều khiển, không JS, khung không còn được đọc là "carousel" và không nhận Tab ([carousel-liquid.md](carousel-liquid.md) mục 3.1). Section truyền `landmark: false`, nên gốc là `role="group"`, vẫn mang tên "Slideshow" (hoặc `accessibility_info`); từ 2 slide gốc giữ `role="region"`. Lý do: trang có hai banner cùng tên thì axe báo `landmark-unique` (FIX-74). **Bẫy:** hai slideshow cùng có từ 2 slide mà chưa đặt `accessibility_info` thì vẫn trùng tên.
 
 ## 4. CSS: nhà của từng quy tắc
 | Quy tắc | Tầng | Lý do ghi nhận |
@@ -156,7 +156,7 @@ Section gọi `render 'carousel'` với `glide: true` (FIX-25): mỗi bước tr
 | Mục | Kết quả (nguồn) |
 |---|---|
 | axe 1440/375, 1 và 3 slide | 0 vi phạm (R07-A1) |
-| Landmark / nhãn | `region` có tên; nhóm slide "i of N" |
+| Landmark / nhãn | từ 2 slide: `region` có tên, nhóm slide "i of N"; 1 slide: gốc là `group` có tên, slide không nhãn (mục 3) |
 | Tương phản chữ trên lớp phủ 60% | tiêu đề ≥ 6,02:1; mô tả ≥ 5,81:1 (R07-A2) |
 | 2.4.11 | Tab qua CTA 16/16 lần vào khung, không bị che (R07) |
 | Focus | ≥ 5,74:1; forced-colors `Highlight` (R02-A1) |

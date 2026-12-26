@@ -533,5 +533,6 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 | `search-empty-collection.cjs` | trang tìm kiếm trống hiện bộ sưu tập gợi ý |
 | `newsletter-inline-wrap.cjs` | <engine>: form nhận tin ở chân trang, 320/375 × chữ 100/200 % |
 | `newsletter-captcha-gap.cjs` | <inline|popup> [now|old] [engine]: ô, nút, form không lệch sau khi Shopify chèn hCaptcha; old PHẢI FAIL |
+| `single-media-label.cjs` | [single,many,quickview,slideshow]: một media thì slide không mang nhãn "1 of 1", banner một ảnh không là landmark; nhiều media giữ nhãn |
 | `notify-form-error-border.cjs` | [now or old] [engine]: tương phản viền ô lỗi ở 4 scheme, ô không đổi cỡ; old PHẢI FAIL |
 | `notify-form-captcha-gap.cjs` | <notify|contact> [now|old] [engine]: như trên, form báo khi có hàng và form liên hệ |

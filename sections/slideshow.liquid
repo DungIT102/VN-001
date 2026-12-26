@@ -13,6 +13,11 @@
   if carousel_label == blank
     assign carousel_label = 'slideshow.label' | t
   endif
+  # A single slide is a plain banner, not worth a landmark
+  assign is_landmark = true
+  if slide_count == 1
+    assign is_landmark = false
+  endif
 -%}
 
 <div
@@ -34,7 +39,8 @@
     controls_style: 'minimal',
     glide: true,
     autoplay: section.settings.autoplay,
-    interval: section.settings.interval
+    interval: section.settings.interval,
+    landmark: is_landmark
   -%}
 </div>
 

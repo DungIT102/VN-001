@@ -106,7 +106,7 @@ div.product-media#<media_id_base>[data-media-key]  {{ block.shopify_attributes }
 0 media: div.product-media__frame--empty > placeholder_svg_tag
 ```
 Vì sao các thẻ:
-- Slide là `div role="group" aria-roledescription="slide"` có `aria-label` "i of N" (`carousel.slide_label`): khớp hợp đồng carousel. Ngoại lệ: lưới chỉ có 1 media thì không có `aria-roledescription`.
+- Slide là `div`. **Chỉ khi có từ 2 media** nó mới có `role="group"`, `aria-roledescription="slide"` và `aria-label` "i of N" (`carousel.slide_label`), khớp hợp đồng carousel. 1 media (Trượt lẫn Lưới) thì không có cả ba, vì không có gì để chuyển (FIX-74). Hộp phóng to xét riêng theo số ẢNH (`zoom_count`): 1 ảnh kèm video thì slide ở khung chính có nhãn, slide trong hộp thì không.
 - **Nút zoom của lưới là anh em của ảnh, không bọc ảnh**, để `alt` vẫn được đọc (chú thích code). Số trong tên là thứ tự trong dialog (chỉ ảnh), khóa `product_media.zoom_image`.
 - Nút zoom là `<button>` (hành động), có tên từ chữ "Zoom" luôn nằm trong cây truy cập (mục 6).
 - **Slide dựng bằng `capture`/`append` chuỗi trong Liquid** rồi truyền `slides:`: snippet không tự bọc slide ([carousel-liquid.md](carousel-liquid.md) mục 2). Chú ý `zoom_index` đếm riêng (chỉ ảnh), nhãn zoom "i of zoom_count".
@@ -204,7 +204,7 @@ Trượt mobile trước khi sửa: Perf 96, LCP 2495 ms. Trước FIX-35, lư�
 | Trạng thái | Kết quả |
 |---|---|
 | 0 media | khung giữ tỷ lệ (5/6; lưới 4/5 dưới 48em) với `placeholder_svg_tag`, không carousel, không zoom |
-| 1 media | không điều khiển, không `<script>` carousel (chỉ thẻ phần tử) |
+| 1 media | không điều khiển, không `<script>` carousel (chỉ thẻ phần tử); slide không có `role`, `aria-roledescription`, `aria-label` (FIX-74) |
 | Nhiều media (10–12) | thumbnail hiện tối đa 8, còn lại cuộn ngang; mobile: chấm |
 | Có video | slide video với `controls`; zoom ẩn khi thumbnail đang chọn là video/3D; dialog chỉ chứa ảnh |
 | Chỉ video | `zoom_count = 0` nên không in nút |
@@ -214,7 +214,7 @@ Trượt mobile trước khi sửa: Perf 96, LCP 2495 ms. Trước FIX-35, lư�
 | Không media nào khớp màu | hiện đủ, như không lọc |
 | Có mô hình 3D | slide là ảnh bìa với nút mở 3D; nút AR in ẩn dưới khung, script chỉ hiện khi máy mở được AR |
 | Lưới, số media lẻ | media cuối chiếm cả hàng |
-| Lưới, 1 media | không số đếm, không `aria-roledescription` |
+| Lưới, 1 media | không số đếm; slide như hàng "1 media" |
 
 ## 9. Hạn chế đã chấp nhận (nợ)
 1. **`show_thumbnails` tắt → nút zoom còn ở slide video.** Chấm thường không có `data-media-type` nên luật `:has` không bắt được; bấm mở ảnh đầu (Biên bản 2026-12-14, T04).
