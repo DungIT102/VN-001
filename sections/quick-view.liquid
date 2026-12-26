@@ -2,8 +2,9 @@
   Quick view content. Not placed in templates: fetched by script as
   <product url>?section_id=quick-view (optionally &option_values=<ids>) and inserted into the quick view dialog.
   Only the images matching the selected variant's color are shown (see snippets/media-for-color.liquid); all of them
-  when none matches. Videos are always shown; 3D models are skipped. Media order: the selected variant's media first,
-  then the rest in the product's order (max 8 images, counted after the filter; videos do not count).
+  when none matches. Videos and 3D models are always shown. Media order: the selected variant's media first,
+  then the rest in the product's order (max 8 images, counted after the filter; videos and 3D models do not count).
+  A 3D model shows its cover image and opens on demand (see snippets/product-model.liquid); no "View in your space" button.
 {%- endcomment -%}
 
 {%- liquid
@@ -50,6 +51,9 @@
     if media.media_type == 'video' or media.media_type == 'external_video'
       assign is_shown = true
       assign has_video = true
+    elsif media.media_type == 'model'
+      # Not has_video: the viewer buttons sit at the top of the frame, so the carousel controls can stay at the bottom
+      assign is_shown = true
     elsif media.media_type == 'image' and image_count < max_images
       if has_matched_image == false or matched_media_ids contains media_token
         assign is_shown = true
@@ -78,17 +82,26 @@
           if forloop.first
             assign media_loading = 'eager'
           endif
-          # Only video slides carry the type: the script needs it to stop them
+          # Only video and 3D model slides carry the type: the script and the styles tell them from images
           assign slide_type = ''
           if media.media_type != 'image'
             assign slide_type = ' data-media-type="' | append: media.media_type | append: '"'
           endif
+          # product-model.js finds its slide by data-media-id, to close the viewer on a slide change
+          if media.media_type == 'model'
+            assign slide_type = slide_type | append: ' data-media-id="' | append: media.id | append: '"'
+          endif
           echo '<div class="carousel__slide quick-view__slide" role="group" aria-roledescription="slide" aria-label="' | append: slide_label | append: '"' | append: slide_type | append: '>'
-          if media.media_type == 'image'
-            assign image_alt = media.alt | default: product.title
-            echo media.preview_image | image_url: width: 960 | image_tag: width: 480, height: 600, widths: '320, 480, 720, 960', sizes: '(min-width: 768px) 480px, 100vw', alt: image_alt, loading: media_loading, class: 'quick-view__image'
-          else
+          if media.media_type == 'video' or media.media_type == 'external_video'
             render 'product-media-video', media: media, class: 'quick-view__video', loading: media_loading
+          else
+            assign image_alt = media.alt | default: product.title
+            assign image_html = media.preview_image | image_url: width: 960 | image_tag: width: 480, height: 600, widths: '320, 480, 720, 960', sizes: '(min-width: 768px) 480px, 100vw', alt: image_alt, loading: media_loading, class: 'quick-view__image'
+            if media.media_type == 'model'
+              render 'product-model', media: media, poster: image_html, name: image_alt
+            else
+              echo image_html
+            endif
           endif
           echo '</div>'
         endfor
@@ -143,15 +156,19 @@
   CSS notes (kept out of the shipped stylesheet):
   - .quick-view-dialog.overlay-dialog--modal: FR-QV-2
   - .quick-view-dialog .overlay-dialog__panel: header floats over the content
-  - .quick-view-dialog [data-quick-view-status]: Status floats over the image top (out of flow: CLS 0). No control there: it stops before the close button (right 16 + 36 wide);
-      from 48em it stays in the image half, clear of the info column
+  - .quick-view-dialog .overlay-dialog__header: logical insets, so in RTL the close button moves to the left and stays clear of the 3D close button (top start corner)
+  - .quick-view-dialog [data-quick-view-status]: Status floats over the image top (out of flow: CLS 0). It stops before the close button (right 16 + 36 wide);
+      from 48em it stays in the image half, clear of the info column. The buttons of an open 3D model are at the same height, see the next note
+  - .quick-view-dialog:has(product-model[data-state='open']:focus-within) [data-quick-view-status]: the viewer buttons are at the top of the frame and the opaque status would hide the focused one (WCAG 2.4.11), so it moves under their row. 16 (inset) + 48 + 44 = 108: 56 (--stf-sn-product-model-controls-top, one column) + 44 (tallest viewer button) + 8 (gap, wider than the focus ring). In two columns the row starts higher, so the same offset clears it. Only while focus is inside the open model: lower down, the message can hide a focused quantity, buy or carousel button (768 with 200% text). translate and not inset: the message moves without a layout shift
   - .quick-view-dialog [data-quick-view-status]: same as the close button; the token form would push CSS over the 6144 B cap
   - .quick-view-dialog [data-quick-view-status]: symmetric: clears the close button
-  - .quick-view-dialog .overlay-dialog__panel: container of the two-column layout. The media query ignores a larger root font size set on the page; 37.5rem (600px, same as main-cart) follows it, so with 200% text a narrow panel goes back to one scrolling column instead of cutting the quantity control and buttons. At the normal size the panel is always wider than that from 48em
+  - .quick-view-dialog .overlay-dialog__panel: container of the two-column layout, named because product-model is a size container too: an unnamed query would ask it about the 3D cover, which then stayed square at the top of a taller frame. The media query ignores a larger root font size set on the page; 37.5rem (600px, same as main-cart) follows it, so with 200% text a narrow panel goes back to one scrolling column instead of cutting the quantity control and buttons. At the normal size the panel is always wider than that from 48em
   - .quick-view-dialog .overlay-dialog__body: modal: only the info column scrolls. Grid, because the wrapper between the body and .quick-view has no height of its own: the minmax(0, 1fr) row gives it the visible height, and only then does height 100% on .quick-view resolve. Without both, the bottom of the media is cut when the dialog reaches its max-height
   - .quick-view__info:only-child: no images or videos
   - .quick-view__info: --stf-product-price-margin-end 12 + gap 16 = 28 below the price
   - .quick-view__purchase: owns the rule above the option rows and the buying form (they moved to snippets)
+  - .quick-view__media: in one column the dialog close button lies over the top end corner of the frame, so the 3D viewer buttons start under it: header padding (space-16) + .overlay-dialog__close (size-36, snippets/overlay-dialog.liquid) + gap (space-4). Two columns: the button is over the info column, so initial gives product-model its own inset back
+  - [data-media-type='model'] .quick-view__image: the 3D cover is shown whole, as on the product page; same box, so nothing moves when the viewer opens
   - .quick-view__video: same box as the images, reserved before the player loads; display block because an iframe is inline (gap under it)
   - .quick-view__video:focus-visible: the track clips an outer ring, and a ring drawn on a dark player would vanish: the padding opens a strip of the media background under the ring
   - .carousel.quick-view__carousel--video: class passed to the carousel snippet when the gallery holds a video; two classes, so it beats the .carousel--hero rules whatever the order. The player owns the bottom of the frame (play, timeline). Below 48em the carousel controls sit under the frame, where wrapped rows cannot cover the player; from 48em they float 136px above the bottom (120 + margin 16), clear of the 72px native bar and of the YouTube full screen button (its top is 128px above the bottom). Same place on every slide, so the buttons never move under the pointer
@@ -166,12 +183,13 @@
   .quick-view-dialog .overlay-dialog__panel {
     position: relative;
     grid-template-rows: minmax(0, 1fr);
-    container-type: inline-size;
+    container: quick-view / inline-size;
   }
 
   .quick-view-dialog .overlay-dialog__header {
     position: absolute;
-    inset: 0 0 auto auto;
+    inset-block: 0 auto;
+    inset-inline: auto 0;
     z-index: 1;
     padding: var(--stf-space-16);
   }
@@ -185,6 +203,7 @@
   }
 
   .quick-view__media {
+    --stf-sn-product-model-controls-top: calc(var(--stf-space-16) + var(--stf-size-36) + var(--stf-space-4));
     min-width: 0;
     background-color: var(--stf-scheme-bg-secondary);
   }
@@ -194,6 +213,10 @@
     width: 100%;
     aspect-ratio: 1;
     object-fit: cover;
+  }
+
+  [data-media-type='model'] .quick-view__image {
+    object-fit: contain;
   }
 
   .quick-view__video {
@@ -236,8 +259,12 @@
     pointer-events: none;
   }
 
+  .quick-view-dialog:has(product-model[data-state='open']:focus-within) [data-quick-view-status] {
+    translate: 0 calc(var(--stf-space-48) + var(--stf-size-44));
+  }
+
   @media (min-width: 48em) {
-    @container (min-width: 37.5rem) {
+    @container quick-view (min-width: 37.5rem) {
       .quick-view-dialog [data-quick-view-status] {
         inset-inline-end: calc(50% + var(--stf-space-16));
       }
@@ -256,6 +283,7 @@
         }
 
         & .quick-view__media {
+          --stf-sn-product-model-controls-top: initial;
           --stf-carousel-height: 100%;
           min-height: 0;
         }

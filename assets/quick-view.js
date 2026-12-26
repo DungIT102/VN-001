@@ -5,7 +5,9 @@
    product-form.js is imported by the URL in [data-quick-view-root][data-product-form-src] (asset_url, with ?v=): a bare
    './product-form.js' resolves to another URL, so a page that also has the product form would run two copies of the module.
    Videos: closing the dialog unloads them (a closed dialog keeps playing); every opening renders fresh markup from the cache,
-   so sources and embeds are back. Changing slide pauses the video left behind, see carousel-slider.js. */
+   so sources and embeds are back. Changing slide pauses the video left behind, see carousel-slider.js.
+   3D models: product-model.js is imported on the first press of [data-model-open]; closing the dialog puts each cover image
+   in place of its model, which ends its viewer (product-model.js closes one by itself when its slide leaves the carousel). */
 
 const SECTION_ID = 'quick-view';
 const cache = new Map();
@@ -66,10 +68,10 @@ const loadCarousel = (doc) => {
   if (script && !customElements.get('carousel-slider')) import(script.src).catch(() => {});
 };
 
-/* ---- videos ---- */
+/* ---- videos and 3D models ---- */
 
 // Dropping the sources and calling load() stops the download, pause() alone does not (same as product-videos.js)
-const stopVideos = (content) => {
+const stopMedia = (content) => {
   content.querySelectorAll('[data-media-type] video').forEach((video) => {
     video.pause();
     video.querySelectorAll('source').forEach((source) => source.remove());
@@ -78,11 +80,31 @@ const stopVideos = (content) => {
   });
   // an embedded player belongs to another site: removing it is the one way to stop it that works for every provider
   content.querySelectorAll('[data-media-type] iframe').forEach((frame) => frame.remove());
+  // Out of the page, product-model drops its viewer; one still waiting for its module is never upgraded. Its cover image
+  // takes its place: the dialog is still fading out and the slide must keep its height
+  content.querySelectorAll('product-model').forEach((model) => model.replaceWith(...model.querySelectorAll(':scope > img')));
+};
+
+let modelImportFailures = 0;
+
+// Same convention as main-product-loader.js. That one listens on the document, so it runs after this one and, finding
+// data-state="loading", leaves the press alone. The retry query differs from its own: each counts its own failures
+const loadModel = (event) => {
+  const model = event.target.closest('[data-model-open]')?.closest('product-model');
+  if (!model || model.dataset.state === 'loading' || customElements.get('product-model')) return;
+  model.dataset.state = 'loading'; // the element opens itself when it is upgraded in this state
+  const url = new URL(model.dataset.src, location.href);
+  // a browser may keep a failed import: another query makes the next press a new request
+  if (modelImportFailures) url.searchParams.set('quick-view-retry', modelImportFailures);
+  import(url.href).catch(() => {
+    modelImportFailures += 1;
+    model.dataset.state = 'error'; // shows the error text; the open button works again
+  });
 };
 
 const render = (ctx, html) => {
   const { doc, product, title } = parseSection(html);
-  stopVideos(ctx.content);
+  stopMedia(ctx.content);
   ctx.content.replaceChildren(document.importNode(product, true));
   ctx.form.installStyle(ctx.root, doc);
   loadCarousel(doc);
@@ -115,6 +137,7 @@ export const open = (link, detail) => {
       if (controller.signal.aborted) return;
       ctx.form = form; // product-form.js: render() uses it too
       dialog.setAttribute('aria-labelledby', render(ctx, html));
+      content.addEventListener('click', loadModel, { signal: controller.signal });
       form.bindProductForm(content, {
         signal: controller.signal,
         sectionUrl: (optionValues) => form.productSectionUrl(link.href, SECTION_ID, optionValues),
@@ -127,7 +150,7 @@ export const open = (link, detail) => {
         'overlay:close',
         () => {
           controller.abort();
-          stopVideos(content);
+          stopMedia(content);
           ctx.say();
           if (session && session.controller === controller) session = null;
           dialog.setAttribute('aria-labelledby', dialog.id + '-title');
