@@ -23,7 +23,7 @@ Mô tả trạng thái ĐÃ COMMIT ở 957e8cc (code giống a8ef406); cây làm
 ## 2. layout/theme.liquid (1,338 B)
 - `<head>`: meta → favicon (`settings.favicon`) → title (`replace '&amp;'` + `escape_once`) → `social-meta` → `base.css` (không preload) → `css-variables` → `content_for_header`. Không font preload, không `text-style-presets`.
 - `<body>`: skip → header-group → main → footer-group → overlay-group → defer `overlay-dialog.js`, `cart-drawer.js`, `search-drawer.js`.
-- Product: loader module `sections/main-product.liquid:37`; `product-recommendations.js` module `product-recommendations:55`. Cart: `cart-page.js` defer `main-cart`.
+- Product: loader module `sections/main-product.liquid:62`; `product-recommendations.js` module `product-recommendations:55`. Cart: `cart-page.js` defer `main-cart`.
 
 ## 3. assets/base.css (21,183 B; vượt mềm 15 KB ~5,8 KB; minify CHƯA ĐO)
 - Mục lục (dòng, trước 380): Token 14/105 · Grid 185 · Type 205 · Font 248 · Màu 254 · Scheme 288 · Reset 297; sau đó (+4): Visually-hidden ~491 · Skip ~504 · Header ~518 · Kiểu chữ ~524 · Heading ~536.
@@ -61,9 +61,9 @@ Mô tả trạng thái ĐÃ COMMIT ở 957e8cc (code giống a8ef406); cây làm
 |---|---|---|---|---|
 | media-for-color | 2,521 | – | id media thuộc màu variant (cùng luật với product-card) | `_product-media:25`; quick-view:21; sticky-buy:37 |
 | notify-form | 8,134 | có | contact form "Notify me" khi hết hàng | `_product-buy-buttons:29` |
-| product-badges | 3,094 | có | badge sold out, sale của variant | `_product-info:26` |
+| product-badges | 3,094 | có | badge sold out, sale của variant | `_product-badges:16` (PRD-30) |
 | product-fit | 3,065 | có | thang fit 5 bậc (metafield `custom.fit_guide`) | `_product-variant-picker:67` |
-| product-stock | 3,918 | có | chữ và thanh tồn kho (`full_at`) | `_product-info:50` |
+| product-stock | 3,918 | có | chữ và thanh tồn kho (`full_at`) | `_product-stock:16` (PRD-30) |
 | scroll-row | 4,867 | có | hàng cuộn ngang có nút trước/sau; nạp `scroll-row.js` | `_product-style-with:44`; `_product-videos:100` |
 | size-chart | 2,741 | có | dialog bảng size từ một page | `_product-variant-picker:73` |
 | social-meta | 2,008 | – | meta description, Open Graph, Twitter | `layout/theme.liquid:13` |
@@ -96,7 +96,7 @@ Raw, chưa minify/gzip; không có trần JS.
 - **Khác:** carousel-slider 18,246 (347 dòng; nạp `carousel:150`) · cart-drawer-update 13,486 · product-card 8,307 · menu-drawer 6,703 · product-form 6,427 · quick-view 6,302 · header-nav 6,214 · main-product 5,781 (110 dòng; vùng thay: info, picker, buy, pickup, sticky) · account-loader 5,484 · search-drawer-results 5,020 · overlay-dialog 4,317 · cart-drawer 4,145 · cart-page 3,607 · site-header 3,392 · main-product-loader 3,094 (eager) · product-recommendations 2,639 (eager).
 
 ## 8. Sections, blocks, templates
-- **`sections/main-product.liquid`** (6,026 B, 180 dòng): 4 static block `media` :18, `info`, `picker`, `buy-buttons` :31–33; `content_for 'blocks'` :34 nhận `_product-share/-pickup/-perks/-accordion/-videos/-style-with`, `@app`.
+- **`sections/main-product.liquid`** (9,844 B, 269 dòng, PRD-30 2026-12-26): 1 static block `media` :45; `content_for 'blocks'` :9 trong `capture`, bỏ bản lặp theo dấu `<!-- main-product:{title,picker,buy} -->` :12–33 (hợp đồng bốn file), in ra :59; nhận `_product-vendor/-badges/-title/-price/-stock/-variant-picker/-buy-buttons/-description`, `_product-share/-pickup/-perks/-accordion/-videos/-style-with`, `custom-liquid`, `@app`.
 | Block mới (đều có `{% stylesheet %}`) | Byte | Trách nhiệm (nơi dùng: `main-product` blocks) |
 |---|---|---|
 | `_product-accordion` | 4,545 | một mục gấp mở (care, shipping), nối metafield được |
@@ -105,7 +105,7 @@ Raw, chưa minify/gzip; không có trần JS.
 | `_product-share` | 2,991 | nút chia sẻ |
 | `_product-style-with` | 3,030 | hàng product card từ metafield `custom.style_with` |
 | `_product-videos` | 10,729 | nút video + dialog (metafield `custom.action_videos`) |
-- Block khác đổi: `_product-media` 18,475 (401 dòng; LCP dự kiến) · `_product-variant-picker` 5,299 · `_product-info` 4,857 · `_product-buy-buttons` 3,961.
+- Block khác đổi: `_product-media` 18,475 (401 dòng; LCP dự kiến) · `_product-variant-picker` 5,535 · `_product-buy-buttons` 4,638. PRD-30 (2026-12-26) thay khối thông tin gộp bằng `_product-vendor` 1,325 · `_product-badges` 977 · `_product-title` 1,646 · `_product-price` 2,134 · `_product-stock` 1,285.
 - **Section lớn:** site-header 32,099 (845 dòng) · main-collection 22,764 · site-footer 16,119 · countdown-timer 14,982 · announcement-bar 13,817 · collection-banner 12,289.
 - `quick-view` 9,556; `product-recommendations` 9,847 (block `header`, `product-card`); `slideshow` 6,158 (`render 'carousel'` :27).
 - Cart: `main-cart` + 4 block `_cart-*`. Theme block công khai: `button`, `header`, `header-button`, `header-text`, `text-link`. Slide: `_slide-image`, `_slide-video`.

@@ -1,9 +1,9 @@
 # product-stock.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `snippets/product-stock.liquid`
-Liên quan: [_product-info-liquid.md](_product-info-liquid.md) · [css-variables-liquid.md](css-variables-liquid.md) · [main-product-js.md](main-product-js.md) · [impact-map.md](impact-map.md)
+Liên quan: [_product-stock-liquid.md](_product-stock-liquid.md) (khối gọi snippet này) · [css-variables-liquid.md](css-variables-liquid.md) · [main-product-js.md](main-product-js.md) · [impact-map.md](impact-map.md)
 
-Snippet in tình trạng tồn kho của một biến thể: một dòng chữ có chấm màu, và một thanh mảnh khi theo dõi tồn kho và số lượng > 0. Viết tay, tầng 3. Nó nằm cuối vùng `info`, nên đổi theo biến thể khi JS thay vùng đó.
+Snippet in tình trạng tồn kho của một biến thể: một dòng chữ có chấm màu, và một thanh mảnh khi theo dõi tồn kho và số lượng > 0. Viết tay, tầng 3. Khối gọi nó là một vùng `info`, nên nội dung đổi theo biến thể khi JS thay vùng đó.
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: code, rồi `docs/tasks/product-page-plus-b.md` (bảng T01a).
@@ -15,9 +15,9 @@ Snippet in tình trạng tồn kho của một biến thể: một dòng chữ c
 | `variant` | variant | Không | — | Không truyền: không in gì |
 | `full_at` | number | Có | — | Từ số lượng này thanh đầy và không in số |
 
-Nơi gọi (Grep `render 'product-stock'`, 2026-12-22): chỉ `blocks/_product-info.liquid`, khi `show_stock` bật; `full_at` lấy từ `block.settings.stock_full_at` (mặc định 20, bước 5, từ 5 đến 100).
+Nơi gọi (Grep `render 'product-stock'`, 2026-12-26): chỉ `blocks/_product-stock.liquid`; `full_at` lấy từ `block.settings.stock_full_at` (mặc định 20, bước 5, từ 5 đến 100). Muốn tắt thì ẩn hoặc xóa khối đó. Trước PRD-30 nơi gọi là `blocks/_product-info.liquid` (đã xóa), có ô bật tắt `show_stock` (đã bỏ).
 ```liquid
-{%- render 'product-stock', variant: info_variant, full_at: block.settings.stock_full_at -%}
+{%- render 'product-stock', variant: stock_product.selected_or_first_available_variant, full_at: block.settings.stock_full_at -%}
 ```
 Đầu ra:
 ```

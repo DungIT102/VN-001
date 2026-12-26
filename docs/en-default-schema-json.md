@@ -215,16 +215,25 @@ Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json`.
 | `main_product.settings.media_layout.options.grid` | `Two-column grid` | lựa chọn lưới |
 **Bẫy:** `info` của `show_thumbnails` nói "Phones show dots instead": đúng với code (thumbnail `display: none` dưới 48em, chấm hiện). Đổi breakpoint ở carousel thì sửa `info` này. Khối nằm giữa `main_cart` và `search_drawer` trong file (xếp theo alphabet id).
 
-## 1m. Khối `product_info`, `product_variant_picker` (PRD-17b, 2026-12-14)
-Nguồn: `git diff 2577d17..42eb137 -- locales/en.default.schema.json` (khối chèn ngay trước `product_media`).
-| Khóa | Giá trị en | Dùng ở (Grep) |
+## 1m. Năm khối thông tin sản phẩm (PRD-30, 2026-12-26) và `product_variant_picker` (PRD-17b, 2026-12-14)
+Nguồn: `locales/en.default.schema.json` và schema của từng khối. PRD-30 bỏ nhóm `product_info` (PRD-17b) và thay bằng năm nhóm `product_vendor`, `product_badges`, `product_title`, `product_price`, `product_stock`, đứng ngay trước `product_variant_picker`.
+| Khóa | Giá trị en | Dùng ở (Grep 2026-12-26) |
 |---|---|---|
-| `product_info.name` | `Product info` | `blocks/_product-info.liquid`: `"name"` của schema và `"name"` của preset |
-| `product_info.settings.show_vendor.label` | `Show vendor` | nhãn setting `show_vendor` của `blocks/_product-info.liquid` |
+| `product_vendor.name` | `Vendor` | `blocks/_product-vendor.liquid`: `"name"` schema và preset |
+| `product_badges.name` | `Sold out and sale badges` | `blocks/_product-badges.liquid`: `"name"` schema và preset |
+| `product_badges.paragraph` | `To change which badges show, their colors or their font, go to Theme settings: Product badges, Colors and Typography. Changes apply across your store.` | cùng file, đoạn `paragraph` |
+| `product_title.name` | `Product title` | `blocks/_product-title.liquid`: `"name"` schema và preset |
+| `product_price.name` | `Price` | `blocks/_product-price.liquid`: `"name"` schema và preset |
+| `product_price.settings.show_tax_note.label` | `Show tax and shipping note` | cùng file, setting `show_tax_note` |
+| `product_price.settings.show_tax_note.info` | `Shown under the price. Links to your shipping policy when you have one.` | như trên |
+| `product_stock.name` | `Stock status` | `blocks/_product-stock.liquid`: `"name"` schema và preset |
+| `product_stock.paragraph` | `Tells shoppers whether the variant they selected is in stock. It updates when they choose another one.` | cùng file, đoạn `paragraph` |
+| `product_stock.settings.stock_full_at.label` | `Show how many are left below` | cùng file, setting `stock_full_at` |
+| `product_stock.settings.stock_full_at.info` | `Below this quantity, shoppers see how many are left. At or above it, the stock bar is full.` | như trên |
 | `product_variant_picker.name` | `Variant picker` | `blocks/_product-variant-picker.liquid`: `"name"` schema và preset |
 
-Khóa dịch lệch tên gọi: id block là `_product-info` (có gạch dưới đầu, block riêng tư) nhưng khóa dùng `product_info` (snake_case, không gạch dưới đầu). Setting `show_vendor` không có `info`. Chỉ có `en.default.schema.json` (không locale khác). Chuỗi storefront của hai block nằm ở [en-default-json.md](en-default-json.md) mục 1r.
-**Bẫy:** khóa `product_info.settings.show_vendor.label` khác khóa `settings.card_show_vendor` của thẻ sản phẩm (mục 1h): hai setting khác nhau, không dùng chung nhãn.
+Khóa dịch lệch tên gọi: tên file có gạch dưới đầu và gạch ngang (`_product-price`, block riêng tư) nhưng khóa dùng snake_case, không gạch dưới đầu (`product_price`). Chỉ có `en.default.schema.json` (không locale khác). Chuỗi storefront của chọn biến thể và chữ "Unavailable" nằm ở [en-default-json.md](en-default-json.md) mục 1r.
+**Bẫy:** nhóm `product_badges` ở gốc file là của khối trang sản phẩm; ba khóa cùng tên `product_badges` ("Product badges") nằm trong `names`, `content`, `settings` không phải của khối này. Khóa `settings.show_vendor` (mục 1h) thuộc thẻ sản phẩm; ô "Show vendor" của trang sản phẩm đã bỏ ở PRD-30, muốn tắt tên hãng thì ẩn khối "Vendor".
 
 ## 1n. Khối `product_buy_buttons` (PRD-17c, 2026-12-14)
 Nguồn: `git diff dev..HEAD -- locales/en.default.schema.json` (chèn giữa `product_variant_picker` và `product_media`). Dùng ở `blocks/_product-buy-buttons.liquid` (schema và preset). Khóa sâu tối đa 4 cấp.
@@ -308,7 +317,7 @@ Cột "Giá trị" của hai dòng `info` là bản diễn lại tiếng Việt;
 4. Đổi giá trị `announcement_bar.shop_now` (nếu cần) và `info` của `link_label` cùng lượt.
 10. (PRD-17c) Editor, template Product: block "Buy buttons" có 3 checkbox kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `product_buy_buttons.*`.
 11. (PRD-08d) Editor, Theme settings > Product cards: "Image on hover" hiện None / Second image / Hover zones kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations`; Grep `image_hover_zones\|show_second_image_on_hover` trong `locales/` = 0.
-9. (PRD-17b) Editor, template Product: block "Product info" có checkbox "Show vendor"; block "Variant picker" hiện đúng tên; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `product_info.*`, `product_variant_picker.*`.
+9. (PRD-17b, sửa ở PRD-30) Editor, template Product: năm khối "Vendor", "Sold out and sale badges", "Product title", "Price" (1 checkbox "Show tax and shipping note"), "Stock status" (1 thanh trượt "Show how many are left below") và khối "Variant picker" hiện đúng tên; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `product_vendor.*`, `product_badges.*`, `product_title.*`, `product_price.*`, `product_stock.*`, `product_variant_picker.*`.
 8. (PRD-17a) Editor, template Product: section "Product page" có "Color scheme"; section còn có "Product image layout" (Slideshow / Two-column grid) kèm `info`; static block "Product media" có "Show thumbnails" và "Enable zoom" kèm `info`; không khóa thô; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `main_product.*`, `product_media.*`.
 7. (PRD-14) Grep `quick_view_action\|open_quick_view_drawer\|open_modal` trong `locales/` và `config/`: 0 kết quả; `theme check` không báo `ValidSchemaTranslations`/`MatchingTranslations` cho `quick_view.name`.
 6. (PRD-09) Editor: nhóm "Overlay" có "Search drawer" với 4 setting (menu, 2 tiêu đề, sản phẩm nổi bật), template Search có "Search page"; không khóa thô.

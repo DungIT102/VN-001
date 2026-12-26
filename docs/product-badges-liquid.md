@@ -1,7 +1,7 @@
 # product-badges.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `snippets/product-badges.liquid`
-Liên quan: [_product-info-liquid.md](_product-info-liquid.md) · [product-card-liquid.md](product-card-liquid.md) · [css-variables-liquid.md](css-variables-liquid.md) · [settings-schema-json.md](settings-schema-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md)
+Liên quan: [_product-badges-liquid.md](_product-badges-liquid.md) (khối gọi snippet này) · [product-card-liquid.md](product-card-liquid.md) · [css-variables-liquid.md](css-variables-liquid.md) · [settings-schema-json.md](settings-schema-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md)
 
 Snippet in nhãn "Sold out" và nhãn giảm giá của **một biến thể** ở trang sản phẩm (PRD-19b). Viết tay, tầng 3 (snippet sở hữu markup và CSS). Trách nhiệm duy nhất: quyết định biến thể có nhãn nào và vẽ nhãn đó.
 
@@ -16,9 +16,9 @@ Snippet in nhãn "Sold out" và nhãn giảm giá của **một biến thể** �
 
 Đầu ra: `<p class="product-badges">` chứa một hoặc hai `<span class="product-badges__badge …">`. Không nhãn nào thì không in cả thẻ bọc.
 
-Nơi gọi (Grep `render 'product-badges'`, 2026-12-22): chỉ `blocks/_product-info.liquid`, khi setting `show_badges` bật.
+Nơi gọi (Grep `render 'product-badges'`, 2026-12-26): chỉ `blocks/_product-badges.liquid`. Muốn tắt nhãn ở trang sản phẩm thì ẩn hoặc xóa khối đó. Trước PRD-30 nơi gọi là `blocks/_product-info.liquid` (đã xóa), có ô bật tắt `show_badges` (đã bỏ).
 ```liquid
-{%- render 'product-badges', variant: info_variant -%}
+{%- render 'product-badges', variant: badges_product.selected_or_first_available_variant -%}
 ```
 
 | Nhãn | Điều kiện | Chữ (khóa dịch) | Class thêm |
