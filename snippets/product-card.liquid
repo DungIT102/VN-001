@@ -75,7 +75,7 @@
     assign swatch_image_classes = 'product-card__image product-card__image--primary product-card__image--swatch|product-card__image product-card__image--secondary product-card__image--swatch' | split: '|'
   endif
 
-  # Price and badges
+  # Price
   assign is_available = product.available
   assign on_sale = false
   if product.compare_at_price > product.price
@@ -85,24 +85,6 @@
   if settings.card_show_price_range and product.price_varies
     assign show_range = true
     assign min_price_money = product.price_min | money
-  endif
-  assign sale_badge_text = ''
-  if on_sale and is_available and settings.badge_sale_show
-    assign saving = product.compare_at_price | minus: product.price
-    case settings.badge_sale_type
-      when 'percentage'
-        assign percent = saving | times: 100.0 | divided_by: product.compare_at_price | round
-        assign sale_badge_text = 'product_card.badge_percent_off' | t: percent: percent
-      when 'amount'
-        assign saving_money = saving | money
-        assign sale_badge_text = 'product_card.badge_amount_off' | t: amount: saving_money
-      else
-        assign sale_badge_text = 'product_card.badge_sale' | t
-    endcase
-  endif
-  assign show_soldout_badge = false
-  if is_available == false and settings.badge_soldout_show
-    assign show_soldout_badge = true
   endif
 
   # Actions: quick add (one available variant) and the quick view icon (only when the page prints the quick view shell)
@@ -377,15 +359,7 @@
 {%- endfor -%}
 
 {%- capture card_badges -%}
-  {%- if sale_badge_text != blank or show_soldout_badge -%}
-    <div class="product-card__badges product-card__badges--{{ settings.badge_card_position | replace: '_', '-' }} product-card__badges--{{ settings.badge_card_direction }} product-card__badges--{{ settings.badge_card_size }}">
-      {%- if show_soldout_badge -%}
-        <span class="product-card__badge product-card__badge--sold-out">{{ 'product_card.sold_out' | t }}</span>
-      {%- elsif sale_badge_text != blank -%}
-        <span class="product-card__badge product-card__badge--sale">{{ sale_badge_text }}</span>
-      {%- endif -%}
-    </div>
-  {%- endif -%}
+  {%- render 'product-badges', product: product, item: product, is_card: true -%}
 {%- endcapture -%}
 
 {%- comment -%}
@@ -561,6 +535,11 @@
             <span class="visually-hidden">{{ 'product_card.regular_price' | t }}</span>
             <s class="product-card__price-compare">{{ product.compare_at_price | money }}</s>
           {%- endif -%}
+          {%- capture saving_text -%}{%- render 'sale-label', item: product, type: settings.badge_sale_in_price -%}{%- endcapture -%}
+          {%- if saving_text != blank -%}
+            {%- if settings.badge_sale_in_price == 'percentage' -%}<span class="visually-hidden">{{ 'product_card.discount' | t }}</span>{%- endif -%}
+            <span class="product-card__price-saving">{{ saving_text }}</span>
+          {%- endif -%}
         {%- endif -%}
         {%- render 'unit-price', product: product -%}
       </div>
@@ -654,6 +633,10 @@
   - .product-card .product-card__image--secondary: touch cannot hover, so image 1 stays (a tap leaves focus-within on the card); display none rather
       than opacity 0 gives the lazy image no box, so it is never downloaded
   - .product-card__zone:not(:first-child): image 1 only, no zones
+  - .product-card__badge: a long word (24 character custom badge) must wrap inside the media, which clips; --new and --custom colors live in product-badges.liquid
+  - .product-card__badges--top-left:has(two badges or a custom one), with .product-card__swatches--image-top-right: they share the top edge. Swatches keep room for 2 per row (never more than half), badges get the rest up to size-120, swatches get what is left on wide cards. A card with one Sale / Sold out / New badge keeps the swatches as they were
+  - .product-card:has(.product-card__badge + .product-card__badge), @container product-card (width < 8rem): the query rem follows the root text size, so it matches enlarged text (about 150% and up on phones), never a card of 128px or more at 100%. Badges then take a smaller inset and gap (the vw caps), no block padding and, for the medium size, the small line height, so two of them end above the "+" button (WCAG 1.4.4). The container is the card root, named so a card with one badge never matches an ancestor container: it is already isolated, and its width never comes from its content
+  - .product-card__media (inside @container product-card): the "+" button grows with the text but the image height follows the card width, so at 200% on 320 to 360px the button covered the second badge (WCAG 1.4.4). The rem floor makes the image taller there; at 100% it is 120px, so it only acts where the ratio gives less: landscape under 128px, square under 120px, 4:5 under 96px. width: 100% is needed: aspect-ratio would otherwise widen the media past the card to match the floor
 {% endcomment %}
 {%- stylesheet -%}
   .product-card {
@@ -721,6 +704,7 @@
   }
 
   .product-card__badge {
+    overflow-wrap: anywhere;
     padding: var(--stf-space-4) var(--stf-space-8);
     border: var(--stf-border-thin) solid transparent;
     border-radius: calc(var(--stf-badge-radius-factor, 0) * var(--stf-radius-xs));
@@ -762,6 +746,42 @@
     inset: var(--stf-product-card-inset) var(--stf-product-card-inset) auto auto;
     justify-content: flex-end;
     max-width: calc(100% - var(--stf-product-card-inset) * 2);
+  }
+
+  .product-card__badges--top-left:has(.product-card__badge + .product-card__badge, .product-card__badge--custom) {
+    &:has(~ .product-card__swatches--image-top-right),
+    & ~ .product-card__swatches--image-top-right {
+      --stf-product-card-swatch-space: min(calc(var(--stf-card-swatch-width) * 2 + var(--stf-space-8)), calc(50% - var(--stf-product-card-inset)));
+    }
+
+    &:has(~ .product-card__swatches--image-top-right) {
+      max-width: min(var(--stf-size-120), calc(100% - var(--stf-product-card-inset) * 2 - var(--stf-space-4) - var(--stf-product-card-swatch-space)));
+    }
+
+    & ~ .product-card__swatches--image-top-right {
+      max-width: max(var(--stf-product-card-swatch-space), calc(100% - var(--stf-product-card-inset) * 2 - var(--stf-space-4) - var(--stf-size-120)));
+    }
+  }
+
+  .product-card:has(.product-card__badge + .product-card__badge) {
+    container: product-card / inline-size;
+  }
+
+  @container product-card (width < 8rem) {
+    .product-card__media {
+      width: 100%;
+      min-height: var(--stf-size-120);
+    }
+
+    .product-card__badges {
+      --stf-product-card-inset: min(var(--stf-space-8), 1.25vw);
+      gap: min(var(--stf-space-4), 1.25vw);
+    }
+
+    .product-card__badges .product-card__badge {
+      padding: 0 min(var(--stf-space-4), 1.25vw);
+      line-height: var(--stf-lh-xs);
+    }
   }
 
   .product-card__swatch-input {

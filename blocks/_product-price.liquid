@@ -28,7 +28,7 @@
 
 <div class="b-product-price" data-product-region="info" {{ block.shopify_attributes }}>
   {%- if price_variant -%}
-    {%- render 'product-price', product: price_product, variant: price_variant -%}
+    {%- render 'product-price', product: price_product, variant: price_variant, show_saving: true -%}
     {%- if block.settings.show_tax_note -%}
       <p class="b-product-price__tax body-xs">{{ tax_note }}</p>
     {%- endif -%}

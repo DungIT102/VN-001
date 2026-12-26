@@ -403,6 +403,8 @@
     "added": "Added to cart",
     "add_error": "Could not add to cart. Please try again.",
     "badge_sale": "Sale",
+    "badge_new": "New",
+    "discount": "Discount",
     "badge_percent_off": "-{{ percent }}%",
     "badge_amount_off": "Save {{ amount }}",
     "from_price": "From {{ price }}",
