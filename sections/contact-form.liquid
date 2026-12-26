@@ -1,0 +1,300 @@
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+
+  assign form_id = 'ContactForm-' | append: section.id
+  assign label_id = form_id | append: '-label'
+  assign status_id = form_id | append: '-status'
+  assign name_id = form_id | append: '-name'
+  assign email_id = form_id | append: '-email'
+  assign email_error_id = form_id | append: '-email-error'
+  assign phone_id = form_id | append: '-phone'
+  assign message_id = form_id | append: '-message'
+
+  assign button_label = section.settings.button_label | strip
+  if button_label == blank
+    assign button_label = 'contact_form.submit' | t
+  endif
+  assign terms_text = section.settings.terms | strip_html | strip
+-%}
+
+{%- capture heading_html -%}
+  {%- content_for 'block', type: 'header-text', id: 'heading' -%}
+{%- endcapture -%}
+{%- assign heading_text = heading_html | strip_html | strip -%}
+
+<div class="s-contact-form color-{{ scheme }}">
+  <div class="s-contact-form__inner">
+    {%- if heading_text != blank -%}
+      <div class="s-contact-form__heading" id="{{ label_id }}">
+        {{- heading_html -}}
+      </div>
+    {%- else -%}
+      {{- heading_html -}}
+      <span id="{{ label_id }}" hidden>{{ 'contact_form.form_label' | t }}</span>
+    {%- endif -%}
+
+    {%- form 'contact', id: form_id, class: 's-contact-form__form', tabindex: '-1', aria-labelledby: label_id, aria-describedby: status_id -%}
+      {%- liquid
+        assign state = ''
+        assign status_message = ''
+        assign has_email_error = false
+        if form.posted_successfully?
+          assign state = 'success'
+          assign status_message = 'contact_form.success' | t
+        elsif form.errors
+          assign state = 'error'
+          assign status_message = 'contact_form.error' | t
+          if form.errors.messages['email'] != blank
+            assign has_email_error = true
+          endif
+        endif
+
+        assign name_value = form.name
+        assign email_value = form.email
+        assign phone_value = form.phone
+        # after an error, keep what was sent: a field cleared on purpose stays empty
+        if state != 'error'
+          assign name_value = name_value | default: customer.name
+          assign email_value = email_value | default: customer.email
+          assign phone_value = phone_value | default: customer.phone
+        endif
+      -%}
+      <p class="s-contact-form__status body-md" id="{{ status_id }}" {% if state != '' %}data-state="{{ state }}" tabindex="-1" autofocus{% else %}hidden{% endif %}>
+        {{- status_message -}}
+      </p>
+
+      <div class="s-contact-form__fields" {% if state != '' %}data-state="{{ state }}"{% endif %}>
+        <div class="s-contact-form__field">
+          <label class="s-contact-form__label body-md" for="{{ name_id }}">{{ 'contact_form.name_label' | t }}</label>
+          <input
+            class="s-contact-form__input"
+            type="text"
+            id="{{ name_id }}"
+            name="contact[name]"
+            value="{{ name_value | escape }}"
+            autocomplete="name"
+          >
+        </div>
+
+        <div class="s-contact-form__field">
+          <label class="s-contact-form__label body-md" for="{{ email_id }}">{{ 'contact_form.email_label' | t }}</label>
+          <input
+            class="s-contact-form__input"
+            type="email"
+            id="{{ email_id }}"
+            name="contact[email]"
+            value="{{ email_value | escape }}"
+            autocomplete="email"
+            pattern="[^\s@]+@[^\s@.]+(\.[^\s@.]+)+"
+            title="{{ 'contact_form.error_email' | t }}"
+            required
+            {% if has_email_error %}aria-invalid="true" aria-describedby="{{ email_error_id }}"{% endif %}
+          >
+          {%- if has_email_error -%}
+            <p class="s-contact-form__error body-md" id="{{ email_error_id }}">{{ 'contact_form.error_email' | t }}</p>
+          {%- endif -%}
+        </div>
+
+        {%- if section.settings.show_phone -%}
+          <div class="s-contact-form__field s-contact-form__field--full">
+            <label class="s-contact-form__label body-md" for="{{ phone_id }}">{{ 'contact_form.phone_label' | t }}</label>
+            <input
+              class="s-contact-form__input"
+              type="tel"
+              id="{{ phone_id }}"
+              name="contact[phone]"
+              value="{{ phone_value | escape }}"
+              autocomplete="tel"
+            >
+          </div>
+        {%- endif -%}
+
+        <div class="s-contact-form__field s-contact-form__field--full">
+          <label class="s-contact-form__label body-md" for="{{ message_id }}">{{ 'contact_form.message_label' | t }}</label>
+          <textarea class="s-contact-form__input s-contact-form__input--message" id="{{ message_id }}" name="contact[body]" rows="6" required>
+            {{- form.body | escape -}}
+          </textarea>
+        </div>
+
+        <div class="s-contact-form__actions">
+          {%- render 'button', tag: 'button', type: 'submit', label: button_label, class: 's-contact-form__submit' -%}
+          {%- if terms_text != blank -%}
+            <div class="s-contact-form__terms body-md">
+              {%- render 'safe-rich-text', content: section.settings.terms -%}
+            </div>
+          {%- endif -%}
+        </div>
+      </div>
+    {%- endform -%}
+  </div>
+</div>
+
+{% comment %}
+  - ContactForm-<section id>: Shopify returns to this fragment after posting, so it sits on the form, the element that takes focus
+  - autofocus on the status: only acts when the page comes back without the fragment; with one, the browser ignores it
+  - data-state: "success" or "error". Every contact form on the page gets the same result from Shopify, so the styles use :target to show it only in the form that was sent; that is why the fields are still printed after success
+  - pattern on the email: type="email" accepts a@b, but Shopify refuses it and returns only the message, so the name, email and phone would be lost; the browser adds the title to its own warning
+{% endcomment %}
+
+{% comment %}
+  .s-contact-form: --stf-parent-align is the existing contract read by header blocks whose alignment is "inherit"
+  .s-contact-form__form: target of the URL fragment after posting; the margin keeps it clear of the sticky header
+  .s-contact-form__status, .s-contact-form__error: text keeps the scheme color; the shared error color drops to 1.57:1 on some schemes
+  .s-contact-form__input[aria-invalid='true']: the thicker border and the message mark the error, not a color; the border takes the text color of the field
+  .s-contact-form__fields: items align to the top, so an error under one field does not stretch its neighbor
+  .s-contact-form__submit: a long label wraps instead of being cut; two classes, because .button sets height and padding with one
+  .s-contact-form__terms: full width, so a long pasted address wraps instead of widening the centered row
+  body:has(...): another contact form on the page was the one sent, so this one goes back to its untouched look; its own rule, because a browser without :has() drops it whole and must keep the rules above
+{% endcomment %}
+{%- stylesheet -%}
+  .s-contact-form {
+    --stf-parent-align: center;
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .s-contact-form__inner {
+    max-width: var(--stf-container-sm);
+    margin: auto;
+  }
+
+  .s-contact-form__heading,
+  .s-contact-form__status {
+    margin-block-end: var(--stf-space-32);
+  }
+
+  .s-contact-form__form {
+    scroll-margin-block-start: var(--stf-sh-height, var(--stf-size-56));
+  }
+
+  .s-contact-form__status {
+    padding: var(--stf-space-16);
+    border: var(--stf-border-thin) solid;
+    text-align: center;
+  }
+
+  .s-contact-form__fields,
+  .s-contact-form__field,
+  .s-contact-form__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--stf-space-16);
+  }
+
+  .s-contact-form__fields[data-state='success'] {
+    display: none;
+  }
+
+  .s-contact-form__field {
+    gap: var(--stf-space-8);
+  }
+
+  .s-contact-form__field--full,
+  .s-contact-form__actions {
+    grid-column: 1 / -1;
+  }
+
+  .s-contact-form__input {
+    width: 100%;
+    min-height: var(--stf-bh);
+    padding: var(--stf-space-8) var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-input-border);
+  }
+
+  .s-contact-form__input[aria-invalid='true'] {
+    border: var(--stf-border-bold) solid;
+  }
+
+  .s-contact-form__actions .s-contact-form__submit {
+    --stf-sn-button-label-wrap: normal;
+    height: auto;
+    min-height: max(var(--stf-bh), var(--stf-size-44));
+    padding-block: var(--stf-space-4);
+    overflow-wrap: anywhere;
+  }
+
+  .s-contact-form__terms {
+    width: 100%;
+    text-align: center;
+  }
+
+  body:has(.s-contact-form__form:target) .s-contact-form__form:not(:target) {
+    & .s-contact-form__status,
+    & .s-contact-form__error {
+      display: none;
+    }
+
+    & .s-contact-form__fields {
+      display: grid;
+    }
+
+    & .s-contact-form__input {
+      border: var(--stf-border-thin) solid var(--stf-input-border);
+    }
+  }
+
+  @media (min-width: 48em) {
+    .s-contact-form__fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .s-contact-form__actions {
+      justify-items: center;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:contact_form.name",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_phone",
+      "label": "t:contact_form.settings.show_phone.label",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:contact_form.settings.button_label.label",
+      "info": "t:contact_form.settings.button_label.info"
+    },
+    {
+      "type": "richtext",
+      "id": "terms",
+      "label": "t:contact_form.settings.terms.label",
+      "info": "t:contact_form.settings.terms.info"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "templates": ["product"],
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:contact_form.name",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "heading": "t:contact_form.presets.heading",
+            "subheading": "",
+            "description": ""
+          }
+        }
+      }
+    }
+  ]
+}
+{% endschema %}

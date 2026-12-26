@@ -1,0 +1,126 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "banner": {
+      "type": "slideshow",
+      "blocks": {
+        "slide": {
+          "type": "_slide-video",
+          "settings": {},
+          "blocks": {
+            "text": {
+              "type": "header-text",
+              "settings": {
+                "subheading": "",
+                "heading": "About us",
+                "heading_tag": "h1",
+                "description": ""
+              }
+            }
+          },
+          "block_order": [
+            "text"
+          ]
+        }
+      },
+      "block_order": [
+        "slide"
+      ],
+      "settings": {
+        "image_size": "medium",
+        "autoplay": false,
+        "transparent_header": true
+      }
+    },
+    "story": {
+      "type": "image-with-text",
+      "blocks": {
+        "row_1": {
+          "type": "_image-text-row",
+          "settings": {
+            "subheading": "Our story",
+            "heading": "How our store began",
+            "text": "Share where the idea came from and who is behind the store."
+          }
+        },
+        "row_2": {
+          "type": "_image-text-row",
+          "settings": {
+            "subheading": "Our mission",
+            "heading": "Why we do what we do",
+            "text": "Describe what you want to offer the people who shop here."
+          }
+        },
+        "row_3": {
+          "type": "_image-text-row",
+          "settings": {
+            "subheading": "Our values",
+            "heading": "What matters to us",
+            "text": "Explain what guides you when you choose or make your products."
+          }
+        }
+      },
+      "block_order": [
+        "row_1",
+        "row_2",
+        "row_3"
+      ],
+      "settings": {
+        "image_side": "alternate"
+      }
+    },
+    "message": {
+      "type": "rich-text",
+      "blocks": {
+        "text": {
+          "type": "header-text",
+          "settings": {
+            "subheading": "",
+            "heading": "A message from us",
+            "description": "<p>Use this space for a personal note to your customers.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "text"
+      ],
+      "settings": {}
+    },
+    "contact": {
+      "type": "contact-form",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "subheading": "",
+            "heading": "Contact us",
+            "description": "<p>Have a question? Send us a message using the form below.</p>"
+          }
+        }
+      },
+      "settings": {}
+    },
+    "main": {
+      "type": "main-page",
+      "settings": {
+        "show_title": false
+      }
+    }
+  },
+  "order": [
+    "banner",
+    "story",
+    "message",
+    "contact",
+    "main"
+  ]
+}

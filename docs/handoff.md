@@ -44,7 +44,7 @@ Theme Shopify Online Store 2.0 (theme block, HTML/CSS trước, JS khi thật c�
 - **CHỜ NGƯỜI:** iPhone, NVDA/VoiceOver, theme editor, menu 3 cấp, nghe video có cần phụ đề, banner cookie trên store thật. Nợ từng block: `docs/progress.md`.
 - LCP mobile trang sản phẩm 2,57–2,64 s: xử lý ở đợt refactor, trước đó chỉ cấm làm chậm thêm.
 - **App Shopify Subscriptions** đã cài trên store dev (12-24, người dùng đồng ý) để thử khối app; tìm ra FIX-50 (`docs/plans/fix-app-selling-plan.md`).
-- **Trước `dev` → `staging`:** gỡ app Shopify Subscriptions; xóa dữ liệu `qa-test`, bộ sưu tập `qa-empty`, giảm giá "QA product discount", mã `QA-ORDER` (20.000₫ cho cả đơn), mã `QA-ORDER-2` (10.000₫), gói định kỳ "QA subscription", trang mẫu About us, FAQs (lead tạo 12-26, chữ mẫu), theme UNPUBLISHED #193039761704.
+- **Trước `dev` → `staging`:** gỡ app Shopify Subscriptions; xóa dữ liệu `qa-test`, bộ sưu tập `qa-empty`, giảm giá "QA product discount", mã `QA-ORDER` (20.000₫ cho cả đơn), mã `QA-ORDER-2` (10.000₫), gói định kỳ "QA subscription", trang mẫu About us, FAQs (lead tạo 12-26, chữ mẫu), hai chính sách mẫu Terms of service và Shipping policy PHẢI thay bằng bản thật, theme UNPUBLISHED #193039761704.
 - Theme dev 193003979048, cổng 9239: lead tự tắt trước mỗi merge rồi bật lại, không phải hỏi (người dùng cho phép 2026-12-23). Thay đổi chưa commit ở `config/settings_data.json`, `sections/*-group.json`, `sections/site-header.liquid`, `snippets/header-nav.liquid`, `templates/*.json` là của người dùng: để nguyên.
 - Metafield không đi theo theme: `docs/_product-variant-picker-liquid.md` mục 2.2. Thử form liên hệ phải dùng domain thật + `preview_theme_id`.
 - Lịch sử: `docs/reports/progress-history-2026-12-23.md` (chỉ có trên máy lead), `git log -- docs/handoff.md`.

@@ -1,0 +1,101 @@
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+
+  assign modifiers = ''
+  assign text_width = section.settings.text_width
+  if text_width == 'narrow' or text_width == 'wide'
+    assign modifiers = ' s-main-page--' | append: text_width
+  endif
+
+  assign show_title = section.settings.show_title
+-%}
+
+{%- capture content_html -%}
+  {%- render 'rich-text', content: page.content, class: 'sn-rich-text--large' -%}
+{%- endcapture -%}
+{%- assign content_text = content_html | strip -%}
+
+{%- if show_title or content_text != blank or request.design_mode -%}
+  <div class="s-main-page color-{{ scheme }}{{ modifiers }}">
+    <div class="s-main-page__inner">
+      {%- if show_title -%}
+        <h1 class="s-main-page__title heading-5xl">{{ page.title | escape }}</h1>
+      {%- endif -%}
+      {%- if content_text != blank -%}
+        {{- content_html -}}
+      {%- elsif show_title == false -%}
+        <p class="s-main-page__hint body-md">{{ 'main_page.editor_empty' | t }}</p>
+      {%- endif -%}
+    </div>
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .s-main-page--narrow, --wide: only change the local max width read by __inner; same three widths as the rich-text section
+  Page content text: sn-rich-text--large of the rich-text snippet, so it reads at the body size of base.css
+  Tables, images and iframes of the page content are fitted by the rich-text snippet and base.css
+{% endcomment %}
+{%- stylesheet -%}
+  .s-main-page {
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .s-main-page--narrow {
+    --stf-local-s-main-page-max: var(--stf-container-sm);
+  }
+
+  .s-main-page--wide {
+    --stf-local-s-main-page-max: var(--stf-container-xl);
+  }
+
+  .s-main-page__inner {
+    max-width: var(--stf-local-s-main-page-max, var(--stf-container-md));
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--stf-space-32);
+  }
+
+  .s-main-page__title {
+    text-align: center;
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:main_page.name",
+  "enabled_on": {
+    "templates": ["page"]
+  },
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_title",
+      "label": "t:main_page.settings.show_title.label",
+      "info": "t:main_page.settings.show_title.info",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "text_width",
+      "label": "t:main_page.settings.text_width.label",
+      "options": [
+        { "value": "narrow", "label": "t:main_page.settings.text_width.options.narrow" },
+        { "value": "medium", "label": "t:main_page.settings.text_width.options.medium" },
+        { "value": "wide", "label": "t:main_page.settings.text_width.options.wide" }
+      ],
+      "default": "medium"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "presets": [{ "name": "t:main_page.name" }]
+}
+{% endschema %}

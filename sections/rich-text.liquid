@@ -9,6 +9,10 @@
   if text_width == 'narrow' or text_width == 'wide'
     assign modifiers = modifiers | append: ' s-rich-text--' | append: text_width
   endif
+  assign spacing = section.settings.spacing
+  if spacing == 'small' or spacing == 'large'
+    assign modifiers = modifiers | append: ' s-rich-text--spacing-' | append: spacing
+  endif
   assign highlight = section.settings.highlight
   if highlight == 'background' or highlight == 'underline'
     assign modifiers = modifiers | append: ' s-rich-text--highlight-' | append: highlight
@@ -49,6 +53,14 @@
 
   .s-rich-text--wide {
     --stf-local-s-rich-text-max: var(--stf-container-xl);
+  }
+
+  .s-rich-text--spacing-small {
+    padding-block: var(--stf-space-40);
+  }
+
+  .s-rich-text--spacing-large {
+    padding-block: var(--stf-space-100);
   }
 
   .s-rich-text__inner {
@@ -106,6 +118,17 @@
         { "value": "narrow", "label": "t:rich_text.settings.text_width.options.narrow" },
         { "value": "medium", "label": "t:rich_text.settings.text_width.options.medium" },
         { "value": "wide", "label": "t:rich_text.settings.text_width.options.wide" }
+      ],
+      "default": "medium"
+    },
+    {
+      "type": "select",
+      "id": "spacing",
+      "label": "t:rich_text.settings.spacing.label",
+      "options": [
+        { "value": "small", "label": "t:rich_text.settings.spacing.options.small" },
+        { "value": "medium", "label": "t:rich_text.settings.spacing.options.medium" },
+        { "value": "large", "label": "t:rich_text.settings.spacing.options.large" }
       ],
       "default": "medium"
     },

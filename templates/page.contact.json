@@ -1,0 +1,106 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "banner": {
+      "type": "slideshow",
+      "blocks": {
+        "slide": {
+          "type": "_slide-image",
+          "settings": {},
+          "blocks": {
+            "text": {
+              "type": "header-text",
+              "settings": {
+                "subheading": "",
+                "heading": "We’d love to hear from you",
+                "heading_tag": "h1",
+                "description": ""
+              }
+            }
+          },
+          "block_order": [
+            "text"
+          ]
+        }
+      },
+      "block_order": [
+        "slide"
+      ],
+      "settings": {
+        "image_size": "small",
+        "autoplay": false,
+        "transparent_header": true
+      }
+    },
+    "details": {
+      "type": "trust-icons",
+      "blocks": {
+        "address": {
+          "type": "item",
+          "settings": {
+            "icon": "location",
+            "heading": "Address",
+            "content": "Add your store address."
+          }
+        },
+        "phone": {
+          "type": "item",
+          "settings": {
+            "icon": "phone",
+            "heading": "Phone",
+            "content": "Add your phone number."
+          }
+        },
+        "email": {
+          "type": "item",
+          "settings": {
+            "icon": "email",
+            "heading": "Email",
+            "content": "Add your email address."
+          }
+        }
+      },
+      "block_order": [
+        "address",
+        "phone",
+        "email"
+      ],
+      "settings": {}
+    },
+    "contact": {
+      "type": "contact-form",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "subheading": "",
+            "heading": "Contact us",
+            "description": "<p>Have a question? Send us a message using the form below.</p>"
+          }
+        }
+      },
+      "settings": {}
+    },
+    "main": {
+      "type": "main-page",
+      "settings": {
+        "show_title": false
+      }
+    }
+  },
+  "order": [
+    "banner",
+    "details",
+    "contact",
+    "main"
+  ]
+}

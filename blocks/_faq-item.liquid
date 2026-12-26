@@ -1,6 +1,7 @@
 {%- doc -%}
   One question and its answer. Outside the theme editor nothing is printed unless both have text.
   The data-faq-item attribute comes before any merchant text: the faq section opens the first item through it.
+  The question is always printed as h2 and followed by a marker comment; the faq section may turn it into h3.
 
   @example
   {%- content_for 'blocks' -%}
@@ -15,7 +16,7 @@
 {%- if question != blank and answer_text != blank -%}
   <details class="b-faq-item" data-faq-item {{ block.shopify_attributes }}>
     <summary class="b-faq-item__summary">
-      <h3 class="b-faq-item__question heading-xl">{{ question | escape }}</h3>
+      <h2 data-faq-question class="b-faq-item__question heading-xl">{{ question | escape }}</h2><!--/faq-question-->
     </summary>
     <div class="b-faq-item__answer body-base">{% render 'safe-rich-text', content: answer %}</div>
   </details>

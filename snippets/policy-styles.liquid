@@ -1,0 +1,66 @@
+{%- doc -%}
+  Styles for the policy pages (/policies/*). Shopify prints their markup through content_for_layout and there is no
+  policy template, so this snippet prints nothing and only carries the stylesheet. The text follows the main-page
+  section and the rich-text snippet.
+
+  @example
+  {% render 'policy-styles' %}
+{%- enddoc -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet, which reaches every page, so it is kept short):
+  .shopify-policy__container: class set by Shopify and only printed on policy pages; .rte is not used as a selector because apps may print it elsewhere. Shopify's own policy stylesheet loads before this one, already centres the column and the title, and limits the column to 65ch, replaced here
+  .shopify-policy__container (text size): not set here, the body text of base.css is inherited, as in the main-page section
+  .shopify-policy__container h1: same size as the main-page title, one step below h1 in base.css; its bottom margin collapses with the first margin of the body
+  .shopify-policy__container * + *: base.css removes all margins; inline elements ignore block margins, so only blocks are spaced
+  .shopify-policy__container :is(h2 to h6): body size like typed headings in rich-text, only h2 is larger and keeps the heading font; letter-spacing is reset because the presets space headings for much larger sizes
+  .shopify-policy__container li: 8px keeps the centres of short links in neighbouring items 24px apart (WCAG 2.5.8)
+  .shopify-policy__container :is(th, td): this table cannot get a focusable scroll area, so long words break inside the cell (overflow-wrap is inherited); the side padding is smaller than in rich-text to leave room for the text on phones
+{% endcomment %}
+{%- stylesheet -%}
+  .shopify-policy__container {
+    max-width: var(--stf-container-md);
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+    overflow-wrap: anywhere;
+
+    & h1 {
+      margin-bottom: var(--stf-space-32);
+      font-size: var(--stf-fs-5xl);
+    }
+
+    & * + * {
+      margin-top: var(--stf-space-12);
+    }
+
+    & :is(h2, h3, h4, h5, h6) {
+      margin-top: var(--stf-space-24);
+      font: inherit;
+      font-weight: var(--stf-fw-bold);
+      letter-spacing: 0;
+    }
+
+    & h2 {
+      font-size: var(--stf-fs-xl);
+      line-height: var(--stf-lh-xl);
+      font-family: var(--stf-ff-heading);
+    }
+
+    & :is(ul, ol) {
+      padding-inline-start: var(--stf-space-20);
+    }
+
+    & li {
+      margin-top: var(--stf-space-8);
+    }
+
+    & table {
+      width: 100%;
+    }
+
+    & :is(th, td) {
+      padding: var(--stf-space-8) var(--stf-space-4);
+      border: 1px solid var(--stf-scheme-border);
+      text-align: start;
+    }
+  }
+{%- endstylesheet -%}

@@ -1,0 +1,53 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "rich-text",
+      "blocks": {
+        "text": {
+          "type": "header-text",
+          "settings": {
+            "subheading": "",
+            "heading": "Page not found",
+            "heading_tag": "h1",
+            "description": "<p>The page you are looking for does not exist or has been moved.</p>"
+          }
+        },
+        "buttons": {
+          "type": "header-button",
+          "settings": {},
+          "blocks": {
+            "button": {
+              "type": "button",
+              "settings": {
+                "link": "shopify://collections/all",
+                "label": "Continue shopping"
+              }
+            }
+          },
+          "block_order": [
+            "button"
+          ]
+        }
+      },
+      "block_order": [
+        "text",
+        "buttons"
+      ],
+      "settings": {
+        "spacing": "large"
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

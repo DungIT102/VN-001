@@ -25,7 +25,7 @@ Snippet này vẽ **một slide** của slideshow: thẻ gốc `.carousel__slide
 |---|---|---|---|---|
 | `block` | object | Có | — | Block slide; snippet đọc `block.settings.link`, `content_width`, `content_position_desktop`, `content_position_mobile`, `overlay_color`, `overlay_opacity`, `block.id`, `block.shopify_attributes` |
 | `slide_index` | number | Có | — | Vị trí 1..5; vào `aria-label` "i of N" |
-| `slide_count` | number | Có | — | Số slide hiển thị (tối đa 5) |
+| `slide_count` | number | Có | — | Số slide hiển thị (tối đa 5). Bằng 1 thì gốc không có `role`, `aria-roledescription`, `aria-label` (PRD-31, mục 3.1) |
 | `content` | string (HTML) | Có | — | Kết quả `content_for 'blocks'` **đã capture ở block** |
 | `image` | image | Không | — | Ảnh slide hoặc poster video |
 | `mobile_image` | image | Không | — | Ảnh cho < 48em; vào `<source media="(max-width: 47.99em)">` |
@@ -41,7 +41,8 @@ Snippet này vẽ **một slide** của slideshow: thẻ gốc `.carousel__slide
 ## 3. Đầu ra (DOM rút gọn)
 ```
 div.carousel__slide.slide.slide--{block.id}.slide--w-{xs|sm|md|lg|xl}[.color-{scheme}]
-    [data-pos][data-mpos] role=group aria-roledescription=slide aria-label="i of N" data-block-id {{ block.shopify_attributes }}
+    [data-pos][data-mpos] data-block-id {{ block.shopify_attributes }}
+    [role=group aria-roledescription=slide aria-label="i of N"]   ← chỉ khi slide_count > 1 (PRD-31)
   {% style %}  (chỉ khi cần: lớp phủ khác mặc định, hoặc có ratio)
   div.slide__media
     [a.slide__link]  (khi có link và có ảnh hoặc media)
@@ -54,6 +55,12 @@ div.carousel__slide.slide.slide--{block.id}.slide--w-{xs|sm|md|lg|xl}[.color-{sc
 ```
 - `content_width` ngoài 5 giá trị hợp lệ thì về `md` (code gán lại `width_key`).
 - Class màu: `color-{{ settings.slideshow_color_scheme.id }}` (mục 5).
+
+### 3.1 Một slide thì không có nhãn "slide" (PRD-31, 2026-12-26)
+**Vấn đề.** Banner chỉ có một ảnh mà trình đọc màn hình vẫn đọc "slide, 1 of 1", khiến khách tưởng còn slide khác.
+**Giải pháp.** Ba thuộc tính `role`, `aria-roledescription`, `aria-label` chỉ in khi `slide_count > 1`. Khung carousel cũng đổi theo cùng quy tắc ([carousel-liquid.md](carousel-liquid.md) mục 3.1).
+**Ưu.** Chỉ đổi thuộc tính, giao diện giữ nguyên. Đo trên trang thật (A-A1, 2026-12-26): một slide không còn `aria-roledescription`; hai slide như trước.
+**Nhược.** **Nơi gọi quên truyền `slide_count` thì mọi slide mất nhãn, không có lỗi nào báo.** Hai block hiện tại đều truyền.
 
 ## 4. `<picture>` và quy tắc LCP
 **Vấn đề.** Ảnh slide 1 thường là LCP. Nếu để `lazy` thì LCP chậm; nếu mọi slide đều `eager` thì tải thừa. Từ FIX-23 mức ưu tiên theo vị trí section (`CLAUDE.md` §7 đã đổi; trước đó cấm dùng `section.index`).
@@ -151,8 +158,9 @@ Không ảnh và không media: `placeholder_svg_tag: 'slide__placeholder'`, thê
 6. Đo tương phản chữ trên lớp phủ mặc định: nền trắng giả ≥ 5,74:1.
 7. Tab vào link ảnh: vòng focus hiện ở mép slide; bật forced-colors: viền `Highlight`.
 8. Đổi tham số: sửa cả hai block, rồi lặp bước 2.
+9. Slideshow 1 slide: `.carousel__slide` có 0 `role`, 0 `aria-roledescription`. 2 slide: mỗi slide có đủ, nhãn "1 of 2", "2 of 2".
 
-Cập nhật tài liệu này khi: đổi `--stf-slide-px-end` hoặc công thức `width` của `.slide__content`, đổi tham số `render`, mặc định lớp phủ 60, nhà của CSS video, hoặc FR-SL-1/FR-SL-2 đổi.
+Cập nhật tài liệu này khi: đổi `--stf-slide-px-end` hoặc công thức `width` của `.slide__content`, đổi tham số `render`, điều kiện `slide_count > 1`, mặc định lớp phủ 60, nhà của CSS video, hoặc FR-SL-1/FR-SL-2 đổi.
 
 ## Câu hỏi mở
 - (PRD-11d) Lỗi có sẵn: dòng `overflow-wrap: anywhere; p */` trong luật `.slide__content` có `p */` dư (từ commit c5e3538) làm mất `--stf-parent-align`, nên header-text/header-button trong slide luôn căn trái. **Đã sửa ở FIX-30 (2026-12-18)**: xóa ` p */`; `.slide__content` đặt lại `--stf-parent-align: var(--stf-slide-x, center)`, header-text/header-button căn start/center/end theo slide (đo `tools/qa/slide-parent-align.cjs`: 30/30 khớp ở 1440 và 375; axe 0). Block `header` ngoài slideshow tự khai biến này nên không đổi. Bài học: mảnh chú thích lạc trong `{% stylesheet %}` không bị `theme check` hay `stylesheet-comments.cjs` bắt (không có `/*` mở) — trình duyệt lặng lẽ bỏ khai báo kế tiếp.

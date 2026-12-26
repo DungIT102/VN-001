@@ -25,6 +25,14 @@
   if section.settings.open_first
     assign list_html = list_html | replace_first: 'data-faq-item', 'data-faq-item open'
   endif
+
+  # Questions sit one level below the section heading. Under an h1, or without a heading, they already do as h2.
+  # Both markers hold an opening bracket, which escaped merchant text cannot.
+  if heading_text contains '</h'
+    unless heading_text contains '</h1>'
+      assign list_html = list_html | replace: '<h2 data-faq-question', '<h3 data-faq-question' | replace: '</h2><!--/faq-question-->', '</h3><!--/faq-question-->'
+    endunless
+  endif
 -%}
 
 {%- if heading_text != blank or list_text != blank or request.design_mode -%}

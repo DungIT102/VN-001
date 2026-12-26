@@ -480,6 +480,20 @@
     "editor_empty": "Add an outfit to show this section.",
     "editor_empty_item": "Add an image or products to show this outfit."
   },
+  "contact_form": {
+    "form_label": "Contact form",
+    "name_label": "Name",
+    "email_label": "Email (required)",
+    "phone_label": "Phone number",
+    "message_label": "Message (required)",
+    "submit": "Send message",
+    "success": "Thanks for contacting us. Your message has been sent.",
+    "error": "Your message was not sent. Please check the form and try again.",
+    "error_email": "Enter a valid email address."
+  },
+  "main_page": {
+    "editor_empty": "This page has no content yet. Add it in Online Store > Pages, or turn on the page title."
+  },
   "blocks": {
     "button": {
       "default_label": "Button"

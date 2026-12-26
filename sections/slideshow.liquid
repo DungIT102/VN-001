@@ -1,7 +1,7 @@
 {%- liquid
   assign slide_count = section.blocks.size | at_most: 5
   assign size_mode = section.settings.image_size
-  unless size_mode == 'adapt'
+  unless size_mode == 'adapt' or size_mode == 'medium' or size_mode == 'small'
     assign size_mode = 'fit_screen'
   endunless
   assign controls_pos = section.settings.controls_position
@@ -52,6 +52,8 @@
   - .slideshow .carousel__controls: controls precede the track in DOM and are absolute (hero, every controls_position); the slides' positioned media/overlay/content would paint over them
   - .slideshow .carousel__track > .shopify-block: content_for 'blocks' wraps each slide in div.shopify-block; without this the wrapper, not .carousel__slide, is the flex item of the track
   - .slideshow--fit_screen: the track needs a definite height: the vertical track (Right controls, every viewport) stacks slides in a column
+  - .slideshow--medium, --small: the floor is in rem, so it grows with the text size on short screens
+  - .slideshow--medium, --small with one slide (no controls, so no --controls-minimal class) or Bottom controls: the height becomes a minimum, so enlarged text makes the frame grow instead of being cut. Not with Right controls and two or more slides: the vertical track needs a definite height. row: another carousel on the page defines the element, which would turn the track of a single slide vertical. --stf-slide-px-end initial: no controls column to clear, so the text of a single slide stays centered on phones
   - .slideshow .carousel--controls-end (below 48em): --stf-slide-px-end = 64px (read by slide-frame) so slide text clears the Right column (16 inset + 36 button = 52); start padding stays 24px; Bottom sets nothing
   - .slideshow--adapt .carousel__track: adapt: ratio of slide 1 image (set by slide-frame), 16/9 when slide 1 has none; 3/4 on mobile
 {% endcomment %}
@@ -70,6 +72,22 @@
 
   .slideshow--fit_screen {
     --stf-carousel-height: 100svh;
+  }
+
+  .slideshow--medium {
+    --stf-carousel-height: max(70svh, var(--stf-size-480));
+  }
+
+  .slideshow--small {
+    --stf-carousel-height: max(45svh, var(--stf-size-384));
+  }
+
+  :is(.slideshow--medium, .slideshow--small)
+    :not(.carousel--controls-minimal.carousel--controls-end) > .carousel__track {
+    --stf-slide-px-end: initial;
+    flex-direction: row;
+    block-size: auto;
+    min-block-size: var(--stf-carousel-height);
   }
 
   .slideshow--adapt .carousel__track {
@@ -107,6 +125,8 @@
       "label": "t:slideshow.settings.image_size.label",
       "options": [
         { "value": "fit_screen", "label": "t:slideshow.settings.image_size.options.fit_screen" },
+        { "value": "medium", "label": "t:slideshow.settings.image_size.options.medium" },
+        { "value": "small", "label": "t:slideshow.settings.image_size.options.small" },
         { "value": "adapt", "label": "t:slideshow.settings.image_size.options.adapt" }
       ],
       "default": "fit_screen"
@@ -183,6 +203,25 @@
         }
       },
       "block_order": ["slide_1", "slide_2"]
+    },
+    {
+      "name": "t:slideshow.presets.banner",
+      "settings": { "image_size": "small", "autoplay": false },
+      "blocks": {
+        "slide": {
+          "type": "_slide-image",
+          "blocks": {
+            "text": { "type": "header-text", "settings": { "subheading": "" } },
+            "buttons": {
+              "type": "header-button",
+              "blocks": { "button": { "type": "button" } },
+              "block_order": ["button"]
+            }
+          },
+          "block_order": ["text", "buttons"]
+        }
+      },
+      "block_order": ["slide"]
     }
   ]
 }

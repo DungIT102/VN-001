@@ -4,7 +4,7 @@ File: `snippets/rich-text.liquid`
 **Trùng tên, khác file:** section `sections/rich-text.liquid` có tài liệu riêng ở [rich-text-section-liquid.md](rich-text-section-liquid.md).
 Liên quan: [_product-description-liquid.md](_product-description-liquid.md) · [main-product-liquid.md](main-product-liquid.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/product-description.md` (PRD-19, F08)
 
-Snippet hiển thị HTML do merchant soạn trong admin, sao cho dễ đọc và không vỡ khung. Viết tay. Hiện chỉ [`_product-description`](_product-description-liquid.md) gọi nó; kế hoạch dự kiến dùng thêm cho trang và bài viết (chưa làm). Trách nhiệm duy nhất: biến một chuỗi HTML thành một khối đọc được (markup và CSS của khối đó).
+Snippet hiển thị HTML do merchant soạn trong admin, sao cho dễ đọc và không vỡ khung. Viết tay. Nơi gọi: [`_product-description`](_product-description-liquid.md) và section [`main-page`](main-page-liquid.md) (kèm `sn-rich-text--large`); kế hoạch dự kiến dùng thêm cho trang và bài viết (chưa làm). Trách nhiệm duy nhất: biến một chuỗi HTML thành một khối đọc được (markup và CSS của khối đó).
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật là file này. Không có generator.
@@ -74,6 +74,7 @@ HTML của merchant không có class, nên bắt buộc chọn theo thẻ. `:whe
 | `.sn-rich-text` cỡ `--stf-fs-md`, `overflow-wrap: anywhere` | cùng cỡ nhỏ với nội dung accordion; từ dài không tràn |
 | `:where(* + *)` cách `--stf-space-12` | `base.css` bỏ mọi margin; chỉ phần tử khối nhận margin |
 | `h1, h2` cỡ `--stf-fs-lg`; `h3`–`h6` dùng font body | heading merchant gõ không được to hơn tiêu đề block |
+| `.sn-rich-text--large` (truyền qua `class`): cỡ và dòng `inherit` từ `body`, h1, h2 `--stf-fs-xl` | trang nội dung cần chữ 14/16px; mô tả sản phẩm giữ cỡ nhỏ. Chữ theo setting giãn dòng Body |
 | `iframe` `aspect-ratio: 16 / 9`, `width: 100%` | có chỗ sẵn (không CLS); thắng `width`/`height` của mã nhúng |
 | `.sn-rich-text__table` `overflow-x: auto` | bảng cuộn trong vùng riêng |
 | `th, td` `min-width`, `overflow-wrap: normal` | nếu không, gốc bẻ chữ ở đâu cũng được, cột bị ép thay vì cuộn |

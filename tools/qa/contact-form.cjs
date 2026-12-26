@@ -23,6 +23,7 @@
  * Env: FORMS_PATH (mặc định /?view=qa-forms) · PAGE_PATH, PAGE_EMPTY_PATH (ví dụ /pages/<handle>?view=qa-plain) · SHOT_DIR (chụp ảnh khi có) · SEND
  * Mã thoát: 0 mọi ý PASS · 1 có FAIL · 2 lỗi môi trường · 3 không FAIL nhưng còn ý CHƯA KIỂM.
  */
+const fs = require('fs');
 const path = require('path');
 const { openPreview, settle, safeGoto, markBlocked, STORE, THEME_ID, QA_BASE } = require('./preview.cjs');
 
@@ -360,7 +361,11 @@ const readLayout = (page) => page.evaluate(() => {
   const isShown = (element) => element.checkVisibility({ visibilityProperty: true });
   const nameOf = (element) => `${element.tagName}.${String(element.className).slice(0, 60)}`;
   const inForm = [...document.querySelectorAll('.s-contact-form, .s-contact-form *')].filter(isShown);
-  const isCut = (element) => element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1;
+  // khung chữ của font tiêu đề cao hơn line-height vài px: chỉ là cắt khi overflow khác visible; dư > 8 px vẫn báo vì đè khối dưới
+  const isCut = (element) => {
+    const extra = element.scrollHeight - element.clientHeight;
+    return element.scrollWidth > element.clientWidth + 1 || extra > (getComputedStyle(element).overflowY === 'visible' ? 8 : 1);
+  };
   const canBeCut = (element) => !/^(TEXTAREA|INPUT)$/.test(element.tagName) && getComputedStyle(element).display !== 'inline';
   const box = (form, selector) => {
     const element = form.querySelector(selector);
@@ -513,7 +518,32 @@ async function runFieldsSend({ page }) {
   const forms = await sendOnce(page, VALUES, 'fields-send');
   if (!forms) return;
   check('fields-send: Shopify báo lỗi với a@b', forms[0].state === 'error', forms[0].state);
-  if (forms[0].state === 'error') checkValues('fields-send', forms[0], VALUES);
+  if (forms[0].state !== 'error') return;
+  checkValues('fields-send', forms[0], VALUES);
+  await measureSentError(page);
+}
+
+/** Trạng thái lỗi thật chỉ có một lần mỗi lượt gửi: lưu HTML, đo focus, axe, bố cục ngay, không gửi thêm. */
+async function measureSentError(page) {
+  const stateDir = path.join(__dirname, '.state', 'contact-form');
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.writeFileSync(path.join(stateDir, 'error.html'), await page.content());
+  info('fields-send: focus', await untilStable(page, () => readFocus(page)));
+  await page.addScriptTag({ path: require.resolve('axe-core', { paths: [path.join(__dirname, '..')] }) });
+  for (const zoom of [100, 200]) {
+    if (zoom === 200) {
+      const size = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+      await page.addStyleTag({ content: `html{font-size:${size * 2}px !important}` });
+    }
+    for (const width of [320, 375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await settle(page);
+      checkLayout(`fields-send ${width} chữ ${zoom} %`, await readLayout(page), { width, zoom });
+      const violations = await page.evaluate(async () => (await window.axe.run('main')).violations.map((item) => `${item.id} ${item.nodes[0].target}`));
+      check(`fields-send ${width} chữ ${zoom} %: axe 0 trong main`, violations.length === 0, violations);
+      await shot(page, `sent-error-${width}-${zoom}`);
+    }
+  }
 }
 
 async function runSuccessSend({ page }) {

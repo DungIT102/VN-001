@@ -5,7 +5,7 @@
 
   @param {object} block - The slide block (settings: link, content_width, content_position_*, overlay_*).
   @param {number} slide_index - 1-based position of the slide in the section.
-  @param {number} slide_count - Number of displayed slides (max 5).
+  @param {number} slide_count - Number of displayed slides (max 5). With one slide the root gets no role, no aria-roledescription and no label.
   @param {string} content - Rendered child blocks (content_for 'blocks' captured by the block).
   @param {image} [image] - Picture shown as the slide image or the video poster.
   @param {image} [mobile_image] - Picture used below 48em.
@@ -79,9 +79,11 @@
   class="carousel__slide slide slide--{{ block.id }} slide--w-{{ width_key }}{% if scheme_id != blank %} color-{{ scheme_id | escape }}{% endif %}"
   data-pos="{{ block.settings.content_position_desktop }}"
   data-mpos="{{ block.settings.content_position_mobile }}"
+  {%- if slide_count > 1 %}
   role="group"
   aria-roledescription="slide"
   aria-label="{{ 'carousel.slide_label' | t: index: slide_index, count: slide_count }}"
+  {%- endif %}
   data-block-id="{{ block.id }}"
   {{ block.shopify_attributes }}
 >

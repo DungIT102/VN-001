@@ -2,7 +2,7 @@
 
 File: `sections/rich-text.liquid`
 **Trùng tên, khác file:** snippet `snippets/rich-text.liquid` có tài liệu riêng ở [rich-text-liquid.md](rich-text-liquid.md).
-Liên quan: [header-text-liquid.md](header-text-liquid.md) · [faq-liquid.md](faq-liquid.md) · [css-variables-liquid.md](css-variables-liquid.md) · kế hoạch `docs/plans/home-h1.md`, task `docs/tasks/home-h1.md` (PRD-23)
+Liên quan: [header-text-liquid.md](header-text-liquid.md) · [faq-liquid.md](faq-liquid.md) · [css-variables-liquid.md](css-variables-liquid.md) · kế hoạch `docs/plans/home-h1.md`, task `docs/tasks/home-h1.md` (PRD-23) · `spacing`: `docs/tasks/store-pages.md` (PRD-31)
 
 Section khối chữ để giới thiệu thương hiệu. Nó lo bố cục (bề rộng, căn giữa) và kiểu tô chữ in nghiêng trong tiêu đề. Nội dung đến từ block `header-text`, `header-button`, `text-link`, `custom-liquid`. Viết tay, 0 JS. Section này không gọi snippet `rich-text`. Commit `9c4295a` không thêm hay sửa snippet nào.
 
@@ -11,21 +11,25 @@ Nguồn sự thật là file này; không có generator. Quyết định cuối:
 
 | Đơn vị | Nơi dùng | JS | Ngân sách |
 |---|---|---|---|
-| Section; `disabled_on`: `header`, `footer`, `custom.overlay` | trang chủ, trang nội dung (merchant thêm) | Không | CSS ba file H1a ≤ 3.050 B min; đo 3.049 B |
+| Section; `disabled_on`: `header`, `footer`, `custom.overlay` | trang chủ, trang nội dung (merchant thêm); `404.json`, `page.about.json` đặt sẵn | Không | CSS 1.267 B min (`minify-stylesheet.cjs`, 2026-12-26). Trần ba file H1a 3.050 B là của đợt PRD-23, lúc đó đo 3.049 B |
 
 ## 1. Setting
 | Setting | Chỉnh gì | Giá trị (mặc định đậm) | Ảnh hưởng | Hiệu lực |
 |---|---|---|---|---|
 | `text_width` | Bề rộng cột chữ | `narrow` / **`medium`** / `wide` | 720px / 960px / 1336px | Ngay |
+| `spacing` | Khoảng trống trên và dưới | `small` / **`medium`** / `large` | 40px / 64px / 100px (`--stf-space-40`, `-64`, `-100`, cỡ chữ gốc 16px); class `s-rich-text--spacing-small`, `--spacing-large` | Ngay |
 | `highlight` | Kiểu tô chữ nghiêng trong tiêu đề | **`none`** / `background` / `underline` | `s-rich-text--highlight-*` | Ngay |
 | `color_scheme` | Bảng màu | **`scheme-1`** | class `color-<scheme>` | Ngay |
 
 `medium` không có class riêng: `__inner` lấy mặc định `var(--stf-local-s-rich-text-max, var(--stf-container-md))`. Giá trị lạ cũng rơi về mặc định.
+
+**`spacing` và dữ liệu cũ (PRD-31).** `medium` bằng đúng khoảng cách trước khi có setting, và không in class. Section đã lưu từ trước không có giá trị này nên cũng không có class: giao diện giữ nguyên. Đo trên trang thật bằng `section-snap.cjs` (A-N1, 2026-12-26): HTML chỉ khác khoảng trắng. `404.json` dùng `large`.
+
 Preset: `header-text` + `header-button` (một `button`).
 
 ## 2. Cấu trúc và căn giữa
 ```
-div.s-rich-text.color-<scheme>[--narrow|--wide][--highlight-background|--highlight-underline]
+div.s-rich-text.color-<scheme>[--narrow|--wide][--spacing-small|--spacing-large][--highlight-background|--highlight-underline]
 └ div.s-rich-text__inner   (grid một cột, gap --stf-space-24)
   └ các block
 ```
@@ -81,10 +85,10 @@ Fixture `templates/index.qa-home-h1.json` (không commit), mở `/?view=qa-home-
 2. Ở 1440, rộng `__inner`: narrow 720, medium 960, wide > 960 (±1).
 3. `rt_medium`: chỉ `em` trong tiêu đề có nền; `rt_narrow`: `em` có gạch; chữ tô `font-style: normal`; `rt_wide`: chỉ nghiêng.
 4. Danh sách của `rt_narrow`: dấu cùng một cột, lệch tâm 0.
-5. 320, 375, 768: `scrollWidth ≤ clientWidth`.
+5. 320, 375, 768: `scrollWidth ≤ clientWidth`. `spacing`: `padding-top` tính toán là 40, 64, 100px theo ba lựa chọn.
 6. `node tools/qa/naming.cjs check sections/rich-text`: `FAIL=0`; `theme check --path .`: 0 error.
 
 ## Câu hỏi mở
 - Hai danh sách liền nhau có đứng cạnh nhau không? Cần thử trên trang.
 
-Cập nhật tài liệu này khi: đổi setting, block được phép, bề rộng container, hoặc cách tô chữ.
+Cập nhật tài liệu này khi: đổi setting, block được phép, bề rộng container, khoảng cách `spacing`, template đặt sẵn section, hoặc cách tô chữ.
