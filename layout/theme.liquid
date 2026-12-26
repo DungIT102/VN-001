@@ -21,7 +21,7 @@
       <a class="skip-link" href="#MainContent">{{ 'accessibility.skip_to_content' | t }}</a>
     </nav>
     {% sections 'header-group' %}
-    <main role="main" tabindex="-1" id="MainContent">
+    <main role="main" tabindex="-1" id="MainContent"{% if settings.animations_enable and settings.animations_reveal_on_scroll %} {% render 'reveal-on-scroll' %}{% endif %}>
       {%- if request.page_type == 'policy' -%}{%- render 'policy-styles' -%}{%- endif -%}
       {{ content_for_layout }}
     </main>

@@ -1,0 +1,40 @@
+{%- doc -%}
+  Slides sections of <main> up into place while they scroll into view (CSS scroll-driven animation, no JS). Prints one
+  attribute for the <main> tag and carries the stylesheet. The caller decides whether the effect is on.
+
+  @example
+  <main{% if settings.animations_enable and settings.animations_reveal_on_scroll %} {% render 'reveal-on-scroll' %}{% endif %}>
+{%- enddoc -%}
+data-reveal-on-scroll
+{%- comment -%}
+  CSS notes (kept out of the shipped stylesheet):
+  [data-reveal-on-scroll] > .shopify-section ~ .shopify-section: never the first section of the page, it is main content or the LCP image
+  :has(> :is(...)): an allow list of section roots; add the class here to opt a new section in. Left out:
+    main-product, main-cart, main-collection: fixed bars, sheets and dialogs, which a transformed parent would displace
+    image-with-text, shop-the-image, shoppable-gallery, outfits: sticky columns, outfits and gallery also open dialogs
+    apps, home, custom-liquid, and rich-text holding a .b-custom-liquid block: outside code that may use position fixed
+    main-page, main-search, main-list-collections, collection-banner, slideshow: main content or the image at the top; slideshow has its own motion
+    announcement-bar, countdown-timer: too short, the travel would be more than half their height
+  :not(:target, :has(:target)): a link to an anchor must stop where it would stop without the effect
+  animation-timeline, animation-range: must follow the animation shorthand, which resets both
+  view(block 0): the default inset is the scroll-padding of html, which sticky-buy changes while scrolling and would jerk a sliding section back
+  backwards: nothing stays applied after the range, so a section does not remain its own stacking context
+  prefers-reduced-motion: the global rule in base.css only shortens durations and does not stop a scroll-driven animation
+{%- endcomment -%}
+{%- stylesheet -%}
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      [data-reveal-on-scroll] > .shopify-section ~ .shopify-section:has(> :is(.s-rich-text, .s-faq, .s-contact-form, .featured-collections, .s-collection-tabs, .s-media-columns, .s-press-quotes, .product-recommendations, .trust-icons, .s-video)):not(:has(.b-custom-liquid), :target, :has(:target)) {
+        animation: sn-reveal-on-scroll-in linear backwards;
+        animation-timeline: view(block 0);
+        animation-range: entry 0% entry 50%;
+      }
+
+      @keyframes sn-reveal-on-scroll-in {
+        from {
+          transform: translateY(var(--stf-space-24));
+        }
+      }
+    }
+  }
+{%- endstylesheet -%}
