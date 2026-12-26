@@ -12,7 +12,7 @@ Section trả về ruột của hộp thoại "Edit options" (PRD-20d): tên, gi
 | Nơi dùng | `assets/cart-line-edit.js` (hằng `SECTION_ID`) |
 | Mã PRD | PRD-20d |
 | JS | Không in script; hành vi ở `cart-line-edit.js` và `product-form.js` |
-| CSS | 371 B min, 210 B gzip (`tools/qa/css-size.cjs`, 2026-12-25) |
+| CSS | 388 B min, 222 B gzip (`tools/qa/css-size.cjs`, 2026-12-26, sau FIX-64) |
 
 **Trước khi sửa tay.** Nguồn sự thật là file thật. Đổi tên file là gãy `SECTION_ID` trong JS mà không báo lỗi lúc kiểm; khách sẽ thấy "Couldn't load the options. Please try again."
 
@@ -72,10 +72,10 @@ div.s-cart-line-edit[data-line-edit-product][data-variant-id][data-selling-plans
 | Quy tắc | Vì sao |
 |---|---|
 | `.s-cart-line-edit__form` `margin-block-start: auto` | Save nằm ở đáy vùng đã giữ chiều cao |
-| `.s-cart-line-edit__save` cao tối thiểu `--stf-size-44` | Vùng chạm 44 px dù setting nút thấp hơn |
+| `.s-cart-line-edit__save` đặt `--stf-sn-button-min-height: var(--stf-size-44)` | Vùng chạm 44 px dù setting nút thấp hơn; dùng nút chỉnh của `button` chứ không đặt `min-height`, vì luật một class thắng hay thua tùy thứ tự gộp CSS. Nhãn dài thì xuống dòng và nút cao thêm (FIX-64) |
 | Save `:disabled` không mờ | Nút ghi "Sold out", phải đọc được. Selector hai class để thắng luật của `button.liquid` bất kể thứ tự gộp file |
 
-Không có `{% style %}`, không có nút chỉnh công khai. Kiểu nút "Sold out" lặp với `product-form.liquid` (nợ ở `docs/refactor-backlog.md`).
+Không có `{% style %}`, không khai báo nút chỉnh công khai của riêng section (chỉ đặt nút chỉnh của `button`). Kiểu nút "Sold out" lặp với `product-form.liquid` (nợ ở `docs/refactor-backlog.md`).
 
 ## 5. Truy cập, bảo mật
 - Tùy chọn là radio trong `fieldset` của `variant-options`, dùng được bằng phím mũi tên.

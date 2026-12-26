@@ -94,7 +94,9 @@ Không có giá trị theo instance, nên không cần tầng 5. Màu do class `
 | `forced-colors: active` | nút dừng viền `ButtonText` | `box-shadow` bị bỏ trong forced-colors |
 | Hover nút dừng | `@media (hover: hover)` viền `inset box-shadow` `currentColor` | không dùng opacity |
 **Bẫy:** `.text-link`/`.button` tự đặt `text-transform` trên thẻ gốc, nên in hoa đặt trên `.text-link__label, .button__label`. `{% stylesheet %}` không chạy Liquid: mọi giá trị đi qua `var(--stf-*)`. Các giá trị lệch thiết kế (P2): min-height `size-40` (~42 px), gap `space-24` (~26 px), `space-28` (~27/30 px); nền #111111 so với ảnh #1C1C1C chờ designer.
-Dung lượng: **2.492 B minified** (trần 2,5 KB, báo cáo T06).
+Dung lượng: **2.502 B minified** (`tools/qa/css-size.cjs`, 2026-12-26, sau FIX-64; báo cáo T06 trước đó ghi 2.492 B). Trần ghi là 2,5 KB; bước 7 ở mục 10 ghi ≤ 2.500 B, số hiện tại vượt 2 B.
+
+**Vùng chạm 24 px (FIX-64).** Chỉ áp cho link: `.countdown-timer__button.text-link { min-height: var(--stf-size-24) }`. Nút `.button` không nhận luật này, giữ chiều cao tối thiểu của theme.
 
 ## 6. Thẻ script chỉ khi có timer
 `<script src="{{ 'countdown-timer.js' | asset_url }}" defer>` nằm TRONG nhánh `cd_has_timer`. Ngày rỗng/sai, hoặc `hide_timer` đã hết giờ → không +1 request. Mỗi instance in một thẻ; trình duyệt chỉ nạp file một lần, và `customElements.get` chặn định nghĩa lặp (xem [countdown-timer-js.md](countdown-timer-js.md)).

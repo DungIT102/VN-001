@@ -13,7 +13,7 @@ Section in một form liên hệ: tên, email, điện thoại, lời nhắn. Kh
 | Đơn vị kiến trúc | Section, có static block `header-text` id `heading` |
 | Không đặt được ở | template `product`; nhóm `header`, `footer`, `custom.overlay` |
 | JS | Không |
-| CSS | 1.679 B minified, 569 B gzip (`tools/qa/minify-stylesheet.cjs`, đo lại 2026-12-26); trần 1,9 KB minified |
+| CSS | 1.549 B minified, 517 B gzip (`tools/qa/minify-stylesheet.cjs`, 2026-12-26, sau FIX-64); trần 1,9 KB minified |
 
 **Trước khi sửa tay:** nguồn sự thật là file này, không có generator. Tên ô `contact[name]`, `contact[email]`, `contact[phone]`, `contact[body]` là tên gửi cho Shopify, không đổi theo ý thích.
 
@@ -124,11 +124,11 @@ Toàn bộ ở tầng 4 (`{% stylesheet %}`); không có `{% style %}`. Màu ch�
 | Biến của file khác | Chủ | Ở đây làm gì |
 |---|---|---|
 | `--stf-parent-align` | hợp đồng của các block tiêu đề | đặt `center` |
-| `--stf-sn-button-label-wrap` | `snippets/button.liquid` | đặt `normal` để nhãn dài xuống dòng |
+| `--stf-sn-button-min-height` | `snippets/button.liquid` | đặt `var(--stf-size-44)`: nút gửi cao ít nhất 44 px, kể cả khi cỡ nút của theme là 40 px |
 | `--stf-sh-height` | `assets/site-header.js` | đọc |
 
 - Từ `48em` (768px) tên và email chung một hàng; nhỏ hơn thì một cột. Bề rộng tối đa `--stf-container-sm` (720px).
-- **Bẫy:** `.s-contact-form__actions .s-contact-form__submit` cố ý có hai class. `.button` đặt `height` và `padding` bằng một class; bớt một class thì nhãn dài có thể bị cắt lại.
+- Nhãn dài tự xuống dòng nhờ gốc `.button` (FIX-64), section không viết luật riêng. Luật `.s-contact-form__submit` chỉ có một class vì nó chỉ đặt nút chỉnh, không tranh thuộc tính nào với `.button`. **Bẫy:** đừng đổi sang `min-height` viết thẳng: bên nào thắng sẽ tùy thứ tự stylesheet trong bundle.
 - **Bẫy:** `align-items: start` ở lưới ô giữ cho câu lỗi dưới email không kéo giãn ô tên bên cạnh.
 
 ## 5. JavaScript

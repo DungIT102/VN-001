@@ -14,7 +14,7 @@ Một ảnh của section `shoppable-gallery`, in thành một `li`. Tùy số s
 | Nơi dùng | `sections/shoppable-gallery.liquid`, tối đa 12 block mỗi section |
 | Yêu cầu | PRD-25, Task.01-02b |
 | JS | Không có JS riêng |
-| CSS | 1.072 B minified; cộng section là 2.073 B, trần 2.120 B (`tools/qa/css-size.cjs`, 2026-12-25) |
+| CSS | 988 B minified; cộng section là 1.989 B, trần 2.120 B (`tools/qa/css-size.cjs`, 2026-12-26, sau FIX-64) |
 
 **Trước khi sửa tay:** nguồn sự thật là file thật. Giữ nguyên văn ba token `media-sizes`, `media-sizes-landscape`, `media-loading`: section tìm đúng các chữ này để thay. Sai một chữ thì ảnh mang thuộc tính không hợp lệ mà không báo lỗi.
 
@@ -44,7 +44,7 @@ Một ảnh của section `shoppable-gallery`, in thành một `li`. Tùy số s
 ### 1.4 Nút và ảnh chung một ô lưới
 - **Vấn đề:** ở chữ 200 % nhãn nút xuống nhiều dòng, nút có thể cao hơn ảnh.
 - **Giải pháp:** ảnh và nút cùng `grid-area: 1 / 1`. Nút cao hơn ảnh thì khung cao theo.
-- Nút được xuống dòng (`--stf-sn-button-label-wrap: normal`), chiều cao cố định đổi thành chiều cao tối thiểu 44 px. Lề và đệm dùng `min(…, 4%)` để nhỏ lại ở điện thoại chữ 200 %, nhờ vậy chữ "products" nằm trọn một dòng.
+- Từ FIX-64, việc xuống dòng và chiều cao co giãn là của gốc `.button` ([impact-map.md](impact-map.md), mục FIX-64). Block chỉ đặt `--stf-sn-button-min-height: var(--stf-size-44)` để nút cao ít nhất 44 px. Lề (`margin`) và đệm hai bên (`padding-inline`) dùng `min(…, 4%)` để nhỏ lại ở điện thoại chữ 200 %, nhờ vậy chữ "products" nằm trọn một dòng.
 
 ### 1.5 Ảnh in token thay vì giá trị thật
 Block không biết vị trí section và số cột, nên in token cho section thay. Ảnh có tỉ lệ trên 0,9 dùng `media-sizes-landscape`: khung là 4:5 (0,8) hoặc vuông, từ khoảng ảnh vuông trở lên ảnh bị cắt nên cần nguồn rộng hơn cột. **Nhược điểm:** block chỉ chạy đúng trong section có gọi `media-tokens`.
@@ -87,7 +87,7 @@ li.b-gallery-image[shopify_attributes]
 |---|---|---|---|
 | `--stf-b-gallery-image-ratio` | `aspect-ratio` của ảnh và khung gợi ý | `4 / 5` | `sections/shoppable-gallery.liquid`, class `s-shoppable-gallery--square`, giá trị `1` |
 
-Block **đặt** `--stf-sn-button-label-wrap: normal` (chủ là `snippets/button.liquid`, mặc định `nowrap`).
+Block **đặt** `--stf-sn-button-min-height: var(--stf-size-44)` (chủ là `snippets/button.liquid`, mặc định `0px`; chiều cao tối thiểu thật là số lớn hơn giữa nó và `--stf-bh`).
 
 **Bẫy:**
 - `scroll-margin-block-start: calc(var(--stf-size-200) + var(--stf-space-32))` = 12,5 + 2 = 14,5rem, có ở cả link và nút, để Shift+Tab tới chúng không bị câu báo dính của section che trọn (WCAG 2.4.11). Mức thấp hơn trước đó không đủ: ở Firefox 375 px, chữ 200 %, câu báo dài che trọn link đang focus. Giải thích đầy đủ: [product-set-liquid.md](product-set-liquid.md) mục 5. **Sửa thì sửa cho cả link và nút.**
