@@ -1,7 +1,7 @@
 # product-card.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `snippets/product-card.liquid`
-Liên quan: [product-card-sizes-liquid.md](product-card-sizes-liquid.md) · [product-card-js.md](product-card-js.md) · [quick-view-js.md](quick-view-js.md) · [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) · [cart-drawer-js.md](cart-drawer-js.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [carousel-liquid.md](carousel-liquid.md) · [search-result-card-liquid.md](search-result-card-liquid.md) · [main-collection-liquid.md](main-collection-liquid.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [settings-data-json.md](settings-data-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) · spec `docs/specs/product-card.md` · kế hoạch `docs/plans/product-card.md` · báo cáo `docs/reports/product-card.md` · PRD-08b: `docs/plans/product-card-swatch.md`, `docs/reports/product-card-swatch.md` · PRD-08c (mã tạm): spec `docs/specs/product-card-hover.md`, kế hoạch `docs/plans/product-card-hover.md`, task `docs/tasks/product-card-hover.md`, báo cáo `docs/reports/product-card-hover.md` · PRD-08d: kế hoạch `docs/plans/product-card-refine.md`, task `docs/tasks/product-card-refine.md`, báo cáo `docs/reports/product-card-refine.md` (không có spec Figma: Biên bản chốt là nguồn sự thật)
+Liên quan: [product-card-sizes-liquid.md](product-card-sizes-liquid.md) · [product-card-js.md](product-card-js.md) · [quick-view-js.md](quick-view-js.md) · [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) · [cart-drawer-js.md](cart-drawer-js.md) · [cart-drawer-update-js.md](cart-drawer-update-js.md) · [carousel-liquid.md](carousel-liquid.md) · [search-result-card-liquid.md](search-result-card-liquid.md) · [product-badges-liquid.md](product-badges-liquid.md) · [sale-label-liquid.md](sale-label-liquid.md) · [main-collection-liquid.md](main-collection-liquid.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [settings-data-json.md](settings-data-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) · spec `docs/specs/product-card.md` · kế hoạch `docs/plans/product-card.md` · báo cáo `docs/reports/product-card.md` · PRD-08b: `docs/plans/product-card-swatch.md`, `docs/reports/product-card-swatch.md` · PRD-08c (mã tạm): spec `docs/specs/product-card-hover.md`, kế hoạch `docs/plans/product-card-hover.md`, task `docs/tasks/product-card-hover.md`, báo cáo `docs/reports/product-card-hover.md` · PRD-08d: kế hoạch `docs/plans/product-card-refine.md`, task `docs/tasks/product-card-refine.md`, báo cáo `docs/reports/product-card-refine.md` (không có spec Figma: Biên bản chốt là nguồn sự thật)
 
 Snippet thẻ sản phẩm. Viết tay. Không có schema và không có setting riêng: nó đọc setting TOÀN CỤC `settings.card_*` và `settings.badge_*`. Nó nằm trong `<li>` do nơi gọi dựng. Từ PRD-08c (code ở f74f514) thẻ có: ảnh chia thành tối đa 5 **vùng hover**, badge, nhóm radio màu, vendor, tên, giá, rating, icon kính lúp (quick view) và icon "+" hoặc **lưới size** (thêm giỏ). Thẻ KHÔNG còn nút chữ "Add to cart"/"Choose options"/"Sold out" và KHÔNG còn carousel dọc. Hành vi nằm ở [product-card-js.md](product-card-js.md); markup lưới size nằm ở [product-card-sizes-liquid.md](product-card-sizes-liquid.md).
 
@@ -9,7 +9,8 @@ Snippet thẻ sản phẩm. Viết tay. Không có schema và không có setting
 - Nguồn sự thật: code file này, rồi Biên bản chốt §0 của `docs/plans/product-card-hover.md` (PRD-08c), `docs/plans/product-card-swatch.md` (PRD-08b), `docs/plans/product-card.md` (PRD-08). Không có generator ghi đè.
 - Thẻ đọc biến CSS do `snippets/css-variables.liquid` sinh (`--stf-card-image-aspect-ratio`, `--stf-card-content-align`, `--stf-card-swatch-*`, `--stf-card-radius-factor`, `--stf-badge-radius-factor`). File nền tảng là của chủ dự án; thẻ chỉ đọc.
 - **Lệch đã biết (nền tảng), ĐÃ ĐÓNG ở FIX-31 (2026-12-18):** trước đó `css-variables.liquid` chưa `assign` `--stf-card-radius-factor` và `--stf-badge-radius-factor`, nên ảnh và badge luôn vuông. Nay hai biến có giá trị số (0 / 1 / 9999 cho badge): xem mục 1.9 và [css-variables-liquid.md](css-variables-liquid.md) mục 1b. Ghi chú cũ ở [foundation-requests.md](foundation-requests.md) mục "PRD-08 product-card (T02)" lỗi thời.
-- **Trần CSS thẻ (PRD-08d, mới nhất):** 14.400 B min cho `product-card.liquid` + `product-card-sizes.liquid`; đo 14.396 B (báo cáo, T02-P1). Chuỗi: 13.600 (PRD-08c) → 14.300 → 14.400 (mục 1.8). Còn dư 4 B: thêm CSS vào hai snippet này phải báo lead.
+- **Trần CSS (product-badges-more, 2026-12-26, mới nhất):** phần THÊM của ba file nhãn, thẻ và giá ≤ 1,5 KB (người dùng duyệt 2026-12-26, nâng từ 1,4). Đo: +1.451 B min; chi tiết ở mục 1.14.
+- **Trần CSS thẻ (PRD-08d, lịch sử):** 14.400 B min cho `product-card.liquid` + `product-card-sizes.liquid`; đo 14.396 B (báo cáo, T02-P1). Chuỗi: 13.600 (PRD-08c) → 14.300 → 14.400 (mục 1.8). Còn dư 4 B: thêm CSS vào hai snippet này phải báo lead.
 - **Trần CSS thẻ (PRD-08c, lịch sử):** 13.600 B min cho `product-card.liquid` + `product-card-sizes.liquid` cộng lại; đo 13.536 B (báo cáo nghiệm thu). Trước PRD-08c: trần 10.650 B (đo 10.646 B).
 - **Tên cũ → tên mới (PRD-08c). Code viết tay theo tên cũ KHÔNG báo lỗi, chỉ ra sai kết quả:**
 
@@ -233,6 +234,72 @@ Form thêm nhanh do `{% form 'product', product, id: quick_add_form_id, class: '
 
 **Bẫy:** ba loại id (ô màu, "+", lưới cỡ) đều dựng từ `id_prefix`. Hai section dùng chung một tiền tố và cùng một sản phẩm thì trùng cả ba. Nợ đã biết: hai section gợi ý trên một trang cùng tải `recently-viewed` (`docs/refactor-backlog.md`).
 
+### 1.14 Nhãn dùng chung và phần giảm cạnh giá (product-badges-more, 2026-12-26)
+Kế hoạch `docs/plans/product-badges-more.md`, task `docs/tasks/product-badges-more.md`.
+
+**(a) Nhãn do `product-badges` in**
+- **Vấn đề.** Thẻ và trang sản phẩm mỗi nơi có một bản luật nhãn. Thêm New và nhãn tùy chỉnh vào cả hai là nhân đôi tiếp; thẻ lại đang ở sát trần LiquidComplexity 120.
+- **Giải pháp.** Thẻ gọi `render 'product-badges', product: product, item: product, is_card: true`. Thứ tự, giới hạn 2 nhãn, nguồn tag và metafield: xem [product-badges-liquid.md](product-badges-liquid.md).
+- **Nhược.** Thêm 2–3 lần `render` mỗi thẻ. Thẻ vừa Sale vừa có nhãn tùy chỉnh thì không hiện New (người dùng chấp nhận).
+
+**(b) Phần giảm cạnh giá**
+- Sau giá gạch ngang có `span.product-card__price-saving`, chữ do [sale-label](sale-label-liquid.md) in theo `badge_sale_in_price`. Kiểu phần trăm có chữ ẩn "Discount" đứng trước, để trình đọc màn hình không đọc trơ một con số.
+- **Không in khi thẻ hiện "From …"** (`card_show_price_range` bật và sản phẩm có nhiều mức giá).
+- Vẫn in khi tắt `card_show_compare_price` hoặc khi hết hàng: lead giữ vậy vì đã có setting riêng để tắt.
+- **Bẫy.** Thẻ so giá thấp nhất với giá gốc thấp nhất của sản phẩm, nên "% giảm" có thể không khớp một biến thể cụ thể.
+
+**(c) Nhãn chia chỗ với ô màu ở góc trên ảnh**
+- **Vấn đề.** Nhãn góc trên trái và ô màu góc trên phải cùng `position: absolute`, mỗi bên từng được rộng gần hết ảnh. Hai nhãn là chạm ô màu.
+- **Giải pháp.** Khi thẻ có từ 2 nhãn hoặc có nhãn tùy chỉnh: ô màu giữ chỗ cho 2 ô mỗi hàng (không quá nửa ảnh, biến `--stf-product-card-swatch-space`), nhãn lấy phần còn lại, tối đa `--stf-size-120`. Thẻ chỉ có một nhãn Sale, Sold out hoặc New giữ bố cục cũ.
+- **Nhược.** Ở 1440, hướng ngang, cỡ vừa: Sale và "Best seller" xếp dọc dù còn chỗ, do trần 120 px (P2 ghi nợ, không mất chữ). Nhãn góc trên **phải** cùng ô màu góc trên phải vẫn đè nhau như trước, ngoài phạm vi.
+
+**(d) Chữ phóng to: thẻ có 2 nhãn là một `container`**
+- **Vấn đề.** Nút "+" tính bằng `rem` nên to theo chữ, còn chiều cao ảnh đi theo bề rộng thẻ nên đứng yên. Ở 320–360 px, chữ 200 %, nút "+" che trọn nhãn thứ hai (2.529–2.943 px², đo trên trang thật trước khi sửa). Chữ bị che là trượt WCAG 1.4.4.
+- **Giải pháp.**
+```css
+.product-card:has(.product-card__badge + .product-card__badge) {
+  container: product-card / inline-size;
+}
+
+@container product-card (width < 8rem) {
+  .product-card__media {
+    width: 100%;
+    min-height: var(--stf-size-120);
+  }
+  /* còn hai luật thu lề và đệm của nhãn */
+}
+```
+  `8rem` là 128 px ở chữ 100 % nhưng 256 px ở chữ 200 %. Vì vậy thẻ rộng 150 px chỉ khớp khi chữ phóng to. Khi khớp: khung ảnh cao ít nhất `--stf-size-120` (7.5rem, tức 240 px ở chữ 200 %), nhãn thu lề và đệm.
+- **Vì sao có `width: 100%`.** Khung ảnh có `aspect-ratio`: chiều cao bị nâng thì bề rộng tự nở theo, tràn khỏi thẻ.
+- **Ưu.** Không JS. Trang tĩnh, ba trình duyệt: chữ 100 % lệch 0 px; 36/36 ca hết bị "+" che.
+- **Nhược.** Ở chữ 200 %, khung ảnh của thẻ 2 nhãn **cao hơn thẻ bên cạnh 66–100 px**; đáy các thẻ vẫn bằng nhau. Còn hở: 320 px, chữ 200 %, 3 ô màu góc trên phải, "+" vẫn che 912–1.100 px² (trước 1.984–2.491).
+- **Bẫy.** Thẻ chỉ là container khi có từ 2 nhãn. Đừng dựa vào container này cho luật khác của thẻ.
+
+**Phần `min-height` đạt trên trang thật (Chromium, 2026-12-26):** chữ 200 % ở 320, 360, 375, nhãn nhỏ và vừa, ngang và dọc: 12/12, nút + không che chữ; chữ 100 %: khung ảnh giữ 4:5. Còn hở (P2, chữ 200 %): 3 ô màu góc trên phải cùng 2 nhãn ở 320 và 360; nhãn 24 ký tự đứng một mình. Bảng dưới là kết quả trang thật (Chromium, 2026-12-26) **trước** khi thêm nó:
+
+| AC | Kết quả |
+|---|---|
+| T01-N1, N3, N4, N5 | ĐẠT (chi tiết ở [product-badges-liquid.md](product-badges-liquid.md) mục 4.1) |
+| T02-N1 nhãn không đè ô màu, "+", kính lúp; chữ 100 % | ĐẠT: 72/72 lượt × 24 thẻ, phần giao 0 px² (320, 375, 1440) |
+| T02-N2 nhãn 24 ký tự liền ở 320 | ĐẠT: 24/24, 0 tràn, đáy thẻ lệch 0 |
+| T02-P2 CLS do khối nhãn và giá | ĐẠT: 0,0000 |
+| T02-A1 chữ 200 % | 375 ĐẠT; 320 **KHÔNG ĐẠT** (lý do có phần `min-height`; chờ đo lại) |
+| T07-A1 axe | ĐẠT: 0 vi phạm, 375 và 1440 |
+| T07-A2 tương phản | ĐẠT: New 6,93:1, tùy chỉnh 6,97:1, "% giảm" thấp nhất 6,16:1 |
+
+**Chưa kiểm:** NVDA/VoiceOver, Firefox và WebKit trên trang thật cho phần thẻ.
+
+CSS đã nén, đo bằng `tools/qa/css-size.cjs` (gzip tính từng file):
+
+| File | Trước | Sau |
+|---|---|---|
+| `product-card.liquid` | 11.622 B (gzip 2.345) | 12.790 B (gzip 2.546) |
+| `product-badges.liquid` | 732 B (gzip 308) | 1.015 B (gzip 363) |
+| `product-price.liquid` | 207 B (gzip 155) | 207 B (gzip 155) |
+| Tổng thêm | | **+1.451 B** (gzip +256) |
+
+Trần cho phần thêm: 1,5 KB (người dùng nâng từ 1,4 KB ngày 2026-12-26 vì phần `min-height` chữa WCAG 1.4.4).
+
 ## 2. Tham số `render` (khớp khối `{% doc %}`)
 
 **Giá theo đơn vị (FIX-37).** Cuối `.product-card__price` có `render 'unit-price', product: product`, nên tắt `card_show_price` thì dòng này cũng mất. Snippet tự chọn biến thể khớp giá đang hiện, kể cả dạng "From"; không có số đo thì không thêm phần tử nào. Chi tiết và giới hạn: [unit-price-liquid.md](unit-price-liquid.md). Kiểm: `node qa/unit-price.cjs card` (từ `tools/`) ra `24.000₫/100ml` cạnh giá 120.000₫.
@@ -252,7 +319,7 @@ Form thêm nhanh do `{% form 'product', product, id: quick_add_form_id, class: '
 
 **Quy ước nơi gọi (Biên bản PRD-08 T06):** hàng đầu (4 thẻ đầu) `loading: 'eager'`, thẻ 1 thêm `fetchpriority: 'high'`. **Bẫy:** do nơi gọi quyết; không dựa vào `section.index`.
 
-Nơi gọi (Grep `render 'product-card'`, 2026-12-24): `sections/main-collection.liquid` (nơi duy nhất truyền `quick_view`), `main-cart`, `product-recommendations`, `recently-viewed`, `collection-tabs`, `collection-tab-cards`, `shop-the-image` (đều trong `sections/`), `blocks/_product-style-with.liquid`; fixture `sections/qa-product-card.liquid` (không truyền `quick_view`), fixture `sections/qa-product-card-hover.liquid` (truyền `quick_view`); ví dụ `{% doc %}` không tính. Fixture `qa-*` gitignored. Snippet này gọi `render 'product-card-sizes'` (mục 3) và `render 'icon'` (`zoom-in`, `plus`).
+Nơi gọi (Grep `render 'product-card'`, 2026-12-26): `sections/main-collection.liquid` (nơi duy nhất truyền `quick_view`), `main-cart`, `product-recommendations`, `recently-viewed`, `collection-tabs`, `collection-tab-cards`, `shop-the-image`, `main-search` (khi tìm không ra kết quả) (đều trong `sections/`), `blocks/_product-style-with.liquid`; fixture `sections/qa-product-card.liquid` (không truyền `quick_view`), fixture `sections/qa-product-card-hover.liquid` (truyền `quick_view`); ví dụ `{% doc %}` không tính. Fixture `qa-*` gitignored. Snippet này gọi `render 'product-badges'` và `render 'sale-label'` (mục 1.14), `render 'product-card-sizes'` (mục 3) và `render 'icon'` (`zoom-in`, `plus`).
 
 ## 3. Hợp đồng DOM
 Trách nhiệm: render MỘT thẻ (markup + CSS tầng 3 của nó). Không lấy dữ liệu ngoài `product` và `settings`; không cart/fetch (việc của JS).
@@ -264,7 +331,7 @@ div.product-card.color-<scheme>[--lines-N][--sold-out][data-product-card][data-s
         span.product-card__zone-image
           zone 1: img.product-card__image--primary    zone 2..n: template > img.product-card__image
     (không có zones) img.product-card__image--primary [+ --secondary khi has_secondary]
-    div.product-card__badges
+    div.product-card__badges > span.product-card__badge × 1–2   (từ snippet product-badges; không nhãn thì không in)
     fieldset.product-card__swatches (khi swatch_position = image_top_right)
       … input/label swatch … + a.product-card__swatch-more[href=product.url][data-quick-view khi has_quick_view]  (khi swatch_hidden > 0; ở mọi vị trí swatch)
     template[data-swatch-images="<id radio>"]       (≤ 5 img.product-card__image--swatch khi có zones)
@@ -277,7 +344,7 @@ div.product-card.color-<scheme>[--lines-N][--sold-out][data-product-card][data-s
         div.product-card__status[role=status][aria-live=polite][data-adding][data-added][data-failed]
   div.product-card__info
     [swatches top] [div.product-card__vendor] a.product-card__title > span.product-card__title-text
-    div.product-card__price  div.product-card__rating  [swatches bottom]
+    div.product-card__price [… span.product-card__price-saving]  div.product-card__rating  [swatches bottom]
   script[src=product-card.js][defer]   (khi needs_card_js)
 ```
 `needs_card_js` = `has_quick_add` hoặc `has_quick_view` hoặc `has_zones` hoặc `swatch_option` hoặc `has_size_grid`. Mỗi thẻ in một thẻ script (trình duyệt tải một lần; JS tự chặn chạy hai lần).
@@ -323,12 +390,14 @@ Hiệu lực: **Ngay** = snippet đọc và đổi là thấy (Grep `settings.<i
 | `card_show_price`, `card_show_compare_price`, `card_show_price_range` | giá, giá gạch, "From …" | Ngay |
 | `card_quick_add_show` (default `true`), `card_quick_add_color_scheme` | "+" và lưới size; class `color-<id>` ở `.product-card__action` | Ngay |
 | `card_quick_view_show` (default `true`), `card_quick_view_color_scheme` | icon kính lúp (cùng tham số `quick_view`); class `color-<id>` | **Ngay** (PRD-08c: snippet nay đọc trực tiếp; trước đó chỉ nơi gọi đọc) |
-| `badge_sale_show`, `badge_sale_type`, `badge_soldout_show`, `badge_card_position`, `badge_card_direction`, `badge_card_size` | badge sale và hết hàng | Ngay |
+| `badge_sale_show`, `badge_sale_type`, `badge_soldout_show`, `badge_card_position`, `badge_card_direction`, `badge_card_size` | badge sale và hết hàng. Từ 2026-12-26 đọc trong `product-badges.liquid`, không còn trong file này | Ngay |
+| `badge_new_show`, `badge_new_period`, `badge_custom_show`, `badge_custom_source`, `badge_custom_tag_prefix` | nhãn New và nhãn tùy chỉnh, đọc trong [product-badges](product-badges-liquid.md) | Ngay |
+| `badge_sale_in_price` | phần giảm cạnh giá: `percentage` (mặc định), `amount`, `off` (mục 1.14) | Ngay |
 | `card_quick_add_icon` (mặc định `header` = icon giỏ hàng), `card_quick_view_icon` (mặc định `expand`) | chọn SVG cho nút quick add / quick view qua `render 'icon'` (bảng ánh xạ mục 1.9; 2 option NỢ SVG, 2 ánh xạ giả định) | **Ngay** (FIX-31, 2026-12-18; Grep `settings.card_quick_` trong snippet) |
 | `radius_product_cards`, `radius_product_badges` (qua biến 2a) | bo góc media thẻ (`--stf-card-radius-factor` × `--stf-radius-md`) và badge (`--stf-badge-radius-factor` × `--stf-radius-xs`) | **Ngay** (FIX-31; trước đó rỗng) |
 | `card_quick_view_action` | **ĐÃ XÓA** (2026-12-11) | — |
 
-Khóa dịch: `product_card.*` (18 khóa, bảng ngay dưới). Khóa schema: xem [en-default-schema-json.md](en-default-schema-json.md) mục 1h.
+Khóa dịch: `product_card.*` (20 khóa, bảng ngay dưới). Khóa schema: xem [en-default-schema-json.md](en-default-schema-json.md) mục 1h.
 
 **Khóa locale dùng ở file này** (Grep `product_card.` 2026-12-11):
 | Khóa | Dùng cho |
@@ -337,7 +406,8 @@ Khóa dịch: `product_card.*` (18 khóa, bảng ngay dưới). Khóa schema: xe
 | `add_to_cart_named` | `aria-label` nút "+" |
 | `size_add_named`, `size_sold_out_named` | `aria-label` ô size (trong snippet sizes) |
 | `adding`, `added`, `add_error` | `data-adding/added/failed` của `.product-card__status` |
-| `sold_out`, `badge_*`, `from_price`, `sale_price`, `regular_price`, `swatch_more`, `rating*` | badge, giá, swatch, rating |
+| `sold_out`, `badge_*`, `from_price`, `sale_price`, `regular_price`, `swatch_more`, `rating*` | badge (trong `product-badges`, `sale-label`), giá, swatch, rating |
+| `discount` | chữ ẩn "Discount" trước "-20%" cạnh giá (2026-12-26) |
 | `swatch_more_view` | phần chữ ẩn của "+N", dùng cho cả hai hành vi (FIX-34); nhận `count` và `product` |
 **Đã xóa:** khóa quick view của "+N" (FIX-34, mục 1.10), `swatch_more_label` (PRD-08d), `add_to_cart`, `choose_options`, `choose_options_named` (nút chữ). Grep 2026-12-11 không còn nơi nào trong `snippets/ sections/ blocks/ assets/` dùng ba khóa này (`quick_view.add_to_cart` là khóa khác). Locale ngôn ngữ khác: chỉ có `en.default*.json`, không có gì cần đồng bộ.
 
@@ -358,6 +428,7 @@ Tầng 3: một `{% stylesheet %}` cuối file; KHÔNG có `{% style %}` ngoài 
 | `.product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch))` → `display: none` | Màu có k < n ảnh: các vùng không có ảnh bị bỏ, k vùng còn chia đều; còn 1 vùng thì không vạch |
 | `@media (hover: none)`: `.product-card .product-card__image--secondary { display: none }` | PRD-19d: cảm ứng không hover được nên giữ ảnh 1 (chạm để lại `:focus-within`). Dùng `display: none` thay vì ẩn bằng độ mờ: ảnh `lazy` không có hộp thì **không bị tải**. Áp cho cả ảnh phụ của màu đã chọn. Không còn phụ thuộc thứ tự nguồn vì luật khai `display`, không tranh thuộc tính với luật hiện ảnh. Cái mất (người dùng chốt 2026-12-22): chạm vào thẻ không còn thoáng hiện ảnh thứ hai |
 | `.product-card__swatch-more` (PRD-08d): `position: relative`, `text-decoration: none`; `::before` trong suốt `inset: calc(var(--stf-space-4) * -1) 0`; hover (trong `@media (hover: hover)`) đảo `color: scrim` / `background: on-media`; focus-visible dùng chung luật halo với `.product-card__icon` | Mục 1.8 |
+| `.product-card__badge { overflow-wrap: anywhere }`; luật chia chỗ nhãn và ô màu; `@container product-card (width < 8rem)` | Mục 1.14. Màu `--new`, `--custom` nằm ở `product-badges.liquid` |
 | `@media (width < 48em)`: `.product-card__icon--quick-view { display: none }`; `.product-card__action[data-error] .product-card__status { inset-block-end: calc(100% + var(--stf-space-8)) }` | FIX-34: không quick view trên điện thoại (luật phải đứng sau `display: grid` của `.product-card__icon`); dòng lỗi nằm cách nút "+" một khoảng |
 | `.product-card__swatch-input:focus-visible + .product-card__swatch::after` + `forced-colors` | Vòng focus hai tông; `forced-color-adjust: none` bị `::after` kế thừa nên màu hệ thống đặt tường minh |
 | Cỡ chữ tiêu đề/giá `--stf-fs-md`/`--stf-lh-md` | Biên bản PRD-08 12-09 "A" (13/20). **Lưu ý:** giá trị do người làm chọn, designer chưa xác nhận trong tài liệu này |
@@ -365,6 +436,7 @@ Tầng 3: một `{% stylesheet %}` cuối file; KHÔNG có `{% style %}` ngoài 
 ## 7. Hiệu năng và ngân sách
 | Mục | Trần | Đo (điều kiện) |
 |---|---|---|
+| CSS thêm ở product-badges-more (nhãn, thẻ, giá) | 1,5 KB | **+1.451 B** min (mục 1.14). `product-card` + `product-card-sizes` nay 15.640 B; Lighthouse: không chậm hơn bản trước |
 | CSS thẻ (product-card + product-card-sizes, min), PRD-08d | **14.400 B** (Biên bản 12-18) | **14.396 B** (báo cáo T02-P1). Request, JS theme (11) và CSS file (2) bằng B0; CLS thẻ = 0 (T06-P1) |
 | CSS thẻ, PRD-08c (lịch sử) | **13.600 B** (Biên bản PRD-08c T04; chuỗi 10.650 → ~13.150 → 13.600) | **13.536 B** (báo cáo nghiệm thu; chưa tự chạy lại minify) |
 | JS `product-card.js` (min) | **3.300 B** (Biên bản T04, từ 3.151) | 3.193 B min (báo cáo). `wc -c` raw 7.285 B, gzip raw (có chú thích) 2.614 B, 2026-12-11. JS lúc tải so `dev`: −4.306 B min (T06-P2, vì bỏ `carousel-slider.js` khỏi thẻ) |
@@ -378,6 +450,8 @@ Tầng 3: một `{% stylesheet %}` cuối file; KHÔNG có `{% style %}` ngoài 
 | Trạng thái | Hành vi (từ code) |
 |---|---|
 | 1 ảnh | Không `has_zones`: không chia vùng, không vạch. Nợ kiểm (AC-T02a-N1) |
+| Từ 2 nhãn, chữ phóng to | Khung ảnh cao tối thiểu 7.5rem, có thể cao hơn thẻ bên cạnh (mục 1.14) |
+| Sản phẩm giảm giá, thẻ hiện "From …" | Không có phần giảm cạnh giá |
 | ≥ 6 ảnh | `zone_count = at_most 5` |
 | Hết hàng toàn bộ | `can_add_to_cart` false: ẩn "+" và lưới, badge hết hàng giữ; kính lúp vẫn có |
 | Có option Size, dưới 48em (FIX-34, mọi số cỡ) | Lưới ẩn (`display: none`, không focus được), không có kính lúp; muốn chọn size thì vào trang sản phẩm qua link tên hoặc "+N". Từ 48em lưới hiện (trần 10) |
@@ -425,10 +499,14 @@ Kết quả báo cáo nghiệm thu (T07-A1, Chromium + Firefox): axe 0 trên `/c
 15. (PRD-08d, lịch sử) HTML mặc định trên `/collections/all` giống hệt trước PRD-08d trừ "+N" và class `--sizes-many` (T01-N3: 24 + 10 thẻ, 0 khác).
 16. (FIX-31) Mặc định: nút `.product-card__icon--add` in SVG giỏ hàng (không còn `+`), `--quick-view` in `zoom-in`; `aria-label` không đổi. Đổi `card_quick_add_icon` sang `icon-plus` → `plus`; `card_quick_view_icon` sang `magnifier` → `search`. 0 lần in `arrow-right`. `theme check --path .`: 6 cảnh báo, LiquidComplexity product-card = 123.
 17. (FIX-31) Media thẻ computed `border-radius` = factor × 12px; badge = factor × 6px (Square 0, Rounded 1×, Pill 9999× chỉ badge).
+18. (product-badges-more) Setting mặc định, sản phẩm một mức giá đang giảm 20 %: `.product-card__price-saving` = "-20%", ngay trước là chữ ẩn "Discount". Thẻ "From …": 0 phần tử này.
+19. (product-badges-more) Thẻ không bao giờ có quá 2 `.product-card__badge`.
+20. (product-badges-more) Thẻ 2 nhãn, không có ô màu trên ảnh, 320, 360 và 375 px, chữ 200 %: nút "+" che 0 px² chữ nhãn; đáy các thẻ cùng hàng lệch ≤ 1 px. Chữ 100 %: khung ảnh cao như thẻ một nhãn.
 
 Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-slides-ready`, `data-product-card-form`, đổi tham số `{% doc %}`, class hoặc `data-*`, thêm/đổi/nối setting `card_*` (kể cả FR-PCH-1; FIX-31 đã nối icon), designer gửi SVG "Eye"/"Tote bag minimal" hoặc xác nhận ánh xạ basket, đổi `max_zones` hay ngưỡng 10 size, đổi trần byte (hiện 14.400 B), đổi ngưỡng ẩn 48em (CSS và `product-card.js` phải cùng mốc), đổi giá trị của select `card_image_hover`, thêm nơi gọi production (PRD-16 `search-result-card`), hoặc foundation áp hệ số bo góc.
 
 ## Câu hỏi mở
+- (product-badges-more) Đo lại trên trang thật sau khi có `min-height`: T02-A1 ở 320, cùng T02-N1, N2, P2.
 - (PRD-08d) Vùng bấm "+N" 27×24 px do người làm chọn: designer xác nhận. (Câu hỏi về trần 6 size đã hết hiệu lực từ FIX-34.)
 - (FIX-34) Tên "+N" đọc "view …" kể cả khi từ 48em bấm vào mở quick view: chủ dự án có chấp nhận lâu dài không? Kế hoạch chỉ ghi "một câu trung tính đúng cho cả hai".
 - (FIX-34) Chờ người: kiểm thẻ trên iPhone 8 Plus thật (AC-F34-8).
@@ -444,4 +522,4 @@ Cập nhật tài liệu này khi: đổi hợp đồng `data-swatch-*`, `data-s
 - (PRD-08c, §0.5 luật 1) `product-card.liquid` vẫn lớn (≈ 43,7 KB raw, ~500 dòng Liquid trước `{% stylesheet %}`) và làm: tính trạng thái, bản đồ size/màu, ghép ảnh swatch, markup, CSS. Đã tách lưới size; có tách thêm phần "bản đồ biến thể" hay không chưa được quyết. Hỏi lead.
 - Cỡ chữ 13/20 cho tiêu đề và giá, tương phản giá lệch ảnh, kiểu ô "đã chọn" 2 px, +4/+6 px chiều cao do tiêu đề 24 px: designer xác nhận (PRD-08/08b). Lý do chọn viền 2 px chưa được ghi nhận.
 - (PRD-08b) P2 thứ tự nguồn quanh `hover:none`: thêm chú thích hay đổi selector? css-builder/lead quyết.
-- Số khóa `product_card.*` (18, đếm từ `locales/en.default.json` 2026-12-11) cần giữ khớp khi sửa locale.
+- Số khóa `product_card.*` (20, đếm từ `locales/en.default.json` 2026-12-26) cần giữ khớp khi sửa locale.

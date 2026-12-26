@@ -57,7 +57,7 @@ Nguồn: Biên bản chốt §0 (người dùng "ok" 2026-12-03, "phương án d
 Hai tiêu đề `popular_searches_title`, `featured_products_title` in qua `safe-rich-text` (`inline: true`), không còn in thẳng (FIX-40; HTML trước/sau của hai chỗ này chưa đo). Xem [safe-rich-text-liquid.md](safe-rich-text-liquid.md).
 
 Trống cả menu lẫn sản phẩm: `#SearchDrawer-Empty` rỗng (0 con, cao 0) giống ảnh thiết kế 01 (T01-N3). Section mặc định trong group có `settings: {}` ([overlay-group-json.md](overlay-group-json.md)).
-**Lưu ý:** `theme-settings.csv` chỉ có `search_empty_collection` (đang "Chưa nối"); kế hoạch §4 ghi cần FR xác nhận với chủ dự án. Cần chủ dự án xác nhận setting nào là chuẩn.
+**Đừng nhầm với `search_empty_collection`** (Theme settings, nhóm Search). Setting đó là collection gợi ý khi tìm KHÔNG RA kết quả, do `sections/predictive-search.liquid` và `sections/main-search.liquid` đọc; file này không đọc. `featured_products` ở bảng trên hiện khi khách CHƯA nhập gì. Lead chọn nghĩa này ngày 2026-12-26 (`docs/plans/search-empty-collection.md`), người dùng chưa duyệt từng chi tiết. Xem [predictive-search-liquid.md](predictive-search-liquid.md) mục 1.4.
 
 ## 3. Cấu trúc HTML (hợp đồng DOM)
 ```
@@ -87,7 +87,13 @@ search-drawer#SearchDrawer[data-section-id][data-error-text][data-results-src]
 | 4 | form, ô nhập, Empty, stack/loading/message, tab, lưới, link, thẻ | `{% stylesheet %}` của file này |
 | 5 | không có `{% style %}` | — |
 Giá trị lấy từ token (`--stf-space-*`, `--stf-size-*`, `--stf-scheme-*`, `--stf-border-thin`). Các ghi chú "overrides base.css" trong code: input `background-color: transparent`, `appearance: none`, `text-transform: uppercase` (spec Q7), `a` màu chữ.
-**Bẫy:** (1) dải `.search-drawer__loading/__message` có `min-height: var(--stf-size-44)` che đúng hàng tab; đổi `min-height` tab thì đổi cả hai. (2) Tab dùng `text-decoration: underline` thay border để không dịch bố cục và vẫn thấy ở forced-colors. (3) `.search-result-card__*` ở đây, không ở snippet ([search-result-card-liquid.md](search-result-card-liquid.md)).
+**Bẫy:** (1) dải `.search-drawer__loading/__message` có `min-height: var(--stf-size-44)` che đúng hàng tab; đổi `min-height` tab thì đổi cả hai. (2) Tab dùng `text-decoration: underline` thay border để không dịch bố cục và vẫn thấy ở forced-colors. (3) `.search-result-card__*` ở đây, không ở snippet ([search-result-card-liquid.md](search-result-card-liquid.md)). (4) `.search-drawer__empty` dùng ở HAI nơi: `#SearchDrawer-Empty` của file này và lớp bọc câu "không có kết quả" + gợi ý trong `sections/predictive-search.liquid`. Đổi class hay luật thì kiểm cả hai.
+
+**`.search-drawer__empty { grid-template-columns: minmax(0, 1fr) }`** (2026-12-26)
+- **Vấn đề.** Từ khi có gợi ý, câu "không có kết quả" nằm trong grid này. Cột ngầm `auto` không co nhỏ hơn từ dài nhất, nên một từ khóa dài viết liền đẩy cột rộng ra: đo trên trang tĩnh, nội dung rộng 960 px trong khung 335 px.
+- **Giải pháp.** Khai cột rõ ràng với mức tối thiểu 0, cột luôn bằng khung. Sau sửa: từ khóa 120 ký tự không tràn ngang ở 320 và 375 (Chromium, Firefox, WebKit).
+- **Được:** một khai báo, không thêm class. **Mất:** luật áp cho cả `#SearchDrawer-Empty`, nên sửa vì gợi ý vẫn phải kiểm trạng thái chưa nhập.
+- **Cách khác đã cân nhắc:** chưa được ghi nhận.
 **Chưa ánh xạ token (FR-SD-1, FR-SD-2):** nền thẻ #ECEBE9 → tạm `--stf-scheme-bg-secondary`; nút đóng #EDEDED; cỡ 148/200. Xem `docs/foundation-requests.md`.
 
 ## 5. JavaScript
@@ -122,7 +128,7 @@ Có. Xem [search-drawer-js.md](search-drawer-js.md) và [search-drawer-results-j
 | Chưa nhập / xóa hết | `#SearchDrawer-Empty` theo setting; trống setting → vùng trắng |
 | Đang tải | "Searching…" (`search_drawer.loading`) che hàng tab cũ |
 | Có kết quả | tab + lưới ([predictive-search-liquid.md](predictive-search-liquid.md)) |
-| Không kết quả | một dòng `search.no_results` (từ fragment) |
+| Không kết quả | dòng `search.no_results`; thêm tiêu đề và tối đa 4 thẻ nếu `search_empty_collection` có sản phẩm (từ fragment, [predictive-search-liquid.md](predictive-search-liquid.md) mục 1.4) |
 | Lỗi mạng/500/429 | `data-error-text` vào `#SearchDrawer-Message`; kết quả cũ bị xóa, truy vấn giữ |
 | Không JS | icon là link `/search`; form gửi `GET` |
 
@@ -137,13 +143,14 @@ Chi tiết [impact-map.md](impact-map.md). Dùng: `snippets/overlay-dialog.liqui
 5. Chuỗi dài 1,5× ở 320: `scrollWidth` = 320, không cuộn ngang.
 6. JS tắt: icon là link; Enter ở form → `/search?q=`.
 7. `#SearchDrawer-Empty` có 0 con khi 2 setting trống.
-8. Minify CSS (search-drawer + main-search): 3.104 B ≤ 3.200 B.
+8. Minify CSS (search-drawer + main-search): 3.104 B ≤ 3.200 B (số trước 2026-12-26; sau khi thêm `grid-template-columns` ở `.search-drawer__empty` chưa đo lại).
 9. Id trùng cùng trang: 0.
+10. Có `search_empty_collection`, gõ `title:zzzzqx`: đúng 4 thẻ. Gõ một từ 120 ký tự liền không ra kết quả ở 320 và 375: vùng cuộn của ngăn có `scrollWidth ≤ clientWidth`.
 
 ## Câu hỏi mở
 1. Lý do `options[prefix]=last` chưa được ghi nhận ở Biên bản: hỏi liquid-builder/lead.
 2. Thứ tự `["cart-drawer", "search-drawer"]` trong group: lý do chưa ghi nhận: hỏi lead.
 3. Designer xác nhận: nút đóng 28 hay 36 (đang 36); mobile = drawer toàn chiều rộng; placeholder #8D8D8D (tương phản 3,32) và giá #6F6F6E (4,22) đang thay bằng `--stf-scheme-text-secondary`; nền thẻ #ECEBE9 (FR-SD-1).
-4. Chủ dự án: setting `search_empty_collection` trong `theme-settings.csv` có thay cho 4 setting của section không.
+4. Đã trả lời 2026-12-26 (lead): `search_empty_collection` không thay setting nào của section, hai bên dùng cho hai trạng thái khác nhau (mục 2).
 
 Cập nhật tài liệu này khi: đổi setting, id `SearchDrawer-*`, wrapper stack, trần CSS/JS, hoặc PRD-08 thay thẻ.

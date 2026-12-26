@@ -1,9 +1,9 @@
 # theme.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `layout/theme.liquid`
-Liên quan: [cart-drawer-js.md](cart-drawer-js.md) · [overlay-group-json.md](overlay-group-json.md) · [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [header-group-json.md](header-group-json.md) · [footer-group-json.md](footer-group-json.md) · [trust-icons-liquid.md](trust-icons-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [policy-styles-liquid.md](policy-styles-liquid.md) · [impact-map.md](impact-map.md)
+Liên quan: [cart-drawer-js.md](cart-drawer-js.md) · [overlay-group-json.md](overlay-group-json.md) · [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [header-group-json.md](header-group-json.md) · [footer-group-json.md](footer-group-json.md) · [trust-icons-liquid.md](trust-icons-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [policy-styles-liquid.md](policy-styles-liquid.md) · [back-to-top-liquid.md](back-to-top-liquid.md) · [reveal-on-scroll-liquid.md](reveal-on-scroll-liquid.md) · [impact-map.md](impact-map.md)
 
-Layout gốc của mọi trang. Viết tay. Tài liệu này mới chỉ ghi phần PRD-01 (script overlay-dialog) PRD-03 (header group) và PRD-04 (skip link, `#MainContent`) thêm vào; phần còn lại của layout chưa được tài liệu hóa.
+Layout gốc của mọi trang. Viết tay. Tài liệu này ghi từng phần được thêm vào layout, mỗi phần một mục (1 đến 1k); phần có từ trước PRD-01 chưa được tài liệu hóa.
 
 ## 0. Trước khi sửa tay
 Nguồn sự thật: file thật. Thứ tự `<head>`: `base.css` → `css-variables` → `content_for_header` (giữ nguyên, không bọc).
@@ -36,9 +36,10 @@ Hai thay đổi trong `<body>`:
 {% sections 'header-group' %}
 <main role="main" tabindex="-1" id="MainContent">
 ```
+(Bản hiện nay: skip link nằm trong `<nav>`, mục 1c-bis; thẻ `<main>` có thêm thuộc tính có điều kiện, mục 1k.)
 - **Vấn đề:** người dùng bàn phím phải Tab qua header mỗi trang trước khi tới nội dung (WCAG 2.4.1).
-- **Giải pháp:** link "Skip to content" là phần tử đầu của `<body>`, trỏ tới `id="MainContent"`; `main` đã có `tabindex="-1"` nên nhận focus được khi nhảy tới.
-- **Ưu:** Tab đầu tiên là skip link (đã đo T07-A1: Tab skip → Menu → logo → Account → Search → Cart → main). **Nhược:** class `skip-link` **không có style ở base.css**: luật nằm trong `{% stylesheet %}` của `sections/site-header.liquid` (tạm, `MOVE→base.css FR-SH-2`). Trang không có section site-header (gỡ khỏi group) thì skip link hiện chữ thô không ẩn. `theme check` cảnh báo `ValidScopedCSSClass` cho `skip-link` ở file này (đã biết, chờ FR-SH-1/2).
+- **Giải pháp:** link "Skip to content" là link đầu tiên theme in trong `<body>`, trỏ tới `id="MainContent"`; `main` đã có `tabindex="-1"` nên nhận focus được khi nhảy tới.
+- **Ưu:** Tab đầu tiên là skip link (đã đo T07-A1: Tab skip → Menu → logo → Account → Search → Cart → main). **Nhược:** link chỉ hiện khi có `:focus-visible`, người dùng chuột không thấy. Kiểu `.skip-link` nằm ở `assets/base.css` (FR-SH-2 đã áp, [base-css.md](base-css.md) mục 2.4), không phụ thuộc section site-header.
 - **Khóa dịch:** `accessibility.skip_to_content` = "Skip to content" ([en-default-json.md](en-default-json.md)).
 - **Cách khác:** lý do chọn link đầu body thay cách khác chưa được ghi nhận (kế hoạch ghi thẳng "skip link trước `{% sections 'header-group' %}`").
 
@@ -88,6 +89,7 @@ Dòng thêm, giữa `</main>` và `{% sections 'overlay-group' %}`:
   {% sections 'footer-group' %}
 </footer>
 ```
+(Bản hiện nay: ngay sau footer group, vẫn trong `<footer>`, có thêm lời gọi `back-to-top` có điều kiện, mục 1j.)
 - **Vấn đề.** Dải trust-icons phải hiện ở chân mọi template và nằm trong một landmark (axe `region`, mục tiêu a11y 100).
 - **Giải pháp** (Biên bản PRD-12a và G2a, 2026-12-06): group `footer` ([footer-group-json.md](footer-group-json.md)); layout bọc bằng `<footer>` (landmark `contentinfo`), section không tự là `<footer>`.
 - **Ưu:** mọi template có dải; một landmark cho cả footer (PRD-12b thêm `site-footer` vào cùng group). **Nhược:** R4 mọi trang; `<footer>` luôn có trong HTML kể cả khi group trống; group hoặc section lỗi ảnh hưởng mọi trang. Bẫy thứ tự upload như [header-group-json.md](header-group-json.md) mục 3.
@@ -125,7 +127,45 @@ Dòng thêm, trong `<main>`, ngay trước `{{ content_for_layout }}`:
 - **Giải pháp.** Layout gọi một snippet chỉ chứa CSS: [policy-styles-liquid.md](policy-styles-liquid.md).
 - **Ưu.** Không in thẻ HTML nào. **Nhược.** R4: CSS của snippet nằm trong bundle chung nên tới **mọi** trang (700 B min); `if` không giảm được phần này.
 
+## 1j. Nút lên đầu trang (back-to-top, 2026-12-26)
+Hai chỗ đổi, cùng điều kiện `settings.back_to_top_enable` (mặc định tắt):
+```liquid
+<html lang="{{ request.locale.iso_code }}"{% if settings.back_to_top_enable %} id="top"{% endif %}>
+```
+```liquid
+{% sections 'footer-group' %}{% if settings.back_to_top_enable %}
+  {% render 'back-to-top',
+    scheme: settings.back_to_top_color_scheme.id,
+    position: settings.back_to_top_position,
+    show_after: settings.back_to_top_show_after,
+    show_mobile: settings.back_to_top_show_mobile
+  %}
+{%- endif %}
+```
+- **Vấn đề.** Tám setting `back_to_top_*` có trong theme editor nhưng không có nút nào.
+- **Giải pháp.** Layout giữ điều kiện và truyền setting thành tham số; HTML và CSS nằm trong [back-to-top-liquid.md](back-to-top-liquid.md). Ba setting cỡ và khoảng cách đi qua biến ở `snippets/css-variables.liquid`, nên không có trong lời gọi.
+- **Vì sao `id="top"` ở `<html>`.** Link `#top` cuộn được mà không cần id, nhưng khi đó Tab có thể đi tiếp từ cuối trang. Có id thì Tab kế tiếp vào skip link. Đặt ở `<body>` đã bị loại: Firefox bỏ qua skip link.
+- **Vì sao trong `<footer>`.** Đặt sau `</footer>` thì nút nằm ngoài mọi landmark, axe báo `region`. CSS của nút dựa vào quan hệ `body > footer > .sn-back-to-top`: **đừng bọc thêm thẻ hay chuyển chỗ.**
+- **Vì sao `{% if %}` viết liền sau footer group.** Lý do chưa được ghi trong code; task chỉ yêu cầu khi tắt setting thì HTML giống bản trước.
+- **Được.** 0 JS; tắt thì không in phần tử nào. **Mất.** R4: bật là có ở mọi trang, `body` thành `position: relative`; id `top` không dùng lại được cho phần tử khác.
+- **Cách khác.** Nghe cuộn bằng JS: loại, vì thêm JS trên mọi trang.
+
+## 1k. Section trượt vào khi cuộn (reveal-on-scroll, 2026-12-26)
+Thẻ `<main>`:
+```liquid
+<main role="main" tabindex="-1" id="MainContent"{% if settings.animations_enable and settings.animations_reveal_on_scroll %} {% render 'reveal-on-scroll' %}{% endif %}>
+```
+- **Vấn đề.** Hai setting `animations_enable`, `animations_reveal_on_scroll` mặc định bật nhưng không có tác dụng.
+- **Giải pháp.** Snippet in đúng một thuộc tính `data-reveal-on-scroll` vào thẻ và mang theo CSS: [reveal-on-scroll-liquid.md](reveal-on-scroll-liquid.md). Điều kiện dùng `and`: tắt một trong hai là hết hiệu ứng, thẻ `<main>` trở về như cũ. Dấu cách trước `render` nằm trong `if` cũng vì vậy.
+- **Vì sao gắn ở `<main>`.** CSS chỉ chọn section là con trực tiếp của `<main>`, nên header, footer và overlay group không bị chạm.
+- **Được.** Một điều kiện, 0 JS, không sửa section nào. **Mất.** R4: mặc định bật ở mọi cửa hàng; snippet chạy *bên trong* thẻ mở, **in thêm thẻ HTML là vỡ `<main>`**; tắt rồi CSS (554 B minified) vẫn có thể nằm trong bundle.
+- **Cách khác.** `{% style %}` trong snippet để tắt là 0 byte: loại, vì luật tĩnh nằm sai tầng CSS.
+
+**Trạng thái kiểm của 1j và 1k (2026-12-26):** code đã rà, đạt trên trang tĩnh ở ba trình duyệt. Trang thật, axe và Lighthouse **CHƯA kiểm**.
+
 ## 2. Tự kiểm tra
+0j. (reveal-on-scroll) Hai setting bật: `#MainContent` có đúng 1 `data-reveal-on-scroll`. Tắt một trong hai: 0 thuộc tính.
+0i. (back-to-top) Bật: `<html>` có `id="top"`, đúng 1 `footer > .sn-back-to-top`. Tắt: `<html>` không có `id`, 0 `.sn-back-to-top`.
 0h. (PRD-31) `/policies/terms-of-service`: `.shopify-policy__container` rộng tối đa 960px, đúng 1 `h1` trong `main`.
 0g. (FIX-36) Trang dùng layout: đúng 1 thẻ `og:title` và đúng 1 `og:url` trong `<head>`.
 0f. (FIX-31) Có ảnh `favicon`: đúng 1 `link[rel=icon]` trong `<head>`, `href` chứa `width=32&height=32`, 0 `link[rel=preload]` cho nó. Không ảnh: 0 `link[rel=icon]`.
@@ -138,4 +178,4 @@ Dòng thêm, trong `<main>`, ngay trước `{{ content_for_layout }}`:
 4. Mọi template: đúng 1 `.announcement-bar` nằm trước `<main>` (với header group mặc định).
 5. Tab lần đầu (đóng banner cookie trước): focus ở `.skip-link`, Enter đưa focus vào `#MainContent`; trang có đúng 1 phần tử `id="MainContent"`.
 
-Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}`, đổi `<footer>`/`{% sections 'footer-group' %}`, hoặc thẻ `cart-drawer.js`/`search-drawer.js`, FR-SH-2 được áp (skip link chuyển sang base.css), đổi thẻ favicon (mục 1g), đổi dòng render `social-meta` (mục 1h), hoặc đổi dòng render `policy-styles` (mục 1i).
+Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}`, đổi `<footer>`/`{% sections 'footer-group' %}`, hoặc thẻ `cart-drawer.js`/`search-drawer.js`, đổi thẻ favicon (mục 1g), đổi dòng render `social-meta` (mục 1h), đổi dòng render `policy-styles` (mục 1i), đổi `id="top"` hoặc lời gọi `back-to-top` (mục 1j), hoặc đổi thuộc tính của `<main>` (mục 1k).

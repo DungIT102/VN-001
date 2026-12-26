@@ -148,7 +148,7 @@ Toàn bộ nằm ở tầng 3 (`{% stylesheet %}` của snippet). Không có `{%
 | CLS khi mở, đóng, `.glb` hỏng | 0 | 375 và 1440, lưới 1440; đo trước lần sửa cuối của `product-model.js` |
 | LCP `/products/qa-3d-only`, trước và sau | điện thoại 2592 và 2567 ms; máy tính 843 và 826 ms | trung vị 6 lượt mỗi vế, theme dev và proxy |
 
-**Lưu ý:** số CSS trên vượt mức 3,7 KB lead ghi ngày 2026-12-25 (xem Câu hỏi mở).
+**Trần CSS: 4.200 B** (nâng từ 3.700 ngày 2026-12-26, lead quyết theo ủy quyền của người dùng). Phần tăng là luật tránh nút, chữ đè nhau khi khung hẹp và chữ 200 %.
 
 ## 7. Trạng thái và nội dung biên
 | Trường hợp | Kết quả |
@@ -172,5 +172,4 @@ Toàn bộ nằm ở tầng 3 (`{% stylesheet %}` của snippet). Không có `{%
 Cập nhật tài liệu này khi: đổi tham số, đổi tên `data-*` hoặc `data-state`, Task.03c được commit, hoặc Shopify đổi class của trình xem.
 
 ## Câu hỏi mở
-- CSS 4.147 B vượt mức 3,7 KB ghi trong Lịch sử task. Có nâng mức hay phải cắt bớt? Lead trả lời.
 - `data-model-error` không file nào chọn tới. Giữ làm móc kiểm thử hay bỏ? Lead trả lời.

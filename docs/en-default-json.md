@@ -12,7 +12,9 @@ Nguồn sự thật: file. Các locale ngôn ngữ khác (nếu có) cần khóa
 | Khóa | Giá trị | Dùng ở |
 |---|---|---|
 | `accessibility.close` | `Close` | `aria-label` nút đóng trong `snippets/overlay-dialog.liquid` |
-Nằm cạnh `accessibility.opens_new_window` và `accessibility.label_opens_new_window`.
+| `accessibility.back_to_top` (2026-12-26) | `Back to top` | tên truy cập (chữ ẩn) của nút lên đầu trang, `snippets/back-to-top.liquid:19`; xem [back-to-top-liquid.md](back-to-top-liquid.md) |
+
+`accessibility.close` nằm cạnh `accessibility.opens_new_window` và `accessibility.label_opens_new_window`.
 
 **Bẫy:** khóa nay dùng chung; đổi nghĩa là đổi tên truy cập mọi nút đóng dùng khóa này. Đổi tên khóa: snippet không báo lỗi, chỉ hiện chuỗi thiếu dịch.
 
@@ -112,6 +114,7 @@ Nguồn: `git diff dev..HEAD -- locales/`. T05 gom khóa lặp giữa search-dra
 | `search.placeholder` | `Search for...` | placeholder cả hai ô |
 | `search.submit` | `Search` | nút gửi `/search` |
 | `search.no_results` | `No results for “{{ terms }}”` | `predictive-search` (dòng + `data-live-text`) và `main-search`; `terms:` |
+| `search.suggestions_heading` (2026-12-26) | `You may also like` | tiêu đề nhóm sản phẩm gợi ý khi tìm không ra: `<h2>` ở `sections/main-search.liquid:60`, `<h3>` ở `sections/predictive-search.liquid:87`. Chỉ in khi `settings.search_empty_collection` có sản phẩm |
 | `search.drawer_form_label` | `Quick search` | `aria-label` form trong drawer |
 | `search.page_form_label` | `Search store` | `aria-label` form `/search` (khác tên để 2 landmark phân biệt) |
 | `search_drawer.loading` | `Searching…` | `#SearchDrawer-Loading` |
@@ -167,7 +170,7 @@ Nguồn: Grep `locales/en.default.json`. Chèn trước `main_search`.
 | `list_collections.empty` | `No collections` | câu khi 0 collection |
 **Bẫy.** `pagination.*` tách khỏi `main_search.*` (main-search có phân trang riêng). Khóa lệch tên: Liquid chỉ in chuỗi thiếu dịch, không lỗi. Chi tiết [pagination-liquid.md](pagination-liquid.md), [main-list-collections-liquid.md](main-list-collections-liquid.md). Ngôn ngữ khác: chỉ có `en.default*`.
 
-## 1m. Khối `product_card` (PRD-08, PRD-08c; 18 khóa, cập nhật 2026-12-11)
+## 1m. Khối `product_card` (PRD-08, PRD-08c; 20 khóa, cập nhật 2026-12-26)
 Nguồn: Grep `locales/en.default.json` (chèn trước `blocks`). Dùng ở `snippets/product-card.liquid` ([product-card-liquid.md](product-card-liquid.md)) và `snippets/product-card-sizes.liquid` ([product-card-sizes-liquid.md](product-card-sizes-liquid.md)).
 | Khóa | Giá trị | Dùng ở |
 |---|---|---|
@@ -177,10 +180,14 @@ Nguồn: Grep `locales/en.default.json` (chèn trước `blocks`). Dùng ở `sn
 | `sold_out` | `Sold out` | badge hết hàng |
 | `adding`, `added`, `add_error` | `Adding to cart…`, `Added to cart`, `Could not add to cart. Please try again.` | `data-adding`/`data-added`/`data-failed` của `.product-card__status` (đọc bởi `assets/product-card.js`) |
 | `badge_sale`, `badge_percent_off`, `badge_amount_off` | `Sale`, `-{{ percent }}%`, `Save {{ amount }}` | badge giảm giá theo `badge_sale_type` |
+| `badge_new` (2026-12-26) | `New` | badge hàng mới, `snippets/product-badges.liquid:116` |
+| `discount` (2026-12-26) | `Discount` | chữ ẩn đứng trước mức giảm cạnh giá, chỉ khi `badge_sale_in_price` là `percentage`: `snippets/product-card.liquid:540`, `snippets/product-price.liquid:34` |
 | `from_price`, `sale_price`, `regular_price` | `From {{ price }}`, `Sale price`, `Regular price` | giá (hai khóa sau là chữ ẩn) |
 | `swatch_more` | `+{{ count }}` | "+N" nhìn thấy (`aria-hidden` bỏ từ PRD-08d: chữ này nằm trong tên truy cập) |
 | `swatch_more_view` | `one`/`other`: `more color, view {{ product }}` / `more colors, view {{ product }}`; biến `count`, `product` | chữ ẩn của `a.product-card__swatch-more` (PRD-08d). Tên truy cập = "+N" + chữ này, ví dụ "+23 more colors, view …". Từ FIX-34 dùng cho mọi trường hợp, kể cả khi bấm mở quick view (từ 48em): một câu đúng cho cả hai hành vi |
 | `rating`, `rating_with_count` | `Rated {{ rating }} out of {{ max }}`; `one`/`other` kèm `from {{ count }} review(s)` | chữ ẩn của rating |
+**Thêm 2026-12-26:** `badge_new`, `discount`; đếm trực tiếp trong file: **20** khóa. Các con số bên dưới là của từng thời điểm.
+
 **Đã XÓA ở FIX-34 (2026-12-22):** `product_card.swatch_more_quick_view` (khóa PRD-08d cho "+N" có quick view; "+N" nay luôn dùng `swatch_more_view`). Số khóa `product_card.*`: 19 − 1 = **18** (tính từ con số của doc này). Code viết tay theo khóa đã xóa KHÔNG báo lỗi lúc chạy.
 
 **Đã XÓA ở PRD-08d (2026-12-18):** `product_card.swatch_more_label` (khi đó thay bằng hai khóa, nay chỉ còn `swatch_more_view`; Grep `swatch_more_label` trong `snippets/ sections/ blocks/ assets/ config/ locales/ templates/`: 0 kết quả). Số khóa `product_card.*`: 18 − 1 + 2 = **19** (tính từ con số 18 của doc này; chưa đếm lại trực tiếp trong file). Code viết tay theo `swatch_more_label` KHÔNG báo lỗi lúc chạy, chỉ hiện khóa thô/rỗng.
@@ -353,6 +360,7 @@ Chỉ có `en.default*`.
 Khi nào hiện câu nào: [cart-line-edit-js.md](cart-line-edit-js.md) mục 3.4. **Bẫy:** `failed`, `both`, `unknown` nói ba tình trạng giỏ khác nhau; đừng viết lại cho giống nhau. Chỉ có `en.default*`.
 
 ## 2. Tự kiểm tra
+0o. (2026-12-26) `theme check --path .` không báo `TranslationKeyExists` cho `accessibility.back_to_top`, `search.suggestions_heading`, `product_card.badge_new`, `product_card.discount`; bật Back to top: link có tên "Back to top"; tìm `title:zzzzqx` khi `search_empty_collection` có sản phẩm: tiêu đề "You may also like".
 0n. (PRD-19d) `theme check --path .` không báo `TranslationKeyExists` cho các khóa mục 1u; trang sản phẩm có video, tiêu đề mặc định: mũi tên đọc "Previous: See it in action @stylist", nút đầu tiên đọc "Play video 1 of <số video>".
 0m. (PRD-08d) `theme check --path .` không báo `TranslationKeyExists` cho `product_card.swatch_more_view`; thẻ có "+N": tên truy cập bắt đầu bằng "+23" và có "more colors" (số nhiều) hoặc "more color" khi `count` = 1, đọc "view <tên>", không có "quick view" (FIX-34).
 0l. (PRD-17c) `theme check --path .` không báo `TranslationKeyExists` cho 6 khóa mục 1s; Grep `gift_card_recipient\.` trong `snippets/product-form.liquid` = 6 khóa khác nhau; sản phẩm gift card với `show_gift_card_recipient` bật: legend đọc "Gift card recipient", 5 nhãn hiện đủ.
@@ -375,6 +383,6 @@ Khi nào hiện câu nào: [cart-line-edit-js.md](cart-line-edit-js.md) mục 3.
 5. (PRD-21a) Dán một bảng vào Custom Liquid: khung có `aria-label` "Table, scroll sideways to see more".
 6. (PRD-20d) Bút chì có tên "Edit options of <tên sản phẩm>"; `theme check` không báo `TranslationKeyExists` cho `cart_line_edit.*`.
 
-Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.skip_to_content`, `carousel.*`, `site_header.*`, `cart_drawer.*` hoặc `cart.*`, `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`, `scroll_row.*`, `products.sticky_bar.*`, `products.videos.*`, `products.style_with.*`.
+Cập nhật tài liệu này khi: thêm ngôn ngữ, đổi khóa `accessibility.close`, `accessibility.back_to_top`, `accessibility.skip_to_content`, `carousel.*`, `site_header.*`, `cart_drawer.*` hoặc `cart.*`, `search.*`, `search_drawer.*`, `predictive_search.*`, `main_search.*`, `scroll_row.*`, `products.sticky_bar.*`, `products.videos.*`, `products.style_with.*`.
 
 (PRD-23, H1) Nhóm khóa mới: `faq`, `media_columns`, `image_with_text`, `media_caption`, `video` (chủ yếu là câu báo trong editor khi section trống; `video` còn có tên nút phát, dừng và câu "Loading video" cho trình đọc màn hình). Ý nghĩa từng khóa: tài liệu của section tương ứng.

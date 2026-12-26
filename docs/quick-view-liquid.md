@@ -1,7 +1,7 @@
 # quick-view.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/quick-view.liquid`
-Liên quan: [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) · [quick-view-js.md](quick-view-js.md) · [product-card-js.md](product-card-js.md) · [product-card-liquid.md](product-card-liquid.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [product-price-liquid.md](product-price-liquid.md) · [variant-options-liquid.md](variant-options-liquid.md) · [product-form-liquid.md](product-form-liquid.md) · [product-form-js.md](product-form-js.md) · [carousel-liquid.md](carousel-liquid.md) · [product-media-video-liquid.md](product-media-video-liquid.md) · [product-model-liquid.md](product-model-liquid.md) · [media-for-color-liquid.md](media-for-color-liquid.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [main-collection-liquid.md](main-collection-liquid.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/quick-view.md` · báo cáo `docs/reports/quick-view.md`
+Liên quan: [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) · [quick-view-js.md](quick-view-js.md) · [product-card-js.md](product-card-js.md) · [product-card-liquid.md](product-card-liquid.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [product-price-liquid.md](product-price-liquid.md) · [sale-label-liquid.md](sale-label-liquid.md) · [variant-options-liquid.md](variant-options-liquid.md) · [product-form-liquid.md](product-form-liquid.md) · [product-form-js.md](product-form-js.md) · [carousel-liquid.md](carousel-liquid.md) · [product-media-video-liquid.md](product-media-video-liquid.md) · [product-model-liquid.md](product-model-liquid.md) · [media-for-color-liquid.md](media-for-color-liquid.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [main-collection-liquid.md](main-collection-liquid.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/quick-view.md` · báo cáo `docs/reports/quick-view.md`
 
 Section này KHÔNG nằm trong template nào. Nó là một "điểm cuối" (endpoint): `assets/quick-view.js` gọi `<url sản phẩm>?section_id=quick-view` (Section Rendering API, viết tắt SRA: Shopify trả về HTML của đúng một section, đã render với sản phẩm của URL đó) rồi chèn kết quả vào hộp thoại quick view. Viết tay. Người đọc nó là `quick-view.js` (qua `DOMParser`), không phải khách trực tiếp.
 
@@ -23,7 +23,7 @@ Section này KHÔNG nằm trong template nào. Nó là một "điểm cuối" (e
 | JS | Không có trong file; `quick-view.js` điều khiển ([quick-view-js.md](quick-view-js.md)) |
 | Ngân sách | CSS: 0 B lúc tải trang collection (Biên bản 12-11); HTML fetch ≤ 30 KB (kế hoạch §8) |
 | Snippet gọi (PRD-17r) | `product-price`, `variant-options`, `product-form` (+ `carousel`, `media-for-color`, `product-media-video` và `product-model` từ PRD-29); `quantity-input` gọi gián tiếp qua `product-form` |
-| Setting | Không có setting riêng và không đọc `settings.*` (Grep 0 kết quả); màu do vỏ quyết ([quick-view-dialog-liquid.md](quick-view-dialog-liquid.md)) |
+| Setting | Không có setting riêng và không đọc `settings.*` (Grep 0 kết quả); phần giảm cạnh giá theo `badge_sale_in_price`, do `product-price` đọc; màu do vỏ quyết ([quick-view-dialog-liquid.md](quick-view-dialog-liquid.md)) |
 
 ## 1. Quyết định kiến trúc (Biên bản chốt `docs/plans/quick-view.md` §0)
 
@@ -127,7 +127,7 @@ Section **không có setting**: schema chỉ có `"name": "t:quick_view.name"`. 
 | `option_values=<id,id>` | Id `product_option_value` đã chọn, Shopify chọn biến thể khớp | `changeVariant()` | Ngay |
 | `variant=` (trong `href` thẻ, từ PRD-08b chọn màu) | JS xóa khi có `option_values` để option quyết định | `sectionUrl()` | Ngay |
 
-Setting liên quan nằm ở nơi khác: `card_quick_view_show` (bật vỏ và `data-quick-view`), `card_quick_view_color_scheme` (màu hộp thoại), xem [main-collection-liquid.md](main-collection-liquid.md), [settings-schema-json.md](settings-schema-json.md). `card_quick_view_action` đã bị xóa (mục 6).
+Setting liên quan nằm ở nơi khác: `card_quick_view_show` (bật vỏ và `data-quick-view`), `card_quick_view_color_scheme` (màu hộp thoại), xem [main-collection-liquid.md](main-collection-liquid.md), [settings-schema-json.md](settings-schema-json.md). `card_quick_view_action` đã bị xóa (mục 6). `badge_sale_in_price` (phần giảm cạnh giá): [product-price-liquid.md](product-price-liquid.md) mục 5b.
 
 ## 3. Cấu trúc HTML
 ```
@@ -151,7 +151,7 @@ Ngoài ba lời gọi dưới đây, section gọi `render 'media-for-color'` (`
 Ba lời gọi trong section (Grep `render 'product-price'|'variant-options'|'product-form'` ở `sections/quick-view.liquid`):
 | Snippet | Tham số section truyền | Ghi chú |
 |---|---|---|
-| `product-price` | `product`, `variant: current_variant` | Biến `--stf-product-price-margin-end` đặt ở `.quick-view__info` (12 px) để cách giá 28 px (12 + gap 16) |
+| `product-price` | `product`, `variant: current_variant`, `show_saving: true` | `show_saving` in phần giảm ("-20%") sau giá gạch; mặc định của snippet là tắt, bỏ đi thì mất mà không báo lỗi. Biến `--stf-product-price-margin-end` đặt ở `.quick-view__info` (12 px) để cách giá 28 px (12 + gap 16) |
 | `variant-options` | `product`, `form_id` = `QuickViewForm-<product.id>`, `id_prefix` = `QuickView-<product.id>`, `name_prefix: 'quick-view-option-'` | `form_id` PHẢI trùng id form của `product-form`: radio nằm ngoài `<form>` nên nối bằng thuộc tính `form=`; lệch thì chọn option không gửi gì, không báo lỗi. `name_prefix` khác mặc định `option-` của snippet |
 | `product-form` | `product`, `variant: current_variant`, `show_quantity: true`, `show_dynamic: true`, `form_id` (cùng biến), `id_prefix: 'QuickView'` | `show_dynamic` in Buy it now; `id_prefix` ghép thành id ô số `QuickView-Quantity-<product.id>` |
 | Chọn thẻ ở phần còn lại của section | Lý do (đã ghi nhận) |
@@ -204,11 +204,12 @@ Nguồn: báo cáo `docs/reports/quick-view.md` (B5), chưa tự chạy lại.
 | Video (PRD-29 T03b, AC C-A1) | đạt (Lịch sử `docs/tasks/product-3d-media.md`). **CHƯA KIỂM:** video không `alt` trên trang thật, Space dừng video ở WebKit, NVDA/VoiceOver, iPhone, theme editor (E31) |
 | Mô hình 3D: bàn phím, axe (C3-A1) | Trang thật, Chromium 1440 và 768: đạt sau FIX-66, axe 0. WebKit, Firefox 1440: bàn phím đạt (axe chỉ chạy ở Chromium). Firefox trong Playwright không vòng Tab về nút X, một `<dialog>` trơn cũng vậy |
 | Câu báo khi 3D mở (C3-A2) | Đạt cho phần của PRD-29, trang thật, Chromium (mục 1.7); WebKit, Firefox ở 768×600, chữ 200 %: che nhiều nhất 0,65 của một nút |
+| Phần giảm cạnh giá (2026-12-26) | axe 0 ở 375 và 1440, trang thật, Chromium. Đổi biến thể thì số đổi đúng 4/4 bước, Chromium và Firefox. WebKit trang thật: chưa kiểm. Chi tiết: [product-price-liquid.md](product-price-liquid.md) mục 5b |
 | Mô hình 3D và câu báo với NVDA/VoiceOver | **CHỜ NGƯỜI** |
 Tên truy cập (giá trị swatch ẩn, " (Sold out)" ẩn, chữ ẩn "Sale price"/"Regular price") nay nằm ở snippet, xem tài liệu từng snippet. Mọi chuỗi qua `t` (mục 7).
 
 ## 7. Khóa locale dùng
-Section tự dùng `quick_view.view_details` (Grep `sections/quick-view.liquid`) và `carousel.slide_label` (có sẵn); schema `quick_view.name`. Từ PRD-17r, chuỗi giá/option/nút nằm ở khóa `products.product.*` do 3 snippet dùng (6 khóa: `sale_price`, `regular_price`, `option_label`, `add_to_cart`, `buy_it_now`, `sold_out`); 6 khóa `quick_view.*` cũ tương ứng đã xóa. Chi tiết ở [en-default-json.md](en-default-json.md) mục 1p; schema ([en-default-schema-json.md](en-default-schema-json.md) mục 1k).
+Section tự dùng `quick_view.view_details` (Grep `sections/quick-view.liquid`) và `carousel.slide_label` (có sẵn); schema `quick_view.name`. Từ PRD-17r, chuỗi giá/option/nút nằm ở khóa `products.product.*` do 3 snippet dùng (6 khóa: `sale_price`, `regular_price`, `option_label`, `add_to_cart`, `buy_it_now`, `sold_out`); 6 khóa `quick_view.*` cũ tương ứng đã xóa. Phần giảm cạnh giá dùng khóa `product_card.*` ([sale-label-liquid.md](sale-label-liquid.md) mục 1). Chi tiết ở [en-default-json.md](en-default-json.md) mục 1p; schema ([en-default-schema-json.md](en-default-schema-json.md) mục 1k).
 
 ## 8. Trạng thái và nội dung biên
 | Trạng thái | Hành vi (code) |
@@ -223,6 +224,7 @@ Section tự dùng `quick_view.view_details` (Grep `sections/quick-view.liquid`)
 | Không ảnh nào khớp màu | Đủ ảnh sản phẩm như trước |
 | Một biến thể | Không in fieldset option |
 | Biến thể đang chọn hết hàng | Chỉ nút "Sold out" disabled, không Buy it now |
+| Biến thể đang giảm giá | Giá, giá gạch, rồi phần giảm theo `badge_sale_in_price`; `off` thì không có phần giảm |
 | Không có `current_variant` | Không in giá; `details_url` rơi về `product.url` |
 | Vendor trống | Không in |
 Nợ kiểm: biến thể hết hàng THẬT (store không có dữ liệu; đã mô phỏng, AC-T02a-N1 vế 3).
@@ -243,7 +245,7 @@ Nợ kiểm: biến thể hết hàng THẬT (store không có dữ liệu; đã
 
 ## 10. Tự kiểm tra khi sửa
 1. `curl -s "<store>/products/<handle>?section_id=quick-view"`: HTML có `.quick-view[data-quick-view-content]`, đúng 1 `h2[id^="QuickViewTitle-"]`, 1 `form[data-product-form]` có id `QuickViewForm-<product.id>`, 1 `.quick-view__purchase`; sản phẩm 1 biến thể: 0 `fieldset`.
-2. Sản phẩm Color+Size: 2 `fieldset`; `?option_values=<id>` đổi giá và ảnh đầu khớp biến thể.
+2. Sản phẩm Color+Size: 2 `fieldset`; `?option_values=<id>` đổi giá và ảnh đầu khớp biến thể. `qa-unit-price`, setting mặc định: `500 ml` có 1 `.product-price__saving` là "-20%", `1 L` có 0.
 3. Biến thể hết hàng: radio `disabled`; hết hàng hẳn: nút `quick-view__submit--sold-out` disabled và 0 nút Buy it now.
 4. `shopify theme check --path .` → 0 error (kế hoạch DoD).
 5. Mở dialog ở 1440 px: 2 cột 50/50, chỉ cột phải cuộn; 375 px: 1 cột, ảnh trên. 1440×600: đáy ảnh và thanh phát không bị cắt.

@@ -18,12 +18,12 @@ Snippet thẻ sản phẩm GỌN (ảnh 4:5, tên, giá) dùng cho search. **T�
 
 **Giá theo đơn vị (FIX-37).** Sau `__price`, ngoài span giá (span đó viết hoa), có `render 'unit-price', product: product`. Dòng vẫn nằm trong `<a>` nên được đọc trong tên link. CSS của dòng nằm trong chính `snippets/unit-price.liquid` ([unit-price-liquid.md](unit-price-liquid.md)), không ở search-drawer. Không có số đo thì không in gì.
 
-## 2. Nơi gọi (Grep `render 'search-result-card'` ngày 2026-12-03)
+## 2. Nơi gọi (Grep `render 'search-result-card'` ngày 2026-12-26)
 | File | Ngữ cảnh |
 |---|---|
 | `sections/search-drawer.liquid` | Featured products (≤ 4) |
-| `sections/predictive-search.liquid` | tab Products (≤ 8) |
-| `sections/main-search.liquid` | kết quả sản phẩm của `/search` |
+| `sections/predictive-search.liquid` (2 lời gọi) | tab Products (≤ 8); gợi ý khi không có kết quả (≤ 4, từ `search_empty_collection`, xem [predictive-search-liquid.md](predictive-search-liquid.md)) |
+| `sections/main-search.liquid` | kết quả sản phẩm của `/search`. Gợi ý khi không có kết quả ở trang này dùng `product-card`, không dùng snippet này |
 (Dòng trong `{% doc %}` của snippet không tính.)
 
 ## 3. Vì sao CSS ở search-drawer
