@@ -133,7 +133,7 @@
   - .countdown-timer: ~42px thiết kế: token gần nhất (lệch P2); nút cao hơn thì thanh cao theo
   - .countdown-timer__start: ~26px thiết kế → space-24 (lệch P2)
   - .countdown-timer__button :is(.text-link__label, .button__label): Nhãn nút in hoa: đặt trên label vì .text-link/.button tự đặt text-transform trên thẻ gốc
-  - .countdown-timer__button: vùng chạm >= 24px (.text-link chỉ đệm 4px dọc); không đụng height của .button
+  - .countdown-timer__button.text-link: only the text link; touch target of at least 24px (.text-link has only 4px of block padding). Not for .button: its min-height is the theme button size
   - .countdown-timer__button.text-link--underline: Gạch chân sát chữ: bỏ đệm dọc + min-height của hộp (border ở đáy hộp); vùng chạm mở bằng ::before, 4px mỗi phía để không phủ phần tử kề (gap hàng 4px)
   - .countdown-timer__clock: 1 dòng khi đủ chỗ; nhãn dài (de/fr) thì xuống dòng thay vì tràn (WCAG 1.4.10)
   - .countdown-timer__clock: ~10px quanh dấu ":" ở desktop, co lại ở 320
@@ -190,7 +190,7 @@
     text-transform: uppercase;
   }
 
-  .countdown-timer__button {
+  .countdown-timer__button.text-link {
     min-height: var(--stf-size-24);
   }
 

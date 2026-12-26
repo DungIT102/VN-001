@@ -149,7 +149,7 @@
   - .cart-drawer__note-field + :not(:empty): the error line of the note sheet; empty it takes no room
   - .cart-drawer__summary: tighter rows than on the cart page so the line list keeps its height on short phones
   - .cart-drawer__note-field: field of the note sheet; --stf-input-border, base.css sets only color, background and resize on textarea. The 16px floor for iOS comes from base.css
-  - .cart-drawer__actions > *: View cart and Checkout share one row and wrap when a button would get narrower than 148; min-height keeps a 44 target
+  - .cart-drawer__actions > *: View cart and Checkout share one row and wrap when a button would get narrower than 148; the button knob keeps a 44 target
 {% endcomment %}
 {%- stylesheet -%}
   .cart-drawer__content {
@@ -190,7 +190,7 @@
   }
 
   .cart-drawer__empty .button {
-    min-inline-size: calc(var(--stf-size-200) + var(--stf-size-10));
+    min-inline-size: min(100%, calc(var(--stf-size-200) + var(--stf-size-10)));
   }
 
   .cart-drawer__footer {
@@ -225,8 +225,8 @@
   }
 
   .cart-drawer__actions > * {
+    --stf-sn-button-min-height: var(--stf-size-44);
     flex: 1 1 var(--stf-size-148);
-    min-height: var(--stf-size-44);
   }
 
   .cart-drawer__note-field {

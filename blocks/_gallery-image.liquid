@@ -94,8 +94,7 @@
   when they are reached with Shift+Tab (WCAG 2.4.11). It is sized for the bottom edge of a long notice at 200% text on a
   phone: Firefox scrolls to the focused element differently from Chromium, and 9.25rem left the link fully covered.
   .b-gallery-image__media: image and button share one grid cell, so a button taller than the image makes the frame grow.
-  .b-gallery-image__button: two classes beat .button whatever the order of the bundle. The label wraps, so the fixed height
-  becomes a minimum; the percentages keep margin and padding small at 200% text on a phone, so "products" stays on one line,
+  .b-gallery-image__button: two classes beat .button whatever the order of the bundle. The percentages keep margin and padding small at 200% text on a phone, so "products" stays on one line,
   and the minimum width makes up for the thin padding at normal text.
   .b-gallery-image__button:focus-visible: the ring lies on the photo; the band inside it gives it a known background.
 {% endcomment %}
@@ -133,14 +132,11 @@
   }
 
   .b-gallery-image__media .b-gallery-image__button {
-    --stf-sn-button-label-wrap: normal;
+    --stf-sn-button-min-height: var(--stf-size-44);
     place-self: end center;
-    height: auto;
     min-width: min(var(--stf-size-120), 90%);
-    min-height: max(var(--stf-bh), var(--stf-size-44));
     margin: min(var(--stf-space-12), 4%);
-    padding: var(--stf-space-4) min(var(--stf-button-pad), 4%);
-    overflow-wrap: anywhere;
+    padding-inline: min(var(--stf-button-pad), 4%);
 
     &:focus-visible {
       box-shadow: 0 0 0 var(--stf-size-4) var(--stf-scheme-bg);

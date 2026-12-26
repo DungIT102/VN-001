@@ -32,26 +32,22 @@
 {%- endif -%}
 
 {% comment %}
-  .sn-product-model-ar__button: two classes in the selector, to win over the fixed height of the button snippet whatever the order of the stylesheets. The space above belongs to the button, so none is left while it is hidden; free height and a wrapping label, or the text is cut at 200% on a phone
-  @media .sn-product-model-ar: the button shows after the page load, once the AR library has answered. On a touch device its height and the space above are kept free from the start, so the content below does not move (CLS); the cost is an empty strip on a touch device without AR. No strip on a computer, which never shows the button, nor without JavaScript
+  .sn-product-model-ar__button: 44px touch target also when the button size of the theme is 40px. The space above belongs to the button, so none is left while it is hidden
+  @media .sn-product-model-ar: the button shows after the page load, once the AR library has answered. On a touch device its height (the same minimum as the button) and the space above are kept free from the start, so the content below does not move (CLS); the cost is an empty strip on a touch device without AR. No strip on a computer, which never shows the button, nor without JavaScript
 {% endcomment %}
 {%- stylesheet -%}
   .sn-product-model-ar {
-    --stf-local-sn-product-model-ar-height: max(var(--stf-bh), var(--stf-size-44));
-    --stf-sn-button-label-wrap: normal;
     display: block;
   }
 
-  .sn-product-model-ar .sn-product-model-ar__button {
-    height: auto;
-    min-height: var(--stf-local-sn-product-model-ar-height);
+  .sn-product-model-ar__button {
+    --stf-sn-button-min-height: var(--stf-size-44);
     margin-block-start: var(--stf-space-16);
-    padding-block: var(--stf-space-4);
   }
 
   @media (hover: none) and (pointer: coarse) and (scripting: enabled) {
     .sn-product-model-ar {
-      min-height: calc(var(--stf-local-sn-product-model-ar-height) + var(--stf-space-16));
+      min-height: calc(max(var(--stf-bh), var(--stf-size-44)) + var(--stf-space-16));
     }
   }
 {%- endstylesheet -%}
