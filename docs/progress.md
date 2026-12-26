@@ -59,7 +59,7 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 | Thư mục nháp báo 2 error theme check | thiếu section thử `qa-product-card-hover`: chép sang |
 
 ## Luồng song song (thay tại chỗ)
-**ĐANG CHẠY:** đứng ở dev (23:24: FIX-73, luật, sổ, tools; fa71b54d: FIX-70, FIX-71; trước đó cb195b6d 22:48 12-26: FIX-69, search-empty-collection, back-to-top, reveal-on-scroll, product-badges-more, tài liệu). Theme dev 9239 chạy từ thư mục chính. Header 401 px (site-header.liquid): người dùng bảo chờ. Chrome đã mở (12-26): E31 xong; E24 cần sản phẩm vừa có gói vừa có cỡ hết hàng. 6 setting GIỮ trong schema, không làm: badge_preorder_show, cart_shipping_calculator, cart_gift_wrapping, cart_installments, animations_style, animations_page_transition (quyết lại khi nộp Store). File người dùng: tools/qa/.state/backup-20261226-merge6 (sha1 còn khớp).
+**ĐANG CHẠY:** đứng ở dev (FIX-74 merge sau c3a5b281; FIX-73, luật, sổ, tools; fa71b54d: FIX-70, FIX-71; trước đó cb195b6d 22:48 12-26: FIX-69, search-empty-collection, back-to-top, reveal-on-scroll, product-badges-more, tài liệu). Theme dev 9239 chạy từ thư mục chính. Header 401 px (site-header.liquid): người dùng bảo chờ. Chrome đã mở (12-26): E31 xong; E24 cần sản phẩm vừa có gói vừa có cỡ hết hàng. 6 setting GIỮ trong schema, không làm: badge_preorder_show, cart_shipping_calculator, cart_gift_wrapping, cart_installments, animations_style, animations_page_transition (quyết lại khi nộp Store). File người dùng: tools/qa/.state/backup-20261226-merge6 (sha1 còn khớp).
 **Chưa merge vào `dev`:** không có.
 
 | Việc | Cỡ | Sửa | Đọc | Trang thật | Chờ việc | Chờ người dùng |
@@ -67,7 +67,7 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 | `fix-72-do` xem nhanh, câu báo che nút: nháp xong, chép, đo | S | sections/quick-view.liquid | snippets/carousel.liquid | có | - | chọn dùng bản nháp hay giữ nợ |
 | `policy-styles` PRD-31 D; ghi chú giỏ (backlog 111 c); đo 404 bằng IGNORE_STATUS=1 | M | chưa tra | chưa tra | có | - | tạo 2 chính sách; xong cart-drawer-update.js |
 
-- **Chưa commit ở thư mục chính:** chỉ còn 13 file của người dùng (12 file ở trên, thêm `assets/cart-drawer-update.js`), `.vscode/`, 7 ảnh `up-places-*.png`.
+- **Chưa commit ở thư mục chính:** 12 file của người dùng (gồm `assets/cart-drawer-update.js`), `.vscode/`, 7 ảnh `up-places-*.png`.
 - **TRƯỚC khi chép file từ nháp:** `node tools/qa/draft-stale.cjs`; "committed on main side" thì đọc diff và GHÉP. KHÔNG chép (nháp cũ hơn; tra 12-26 08:49): `outfits`, `_outfit`, `product-set.liquid`, `search-result-card`, `button`, `quantity-input`, `product-form.*`. Phải GHÉP: `_product-buy-buttons`, `carousel.liquid`, hai locale, `sticky-buy.liquid` (chỉ hai luật PRD-30).
 - **`../VN-003-product`** (điểm an toàn e263f87a, nhánh `feat/PRD-27-product-page-draft`, WIP, KHÔNG merge, KHÔNG xóa): còn PRD-30, PRD-31.
 - **CHỜ NGƯỜI:** app Search & Discovery thật có ghi gợi ý vào metafield PRD-28; AR và vuốt trên iPhone, Android; NVDA/VO; editor. **Đã quyết 12-26:** không tính lỗi axe BÊN TRONG iframe YouTube (PRD-29); tên iframe, Tab, focus quanh video vẫn phải đạt.
@@ -85,7 +85,7 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 | cart-tools PRD-20c | XONG-NỢ-KIỂM, merge 64157b7 · **CHỜ NGƯỜI DÙNG: ước tính vận chuyển (T03b), đề xuất không xây** |
 | product-page-plus PRD-19 · cart-essentials 20a · cart-tools-d 20d · home-h1 PRD-23 · home-h2 PRD-24 · collection-facets-live PRD-22 · pre-order-product PRD-17 (a–d) | XONG-NỢ-KIỂM, đã merge `dev` |
 | search-empty-collection, back-to-top, reveal-on-scroll, product-badges-more, FIX-69 | XONG-NỢ-KIỂM, merge cb195b6d · nợ: NVDA/VO, máy thật, editor; P2 ở chữ 200 %: 3 ô màu cùng 2 nhãn ở 320 và 360, nhãn 24 ký tự đứng một mình |
-| FIX-70, FIX-71, FIX-73 | XONG-NỢ-KIỂM, đã merge `dev` · nợ: NVDA/VO, máy thật; FIX-73: 375 px, forced-colors |
+| FIX-70, FIX-71, FIX-73, FIX-74 | XONG-NỢ-KIỂM, đã merge `dev` · nợ: NVDA/VO, máy thật; FIX-73: 375 px, forced-colors; FIX-74: đổi màu nhiều ảnh sang 1 ảnh, 1 ảnh kèm video, Firefox, WebKit |
 | FIX-68 (nợ: slide video, bấm lúc tự chạy, máy thật, editor, NVDA/VO), FIX-64 (nợ: NVDA/VO, máy thật, editor, B1 và B2 trên Firefox, WebKit), FIX-31, 37–41, 44, 45, 46, 50, 51, 53, 54 | XONG-NỢ-KIỂM, đã merge `dev` · FIX-41 chờ iPhone · FIX-31 chờ designer · E22–E26 ở editor-debts.md |
 | PRD-01 … PRD-16, 17r, 18; FIX-01 … FIX-34, 48, 49, 52, 67, FIX-HOVER, FR-TOKENS | XONG hoặc XONG-NỢ-KIỂM, đã merge `dev` (FIX-08, 11, product-card-mobile HỦY) |
 
