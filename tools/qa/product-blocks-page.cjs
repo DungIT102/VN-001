@@ -122,7 +122,13 @@ const installHelpers = () => {
     videos: '.product-videos', 'style-with': '.product-style-with' };
   const squash = (text) => (text || '').replace(/\s+/g, ' ').trim();
   const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
-  const nameOfBlock = (el) => Object.keys(MARKERS).find((name) => el.matches(MARKERS[name]) || (el.matches('.shopify-block') && el.querySelector(`:scope > ${MARKERS[name]}`))) || 'other';
+  // Khối lặp của picker, nút mua chỉ còn thẻ bọc rỗng: đọc tên ở đuôi id (shopify-block-<mã>__buy_2). Thẻ bọc còn nội dung lạ thì không đoán, để ca FAIL
+  const nameFromId = (el) => {
+    if (!el.matches('.shopify-block') || el.children.length || squash(el.textContent) || !el.id.includes('__')) return undefined;
+    const tail = el.id.split('__').pop().replace(/^product_(variant_)?/, '');
+    return Object.keys(MARKERS).find((name) => new RegExp(`^${name.replace('-', '[_-]')}([_-]|$)`).test(tail));
+  };
+  const nameOfBlock = (el) => Object.keys(MARKERS).find((name) => el.matches(MARKERS[name]) || (el.matches('.shopify-block') && el.querySelector(`:scope > ${MARKERS[name]}`))) || nameFromId(el) || 'other';
   const blocksOf = (column) => [...column.children].filter((el) => !el.matches('[data-status],script,style,link,template'));
   const ownText = (el) => squash([...el.childNodes].filter((node) => node.nodeType === 3).map((node) => node.data).join(' '));
   // Phần tử khách nhìn thấy: có chữ của chính nó, hoặc ô nhập, hình
@@ -200,7 +206,7 @@ const installHelpers = () => {
       const count = (selector) => column.querySelectorAll(selector).length;
       const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
       const button = column.querySelector('[data-product-region="buy"] [data-product-form] [type="submit"]');
-      return { blocks, h1: count('h1'), picker: count('[data-product-region="picker"]'), form: count('[data-product-form]'), sticky: count('sticky-buy'),
+      return { blocks, h1: count('h1'), picker: count('.product-variant-picker,[data-product-region="picker"]'), buy: count('.product-buy-buttons,[data-product-region="buy"]'), form: count('[data-product-form]'), sticky: count('sticky-buy'),
         repeatedIds: [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))].filter((id) => document.querySelector(`.main-product [id="${CSS.escape(id)}"]`)),
         isSoldOut: !!column.querySelector('[data-product-region="buy"][data-sold-out]'), hasButton: !!button && button.getBoundingClientRect().height > 0,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
@@ -523,9 +529,9 @@ const behaviours = {
     const frame = await state.page.evaluate(() => window.__pb.frame());
     checkOrder(order, frame.blocks.map((block) => block.name));
     const has = (name) => (order.includes(name) ? 1 : 0);
-    check(`${has('title')} h1, ${has('picker')} picker, ${has('buy')} form mua, ${has('buy')} sticky-buy`,
-      frame.h1 === has('title') && frame.picker === has('picker') && frame.form === has('buy') && frame.sticky === has('buy'),
-      { h1: frame.h1, picker: frame.picker, form: frame.form, sticky: frame.sticky });
+    check(`${has('title')} h1, ${has('picker')} picker, ${has('buy')} khối mua, ${has('buy')} form mua, ${has('buy')} sticky-buy`,
+      frame.h1 === has('title') && frame.picker === has('picker') && frame.buy === has('buy') && frame.form === has('buy') && frame.sticky === has('buy'),
+      { h1: frame.h1, picker: frame.picker, buy: frame.buy, form: frame.form, sticky: frame.sticky });
     check('0 id trùng', !frame.repeatedIds.length, frame.repeatedIds);
     if (has('buy') && !frame.isSoldOut) check('nút mua nhìn thấy', frame.hasButton);
     check(`không cuộn ngang ở ${width}`, frame.overflow <= 0, frame.overflow);
@@ -792,16 +798,33 @@ const staticBuy = (title, variant, kind) => {
     <sticky-buy><div data-product-region="sticky"><p>$${variant ? variant.price : ''}</p><button type="button" data-sticky-options>${title}</button>
     <button type="submit" form="F" class="sticky-buy__button">Add</button></div><script type="module" src="/a/sticky-buy.js"></script></sticky-buy>`;
 };
-const staticBlock = (name, index, chosenValues, variant, kind, isFirst) => {
+// Thẻ bọc của Shopify. Bản lặp: main-product.liquid bỏ hết ruột; bản 'repeat' in lại cả khối, 'leftover' còn thẻ gốc của khối
+const staticWrapped = (id, html, isFirst, kind) => {
+  const leftover = html.match(/^<div class="([\w-]+)"/)[1];
+  const repeated = { repeat: html, leftover: `<div class="${leftover}"></div>` }[kind] || '';
+  return `<div id="shopify-block-AStaticHash1__${id}" class="shopify-block">${isFirst ? html : repeated}</div>`;
+};
+const staticBlock = (id, name, index, chosenValues, variant, kind, isFirst) => {
   const title = chosenValues.join(' / ');
   if (INFO.includes(name)) return `<div class="b-product-${name}" data-product-region="info">${staticInfo(name, title, variant, isFirst)}</div>`;
-  if (name === 'picker') return `<div class="shopify-block">${isFirst ? staticPicker(chosenValues, variant) : '<div class="product-variant-picker"></div>'}</div>`;
-  if (name === 'buy') return `<div class="shopify-block">${isFirst ? staticBuy(title, variant, kind) : '<div class="product-buy-buttons"></div>'}</div>`;
+  if (name === 'picker') return staticWrapped(id, staticPicker(chosenValues, variant), isFirst, kind);
+  if (name === 'buy') return staticWrapped(id, staticBuy(title, variant, kind), isFirst, kind);
   if (name === 'custom') return `<div class="b-custom-liquid"><p>custom ${index}</p></div>`;
   return '<div class="b-product-description"><p>A description that is long enough to wrap on a narrow phone screen, twice.</p></div>';
 };
-const staticColumn = (names, chosenValues, variant, kind) => {
-  const parts = names.map((name, index) => staticBlock(name, index, chosenValues, variant, kind, names.indexOf(name) === index));
+/** Khối đang hiện của một bố cục: [id trong JSON, tên]. Bản 'lost' mất khối mua cuối, bản 'swapped' đảo hai khối picker, mua cuối */
+const staticBlocks = (layout, kind) => {
+  if (!LAYOUTS[layout]) return EIGHT.map((name) => [name === 'buy' ? 'buy_buttons' : name, name]);
+  const { blocks, block_order: order } = fixtureJson(layout).sections.main;
+  const list = order.filter((id) => !blocks[id].disabled).map((id) => [id, nameOf(blocks[id].type)]);
+  const last = list.map(([, name]) => name).lastIndexOf('buy');
+  if (kind === 'lost') list.splice(last, 1);
+  if (kind === 'swapped') list.splice(last - 1, 2, list[last], list[last - 1]);
+  return list;
+};
+const staticColumn = (blocks, chosenValues, variant, kind) => {
+  const names = blocks.map(([, name]) => name);
+  const parts = blocks.map(([id, name], index) => staticBlock(id, name, index, chosenValues, variant, kind, names.indexOf(name) === index));
   if (kind !== 'old') return parts.join('\n');
   const inside = parts.slice(0, INFO.length).map((html) => html.replace(/^<div[^>]*>|<\/div>$/g, '')).join('')
     .replace('b-product-vendor__name', 'product-info__vendor').replace('b-product-title__heading', 'product-info__title')
@@ -810,13 +833,12 @@ const staticColumn = (names, chosenValues, variant, kind) => {
 };
 const staticSection = (url, kind) => {
   const layout = (url.searchParams.get('view') || '').replace('qa-blocks-', '');
-  const names = !LAYOUTS[layout] ? EIGHT : layout === 'twice-hidden' ? [...EIGHT.filter((name) => !HIDDEN_FIRST.includes(name)), ...EIGHT] : LAYOUTS[layout];
   const variants = staticVariants(url);
   const ids = (url.searchParams.get('option_values') || '').split(',');
   const byId = variants.find((variant) => String(variant.id) === url.searchParams.get('variant')) || variants[0];
   const values = ids.length === 2 ? STATIC_VALUES.map((group, at) => Object.keys(group).find((label) => group[label] === ids[at])) : byId.options;
   const variant = variants.find((item) => item.options.join() === values.join());
-  let column = staticColumn(names, values, variant, kind);
+  let column = staticColumn(staticBlocks(layout, kind), values, variant, kind);
   const isSection = url.searchParams.has('section_id');
   if (kind === 'price' && isSection) column = column.replace(/(class="product-price">)\$\d+/g, `$1$$${STATIC_VARIANTS[0].price}`);
   if (kind === 'jump' && isSection) column = column.replaceAll('Tax included</p>', 'Tax included<br><br><br><br></p>');
@@ -876,6 +898,10 @@ const selftestCases = (dir, browserName) => {
     ['nobuy', ['behave', '375', 'cart:nopick'], 1, /FAIL Add to cart/],
     ...['frame', 'fast', 'error', 'reload', 'cart', 'sticky', 'nojs'].map((name) => ['good', ['behave', '375', `${name}:default`], 0]),
     ...Object.keys(LAYOUTS).map((name) => ['good', ['behave', '320', `frame:${name}`], 0]),
+    ['lost', ['behave', '375', 'frame:twice'], 1, /FAIL đúng thứ tự khối/],
+    ['swapped', ['behave', '375', 'frame:twice'], 1, /FAIL đúng thứ tự khối/],
+    ['repeat', ['behave', '375', 'frame:twice'], 1, /FAIL 1 h1, 1 picker/],
+    ['leftover', ['behave', '375', 'frame:twice'], 1, /FAIL 1 h1, 1 picker/],
     ...['order', 'bare', 'nobuy', 'twice', 'hide-price'].map((name) => ['good', ['behave', '1440', `change:${name}`], 0]),
     ['good', ['behave', '375', 'app:app'], 0],
     ['good', ['behave', '375', 'cart:nopick'], 0],

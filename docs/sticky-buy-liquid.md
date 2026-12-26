@@ -104,7 +104,7 @@ Thứ tự: ảnh của biến thể → ảnh đầu tiên khớp màu (`media-
 
 - **Ưu.** Không thêm tham số, không thêm JS; +132 B. Dò theo từng section sản phẩm, giống cách script dò.
 - **Nhược.** Không có picker thì thanh không ghi tên biến thể (lead giữ, vì cột thông tin cũng không ghi). Trình duyệt không có `:has()` vẫn hiện nút.
-- **Kiểm:** trang tĩnh 74 PASS; trước khi sửa 36 FAIL. Trang thật, Chromium, 375 và 1440 (`sticky:nopick`, 2026-12-26): đạt. WebKit, Firefox trên trang thật: **CHƯA KIỂM**.
+- **Kiểm:** trang tĩnh 74 PASS; trước khi sửa 36 FAIL. Trang thật, Chromium, 375 và 1440 (`sticky:nopick`, 2026-12-26): đạt. WebKit, Firefox trên trang thật, 375: đạt các phép hành vi (ở Firefox, phép "0 lỗi console" đỏ vì cookie và script của Shopify trên 127.0.0.1, 0 lỗi của theme).
 
 ### 3.7 Chữ phóng 200 % (FIX-56, commit `70ac0e1d`, 2026-12-26)
 - **Vấn đề.** Ở 375 với chữ 200 %, thanh cao khoảng 230 px trong khi chỗ chừa `--stf-sticky-buy-space` là 161 px, nên thanh che nội dung (`docs/tasks/home-h3.md`).

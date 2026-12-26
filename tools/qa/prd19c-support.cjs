@@ -577,6 +577,18 @@ const mockPickup = () => {
 
 const readPickup = (page) => page.evaluate((s) => [...document.querySelectorAll(s)].map((e) => e.textContent.replace(/\s+/g, ' ').trim()), PICKUP);
 
+// Vùng phải được thay khi đổi biến thể. Đánh dấu node cũ TRƯỚC, so SAU: 0 vùng, bớt vùng hay còn giữ dù chỉ một node cũ đều là lỗi
+const SWAPPED_REGIONS = ['info', 'picker', 'buy'];
+const readRegions = (page, isMarking) => page.evaluate(([names, mark]) => names.map((name) => {
+  const regions = [...document.querySelectorAll(`.main-product [data-product-region="${name}"]`)];
+  if (mark) regions.forEach((region) => { region.__qaOld = true; });
+  return { name, count: regions.length, kept: regions.filter((region) => region.__qaOld).length };
+}), [SWAPPED_REGIONS, isMarking]);
+const markRegions = (page) => readRegions(page, true);
+const brokenRegions = async (page, before) => (await readRegions(page, false))
+  .map((now, index) => ({ name: now.name, before: before[index].count, after: now.count, kept: now.kept }))
+  .filter((region) => !region.before || region.after < region.before || region.kept);
+
 async function runPickup() {
   const page = await start();
   const consoleErrors = [];
@@ -613,21 +625,11 @@ async function runPickup() {
       check(`pickup ${blocks} block, ${step}`, JSON.stringify(got) === JSON.stringify(texts), got, JSON.stringify(texts));
     }
     await page.evaluate(() => { window.__qaPickup = { texts: null }; });
-    const mark = () => page.evaluate(() => ['info', 'picker', 'buy'].forEach((n) => {
-      const regions = document.querySelectorAll(`.main-product [data-product-region="${n}"]`);
-      if (!regions.length) throw new Error(`thiếu vùng ${n}`);
-      regions.forEach((r) => { r.__qaOld = true; });
-    }));
-    await mark();
+    const before = await markRegions(page);
     color = color === 'Black' ? 'Red' : 'Black';
     const isChanged = await change(color).then(() => true, () => false);
-    // Giữ lại chỉ một vùng cũ cũng là không đổi
-    const kept = await page.evaluate(() => ['info', 'picker', 'buy'].filter((n) => {
-      const regions = [...document.querySelectorAll(`.main-product [data-product-region="${n}"]`)];
-      if (!regions.length) throw new Error(`mất vùng ${n}`);
-      return regions.some((r) => r.__qaOld);
-    }));
-    check(`pickup ${blocks} block, phản hồi thiếu vùng pickup`, isChanged && !kept.length, { isChanged, vùngKhôngĐổi: kept }, 'info, picker, buy vẫn đổi');
+    const broken = await brokenRegions(page, before);
+    check(`pickup ${blocks} block, phản hồi thiếu vùng pickup`, isChanged && !broken.length, { isChanged, vùngLỗi: broken }, 'info, picker, buy vẫn đổi, đủ số vùng');
   }
   check('pickup 0 lỗi console', !consoleErrors.length, consoleErrors.slice(0, 5), '0');
 }

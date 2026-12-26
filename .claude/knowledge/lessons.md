@@ -47,6 +47,7 @@ L3 ; {sections,blocks}/*.liquid ; "presets"
 L4 ; {sections,blocks,snippets,layout}/*.liquid ; \|\s*t\b[^}\n]*\|\s*escape
 L5 ; {sections,blocks,snippets}/*.liquid ; metafield|richtext|\.properties|cart\.note|\.terms|page\.content|\.description
 L6 ; {sections,blocks}/*.liquid ; "type":\s*"range"
+L7 ; {sections,blocks,snippets}/*.liquid ; section\.blocks
 C1 ; {sections,blocks,snippets}/*.liquid ; \{%-?\s*stylesheet
 C2 ; {sections,blocks,snippets}/*.liquid ; \{%-?\s*stylesheet
 C3 ; {sections,blocks,snippets}/*.liquid ; (max|min)-content|white-space:\s*nowrap
@@ -115,6 +116,7 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | L4 | Chữ hiện `&amp;amp;` do `t` rồi `escape` (CLAUDE §13) | Dữ liệu thử không có ký tự `&` | Khóa không đuôi `_html`: không thêm `escape` | Grep `\| t:.*\| escape` · CHƯA RÀ (còn `cart-drawer.liquid`, xem backlog) |
 | L5 | HTML lạ trong metafield thành thẻ chạy được khi nối vào ô richtext (SEC-05, FIX-40); link file của shop khác trong giỏ (SEC-02, FIX-39) | Coi setting là dữ liệu tin cậy, quên nguồn động | Hỏi "ai ghi được giá trị này?" trước khi in; theo `security.md` mục 3 | Sổ `docs/security-audit.md` · đã rà lượt đầu 2026-12-23 |
 | L6 | Schema `range` có 2 bước làm MỌI trang 500; theme check không bắt (CLAUDE §13) | Tin công cụ tĩnh | Section, block mới phải tải lên theme dev thành công | Theme dev không báo "Failed" · máy kiểm |
+| L7 | Thêm khối tiêu đề, picker, nút mua hai lần thì cả hai cùng in: hai h1, hai form, trùng id (PRD-30, B-N6) | Đọc code tưởng đúng; trang tĩnh giả `type` là tên file. Trang thật: trong `section.blocks`, theme block có `type` = `@theme`, `settings` và `name` rỗng, `increment` tách từng khối; `"limit"` cho theme block bị từ chối | Chỉ tin `id` và số lượng của `section.blocks`; không rẽ nhánh theo `type`, `settings` của khối anh em. Cần xử lý khối lặp thì làm ở section, trên HTML đã `capture` | Grep `sibling.type`, `section.blocks` rồi xem đọc thuộc tính nào · ĐÃ RÀ 2026-12-26 (chỉ ba khối PRD-30; `_slide-image` chỉ dùng `id`) |
 
 ## C. CSS
 | ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |
