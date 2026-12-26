@@ -194,7 +194,7 @@
     "settings": {
       "heading": {
         "label": "Heading",
-        "info": "The products shown are chosen on each product. In Settings > Metafields and metaobjects > Products, add a definition for a list of products and type custom.style_with in its \"Namespace and key\" field. Then pick matching items under Metafields on each product page in your admin. A product without picks shows nothing.",
+        "info": "To choose the products, use one of these. 1) Easiest: install the free Search & Discovery app from Shopify and pick complementary products for each product (up to 10 are shown). 2) Your own list: in Settings > Metafields and metaobjects > Products, add a definition for a list of products and type custom.style_with in its \"Namespace and key\" field. Then pick items under Metafields on each product page in your admin. If you do both, your own list is shown. Products with no picks show nothing.",
         "default": "Style it with"
       }
     }

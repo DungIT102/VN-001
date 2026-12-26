@@ -1,6 +1,8 @@
 {%- doc -%}
   "Style it with": a row of product cards for the products listed in the metafield custom.style_with of the product.
-  With no listed product nothing is printed. Added by the merchant in the block area of the main-product section.
+  When that list has no product to show, the row shows up to 10 complementary products instead, picked in the
+  Shopify Search & Discovery app and kept in its order. With neither, nothing is printed.
+  Added by the merchant in the block area of the main-product section.
 
   Needs closest.product from the caller (falls back to the global product).
 
@@ -26,15 +28,28 @@
   endif
 -%}
 
-{%- capture style_items -%}
-  {%- for style_product in style_products -%}
-    {%- if style_product.title != blank -%}
-      <li class="scroll-row__item product-style-with__item">
-        {%- render 'product-card', product: style_product, id_prefix: block.id, loading: 'lazy', sizes: card_sizes -%}
-      </li>
-    {%- endif -%}
-  {%- endfor -%}
-{%- endcapture -%}
+{%- comment -%}
+  Pass 1 is the merchant's own list. Pass 2 (the complementary products saved by Search & Discovery) runs only when
+  pass 1 printed no card. Pass 2 stops at 10 cards, counted after hidden products are skipped.
+{%- endcomment -%}
+{%- for source in (1..2) -%}
+  {%- if source == 2 -%}
+    {%- assign style_products = main_product.metafields['shopify--discovery--product_recommendation'].complementary_products.value -%}
+  {%- endif -%}
+  {%- assign card_count = 0 -%}
+  {%- capture style_items -%}
+    {%- for style_product in style_products -%}
+      {%- if source == 2 and card_count == 10 -%}{%- break -%}{%- endif -%}
+      {%- if style_product.title != blank -%}
+        {%- assign card_count = card_count | plus: 1 -%}
+        <li class="scroll-row__item product-style-with__item">
+          {%- render 'product-card', product: style_product, id_prefix: block.id, loading: 'lazy', sizes: card_sizes -%}
+        </li>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- if style_items != blank -%}{%- break -%}{%- endif -%}
+{%- endfor -%}
 
 {%- if style_items != blank -%}
   <div class="product-style-with" id="ProductStyleWith-{{ block.id }}" {{ block.shopify_attributes }}>
