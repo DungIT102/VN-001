@@ -63,6 +63,13 @@ Video thiết kế không cho thấy form. Lead chốt: form mở ngay dưới n
 - **Đổi biến thể khi đang gõ thì mất email** (vùng `buy` bị thay). Đã chấp nhận.
 - Từ FIX-51 form mua vẫn ở trong trang (trong `div[hidden]`) khi Notify me thay chỗ, nên radio của picker luôn có form chủ. Lỗi cũ "hai section `main-product` cùng hết hàng thì hai nhóm `option-N` gộp làm một" không còn nguyên nhân (suy từ code, chưa thử hai section).
 
+### 6.1 Phần tử hCaptcha do Shopify chèn (FIX-71)
+- **Vấn đề.** Sau khi khách dùng ô email, Shopify chèn `div.h-captcha` cao 0 px làm con cuối của form. Form là `grid`, `gap` 8 px, nên phần tử rỗng này vẫn thêm một khe: form cao từ 114 lên 122 px (màn hình 320 px), từ 124 lên 132 px (1440 px).
+- **Giải pháp.** `.notify-form__form > div { position: absolute; }` đưa nó ra khỏi lưới. Không ẩn nó, vì hCaptcha phải chạy tiếp. Được/Mất của các cách khác: [newsletter-form-liquid.md](newsletter-form-liquid.md) mục 1.5.
+- **Bẫy: không thêm `<div>` làm con trực tiếp của form này.** Nó sẽ rời lưới và đè lên phần khác. Cần bọc thì dùng thẻ khác.
+- **Giới hạn.** Nếu Shopify đổi sang captcha có ô tick, ô đó sẽ đè lên form: phải xem lại luật này.
+- **Đã đo** (320 và 1440 px): ô, nút, form lệch 0 px trên trang thật ở Chromium, Firefox và WebKit. NVDA/VoiceOver và máy thật: CHƯA KIỂM. CSS của snippet: 2182 B minified, 644 B gzip.
+
 ## 7. Thử gửi thật
 1. Đẩy code lên một theme dev của store. Mở trang sản phẩm trên domain thật, thêm `?preview_theme_id=<id theme>&variant=<biến thể hết hàng>`. Không dùng `127.0.0.1`.
 2. Gửi email hợp lệ. Mong đợi: URL `?contact_posted=true#NotifyForm-<section.id>`, thấy khung thành công; hộp thư cửa hàng nhận thư có Product, Variant, SKU, URL.
@@ -79,6 +86,7 @@ Người dùng gửi thật sau khi có kiểu dáng (T01a-N5); NVDA/VoiceOver (
 4. `?customer_posted=true`: Notify me vẫn đóng, vẫn có form.
 5. `show_notify` tắt: 0 phần tử `.notify-form`.
 6. 375px: nút rộng bằng cột; chữ tương phản ≥ 4,5:1 ở scheme 1 và 2.
+7. `node tools/qa/notify-form-captcha-gap.cjs notify now <chromium|firefox|webkit>` (trang thật, sản phẩm hết hàng, không gửi form): 320 và 1440 đều PASS, dòng cuối `FAIL=0`.
 
 Cập nhật tài liệu này khi: đổi trường gửi, đổi các ca in, thêm form contact khác vào trang sản phẩm, hoặc Shopify giữ được `variant` khi quay về.
 
