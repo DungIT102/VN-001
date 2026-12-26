@@ -27,6 +27,8 @@
   elsif count_pages > 0
     assign selected_type = 'pages'
   endif
+
+  assign suggestions = settings.search_empty_collection
 -%}
 
 <div class="predictive-search" data-results-count="{{ total_count }}">
@@ -75,7 +77,24 @@
     {%- endif -%}
   {%- elsif predictive_search.performed -%}
     <p hidden data-live-text>{{ 'search.no_results' | t: terms: predictive_search.terms }}</p>
-    <p class="predictive-search__message body-md">{{ 'search.no_results' | t: terms: predictive_search.terms }}</p>
+    {%- capture no_results_message -%}
+      <p class="predictive-search__message body-md">{{ 'search.no_results' | t: terms: predictive_search.terms }}</p>
+    {%- endcapture -%}
+    {%- if suggestions != blank and suggestions.products_count > 0 -%}
+      <div class="search-drawer__empty">
+        {{- no_results_message -}}
+        <div class="search-drawer__group">
+          <h3 class="search-drawer__heading body-xs">{{ 'search.suggestions_heading' | t }}</h3>
+          <ul class="search-drawer__grid" role="list">
+            {%- for product in suggestions.products limit: 4 -%}
+              {%- render 'search-result-card', product: product -%}
+            {%- endfor -%}
+          </ul>
+        </div>
+      </div>
+    {%- else %}
+    {{ no_results_message }}
+    {%- endif -%}
   {%- endif -%}
 </div>
 

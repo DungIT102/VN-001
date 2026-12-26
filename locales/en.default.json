@@ -172,6 +172,7 @@
     "placeholder": "Search for...",
     "submit": "Search",
     "no_results": "No results for “{{ terms }}”",
+    "suggestions_heading": "You may also like",
     "drawer_form_label": "Quick search",
     "page_form_label": "Search store"
   },
