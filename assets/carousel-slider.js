@@ -16,11 +16,13 @@
    public index/slides; no match = slide 0.
    Static: data-static-wide from 48em = a plain list laid out by CSS. No observer, go() and keys do nothing, the track
    is not a Tab stop and nothing is announced as a carousel or slide; below 48em it is a carousel again.
-   Players: a slide holding an iframe or a <video controls> is inert while it is not the current one, so Tab never lands on a
-   player out of view. Leaving such a slide pauses its player in place (the visitor presses play to go on) and hands the focus
-   it held to the track. Background videos (no controls, slide-video.js) are left alone. */
+   Players and 3D models: a slide holding an iframe, a <video controls> or a <product-model> is inert while it is not the current
+   one, so Tab never lands on a control out of view (the browser would scroll to it and change the slide). Leaving such a slide
+   hands the focus it held to the track and pauses its player in place (the visitor presses play to go on); an open model closes
+   itself once out of view (product-model.js). Background videos (no controls, slide-video.js) are left alone. */
 if (!customElements.get('carousel-slider')) {
   const PLAYER = 'iframe, video[controls]';
+  const MODEL = 'product-model';
   // YouTube and Vimeo: each player ignores the command of the other
   const EMBED_PAUSE_COMMANDS = ['{"event":"command","func":"pauseVideo","args":""}', '{"method":"pause"}'];
 
@@ -108,7 +110,7 @@ if (!customElements.get('carousel-slider')) {
       this.endSlide();
       // Server attributes back, so a reconnect saves them again
       this.setStaticAttributes(false);
-      this.setPlayersInert(false);
+      this.setMediaInert(false);
       if (this.abort) this.abort.abort();
       if (this.observer) this.observer.disconnect();
       if (this.viewObserver) this.viewObserver.disconnect();
@@ -124,7 +126,7 @@ if (!customElements.get('carousel-slider')) {
       const isStatic = this.isStatic;
       this.setStaticAttributes(isStatic);
       // As a carousel the first show() decides: index 0 is a guess here and would stop a player started before this file ran
-      if (isStatic) this.setPlayersInert(false);
+      if (isStatic) this.setMediaInert(false);
       this.observer.disconnect();
       if (isStatic) {
         if (this.status) this.status.textContent = '';
@@ -157,20 +159,25 @@ if (!customElements.get('carousel-slider')) {
       });
     }
 
-    // Only slides with a player: image, link and background video slides keep their behavior
-    setPlayersInert(isCarousel) {
+    // Only slides with a player or a 3D model: image, link and background video slides keep their behavior
+    setMediaInert(isCarousel) {
       this.slides.forEach((slide, i) => {
-        const player = slide.querySelector(PLAYER);
-        if (!player) return;
+        // The model comes before anything its viewer puts inside it, so nothing in there is taken for a player
+        const media = slide.querySelector(`${PLAYER}, ${MODEL}`);
+        if (!media) return;
         const isHidden = isCarousel && i !== this.index;
-        if (isHidden && !slide.hasAttribute('inert')) this.leavePlayer(slide, player);
+        if (isHidden && !slide.hasAttribute('inert')) this.leaveMedia(slide, media);
         slide.toggleAttribute('inert', isHidden);
       });
     }
 
-    leavePlayer(slide, player) {
+    leaveMedia(slide, media) {
       // Before inert, which would drop the focus to the body
       if (slide.contains(document.activeElement)) this.track.focus({ preventScroll: true });
+      if (!media.matches(MODEL)) this.pausePlayer(media);
+    }
+
+    pausePlayer(player) {
       if (player.localName === 'video') {
         player.pause();
         return;
@@ -315,7 +322,7 @@ if (!customElements.get('carousel-slider')) {
       if (index < 0 || index === this.dotIndex) return;
       const isFirst = this.dotIndex < 0;
       this.index = this.dotIndex = index;
-      this.setPlayersInert(true);
+      this.setMediaInert(true);
       if (this.counter) this.counter.textContent = index + 1 + '/' + this.slides.length;
       // Say the slide only for user moves or while stopped; never while autoplay runs (WCAG 2.2.2)
       const text = this.status && this.dataset.labelSlide.replace('[i]', index + 1);
