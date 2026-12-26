@@ -7,7 +7,7 @@
   Hero with vertical controls (end) needs a height: the caller sets --stf-carousel-height on the carousel-slider element (for example in its own {% style %} on "#<id>").
   With controls it also renders an empty status region (role="status", data-carousel-status, visually hidden) that the script fills with the slide label; data-label-slide on the root holds the "[i] of N" template.
   The focusable track (tabindex="0") has role="group" and its accessible name is the same label as the carousel root.
-  With count <= 1 no controls, no autoplay and no script are rendered.
+  With count <= 1 no controls, no autoplay and no script are rendered; there is nothing to scroll, so the track gets no tabindex and the root no aria-roledescription.
 
   @param {string} id - Required. Unique carousel id on the page; the track id is "<id>-track".
   @param {string} label - Required. Already translated carousel accessible name.
@@ -24,7 +24,7 @@
   @param {string} [controls_style] - 'default' (default) or 'minimal'. 'minimal' adds the class carousel--controls-minimal (flat controls, long dot bar) and, with autoplay, data-progress (the current dot shows the time to the next slide). Only applies to variant 'hero' with controls, controls_position 'end' or 'bottom' and no thumbnails; otherwise ignored. Applies at every viewport. With 'end', below 48em the track also scrolls vertically and cannot be swiped: slides change only through the controls; with 'bottom' the track can be swiped horizontally
   @param {string} [class] - Extra CSS classes on the carousel
   @param {boolean} [landmark] - Root role: true (default) gives role="region"; false gives role="group" (use when many carousels repeat on one page, for example inside product cards, to avoid duplicate landmarks)
-  @param {boolean} [static_wide] - Static list on wide screens: from 48em this snippet itself lays the slides out in a two-column grid and hides the controls and counter; on touch devices prev/next are hidden below 48em too. Adds the class carousel--static-wide and data-static-wide on the root (hooks for the caller CSS and the script). With count <= 1 the track also gets no tabindex, since no script is there to remove it, and the root gets no aria-roledescription; defaults to false
+  @param {boolean} [static_wide] - Static list on wide screens: from 48em this snippet itself lays the slides out in a two-column grid and hides the controls and counter; on touch devices prev/next are hidden below 48em too. Adds the class carousel--static-wide and data-static-wide on the root (hooks for the caller CSS and the script). Defaults to false
   @param {boolean} [counter] - Adds a visual "1/N" counter (data-carousel-counter, aria-hidden) after the track, only when count > 1; defaults to false
 
   Public CSS variables: set them on the carousel-slider element or any ancestor; all optional (default = the standard look):
@@ -86,10 +86,6 @@
   if has_autoplay
     assign live_mode = 'off'
   endif
-  assign has_track_tabindex = true
-  if static_wide == true and has_controls == false
-    assign has_track_tabindex = false
-  endif
   assign has_counter = false
   if counter == true and has_controls
     assign has_counter = true
@@ -100,7 +96,7 @@
   id="{{ carousel_id }}"
   class="carousel carousel--{{ carousel_variant }}{% if carousel_variant == 'hero' %} carousel--controls-{{ carousel_pos }}{% endif %}{% if is_minimal %} carousel--controls-minimal{% endif %}{% if static_wide == true %} carousel--static-wide{% endif %}{% if class != blank %} {{ class | escape }}{% endif %}"
   role="{% if landmark == false %}group{% else %}region{% endif %}"
-  {% if has_track_tabindex %}aria-roledescription="carousel"{% endif %}
+  {% if has_controls %}aria-roledescription="carousel"{% endif %}
   aria-label="{{ label | escape }}"
   {%- if has_controls %}
   data-label-slide="{{ 'carousel.slide_label' | t: index: '[i]', count: carousel_count }}"
@@ -152,7 +148,7 @@
     </div>
     <div class="visually-hidden" role="status" data-carousel-status></div>
   {%- endif -%}
-  <div class="carousel__track" id="{{ carousel_id }}-track" role="group" aria-label="{{ label | escape }}"{% if has_track_tabindex %} tabindex="0"{% endif %} aria-live="{{ live_mode }}">{{ slides }}</div>{% if has_counter %}
+  <div class="carousel__track" id="{{ carousel_id }}-track" role="group" aria-label="{{ label | escape }}"{% if has_controls %} tabindex="0"{% endif %} aria-live="{{ live_mode }}">{{ slides }}</div>{% if has_counter %}
   <div class="carousel__counter" data-carousel-counter aria-hidden="true">1/{{ carousel_count }}</div>{% endif %}
 </carousel-slider>
 {%- if has_controls -%}

@@ -461,7 +461,12 @@
       },
       "image_size": {
         "label": "Slideshow height",
-        "options": { "fit_screen": "Fit screen", "adapt": "Adapt to first image" }
+        "options": {
+          "fit_screen": "Fit screen",
+          "medium": "Medium",
+          "small": "Small",
+          "adapt": "Adapt to first image"
+        }
       },
       "controls_position": {
         "label": "Controls position",
@@ -481,7 +486,8 @@
         "label": "Background color",
         "info": "Leave blank to use the color scheme background."
       }
-    }
+    },
+    "presets": { "banner": "Banner" }
   },
   "slide": {
     "image_name": "Image",
@@ -790,6 +796,10 @@
         "label": "Text width",
         "options": { "narrow": "Narrow", "medium": "Medium", "wide": "Wide" }
       },
+      "spacing": {
+        "label": "Space above and below",
+        "options": { "small": "Small", "medium": "Medium", "large": "Large" }
+      },
       "highlight": {
         "label": "Highlight italic text",
         "info": "Italicize words in the heading to highlight them. Set their font in Theme settings > Typography > Highlighted heading.",
@@ -999,6 +1009,42 @@
       "title": { "label": "Outfit name", "info": "Shown on the tab. Left empty, it is called Look 1, Look 2 and so on." },
       "image": { "label": "Image" },
       "products": { "label": "Products", "info": "Shoppers can add them all to the cart at once." }
+    }
+  },
+  "contact_form": {
+    "name": "Contact form",
+    "settings": {
+      "show_phone": {
+        "label": "Show phone number field"
+      },
+      "button_label": {
+        "label": "Button label",
+        "info": "Leave blank to use \"Send message\"."
+      },
+      "terms": {
+        "label": "Text below the button",
+        "info": "For example, a link to your privacy policy."
+      }
+    },
+    "presets": {
+      "heading": "Contact us"
+    }
+  },
+  "main_page": {
+    "name": "Page",
+    "settings": {
+      "show_title": {
+        "label": "Show page title",
+        "info": "Turn off only when another section shows the main heading."
+      },
+      "text_width": {
+        "label": "Text width",
+        "options": {
+          "narrow": "Narrow",
+          "medium": "Medium",
+          "wide": "Wide"
+        }
+      }
     }
   },
   "names": {

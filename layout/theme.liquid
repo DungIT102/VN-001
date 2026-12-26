@@ -22,6 +22,7 @@
     </nav>
     {% sections 'header-group' %}
     <main role="main" tabindex="-1" id="MainContent">
+      {%- if request.page_type == 'policy' -%}{%- render 'policy-styles' -%}{%- endif -%}
       {{ content_for_layout }}
     </main>
     <footer>

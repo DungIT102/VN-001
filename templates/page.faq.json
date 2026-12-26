@@ -1,0 +1,67 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "faq": {
+      "type": "faq",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "subheading": "",
+            "heading": "Frequently asked questions",
+            "heading_tag": "h1",
+            "description": ""
+          }
+        },
+        "item_1": {
+          "type": "_faq-item",
+          "settings": {}
+        },
+        "item_2": {
+          "type": "_faq-item",
+          "settings": {
+            "question": "What is your return policy?"
+          }
+        },
+        "item_3": {
+          "type": "_faq-item",
+          "settings": {
+            "question": "Do you ship internationally?"
+          }
+        },
+        "item_4": {
+          "type": "_faq-item",
+          "settings": {
+            "question": "How can I contact you?"
+          }
+        }
+      },
+      "block_order": [
+        "item_1",
+        "item_2",
+        "item_3",
+        "item_4"
+      ],
+      "settings": {}
+    },
+    "main": {
+      "type": "main-page",
+      "settings": {
+        "show_title": false
+      }
+    }
+  },
+  "order": [
+    "faq",
+    "main"
+  ]
+}
