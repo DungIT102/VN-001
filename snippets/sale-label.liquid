@@ -1,0 +1,28 @@
+{%- doc -%}
+  Prints the discount text of one product or variant, text only: "Sale", "-20%" or "Save $5". The only place the saving is computed.
+  Prints nothing when the item is not on sale, when type is "off" or when the percentage rounds to 0.
+
+  @param {object} [item] - Product or variant whose price and compare_at_price are compared.
+  @param {string} [type] - 'percentage', 'amount', 'text' or 'off'.
+
+  @example
+  {% render 'sale-label', item: product, type: settings.badge_sale_type %}
+{%- enddoc -%}
+
+{%- liquid
+  if item.compare_at_price > item.price
+    assign saving = item.compare_at_price | minus: item.price
+    case type
+      when 'percentage'
+        assign percent = saving | times: 100.0 | divided_by: item.compare_at_price | round
+        if percent > 0
+          echo 'product_card.badge_percent_off' | t: percent: percent
+        endif
+      when 'amount'
+        assign saving_money = saving | money
+        echo 'product_card.badge_amount_off' | t: amount: saving_money
+      when 'text'
+        echo 'product_card.badge_sale' | t
+    endcase
+  endif
+-%}

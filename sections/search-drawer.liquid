@@ -81,6 +81,7 @@
   - .search-drawer__input: design requires uppercase (spec Q7); overrides preset tt-body
   - .search-drawer__input: UA paints searchfield style with its own radius; the design has none
   - .search-drawer__input::-webkit-search-cancel-button, .search-drawer__input::-webkit-search-decoration: UA draws its own clear button; the design has none (clear button comes with Task.04 if needed)
+  - .search-drawer__empty: the explicit minmax(0, 1fr) column stops one long unbroken search term ("no results" line) from widening the track and the drawer
   - .search-drawer__heading: design requires uppercase; overrides preset tt-body
   - .search-drawer__link, .predictive-search__link: touch target >= 44
   - .search-drawer__link, .predictive-search__link: overrides base.css a accent color
@@ -134,6 +135,7 @@
 
   .search-drawer__empty {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--stf-space-32);
   }
 

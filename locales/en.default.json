@@ -10,6 +10,7 @@
 {
   "accessibility": {
     "close": "Close",
+    "back_to_top": "Back to top",
     "skip_to_content": "Skip to content",
     "skip_links_label": "Skip links",
     "opens_new_window": "opens in a new window",
@@ -172,6 +173,7 @@
     "placeholder": "Search for...",
     "submit": "Search",
     "no_results": "No results for “{{ terms }}”",
+    "suggestions_heading": "You may also like",
     "drawer_form_label": "Quick search",
     "page_form_label": "Search store"
   },
@@ -401,6 +403,8 @@
     "added": "Added to cart",
     "add_error": "Could not add to cart. Please try again.",
     "badge_sale": "Sale",
+    "badge_new": "New",
+    "discount": "Discount",
     "badge_percent_off": "-{{ percent }}%",
     "badge_amount_off": "Save {{ amount }}",
     "from_price": "From {{ price }}",

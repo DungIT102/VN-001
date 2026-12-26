@@ -1,5 +1,8 @@
 {%- liquid
   assign terms = search.terms
+  assign suggestions = settings.search_empty_collection
+  # Real column widths of .main-search__results: 148-228px from a 348px viewport, one full-width column below it
+  assign suggestion_sizes = '(min-width: 768px) 170px, (min-width: 508px) 190px, (min-width: 348px) 45vw, 100vw'
 -%}
 
 <div class="main-search" id="MainSearch-{{ section.id }}">
@@ -53,6 +56,22 @@
             {%- endif -%}
           </nav>
         {%- endif -%}
+      {%- elsif suggestions != blank and suggestions.products_count > 0 -%}
+        <h2 class="heading-xl">{{ 'search.suggestions_heading' | t }}</h2>
+        <ul class="main-search__results" role="list">
+          {%- liquid
+            # The first card is the likely LCP image when nothing was found; the rest stay lazy
+            assign card_loading = 'eager'
+            assign card_fetchpriority = 'high'
+          -%}
+          {%- for product in suggestions.products limit: 4 -%}
+            <li>{%- render 'product-card', product: product, id_prefix: section.id, sizes: suggestion_sizes, loading: card_loading, fetchpriority: card_fetchpriority -%}</li>
+            {%- liquid
+              assign card_loading = 'lazy'
+              assign card_fetchpriority = nil
+            -%}
+          {%- endfor -%}
+        </ul>
       {%- endif -%}
     {%- endpaginate -%}
   {%- endif -%}

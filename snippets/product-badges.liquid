@@ -1,51 +1,138 @@
 {%- doc -%}
-  Prints the badges of one variant: "Sold out" first, then the sale badge; both show when both apply. Prints nothing when no badge applies or without a variant.
-  Reads the global settings badge_soldout_show, badge_sale_show and badge_sale_type.
+  Prints the badges of a product card or of the product page, in this order: "Sold out", sale, up to 2 custom badges, then "New".
+  A card prints 2 badges at most, all kinds counted; the product page has no total limit, but custom badges are still 2 at most.
+  A card drops the sale badge when the product is sold out; the product page shows both. Sold out items get no "New".
+  Without an item only the custom badges can show. Prints nothing when no badge applies.
+  Custom badges come from tags starting with settings.badge_custom_tag_prefix (the badge is the rest of the tag) or from the
+  metafield custom.badge (single line text or list of them).
+  Reads the global settings badge_*.
 
-  @param {variant} [variant] - Variant the badges describe.
+  @param {product} product - Required. Product the badges describe (publish date, tags, metafield).
+  @param {object} [item] - Product or selected variant whose availability and prices are shown.
+  @param {boolean} [is_card] - True prints the product card markup (position, direction and size from the card settings).
 
   @example
-  {% render 'product-badges', variant: product.selected_or_first_available_variant %}
+  {% render 'product-badges', product: product, item: product.selected_or_first_available_variant %}
 {%- enddoc -%}
 
 {%- liquid
+  # The page version keeps a space before each badge; the card prints them with none
+  assign badge_class = 'product-badges__badge'
+  assign badge_space = ' '
+  if is_card
+    assign badge_class = 'product-card__badge'
+    assign badge_space = ''
+  endif
+
   assign show_soldout_badge = false
-  assign sale_badge_text = ''
-  if variant
-    if variant.available == false and settings.badge_soldout_show
-      assign show_soldout_badge = true
-    endif
-    if variant.compare_at_price > variant.price and settings.badge_sale_show
-      assign saving = variant.compare_at_price | minus: variant.price
-      case settings.badge_sale_type
-        when 'percentage'
-          assign percent = saving | times: 100.0 | divided_by: variant.compare_at_price | round
-          assign sale_badge_text = 'product_card.badge_percent_off' | t: percent: percent
-        when 'amount'
-          assign saving_money = saving | money
-          assign sale_badge_text = 'product_card.badge_amount_off' | t: amount: saving_money
-        else
-          assign sale_badge_text = 'product_card.badge_sale' | t
-      endcase
+  if item and item.available == false and settings.badge_soldout_show
+    assign show_soldout_badge = true
+  endif
+  assign show_sale_badge = settings.badge_sale_show
+  if is_card and item.available == false
+    assign show_sale_badge = false
+  endif
+
+  assign show_new_badge = false
+  if settings.badge_new_show and item.available and product.published_at != blank
+    assign published_seconds = product.published_at | date: '%s' | plus: 0
+    assign age_seconds = 'now' | date: '%s' | minus: published_seconds
+    assign new_period_seconds = settings.badge_new_period | times: 86400
+    if age_seconds >= 0 and age_seconds <= new_period_seconds
+      assign show_new_badge = true
     endif
   endif
+
+  # Custom badges: tags need the prefix; metafield values are used whole (empty prefix)
+  assign custom_values = '' | split: ''
+  assign tag_prefix = ''
+  if settings.badge_custom_show and settings.badge_custom_source == 'tag'
+    assign tag_prefix = settings.badge_custom_tag_prefix | strip | downcase
+    # A blank prefix would turn every tag into a badge
+    if tag_prefix != blank
+      assign custom_values = product.tags
+    endif
+  elsif settings.badge_custom_show and settings.badge_custom_source == 'metafield'
+    assign badge_field = product.metafields.custom.badge
+    if badge_field.type == 'single_line_text_field' or badge_field.type == 'list.single_line_text_field'
+      # for runs once over a single string, so a text and a list need no conversion
+      assign custom_values = badge_field.value
+    endif
+  endif
+  assign prefix_size = tag_prefix | size
+  # 255 in the slice below: the longest tag Shopify allows, so the slice keeps the whole rest of the tag
 -%}
 
-{%- if show_soldout_badge or sale_badge_text != '' -%}
-  <p class="product-badges">
-    {% if show_soldout_badge %}
-      <span class="product-badges__badge product-badges__badge--sold-out">{{ 'product_card.sold_out' | t }}</span>
-    {% endif %}
-    {% if sale_badge_text != '' %}
-      <span class="product-badges__badge product-badges__badge--sale">{{ sale_badge_text }}</span>
-    {% endif %}
-  </p>
+{%- capture badge_spans -%}
+  {%- assign badge_count = 0 -%}
+  {%- if show_soldout_badge -%}
+    {%- assign badge_count = 1 -%}
+    {{- badge_space -}}
+    <span class="{{ badge_class }} {{ badge_class }}--sold-out">{{ 'product_card.sold_out' | t }}</span>
+  {%- endif -%}
+  {%- if show_sale_badge -%}
+    {%- capture sale_text -%}{%- render 'sale-label', item: item, type: settings.badge_sale_type -%}{%- endcapture -%}
+    {%- if sale_text != blank -%}
+      {%- assign badge_count = badge_count | plus: 1 -%}
+      {{- badge_space -}}
+      <span class="{{ badge_class }} {{ badge_class }}--sale">{{ sale_text }}</span>
+    {%- endif -%}
+  {%- endif -%}
+  {%- liquid
+    # A card has room for 2 badges and at most one of "Sold out" and sale is on it, so a slot is always left here
+    assign custom_limit = 2
+    if is_card
+      assign custom_limit = custom_limit | minus: badge_count
+    endif
+    assign custom_count = 0
+  -%}
+  {%- for custom_value in custom_values -%}
+    {%- liquid
+      assign custom_label = custom_value | strip
+      assign label_start = custom_label | slice: 0, prefix_size | downcase
+      if label_start != tag_prefix
+        continue
+      endif
+      assign custom_label = custom_label | slice: prefix_size, 255 | strip
+      if custom_label == blank
+        continue
+      endif
+      assign custom_count = custom_count | plus: 1
+    -%}
+    {{- badge_space -}}
+    <span class="{{ badge_class }} {{ badge_class }}--custom">{{ custom_label | truncate: 24 | escape }}</span>
+    {%- if custom_count == custom_limit -%}
+      {%- break -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- liquid
+    assign badge_count = badge_count | plus: custom_count
+    if is_card and badge_count >= 2
+      assign show_new_badge = false
+    endif
+  -%}
+  {%- if show_new_badge -%}
+    {{- badge_space -}}
+    <span class="{{ badge_class }} {{ badge_class }}--new">{{ 'product_card.badge_new' | t }}</span>
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- if badge_spans != blank -%}
+  {%- if is_card -%}
+    <div class="product-card__badges product-card__badges--{{ settings.badge_card_position | replace: '_', '-' }} product-card__badges--{{ settings.badge_card_direction }} product-card__badges--{{ settings.badge_card_size }}">
+      {{- badge_spans -}}
+    </div>
+  {%- else -%}
+    <p class="product-badges">{{ badge_spans }} </p>
+  {%- endif -%}
 {%- endif -%}
 
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   .product-badges__badge: same badge tokens and small size as .product-card__badge (product-card.liquid), so both places match; MOVE→base.css: .product-badges__badge (one shared badge rule with the card)
   .product-badges__badge: the transparent border shows as a system color in forced-colors
+  .product-badges__badge: a long word (24 character custom badge) must wrap inside the column, also at 200% text
+  .product-card__badge--new, .product-card__badge--custom: card colors live here because this snippet prints those classes and one rule serves card and product page
 {% endcomment %}
 {%- stylesheet -%}
   .product-badges {
@@ -56,6 +143,7 @@
   }
 
   .product-badges__badge {
+    overflow-wrap: anywhere;
     padding: var(--stf-space-4) var(--stf-space-8);
     border: var(--stf-border-thin) solid transparent;
     border-radius: calc(var(--stf-badge-radius-factor, 0) * var(--stf-radius-xs));
@@ -75,5 +163,17 @@
   .product-badges__badge--sold-out {
     color: var(--stf-badge-soldout-text);
     background-color: var(--stf-badge-soldout-bg);
+  }
+
+  .product-card__badge--new,
+  .product-badges__badge--new {
+    color: var(--stf-badge-new-text);
+    background-color: var(--stf-badge-new-bg);
+  }
+
+  .product-card__badge--custom,
+  .product-badges__badge--custom {
+    color: var(--stf-badge-hot-text);
+    background-color: var(--stf-badge-hot-bg);
   }
 {%- endstylesheet -%}

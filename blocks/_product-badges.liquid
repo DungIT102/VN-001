@@ -1,5 +1,5 @@
 {%- doc -%}
-  Sold out and sale badges of the selected variant on the product page.
+  Badges of the product page: sold out, sale and new for the selected variant, plus the product's custom badges.
   The root is always printed, empty when no badge applies: the product page script pairs the elements marked data-product-region="info" by their order, so their number must be the same for every variant.
 
   Needs closest.product from the caller (falls back to the global product).
@@ -13,7 +13,7 @@
 -%}
 
 <div class="b-product-badges" data-product-region="info" {{ block.shopify_attributes }}>
-  {%- render 'product-badges', variant: badges_product.selected_or_first_available_variant -%}
+  {%- render 'product-badges', product: badges_product, item: badges_product.selected_or_first_available_variant -%}
 </div>
 
 {% schema %}

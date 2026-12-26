@@ -128,7 +128,7 @@
     {%- endif -%}
     <h2 class="quick-view__title" id="QuickViewTitle-{{ product.id }}">{{ product.title | escape }}</h2>
 
-    {%- render 'product-price', product: product, variant: current_variant -%}
+    {%- render 'product-price', product: product, variant: current_variant, show_saving: true -%}
 
     <div class="quick-view__purchase">
       {%- render 'variant-options',

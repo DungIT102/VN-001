@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ request.locale.iso_code }}">
+<html lang="{{ request.locale.iso_code }}"{% if settings.back_to_top_enable %} id="top"{% endif %}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,12 +21,19 @@
       <a class="skip-link" href="#MainContent">{{ 'accessibility.skip_to_content' | t }}</a>
     </nav>
     {% sections 'header-group' %}
-    <main role="main" tabindex="-1" id="MainContent">
+    <main role="main" tabindex="-1" id="MainContent"{% if settings.animations_enable and settings.animations_reveal_on_scroll %} {% render 'reveal-on-scroll' %}{% endif %}>
       {%- if request.page_type == 'policy' -%}{%- render 'policy-styles' -%}{%- endif -%}
       {{ content_for_layout }}
     </main>
     <footer>
-      {% sections 'footer-group' %}
+      {% sections 'footer-group' %}{% if settings.back_to_top_enable %}
+        {% render 'back-to-top',
+          scheme: settings.back_to_top_color_scheme.id,
+          position: settings.back_to_top_position,
+          show_after: settings.back_to_top_show_after,
+          show_mobile: settings.back_to_top_show_mobile
+        %}
+      {%- endif %}
     </footer>
     {% sections 'overlay-group' %}
     <script src="{{ 'overlay-dialog.js' | asset_url }}" defer></script>

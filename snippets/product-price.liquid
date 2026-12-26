@@ -5,6 +5,7 @@
   @param {variant} [variant] - Variant to price; defaults to product.selected_or_first_available_variant.
   @param {string} [text_class] - Text preset class of the price. Default 'body-2xl'.
   @param {string} [compare_class] - Text preset class of the compare-at price. Default 'body-md'.
+  @param {boolean} [show_saving] - True prints the discount after the compare-at price (setting badge_sale_in_price). Default off.
 
   @example
   {% render 'product-price', product: product, variant: product.selected_or_first_available_variant %}
@@ -27,6 +28,13 @@
       <span class="product-price__current">{{ price_variant.price | money }}</span>
       <span class="visually-hidden">{{ 'products.product.regular_price' | t }}</span>
       <s class="product-price__compare {{ compare_text_class }}">{{ price_variant.compare_at_price | money }}</s>
+      {%- if show_saving -%}
+        {%- capture saving_text -%}{%- render 'sale-label', item: price_variant, type: settings.badge_sale_in_price -%}{%- endcapture -%}
+        {%- if saving_text != blank -%}
+          {%- if settings.badge_sale_in_price == 'percentage' -%}<span class="visually-hidden">{{ 'product_card.discount' | t }}</span>{%- endif -%}
+          <span class="product-price__saving">{{ saving_text }}</span>
+        {%- endif -%}
+      {%- endif -%}
     {%- else -%}
       <span class="product-price__current">{{ price_variant.price | money }}</span>
     {%- endif -%}
