@@ -155,7 +155,6 @@
   - .quick-view__video: same box as the images, reserved before the player loads; display block because an iframe is inline (gap under it)
   - .quick-view__video:focus-visible: the track clips an outer ring, and a ring drawn on a dark player would vanish: the padding opens a strip of the media background under the ring
   - .carousel.quick-view__carousel--video: class passed to the carousel snippet when the gallery holds a video; two classes, so it beats the .carousel--hero rules whatever the order. The player owns the bottom of the frame (play, timeline). Below 48em the carousel controls sit under the frame, where wrapped rows cannot cover the player; from 48em they float 136px above the bottom (120 + margin 16), clear of the 72px native bar and of the YouTube full screen button (its top is 128px above the bottom). Same place on every slide, so the buttons never move under the pointer
-  - .carousel.quick-view__carousel--video .carousel__dots: videos add to the 8 images: 12 dots (288px) are wider than the 320 frame with a classic scrollbar
   - [data-quick-view-content][aria-busy='true'] .quick-view__media: Variant switch in flight: same size, only the images dim (text keeps full contrast)
   - .quick-view-dialog [data-quick-view-status]:is([data-state='error'], [data-state='failed']): error: thicker edge besides the words
 {% endcomment %}
@@ -210,11 +209,6 @@
   .carousel.quick-view__carousel--video {
     display: flex;
     flex-flow: column-reverse;
-
-    & .carousel__dots {
-      flex-wrap: wrap;
-      justify-content: center;
-    }
 
     & .carousel__controls {
       bottom: var(--stf-space-120);

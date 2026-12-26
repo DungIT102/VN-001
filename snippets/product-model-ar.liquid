@@ -1,0 +1,57 @@
+{%- doc -%}
+  "View in your space" button of a product with 3D models, placed under the gallery frame.
+  Printed hidden: the script shows it only on a device that can place a model in the room, so it stays hidden without
+  JavaScript. data-models holds every model as JSON for the Shopify AR library; data-src is the script to import.
+  Prints nothing when there is no model.
+
+  @param {object} models - Required. Array of ALL the model media of the product, not filtered by color
+  @param {string} title - Required. Product title, unescaped, shown by the AR viewer of the device
+
+  @example
+  {%- render 'product-model-ar', models: product_models, title: product.title -%}
+{%- enddoc -%}
+
+{%- if models.size > 0 -%}
+  <product-model-ar
+    class="sn-product-model-ar"
+    data-src="{{ 'product-model-ar.js' | asset_url }}"
+    data-title="{{ title | escape }}"
+    data-models="{{ models | json | escape }}"
+  >
+    {%- assign ar_label = 'product_model.view_in_space' | t -%}
+    {%- render 'button',
+      tag: 'button',
+      label: ar_label,
+      style: 'outline',
+      icon: 'model-3d',
+      icon_position: 'left',
+      class: 'sn-product-model-ar__button',
+      attributes: 'data-model-ar hidden'
+    -%}
+  </product-model-ar>
+{%- endif -%}
+
+{% comment %}
+  .sn-product-model-ar__button: two classes in the selector, to win over the fixed height of the button snippet whatever the order of the stylesheets. The space above belongs to the button, so none is left while it is hidden; free height and a wrapping label, or the text is cut at 200% on a phone
+  @media .sn-product-model-ar: the button shows after the page load, once the AR library has answered. On a touch device its height and the space above are kept free from the start, so the content below does not move (CLS); the cost is an empty strip on a touch device without AR. No strip on a computer, which never shows the button, nor without JavaScript
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-product-model-ar {
+    --stf-local-sn-product-model-ar-height: max(var(--stf-bh), var(--stf-size-44));
+    --stf-sn-button-label-wrap: normal;
+    display: block;
+  }
+
+  .sn-product-model-ar .sn-product-model-ar__button {
+    height: auto;
+    min-height: var(--stf-local-sn-product-model-ar-height);
+    margin-block-start: var(--stf-space-16);
+    padding-block: var(--stf-space-4);
+  }
+
+  @media (hover: none) and (pointer: coarse) and (scripting: enabled) {
+    .sn-product-model-ar {
+      min-height: calc(var(--stf-local-sn-product-model-ar-height) + var(--stf-space-16));
+    }
+  }
+{%- endstylesheet -%}

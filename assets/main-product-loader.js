@@ -5,7 +5,9 @@
    Only the LAST stepper (+/-) click made while loading is replayed: several presses on a slow load count as one step.
    A submit that arrives before that (Add pressed on the first interaction) is held, then re-sent with the same submitter;
    if the import fails the held submit goes through as a normal POST, but the loader stays armed: the next intent or submit
-   tries the import again (no retry loop). */
+   tries the import again (no retry loop).
+   3D models: a press on [data-model-open] marks its product-model data-state="loading" and import()s product-model.js, which
+   opens every element so marked; the AR button script comes after the page load. Neither uses "listeners": it ends with the host. */
 const ROOT = '[data-main-product]';
 const REGIONS = '[data-product-region="picker"],[data-product-region="buy"]';
 const listeners = new AbortController();
@@ -58,3 +60,33 @@ const onSubmit = (event) => {
 ['pointerdown', 'focusin', 'change'].forEach((type) => document.addEventListener(type, onIntent, { signal: listeners.signal }));
 document.addEventListener('click', onStepperClick, { signal: listeners.signal });
 document.addEventListener('submit', onSubmit, { signal: listeners.signal });
+
+let modelImportFailures = 0;
+
+// A browser may keep a failed import: another query makes the next press a new request
+const modelScriptUrl = (model) => {
+  const url = new URL(model.dataset.src, location.href);
+  if (modelImportFailures) url.searchParams.set('retry', modelImportFailures);
+  return url.href;
+};
+
+const onModelOpen = (event) => {
+  const model = event.target.closest?.('[data-model-open]')?.closest('product-model');
+  if (!model || model.dataset.state === 'loading' || customElements.get('product-model')) return;
+  model.dataset.state = 'loading';
+  import(modelScriptUrl(model)).catch(() => {
+    modelImportFailures += 1;
+    model.dataset.state = 'error'; // shows the error text; the open button works again
+  });
+};
+
+const loadModelAr = () => {
+  const src = document.querySelector('product-model-ar')?.dataset.src;
+  // Safe to ignore: the button is printed hidden and only this script shows it
+  if (src && !customElements.get('product-model-ar')) import(new URL(src, location.href).href).catch(() => {});
+};
+
+document.addEventListener('click', onModelOpen);
+document.addEventListener('shopify:section:load', loadModelAr);
+if (document.readyState === 'complete') loadModelAr();
+else window.addEventListener('load', loadModelAr, { once: true });
