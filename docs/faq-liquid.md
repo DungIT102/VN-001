@@ -3,17 +3,17 @@
 File: `sections/faq.liquid`
 Liên quan: [_faq-item-liquid.md](_faq-item-liquid.md) · [rich-text-section-liquid.md](rich-text-section-liquid.md) · [header-text-liquid.md](header-text-liquid.md) · kế hoạch `docs/plans/home-h1.md`, task `docs/tasks/home-h1.md` (PRD-23, lô H1a)
 
-Section "Câu hỏi thường gặp". Nó chỉ lo bố cục: một tiêu đề (static block `header-text`, id `heading`) và danh sách block [`_faq-item`](_faq-item-liquid.md). Viết tay. Merchant thêm nó trong theme editor; commit `9c4295a` không đặt nó vào template nào và không thêm hay sửa snippet nào.
+Section "Câu hỏi thường gặp". Nó chỉ lo bố cục: một tiêu đề (static block `header-text`, id `heading`) và danh sách block [`_faq-item`](_faq-item-liquid.md). Viết tay. Merchant thêm nó trong theme editor; `page.faq.json` (PRD-31) đặt sẵn nó ở đầu trang với tiêu đề `h1`.
 
-**Cho merchant:** section không có tiêu đề riêng nào ngoài block tiêu đề. Nếu FAQ không có tiêu đề, hãy đặt nó **sau một section có tiêu đề** (kết quả kiểm a11y). Câu hỏi vẫn mở và đóng được khi trình duyệt tắt JavaScript.
+**Cho merchant:** FAQ không có tiêu đề thì câu hỏi là `h2`, nên không còn phải đặt nó sau một section có tiêu đề. Câu hỏi vẫn mở và đóng được khi trình duyệt tắt JavaScript.
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật là file này. Không có generator. Quyết định: `docs/tasks/home-h1.md` mục 1 và 5 (mục 5 thắng khi khác mục trên).
-- Chuỗi `data-faq-item` là **hợp đồng** giữa section và block (mục 3).
+- Ba chuỗi là **hợp đồng** giữa section và block: `data-faq-item` (mục 3), `<h2 data-faq-question` và `</h2><!--/faq-question-->` (mục 3a). Hai file phải đi cùng nhau.
 
 | Đơn vị | Nơi dùng | Mã | JS | Ngân sách |
 |---|---|---|---|---|
-| Section + static block + theme block | trang chủ, trang nội dung; `disabled_on`: `header`, `footer`, `custom.overlay` | PRD-23 | Không | CSS ba file H1a ≤ 3.050 B min; đo 3.049 B |
+| Section + static block + theme block | trang chủ, trang nội dung, `page.faq.json`; `disabled_on`: `header`, `footer`, `custom.overlay` | PRD-23, PRD-31 | Không | CSS 494 B min (`minify-stylesheet.cjs`, 2026-12-26). Trần ba file H1a 3.050 B là của đợt PRD-23, lúc đó đo 3.049 B |
 
 ## 1. Vì sao tiêu đề là static block
 **Vấn đề.** Bố cục "tiêu đề bên trái" cần biết đâu là tiêu đề, đâu là câu hỏi.
@@ -43,6 +43,27 @@ assign list_html = list_html | replace_first: 'data-faq-item', 'data-faq-item op
 **Nhược.** **Đổi tên `data-faq-item` ở block mà quên section thì không có lỗi nào, chỉ là không câu nào mở.** Nếu trong block, chữ của merchant đứng trước marker, chữ đó có thể bị thay nhầm.
 **Cách khác.** Checkbox "Open" ở từng câu: không phải thay chuỗi, nhưng đổi setting đã chốt.
 
+## 3a. Cấp tiêu đề của câu hỏi (PRD-31)
+**Vấn đề.** Câu hỏi từng là `h3` cố định. Ở `page.faq.json` tiêu đề là `h1`, nên trang nhảy từ `h1` sang `h3`, thiếu `h2`.
+**Giải pháp.** Block luôn in `h2` kèm dấu. Section đọc HTML của tiêu đề rồi đổi sang `h3` khi cần:
+
+| Tiêu đề của section | Câu hỏi | Ghi chú |
+|---|---|---|
+| `h1` | `h2` | trường hợp của `page.faq.json` |
+| `h2` (mặc định) | `h3` | như trước |
+| `h3` đến `h6` | `h3` | như trước; câu hỏi không nằm dưới tiêu đề một cấp |
+| Không có, hoặc bị tắt | `h2` | **trước đây là `h3`** |
+
+```liquid
+if heading_text contains '</h'
+  unless heading_text contains '</h1>'
+```
+**Ưu.** Không thêm setting. Class `heading-xl` giữ nguyên nên giao diện không đổi theo cấp.
+**Nhược.** **Đổi một dấu ở block mà quên section thì không có lỗi nào, câu hỏi chỉ đứng yên ở `h2`.** Hai dấu đều có ký tự `<`; chữ merchant đã được escape nên không giả được dấu.
+**Bẫy.** Section tìm trong cả khối `header-text`, gồm phần mô tả. Merchant gõ một `h1` trong mô tả thì section hiểu là tiêu đề `h1`; tắt tiêu đề mà mô tả có `h2` đến `h6` thì câu hỏi thành `h3`. Hiếm, đã ghi ở `docs/refactor-backlog.md`.
+
+`validate_theme` và `theme check` sạch, code-reviewer 0 P0/P1. Trên trang thật (AC C-A1, 2026-12-26): axe 0 vi phạm trong `main` ở 320 và 1440, gồm `heading-order` ở `page.faq` và `?view=qa-home-h1`.
+
 ## 4. Cấu trúc HTML
 ```
 div.s-faq.color-<scheme>[.s-faq--split]
@@ -71,9 +92,9 @@ File này không có nút chỉnh công khai riêng.
 JavaScript: không có. Lý do dùng `<details>`: [_faq-item-liquid.md](_faq-item-liquid.md) mục 1.
 
 ## 6. Kiểm chứng đã ghi và nợ kiểm
-Theo `docs/tasks/home-h1.md` mục 5 (2026-12-24, trang thật): a11y-auditor đạt N3, A1, A2 trên Chromium và WebKit ở 375 và 1440, axe 0 vi phạm khi đóng và mở. design-fidelity-qa đạt N1, N2, N4, N5, P1.
+Theo `docs/tasks/home-h1.md` mục 5 (2026-12-24, trang thật): a11y-auditor đạt N3, A1, A2 trên Chromium và WebKit ở 375 và 1440, axe 0 vi phạm khi đóng và mở. design-fidelity-qa đạt N1, N2, N4, N5, P1. Các kết quả này đo **trước** mục 3a.
 
-**Nợ kiểm:** theme editor · NVDA/VoiceOver đọc tiêu đề nằm trong `summary` (chờ người) · Firefox cho A1/A2 · thứ tự Tab tới link trên WebKit.
+**Nợ kiểm:** Tab hết trang FAQ và `forced-colors` (AC A7) · theme editor · NVDA/VoiceOver đọc tiêu đề nằm trong `summary` (chờ người) · Firefox cho A1/A2 · thứ tự Tab tới link trên WebKit.
 
 ## 7. Phạm vi ảnh hưởng
 Chỉ file này khai `_faq-item`. Nó dùng `header-text` làm static block; sửa `header-text` thì kiểm cả FAQ.
@@ -87,5 +108,6 @@ Fixture `templates/index.qa-home-h1.json` (không commit, có thể không có t
 5. Tắt JavaScript: mỗi câu vẫn mở bằng chuột, Enter, Space; 2 câu mở cùng lúc được.
 6. 320, 375, 768: `scrollWidth ≤ clientWidth`.
 7. `theme check --path .`: 0 error. `node tools/qa/naming.cjs check sections/faq`: `FAIL=0`.
+8. Cấp tiêu đề: `faq_center`, `faq_split` có câu hỏi `h3`; `faq_nohead` có `h2`; trang dùng `page.faq.json` có 1 `h1` và câu hỏi `h2`.
 
-Cập nhật tài liệu này khi: đổi setting, preset, marker `data-faq-item`, breakpoint split, hoặc khi section được đặt vào template.
+Cập nhật tài liệu này khi: đổi setting, preset, một trong ba dấu ở mục 0, breakpoint split, hoặc template dùng section.

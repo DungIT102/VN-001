@@ -1,7 +1,7 @@
 # slideshow.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/slideshow.liquid`
-Liên quan: [_slide-image-liquid.md](_slide-image-liquid.md) · [_slide-video-liquid.md](_slide-video-liquid.md) · [slide-frame-liquid.md](slide-frame-liquid.md) · [slide-video-js.md](slide-video-js.md) · [carousel-liquid.md](carousel-liquid.md) · [carousel-slider-js.md](carousel-slider-js.md) · [site-header-js.md](site-header-js.md) · [en-default-schema-json.md](en-default-schema-json.md) · [settings-schema-json.md](settings-schema-json.md) · [impact-map.md](impact-map.md) · spec `docs/specs/slideshow.md` · kế hoạch `docs/plans/slideshow.md` · báo cáo `docs/reports/slideshow.md`
+Liên quan: [_slide-image-liquid.md](_slide-image-liquid.md) · [_slide-video-liquid.md](_slide-video-liquid.md) · [slide-frame-liquid.md](slide-frame-liquid.md) · [slide-video-js.md](slide-video-js.md) · [carousel-liquid.md](carousel-liquid.md) · [carousel-slider-js.md](carousel-slider-js.md) · [site-header-js.md](site-header-js.md) · [en-default-schema-json.md](en-default-schema-json.md) · [settings-schema-json.md](settings-schema-json.md) · [impact-map.md](impact-map.md) · spec `docs/specs/slideshow.md` · kế hoạch `docs/plans/slideshow.md` · báo cáo `docs/reports/slideshow.md` · banner một slide: `docs/tasks/store-pages.md` (PRD-31)
 
 Section slideshow đầu trang chủ (PRD-11): ảnh hoặc video toàn màn hình, chữ và nút trên mỗi slide. Viết tay. Nó dựng khung bằng snippet `carousel` (biến thể `hero`), nhận slide từ hai block riêng tư `_slide-image`/`_slide-video`, và ngoài ra chỉ có ít CSS cho chiều cao, nền và vài sửa lớp. Người đọc: merchant (editor) và trình duyệt.
 
@@ -18,10 +18,10 @@ templates/index.json ─▶ sections/slideshow.liquid ─▶ snippets/carousel.l
 | Mục | Giá trị |
 |---|---|
 | Đơn vị | Section |
-| Nơi dùng | `templates/index.json` (section đầu, `transparent_header` = false); có thể thêm ở template khác |
-| Mã PRD | PRD-11 |
+| Nơi dùng | `templates/index.json` (section đầu, `transparent_header` = false); `page.about.json` (một `_slide-video`, `medium`) và `page.contact.json` (một `_slide-image`, `small`), cả hai làm banner đầu trang với `h1`, `autoplay` tắt, `transparent_header` bật; có thể thêm ở template khác |
+| Mã PRD | PRD-11; PRD-31 thêm hai chiều cao và preset "Banner" |
 | JS | Dùng lại `carousel-slider.js` (chỉ khi `count > 1`); `slide-video.js` chỉ khi có slide video; section không tự có JS |
-| CSS | 394 B min (R02 PR) trong `{% stylesheet %}`; tổng slideshow 3.920 B (trần chốt lại 2026-12-05); trang chỉ ảnh 2.840 B |
+| CSS | 857 B min (`minify-stylesheet.cjs`, 2026-12-26) trong `{% stylesheet %}`; trước đó 394 B (R02 PR). Tổng slideshow 3.920 B (trần chốt lại 2026-12-05) và trang chỉ ảnh 2.840 B là số cũ, chưa cộng lại |
 | Ngân sách khác | DOM ≤ 30 + 20/slide (không tính placeholder SVG); CLS 0; LCP trung vị 2.277 ms mobile |
 
 ## 0b. Trước khi sửa tay
@@ -44,7 +44,7 @@ Mặc định in đậm. Tất cả hiệu lực **Ngay** (section đọc trực
 |---|---|---|---|
 | (paragraph) `limit_note` | Nhắc tối đa 5 slide | — | Chỉ nhãn |
 | `accessibility_info` | Nhãn region | text, trống → `slideshow.label` ("Slideshow") | `label` của carousel; cần khác nhau khi 2 slideshow cùng trang (axe `landmark-unique`) |
-| `image_size` | Chiều cao | **fit_screen** (100svh) · adapt (tỉ lệ ảnh slide 1) | class `slideshow--{…}`; giá trị khác → `fit_screen` |
+| `image_size` | Chiều cao | **fit_screen** (100svh) · medium (70svh, không dưới 480px) · small (45svh, không dưới 384px) · adapt (tỉ lệ ảnh slide 1) | class `slideshow--{…}`; giá trị khác → `fit_screen`. `medium`, `small` có từ PRD-31, xem mục 4.1 |
 | `controls_position` | Vị trí điều khiển | **end** (nhãn "Right") · bottom (nhãn "Bottom") | tham số `controls_position` của carousel; hiệu lực ở MỌI viewport từ PRD-11d (trước đó < 48em luôn đáy); giá trị khác (kể cả `start` đã lưu trước PRD-11c) → `end`. `end` là phía CUỐI dòng chữ (`inset-inline-end`), nên ở ngôn ngữ phải-sang-trái cột nằm bên TRÁI. PRD-11c: người dùng bỏ vị trí `start` ("bỏ vị trí bên trái đi"); mất: merchant đã chọn `start` nay thấy cột ở phía cuối; section không còn nhánh `start`. Section còn truyền `controls_style: 'minimal'` cho carousel (điều khiển phẳng + thanh tiến độ ở mọi viewport từ PRD-11d, [carousel-liquid.md](carousel-liquid.md) mục 5.8 và 5.9), không phải setting của merchant |
 | `autoplay` | Tự chuyển | checkbox, **true** | carousel (boolean thật, không chuỗi) |
 | `interval` | Chu kỳ | range 3–10 s bước 1, **5** | carousel |
@@ -52,19 +52,22 @@ Mặc định in đậm. Tất cả hiệu lực **Ngay** (section đọc trực
 | `transparent_header` | Header trong suốt | checkbox, **false** | thuộc tính `data-transparent-header-ready` |
 | `background` | Màu nền | color, trống = trong suốt | `--stf-slideshow-background` (`{% style %}`) |
 
-Khối con cho phép: `_slide-image`, `_slide-video`. Preset: 2 `_slide-image`, slide 1 `header-text.heading_tag = h1`, mỗi slide 1 `header-button` có 1 `button`.
+Khối con cho phép: `_slide-image`, `_slide-video`. Hai preset:
+- **Slideshow:** 2 `_slide-image`, slide 1 `header-text.heading_tag = h1`, mỗi slide 1 `header-button` có 1 `button`.
+- **Banner** (PRD-31): 1 `_slide-image`, `image_size` là `small`, `autoplay` tắt, 1 `header-text` và 1 `header-button`. Tiêu đề để `h2` mặc định, vì trang có thể đã có `h1` (task mục 4, A3). Dùng Banner làm phần đầu trang thì đổi sang `h1` nếu trang chưa có.
 **Màu chữ:** `settings.slideshow_color_scheme` (Theme setting, không phải setting section), đọc ở `slide-frame` ([settings-schema-json.md](settings-schema-json.md)).
 Giới hạn 5 slide: `slide_count = section.blocks.size | at_most: 5`; slide thứ 6 không render (theme block không có `max_blocks`, CLAUDE.md mục 13).
 
 ## 3. Cấu trúc HTML
 ```
-div.slideshow.slideshow--{fit_screen|adapt}[data-transparent-header-ready]
+div.slideshow.slideshow--{fit_screen|medium|small|adapt}[data-transparent-header-ready]
   carousel-slider (snippet carousel, variant hero)
     controls ... track > div.shopify-block (display:contents) > .carousel__slide ...
 ```
 - `content_for 'blocks'` phải được `capture` rồi truyền `slides:` cho carousel (snippet không gọi `content_for` được).
 - Id carousel `Slideshow-{{ section.id }}`, nhãn `accessibility_info` hoặc `slideshow.label`.
-- Slide 1 = h1, các slide sau h2 (preset); một h1 / trang (axe và kiểm tay: 1 h1).
+- Slide 1 = h1, các slide sau h2 (preset Slideshow); một h1 / trang (axe và kiểm tay: 1 h1).
+- **Một slide:** không điều khiển, không JS, khung không còn được đọc là "carousel" và không nhận Tab ([carousel-liquid.md](carousel-liquid.md) mục 3.1). Khung vẫn là vùng `region` tên "Slideshow". **Bẫy:** hai slideshow cùng trang mà chưa đặt `accessibility_info` thì trùng tên (axe `landmark-unique`); đã ghi ở `docs/refactor-backlog.md`.
 
 ## 4. CSS: nhà của từng quy tắc
 | Quy tắc | Tầng | Lý do ghi nhận |
@@ -73,6 +76,8 @@ div.slideshow.slideshow--{fit_screen|adapt}[data-transparent-header-ready]
 | `.slideshow .carousel__controls { z-index: var(--stf-z-raised) }` | 4 | **Override z của điều khiển.** Điều khiển hero là `absolute` và đứng TRƯỚC track trong DOM; media/overlay/content của slide có `position` nên đè lên → nút bị che (không thấy, không click, mất vòng focus). Sửa trong section, không sửa `carousel.liquid` (Biên bản 2026-12-04 a11y vòng 2) |
 | `.slideshow .carousel__track > .shopify-block { display: contents }` | 4 | `content_for 'blocks'` bọc mỗi slide trong `div.shopify-block`; không có luật này, wrapper (không phải `.carousel__slide`) là flex item của track |
 | `.slideshow--fit_screen { --stf-carousel-height: 100svh }` | 4 | track dọc (Right, mọi viewport từ PRD-11d) cần chiều cao xác định |
+| `.slideshow--medium { --stf-carousel-height: max(70svh, var(--stf-size-480)) }`, `.slideshow--small { … max(45svh, var(--stf-size-384)) }` | 4 (PRD-31) | mục 4.1 |
+| `:is(.slideshow--medium, .slideshow--small) :not(.carousel--controls-minimal.carousel--controls-end) > .carousel__track` | 4 (PRD-31) | một slide hoặc Bottom: chiều cao thành mức tối thiểu, mục 4.1 |
 | `@media (width < 48em) { .slideshow .carousel--controls-end { --stf-slide-px-end: var(--stf-space-64) } }` | 4 (PRD-11d) | chữ slide chừa chỗ cho cột Right: 16 lề + 36 nút = 52 px; lề trái giữ 24 px; Bottom không đặt gì. Biến đọc bởi [slide-frame-liquid.md](slide-frame-liquid.md) mục 8.1. Cái mất: chữ căn giữa lệch trái ~20px (Biên bản 2026-12-18, G2a) |
 | `.slideshow--adapt .carousel__track { aspect-ratio: 3 / 4 }`, ≥ 48em `var(--stf-slideshow-ratio, 16 / 9)` | 4 | ảnh mobile hoặc 3:4; desktop theo ảnh slide 1 |
 | `--stf-slideshow-background` | 5 `{% style %}` | chỉ khi `background` không trống, neo `#shopify-section-{{ section.id }}` |
@@ -85,8 +90,24 @@ Token mới `--stf-z-raised: 1` và `--stf-color-overlay` thêm vào `assets/bas
 - `.slideshow .carousel__track > .shopify-block` thay đổi nếu Shopify đổi thẻ bọc: chưa xác minh với phiên bản khác.
 - `fit_screen` = `100svh`: trên màn thấp, slide phủ cả màn; chữ đặt `bottom_*` nằm cao hơn dải điều khiển do đệm 64 px.
 
+### 4.1 `medium` và `small` (PRD-31)
+**Vấn đề.** Trang about, contact cần banner thấp hơn màn hình. `.slide` có `overflow: hidden`, nên khung thấp cộng chữ phóng to 200% thì chữ bị cắt.
+
+**Giải pháp.** Hai lớp:
+1. Chiều cao có sàn. Sàn tính bằng `rem` nên cao lên theo cỡ chữ. Ví dụ `small` ở màn cao 900px: 45% là 405px, dùng 405. Ở màn cao 500px: 45% là 225px, dùng sàn 384px.
+2. Khi chỉ có một slide, hoặc điều khiển ở Bottom, chiều cao đó đổi thành `min-block-size`: chữ dài hơn khung thì khung cao lên.
+
+**Ưu.** Đo trên trang thật (A-N2, 2026-12-26) ở 320, 375, 1440, 1440×500, chữ 200%: 0 chữ bị cắt; ở 1440×900 `small` < `medium` < `fit_screen`.
+
+**Nhược.** **Từ 2 slide, nút ở Right, chữ 200%, 320 và 375px: chữ vẫn bị cắt**, vì track dọc cần chiều cao xác định. `fit_screen` cũng vậy từ trước. Lead chấp nhận và ghi ở `docs/refactor-backlog.md`; các template của PRD-31 chỉ dùng một slide.
+
+**Bẫy.**
+- Đặt chiều cao qua `--stf-carousel-height`, đừng thay bằng `min-height` ở mọi trường hợp: track dọc sẽ mất chỗ cuộn.
+- `flex-direction: row` ở luật thứ hai là cần thiết: trang có carousel khác thì phần tử `carousel-slider` được đăng ký, và track của banner một slide sẽ bị xếp dọc.
+- `--stf-slide-px-end: initial` bỏ phần lề chừa cho cột nút, vì không có cột nút.
+
 ## 5. Header trong suốt
-`data-transparent-header-ready` là hook sẵn có của PRD-04 (xem [site-header-js.md](site-header-js.md)). Bật thì header đè lên slideshow nếu section này đứng đầu trang. `index.json` đặt `false`. Hành vi đổi nền header khi cuộn tách thành FIX-07, người dùng tự kiểm (`docs/reports/slideshow.md`).
+`data-transparent-header-ready` là hook sẵn có của PRD-04 (xem [site-header-js.md](site-header-js.md)). Bật thì header đè lên slideshow nếu section này đứng đầu trang. `index.json` đặt `false`; `page.about.json` và `page.contact.json` đặt `true` (PRD-31, C6). Hành vi đổi nền header khi cuộn tách thành FIX-07, người dùng tự kiểm (`docs/reports/slideshow.md`).
 
 ## 6. JavaScript
 Section gọi `render 'carousel'` với `glide: true` (FIX-25): mỗi bước trượt đúng một khung, kể cả cuối → đầu; hợp đồng và cơ chế ở [carousel-liquid.md](carousel-liquid.md), [carousel-slider-js.md](carousel-slider-js.md). Section không có JS riêng. `carousel-slider.js` (type module do `snippets/carousel.liquid` in, chỉ khi `count > 1`): autoplay, dừng khi hover/focus, phím, editor `shopify:block:select`. 1 slide: không điều khiển, không JS carousel. Pause hover: carousel luôn dừng khi hover/focus (Biên bản 2026-12-04 bỏ setting "Pause on hover"). Xem [carousel-slider-js.md](carousel-slider-js.md), [slide-video-js.md](slide-video-js.md).
@@ -116,7 +137,7 @@ Hành vi chủ đích: Tab vào slide ẩn giữ như carousel PRD-02 (focus và
 | Trường hợp | Kết quả |
 |---|---|
 | 0 slide | Chưa kiểm trong báo cáo (chưa xác minh) |
-| 1 slide | Không điều khiển, không JS carousel |
+| 1 slide | Không điều khiển, không JS carousel, khung và slide không mang vai trò carousel (đo 2026-12-26, A-A1) |
 | ≥ 6 slide | Slide 6+ không render; `count` = 5 |
 | Ảnh sáng | Giảm rủi ro bằng lớp phủ mặc định 60% |
 | Không ảnh | Placeholder SVG |
@@ -126,7 +147,7 @@ Xem [impact-map.md](impact-map.md): `snippets/carousel.liquid` (giả định ca
 
 ## 11. Tự kiểm tra khi sửa
 1. `shopify theme check --path .` → 0 error.
-2. `/` ở 1440: slideshow cao = viewport ±1 px (`fit_screen`); đặt `adapt` với ảnh 2800×1000: ≈ 514 px (tính tay, chưa đo).
+2. `/` ở 1440: slideshow cao = viewport ±1 px (`fit_screen`); đặt `adapt` với ảnh 2800×1000: ≈ 514 px (tính tay, chưa đo). `medium` ở 1440×900: 630px; `small`: 405px (tính từ công thức, nội dung ngắn hơn khung).
 3. Đủ 2 vị trí điều khiển (Right = `end`, Bottom); PRD-11d: ở 375 Right là cột dọc cách mép 16px (không vuốt được), Bottom là hàng ngang ở đáy (vuốt được); ở 1440 Right cách mép 32px. Giá trị `start` cũ trong dữ liệu đã lưu → hiện như `end`.
 4. Nút Prev/Next/Pause click được và thấy vòng focus (kiểm z-index).
 5. HTML thô khi slideshow là section 1: đúng 1 h1; `fetchpriority="high"` ×1; ở vị trí > 3 slide 1 `lazy`.
@@ -134,7 +155,7 @@ Xem [impact-map.md](impact-map.md): `snippets/carousel.liquid` (giả định ca
 7. Editor: chọn slide → carousel tới slide đó (CHỜ NGƯỜI cho editor thật).
 8. CLS = 0 khi tải (1 instance).
 
-Cập nhật tài liệu này khi: đổi `--stf-slide-px-end` hoặc lề cột Right, đổi setting section (kể cả vị trí điều khiển hoặc `controls_style`), đổi giả định carousel (con trực tiếp của track, lớp định vị), hoặc template bắt đầu dùng `_slide-video`.
+Cập nhật tài liệu này khi: đổi `--stf-slide-px-end` hoặc lề cột Right, đổi setting section (kể cả vị trí điều khiển hoặc `controls_style`), đổi giả định carousel (con trực tiếp của track, lớp định vị), đổi hai chiều cao ở mục 4.1, hoặc thêm template đặt sẵn section.
 
 ## Câu hỏi mở
 - (PRD-11d) Right mobile: chữ lệch trái ~20px và khách không vuốt được ảnh là cái mất đã chốt 2026-12-18; cần designer xác nhận khi có thiết kế mobile.

@@ -42,8 +42,10 @@ async function login() {
   } else {
     for (const c of JSON.parse(fs.readFileSync(authFile, 'utf8')).cookies) jar[c.name] = c.value;
   }
+  // PREVIEW_THEME=<id>: xem theme chưa phát hành trên tên miền thật; cookie giữ theme nên URL đo không cần preview_theme_id
+  if (process.env.PREVIEW_THEME) take(await fetch(STORE + '/?preview_theme_id=' + process.env.PREVIEW_THEME, { redirect: 'manual', headers: { Cookie: ck() } }));
   let status = 0;
-  for (let k = 0; k < 3; k++) { const r = await fetch(url, { redirect: 'manual', headers: { Cookie: ck() } }); take(r); status = r.status; if (status === 200) break; }
+  for (let k = 0; k < 3; k++) { const r = await fetch(url, { redirect: 'manual', headers: { Cookie: ck() } }); take(r); status = r.status; if (status === 404 && process.env.IGNORE_STATUS === '1') status = 200; if (status === 200) break; }
   if (status !== 200) throw new Error('Không vào được ' + url + ' (HTTP ' + status + '): ' + (pass ? 'mật khẩu sai?' : 'phiên đã lưu hết hạn — chạy lại một script preview.cjs hoặc đặt STORE_PASSWORD'));
   if (process.env.CART_VARIANT_IDS) {
     if (!pass) take(await fetch(STORE + '/cart/clear.js', { method: 'POST', headers: { Cookie: ck() } })); // phiên dùng lại: xóa giỏ lượt trước
@@ -64,7 +66,7 @@ for (let i = 0; i < +runsArg; i++) {
   if (i > 0 && PACE_MS > 0) await sleep(PACE_MS);
   if (i > 0 && process.env.CART_VARIANT_IDS) cookie = await login(); // phiên + giỏ mới mỗi lượt
   await ctx.clearCookies(); // cookie giỏ của lượt trước trong profile đè header Cookie → lượt 2+ đo nhầm giỏ rỗng (12-16)
-  const flags = { port: PORT, output: 'json', onlyCategories: ['performance', 'accessibility'], logLevel: 'error', extraHeaders: { Cookie: cookie }, ...(BLOCK.length ? { blockedUrlPatterns: BLOCK } : {}) };
+  const flags = { port: PORT, output: 'json', onlyCategories: ['performance', 'accessibility'], logLevel: 'error', extraHeaders: { Cookie: cookie }, ...(process.env.IGNORE_STATUS === '1' ? { ignoreStatusCode: true } : {}), ...(BLOCK.length ? { blockedUrlPatterns: BLOCK } : {}) };
   let lhr = null;
   try {
     lhr = (await lighthouse(url, flags, form === 'desktop' ? desktopConfig : undefined)).lhr;

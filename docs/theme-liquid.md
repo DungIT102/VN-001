@@ -1,7 +1,7 @@
 # theme.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `layout/theme.liquid`
-Liên quan: [cart-drawer-js.md](cart-drawer-js.md) · [overlay-group-json.md](overlay-group-json.md) · [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [header-group-json.md](header-group-json.md) · [footer-group-json.md](footer-group-json.md) · [trust-icons-liquid.md](trust-icons-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [impact-map.md](impact-map.md)
+Liên quan: [cart-drawer-js.md](cart-drawer-js.md) · [overlay-group-json.md](overlay-group-json.md) · [site-header-liquid.md](site-header-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [header-group-json.md](header-group-json.md) · [footer-group-json.md](footer-group-json.md) · [trust-icons-liquid.md](trust-icons-liquid.md) · [announcement-bar-liquid.md](announcement-bar-liquid.md) · [policy-styles-liquid.md](policy-styles-liquid.md) · [impact-map.md](impact-map.md)
 
 Layout gốc của mọi trang. Viết tay. Tài liệu này mới chỉ ghi phần PRD-01 (script overlay-dialog) PRD-03 (header group) và PRD-04 (skip link, `#MainContent`) thêm vào; phần còn lại của layout chưa được tài liệu hóa.
 
@@ -116,7 +116,17 @@ Dòng thêm, trong `<head>`, ngay sau `</title>` và trước `base.css`:
 - **Giải pháp.** Một snippet gọi ở layout: [social-meta-liquid.md](social-meta-liquid.md).
 - **Ưu.** Mọi trang dùng layout này có thẻ, không CSS/JS. **Nhược.** R4: thêm vài trăm byte HTML mỗi trang (ước tính ở task, chưa đo).
 
+## 1i. Kiểu cho trang chính sách (PRD-31, 2026-12-26)
+Dòng thêm, trong `<main>`, ngay trước `{{ content_for_layout }}`:
+```liquid
+{%- if request.page_type == 'policy' -%}{%- render 'policy-styles' -%}{%- endif -%}
+```
+- **Vấn đề.** Shopify tự in trang `/policies/*` và không có loại template `policy`, nên không có file section nào để gắn CSS.
+- **Giải pháp.** Layout gọi một snippet chỉ chứa CSS: [policy-styles-liquid.md](policy-styles-liquid.md).
+- **Ưu.** Không in thẻ HTML nào. **Nhược.** R4: CSS của snippet nằm trong bundle chung nên tới **mọi** trang (700 B min); `if` không giảm được phần này.
+
 ## 2. Tự kiểm tra
+0h. (PRD-31) `/policies/terms-of-service`: `.shopify-policy__container` rộng tối đa 960px, đúng 1 `h1` trong `main`.
 0g. (FIX-36) Trang dùng layout: đúng 1 thẻ `og:title` và đúng 1 `og:url` trong `<head>`.
 0f. (FIX-31) Có ảnh `favicon`: đúng 1 `link[rel=icon]` trong `<head>`, `href` chứa `width=32&height=32`, 0 `link[rel=preload]` cho nó. Không ảnh: 0 `link[rel=icon]`.
 0e. (PRD-12a) `/`, `/cart`, `/search`: đúng 1 `<footer>` sau `</main>`, trước overlay-group, chứa 1 `.trust-icons`; overlay-group vẫn đứng sau footer.
@@ -128,4 +138,4 @@ Dòng thêm, trong `<head>`, ngay sau `</title>` và trước `base.css`:
 4. Mọi template: đúng 1 `.announcement-bar` nằm trước `<main>` (với header group mặc định).
 5. Tab lần đầu (đóng banner cookie trước): focus ở `.skip-link`, Enter đưa focus vào `#MainContent`; trang có đúng 1 phần tử `id="MainContent"`.
 
-Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}`, đổi `<footer>`/`{% sections 'footer-group' %}`, hoặc thẻ `cart-drawer.js`/`search-drawer.js`, FR-SH-2 được áp (skip link chuyển sang base.css), đổi thẻ favicon (mục 1g), hoặc đổi dòng render `social-meta` (mục 1h).
+Cập nhật tài liệu này khi: đổi vị trí/thuộc tính thẻ script, đổi vị trí `{% sections 'header-group' %}`, thêm script toàn cục khác, đổi `{% sections 'overlay-group' %}`, đổi `<footer>`/`{% sections 'footer-group' %}`, hoặc thẻ `cart-drawer.js`/`search-drawer.js`, FR-SH-2 được áp (skip link chuyển sang base.css), đổi thẻ favicon (mục 1g), đổi dòng render `social-meta` (mục 1h), hoặc đổi dòng render `policy-styles` (mục 1i).
