@@ -7,7 +7,6 @@
   @param {string} [id_prefix] - Id prefix; defaults to 'CartLine'. Use another prefix when two carts are on one page.
   @param {boolean} [stepper] - Print the minus and plus buttons (type="button", no function without script). Default false.
   @param {number} [min] - Minimum value; defaults to 0 (0 removes the line).
-  @param {number} [max] - Maximum value; printed only when set.
   @param {string} [name] - Name of the number input; defaults to 'updates[]' (cart line update). Use 'quantity' for an add-to-cart form.
   @param {boolean} [mark_min] - With stepper: when quantity is at or below min, the minus button gets aria-disabled="true" (not the disabled attribute, so keyboard focus is kept). Script keeps it in sync afterwards. Default false: markup unchanged.
   @param {string} [error_id] - Id of the line error paragraph; linked with aria-describedby.
@@ -43,7 +42,6 @@
     name="{{ q_name | escape }}"
     value="{{ quantity }}"
     min="{{ q_min }}"
-    {%- if max != blank %} max="{{ max }}"{% endif %}
     inputmode="numeric"
     {%- if error_id != blank %} aria-describedby="{{ error_id | escape }}"{% endif %}
     data-quantity-field

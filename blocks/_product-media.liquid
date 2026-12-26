@@ -1,11 +1,13 @@
 {%- doc -%}
-  Product gallery: a carousel of the product media (images, videos, 3D previews) with optional thumbnails,
+  Product gallery: a carousel of the product media (images, videos, 3D models) with optional thumbnails,
   and an optional zoom button that opens a full-screen dialog holding a second carousel with the images only.
   Only the media matching the selected variant's color are shown (see snippets/media-for-color.liquid); all of them
-  when none matches. The media of the selected variant comes first. The first media shown is the likely LCP: it loads
-  eagerly with high priority. The root carries data-media-key, the ids of the media shown, in order.
+  when none matches, and all the 3D models when no model matches. The media of the selected variant comes first.
+  The first media shown is the likely LCP: it loads eagerly with high priority. The root carries data-media-key, the ids of the media shown, in order.
   In the grid layout the same markup is a two-column grid on wide screens and a swipeable carousel on phones:
   no thumbnails or dots, a "1/N" counter, and one zoom button per image slide.
+  A 3D model shows its cover image and opens on demand (see snippets/product-model.liquid); a product with a model also
+  gets the "View in your space" button under the frame (see snippets/product-model-ar.liquid).
   Rendered as the static block "media" of the main-product section.
 
   Needs closest.product from the caller (falls back to the global product).
@@ -21,11 +23,25 @@
   assign media_variant = media_product.selected_or_first_available_variant
   assign lead_media_id = media_variant.featured_media.id
   assign ordered_media = media_product.media
+  assign product_models = media_product.media | where: 'media_type', 'model'
   capture matched_media_ids
     render 'media-for-color', product: media_product, variant: media_variant
   endcapture
   assign matched_media_ids = matched_media_ids | strip
   if matched_media_ids != ''
+    # A color that matches no 3D model keeps them all: one model usually stands for every color
+    assign has_matched_model = false
+    assign model_ids = ''
+    for model in product_models
+      assign model_token = ',' | append: model.id | append: ','
+      if matched_media_ids contains model_token
+        assign has_matched_model = true
+      endif
+      assign model_ids = model_ids | append: model.id | append: ','
+    endfor
+    if has_matched_model == false
+      assign matched_media_ids = matched_media_ids | append: model_ids
+    endif
     assign ordered_media = '' | split: ','
     for media in media_product.media limit: 50
       assign media_token = ',' | append: media.id | append: ','
@@ -110,12 +126,20 @@
       endif
     endif
 
-    if media.media_type == 'video'
-      assign main_html = media | video_tag: image_size: '1200x', controls: true, autoplay: false, preload: 'metadata', loading: media_loading, class: 'product-media__video' | replace: '<img ', '<img alt="" '
-    elsif media.media_type == 'external_video'
-      assign main_html = media | external_video_tag: class: 'product-media__video', loading: media_loading
+    if media.media_type == 'video' or media.media_type == 'external_video'
+      capture main_html
+        render 'product-media-video', media: media, class: 'product-media__video', loading: media_loading
+      endcapture
+      assign main_html = main_html | strip
     else
       assign main_html = media.preview_image | image_url: width: 1500 | image_tag: widths: image_widths, sizes: slide_sizes, loading: media_loading, fetchpriority: media_priority, alt: media_alt, class: 'product-media__image'
+    endif
+    if media.media_type == 'model'
+      assign model_poster = main_html
+      capture main_html
+        render 'product-model', media: media, poster: model_poster, name: media_alt
+      endcapture
+      assign main_html = main_html | strip
     endif
 
     assign open_button = ''
@@ -165,6 +189,10 @@
       {%- endif -%}
     </div>
 
+    {%- if product_models.size > 0 -%}
+      {%- render 'product-model-ar', models: product_models, title: media_product.title -%}
+    {%- endif -%}
+
     {%- if show_zoom -%}
       {%- capture zoom_content -%}
         {%- render 'carousel',
@@ -205,20 +233,26 @@
   .overlay-dialog--modal.product-media__dialog: two classes beat .overlay-dialog--modal (width) and .overlay-dialog (max-height) whatever the bundle order, no !important; --stf-od-inset 0 lets the dialog fill the viewport; 0px keeps a unit because overlay-dialog subtracts it inside calc()
   .product-media__dialog .overlay-dialog__header: close button floats over the image like P06, so the panel keeps one row (body)
   .product-media__dialog .carousel: position static makes the sides controls center on the dialog, not on the tall scrolling content (sticky buttons); the body still scrolls the image
-  .product-media__frame: --stf-carousel-controls-end reserves the zoom button (24 inset + 44 + 8 gap) so the thumbnail row never runs under it
+  .product-media__frame: --stf-product-media-zoom-room = the room of the zoom button (its inset + its size + 8 gap)
+  .product-media__frame: --stf-product-media-zoom-size and -inset stop the zoom button from doubling with text at 200%, where it covered the 3D button and the 3D error text. Size: 17.7cqi = 44px in a 249px frame, the narrowest one (320px screen with a scrollbar), so 44 always wins at the normal text size. Inset: 24 as soon as the frame is 24 wider than 15rem (2 x 120), as on phones at the normal text size; 4 in a frame of 15rem or less, that is with enlarged text, where the error layout of snippets/product-model.liquid needs the height (same 15rem there; change both together)
+  .product-media__frame > * (from 48em, frame of 18rem or more): the zoom button sits in the bottom right corner, so the dots or thumbnails keep its room free, and the viewer buttons go back to their default place. From 48em a frame narrower than 18rem means enlarged text (rem follows it): the row and the button do not fit side by side there, so the button stays in the top right corner as on phones
   .overlay-dialog--modal.product-media__dialog: carousel variables give the zoom prev/next 48px light-grey buttons with dark arrows (P06); 32 = nearest token to the design 30px edge
   .product-media__image: height 100% overrides height:auto of base.css img: the track has a fixed height (100cqb) and object-fit: contain needs the image box to fill it
   .product-media__zoom-image: width 100% below 48em, 55% from 48em = design 711 of 1303 (P06); narrower than the frame so left/right keys belong to the carousel and up/down scroll the body
   .product-media__zoom: top right below 48em, bottom right from 48em; below 48em the thumbnail row (up to 12 dots, 288px) spans the frame bottom and the controls-end gap only applies from 48em, so a bottom right button would cover the dots (WCAG 2.5.8); no mobile design yet
   .product-media__frame--grid: a Liquid class rather than a relational selector, so Safari < 15.4 does not clip the grid; grid layout tile ratio 4/5 (video 535x667), on phones too. From 48em the frame stops clipping (no size container, no fixed ratio, visible overflow) so the grid can grow; no grey so the 2px gutter shows the page
   .carousel--static-wide .product-media__slide: position relative holds the zoom button; images fill the tile (cover), video and 3D keep contain on the grey tile. From 48em each tile is 4/5; min-height 0 stops the image ratio from stretching it
+  .carousel--static-wide [data-media-type='model'] .product-media__image: the cover of a 3D model keeps its whole shape, like the viewer that replaces it
+  .product-media__frame:has(> .product-media__zoom):not(:has(.carousel__dot--thumb)): with plain dots the zoom button can sit in the top right corner (phones, enlarged text), so the viewer buttons go one row below it (the reserve is the same 24 + 44 + 8)
   .product-media__open: covers the image; width/height needed because a button does not stretch from inset alone; reset of background/border/padding comes from base.css; cursor overrides base.css button
   .product-media__open:focus-visible: ring drawn inward (the tile can touch the viewport edge): light outline plus solid dark inset shadow, so one of the two reaches 3:1 on any photo; forced-colors keeps the outline
 {% endcomment %}
 {%- stylesheet -%}
   .product-media__frame {
     --stf-carousel-height: 100cqb;
-    --stf-carousel-controls-end: calc(var(--stf-space-24) + var(--stf-size-44) + var(--stf-space-8));
+    --stf-product-media-zoom-size: min(var(--stf-size-44), 17.7cqi);
+    --stf-product-media-zoom-inset: clamp(var(--stf-space-4), 100cqi - 2 * var(--stf-size-120), var(--stf-space-24));
+    --stf-product-media-zoom-room: calc(var(--stf-product-media-zoom-inset) + var(--stf-product-media-zoom-size) + var(--stf-space-8));
     position: relative;
     container-type: size;
     aspect-ratio: 5 / 6;
@@ -246,11 +280,12 @@
 
   .product-media__zoom {
     position: absolute;
-    inset: var(--stf-space-24) var(--stf-space-24) auto auto;
+    --stf-icon-size: min(var(--stf-size-20), 50%);
+    inset: var(--stf-product-media-zoom-inset) var(--stf-product-media-zoom-inset) auto auto;
     display: grid;
     place-items: center;
-    width: var(--stf-size-44);
-    height: var(--stf-size-44);
+    width: var(--stf-product-media-zoom-size);
+    height: var(--stf-product-media-zoom-size);
     border-radius: var(--stf-radius-full);
     background-color: var(--stf-scheme-bg-secondary);
   }
@@ -330,6 +365,14 @@
     object-fit: cover;
   }
 
+  .carousel--static-wide [data-media-type='model'] .product-media__image {
+    object-fit: contain;
+  }
+
+  .product-media__frame:has(> .product-media__zoom):not(:has(.carousel__dot--thumb)) {
+    --stf-sn-product-model-controls-top: var(--stf-product-media-zoom-room);
+  }
+
   .product-media__open {
     position: absolute;
     inset: 0;
@@ -357,8 +400,15 @@
       min-height: 0;
     }
 
-    .product-media__zoom {
-      inset: auto var(--stf-space-24) var(--stf-space-24) auto;
+    @container (min-width: 18rem) {
+      .product-media__frame > * {
+        --stf-carousel-controls-end: var(--stf-product-media-zoom-room);
+        --stf-sn-product-model-controls-top: initial;
+      }
+
+      .product-media__zoom {
+        inset: auto var(--stf-space-24) var(--stf-space-24) auto;
+      }
     }
 
     .product-media__zoom-image {

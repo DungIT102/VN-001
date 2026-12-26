@@ -1,0 +1,222 @@
+{%- doc -%}
+  One 3D model of a product: its cover image and a button that opens the interactive viewer in the same box.
+  The Shopify viewer sits in an inert template element, so nothing of it (viewer script, model file) is requested
+  until the script puts it in the page after a press on the button.
+  The root has no data-state at first; the script sets it to loading, open or error, and the styles show the close
+  button and the error text from it. data-src is the script to import on the first press.
+  The loading text (screen readers only) and the error text need no live region of their own: the carousel track around
+  them is already one. The script marks the box it adds around the viewer with data-model-viewer, for the styles.
+  Prints nothing for any other media type.
+
+  @param {media} media - Required. A product media whose media_type is 'model'
+  @param {string} poster - Required. Cover image HTML; the caller owns its sizes, loading and class
+  @param {string} name - Required. Name of the model, unescaped: the media alt text, or the product title when it is empty
+
+  @example
+  {%- render 'product-model', media: media, poster: poster_html, name: media_alt -%}
+{%- enddoc -%}
+
+{%- if media.media_type == 'model' -%}
+  <product-model
+    class="sn-product-model"
+    data-media-id="{{ media.id }}"
+    data-src="{{ 'product-model.js' | asset_url }}"
+  >
+    {{- poster -}}
+    <button
+      type="button"
+      class="sn-product-model__open"
+      data-model-open
+      aria-label="{{ 'product_model.open' | t: name: name }}"
+    >
+      {%- render 'icon', name: 'model-3d' -%}
+    </button>
+    <button
+      type="button"
+      class="sn-product-model__close"
+      data-model-close
+      aria-label="{{ 'product_model.close' | t }}"
+    >
+      {%- render 'icon', name: 'close' -%}
+    </button>
+    <p class="visually-hidden sn-product-model__loading">{{ 'product_model.loading' | t }}</p>
+    <p class="sn-product-model__error body-sm" data-model-error>{{ 'product_model.error' | t }}</p>
+    <template>
+      {{- media | model_viewer_tag: alt: name, touch-action: 'pan-y' -}}
+    </template>
+  </product-model>
+{%- endif -%}
+
+{% comment %}
+  Public knob: --stf-sn-product-model-controls-top, distance from the top edge to the viewer buttons (zoom in, zoom out, full screen); default: the same inset as the close button. A caller with its own button in the top end corner sets it.
+  .sn-product-model: a size container so the button sizes follow the frame: with text at 200% the rem sizes would double and collide in a phone frame, the cqi caps stop them. The cap of the 44px target is 32px + 6.5% of the frame: still 44px in the narrowest grid tile (195px at a 768px viewport), 54px on a phone, where the three viewer buttons must stay on one row. isolation keeps the z-index values inside
+  .sn-product-model > [data-model-viewer]: the wrapper made by the Shopify script, with no styles of its own, or model-viewer itself when that script fails. Transparent until the model has loaded, so the cover image stays instead of the small blurred poster of the viewer; opacity keeps it focusable and lets it load. The background hides the cover image and fills the full screen view
+  .sn-product-model[data-state='open'] > img: hidden once the viewer has faded in, so its alt text is not read next to the viewer
+  .sn-product-model button: by element, because it covers the open and close buttons and the ones the Shopify script adds; all share one look
+  .shopify-model-viewer-ui__controls-area: always shown, on touch too (WCAG 2.5.1: zoom without a pinch). A row at the top, because the bottom edge holds the dots, thumbnails, counter and zoom button of the gallery; it starts after the close button and wraps in a narrow tile. No pointer events on the row itself, so a drag between the buttons still turns the model
+  .shopify-model-viewer-ui__sr-only: the live region of the viewer ("zoomed in"), out of sight but still read
+  model-viewer:focus: the focused element sits in the shadow root, where the viewer removes the outline and the host never matches :focus-visible, so :focus is the only hook; drawn inward, the frame clips anything outside it
+  .sn-product-model__open::after: a ring with a gap; base.css stops the rotation under reduced motion and the ring stays as a still sign
+  .sn-product-model__loading: display and not only visually-hidden, so the text enters the live region when loading starts and is not read at other times
+  .sn-product-model__error: above the button, which stays free for another try
+  @container, error state: with enlarged text the button in the middle leaves no room for the whole error text, so the button moves to the top left corner (physical: the zoom button of the gallery is on the right in both text directions) and the text takes the full width under it. A frame of 15rem or less is a phone with enlarged text (same 15rem as the zoom inset in blocks/_product-media.liquid; change both together). At the normal text size 15rem is 240px: min-width 240px keeps the grid tiles (195 to 240px) out, 12rem brings them in once the text is enlarged. --stf-local-sn-product-model-corner: the formula of the zoom button size, so both buttons end on one line
+  @media (scripting: none): the button would do nothing
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-product-model {
+    --stf-local-sn-product-model-inset: min(var(--stf-space-24), 8cqi);
+    --stf-local-sn-product-model-size: min(var(--stf-size-44), var(--stf-container-xs) / 10 + 6.5cqi);
+    --stf-local-sn-product-model-corner: min(var(--stf-size-44), 17.7cqi);
+    position: relative;
+    display: block;
+    height: 100%;
+    container-type: inline-size;
+    isolation: isolate;
+  }
+
+  .sn-product-model > [data-model-viewer] {
+    position: absolute;
+    inset: 0;
+    background-color: var(--stf-scheme-bg-secondary);
+    opacity: 0;
+    transition: opacity var(--stf-duration-base);
+  }
+
+  .sn-product-model[data-state='open'] > [data-model-viewer] {
+    opacity: 1;
+  }
+
+  .sn-product-model[data-state='open'] > img {
+    visibility: hidden;
+    transition: visibility 0s var(--stf-duration-base);
+  }
+
+  .sn-product-model :is([data-model-viewer], model-viewer, button > svg) {
+    width: 100%;
+    height: 100%;
+    fill: none;
+  }
+
+  .sn-product-model model-viewer:focus {
+    outline: var(--stf-border-bold) solid var(--stf-scheme-text);
+    outline-offset: calc(var(--stf-border-bold) * -1);
+  }
+
+  .sn-product-model :is(button, .sn-product-model__error) {
+    color: var(--stf-color-on-media);
+    background-color: var(--stf-color-scrim);
+  }
+
+  .sn-product-model button {
+    display: grid;
+    place-items: center;
+    width: var(--stf-local-sn-product-model-size);
+    height: var(--stf-local-sn-product-model-size);
+    border-radius: var(--stf-radius-full);
+    pointer-events: auto;
+  }
+
+  .sn-product-model button:focus-visible {
+    outline-color: var(--stf-color-on-media);
+    outline-offset: 0;
+    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-color-scrim);
+  }
+
+  .sn-product-model > :is(button, .sn-product-model__error),
+  .shopify-model-viewer-ui__controls-area {
+    position: absolute;
+    z-index: var(--stf-z-raised);
+  }
+
+  .sn-product-model__open {
+    --stf-local-sn-product-model-size: min(var(--stf-size-64), 24cqi);
+    --stf-icon-size: 50%;
+    inset: 0;
+    margin: auto;
+  }
+
+  .sn-product-model__close {
+    inset-block-start: var(--stf-local-sn-product-model-inset);
+    inset-inline-start: var(--stf-local-sn-product-model-inset);
+  }
+
+  .sn-product-model__error {
+    inset-inline: var(--stf-local-sn-product-model-inset);
+    inset-block-end: calc(50% + min(var(--stf-size-32), 12cqi) + var(--stf-space-8));
+    width: fit-content;
+    margin-inline: auto;
+    padding: var(--stf-space-4) var(--stf-space-12);
+    border-radius: var(--stf-radius-sm);
+    text-align: center;
+  }
+
+  @container (max-width: 12rem) or ((min-width: 240px) and (max-width: 15rem)) {
+    .sn-product-model[data-state='error'] .sn-product-model__open {
+      --stf-local-sn-product-model-size: var(--stf-local-sn-product-model-corner);
+      inset: var(--stf-space-4) auto auto var(--stf-space-4);
+      margin: 0;
+    }
+
+    .sn-product-model__error {
+      inset: calc(var(--stf-local-sn-product-model-corner) + 2 * var(--stf-space-4)) 0 auto;
+      padding: 0 var(--stf-space-4);
+    }
+  }
+
+  .shopify-model-viewer-ui__controls-area {
+    inset-block-start: var(--stf-sn-product-model-controls-top, var(--stf-local-sn-product-model-inset));
+    inset-inline: calc(var(--stf-local-sn-product-model-inset) + var(--stf-local-sn-product-model-size) + var(--stf-space-4)) var(--stf-local-sn-product-model-inset);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--stf-space-4);
+    pointer-events: none;
+  }
+
+  .shopify-model-viewer-ui__sr-only {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .sn-product-model[data-state='open'] .sn-product-model__open,
+  .sn-product-model:not([data-state='open']) .sn-product-model__close,
+  .sn-product-model:not([data-state='loading']) .sn-product-model__loading,
+  .sn-product-model:not([data-state='error']) .sn-product-model__error,
+  .sn-product-model .shopify-model-viewer-ui__button--poster,
+  .shopify-model-viewer-ui--fullscreen [class*='enter-'],
+  .shopify-model-viewer-ui:not(.shopify-model-viewer-ui--fullscreen) [class*='exit-'] {
+    display: none;
+  }
+
+  .sn-product-model[data-state='loading'] .sn-product-model__open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: var(--stf-border-bold) solid;
+    border-block-start-color: transparent;
+    border-radius: inherit;
+    animation: sn-product-model-spin calc(3 * var(--stf-duration-base)) linear infinite;
+  }
+
+  @keyframes sn-product-model-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  @media (scripting: none) {
+    .sn-product-model .sn-product-model__open {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .sn-product-model :is(button, .sn-product-model__error) {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+
+    .sn-product-model[data-state='loading'] .sn-product-model__open::after {
+      border-block-start-color: Canvas;
+    }
+  }
+{%- endstylesheet -%}

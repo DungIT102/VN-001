@@ -13,7 +13,6 @@ Snippet thẻ sản phẩm GỌN (ảnh 4:5, tên, giá) dùng cho search. **T�
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
 | `product` | product | Có | — | Sản phẩm cần hiện |
-| `loading` | string | Không | `lazy` | `lazy` hoặc `eager` |
 Đầu ra: `<li class="search-result-card"><a class="search-result-card__link">` (ảnh `__media` + `__body` gồm `__title`, `__price`). Đặt trong `<ul role="list">`. Ảnh `alt=""` (trang trí; tên sản phẩm nằm ngay trong link).
 Ảnh: `image_url: width: 510`, `width: 255`, `height: 318` (4:5), `widths: '165, 255, 330, 510'`, `sizes: '(min-width: 600px) 255px, 50vw'`. Thiếu `featured_image` thì không in thẻ `img` (ô 4:5 vẫn giữ chỗ bằng `aspect-ratio`).
 
@@ -35,7 +34,7 @@ Snippet thẻ sản phẩm GỌN (ảnh 4:5, tên, giá) dùng cho search. **T�
 **Bẫy:** `title`/`price` dùng `text-transform: uppercase`; giá `--stf-scheme-text-secondary`; nền thân `--stf-scheme-bg-secondary` (FR-SD-1 chờ token cho #ECEBE9).
 
 ## 4. Hiệu năng và a11y
-`loading="lazy"` mặc định; ảnh Featured 0 request trước khi mở drawer (T06-P2). Thẻ `/search` luôn lazy: chỉ sửa nếu đo thấy LCP (P2 T01, chưa phát sinh). Vùng chạm cả thẻ là một link.
+Ảnh luôn `loading="lazy"` (viết cứng; tham số `loading` đã gỡ ở FIX-59 vì không nơi nào truyền); ảnh Featured 0 request trước khi mở drawer (T06-P2). Thẻ `/search` luôn lazy: chỉ sửa nếu đo thấy LCP (P2 T01, chưa phát sinh). Vùng chạm cả thẻ là một link.
 
 ## 5. Tự kiểm tra
 1. Drawer có 4 featured: 4 `li.search-result-card`, ảnh 4:5 (ở 1440 rộng ≈ 255 → cao ≈ 318).

@@ -3,14 +3,14 @@
 File: `blocks/_product-buy-buttons.liquid`
 Liên quan: [product-form-liquid.md](product-form-liquid.md) · [quantity-input-liquid.md](quantity-input-liquid.md) · [main-product-liquid.md](main-product-liquid.md) · [main-product-js.md](main-product-js.md) · [main-product-loader-js.md](main-product-loader-js.md) · [product-form-js.md](product-form-js.md) · [_product-variant-picker-liquid.md](_product-variant-picker-liquid.md) · [sticky-buy-liquid.md](sticky-buy-liquid.md) · [sticky-buy-js.md](sticky-buy-js.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/product-buy-buttons.md` · spec `docs/specs/product-buy-buttons.md`
 
-Block riêng tư (tên bắt đầu bằng `_`), viết tay, PRD-17c. Nó là vùng "mua hàng" của trang sản phẩm: số lượng, "Add to cart", nút thanh toán nhanh (ví) và form người nhận gift card. Block **không tự dựng form**: nó đọc 4 setting rồi gọi `render 'product-form'` và, từ PRD-19c, [`render 'notify-form'`](notify-form-liquid.md) (mục 1b). Chỉ `sections/main-product.liquid` gọi nó (static block `buy-buttons`). Khi khách đổi biến thể, `main-product.js` thay cả phần tử `data-product-region="buy"` bằng bản mới lấy từ Section Rendering API.
+Block riêng tư (tên bắt đầu bằng `_`), viết tay, PRD-17c. Nó là vùng "mua hàng" của trang sản phẩm: số lượng, "Add to cart", nút thanh toán nhanh (ví) và form người nhận gift card. Block **không tự dựng form**: nó đọc 5 setting rồi gọi `render 'product-form'` và, từ PRD-19c, [`render 'notify-form'`](notify-form-liquid.md) (mục 1b), và từ PRD-19d, `render 'sticky-buy'` (mục 1c). Chỉ `sections/main-product.liquid` gọi nó (static block `buy-buttons`). Khi khách đổi biến thể, `main-product.js` thay cả phần tử `data-product-region="buy"` bằng bản mới lấy từ Section Rendering API.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
 |---|---|
 | Đơn vị kiến trúc | Theme block riêng tư, static (`id: 'buy-buttons'`), không block con |
 | Nơi dùng | `sections/main-product.liquid` → `templates/product.json` (mọi `/products/*`) |
-| Mã PRD | PRD-17c · 19c · 19d |
+| Mã PRD | PRD-17c · 19c · 19d · 27 |
 | JS | Không trong block. Hành vi ở `assets/main-product.js` (thay vùng `buy`), `assets/product-form.js` (Add, +/−), `assets/main-product-loader.js` (nạp lúc có ý định) |
 | CSS | Block KHÔNG có `{% stylesheet %}`/`{% style %}` (đo T06: đóng góp 0 B). Toàn bộ nằm ở `{% stylesheet %}` của `snippets/product-form.liquid` (tầng 3) |
 | Setting | 5 checkbox (19c thêm `show_notify`, 19d thêm `show_sticky_bar`) |
@@ -19,7 +19,7 @@ Block riêng tư (tên bắt đầu bằng `_`), viết tay, PRD-17c. Nó là v�
 **Trách nhiệm duy nhất:** đọc setting của merchant, chọn biến thể mặc định, đặt id form và id prefix, đặt gốc `data-product-region="buy"`. Mọi markup mua hàng thuộc về `product-form`.
 
 ## 0b. Trước khi sửa tay
-- Nguồn sự thật: file thật. Ba tên là hợp đồng: `data-product-region="buy"` (host tìm để thay), id form `ProductForm-<section.id>` (radio của [picker](_product-variant-picker-liquid.md) trỏ `form=` tới đúng id này), và 3 setting id.
+- Nguồn sự thật: file thật. Ba tên là hợp đồng: `data-product-region="buy"` (host tìm để thay), id form `ProductForm-<section.id>` (radio của [picker](_product-variant-picker-liquid.md) trỏ `form=` tới đúng id này), và 5 setting id (mục 2).
 - **Bẫy:** đổi chuỗi `'ProductForm-'` ở block mà quên picker: radio không còn thuộc form, chọn biến thể xong Add vẫn gửi biến thể cũ, không báo lỗi.
 - Đổi tên `data-product-region="buy"`: host bỏ qua vùng thiếu (không ném lỗi), nên đổi biến thể xong khu mua không cập nhật mà trang không báo gì.
 
@@ -66,7 +66,7 @@ Từ FIX-51, form `ProductForm-<section.id>` luôn có trong trang, nên radio c
 - **CHƯA KIỂM:** app Subscriptions thật trong theme editor (E24, `docs/tasks/editor-debts.md`); thanh mua dính và Buy it now sau khi sửa; đo riêng số request.
 
 ## 2. Setting
-Lý do thêm 3 setting cấp block (CLAUDE §0.2): bật/tắt theo từng trang sản phẩm, setting toàn cục không biểu diễn được (kế hoạch §4). Bỏ có chủ đích (Biên bản §0 mục 1): "Add spacing around selector" (khoảng cố định `--stf-space-8`), "Button style Outline/Solid" và 4 ô màu (màu theo color scheme).
+Lý do thêm 3 setting cấp block đầu tiên (PRD-17c: `show_quantity`, `show_dynamic_checkout`, `show_gift_card_recipient`) (CLAUDE §0.2): bật/tắt theo từng trang sản phẩm, setting toàn cục không biểu diễn được (kế hoạch §4). Bỏ có chủ đích (Biên bản §0 mục 1): "Add spacing around selector" (khoảng cố định `--stf-space-8`), "Button style Outline/Solid" và 4 ô màu (màu theo color scheme).
 
 | Setting · id | Chỉnh gì | Giá trị (mặc định đậm) | Ảnh hưởng ở đâu | Hiệu lực |
 |---|---|---|---|---|
@@ -78,7 +78,18 @@ Lý do thêm 3 setting cấp block (CLAUDE §0.2): bật/tắt theo từng trang
 
 Lý do `show_sticky_bar` (kế hoạch §4, task mục 3.6): setting mới, bật sẵn nên cửa hàng cập nhật theme là thấy thanh. Khóa dịch: `product_buy_buttons.settings.show_sticky_bar.{label,info}`.
 
-Tham số cứng block truyền (không phải setting): `use_payment_button: true`, `show_variant_fallback: true`, `show_added_note: true` (PRD-20b: dòng "Added to cart" cạnh nút, xem [product-form-liquid.md](product-form-liquid.md)), `form_id: 'ProductForm-<section.id>'`, `id_prefix: 'MainProduct-<section.id>'`.
+Tham số cứng block truyền (không phải setting): `use_payment_button: true`, `show_variant_fallback: true`, `show_added_note: true` (PRD-20b: dòng "Added to cart" cạnh nút, xem [product-form-liquid.md](product-form-liquid.md)), `show_payment_terms: true` (banner trả góp, xem ngay dưới), `form_id: 'ProductForm-<section.id>'`, `id_prefix: 'MainProduct-<section.id>'`.
+
+**`show_payment_terms` là tham số, không phải setting** (PRD-27, 2026-12-25). Merchant không thấy nó trong theme editor. Block luôn truyền `true`; mặc định của `product-form` là `false` và quick view không truyền, nên quick view không có banner.
+
+| Câu hỏi | Trả lời |
+|---|---|
+| In gì | `<div class="product-form__terms">{{ form \| payment_terms }}</div>`: banner trả góp Shop Pay, dưới các nút, trong form mua |
+| Khi nào in | Chỉ khi biến thể còn hàng. Cửa hàng hay mức giá không đủ điều kiện thì Shopify không in thẻ `shopify-payment-terms`, và CSS ẩn khối rỗng |
+| Vì sao không có setting | Shopify tự không in gì khi không đủ điều kiện; bật tắt nằm ở Shopify Payments (`docs/plans/product-installments.md`) |
+| Vì sao đặt trong form mua, CSS, số đo | [product-form-liquid.md](product-form-liquid.md) mục 4.7 |
+
+**CHỜ NGƯỜI:** banner thật và bảng chi tiết thật. Cửa hàng thử không đủ điều kiện, nên mới kiểm bằng thẻ giả.
 
 Khóa dịch schema: `product_buy_buttons.name`, `product_buy_buttons.settings.{show_quantity,show_dynamic_checkout,show_gift_card_recipient}.{label,info}` (trong `locales/en.default.schema.json`). Chỉ có `en.default*`.
 
@@ -88,11 +99,17 @@ div.product-buy-buttons[data-product-region="buy"]  (+ block.shopify_attributes)
 ├─ render 'notify-form'   (khi show_notify bật; có thể không in gì)
 └─ div  (có hidden khi Notify me thay thế) > render 'product-form'
      └─ form#ProductForm-<section.id>.product-form[data-product-form]   (do {% form 'product' %})
-sticky-buy   (anh em của div trên; chỉ khi show_sticky_bar bật)
           ├─ input[name=id] ẩn · (noscript > select[name=id])
-          ├─ quantity-input · (fieldset gift card)
-          └─ .product-form__actions → button[name=add] · .product-form__payment
+          ├─ (quantity-input) · (fieldset gift card)
+          ├─ .product-form__actions → button[name=add] · .product-form__added · (.product-form__payment)
+          └─ .product-form__terms   (banner trả góp, mục 2)
+sticky-buy.sticky-buy   (anh em của div.product-buy-buttons; chỉ khi show_sticky_bar bật)
+├─ div[data-product-region="sticky"] > div.sticky-buy__bar[role="group"]
+│    ├─ (img.sticky-buy__media) · .sticky-buy__info · (button.sticky-buy__options)
+│    └─ button.sticky-buy__button   (còn hàng: form="ProductForm-<section.id>")
+└─ script[type="module"]   (sticky-buy.js)
 ```
+- Ruột form ở trên là lúc biến thể còn hàng; phần trong ngoặc tròn chỉ in khi đủ điều kiện. Hết hàng thì form chỉ còn ô `id` bị `disabled`, `quantity-input` (nếu giữ) và nút "Sold out". Nguồn: file block này, `snippets/product-form.liquid`, `snippets/sticky-buy.liquid`.
 - Gốc là `div`, không phải `section`/`aside`: vùng này không phải landmark, chỉ là mốc để host thay.
 - Class `product-buy-buttons` hiện **không có luật CSS** nào (Grep trong `blocks/`, `snippets/`, `assets/base.css`): nó chỉ là móc nhận biết. Khoảng cách giữa picker và vùng mua đến từ bố cục của `main-product`. Chưa xác minh bằng ảnh ở mọi viewport (design-fidelity-qa kiểm khoảng ở T02).
 
@@ -174,7 +191,7 @@ Block chỉ có `main-product` gọi (Grep `_product-buy-buttons`: `sections/mai
 ## 10. Tự kiểm tra khi sửa
 1. `shopify theme check --path .`: 0 error. Theme dev tải block lên không "Failed to upload".
 2. `/products/<nhiều biến thể>`: đúng 1 `form#ProductForm-<section.id>[data-product-form]`; mọi radio của picker có `form` = id đó; 1 `input[name=id]` ẩn.
-3. Bật cả 3 setting: có stepper, Add, `.shopify-payment-button` trong form; tắt `show_dynamic_checkout`: 0 phần tử ví; 0 `button[name=return_to]` trên PDP.
+3. Bật `show_quantity` và `show_dynamic_checkout`, sản phẩm không phải gift card, biến thể còn hàng: có stepper, Add, `.shopify-payment-button` trong form; tắt `show_dynamic_checkout`: 0 phần tử ví; 0 `button[name=return_to]` trên PDP.
 4. Đổi biến thể: URL có `?variant=<id>`, `input[name=id]` = biến thể mới, khu mua đổi không tải lại; số lượng giữ lại.
 5. `/products/qa-sold-out` ở 1440 và 375: `show_notify` bật: 1 nút Notify me, 0 nút mua nhìn thấy, 1 `form[data-product-form]` trong `div[hidden]`; tắt: "Sold out" `disabled`, 0 stepper, 0 `div[hidden]` bọc form. Cả hai: `input[name=id]` có `disabled`. Axe 0 vi phạm ở cả hai viewport.
 6. Tắt JS, chọn biến thể ≠ mặc định ở select noscript, qty 2, Add: `/cart.js` có đúng biến thể, qty 2.
@@ -182,6 +199,7 @@ Block chỉ có `main-product` gọi (Grep `_product-buy-buttons`: `sections/mai
 8. Quick view mở từ trang collection: vẫn có nút `return_to`, 0 `.shopify-payment-button` (hồi quy).
 9. `show_sticky_bar` bật: đúng 1 `sticky-buy`, nút "Add to cart" của nó có `form` = `ProductForm-<section.id>`. Tắt: 0 `sticky-buy`.
 10. (FIX-51) `node qa/product-app-sold-entry.cjs <app-block.js>` (từ `tools/`; cách lấy `app-block.js` ghi trong `tools/qa/README.md`): mã thoát 0.
+11. (PRD-27) HTML thô của biến thể còn hàng: đúng 1 `product-form__terms` trong `[data-product-form]`. Biến thể hết hàng: 0. `/products/<handle>?section_id=quick-view`: 0.
 
 Cập nhật tài liệu này khi: đổi setting id hoặc mặc định, đổi id form hoặc `data-product-region`, block được thêm stylesheet, store có sản phẩm gift card để trả nợ kiểm, hoặc ví thật đã bật để đo CLS.
 

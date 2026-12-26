@@ -34,7 +34,7 @@ Phản biện A: sản phẩm có cả màu và cỡ thì danh sách dài ("Blac
 | C. Tự gỡ món vừa thêm | Giỏ như cũ | Mạng rớt giữa chừng thì sai nặng hơn |
 
 Ca này chỉ xảy ra khi số còn trong kho ít hơn số khách đang có trong giỏ cộng 1.
-- Duyệt D1–D11 của `docs/tasks/home-h3.md` (tab là link + `:target` khi không có JS; nút "Add" từng món; dòng báo cuối section; trần 6 bộ, 12 ảnh; trần CSS mới).
+- Duyệt D1–D11 của `docs/tasks/home-h3.md` (tab là link + `:target` khi không có JS; nút "Add" từng món; dòng báo ngay dưới hàng tab (đổi 2026-12-25, trước ở cuối section); trần 6 bộ, 12 ảnh; trần CSS mới).
 - 2026-12-24 (lead chốt theo quyền trong ngày): chữ nút "Add 5 items to cart" bị cắt "…" ở 320 px, chữ 200 %. Chọn thêm MỘT nút chỉnh công khai vào `snippets/button.liquid`: `white-space: var(--stf-sn-button-label-wrap, nowrap)`; chỉ `product-set` đặt `normal`. Được: chữ dài ở mọi ngôn ngữ vẫn đọc đủ, nút khác giữ nguyên (mặc định vẫn `nowrap`). Mất: sửa một file dùng chung (~40 B), trái ý "không sửa file dùng chung" của R1. Cách rút ngắn chữ bị loại vì bản dịch dài hơn vẫn bị cắt.
 - 2026-12-24, người dùng "ok": `product-set` giữ `<form action="{{ routes.cart_add_url }}">` vì `{% form %}` không có loại cho nhiều sản phẩm (`'product'` in kèm `product-id` của một sản phẩm); tài liệu Shopify và Dawn cũng dùng `<form>` cho giỏ hàng, tìm kiếm. **Dự phòng:** Shopify còn từ chối tải lên file có `<form action>` sau 18:25 thì thử `{% form 'product', … %}`, chỉ giữ khi giỏ nhận đúng mọi món kể cả tắt JS. `product-card`, `product-card-sizes` đổi sang `{% form 'product' %}` ở đợt refactor.
 - 2026-12-24 18:08, đổi dòng trên (người dùng gửi thêm thông tin về `{% form %}`; lead chốt theo quyền trong ngày): `product-set` dùng `{% form 'product' %}`. Dữ kiện mới: lead gửi thử `form_type=product` kèm `items[0]`, `items[1]` tới `/cart/add`: 302 tới giỏ, đủ hai món (có và không có `product-id`, giá trị thử là số giả). Được: đúng thẻ Shopify hướng dẫn, tải lên được. Mất: thêm input ẩn; nút Mua ngay (`payment_button`) vẫn không dùng, vì nó chỉ mua một sản phẩm.
@@ -60,11 +60,11 @@ Ca này chỉ xảy ra khi số còn trong kho ít hơn số khách đang có tr
 | `blocks/_gallery-image.liquid` | một ảnh: nút hoặc link, hộp thoại |
 | `snippets/product-set.liquid` | danh sách mua dùng chung: dòng sản phẩm, ô chọn biến thể, nút thêm tất cả, vùng thông báo; CSS của nó (tầng 3) |
 | `assets/product-set.js` | gửi form của `product-set`: gọi `window.productCardQuickAdd.add()`; giá theo biến thể; thông báo |
-| `assets/outfits.js` | nâng cấp hàng tab bằng `connectTabs` của `product-tabs.js` |
+| `assets/section-tabs.js` (đổi từ `outfits.js`, 2026-12-25) | nâng cấp hàng tab bằng `connectTabs` của `product-tabs.js`; không biết gì về sản phẩm, `press-quotes` dùng lại |
 | `locales/en.default.json`, `en.default.schema.json` | nhóm `product_set`, `outfits`, `shoppable_gallery` |
 
 ## 3. Setting
-**`outfits`**: `image_side` **Left** / Right · `color_scheme`. **`_outfit`**: `label` (tên bộ, là chữ của tab) · `image` · `products` product_list, tối đa 6.
+**`outfits`**: `image_side` **Left** / Right · `color_scheme`. **`_outfit`**: `title` (tên bộ, là chữ của tab; đổi từ `label` 2026-12-25 để editor hiện tên bộ) · `image` · `products` product_list, tối đa 6.
 **`shoppable-gallery`**: `columns_desktop` 3 / **4** / 5 · `image_shape` **Portrait** / Square · `color_scheme`. **`_gallery-image`**: `image` · `products` product_list, tối đa 6.
 Tiêu đề section bằng static `header-text`. Lý do setting: đều khác nhau theo từng section; tỉ lệ ảnh thẻ toàn cục dành cho ảnh sản phẩm, không hợp ảnh phong cách.
 

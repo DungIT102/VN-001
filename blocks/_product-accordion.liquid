@@ -25,6 +25,8 @@
   CSS notes (kept out of the shipped stylesheet):
   - .product-accordion + .product-accordion: the space above belongs to the group only, so two sections share one divider
   - .product-accordion__summary: the plus and minus are two borders (they stay visible in forced colors); the upright one turns flat when open; display flex drops the marker, the ::-webkit rule covers Safari
+  - .product-accordion__content li:has(a): short links in neighbouring list items need their centres 24px apart (WCAG 2.5.8); items without links keep their rhythm
+  - .product-accordion__content > :first-child:has(a): a short link on the first line sits too close to the summary above, which is a target too
   - .product-accordion__title: an h2 for the outline, styled as a small label, so the heading preset is replaced
   - .product-accordion__content: merchant rich text; base.css removes all margins, so paragraphs and lists get their rhythm back here; headings typed there must not outsize the section title
   - @media .product-accordion: looser rhythm from the two column layout up
@@ -91,8 +93,16 @@
       margin-block-start: var(--stf-space-12);
     }
 
+    & > :where(:first-child:has(a)) {
+      margin-block-start: var(--stf-space-4);
+    }
+
     & :where(ul, ol) {
       padding-inline-start: var(--stf-space-20);
+    }
+
+    & :where(li:has(a) + li:has(a), li:has(a) > :is(ul, ol):has(a)) {
+      margin-block-start: var(--stf-space-8);
     }
 
     & :where(h1, h2, h3, h4, h5, h6) {

@@ -194,7 +194,7 @@
     "settings": {
       "heading": {
         "label": "Heading",
-        "info": "The products shown are chosen on each product. In Settings > Metafields and metaobjects > Products, add a definition for a list of products and type custom.style_with in its \"Namespace and key\" field. Then pick matching items under Metafields on each product page in your admin. A product without picks shows nothing.",
+        "info": "To choose the products, use one of these. 1) Easiest: install the free Search & Discovery app from Shopify and pick complementary products for each product (up to 10 are shown). 2) Your own list: in Settings > Metafields and metaobjects > Products, add a definition for a list of products and type custom.style_with in its \"Namespace and key\" field. Then pick items under Metafields on each product page in your admin. If you do both, your own list is shown. Products with no picks show nothing.",
         "default": "Style it with"
       }
     }
@@ -950,6 +950,31 @@
     },
     "presets": { "heading": "Shop the look" }
   },
+  "shoppable_gallery": {
+    "name": "Shoppable gallery",
+    "settings": {
+      "columns_desktop": {
+        "label": "Images per row on desktop",
+        "info": "Phones always show 2. With 5, medium screens show 4.",
+        "options": { "three": "3", "four": "4", "five": "5" }
+      },
+      "image_shape": {
+        "label": "Image shape",
+        "options": { "portrait": "Portrait", "square": "Square" }
+      }
+    },
+    "presets": { "heading": "Shop our favorite looks" },
+    "image_block": {
+      "name": "Gallery image",
+      "settings": {
+        "image": { "label": "Image" },
+        "products": {
+          "label": "Products in this image",
+          "info": "With one product, the image links to it. With more, a button on the image opens the list."
+        }
+      }
+    }
+  },
   "outfits": {
     "name": "Outfits",
     "settings": {
@@ -964,7 +989,7 @@
   "outfit": {
     "name": "Outfit",
     "settings": {
-      "label": { "label": "Outfit name", "info": "Shown on the tab. Left empty, it is called Look 1, Look 2 and so on." },
+      "title": { "label": "Outfit name", "info": "Shown on the tab. Left empty, it is called Look 1, Look 2 and so on." },
       "image": { "label": "Image" },
       "products": { "label": "Products", "info": "Shoppers can add them all to the cart at once." }
     }
@@ -1334,5 +1359,41 @@
     "header_buttons_equal_width": "Off: each button fits its label.",
     "zero_means_no_limit": "0 means no limit. Longer titles are cut with an ellipsis.",
     "rating_only_when_product_has_reviews": "Shown only for products that have a review rating."
+  },
+  "press_quotes": {
+    "name": "Press quotes",
+    "settings": {
+      "text_size": {
+        "label": "Quote text size",
+        "options": {
+          "medium": "Medium",
+          "large": "Large"
+        }
+      }
+    }
+  },
+  "press_quote": {
+    "name": "Press quote",
+    "settings": {
+      "title": {
+        "label": "Publication name",
+        "info": "Shown under the quote. Left empty, the logo's alt text is used. Fill in one of them, so screen readers can say whose logo it is."
+      },
+      "logo": {
+        "label": "Logo",
+        "info": "With two or more quotes, shoppers press the logos to switch between them. Without a logo, the publication name is shown."
+      },
+      "quote": {
+        "label": "Quote",
+        "default": "<p>Paste a sentence that a magazine or website wrote about your store.</p>"
+      },
+      "author": {
+        "label": "Author"
+      },
+      "link": {
+        "label": "Article link",
+        "info": "Adds a \"Read the article\" link below the quote."
+      }
+    }
   }
 }

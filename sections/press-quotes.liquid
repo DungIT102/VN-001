@@ -1,0 +1,229 @@
+{%- comment -%}
+  Quotes from the press, one panel per block, with a row of logos as tabs from two quotes up.
+  Every panel is in the HTML; the tabs are links to the panel ids, so they work without script.
+  A section cannot read the settings of its blocks, so names, ids and logos are taken from the blocks' captured output.
+  Each mark starts with a "<" and a theme class: safe-rich-text and escape never let merchant text print one.
+{%- endcomment -%}
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+
+  assign panel_mark = '<div class="b-press-quote"'
+  assign logo_mark = '<div class="b-press-quote__logo" data-press-logo>'
+-%}
+
+{%- capture blocks_html -%}
+  {%- content_for 'blocks' -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign panel_parts = blocks_html | split: panel_mark
+  assign panel_count = panel_parts.size | minus: 1
+  assign panels_html = panel_parts | first
+  assign tabs_html = ''
+-%}
+
+{%- for panel_part in panel_parts offset: 1 -%}
+  {%- liquid
+    assign panel_html = panel_part
+    assign after_id = panel_html | split: 'id="'
+    assign panel_id = after_id[1] | split: '"' | first
+    assign after_name = panel_html | split: 'data-press-name="'
+    assign tab_name = after_name[1] | split: '"' | first
+    if tab_name == blank
+      assign tab_name = 'press_quotes.default_name' | t: number: forloop.index
+    endif
+
+    assign logo_html = ''
+    if panel_count > 1 and panel_html contains logo_mark
+      assign after_logo_mark = panel_html | split: logo_mark
+      assign logo_html = after_logo_mark[1] | split: '</div>' | first
+      assign logo_frame = logo_mark | append: logo_html | append: '</div>'
+      assign panel_html = panel_html | remove_first: logo_frame
+    endif
+    assign panels_html = panels_html | append: panel_mark | append: panel_html
+  -%}
+  {%- comment -%} tab_name is already escaped: by the block, or by the t filter. {%- endcomment -%}
+  {%- capture tab_html -%}
+    <a class="s-press-quotes__tab" id="PressTab-{{ panel_id }}" href="#{{ panel_id }}"{% if forloop.first %} aria-current="true"{% endif %}>
+      {%- if logo_html != blank -%}
+        {{- logo_html -}}
+        <span class="visually-hidden">{{ tab_name }}</span>
+      {%- else -%}
+        {{- tab_name -}}
+      {%- endif -%}
+    </a>
+  {%- endcapture -%}
+  {%- assign tabs_html = tabs_html | append: tab_html -%}
+{%- endfor -%}
+
+{%- if panel_count > 0 or request.design_mode -%}
+  <section-tabs class="s-press-quotes color-{{ scheme }}" data-tabs-src="{{ 'product-tabs.js' | asset_url }}">
+    {%- if panel_count > 1 -%}
+      <div class="s-press-quotes__tabs body-md" role="group" aria-label="{{ 'press_quotes.tabs_label' | t }}" data-section-tabs>
+        {{- tabs_html -}}
+      </div>
+    {%- endif -%}
+
+    <div class="s-press-quotes__panels">
+      {%- if panel_count > 0 -%}
+        {{- panels_html -}}
+      {%- else -%}
+        <p class="s-press-quotes__hint body-md">{{ 'press_quotes.editor_empty' | t }}</p>
+      {%- endif -%}
+    </div>
+  </section-tabs>
+
+  {%- if panel_count > 1 -%}
+    <script type="module" src="{{ 'section-tabs.js' | asset_url }}"></script>
+  {%- endif -%}
+{%- endif -%}
+
+{%- comment -%}
+  .s-press-quotes: display block because a custom element is inline.
+  .s-press-quotes__tabs: wraps, so no logo is off screen and no focus ring is clipped.
+  .s-press-quotes__tab::after: the mark of the open quote, drawn as a border so that forced colors keep it. Its width is
+  --stf-local-s-press-quotes-mark: 0 on the other tabs. Logos are never dimmed.
+  .s-press-quotes__panels: without :has() the quotes stay one below the other, because hiding them needs it.
+  [data-section-tab-panel]: with :has(), all quotes share one grid cell, which is as high as the longest one, so changing
+  quote never moves the page. visibility takes the others away from the Tab key and from screen readers.
+  scroll-margin leaves the tabs in view above a targeted quote; scroll-padding-top on html covers the sticky header.
+  [data-section-tab-panel][hidden]: the !important is needed to beat display: none !important of [hidden] in base.css;
+  with that value a closed quote would leave the cell and the page would move.
+  :not([data-upgraded]): without script the first quote shows, or the one in the URL fragment. The mark follows it, up to
+  max_blocks (6). The script removes aria-current when it upgrades.
+{%- endcomment -%}
+{%- stylesheet -%}
+  .s-press-quotes {
+    display: block;
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .s-press-quotes__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--stf-space-8) var(--stf-space-32);
+    margin-block-end: var(--stf-space-32);
+  }
+
+  .s-press-quotes__tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--stf-size-44);
+    max-width: 100%;
+    min-height: var(--stf-size-44);
+    padding-block: var(--stf-space-8);
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    &::after {
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: var(--stf-local-s-press-quotes-mark, 0) solid;
+      content: '';
+    }
+  }
+
+  .s-press-quotes__tab[aria-current],
+  .s-press-quotes__tab[aria-selected='true'] {
+    --stf-local-s-press-quotes-mark: var(--stf-border-bold);
+  }
+
+  .s-press-quotes__panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--stf-space-48);
+    max-width: var(--stf-container-sm);
+    margin-inline: auto;
+  }
+
+  .s-press-quotes__hint {
+    padding: var(--stf-space-32) var(--stf-space-16);
+    border: var(--stf-border-thin) dashed var(--stf-scheme-border);
+    text-align: center;
+  }
+
+  @supports selector(:has(*)) {
+    .s-press-quotes [data-section-tab-panel] {
+      grid-area: 1 / 1;
+      scroll-margin-top: var(--stf-size-120);
+      transition: opacity var(--stf-duration-base) var(--stf-ease-out);
+
+      &[hidden] {
+        display: block !important;
+        visibility: hidden;
+        opacity: 0;
+      }
+    }
+
+    .s-press-quotes:not([data-upgraded]) {
+      [data-section-tab-panel] ~ :not(:target),
+      [data-section-tab-panel]:has(~ :target) {
+        visibility: hidden;
+        opacity: 0;
+      }
+
+      &:has([data-section-tab-panel] ~ :target) [aria-current] {
+        --stf-local-s-press-quotes-mark: 0;
+      }
+
+      &:has(:target:nth-child(2)) .s-press-quotes__tab:nth-child(2),
+      &:has(:target:nth-child(3)) .s-press-quotes__tab:nth-child(3),
+      &:has(:target:nth-child(4)) .s-press-quotes__tab:nth-child(4),
+      &:has(:target:nth-child(5)) .s-press-quotes__tab:nth-child(5),
+      &:has(:target:nth-child(6)) .s-press-quotes__tab:nth-child(6) {
+        --stf-local-s-press-quotes-mark: var(--stf-border-bold);
+      }
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:press_quotes.name",
+  "blocks": [{ "type": "_press-quote" }],
+  "max_blocks": 6,
+  "settings": [
+    {
+      "type": "select",
+      "id": "text_size",
+      "label": "t:press_quotes.settings.text_size.label",
+      "options": [
+        { "value": "medium", "label": "t:press_quotes.settings.text_size.options.medium" },
+        { "value": "large", "label": "t:press_quotes.settings.text_size.options.large" }
+      ],
+      "default": "large"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.overlay"]
+  },
+  "presets": [
+    {
+      "name": "t:press_quotes.name",
+      "blocks": {
+        "quote_1": {
+          "type": "_press-quote"
+        },
+        "quote_2": {
+          "type": "_press-quote"
+        }
+      },
+      "block_order": ["quote_1", "quote_2"]
+    }
+  ]
+}
+{% endschema %}

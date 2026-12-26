@@ -98,6 +98,10 @@
   - .sticky-buy__bar (overflow-wrap): inherited by the info and options texts, so long strings cannot widen the bar at 320px
   - .sticky-buy__title: one line with an ellipsis, so a long name cannot make the bar taller than --stf-sticky-buy-space; the full name is at the top of the page and in the DOM
   - :root:has(.sticky-buy) --stf-sticky-buy-space: bar height = 64 image + 8 + bottom padding + 1 border; fixed end-of-page room (not tied to data-visible, so nothing moves), scroll-padding while the bar shows (2.4.11) and, negated, so Tab inside the bar does not scroll the page
+  - .sticky-buy__bar, __media, __button (vw caps): each cap is the share the token takes of a 320px screen (48 = 15vw, 64 = 20vw, 20 = 6.25vw, 12 = 3.75vw), so nothing changes at the normal text size; with text at 200% the image, button and gaps stop growing and leave the width to the text, which used to break letter by letter and make the bar taller than its room
+  - .sticky-buy (container-type) and @container (width < 15rem) .sticky-buy__media: 15rem is 240px at the normal text size, narrower than any phone, so it only acts on enlarged text (480px at 200%). There the image, which is decorative, gives its width to the options, whose text was cut next to "Sold out". A container query because rem in a media query ignores a root font size set by the page. The bar is fixed with both sides set, so inline containment does not change its width; its height still follows the content
+  - @container (width < 15rem) .sticky-buy__button: the button never shrinks, so a long translated label ("Nicht mehr verfügbar") squeezed the options button below 24px and pushed past the screen; with enlarged text the label wraps instead. 65% of the bar leaves the options room to stay usable; with the narrower side padding it is wide enough for that label, also in capitals, to stay within the bar's height at 320px. It follows the base button rule so its padding wins
+  - .sticky-buy__options-value: at most 3 lines (54px at the normal text size, under the 64px of the room), so many or long options cannot make the bar taller than --stf-sticky-buy-space; the full text stays in the DOM and in the option picker
   - .sticky-buy__bar: content capped at container-md on wide screens; safe area for the iPhone home bar
   - .sticky-buy__info: phones show the options instead of title and price (as in the reference); with no options they stay
   - .sticky-buy__button:has(.icon) .sticky-buy__label: phones: icon button, the text stays as its name (visually hidden, not display none); "Sold out" has no icon and keeps the text. From 48em text only
@@ -120,6 +124,7 @@
     position: fixed;
     inset: auto 0 0;
     z-index: calc(var(--stf-z-header) - 1);
+    container-type: inline-size;
     visibility: hidden;
     transform: translateY(100%);
     transition: transform var(--stf-duration-base) var(--stf-ease-out), visibility var(--stf-duration-base);
@@ -133,8 +138,8 @@
   .sticky-buy__bar {
     display: flex;
     align-items: center;
-    gap: var(--stf-space-12);
-    padding: var(--stf-space-8) max(var(--stf-layout-padding), (100% - var(--stf-container-md)) / 2) max(var(--stf-space-8), env(safe-area-inset-bottom));
+    gap: min(var(--stf-space-12), 3.75vw);
+    padding: var(--stf-space-8) max(min(var(--stf-layout-padding), 6.25vw), (100% - var(--stf-container-md)) / 2) max(var(--stf-space-8), env(safe-area-inset-bottom));
     border-block-start: var(--stf-border-thin) solid var(--stf-scheme-border);
     color: var(--stf-scheme-text);
     background-color: var(--stf-scheme-bg);
@@ -147,10 +152,16 @@
 
   .sticky-buy__media {
     flex: none;
-    width: var(--stf-size-48);
-    height: var(--stf-size-64);
+    width: min(var(--stf-size-48), 15vw);
+    height: min(var(--stf-size-64), 20vw);
     object-fit: cover;
     background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  @container (width < 15rem) {
+    .sticky-buy__media {
+      display: none;
+    }
   }
 
   .sticky-buy__info {
@@ -174,16 +185,23 @@
     text-align: start;
   }
 
+  .sticky-buy__options-value {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
   .sticky-buy__button {
     position: relative;
     display: flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    min-width: var(--stf-size-48);
-    min-height: var(--stf-size-48);
+    min-width: min(var(--stf-size-48), 15vw);
+    min-height: min(var(--stf-size-48), 15vw);
     margin-inline-start: auto;
-    padding: var(--stf-space-4) var(--stf-space-12);
+    padding: var(--stf-space-4) min(var(--stf-space-12), 3.75vw);
     border: var(--stf-border-thin) solid var(--stf-button-primary-bg);
     border-radius: calc(var(--stf-button-radius-factor, 1) * var(--stf-button-r));
     color: var(--stf-button-primary-text);
@@ -194,6 +212,13 @@
     line-height: var(--stf-button-lh);
     letter-spacing: var(--stf-ls-button, var(--stf-button-ls));
     text-transform: var(--stf-tt-button);
+  }
+
+  @container (width < 15rem) {
+    .sticky-buy__button {
+      max-width: 65%;
+      padding-inline: var(--stf-space-4);
+    }
   }
 
   .sticky-buy__button:disabled {

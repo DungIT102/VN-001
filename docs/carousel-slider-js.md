@@ -33,7 +33,7 @@ Không phát custom event công khai. Nhận thêm (PRD-17a): `overlay:open` (ch
 
 Nếu `track` không có hoặc `< 2` slide: `connectedCallback` thoát sớm (không nghe gì).
 
-FIX-38: JS còn ghi `inert` lên slide chứa `iframe` (mục 16).
+FIX-38, FIX-57, FIX-66: JS còn ghi `inert` lên slide khuất chứa `iframe`, `<video controls>` hoặc `<product-model>`, và dừng trình phát (mục 16).
 
 ## 3. Trục và IntersectionObserver
 - `readAxis()` đọc `getComputedStyle(track).scrollSnapType` (bắt đầu `y` → dọc) và `direction` (rtl) **khi connect và khi media 48em đổi**. CSS quyết định trục, JS đi theo; không lặp breakpoint trong JS.
@@ -45,8 +45,8 @@ FIX-38: JS còn ghi `inert` lên slide chứa `iframe` (mục 16).
 - `behavior` mặc định `smooth`, hoặc `instant` khi reduced-motion.
 - Chỉ đọc layout ở đây. **Đổi ở FIX-25 (lead, 2026-12-17):** công thức điểm cuộn mới = chênh lệch rect + cuộn hiện tại: `left = track.scrollLeft + slideBox.left − trackBox.left` (và `top` tương tự với `scrollTop`). Công thức cũ (`offsetLeft` trừ `offsetLeft`, RTL trừ `scrollWidth − clientWidth`) hiện sai slide ở RTL (đo gallery sản phẩm 1440: lệch > 5.000 px; lỗi có sẵn). Công thức mới đúng ở LTR lẫn RTL vì rect đã gồm cả dấu của offset (Chromium báo `offsetLeft` âm ở RTL). LTR cho kết quả như cũ. Áp cho MỌI carousel, không chỉ glide. Sau đó `track.scrollTo({ top|left, behavior })`.
 - Khi `data-glide`, không có `behavior` truyền vào, không reduced-motion và `goal !== from`: nhánh glide (mục 13) dùng `behavior: 'instant'`.
-- **Qua 48em (FIX-25):** handler `change` của `(min-width: 48em)` nay gọi `endSlide()` → `readAxis()` → `go(this.index, 'instant')`: căn lại slide hiện tại sau khi trục đổi (trước đó chỉ `readAxis()`, mọi carousel). `endSlide()` phải chạy TRƯỚC `readAxis()`: khi snap đang tắt, `scroll-snap-type` đọc ra `none` nên trục sẽ bị đọc sai.
-- Phím trên root (`keydown`): ngang ← →, dọc ↑ ↓; RTL ngang đảo chiều; bỏ qua khi có Alt/Ctrl/Meta/Shift hoặc đích là `input, textarea, select, [contenteditable]`. `preventDefault()` khi khớp phím.
+- **Qua 48em (FIX-25):** handler `change` của `(min-width: 48em)` nay gọi `endSlide()` → `readAxis()` → `go(this.index, 'instant')` (từ FIX-57 là `go(this.usedPlayerIndex() ?? this.index, 'instant')`, mục 16.6): căn lại slide hiện tại sau khi trục đổi (trước đó chỉ `readAxis()`, mọi carousel). `endSlide()` phải chạy TRƯỚC `readAxis()`: khi snap đang tắt, `scroll-snap-type` đọc ra `none` nên trục sẽ bị đọc sai.
+- Phím trên root (`keydown`): ngang ← →, dọc ↑ ↓; RTL ngang đảo chiều; bỏ qua khi có Alt/Ctrl/Meta/Shift hoặc đích là `input, textarea, select, video, [contenteditable]` (`video` thêm ở FIX-57). `preventDefault()` khi khớp phím.
 
 ## 5. Autoplay: cờ → trạng thái
 `this.f` gồm 7 cờ; **bất kỳ cờ nào bật = tạm dừng timer**.
@@ -84,7 +84,7 @@ Người dùng bấm Play (kể cả khi focus trong carousel) thì xóa `still/
 
 ## 8. Dọn vòng đời
 `disconnectedCallback`: `clearTimeout(timer)`, `endSlide()` (FIX-25: gỡ `data-sliding`, `data-slide-move` và hai biến khỏi DOM còn sót), `abort.abort()` (gỡ mọi listener, kể cả trên `document` và `matchMedia`), `disconnect()` hai observer, đặt về `null`. Đo: mô phỏng Section Rendering, số listener 78 → 78 sau thay markup (T04-N4). Connect lại chạy đúng vì `connectedCallback` dựng lại từ đầu. **Bẫy:** `customElements.get('carousel-slider')` bảo vệ khỏi định nghĩa hai lần nếu module nạp lại.
-FIX-38: `disconnectedCallback` còn gọi `setFrameInert(false)` để gỡ mọi `inert` (ví dụ editor nạp lại section).
+FIX-38: `disconnectedCallback` còn gọi `setMediaInert(false)` (tên cũ: bảng đầu mục 16) để gỡ mọi `inert` (ví dụ editor nạp lại section).
 
 ## 9. Byte và cách kiểm
 | Đo | Giá trị |
@@ -102,6 +102,8 @@ FIX-38: `disconnectedCallback` còn gọi `setFrameInert(false)` để gỡ mọ
 | Sau PRD-11c (tôi đo 2026-12-17) | raw 15.882 B (`wc -c`); gzip của file raw 5.148 B |
 | Sau FIX-38 (đo 2026-12-23) | raw 19.374 B (`wc -c`); gzip của file raw 6.185 B (`gzip -c`); gồm cả thay đổi của các đợt giữa hai lần đo |
 | Sau FIX-52 (`js-size.cjs`, 2026-12-24) | minified 8.550 B; gzip minified 3.052 B |
+| Sau FIX-57 (`js-size.cjs`, 2026-12-25) | raw 21.577 B; minified 9.199 B; gzip minified 3.306 B |
+| Sau FIX-66 (`js-size.cjs`, 2026-12-26) | raw 21.991 B; minified 9.267 B; gzip minified 3.344 B |
 **Không còn trần byte JS** (người dùng bỏ 2026-12-17; trần mềm 1843 B và "~2.2 KB", "16 KB" trong tài liệu cũ hết hiệu lực): byte chỉ là số ghi nhận để lần ra nguyên nhân khi điểm tụt. Hiệu năng: connect ≤ 5.3 ms CPU (4× throttle), 1 request cho 7 instance, home 0 request carousel.
 Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carousel-autoplay`, `carousel-longtask`, `minify-stylesheet`).
 
@@ -125,7 +127,7 @@ Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carous
 7. Thay `outerHTML` section 3 lần: số listener không tăng (78 → 78).
 7b. (FIX-52) `node qa/carousel-editor-select.cjs /` (từ `tools/`): mã thoát 0.
 8. Ghi nhận byte: `wc -c assets/carousel-slider.js` = 12.968 B raw (không còn trần).
-   (Số hiện tại sau FIX-38: 19.374 B.)
+   (Số hiện tại sau FIX-66: 21.991 B.)
 9. (PRD-17a) Trang sản phẩm ≥ 5 ảnh, 1440: chọn slide 4, bấm Zoom → carousel dialog ở ảnh 4 (không về 1, không nhảy sau 1 s); lặp 40 lần: 0 lần sai. Sản phẩm có video ở vị trí 2: slide dialog khớp theo `data-media-id`. Đóng bằng Esc → focus về nút Zoom.
 
 ## 12. Chế độ follow (hợp đồng J1, PRD-17a, 2026-12-14)
@@ -230,7 +232,7 @@ Nguồn lý do: Biên bản chốt `docs/plans/slideshow-controls-all.md` mục 
 **Dọn dẹp.** `disconnectedCallback` đặt `startedAt = 0` cùng `clearTimeout`; listener vẫn qua `signal`. Không `requestAnimationFrame`, không `element.animate()`.
 **Kiểm lại.** Script `tools/qa/slideshow-controls-progress.cjs` (chưa chạy lại trong lượt viết tài liệu này).
 
-Cập nhật tài liệu này khi: đổi điều kiện `isProgress` hoặc handler đổi `wide` (mục 14.1), đổi cờ autoplay, đổi hợp đồng `data-progress`/`data-running`/`--stf-carousel-interval` (mục 14), đổi hợp đồng follow (mục 12) hoặc hợp đồng glide (mục 13), thêm sự kiện, đổi tên class/`data-*`, hoặc kiểm editor thật (PRD-03) cho kết quả khác.
+Cập nhật tài liệu này khi: đổi điều kiện `isProgress` hoặc handler đổi `wide` (mục 14.1), đổi cờ autoplay, đổi hợp đồng `data-progress`/`data-running`/`--stf-carousel-interval` (mục 14), đổi hợp đồng follow (mục 12) hoặc hợp đồng glide (mục 13), đổi cách canh trình phát và mô hình 3D ở slide khuất (mục 16), thêm sự kiện, đổi tên class/`data-*`, hoặc kiểm editor thật (PRD-03) cho kết quả khác.
 
 ## 15. Chế độ tĩnh và số đếm (PRD-19a)
 **Vấn đề.** Ở lưới từ 48em không còn gì để trượt; nếu carousel vẫn chạy thì trình đọc màn hình nghe "carousel/slide", Tab dừng ở track và phím mũi tên bị chặn.
@@ -248,29 +250,43 @@ Cập nhật tài liệu này khi: đổi điều kiện `isProgress` hoặc han
 
 **Tự kiểm.** Lưới, 5 ảnh, 1440, sau tải 2 s: 0 `aria-roledescription`, track không nhận Tab, status rỗng, Tab qua 5 nút. 375: phím mũi tên đổi slide, số đếm khớp slide. 1440 → 375 → 1440: 0 lỗi console.
 
-## 16. Video ở slide khuất (FIX-38, 2026-12-23)
-### 16.1 `inert` cho slide có iframe: `setFrameInert`
-**Vấn đề.** Dưới 48em, Tab đi được vào iframe video ở slide đang khuất. Focus nằm trong tài liệu khác nguồn nên track không cuộn theo: khách không thấy mình đang ở đâu (WCAG 2.4.7).
+## 16. Video và mô hình 3D ở slide khuất (FIX-38, 2026-12-23; FIX-57, 2026-12-25; FIX-66, 2026-12-26)
 
-**Giải pháp.**
+Lịch sử đổi tên. Code hiện tại chỉ còn cột cuối:
+| FIX-38 | FIX-57 (commit c02e5854) | FIX-66, hiện tại |
+|---|---|---|
+| `setFrameInert` (chỉ `iframe`) | `setPlayersInert` (thêm `video[controls]`) | `setMediaInert` (thêm `product-model`) |
+| — | `leavePlayer` (trả focus và dừng video) | `leaveMedia` (trả focus) và `pausePlayer` (dừng video) |
+| `guardHiddenVideos` trong `quick-view.js` | bỏ, chuyển sang file này | — |
+
+### 16.1 `inert` cho slide có trình phát hoặc mô hình 3D: `setMediaInert`
+**Vấn đề.** Dưới 48em, Tab đi được vào iframe video ở slide đang khuất. Focus nằm trong tài liệu khác nguồn nên track không cuộn theo: khách không thấy mình đang ở đâu (WCAG 2.4.7). FIX-57: `<video controls>` ở trang sản phẩm cũng bị như vậy, và video vẫn phát tiếng sau khi khách chuyển slide.
+
+**Giải pháp.** `PLAYER = 'iframe, video[controls]'`, `MODEL = 'product-model'` (`MODEL` thêm ở FIX-66, lý do ở mục 16.8).
 ```js
-setFrameInert(isCarousel) {
+setMediaInert(isCarousel) {
   this.slides.forEach((slide, i) => {
-    if (slide.querySelector('iframe')) slide.toggleAttribute('inert', isCarousel && i !== this.index);
+    // The model comes before anything its viewer puts inside it, so nothing in there is taken for a player
+    const media = slide.querySelector(`${PLAYER}, ${MODEL}`);
+    if (!media) return;
+    const isHidden = isCarousel && i !== this.index;
+    if (isHidden && !slide.hasAttribute('inert')) this.leaveMedia(slide, media);
+    slide.toggleAttribute('inert', isHidden);
   });
 }
 ```
+`leaveMedia` chạy đúng một lần khi rời slide (mục 16.5).
 `inert` là thuộc tính HTML: phần tử và con cháu không nhận focus, không bấm được, trình đọc màn hình bỏ qua.
 
 | Gọi ở | Đối số | Vì sao |
 |---|---|---|
-| `applyMode()` | `!isStatic` | trạng thái đầu phải đúng ngay, trước báo cáo đầu của observer; chế độ tĩnh (từ 48em) thì gỡ hết |
+| `applyMode()` | `false`, chỉ khi tĩnh | chế độ tĩnh (từ 48em) thì gỡ hết. Khi là carousel, `show()` đầu tiên mới quyết định (đổi ở FIX-57): lúc này `index` 0 chỉ là phỏng đoán, đặt `inert` sớm sẽ dừng video khách đã bấm phát trước khi file này chạy |
 | `show()` | `true` | slide thành slide hiện tại thì hết `inert` |
 | `disconnectedCallback` | `false` | trả DOM về như máy chủ |
 
-**Chỉ slide có iframe**, để không đổi trải nghiệm của slide ảnh, link và video gốc (`video_tag`). Hiện trong các nơi gọi carousel, chỉ `external_video_tag` của gallery sản phẩm sinh iframe.
+**Chỉ slide có trình phát hoặc mô hình 3D**, để không đổi trải nghiệm của slide ảnh và link. Video nền không có `controls` (`slide-video.js`) không bị đụng tới. Nơi có hai loại này: gallery trang sản phẩm và xem nhanh, cùng in qua [product-media-video-liquid.md](product-media-video-liquid.md) và [product-model-liquid.md](product-model-liquid.md). Để luật ở đây thay vì ở `quick-view.js` thì hai nơi dùng chung một cơ chế.
 
-**Ưu.** Bàn phím bỏ qua video khuất, vẫn tới được bằng nút trước/sau hoặc chấm. **Nhược.** Trình đọc màn hình cũng không thấy video khuất cho tới khi chuyển slide.
+**Ưu.** Bàn phím bỏ qua video và nút 3D đang khuất, vẫn tới được bằng nút trước/sau hoặc chấm. **Nhược.** Trình đọc màn hình cũng không thấy chúng cho tới khi chuyển slide.
 
 **Cách khác đã cân nhắc.** Cuộn track theo focus: focus đi vào tài liệu khác nguồn, trang cha không nhận sự kiện tin cậy được ở mọi trình duyệt.
 
@@ -282,12 +298,62 @@ setFrameInert(isCarousel) {
 **Ưu.** Không đọc layout. Chỉ chạy khi khách ngắt giữa chừng, vuốt bình thường không gọi thêm observe (AC I3). **Nhược.** Thêm một nhánh trạng thái phụ thuộc thời gian.
 
 ### 16.3 Hạn chế đã chấp nhận (lead, 2026-12-23)
-- Vuốt đi khi focus đang ở trong iframe: focus nằm ở slide khuất tới phím kế (không bẫy, Tab ra nút zoom).
-- Thu màn hình xuống dưới 48em khi focus ở video của lưới: mất vị trí focus.
+- ~~Vuốt đi khi focus đang ở trong iframe: focus nằm ở slide khuất tới phím kế.~~ Từ FIX-57 focus được đưa về track, nay do `leaveMedia` làm (đọc code).
+- ~~Thu màn hình xuống dưới 48em khi focus ở video của lưới: mất vị trí focus.~~ FIX-57: `usedPlayerIndex` giữ slide đó (đọc code, mục 16.6).
 - Lỗi axe bên trong iframe YouTube là của trình phát.
 
 ### 16.4 Tự kiểm
 Chạy từ `tools/`: `node qa/fix38-video-focus.cjs <ca>` (biến môi trường ghi ở đầu file) với `tab`, `next`, `swipe`, `grid`, `interrupt`, `quiet`, `others` → mỗi ca `FAIL=0`. Kết quả 2026-12-23: đạt trên Chromium. Nợ: Firefox, WebKit, video tải lên thật; CHỜ NGƯỜI: iPhone, NVDA/VoiceOver, theme editor.
+
+### 16.5 Rời slide: `leaveMedia` và `pausePlayer` (FIX-57, tách hai hàm ở FIX-66)
+Làm theo thứ tự này:
+1. `leaveMedia`: focus đang ở trong slide thì chuyển về track. Phải làm **trước** khi đặt `inert`, vì `inert` làm focus rơi về `body`. Slide 3D dừng ở bước này: mô hình đang mở tự đóng khi khuất ([product-model-js.md](product-model-js.md) mục 2.5).
+2. `pausePlayer`, với `<video controls>`: gọi `pause()`.
+3. `pausePlayer`, với `<iframe>`: gửi hai lệnh dừng bằng `postMessage`, một của YouTube, một của Vimeo. Trình phát nào cũng bỏ qua lệnh của bên kia. Đích là `'*'` vì iframe `lazy` có thể còn trống, và lệnh không mang dữ liệu gì.
+
+Video dừng tại chỗ. Quay lại slide, khách tự bấm phát tiếp. **Nhược.** Nhà cung cấp đổi định dạng lệnh thì video lại phát tiếp mà không có lỗi nào hiện ra.
+
+**Phím.** Mũi tên bấm trên `<video>` để tua, không đổi slide: `onKey` bỏ qua đích là `video` (mục 4).
+
+### 16.6 Từ lưới về carousel: `usedPlayerIndex` (FIX-57)
+**Vấn đề.** Ở lưới (`data-static-wide`), khách có thể xem bất kỳ video nào, không chỉ video của `this.index`. Xoay điện thoại cho hẹp lại thì carousel về `this.index` và dừng mất video đang xem.
+**Giải pháp.** Khi qua mốc 48em, carousel đi tới slide có trình phát đang giữ focus; không có thì tới slide có `<video>` đang phát; không có nữa thì `this.index`.
+**Hạn chế đã chấp nhận (lead).** Iframe YouTube hay Vimeo đã mất focus thì không nhận ra là đang phát, vì trang không đọc được trạng thái của nó.
+
+### 16.7 Kết quả kiểm và nợ của FIX-57
+| Hạng mục | Kết quả |
+|---|---|
+| Hành vi trên trang tĩnh (`docs/progress.md`, dòng FIX-57) | F1, F2, F4, F5 ĐẠT; F3 ĐẠT ở Chromium và Firefox |
+| Rà code | 0 P0, 0 P1, 3 P2 (một sửa, một chấp nhận, một nợ) |
+| WebKit: mũi tên bên trong trình phát vẫn đổi slide, như bản cũ | **Nợ**, chờ Safari thật |
+| Trình phát Vimeo thật | **CHƯA KIỂM** |
+| NVDA, VoiceOver | **CHƯA KIỂM** |
+
+Tự kiểm: phát video ở slide 2, bấm Next: tiếng dừng, slide 2 có `inert`; bấm Previous: hết `inert`, video đứng ở chỗ cũ. Tab trọn vòng: 0 lần dừng ở trình phát khuất.
+
+### 16.8 Slide 3D khuất cũng `inert` (FIX-66, 2026-12-26)
+**Vấn đề.** Sản phẩm có hai mô hình, hoặc mô hình cùng video. Khách đang mở mô hình 1 và bấm Tab: focus rơi vào nút "View in 3D" của slide đang khuất. Trình duyệt tự cuộn track tới nút đó, carousel nhảy slide, mô hình đang mở tự đóng, và Tab tới không vào được YouTube (0/6 lần). Lỗi có ở cả trang sản phẩm lẫn xem nhanh.
+
+**Giải pháp.** Dùng lại cơ chế `inert` của mục 16.1, thêm `MODEL` vào bộ chọn. Chế độ tĩnh (lưới từ 48em) không đổi: mọi slide đều hiện nên không slide nào `inert`.
+
+**Ưu.** Không thêm cơ chế mới; gzip minified 3.306 → 3.344 B. **Nhược.** Đang đứng ở nút 3D mà bấm mũi tên thì focus về track, không ở lại nút, vì nút đó vừa bị `inert`.
+
+**Bẫy.** `querySelector` trả về phần tử đứng trước trong DOM. `<product-model>` bọc trình xem nên luôn được tìm thấy trước thứ nằm trong nó; đổi sang tìm `PLAYER` trước thì phần tử bên trong trình xem có thể bị coi là video.
+
+| Kiểm (`docs/tasks/product-3d-media.md`, Lịch sử 2026-12-26 10:03, 10:30, 10:33, 10:55) | Kết quả |
+|---|---|
+| Trang tĩnh, ca `tab`, Chromium, Firefox, WebKit | bản cũ trượt 6/6, bản mới đạt 6/6 |
+| Trang thật, Chromium, xem nhanh ở 1440 và 768: 5 vòng Tab mỗi chiều | vào được YouTube và video 5/5; axe 0 vi phạm; bản cũ trượt 4/4 |
+| Trang thật, Chromium, trang sản phẩm ở 1440 và 375 | như trên |
+| Trang thật, Chromium: mũi tên khi đứng ở nút 3D | focus về track 16/16 |
+| Trang thật, Firefox và WebKit | đạt 2026-12-26: xem nhanh 1440, trang sản phẩm 375, slideshow và thanh thông báo 0 `inert`. Safari máy thật: **CHỜ NGƯỜI** |
+| NVDA, VoiceOver | **CHỜ NGƯỜI** |
+
+**Giới hạn và nợ.**
+- Thu màn hình từ lưới về carousel khi mô hình đang mở: mô hình đóng, như bản cũ (lead giữ nguyên). `usedPlayerIndex` chỉ tìm `PLAYER`.
+- P2, suy từ code, chưa tái hiện: `focusViewer` của `product-model.js` có thể để lại `tabindex` thừa trên trình xem (hai điểm dừng Tab) khi mô hình tải xong đúng lúc slide đang trượt ra rồi khách quay lại ngay.
+
+Tự kiểm: `node tools/qa/product-model-static.cjs chromium tab,inert,leave` → mã thoát 0. Trang thật: `tools/qa/quick-view-3d-a11y.cjs`, ca `rounds,leave` (biến môi trường ghi ở đầu file).
 
 ## Câu hỏi mở
 - (PRD-11d) Vuốt ngang ở Bottom trên thiết bị thật (iPhone Safari) và VoiceOver: CHỜ NGƯỜI (AC-T07-A2). Thay đổi nhịp ở F1@767 là có chủ đích theo Lịch sử task; tôi chưa đọc chi tiết, cần hỏi lead.

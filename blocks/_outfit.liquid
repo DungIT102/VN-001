@@ -9,7 +9,7 @@
 {%- enddoc -%}
 
 {%- liquid
-  assign outfit_name = block.settings.label | strip
+  assign outfit_name = block.settings.title | strip
   assign image = block.settings.image
   # image_tag drops the attribute when it gets nil, and an image without alt fails axe.
   assign image_alt = image.alt | default: ''
@@ -48,7 +48,7 @@
 {%- if has_content or request.design_mode -%}
   <div
     class="b-outfit{{ modifier }}"
-    data-outfit-panel
+    data-section-tab-panel
     data-outfit-label="{{ outfit_name | escape }}"
     id="Outfit-{{ set_prefix }}"
     {{ block.shopify_attributes }}
@@ -119,9 +119,9 @@
   "settings": [
     {
       "type": "text",
-      "id": "label",
-      "label": "t:outfit.settings.label.label",
-      "info": "t:outfit.settings.label.info"
+      "id": "title",
+      "label": "t:outfit.settings.title.label",
+      "info": "t:outfit.settings.title.info"
     },
     {
       "type": "image_picker",
