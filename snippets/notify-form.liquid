@@ -101,7 +101,7 @@
   - .notify-form__toggle: same height, radius and type as the "Add to cart" button it replaces, outlined; the ::-webkit-details-marker rule removes the Safari triangle
   - .notify-form__submit: filled primary button; width because a flex button still shrinks to its text
   - .notify-form__success / __failure: focus lands here on page load, the base.css focus ring applies
-  - .notify-form__input[aria-invalid]: thicker error-colored edge in addition to the message text
+  - .notify-form__input[aria-invalid]: thicker edge in the input text color, in addition to the message text; the shared error color drops to 1.57:1 on some schemes
   - .notify-form__intro, __label, __error, __success, __failure: same size as the pickup line and accordion content around them
   - .notify-form__error, __failure: text keeps the scheme color; the shared error color drops to 1.57:1 on some schemes. The wording marks the error
 {% endcomment %}
@@ -165,7 +165,7 @@
   }
 
   .notify-form__input[aria-invalid='true'] {
-    border: var(--stf-border-bold) solid var(--stf-status-danger);
+    border: var(--stf-border-bold) solid;
   }
 
   .notify-form__intro,
