@@ -6,7 +6,7 @@
 //   node tools/qa/streams.cjs turn <tên>        xin lượt trang thật; thoát 1 = người khác đang dùng
 //   node tools/qa/streams.cjs list
 //   node tools/qa/streams.cjs next              việc trong Hàng đợi giao được NGAY, và lý do việc chưa giao được. release tự chạy lệnh này.
-// Trần MAX_STREAMS luồng cùng lúc, tính cả luồng đang pause (người dùng 2026-12-26: 3 luồng lúc đầu, xem lại sau).
+// Trần MAX_STREAMS luồng cùng lúc, tính cả luồng đang pause (người dùng 2026-12-27: tạm nâng 3 lên 8 khi nhiều việc; hết việc thì hỏi để hạ lại).
 // Hàng đợi: bảng có tiêu đề "| Việc | Cỡ | Sửa | Đọc | Trang thật | Chờ việc | Chờ người dùng |" trong docs/progress.md, thứ tự là ưu tiên.
 //   Việc: tên trong dấu backtick, dùng đúng tên đó khi claim. Trang thật: không, có, đo. "-" là không có. Chưa biết sửa file nào thì ghi "chưa tra".
 //   Việc được chờ coi là xong khi tên đó không còn trong bảng và không còn đang chạy.
@@ -30,7 +30,7 @@ const THEME_FILE = /^(assets|blocks|config|layout|locales|sections|snippets|temp
 // Same list as workflow.md 12.5 item 1b, without locales/
 const SHARED_FILES = ['layout/theme.liquid', 'config/settings_schema.json', 'assets/base.css', ...['css-variables', 'text-style-presets', 'icon', 'overlay-dialog', 'button', 'safe-rich-text', 'product-card', 'carousel'].map((name) => `snippets/${name}.liquid`)];
 const SIZES = ['S', 'S+', 'M', 'L'];
-const MAX_STREAMS = 3;
+const MAX_STREAMS = 8;
 const QUEUE = process.env.STREAMS_QUEUE || path.join(__dirname, '../../docs/progress.md');
 const QUEUE_HEADER = '| Việc | Cỡ | Sửa | Đọc | Trang thật | Chờ việc | Chờ người dùng |';
 const LOCK_WAIT_MS = 5000;
@@ -193,7 +193,7 @@ function selftest() {
     'file theme mà không khai cỡ: từ chối': sizeProblem({ size: '', files: ['sections/a.liquid'] }) !== '',
     'hai luồng commit: chặn': count({ git: true }, { git: true }) === 1,
     'đang có 2 luồng thì nhận': isFull({ a: base, b: base }) === false,
-    'đang có 3 luồng thì từ chối': isFull({ a: base, b: base, c: base }) === true,
+    'đủ MAX_STREAMS luồng thì từ chối': isFull(Object.fromEntries(Array.from({ length: MAX_STREAMS }, (_, i) => [i, base]))) === true,
     'next: hai việc không trùng thì đưa ra cả hai': offered([row('a', { files: ['x'] }), row('b', { files: ['y'] })]) === 'a,b',
     'next: hai việc trùng file thì chỉ đưa việc trước': offered([row('a', { files: ['x'] }), row('b', { files: ['x'] })]) === 'a',
     'next: trùng file với luồng đang chạy': offered([row('a', { files: ['x'] })], { z: { ...base, files: ['x'] } }) === '',
@@ -201,7 +201,7 @@ function selftest() {
     'next: chờ việc đang chạy': offered([row('b', { after: ['z'] })], { z: base }) === '',
     'next: việc được chờ đã xong': offered([row('b', { after: ['z'] })]) === 'b',
     'next: chờ người dùng': offered([row('a', { user: 'duyệt' })]) === '',
-    'next: không đưa quá số chỗ trống': offered(['a', 'b', 'c'].map((name) => row(name)), { z: base }) === 'a,b',
+    'next: không đưa quá số chỗ trống': offered(Array.from({ length: MAX_STREAMS + 1 }, (_, i) => row('r' + i)), { z: base }).split(',').length === MAX_STREAMS - 1,
     'next: hai việc trang thật thì chỉ một': offered([row('a', { shopify: true, browser: 'use' }), row('b', { shopify: true, browser: 'use' })]) === 'a',
     'bảng: đọc đủ cột': JSON.stringify(table('| `a` ghi chú | S | `x.md`, y.md | - | đo | b | - |')[0]) === JSON.stringify({ name: 'a', size: 'S', user: '', after: ['b'], files: ['x.md', 'y.md'], reads: [], problem: '', shopify: true, browser: 'measure', git: false }),
     'bảng: thiếu cột thì báo sai khuôn': table('| `a` | S | x | không |')[0].problem !== '',

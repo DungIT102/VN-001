@@ -338,6 +338,15 @@ Nguồn: `docs/tasks/cart-tools-d.md` (H5, H7, mục 7); code `runJob`, `readCar
 - Nợ (backlog): đóng cả ngăn khi đang lưu thì vùng live nằm trong dialog đã đóng, câu kết quả không được đọc. Các ca a11y khác của PRD-20d đạt ở Task.07 (2026-12-25): [cart-line-edit-js.md](cart-line-edit-js.md) mục 6. Hiệu năng (Task.06): cùng mục đó.
 - **Checklist thêm khi sửa** (từ `tools/`): (16) `node qa/cart-line-edit.cjs redraw`: mã thoát 0. (17) `node qa/cart-line-edit-save.cjs save` và `node qa/cart-line-edit-fail.cjs fail`, `race`: mã thoát 0. (18) `cart-line-key.cjs`, `cart-apps.cjs enter`, `cart-sheets.cjs note`: mã thoát 0.
 
+## 16. FIX-78: request có trần 15 giây, ghi chú gửi lúc rời trang (2026-12-27)
+- **Vấn đề.** (1) Máy chủ nhận request mà không bao giờ trả lời thì hàng đợi đứng mãi: mọi thao tác sau không được gửi. (2) Module đang gửi số lượng, khách gõ ghi chú rồi bấm Back ngay thì ghi chú mất.
+- **Giải pháp.** (1) `request()` bọc mọi lần gọi mạng của file: `AbortController` cộng `setTimeout` theo `REQUEST_LIMIT_MS` = 15000, tính cả lúc đọc thân trả lời. Hết trần thì đi vào đúng đường lỗi mạng có sẵn của nơi gọi. (2) Listener `pagehide` gửi ghi chú đang chờ bằng `writeNote`.
+- **Vì sao 15 giây.** Mạng 3G chậm vẫn kịp; ngắn hơn thì cắt nhầm lần ghi đang chạy.
+- **Ưu.** Hàng đợi luôn tự thoát; hợp đồng `attach`, `enqueue`, `send` không đổi; +132 B gzip (5143 → 5275).
+- **Nhược.** Một chuỗi nhiều request vẫn có thể kẹt tới 30–45 giây. Máy chủ áp muộn sau khi hết trần thì giỏ có thể khác điều đã báo. `cart-line-edit.js` gặp ca này khi `add.js` hết trần (ghi backlog). Trang `/cart` không báo "ghi chú chưa lưu" (có từ trước; Checkout vẫn gửi ghi chú).
+- **Cách khác.** `AbortSignal.timeout()`: gọn hơn, nhưng không gỡ được bộ đếm khi request xong sớm.
+- **Đo:** `docs/tasks/fix-78-cart-queue-timeout.md`.
+
 ## Câu hỏi mở
 - (PRD-20d) `currentKey` được đưa ra `api` theo H5 nhưng chưa module nào khác gọi: giữ hay bỏ? (lead)
 - (PRD-20c) `/cart` có cần báo lỗi lưu ghi chú không? (lead)

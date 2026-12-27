@@ -1,0 +1,185 @@
+# search-facets: task đợt 4 (PRD-35)
+Nguồn: F09, mục 7 `docs/plans/blog-password-gift-card.md` (chốt 2026-12-27). Không spec, mẫu hình. task-planner, 2026-12-27. ĐÃ DUYỆT G2a (lead, 2026-12-27).
+
+## 0. Tóm tắt
+**Đường:** đầy đủ, cỡ L (JS, dữ liệu động, ảnh LCP).
+**Rủi ro perf:** (a) LCP: có, thẻ đầu, đang `lazy` (`search-result-card.liquid:31`) · (b) JS lúc tải: có, `collection-facets.js` · (c) xê dịch: có, lưới co khi lọc · (d) mọi trang: có, CSS vào bundle → perf-auditor: **có**.
+
+|Task|Tầng|Agent|Cỡ (≤ 1 ngày)|Đợi|Nhánh `feat/PRD-35-search-facets-…`|
+|-|-|-|-|-|-|
+|00 thử store, số gốc|–|FN, PA|M|–|không|
+|01a tách phần chung|01|liquid-builder|M|00|`t01a-shared-facets`|
+|01b trang tìm kiếm|01, 02, 05|liquid-builder, css-builder|M|01a|`t01b-search-page`|
+|03 kiểm hành vi, trạng thái|03, 04|FN, AA, PA|M|01b|chỉ khi phải sửa|
+|06, 07|06, 07|PA, AA|S|03|chỉ khi phải sửa|
+
+**Tầng:** 03, 04 không viết code (JS chỉ dựa vào `data-*`, mục 1; trạng thái do 01b in) nhưng vẫn kiểm riêng. 05 gộp 01b: một locale `en`, một khóa mới.
+FN functional-qa · CR code-reviewer · AA a11y-auditor · PA perf-auditor · SE security-engineer.
+
+## 1. Cách dựng
+**Tài liệu Shopify (tra 2026-12-27):**
+- "If you apply filters on the search results page, then all non-product results are filtered out". Lọc tính trên tối đa 1.000 kết quả đầu.
+- Object `search` có `filters`, `sort_options`, `types`, `terms`; KHÔNG có `url`. `sort_by` trả `relevance` khi URL không có tham số (`collection` trả nil).
+- Sắp theo giá đẩy bài viết, trang xuống cuối; `type` mặc định là mọi loại.
+- KHÔNG ghi `filters` khi lẫn loại, chỉ có bài viết, 0 kết quả sau lọc; `url_to_remove` có giữ `q` không → Task.00.
+
+**Gắn cứng vào `collection`:**
+|File|Chỗ gắn|Sửa tối thiểu|
+|-|-|-|
+|`facet-filters.liquid`|`:22` `results.url`; `:26-34` `sort_by` (sẽ luôn gửi `relevance`)|khi `results.performed`: action là `routes.search_url`, in ẩn `q`, `type`, `options[prefix]`, tắt `sort_by` nếu bằng mặc định|
+|`facet-sort.liquid`|`:40-43` `results.url`, mất `q`|tham số tùy chọn `base_url`|
+|`collection-facets.js`|tên thẻ `:9, :117`; còn lại là `data-*`|0 dòng|
+|`collection-facets-update.js`|tên thẻ `:25`, biến chiều cao `:12`; `buildUrl` `:162-175` đi từ URL hiện tại nên giữ `q`|0 dòng|
+|`main-collection.liquid`|nút `:103-134`, bảng lọc và menu `:235-365`, CSS của chúng|tách ra (cách A)|
+
+|Cách|Được|Mất|Hợp|
+|-|-|-|-|
+|**A. Tách 2 snippet chung, dùng nguyên JS**|Sửa một nơi, hai trang cùng chạy; ít CSS|Phải thử lại collection; snippet mới mang class cũ `main-collection__*` tới đợt refactor|có|
+|B. Viết riêng trong `main-search`|Không chạm collection|Chép khoảng 130 dòng Liquid, 2 KB CSS; trái §0.5 luật 4|không|
+|C. `main-collection` nhận cả `search`|Ít file nhất|File 787 dòng ôm hai việc; đổi `templates/search.json`|không|
+
+**Đề xuất: A.** Chấp nhận thử lại collection, vì HTML so được bằng máy (T01a-N1).
+
+## 2. Hợp đồng
+|Đơn vị|Giao diện|
+|-|-|
+|`snippets/facet-buttons.liquid` (mới)|Nút Filter, nút sắp xếp. `panel_id`, `active_count`, `sort_id`, `sort_label`; id trống thì không in nút đó|
+|`snippets/facet-dialogs.liquid` (mới)|Bảng lọc (chip, form, nút Show) và menu sắp xếp. `results`, `panel_id`, `sort_id`, `form_id`, `active_count`, `clear_url`, `sort_value`, `base_url`, `apply_label`, `show_count`, `show_group_name`, `open_default`, `swatch_size`. Giữ cả luật `__results` (chiều cao, thanh tải)|
+|`<collection-facets>` ở `/search`|`data-section-id`, `data-update-src`; con: `data-facets-status="page"`, `-count`, `-results`, `-clear`|
+|`search-result-card`|thêm `loading` (mặc định `lazy`), `fetchpriority`|
+|URL gốc tìm kiếm|`routes.search_url?q=…[&type=…]&options%5Bprefix%5D=last`, mỗi giá trị qua `url_encode`; `type` chỉ in khi `search.types.size < 3`|
+
+**Hiển thị** (`n` = số lọc đang chọn):
+|Tình huống|Thanh công cụ|Vùng kết quả|
+|-|-|-|
+|chưa tìm; 0 kết quả, `n` = 0|không|như hiện nay (câu `search.no_results`, gợi ý)|
+|0 kết quả, `n` > 0|**có**, câu đếm ghi 0|`main_collection.empty_filtered`, link "Clear all"; không gợi ý|
+|có sản phẩm|Filter nếu có `search.filters`; sắp xếp|lưới, phân trang|
+|chỉ bài viết, trang|không|như hiện nay|
+
+"Có sản phẩm" = `n` > 0, hoặc `search.filters.size > 0`, hoặc trang hiện tại có mục `product`.
+
+## 3. AC của block → task
+B1 giữ `q`, `options[prefix]`; bỏ một, bỏ hết; giá; sắp xếp; nhiều trang: T01b-N2, T03-N1 · B2 hai kiểu 0 kết quả; chỉ bài viết, trang: T01b-N1, T03-N5 · B3 Back, tải lại, chia sẻ link: T03-N2 · B4 tắt JS, mạng lỗi, bấm nhanh: T01b-N2, T03-N3, N4 · B5 ký tự lạ: T01b-N3 · B6 collection, ngăn tìm kiếm không kém: T01a-N1, N2, N3, A1, T01b-N4, T06-P2 · B7 perf: T01b-P1, P2, T03-P1, T06 · B8 a11y: T01b-A1, A2, T03-A1, T07.
+
+**Nơi đặt:** chỉ `/search`, một instance (không preset). Va chạm: ngăn tìm kiếm mở chồng, id trùng (T07-A1); thẻ đầu là LCP (T01b-P1); header dính che focus (T01b-A2).
+
+## 4. Dữ liệu thử, cách đo
+**Từ khóa** (Task.00 chốt, ghi Lịch sử): **K1** sản phẩm lẫn bài viết, > 12 kết quả (thử `qa`) · **K2** chỉ sản phẩm · **K3** chỉ bài viết hoặc trang · **K4** `title:zzzzqx`, 0 kết quả · **K5** = K1 + `filter.v.price.gte=999999999`.
+**Collection:** F1 `/collections/all` · F2 `/collections/all-dresses?view=qa-main-collection` · F3 = F1 + `?filter.v.price.gte=999999999` · F4 `/collections/all?view=qa-facets-off` · F5 `/collections/qa-empty`.
+**Script mới `tools/qa/search-facets.cjs <chế độ>`** (FN viết ở 00; script cũ khóa cứng `/collections/`): `probe`, `snap <tên>`, `diff <a> <b>`, `states`, `nojs`, `live`, `history`, `race`, `fail`, `cls`; `--width`, `--browser`, `--case`. Ca chặn, làm chậm mà 0 request khớp = lỗi đo.
+**Mặc định khi đo:** `preview.cjs`, 375 (`isMobile`, `hasTouch`) và 1440, Chromium, sau `settle()`, `QA_NO_POPUP=1`; WebKit qua `https://127.0.0.1:9242`. **Bằng chứng:** FN, AA, SE nộp log lệnh kèm số (AA thêm ảnh); PA nộp JSON; CR ghi file:dòng.
+
+**R chung (CR):** `theme check --path .` 0 error, 0 cảnh báo mới; `validate_theme` sạch; `stylesheet-comments.cjs` 0; `naming.cjs check` không thêm FAIL, trừ N1 vì `main-collection__*` (câu 3); 0 khai báo lặp `base.css` mục 7, 8 hoặc snippet được render, trừ dòng có lý do; 0 giá trị cứng; §0.5 luật 1–5 không P1; diff chỉ gồm file của task.
+
+## 5. Chi tiết
+**Bàn giao:** 00: bảng U, từ khóa, mốc · 01a, 01b: theo mục 2. **Xong khi** mọi AC ĐẠT, DoD tầng đạt.
+### Task.00: thử trên store, số gốc
+**Làm:** fixture tạm in dữ liệu `search` (câu 5); viết script; chụp mốc.
+**Phải trả lời:** U1 K1 có `filters` không, `sort_options` gồm gì · U2 thêm một lọc: còn bài viết không · U3 K5: `filters` còn lọc đang chọn không · U4 `url_to_remove` có giữ `q`, `options[prefix]`, `type`, và mã hóa `"` `<` `&` không · U5 `/search?…&section_id=` trả section đã lọc không, link có lẫn `section_id` không · U6 `search.terms` có đúng chữ khách gõ, chưa escape không; `types` · U7 K3 có `filters` không.
+U3 hoặc U5 là không: **DỪNG, HỎI LEAD** (mục 2 không đứng).
+**Điều phối:** `Sửa: tools/qa/search-facets.cjs, sections/qa-search-probe.liquid, templates/search.qa-probe.json · Đọc: sections/main-search.liquid · Trang thật: có, rồi đo · Chờ: -`
+
+|Mã|Đạt khi|Cách kiểm|Ai|
+|-|-|-|-|
+|AC-T00-N1|U1–U7 có câu trả lời kèm giá trị in ra; K1–K5 có từ khóa thật, số kết quả từng loại; K1 ≥ 2 trang|`probe`|FN|
+|AC-T00-R1|Mốc F1–F5, `/search` K1–K4 và ngăn tìm kiếm chụp hai lần: `diff` 0 khác|`snap`, `diff`|FN|
+|AC-T00-P1|Mốc `/search` K1 và F1, mobile và desktop, 5 lượt: Perf, LCP và phần tử LCP, CLS|lệnh ở T06-P1|PA|
+
+### Task.01a: tách phần chung khỏi collection (liquid-builder)
+**Làm:** (1) chuyển `main-collection.liquid:103-134` sang `facet-buttons`, `:235-365` sang `facet-dialogs`, kèm CSS và ghi chú CSS; (2) đổi `facet-filters`, `facet-sort` theo mục 1. **KHÔNG:** đổi class, chữ, JS, schema; chạm `main-search`.
+**Điều phối:** `Sửa: sections/main-collection.liquid, snippets/facet-buttons.liquid, snippets/facet-dialogs.liquid, snippets/facet-filters.liquid, snippets/facet-sort.liquid, docs/plans/blog-password-gift-card.md, docs/tasks/search-facets.md · Đọc: assets/collection-facets*.js, snippets/overlay-dialog.liquid · Trang thật: không (viết ở nháp) | có (N1–N3, A1) · Chờ: Task.00`
+
+**Lưu ý**
+1. CSS phải theo markup sang snippet: tài liệu nói `styles.css` chỉ gồm file trong cây render, nên CSS để lại `main-collection` có thể mất ở `/search`; preview không lộ.
+2. Luật dựa vào tổ tiên `.main-collection` (`:495, :515, :567-568`) không khớp ở `/search`: đổi tổ tiên thành thẻ `collection-facets`.
+3. `@media` 48em (`:629-650`) trộn nút với `__count`, `__size`: chỉ chuyển phần của nút. Thứ tự luật đổi nên phải so computed (N2).
+4. `--stf-od-anchor` đặt theo instance (`:391-393`): giữ ở `{% style %}` của section, `/search` cũng phải đặt.
+5. Đoạn nối `view=` chỉ viết một lần (backlog 12-23), miễn N1 vẫn 0 khác.
+
+|Mã|Đạt khi|Cách kiểm|Ai|
+|-|-|-|-|
+|AC-T01a-N1|HTML máy chủ của section ở F1–F5 và F1 có 2 lọc + giá + `sort_by`: 0 khác mốc. Không tính: số trong `template--…__`, `?v=` của asset, độ dài khoảng trắng|`diff`|FN|
+|AC-T01a-N2|Computed style của mọi phần tử trong `collection-facets` (đóng, mở bảng lọc, mở menu) ở 375, 768, 1440: 0 khác|`diff`|FN|
+|AC-T01a-N3|Trên F1: `collection-facets.cjs parity`, `nojs`, `sort`; `-behaviour` cả 5 chế độ; `-states` `busy`, `chips`, `cls`; `-price` cả 2; `-layout` `bar`, `menu`, `drawer`: thoát 0 ở 375 và 1440. Không tính ca đã FAIL trước khi sửa|chạy từng script|FN|
+|AC-T01a-A1|`collection-facets-a11y.cjs` ở 320, 375, 1440: axe 0 mọi mức, 0 id trùng, Esc trả focus về nút mở; `-states live`: mỗi lần lọc đúng một câu|hai script|AA|
+|AC-T01a-P1|CSS minified của `main-collection` + 2 snippet ≤ 5.812 + 150 B (mốc 2026-12-27); số `<script>` ở F1 không đổi|`css-size.cjs`, HTML|CR|
+|AC-T01a-R1|R chung; hai snippet có `{% doc %}` đúng mục 2; markup bảng lọc chỉ còn một bản; 0 diff ở hai file JS|đọc diff|CR|
+
+### Task.01b: trang tìm kiếm (liquid-builder, rồi css-builder)
+**Làm:** (1) bọc phần sau form tìm bằng `<collection-facets>`; chỉ in `<script>` khi có thanh công cụ; (2) trạng thái theo mục 2; phân trang TRONG `data-facets-results`; (3) hai setting; (4) thẻ sản phẩm đầu `eager` + `fetchpriority="high"`; (5) CSS thanh công cụ. **KHÔNG:** sửa JS, `templates/search.json`, ngăn tìm kiếm; đổi loại thẻ (câu 2).
+**Locale:** chỉ thêm `main_search.show_results` (one/other) và, ở file schema, `main_search.settings.*`.
+**Điều phối:** `Sửa: sections/main-search.liquid, snippets/search-result-card.liquid, locales/en.default.json, locales/en.default.schema.json · Đọc: snippets/facet-*.liquid, assets/collection-facets*.js · Trang thật: không (viết ở nháp) | có (N1–N4, A1, A2) · Chờ: Task.01a`
+
+**Setting mới (2, đều bật sẵn):** `show_filters`, `show_sort`; nhãn, `info` như của `main_collection`. Lý do: không có setting toàn cục, app Search & Discovery đặt lọc chung với collection; merchant tắt khi dùng app tìm kiếm riêng. Tùy chọn khác theo mặc định của collection.
+
+**Lưu ý**
+1. Câu đếm hiện là `role="status"` (`main-search.liquid:29`); JS vừa đổi nó vừa ghi vùng live riêng (`collection-facets-update.js:211, 265`) nên đọc HAI lần. Có thanh công cụ thì bỏ `role` này; không có thì giữ (`search-empty-collection.cjs live` dựa vào nó).
+2. `REQUIRED` (`-update.js:8, 276`): phản hồi thiếu nút sắp xếp thì JS tải lại cả trang. Thanh công cụ PHẢI còn khi lọc ra 0.
+3. Chưa lọc thì kết quả gồm cả bài viết: nút trong bảng dùng `main_search.show_results`, không dùng "Show 20 products".
+4. Thứ tự input ẩn: `q`, `type`, `options[prefix]`, `view`, `sort_by`, rồi lọc.
+5. Link ở `/search` có `_pos`, `_sid`, `_ss` đổi mỗi lần tải: bỏ trước khi so HTML.
+6. Mục đầu có thể là bài viết: `high` cho SẢN PHẨM đầu tiên, không dùng `forloop.first`.
+
+|Mã|Đạt khi|Cách kiểm|Ai|
+|-|-|-|-|
+|AC-T01b-N1|Mở K1–K5 và `/search` không `q`: thanh công cụ, câu chữ, lưới đúng từng dòng bảng mục 2; K4 có và không có collection gợi ý: như mốc|`states`; `search-empty-collection.cjs page`, `live`|FN|
+|AC-T01b-N2|Tắt JS, K1: chọn 1 lọc + giá rồi bấm Show; sắp xếp; bỏ một chip; Clear all; sang trang 2. Mỗi bước URL còn `q`, `options[prefix]=last`; chip chỉ bỏ lọc của nó; Clear all giữ `sort_by`; lọc về trang 1; `/search?type=product&q=…` giữ `type`|`nojs`|FN|
+|AC-T01b-N3|`q` = `A&B <3 "quoted" Đặng`; `"><img src=x onerror=…>`; `' onfocus='…`; `50% + #1`; và mẫu này trong `sort_by`, `type`, `filter.v.option.color`: 0 script chạy, 0 thuộc tính lạ; `q` đọc lại từ ô ẩn, chip, Clear all, sắp xếp, phân trang đúng chuỗi gốc, cả sau khi lọc bằng JS|mẫu của `security-cart-search.cjs`|SE|
+|AC-T01b-N4|HTML ngăn tìm kiếm ở `/` và phản hồi `/search/suggest?q=qa&section_id=predictive-search&resources[type]=product,collection,page`: 0 khác mốc, trừ `_pos`, `_psq`, `_sid`, `_ss`; `search-drawer-t03b-n.cjs` n1, n2 đạt|`diff`, script|FN|
+|AC-T01b-P1|QH1, QH6. K1: đúng MỘT ảnh `eager` + `fetchpriority="high"`, là sản phẩm đầu trong lưới; ảnh khác của lưới `lazy`; `collection-facets.js` in đúng 1 lần, `defer`; K3, K4 không in|HTML máy chủ|CR|
+|AC-T01b-P2|QC7. CSS minified của `main-search` ≤ 958 + 600 B (trần ước tính)|`css-size.cjs`|CR|
+|AC-T01b-A1|QC3. K1, K5: đóng, mở bảng lọc, mở menu ở 320, và chữ gốc 200 % ở 375 (cao 600 và 900), cả với `q` 120 ký tự liền: 0 cuộn ngang ở trang và trong bảng, 0 chữ bị cắt hay đè|đo từng phần tử|AA|
+|AC-T01b-A2|QC2, QC4, QC5. Nút, chip, link: chữ ≥ 4,5:1, viền và focus ≥ 3:1, vùng chạm ≥ 24×24 (mục tiêu 44); Tab thật: focus không bị header dính che|computed, Tab|AA|
+|AC-T01b-R1|R chung; `main-search` gọi hai snippet, không chép markup bảng lọc; id có `section.id`|đọc diff|CR|
+|AC-T01b-R2|Đúng 2 setting như trên, 0 trùng nghĩa với `settings_schema.json`, nhãn không từ kỹ thuật; tắt cả hai thì 0 thanh công cụ, 0 script|đọc schema, HTML|CR|
+
+### Task.03: kiểm hành vi, trạng thái (không sửa file)
+**Thao tác:** tick, giá, sắp xếp, chip, Clear all, Show, Back/Forward × lần đầu, lần hai, module chưa về hoặc hỏng, request trước chưa xong. FAIL: mở FIX cho js-builder; sửa `collection-facets*.js` thì chạy lại T01a-N3.
+**Điều phối:** `Sửa: - · Đọc: assets/collection-facets*.js, sections/main-search.liquid · Trang thật: có · Chờ: Task.01b`
+
+|Mã|Đạt khi|Cách kiểm|Ai|
+|-|-|-|-|
+|AC-T03-N1|K1: tick 2 lọc, giá, sắp xếp, bỏ chip, Clear all: 0 lượt tải tài liệu; URL giữ `q`, `options[prefix]`; lưới, số, chip, ô tick, link phân trang = HTML máy chủ ở đúng URL đó; ô tìm gõ dở không đổi|`live`; Chromium, WebKit|FN|
+|AC-T03-N2|Sau 3 thao tác: Back 3 lần, Forward 1 lần; tải lại; mở URL ở ngữ cảnh mới; vào sản phẩm rồi Back (BFCache): trang khớp URL, URL không có `section_id`|`history`; Chromium, WebKit|FN|
+|AC-T03-N3|3 lần tick cách 50 ms, phản hồi về ngược thứ tự: kết quả là lần cuối. Tick ngay khi module bị giữ 4 giây: không mất thao tác nào (J5)|`race`|FN|
+|AC-T03-N4|Phản hồi 500, mất mạng, treo quá 10 giây, module bị chặn: khách tới đúng URL đã lọc. Bấm sản phẩm khi request đang chạy: tới sản phẩm, không bị kéo về (J8)|`fail`; Chromium, Firefox, WebKit|FN|
+|AC-T03-N5|Lọc K1 tới 0 kết quả bằng JS: 0 lượt tải tài liệu, đúng dòng `n` > 0 ở mục 2; Clear all trả lại đủ K1, gồm bài viết|`live --case zero`|FN|
+|AC-T03-N6|CE2, J1. Thay HTML section 3 lần: mỗi tick đúng 1 request; JS nạp từ tên miền khác vẫn lọc được|`race --case remount`, `live --case cross`|FN|
+|AC-T03-A1|QJ5, QJ6. Mỗi lần lọc, sắp xếp, bỏ chip: đúng MỘT câu có số kết quả mới, đếm trên mọi `role="status"` và `aria-live` của trang; focus không rơi về `body`; khách đã Tab đi thì không bị kéo về (A4)|`MutationObserver`, ba trình duyệt|AA|
+|AC-T03-P1|QC1. CLS do section gây ≤ 0,01 khi lọc 12 → 2 thẻ, → 0, Clear all, đóng bảng; chân trang NẰM TRONG màn hình; phản hồi trễ 1 giây, chặn font. Không tính shift có `hadRecentInput`|`cls`|PA|
+
+### Task.06, 07: mốc trang (không sửa file)
+**Điều phối:** `Sửa: - · Đọc: - · Trang thật: đo · Chờ: Task.03`
+
+|Mã|Đạt khi|Cách kiểm|Ai|
+|-|-|-|-|
+|AC-T06-P1|`/search` K1, mobile và desktop, trung vị 5 lượt: Perf ≥ 91, LCP ≤ 2,5 s (mong muốn < 2,0), CLS ≤ 0,1; ghi phần tử LCP, byte JS gzip|`lighthouse-store-cookie.mjs`, `BLOCK=theme`, proxy 9242|PA|
+|AC-T06-P2|Q0. F1, mobile và desktop: Perf, LCP không kém mốc T00-P1 quá (max − min của 5 lượt mốc); ghi tổng byte bundle CSS trước, sau|như trên|PA|
+|AC-T07-A1|K1, K3, K5, và K1 với bảng lọc mở, ngăn tìm kiếm mở: axe 0 mọi mức cả trang, 0 id trùng; Lighthouse A11y K1 = 100|axe 375 và 1440|AA|
+|AC-T07-A2|K1 chỉ bằng phím: mở bảng, lọc, giá, Show, sắp xếp, bỏ chip; Esc trả focus về nút mở; `forced-colors` vẫn thấy focus, ô tick, thanh giá|Tab thật, ảnh|AA|
+|AC-T07-A3|CHỜ NGƯỜI: NVDA, VoiceOver đọc số kết quả; hai setting trong editor thật|người dùng|người dùng|
+
+## 6. File dùng chung, việc song song
+|File|Task|Va chạm|
+|-|-|-|
+|`locales/en.default*.json`|01b|đợt 1, 2, 3 cùng sửa: lead ghép từng khóa|
+|`search-result-card`|01b|ngăn tìm kiếm dùng (T01b-N4)|
+|`main-collection`, `facet-*`|01a|không đợt nào sửa|
+
+**Cùng lúc được:** viết script, 01a, 01b ở nháp, và các đợt khác. Trang thật lần lượt: 00 → 01a → 01b → 03 → 06, 07.
+
+## 7. Câu hỏi mở
+**Người dùng quyết:**
+1. Khi khách lọc, Shopify tự bỏ bài viết và trang. Thêm dòng "Filters apply to products only" không? Mặc định **không thêm**.
+2. Thẻ kết quả: giữ thẻ nhỏ hiện nay (nhẹ) hay thẻ như collection (có thêm nhanh, chọn màu; nặng hơn)? Mặc định **giữ thẻ nhỏ**.
+
+**Lead quyết:**
+3. Hai snippet mới giữ class `main-collection__*` (trái luật tên file mới) để HTML collection 0 khác? Mặc định **có**, đổi tên ở đợt refactor.
+4. `/search` dùng `snippets/pagination.liquid` thay phân trang tự viết? Mặc định **không**, ghi backlog.
+5. `.gitignore` chưa có `templates/search.qa*.json`. Mặc định **lead thêm** trước Task.00.
+6. T06-P1 đòi LCP ≤ 2,5 s, nhưng collection mobile nay 2,88 s; `testing.md` mục 1 cho ghi nợ tới refactor. Mặc định: vượt thì **KHÔNG ĐẠT, ghi nợ**, miễn không kém mốc T00-P1.
+
+## Lịch sử
+- 2026-12-27: bản đầu.
+- 2026-12-27, lead duyệt G2a. Câu 1, 2 theo mặc định, đã báo người dùng. Câu 3, 4, 6 theo mặc định; câu 5 đã thêm `.gitignore`.
