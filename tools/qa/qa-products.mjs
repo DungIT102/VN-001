@@ -94,6 +94,9 @@ const PRODUCTS = [
     stock: (v) => ({ XS: 50, S: 3, M: 0, L: 0, XL: 0, '2XL': 20 })[v[0]],
     untracked: (v) => v[0] === 'L', oversell: (v) => v[0] === 'XL',
     compareAt: (v) => (['S', 'M'].includes(v[0]) ? '69.00' : null) },
+  // Gói định kỳ gắn riêng sau khi tạo (nhóm gói "QA subscription" của app Shopify Subscriptions), script này không gắn
+  { handle: 'qa-plan-sold-out', title: 'QA Plan sold out', proves: 'E24, FIX-51 (vừa có gói định kỳ vừa có cỡ hết hàng: S hết, M và L còn)',
+    options: [['Size', ['S', 'M', 'L']]], images: [DRESS(1, 1)], stock: (v) => (v[0] === 'S' ? 0 : IN_STOCK) },
   // Đổi biến thể gọi section_id không kèm view: templateSuffix để máy chủ trả đúng block của templates/product.qa-support.json
   { handle: 'qa-support', title: 'QA Support', proves: 'PRD-19c (hết hàng chọn được, tổ hợp không tồn tại Black/L, SKU, pickup)',
     options: [['Color', ['Black', 'Red']], ['Size', ['S', 'M', 'L']]], exclude: (v) => v[0] === 'Black' && v[1] === 'L',
