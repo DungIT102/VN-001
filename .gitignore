@@ -27,5 +27,8 @@ templates/list-collections.qa*.json
 templates/collection.qa*.json
 templates/product.qa*.json
 templates/page.qa*.json
+templates/blog.qa*.json
+templates/search.qa*.json
+templates/article.qa*.json
 templates/cart.qa*.json
 sections/qa-*.liquid

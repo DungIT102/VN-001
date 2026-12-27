@@ -8,8 +8,9 @@ const [, , mode = 'boxes', W = '375', H = '700'] = process.argv;
 const width = +W;
 const height = +H;
 const shots = process.env.SHOTS;
+const engine = process.env.ENGINE || 'chromium'; // chromium | firefox | webkit (WebKit: QA_BASE=https://127.0.0.1:9242)
 
-const open = (extra = {}) => openPreview({ path: '/', viewport: { width, height }, contextOptions: width < 768 ? { isMobile: true, hasTouch: true } : {}, ...extra });
+const open = (extra = {}) => openPreview({ path: '/', viewport: { width, height }, browserName: engine, contextOptions: width < 768 ? { hasTouch: true, ...(engine === 'firefox' ? {} : { isMobile: true }) } : {}, ...extra });
 
 async function zoom(page, pct) {
   await page.evaluate((p) => {

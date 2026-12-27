@@ -3,7 +3,7 @@ module.exports = [
   {"id":"J1","file":"assets/cart-page.js","text":"return await import(url).catch(async (error) => {","count":1},
   {"id":"J1","file":"assets/cart-page.js","text":"return import(url);","count":1},
   {"id":"J2","file":"assets/cart-drawer-update.js","text":".catch(() => null),","count":1},
-  {"id":"J2","file":"assets/cart-drawer-update.js","text":"const res = await fetch(root() + 'cart.js', { signal }).catch(() => null);","count":1},
+  {"id":"J2","file":"assets/cart-drawer-update.js","text":"const res = await request(root() + 'cart.js', { signal }).catch(() => null);","count":1},
   {"id":"J2","file":"assets/cart-drawer-update.js","text":"const cart = res && res.ok ? await res.json().catch(() => null) : null;","count":1},
   {"id":"J2","file":"assets/cart-drawer-update.js","text":".catch(() => null);","count":1},
   {"id":"J2","file":"assets/cart-line-edit.js","text":"cart.post('cart/change.js', { id: key, quantity }).catch(() => null).then(answerOf);","count":1},
