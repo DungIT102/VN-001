@@ -15,7 +15,6 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 | Cài công cụ kiểm thử vào `tools/`; ghi nợ kiểm (12.4) | cả dự án, 11-29 |
 | Merge CỤC BỘ vào `dev` tự động khi block XONG/XONG-NỢ-KIỂM hoặc FIX snapshot nhánh cuối; không push | cả dự án, 12-03, 12-06 |
 | Tối đa 3 luồng, không trùng file, một luồng gọi Shopify; lượt trang thật chuyển linh hoạt | cả dự án, 12-26 |
-| **Tới 07:00 27-12:** lead tự chấp nhận đề xuất CỦA MÌNH để làm tiếp (trần CSS product-model 4.200 B, newsletter-wrap, quick-view-200, gate-builders, dispatch-b); ghi lại, báo khi người dùng dậy. KHÔNG gồm: push, refactor, vùng nền tảng §4, xóa hay sửa thứ của người dùng, dữ liệu store, nới a11y hoặc perf, site-header | 12-26 22:24 |
 | Subagent mặc định Sonnet mà Sonnet hết hạn mức (tới 18:00 27-12) thì dùng TẠM Opus, không hỏi lại; có lại thì về Sonnet | cả dự án, 12-24 |
 | Chrome đang đăng nhập: CHỈ theme editor của theme 193003979048 (thêm, xóa khối thử, Save khi ca thử cần rồi trả lại), giỏ hàng, đọc console/network. KHÔNG theme khác, đơn hàng, khách hàng, cài đặt | cả dự án, 12-23, 12-24 |
 | Không nối được Chrome: cứ làm tiếp, ca cần editor thật ghi `docs/tasks/editor-debts.md`; nối được thì thử hết. Playwright, axe, Lighthouse vẫn phải chạy | 12-24 |
@@ -59,11 +58,12 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 | Thư mục nháp báo 2 error theme check | thiếu section thử `qa-product-card-hover`: chép sang |
 
 ## Luồng song song (thay tại chỗ)
-**ĐANG CHẠY:** đứng ở dev (FIX-74 merge sau c3a5b281; FIX-73, luật, sổ, tools; fa71b54d: FIX-70, FIX-71; trước đó cb195b6d 22:48 12-26: FIX-69, search-empty-collection, back-to-top, reveal-on-scroll, product-badges-more, tài liệu). Theme dev 9239 chạy từ thư mục chính. Header 401 px (site-header.liquid): người dùng bảo chờ. Chrome đã mở (12-26): E31 xong; E24 cần sản phẩm vừa có gói vừa có cỡ hết hàng. 6 setting GIỮ trong schema, không làm: badge_preorder_show, cart_shipping_calculator, cart_gift_wrapping, cart_installments, animations_style, animations_page_transition (quyết lại khi nộp Store). File người dùng: tools/qa/.state/backup-20261226-merge6 (sha1 còn khớp).
+**ĐIỂM DỪNG 27-12 08:27 (người dùng mở phiên mới): không agent nào chạy, luồng 0/3.** Code ở dev = 358c2e77 (FIX-69, 4 block Theme settings, FIX-70, 71, 73, 74); không push. Quyền tự nhận đề xuất ban đêm ĐÃ HẾT HẠN 07:00. **Làm trước:** người dùng chạy `shopify auth login` (CLI hết phiên 05:08), rồi bật theme dev 9239 và proxy 9242 (cả hai đang TẮT), chạy `theme-dev-start.cjs`, probe trang. **Kế tiếp:** đo Lighthouse trang chủ, bộ sưu tập, sản phẩm sau FIX-70 đến 74 (chưa đo). **Chờ người dùng:** (1) FIX-72 dùng bản nháp hay giữ nợ (lead đề xuất giữ); (2) header tràn 401 px, họ sửa xong site-header.liquid thì báo; (3) 2 trang chính sách và cart-drawer-update.js; (4) cho tạo sản phẩm thử vừa có gói vừa có cỡ hết hàng (E24)? 6 setting GIỮ trong schema, không làm: badge_preorder_show, cart_shipping_calculator, cart_gift_wrapping, cart_installments, animations_style, animations_page_transition (quyết lại khi nộp Store). File người dùng: tools/qa/.state/backup-20261226-merge6 (sha1 còn khớp).
 **Chưa merge vào `dev`:** không có.
 
 | Việc | Cỡ | Sửa | Đọc | Trang thật | Chờ việc | Chờ người dùng |
 |---|---|---|---|---|---|---|
+| `lighthouse-dev` đo 3 trang mobile, desktop sau FIX-70 đến 74 | S | - | - | đo | - | đăng nhập Shopify CLI |
 | `fix-72-do` xem nhanh, câu báo che nút: nháp xong, chép, đo | S | sections/quick-view.liquid | snippets/carousel.liquid | có | - | chọn dùng bản nháp hay giữ nợ |
 | `policy-styles` PRD-31 D; ghi chú giỏ (backlog 111 c); đo 404 bằng IGNORE_STATUS=1 | M | chưa tra | chưa tra | có | - | tạo 2 chính sách; xong cart-drawer-update.js |
 
