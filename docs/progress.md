@@ -30,7 +30,7 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 - **Phạm vi (12-25):** chỉ home, collection, product, cart. Riêng 404, about, contact, FAQ, trang chính sách mở lại ở PRD-31. Blog, bài viết tạm ngưng.
 - **Thứ tự lớn:** làm đủ phần còn thiếu của Theme Store (`docs/plans/theme-store-gaps.md`, 29 mục) → test, sửa → refactor CHỈ khi người dùng ra lệnh (thư mục riêng, hỏi tên và vị trí). Theme SẼ nộp Theme Store: tính năng mới tra quy định trước khi trình.
 - Xong các việc đã chốt: đưa người dùng danh sách trang, thao tác cần thử, link xem thử và phần còn nợ.
-- **11 file của NGƯỜI DÙNG** (danh sách: `backup-20261227-merge7/sha1.txt`): không commit, không hoàn tác.
+- **10 file của NGƯỜI DÙNG** (bản sao: `tools/qa/.state/backup-20261227-merge8`; 9 JSON và `header-nav.liquid`, chỉ khác cách dàn dòng): không commit, không hoàn tác.
 - LCP: product 2,46–2,64 s, collection 2,85–3,01 s, home 1,90 s (trước H1–H3) → 2,78 s. Xử lý ở đợt refactor; trước đó chỉ cấm làm chậm thêm.
 - `docs/codebase-map.md` ở @957e8cc, chưa có FIX-37 trở đi. Bản nháp `../VN-003-product`: KHÔNG xóa.
 - Mọi lượt giao kèm gói `brief.cjs` (luật 4 lớp: `docs/plans/rules-layers.md`). Ba mục luật nâng cấp 12-26 chưa commit.
@@ -56,22 +56,22 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 | Trần CSS phải nâng sau lần đo đầu (hơn 8) | vượt ≤ 25 % có lý do: lead tự chốt; theo dõi |
 | Mô tả PR sai (3); `git commit` bị từ chối | "Rủi ro hồi quy chỉ mô tả từ git diff"; tránh chữ bắt đầu bằng push/pull trong nội dung commit |
 | Luật trỏ sai hoặc trái nhau (12-26) | `agents-lint.cjs` → FAIL=0; luật trái nghĩa vẫn phải đọc |
-| Thư mục nháp báo 2 error theme check | thiếu section thử `qa-product-card-hover`: chép sang |
 
 ## Luồng song song (thay tại chỗ)
-**ĐANG CHẠY (27-12, cập nhật 14:55):** đứng ở dev, không push. Theme dev 9239 và proxy 9242 do lead bật (nền trong phiên này, hết phiên thì tắt).
-- FIX-75, 77, 76: merge `dev` fcb2a0c6.
-- **Đang chạy (27-12 14:35):** FIX-78 rà đạt, đang đo giỏ. **Người dùng MỞ LẠI phạm vi:** blog, bài viết, mật khẩu, thẻ quà tặng; ĐÃ CHỐT: `docs/plans/blog-password-gift-card.md`; blog thử "QA Journal" ĐÃ TẠO (`qa/qa-blog.mjs delete` để xóa). Sản phẩm thử `qa-gift-card` đã tạo (`qa/qa-gift-card-product.mjs delete`). Code ở `../VN-003-blog`: 8 luồng, xem `streams.cjs list`; chờ trang thật: T00. Người dùng cho (14:5x): bình luận thử, đổi chế độ bình luận, tạm ẩn bài, CHỈ trong blog này.
+**ĐIỂM DỪNG (27-12 15:45, phiên mới):** theme dev 9239 và proxy 9242 ĐANG TẮT. FIX-78 commit f65d23e4, đo đạt, CHƯA merge `dev`. Bản tạm: `tools/qa/.state/resume-20261227/`.
+- **Phạm vi mở lại (người dùng):** blog, bài viết, mật khẩu, thẻ quà tặng, `docs/plans/blog-password-gift-card.md`. Code PRD-32, 33, 34 đã viết ở `../VN-003-blog` (chưa commit), còn: Task.03 lọc bài, mọi AC trang thật. PRD-35: script đo `tools/qa/search-facets.cjs` viết xong, chưa chạy với cửa hàng.
+- Dữ liệu thử: blog "QA Journal" (`qa/qa-blog.mjs delete`), `qa-gift-card` (`qa/qa-gift-card-product.mjs delete`). Người dùng cho: bình luận thử, đổi chế độ bình luận, tạm ẩn bài, CHỈ trong blog này. Đổi NGÀY ĐĂNG 7 bài thử (cần cho Task.03): CHƯA có quyền, đang hỏi.
 - **Lighthouse dev @dad63adc** (BLOCK=theme, proxy 9242, trung vị): mobile trang chủ 92 (LCP 2,92 s), bộ sưu tập 92 (2,88 s), sản phẩm 94 (2,72 s); desktop 95, 95, 98; A11y 100 cả sáu. `docs/perf/dev-20261227/`.
 - **Người dùng quyết 27-12:** FIX-72 GIỮ NỢ · lead ĐƯỢC sửa `site-header.liquid`, phần dàn dòng của họ commit chung · hai chính sách ĐÃ CÓ từ 26-12 (chữ mẫu), `policy-styles` xong · E24 ĐẠT với app thật; sản phẩm thử `qa-plan-sold-out` gắn nhóm gói "QA subscription".
-- `cart-drawer-update.js`, `header-nav.liquid` của người dùng chỉ khác `dev` ở cách dàn dòng (`site-header.liquid` đã commit chung FIX-75). Sao lưu 11 file: `tools/qa/.state/backup-20261227-merge7` (có sha1.txt).
 - 6 setting GIỮ trong schema, không làm: badge_preorder_show, cart_shipping_calculator, cart_gift_wrapping, cart_installments, animations_style, animations_page_transition (quyết lại khi nộp Store).
-**Chưa merge vào `dev`:** không có.
+**Chưa merge vào `dev`:** FIX-78 (f65d23e4) và hai commit sổ trên nó.
 
 | Việc | Cỡ | Sửa | Đọc | Trang thật | Chờ việc | Chờ người dùng |
 |---|---|---|---|---|---|---|
+| `loc-bai-css` | S | `../VN-003-blog/sections/main-blog.liquid` | - | không | `loc-bai-liquid` | - |
+| `loc-bai-js` | M | `../VN-003-blog/assets/blog-filter.js` | - | không | `loc-bai-liquid` | - |
 
-- **Chưa commit ở thư mục chính:** 11 file của người dùng (gồm `assets/cart-drawer-update.js`), `.vscode/`, 7 ảnh `up-places-*.png`.
+- **Chưa commit ở thư mục chính:** 10 file của người dùng, `.vscode/`, 7 ảnh `up-places-*.png`.
 - **TRƯỚC khi chép file từ nháp:** `node tools/qa/draft-stale.cjs`; "committed on main side" thì đọc diff và GHÉP. KHÔNG chép (nháp cũ hơn; tra 12-26 08:49): `outfits`, `_outfit`, `product-set.liquid`, `search-result-card`, `button`, `quantity-input`, `product-form.*`. Phải GHÉP: `_product-buy-buttons`, `carousel.liquid`, hai locale, `sticky-buy.liquid` (chỉ hai luật PRD-30).
 - **`../VN-003-product`** (điểm an toàn e263f87a, nhánh `feat/PRD-27-product-page-draft`, WIP, KHÔNG merge, KHÔNG xóa): PRD-30, 31 đã merge từ nhánh khác.
 - **CHỜ NGƯỜI:** app Search & Discovery thật có ghi gợi ý vào metafield PRD-28; AR và vuốt trên iPhone, Android; NVDA/VO; editor. **Đã quyết 12-26:** không tính lỗi axe BÊN TRONG iframe YouTube (PRD-29); tên iframe, Tab, focus quanh video vẫn phải đạt.

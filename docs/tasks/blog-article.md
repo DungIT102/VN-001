@@ -1,37 +1,37 @@
 # blog-article: task (PRD-32, đợt 1)
-Nguồn: `docs/plans/blog-password-gift-card.md` (chốt 2026-12-27) mục 1–5 phần blog, bài viết; F15 mục 7. Không có Figma, spec: hình theo ba ảnh lead giao, giá trị lấy từ token. Lập 2026-12-27. Trạng thái: ĐÃ DUYỆT G2a (lead 2026-12-27).
-**Ngoài phạm vi:** mật khẩu, thẻ quà tặng, `blog-posts`, F09, F13, F20; danh sách tag; in `article.user.bio`.
+Nguồn: `docs/plans/blog-password-gift-card.md` (chốt 2026-12-27) mục 1–5 phần blog, bài viết; F15 mục 7. Không Figma, spec: hình theo ảnh lead giao, giá trị từ token. Trạng thái: ĐÃ DUYỆT G2a (lead 2026-12-27); Task.03 viết lại, lead duyệt cùng ngày.
+**Ngoài phạm vi:** mật khẩu, thẻ quà tặng, `blog-posts`, F09, F13, F20, danh sách tag, `article.user.bio`.
 
 ## 0. Tóm tắt
 **ĐẦY ĐỦ:** có JS (1), sửa snippet dùng chung (2), nhiều trạng thái (3), ảnh LCP (4).
-**Rủi ro perf:** (a) LCP: CÓ, ảnh bài nổi bật và ảnh đầu bài viết; (b) JS lúc tải: CÓ, `blog-sort.js`, chỉ trang blog; (c) xê dịch: CÓ, thay danh sách; (d) mọi trang: CÓ, CSS vào bundle chung → perf-auditor ở 06.
+**Rủi ro perf:** (a) LCP: CÓ, ảnh bài nổi bật và ảnh đầu bài viết; (b) JS lúc tải: CÓ, `blog-filter.js`, chỉ trang blog; (c) xê dịch: CÓ, thay danh sách; (d) mọi trang: CÓ, CSS vào bundle chung → perf-auditor ở 06.
 
 |Task|Agent|Đọc|Trang thật|Ngày|Chờ|
 |-|-|-|-|-|-|
-|00 thử sắp xếp|functional-qa|-|có|0,25|dữ liệu §2|
+|00 thử store|lead|-|xong: **B**|-|-|
 |01a blog|liquid, css|`image-loading`, `main-page`|kiểm|1|00|
 |01b bài viết|liquid, css|`rich-text`, `image-loading`|kiểm|0,75|01a, 01c (commit)|
 |01c bình luận|liquid, css|`contact-form`, `safe-rich-text`|kiểm, gửi thật|1|01a (locale)|
 |01d F15 sản phẩm|liquid|`main-product.js`|kiểm|0,1|-|
-|03 nút sắp xếp|js, css|`collection-facets*.js`, `custom-elements.md`|có|1|00, 01a|
+|03a lọc: khung|liquid, css|`button`, `pagination`|có|0,5|01a|
+|03b lọc: JS|js|`collection-facets-update.js`, `custom-elements.md`|có|1|03a|
 |06 perf, 07 a11y|perf-, a11y-auditor|-|đo|0,5|mọi task|
 
-**Tầng:** 01+02 gộp theo trang (cùng file, ≤ 1 ngày). 04 gộp: đang tải, lỗi vào 03; trạng thái bình luận do máy chủ in, vào 01c. 05 gộp: chỉ có locale `en`, 01a thêm MỌI khóa. Ước tính chưa hiệu chỉnh. Nhánh: `feat/PRD-32-blog-article-t<NN>-<tên>`.
-
-**Việc làm song song được (không trùng file):** 01d với mọi task; viết 01a, 01b, 01c cùng lúc ở nháp (01b, 01c chỉ đọc locale). 03 chờ 01a vì cùng `main-blog`. Trang thật: mỗi lúc một luồng. Commit: 01a → 01c → 01b → 03; 01d lúc nào cũng được.
+**Tầng:** 01+02 gộp theo trang. 04 nằm trong 03, 01c. 05: chỉ `en`. Ước tính chưa hiệu chỉnh. Nhánh: `feat/PRD-32-blog-article-t<NN>-<tên>`. Commit: 01a → 01c → 01b → 03; 03 = 03a + 03b một commit; 01d lúc nào cũng được.
 
 ## 1. Nơi đặt và AC của kế hoạch
 |Nơi|Va chạm|AC|
 |-|-|-|
-|`blog.json`, đứng đầu|LCP, header dính|01a-P1, 03-N2|
+|`blog.json`, đứng đầu|LCP, header dính|01a-P1, 03b-P1, A1|
 |`article.json`, trên `trust-icons`|LCP, form dưới header|01b-P1, 01c-A1|
-|Editor, hai section cùng trang|id trùng, hai bộ nút|01a-N2, 01b-N2, 03-N6|
+|Editor, hai section cùng trang|id trùng, hai bộ nút|01a-N2, 01b-N2, 03b-N7|
 
-**AC kế hoạch → AC task:** N: 01a-N1, 01b-N1, 01c-N1..N3 · P: 06 · A: 01a-A1, A2, 01b-A1, 01c-A1, 07 · S: 01c-N4 · R: R chung · §2 (không tải trang, cuộn, focus, mạng lỗi, bấm nhanh): 03-N1..N5, A1 · F15: 01b-N3, 01d.
+**AC kế hoạch → task:** N: 01a-N1, 01b-N1, 01c-N1..N3 · P: 06 · A: 01a-A1, A2, 01b-A1, 01c-A1, 07 · S: 01c-N4 · R: R chung · F15: 01b-N3, 01d.
 
 ## 2. Dữ liệu thử (lead tạo), cách đo
-Tạo bằng `node qa/qa-blog.mjs` (handle J1…J7 = qa-article-seven, six, five, four, three, two, one). Blog `/blogs/qa-journal`, 7 bài J1 (mới nhất) … J7 (cũ nhất), bảy `published_at` khác nhau và khác `created_at`. J2 không ảnh · J3 không trích đoạn · J4 tiêu đề 120 ký tự · J5 bảng 8 cột, iframe, ảnh 2.000 px, 11 bình luận · J6 tag `one`. Trạng thái 0, 1 bài: tạm ẩn bài; bình luận tắt, tự đăng, chờ duyệt: đổi ở cài đặt blog. Xong trả lại, XÓA trước staging.
-Fixture: `templates/blog.qa-two.json`, `article.qa-two.json` (hai section), `blog.qa-schemes.json`, `article.qa-schemes.json` (bốn section, scheme 1–4). KHÔNG commit.
+`node qa/qa-blog.mjs`; `/blogs/qa-journal`, J1 (mới nhất) … J7 = qa-article-seven … one, `published_at` khác nhau và khác `created_at`. J2 không ảnh · J3 không trích đoạn · J4 tiêu đề 120 ký tự · J5 bảng 8 cột, iframe, ảnh 2.000 px, 11 bình luận · J6 tag `one`. Trạng thái 0, 1 bài: tạm ẩn bài; bình luận tắt, tự đăng, chờ duyệt: đổi ở cài đặt blog. Xong trả lại, XÓA trước staging.
+**Cho Task.03:** ngày đăng hiện tại (2026-11-01…24) đều quá 30 ngày. Lead đổi `publishDate` thành lúc chạy trừ (ngày) J1 2 · J2 8 · J3 20 · J4 29,5 · J5 30,5 · J6 100 · J7 200, chạy `create` lại; **hạn:** kiểm trong 11 giờ sau đó. N = 30: mới J1–J4; N = 5: mới J1; N = 365: tất cả mới. Mọi bài có tag `qa-test`, J6 thêm `one`.
+Fixture `templates/blog.qa-n5`, `.qa-n365` (đặt `new_post_days`), `{blog,article}.qa-two` (hai section), `.qa-schemes` (scheme 1–4), đuôi `.json`: KHÔNG commit.
 **Mặc định khi đo:** theme dev, Chromium, 375 và 1440, sau `settle()`; phiên qua `preview.cjs`. Người kiểm: CR code-reviewer, FN functional-qa, AA a11y-auditor, PA perf-auditor, SE security-engineer. Bằng chứng: lệnh kèm kết quả, số đo hoặc file:dòng.
 
 **R chung (R1 của mỗi task code; CR):** `theme check --path .` 0 error và `validate_theme` sạch; `naming.cjs check <file mới>` FAIL=0; `stylesheet-comments.cjs` 0; theme dev nhận file; diff chỉ gồm file của task; §0.5 luật 1–5 không P1, mỗi file đúng trách nhiệm ở §3; 0 khai báo lặp `base.css` mục 7, 8 hay snippet được render, trừ dòng có lý do; 0 màu, cỡ, khoảng cách viết cứng; setting và khóa locale đúng §3; `preset-dupes.cjs` 0; template không chứa ảnh, link của cửa hàng thử.
@@ -39,13 +39,11 @@ Fixture: `templates/blog.qa-two.json`, `article.qa-two.json` (hai section), `blo
 ## 3. Hợp đồng module
 |File|Trách nhiệm · giao diện|
 |-|-|
-|`snippets/article-card.liquid`|Một thẻ bài. `article`, `heading_tag` (h2), `layout` (`grid`, `featured`), `loading` (`high`, `eager`, `lazy`), `show_date`, `show_author`, `show_excerpt`. Class `sn-article-card`|
-|`sections/main-blog.liquid`|Lấy bài, chọn bài nổi bật, phân trang, blog trống|
-|`sections/main-article.liquid`|Bài viết, tác giả, Prev/Next, JSON-LD; gọi `article-comments`|
-|`snippets/article-comments.liquid`|Danh sách, form, phân trang bình luận. `article`, `blog`, `section_id`|
-|`assets/blog-sort.js`|Đổi thứ tự không tải trang|
-
-DOM của `<blog-sort data-section-id data-has-featured>` (không bọc bài nổi bật): hai `a[data-blog-sort-link]` (`aria-current="true"` ở thứ tự đang dùng) · `[data-blog-sort-results]` (lưới và phân trang) · `p[role=status][data-blog-sort-status]` có `data-label-oldest`, `data-label-newest`.
+|`snippets/article-card.liquid`|`article`, `heading_tag` (h2), `layout` (`grid`, `featured`), `loading` (`high`, `eager`, `lazy`), `show_date`, `show_author`, `show_excerpt`. Class `sn-article-card`|
+|`sections/main-blog.liquid`|Lấy bài, bài nổi bật, phân trang, blog trống|
+|`sections/main-article.liquid`|Bài viết, tác giả, Prev/Next, JSON-LD|
+|`snippets/article-comments.liquid`|`article`, `blog`, `section_id`|
+|`assets/blog-filter.js`|Lọc theo tuổi bài, View more, khôi phục khi Back. DOM: Task.03|
 
 **Setting.** `settings_schema.json` không có setting nào cho blog, bài viết, nên toàn cục không đủ.
 |Section · id|Nhãn · mặc định|Merchant đổi khi nào|
@@ -55,57 +53,48 @@ DOM của `<blog-sort data-section-id data-has-featured>` (không bọc bài n�
 |`show_date` (cả hai)|Show date · bật|bài không theo thời gian|
 |`show_author` (cả hai)|Show author · blog tắt, bài viết bật|một người viết, hoặc nhiều|
 |blog `show_excerpt`|Show short summary · bật|muốn thẻ gọn như mẫu|
+|blog `new_post_days`|Days a post counts as new · 30|blog đăng thưa hay dày; không setting toàn cục nào về tuổi bài|
 |bài viết `show_navigation`|Show previous and next posts · bật|bài đứng riêng|
 |`color_scheme` (cả hai)|khóa có sẵn · scheme-1|màu khác nhau theo section|
 
-`visible_if` không hỗ trợ ô chọn bài (tài liệu Settings). Preset chỉ có `name`.
-**Khóa locale (01a thêm hết):** `article_card` (read_more), `main_blog` (sort_label, oldest, newest, sorted_oldest, sorted_newest, empty), `main_article` (previous, next, back_to_blog, navigation_label), `article_comments` (heading số ít/nhiều, none, form_heading, name, email, message, submit, success, success_moderated, error, moderated_note); schema: tên hai section, nhãn trên.
+Preset chỉ có `name`.
+**Khóa locale (01a thêm hết):** `article_card` (read_more), `main_blog` (oldest, newest, empty; khóa của nút lọc: Task.03a), `main_article` (previous, next, back_to_blog, navigation_label), `article_comments` (heading số ít/nhiều, none, form_heading, name, email, message, submit, success, success_moderated, error, moderated_note); schema: tên hai section, nhãn trên.
 
 ## 4. Chi tiết
 
-### Task.00 — thử trên store
-**Làm:** `sections/qa-blog-sort.liquid`, `templates/blog.qa-sort.json` (6 bài mỗi trang, in handle và ngày). Mở `?view=qa-sort`; 404 thì chép khung `blog.json`. **Sửa:** chỉ hai file đó. **Bàn giao:** ghi A hoặc B cùng ba câu trả lời N3 cho lead.
-|Mã|Đạt khi|Cách kiểm|Ai|
-|-|-|-|-|
-|AC-T00-N1|Blog trả 200; đủ J1–J7 đúng §2|curl, đối chiếu §2|FN|
-|AC-T00-N2|KẾT LUẬN **A** khi `?sort_by=oldest` cho trang 1 = J7…J2, trang 2 = J1, và cùng URL thêm `section_id` cho cùng thứ tự; sai bất kỳ ý nào: **B**. Không có kết luận thứ ba|curl 4 URL, chép thứ tự handle|FN|
-|AC-T00-N3|Trả lời có/không: (a) `paginate.next.url` giữ `sort_by`; (b) ở `oldest`, `blogs[blog.handle].articles.first` là J1; (c) `/tagged/<tag không có>` trả 200|curl|FN|
-|AC-T00-R1|`git status` không thêm file theme nào ngoài hai fixture|git status|CR|
-
-P, A: không áp dụng, khách không thấy. **Rẽ B:** DỪNG Task.03, lead gọi task-planner sửa AC 03 trước khi viết. Khác A: Oldest ẩn khi tắt JS; trang k của Oldest = trang N−k+1 đảo lại, phân trang phải đổi theo; mở link `?sort_by=oldest` thì JS thay danh sách sau khi tải (thêm AC CLS lúc tải).
+### Task.00 — thử trên store: XONG, kết luận **B**
+Lead đo 2026-12-27: `sort_by` không đổi thứ tự (luôn mới nhất trước); `paginate.next.url`, `parts` giữ tham số.
 
 ### Task.01a — trang blog
-**Làm:** H1 `blog.title`; bài nổi bật (từ 48em ảnh trái, chữ phải; dưới đó xếp dọc); hàng Oldest / Newest là hai link thật; lưới 1 cột, từ 48em 3 cột; `pagination`; câu blog trống. **KHÔNG:** JS, `<blog-sort>` (của 03).
+**Làm:** H1; bài nổi bật (từ 48em ảnh trái, chữ phải); hàng Oldest / Newest (link tạm, 03a thay bằng nút); lưới 1 cột, từ 48em 3 cột; `pagination`; câu blog trống. **KHÔNG:** JS, `<blog-filter>`.
 **Sửa:** `snippets/article-card.liquid`, `sections/main-blog.liquid`, `templates/blog.json`, `locales/en.default.json`, `locales/en.default.schema.json`, `docs/plans/blog-password-gift-card.md`, `docs/tasks/blog-article.md`.
 **LƯU Ý**
-1. Bài nổi bật chỉ ở trang 1, không ở `/tagged/`. Bài đã chọn bị ẩn hoặc xóa: setting rỗng, lấy bài mới nhất. Ở `oldest`, `blog.articles.first` là bài CŨ nhất: dùng cách T00-N3b; không được thì `paginate.pages == 1` lấy bài cuối, còn lại không in.
-2. Bản trong lưới của bài nổi bật: in kèm `hidden` và `data-blog-sort-featured-copy`, không bỏ hẳn. Từ trang 2 bấm Oldest thì trang không có bài nổi bật, bỏ hẳn sẽ mất một bài; 03 gỡ `hidden`.
-3. `href="?sort_by=oldest"` tương đối: giữ đường dẫn tag, bỏ `page`; có `template.suffix` thì thêm `view`. Tài liệu không ghi cách đọc thứ tự: so `published_at` bài đầu và cuối để đặt `aria-current`.
-4. Mỗi thẻ MỘT link, nằm ở tiêu đề, `::after` phủ cả thẻ; "Read more" là chữ `aria-hidden`.
-5. `excerpt_or_content` trả cả bài khi thiếu trích đoạn: `strip_html` rồi cắt từ. Ngày: `published_at`, định dạng `date` có sẵn của Shopify.
-6. Ảnh nổi bật dọc, ảnh nguồn có thể ngang: `sizes` tính theo pixel sau khi cắt (C11). Lưới dùng `minmax(0, 1fr)` (C10).
+1. Bài nổi bật chỉ ở trang 1, không ở `/tagged/`; bài chọn bị ẩn thì lấy bài đầu trang 1. Bản trong lưới in kèm `hidden` (nút lọc gỡ khi lọc).
+2. Mỗi thẻ MỘT link ở tiêu đề, `::after` phủ cả thẻ; "Read more" là `aria-hidden`.
+3. `excerpt_or_content` trả cả bài khi thiếu trích đoạn: `strip_html` rồi cắt từ. Ngày: `published_at`.
+4. `sizes` ảnh nổi bật tính theo pixel sau khi cắt (C11); lưới `minmax(0, 1fr)` (C10).
 
 |Mã|Đạt khi|Cách kiểm|Ai|
 |-|-|-|-|
 |AC-T01a-N1|HTML có `blog.title`; qua hai trang đủ 7 bài, mỗi bài có tiêu đề nguyên văn, link = `article.url`, ảnh (trừ J2), trích đoạn; grep `article.content`, `created_at` ra 0|curl; grep|FN|
-|AC-T01a-N2|0 bài: câu báo, 0 hàng sắp xếp, 0 phân trang. 1 bài: chỉ bài nổi bật, 0 câu báo trống, 0 hàng sắp xếp. 7 bài: 2 trang. J2: 0 khung ảnh trống. J3: chữ ≤ 30 từ. `qa-two`: 0 id trùng|ẩn bài; DOM|FN|
+|AC-T01a-N2|0 bài: câu báo, 0 hàng nút lọc, 0 phân trang. 1 bài: chỉ bài nổi bật, 0 câu báo trống, 0 hàng nút lọc. 7 bài: 2 trang. J2: 0 khung ảnh trống. J3: chữ ≤ 30 từ. `qa-two`: 0 id trùng|ẩn bài; DOM|FN|
 |AC-T01a-N3|Trang 1: bài nổi bật không HIỆN lần hai trong lưới. Trang 2, `/tagged/one`: 0 bài nổi bật. Chọn J4: J4 nổi bật; ẩn J4: về J1. Tắt `show_featured`: J1 hiện trong lưới|sửa fixture, DOM|FN|
 |AC-T01a-P1|Đúng MỘT `fetchpriority="high"` trong `main`: ảnh nổi bật, không có thì ảnh đầu tiên trong 3 thẻ đầu; ảnh đó không lazy; thẻ từ hàng 2 lazy (QH1); mọi ảnh có `width`, `height`; ảnh tải bằng 1–1,5 lần pixel cần ở 375 (DPR 2, 3) và 1440 (QH2)|HTML máy chủ; `currentSrc`|FN|
 |AC-T01a-P2|CSS minified: `article-card` ≤ 1,0 KB, `main-blog` ≤ 1,3 KB (trần ước tính, chốt sau lần đo đầu); 0 `<script>`|`css-size.cjs`|CR|
 |AC-T01a-A1|axe 0 mọi mức; 1 H1, heading không nhảy cấp; mỗi thẻ 1 link, tên = tiêu đề bài; 320 px và chữ 200 % ở 375: 0 cuộn ngang, 0 chữ bị cắt, gồm J4; vùng chạm ≥ 24×24|`gate.cjs /blogs/qa-journal main`; cây AX|AA|
-|AC-T01a-A2|Scheme 1–4: chữ ≥ 4,5:1 (chữ lớn 3:1), gạch chân thứ tự đang dùng và vòng focus ≥ 3:1; thứ tự đang dùng không chỉ khác màu|`?view=qa-schemes`, computed|AA|
+|AC-T01a-A2|Scheme 1–4: chữ ≥ 4,5:1 (chữ lớn 3:1), vòng focus ≥ 3:1 (hàng nút lọc: AC-T03a-A1)|`?view=qa-schemes`, computed|AA|
 |AC-T01a-R1|R chung|§2|CR|
 
-**Bàn giao:** DOM §3 (chưa có `<blog-sort>`), khóa locale.
+**Bàn giao:** khóa locale.
 
 ### Task.01b — trang bài viết
-**Làm:** H1 và ngày ở giữa; ảnh tràn ngang; nội dung cột hẹp qua `rich-text` lớp `sn-rich-text--large`; tác giả kèm ảnh; hàng Prev, lưới (`grid-4`, về blog), Next; gọi `article-comments`; JSON-LD. `article.json`: `main-article` rồi `trust-icons` (3 mục, chữ mẫu hướng dẫn, không cam kết thay cửa hàng). **KHÔNG:** sửa `rich-text`, `trust-icons`, `social-meta`.
+**Làm:** H1, ngày; ảnh tràn ngang; nội dung qua `rich-text` lớp `sn-rich-text--large`; tác giả; hàng Prev, lưới (về blog), Next; `article-comments`; JSON-LD. `article.json`: chỉ `main-article` (`trust-icons` đã bỏ). **KHÔNG:** sửa `rich-text`, `social-meta`.
 **Sửa:** `sections/main-article.liquid`, `templates/article.json`.
 **LƯU Ý**
-1. Prev = `blog.previous_article` (bài MỚI hơn), Next = `blog.next_article` (bài CŨ hơn), khớp video. Hết bài thì không in, lưới vẫn ở giữa.
-2. Điện thoại chỉ hiện chữ Prev/Next: tên link vẫn phải có tiêu đề bài (ẩn bằng `visually-hidden`).
-3. `article.user` có thể rỗng: dùng `article.author`, icon `account`.
-4. JSON-LD: `{{ article | structured_data }}` trong `script` kiểu `application/ld+json`. N3 đo ở template mặc định, không tính `qa-two`.
+1. Prev = `blog.previous_article` (bài MỚI hơn), Next = `blog.next_article` (CŨ hơn). Hết bài thì không in, lưới vẫn ở giữa.
+2. Điện thoại chỉ hiện Prev/Next: tên link vẫn có tiêu đề bài (`visually-hidden`).
+3. `article.user` rỗng: dùng `article.author`, icon `account`.
+4. JSON-LD: `{{ article | structured_data }}`. N3 đo ở template mặc định.
 
 |Mã|Đạt khi|Cách kiểm|Ai|
 |-|-|-|-|
@@ -113,34 +102,32 @@ P, A: không áp dụng, khách không thấy. **Rẽ B:** DỪNG Task.03, lead 
 |AC-T01b-N2|J1: 0 Prev, Next = J2. J4: Prev = J3, Next = J5. J7: 0 Next. Cả ba: link lưới = `blog.url`. J2: 0 khung ảnh. `qa-two`: 0 id trùng|DOM|FN|
 |AC-T01b-N3|Đúng 1 `ld+json` trong `main`; `JSON.parse` được; `@type` Article; tiêu đề khớp J4|curl, node|FN|
 |AC-T01b-P1|Ảnh đầu bài: `eager`, `high`, là ảnh `high` duy nhất trong `main`; ảnh trong nội dung lazy; có `width`, `height`; đạt QH2 như T01a-P1|HTML; `currentSrc`|FN|
-|AC-T01b-P2|CSS ≤ 1,6 KB minified (trần ước tính); 0 file JS|`css-size.cjs`|CR|
+|AC-T01b-P2|CSS ≤ 2,4 KB minified (trần ước tính); 0 file JS|`css-size.cjs`|CR|
 |AC-T01b-A1|J4, J5: axe 0 mọi mức; 1 H1 (không tính `h1` merchant gõ); tên Prev, Next có tiêu đề bài; 320 px, chữ 200 % ở 375: 0 cuộn ngang trang; vùng chạm ≥ 24×24; scheme 1–4 chữ ≥ 4,5:1, icon ≥ 3:1. Không tính bên trong iframe|`gate.cjs`; `?view=qa-schemes`|AA|
 |AC-T01b-R1|R chung|§2|CR|
 
 ### Task.01c — bình luận
-**Thao tác:** gửi trống, sai email, đúng; sang trang 2: N1–N3. Form không cần JS.
-**Làm:** theo cách của `sections/contact-form.liquid` (câu trạng thái, giữ chữ đã nhập, `aria-invalid`), 10 bình luận mỗi trang, thứ tự của Shopify. `pagination`: thêm tham số tùy chọn `anchor`, nối `#…` vào link.
+**Làm:** form không cần JS, theo `sections/contact-form.liquid` (câu trạng thái, giữ chữ đã nhập, `aria-invalid`); 10 bình luận mỗi trang; `pagination` thêm tham số tùy chọn `anchor`.
 **Sửa:** `snippets/article-comments.liquid`, `snippets/pagination.liquid`.
 **LƯU Ý**
-1. `comment.content` là HTML do người lạ viết: qua `safe-rich-text`; `comment.author`, `form.author`, `form.email`, `form.body` qua `escape`. Không in `comment.email` (lộ email khách).
-2. Không có `anchor` thì bấm trang 2 của bình luận bị đưa về đầu bài.
-3. `blog.moderated?` quyết câu thành công: "chờ duyệt" hay "đã đăng". Địa chỉ sau khi gửi: tài liệu không ghi, đo rồi báo lead.
-4. Màu lỗi: chữ theo scheme kèm viền dày, không `--stf-status-danger` (scheme 3 chỉ 1,57:1).
-5. Gửi qua `127.0.0.1` bị captcha chặn: gửi thật dùng tên miền myshopify, tối đa một lần mỗi ca.
+1. `comment.content` qua `safe-rich-text`; `comment.author`, `form.*` qua `escape`; không in `comment.email`.
+2. `blog.moderated?` quyết câu "chờ duyệt" hay "đã đăng". Đo URL sau khi gửi.
+3. Màu lỗi: chữ theo scheme kèm viền dày, không `--stf-status-danger` (scheme 3 chỉ 1,57:1).
+4. `127.0.0.1` bị captcha chặn: gửi thật qua tên miền myshopify, một lần mỗi ca.
 
 |Mã|Đạt khi|Cách kiểm|Ai|
 |-|-|-|-|
 |AC-T01c-N1|Blog tắt bình luận: 0 phần tử. 0 bình luận: câu báo và form. J5: 11 bình luận qua 2 trang, mỗi cái một lần, có tên, ngày, nội dung; link trang 2 đưa tới đầu vùng bình luận|đổi cài đặt; DOM|FN|
 |AC-T01c-N2|Gửi thiếu tên, sai email (đặt `novalidate` để máy chủ trả lỗi): mọi câu trong `form.errors` hiện ra, ba ô giữ chữ đã nhập, 0 bình luận mới|gửi thật; gặp captcha: CHƯA KIỂM, người dùng gửi tay|FN|
 |AC-T01c-N3|Tự đăng: câu "đã đăng", bình luận hiện sau khi tải lại. Chờ duyệt: câu "chờ duyệt", bình luận chưa hiện|như N2, một POST mỗi ca|FN|
-|AC-T01c-N4|Tên và nội dung `"><img src=x onerror=alert(1)>`, `<script>`, `<a href="javascript:…">`, ở danh sách và ở ô sau lỗi: 0 phần tử lạ, 0 thuộc tính `on*`, 0 link `javascript:`, 0 hộp thoại; 0 email khách trong HTML|đọc nguồn → đích, thử trên J5|SE|
-|AC-T01c-P1|CSS ≤ 1,6 KB minified (trần ước tính); 0 JS; CLS lúc tải của vùng ≤ 0,01|`css-size.cjs`; đọc markup|CR|
+|AC-T01c-N4|Tên và nội dung `"><img src=x onerror=alert(1)>`, `<script>`, `<a href="javascript:…">`, ở danh sách và ở ô sau lỗi: 0 phần tử lạ, 0 thuộc tính `on*`, 0 link `javascript:`, 0 hộp thoại; 0 email của NGƯỜI KHÁC trong HTML|đọc nguồn → đích, thử trên J5|SE|
+|AC-T01c-P1|CSS ≤ 2,4 KB minified (trần ước tính); 0 JS; CLS lúc tải của vùng ≤ 0,01|`css-size.cjs`; đọc markup|CR|
 |AC-T01c-A1|Ba trạng thái (thường, lỗi, thành công): axe 0 mọi mức; nhãn luôn hiện; `autocomplete` name, email; ô lỗi có `aria-invalid`, `aria-describedby`; sau khi gửi, focus ở câu trạng thái hoặc form, không bị header che; viền ô ≥ 3:1, chữ ≥ 4,5:1 ở scheme 1–4|axe, Tab, computed|AA|
 |AC-T01c-R1|R chung|§2|CR|
 |AC-T01c-R2|HTML phân trang của `main-collection`, `main-list-collections` 0 byte khác trước khi sửa|so HTML trước/sau|CR|
 
 ### Task.01d — F15 trang sản phẩm
-**Làm:** một `ld+json` với `{{ product | structured_data }}` ở cuối `sections/main-product.liquid`, NGOÀI `[data-main-product]` để JS không đụng khi đổi biến thể. **Sửa:** `sections/main-product.liquid`. A: không áp dụng, không có gì hiển thị.
+**Làm:** `{{ product | structured_data }}` trong `ld+json`, NGOÀI `[data-main-product]`. **Sửa:** `sections/main-product.liquid`. A: không áp dụng.
 |Mã|Đạt khi|Cách kiểm|Ai|
 |-|-|-|-|
 |AC-T01d-N1|Sản phẩm một biến thể và nhiều biến thể: 1 script, `JSON.parse` được, `@type` Product hoặc ProductGroup, tên và giá khớp trang|curl, node|FN|
@@ -148,28 +135,74 @@ P, A: không áp dụng, khách không thấy. **Rẽ B:** DỪNG Task.03, lead 
 |AC-T01d-P1|Sản phẩm nhiều biến thể nhất: HTML tăng ≤ 5 KB gzip (đề xuất); hơn thì báo lead|curl hai bản, gzip|CR|
 |AC-T01d-R1|R chung; diff chỉ thêm khối script|§2|CR|
 
-### Task.03 — nút Oldest / Newest (AC cho cách A)
-**Thao tác:** bấm, Enter, bấm lại nút đang chọn, bấm nhanh hai nút, mở tab mới, Back/Forward, tải lại, bấm bài khi đang chờ. Bấm trước khi JS gắn: đi link thường, chấp nhận.
-**Làm:** bọc hàng nút và danh sách bằng `<blog-sort>`; JS lấy `link.href` kèm `section_id`, thay nội dung `[data-blog-sort-results]`, `pushState`, báo vùng live; `aria-busy` và CSS đang tải. `type="module"`, chỉ in khi có hàng nút.
-**Sửa:** `assets/blog-sort.js`, `sections/main-blog.liquid`.
+### Task.03 — nút Newest / Oldest: lọc theo tuổi bài
+Theo "Biên bản bổ sung 2026-12-27". Code ở `VN-003-blog`. Thứ tự: **1** liquid-builder → **2** css-builder → **3** js-builder (được song song với 2).
+
+**Tuổi bài:** `cutoff` = `'now' | date: '%s'` − N × 86400, máy chủ in ở `data-cutoff`. **Mới:** `published_at` (giây epoch) ≥ cutoff; **cũ:** < cutoff. Máy chủ, JS dùng chung số này, không dùng giờ máy khách.
+
+**DOM** `<blog-filter data-section-id data-page data-pages data-cutoff>` (không bọc khung nổi bật):
+- `div.s-main-blog__filter[role=group][aria-label]` > `button[type=button][data-blog-filter-button="newest|oldest"][aria-pressed="false"]`, Newest trước.
+- `p[data-blog-filter-error]` rỗng, luôn trong bố cục.
+- `p.visually-hidden[role=status][data-blog-filter-status]`: `data-label-newest|oldest|all|error`.
+- `div[data-blog-filter-results]`: `ul[data-blog-filter-server]` (bài máy chủ in) · `ul[data-blog-filter-list][hidden]` rỗng, cùng class lưới · `p[data-blog-filter-empty][hidden]` · `div[data-blog-filter-pagination]` · `button[data-blog-filter-more][hidden]` (snippet `button`, outline).
+- Mỗi `li` của lưới: `data-article-id`, `data-published-at` (giây epoch), in cả khi không có nút.
+
+**Thao tác:** bấm, phím · bấm lại, nút kia, bấm nhanh · View more · bấm bài khi đang chờ · lọc lần hai · ở `?page=2` · Back, tải lại · editor.
+**Trạng thái:** không nút · chưa gắn (ẩn) · không lọc · Newest · Oldest · đang chờ (`aria-busy`) · rỗng · lỗi · còn, hết View more.
+**Quyết định → AC** (a = T03a, b = T03b): 1: a-R2, a-N2 · 2: a-N4 · 3: a-N1, a-N3, a-N5 · 4: b-N1 · 5: b-N2, b-N3 · 6: b-N1, b-N2 · 7: b-N2, b-N5 · 8: b-N6 · 9: b-P1, b-N1.
+
+#### Task.03a — Liquid, locale, CSS
+**Điều phối:** Sửa: `sections/main-blog.liquid`, `locales/en.default.json`, `locales/en.default.schema.json` · Đọc: `snippets/button.liquid`, `snippets/pagination.liquid` · Trang thật: có · Chờ: Task.01a.
+**liquid-builder:** setting `new_post_days` (`range` 5–365, bước 5, mặc định 30, sau `show_excerpt`); nhãn "Days a post counts as new", info "Posts published within this many days are new, earlier ones are old. Newest and Oldest are hidden when no post is new." Bỏ DECISION BLOCK (bài mới nhất = bài đầu trang 1), `view_query`, hàng link, `data-blog-sort-*`. Có nút khi `paginate.items > 1` và bài mới nhất còn mới; `<blog-filter>`, `<script type="module">` chỉ khi có nút.
+Khóa `main_blog`: bỏ `sort_label`, `sorted_oldest`, `sorted_newest`; giữ `oldest` "Oldest", `newest` "Newest", `empty`; thêm `filter_label` "Filter posts by age", `filtered_newest` "Showing new posts", `filtered_oldest` "Showing older posts", `filtered_all` "Showing all posts", `filter_empty` "No posts match this filter.", `filter_error` "Couldn't filter the posts. Please try again.", `view_more` "View more". Schema: `main_blog.settings.new_post_days.label`, `.info`.
+**css-builder:** `__sort*` thành `__filter*`; `blog-filter` `display: block`; hàng nút `display: none`, hiện trong `@media (scripting: enabled)`; `blog-filter:not(:defined)` thì nút `visibility: hidden`; đang chọn: gạch chân, đậm màu; đang chờ; câu lỗi có chỗ giữ sẵn `min-height: 1lh` (bớt lề dưới hàng nút); View more ở giữa.
+
 **LƯU Ý**
-1. Học từ `collection-facets-update.js`, KHÔNG import (chỉ xuất `attach`), KHÔNG chép nguyên: `parse` (bỏ `section_id` khỏi link phân trang), `download` thử lại một lần, `request` (`AbortController`, hạn 10 giây), giữ chiều cao, báo live sau 100 ms. Không cần: form lọc, chip, giá.
-2. Khách bấm bài khi đang chờ: Safari, Firefox hủy `fetch` ngay, `catch` không được kéo khách về (J8).
-3. Danh sách mới ngắn hơn làm trình duyệt kéo `scrollY`: giữ `min-height` tới thao tác kế.
-4. Trang không có `data-has-featured`: gỡ `hidden` ở `[data-blog-sort-featured-copy]`.
-5. Dời phần tử khi đang chờ thì gọi lại (J9). `popstate` do `#` không tính.
+1. `?page=2`: giữ phép gán `blogs[blog.handle].articles.first` TRƯỚC `paginate`, chỉ để quyết có nút.
+2. Ngày ở `li`, vì `datetime` của thẻ mất khi tắt `show_date`; KHÔNG sửa `article-card` (dùng chung).
+3. `now` có thể cũ do cache (thời hạn chưa tra được): chấp nhận. Range không đặt `unit` (giới hạn chưa tra được). Câu lỗi không dùng `--stf-status-danger`.
 
 |Mã|Đạt khi|Cách kiểm|Ai|
 |-|-|-|-|
-|AC-T03-N1|Từ trang 1 và trang 2, bấm rồi Enter: 0 lượt tải trang; URL = `href` của link; bài hiện và phân trang giống trang máy chủ cùng URL (không tính bài nổi bật); node bài nổi bật không đổi; từ trang 2 không mất bài nào|đếm request `document`; so handle|FN|
-|AC-T03-N2|`scrollY` trước bấm và sau khi vẽ xong: lệch 0 px, kể cả khi danh sách mới ngắn hơn và nút ở sát đáy màn hình; 375, 1440|Playwright, bấm theo tọa độ|FN|
-|AC-T03-N3|Oldest → Newest → Oldest trong 300 ms, trả lời đầu về SAU CÙNG: danh sách, URL, `aria-current` đều là Oldest. Bấm nút đang chọn: 0 request, 0 mục lịch sử|`page.route` làm chậm|FN|
-|AC-T03-N4|Trả lời 500, mất mạng, quá 10 giây: trang tải theo `href` của link. Bấm bài khi đang chờ: tới bài đó. Chromium, Firefox, WebKit|`page.route`|FN|
-|AC-T03-N5|Back, Forward, tải lại, mở link ở tab mới, vào bài rồi Back: danh sách và `aria-current` khớp URL. Tắt JS hoặc chặn file: hai link cho đúng thứ tự. Ctrl+bấm: tab mới, trang cũ không đổi|Playwright|FN|
-|AC-T03-N6|CE2, CE3 (gồm lúc đang chờ), CE4: mỗi lần bấm đúng 1 request; `qa-two`: bấm ở section 1, danh sách của section 2 không đổi|giả lập editor|FN|
-|AC-T03-P1|`layout-shift` của phần tử NGOÀI `[data-blog-sort-results]` khi đổi thứ tự ≤ 0,01, tính cả `hadRecentInput` (QJ3); 0 tác vụ > 50 ms do file này lúc tải; bấm tới khung kế ≤ 200 ms, CPU ×4 (QJ1, QJ2); ghi byte gzip; CSS thêm ≤ 0,3 KB|trace, `js-size.cjs`|FN|
-|AC-T03-A1|Sau khi vẽ, `document.activeElement` = nút vừa bấm; khách đã Tab đi thì không bị kéo về (A4). Vùng live đổi chữ đúng MỘT lần cho lần bấm cuối; axe 0 khi đang tải và sau khi xong; reduced motion: 0 chuyển động|`MutationObserver`, Tab, ba trình duyệt|AA|
-|AC-T03-R1|R chung. `blog-sort.js`: có guard `get`, mọi listener có `signal`, dọn ở `disconnectedCallback`, 0 `innerHTML`, 0 style thời lượng, chọn bằng `data-*`|đọc file|CR|
+|AC-T03a-N1|7 bài, N = 30, trang 1 và `?page=2`: 2 nút, đều `aria-pressed="false"`. N = 5 và ẩn J1: 0 nút, 0 `<blog-filter>`, 0 script của nó|HTML máy chủ; `?view=qa-n5`|FN|
+|AC-T03a-N2|Đúng biên, N = 30: ẩn J1–J3 (bài mới nhất 29,5 ngày) có 2 nút; ẩn J1–J4 (30,5 ngày) 0 nút|HTML, trong hạn §2|FN|
+|AC-T03a-N3|1 bài (và `/tagged/one`): 0 nút. N = 365, 7 bài đều mới: 2 nút|ẩn bài; `?view=qa-n365`|FN|
+|AC-T03a-N4|Trang 1, 2: đủ J1…J7, mới nhất trước; mỗi `li` có `data-published-at` đúng `published_at`, kể cả khi tắt `show_date`; grep `sort_order`, `view_query`, `data-blog-sort` ra 0|curl, `qa-blog.mjs plan`, grep|FN|
+|AC-T03a-N5|Tắt JS: 0 nút hiện, phân trang thường. Chặn `blog-filter.js`: 2 nút không thấy, không focus được|Playwright|FN|
+|AC-T03a-P1|CSS `main-blog` ≤ 1,9 KB minified (trần ước tính, chốt sau lần đo đầu)|`css-size.cjs`|CR|
+|AC-T03a-A1|Nhóm nút có tên; axe 0 mọi mức (thường, đang chọn, lỗi, có View more); scheme 1–4: chữ ≥ 4,5:1, gạch chân và focus ≥ 3:1; đang chọn không chỉ khác màu, còn thấy ở `forced-colors`; nút ≥ 44×44; 320 px, chữ 200 %: 0 cuộn ngang|ép trạng thái bằng Playwright; `?view=qa-schemes`|AA|
+|AC-T03a-R1|R chung; grep -i `sort` trong `main-blog.liquid` và khối `main_blog` của hai locale ra 0; khóa đúng danh sách trên; `article-card` diff 0|grep, diff|CR|
+|AC-T03a-R2|`new_post_days` đúng 5/365/5/30, nhãn và info đúng chữ, có dòng lý do ở §3, không trùng setting toàn cục, preset chỉ `name`|bảng so|CR|
+
+#### Task.03b — JS
+**Điều phối:** Sửa: `assets/blog-filter.js` (mới) · Đọc: `assets/collection-facets-update.js`, `custom-elements.md` · Trang thật: có · Chờ: Task.03a.
+
+**Hợp đồng**
+1. Newest đọc từ trang 1, dừng ở bài cũ đầu tiên. Oldest đọc ngược từ trang và `li` cuối, dừng ở bài mới đầu tiên. Trang `data-page` lấy từ DOM; trang đã lấy được nhớ. Hiện 6, View more thêm 6; chỉ hiện View more khi biết còn bài khớp.
+2. URL = `location.href` đặt `page`, `section_id` (giữ `view`, `/tagged/`). ≤ 2 request mỗi lần bấm, không tự thử lại; hạn 10 giây chung, tính từ lúc bấm; lần bấm mới hủy lần trước.
+3. Vẽ vào `[data-blog-filter-list]`: `importNode` từng `li`, gỡ `hidden`, bỏ trùng `data-article-id`; ẩn danh sách máy chủ, phân trang. Bỏ lọc: đổi lại `hidden`, 0 request.
+4. `aria-pressed` đổi ngay khi bấm; lỗi thì trả về bộ lọc ĐANG HIỆN và hiện câu lỗi; lần bấm sau xóa câu đó.
+5. Vùng live: xóa rồi ghi sau 100 ms; không bài khớp thì chỉ đọc câu rỗng; View more không báo (focus đọc tên bài).
+6. `replaceState`: `history.state.blogFilter[sectionId] = {filter, shown}`, giữ khóa khác. Bỏ lọc, hoặc navigation không phải `back_forward`: xóa khóa. Khôi phục ≤ ceil(shown / 6) + 1 request, không báo live.
+
+**LƯU Ý**
+1. Học `collection-facets-update.js`, KHÔNG import, không lấy phần thử lại (vỡ trần 2 request).
+2. Rời trang giữa chừng (Safari, Firefox hủy `fetch`): `catch` không làm gì, `pageshow` gỡ `aria-busy` (J8). Dời phần tử khi đang chờ thì chạy lại (J9).
+3. Danh sách ngắn hơn làm trình duyệt kéo `scrollY`: giữ `min-height` của vùng kết quả tới thao tác sau.
+4. View more đang chờ dùng `aria-disabled`, không `disabled`. Lượt cuối: chuyển focus TRƯỚC, ẩn nút sau; dữ liệu đổi làm 0 thẻ mới thì focus link cuối.
+
+|Mã|Đạt khi|Cách kiểm|Ai|
+|-|-|-|-|
+|AC-T03b-N1|7 bài, N = 30, cả khi tắt `show_date`: Newest = J1–J4 (0 request); Oldest bằng Enter = J7, J6, J5 (1 request); bấm lại Oldest: đúng node máy chủ và phân trang cũ, 0 request; lọc Oldest lần hai: 0 request. 0 request `document`; khung nổi bật cùng node, không đổi|so handle, đếm request|FN|
+|AC-T03b-N2|N = 5: Newest = J1; Oldest = J7…J2, không View more. N = 365: Newest = J1–J6 (J1 có cả ở khung), View more thêm J7 rồi biến mất; Oldest: 0 thẻ, thấy câu `filter_empty`. Đặt `data-cutoff` = ngày của J3: Newest có J3; cộng 1: không|`?view=qa-n5`, `qa-n365`; `page.route`|FN|
+|AC-T03b-N3|13 bài (6 mới): Newest 6, không View more; Oldest P13…P8 (2 request), View more thêm P7 rồi biến mất. 40 bài (20 mới): mỗi bộ lọc 6 → 12 → 18 → 20. Mỗi lần bấm ≤ 2 request, không lấy trang nào hai lần. `/tagged/qa-test?view=qa-n365`: request giữ đường dẫn, `view`|13, 40: `page.route` giả lập document, section (P1 mới nhất)|FN|
+|AC-T03b-N4|Oldest rồi Newest trong 300 ms, trả lời đầu về SAU CÙNG: chỉ còn Newest, 1 câu live, 0 câu lỗi. Bấm nút kia khi View more đang chờ: như vậy. View more bấm 2 lần liền: 1 request, 0 thẻ trùng|làm chậm bằng `page.route`|FN|
+|AC-T03b-N5|Ở lọc và View more: 500, mất mạng, quá 10 giây, 200 thiếu danh sách, request thứ hai lỗi thì danh sách, View more, `aria-pressed` như trước; thấy câu `filter_error`; 0 request `document`; bấm lại chạy được, câu lỗi mất. Bấm bài khi đang chờ: tới bài. Chromium, Firefox, WebKit|`page.route`|FN|
+|AC-T03b-N6|N = 365, Newest, View more (7 thẻ), mở bài, Back: đúng Newest, 7 thẻ, `aria-pressed`; lọc không đổi URL, `history.length`. Tải lại: mọi bài; sang bài khác rồi Back: vẫn mọi bài. Rời trang lúc đang chờ rồi Back: không còn `aria-busy`|Playwright|FN|
+|AC-T03b-N7|CE2, CE3 (cả lúc đang chờ), CE4: mỗi lần bấm 1 câu live, không nhân đôi request, 0 lỗi console. `?view=qa-two`: lọc section 1 thì section 2 không đổi; Back khôi phục đúng từng section|giả lập editor|FN|
+|AC-T03b-P1|Bấm nút lọc: `scrollY` lệch 0 px (375, 1440; cả khi danh sách ngắn hơn và đang ở sát đáy). `layout-shift` có nguồn phía trên vùng kết quả ≤ 0,01 khi lọc, lỗi, Back, tính cả `hadRecentInput`. 0 tác vụ > 50 ms lúc tải; bấm tới khung kế ≤ 200 ms (CPU ×4); ghi byte gzip|trace, `js-size.cjs`|FN|
+|AC-T03b-A1|Lọc bằng phím: focus ở lại nút. View more: focus ở link bài mới đầu tiên, không bị header che; đã Tab đi lúc chờ thì không kéo về. Lọc, bỏ lọc, rỗng, lỗi: live đổi sang chữ không rỗng đúng 1 lần; View more, Back: 0 lần. axe 0 mọi mức (đã lọc, rỗng, lỗi, đang chờ)|`MutationObserver`, Tab, axe|AA|
+|AC-T03b-R1|R chung; guard `get`, listener có `signal`, dọn ở `disconnectedCallback`, 0 `innerHTML`, 0 style thời lượng, chọn bằng `data-*`, 0 import facets, hàm ≤ 40 dòng; grep -i `sort` ra 0|đọc file, grep|CR|
 
 ### Task.06, 07 — mốc hai trang (không sửa file)
 |Mã|Đạt khi|Cách kiểm|Ai|
@@ -178,26 +211,19 @@ P, A: không áp dụng, khách không thấy. **Rẽ B:** DỪNG Task.03, lead 
 |AC-T06-P2|Trang chủ, collection, sản phẩm không kém bản trước đợt này quá nhiễu đo (Q0); ghi tổng byte bundle CSS trước/sau|đo hai bản, cùng cách|PA|
 |AC-T06-P3|Blog, J5: ≤ 2 resource hint của theme, 0 request chặn hiển thị mới so với trang chủ|HTML, tab mạng|PA|
 |AC-T07-A1|Blog, J5: Lighthouse A11y 100, axe 0 mọi mức cả trang|Lighthouse, axe|AA|
-|AC-T07-A2|Blog, J5: Tab hết trang, 0 bẫy, thứ tự = thứ tự nhìn; `forced-colors`: focus, viền ô, thứ tự đang dùng còn thấy|Tab, ảnh|AA|
-|AC-T07-A3|CHỜ NGƯỜI: NVDA, VoiceOver đọc thẻ bài, đổi thứ tự, lỗi bình luận; editor thật chọn bài nổi bật|người dùng|người dùng|
+|AC-T07-A2|Blog, J5: Tab hết trang, 0 bẫy, thứ tự = thứ tự nhìn; `forced-colors`: focus, viền ô, nút lọc đang chọn còn thấy|Tab, ảnh|AA|
+|AC-T07-A3|CHỜ NGƯỜI: NVDA, VoiceOver đọc thẻ bài, lọc, View more, lỗi lọc, lỗi bình luận; editor thật chọn bài nổi bật|người dùng|người dùng|
 
-**Mỗi task xong khi** mọi AC ĐẠT kèm bằng chứng (CHỜ NGƯỜI đã được xác nhận) và DoD tầng đạt (CLAUDE §9). Tối đa 2 AC mỗi lượt trang thật.
+Tối đa 2 AC mỗi lượt trang thật.
 
 ## 5. Câu hỏi mở (lead trả lời; không trả lời thì theo mặc định)
-1. Số bài mỗi trang: kế hoạch không ghi. Mặc định **6 cố định**, không setting.
-2. Tham số `anchor` cho `pagination.liquid`, ngoài bảng file của kế hoạch. Mặc định **làm**; không làm thì bỏ T01c-R2 và ý "link trang 2" của N1.
-3. `.gitignore` chưa bỏ qua `templates/blog.qa*.json`, `templates/article.qa*.json`. Mặc định **lead thêm** trước Task.00.
-4. Tạm ẩn bài, đổi chế độ bình luận, tạo 11 bình luận trên QA Journal: có trong phép đã cho không? Mặc định **có**.
-5. Phần giống nhau giữa `blog-sort.js` và `collection-facets-update.js` (~30 dòng). Mặc định **ghi `refactor-backlog`**, tách ở đợt refactor.
-6. `trust-icons` trên điện thoại xếp dọc, video thì vuốt ngang. Mặc định **giữ** (đã chốt ở PRD-31).
+1–9 đã đóng. **CHỜ LEAD:**
+10. Back sau View more có thể lệch chỗ đứng. Mặc định: không xử lý; nếu cần, lưu thêm `scrollY`.
+11. Lead sửa ngày đăng trong `tools/qa/qa-blog.mjs` theo §2. Mặc định: làm.
+12. `/tagged/` trang ≥ 2 xét bài mới nhất cả blog, Newest có thể rỗng. Mặc định: chấp nhận.
+13. Thứ tự nút: video, code hiện tại là Oldest trước. Mặc định theo quyết định 3: Newest trước.
 
 ## Lịch sử
-- 2026-12-27: lập lần đầu.
-- 2026-12-27, lead: câu 1, 2, 5, 6 theo mặc định; câu 3 đã làm; câu 4 người dùng "Đồng ý" (bình luận thử, đổi chế độ bình luận, tạm ẩn bài; chỉ blog QA Journal). Chấp nhận file 22 KB vì gộp hai trang.
-- 2026-12-27 15:0x, lead: BỎ `trust-icons` khỏi `article.json` vì `sections/footer-group.json` đã in dải này ở mọi trang (video cũng vậy). Câu hỏi cho security-engineer: link trong bình luận có cần `rel=nofollow ugc`, bình luận rất dài chạm giới hạn vòng lặp của `safe-rich-text`.
-- 2026-12-27, code-reviewer 01a: 0 P0/P1, 5 P2. Lead: P2-1 bài nổi bật chỉ nhận khi thuộc blog đang xem; P2-3, P2-4 sửa; P2-2 chốt sau T00; P2-5 giữ, ghi nợ. Sửa chung một lượt sau T00.
-- 2026-12-27, security-engineer (đọc code, 39/39 mẫu ngoài Shopify): 0 P0/P1, 3 P2. Lead nhận cả ba: (a) link trong bình luận thêm `rel="nofollow ugc noopener"`, chỉ ở `article-comments.liquid`; (b) bình luận quá 200 dấu `<` thì in `strip_html | escape`; (c) `gift_card.liquid` thêm `noindex, nofollow`. AC-T01c-N4 đọc là: 0 email của NGƯỜI KHÁC trong HTML (điền sẵn email của chính khách đăng nhập thì được). Còn: gửi thật, `&` không thành `&amp;amp;`.
-- 2026-12-27, lead: trần CSS `main-article` và `article-comments` (ước tính, chốt sau lần đo đầu) đặt lại 2,4 KB mỗi file; số đo 2.302 và 1.986 B, chủ yếu do tên lớp dài và đủ trạng thái a11y. `nav` trùng tên khi hai section cùng trang: chỉ ở fixture, ghi nợ.
-- 2026-12-27, liquid-builder sửa xong P2 (rel link bình luận, trần 200 dấu `<`, bài nổi bật đúng blog, trích đoạn, chú thích): 39/39 mẫu, theme check 0 error, validate VALID. Còn trên trang thật: dạng `article.handle` của bài chọn khác blog.
-- 2026-12-27, code-reviewer 01b, 01c CSS: 0 P0/P1, 4 P2, lead nhận cả bốn. Ba P2 CSS giao css-builder. P2-4: thêm `info` cho setting `show_navigation` của `main_article`: "Includes the link back to the blog." (liquid-builder, chung lượt noindex trang thẻ).
-- 2026-12-27, css-builder sửa ba P2 và một lỗi thật: 320 px chữ 200 %, hàng Prev/Next cuộn ngang 12 px; nay 0. main-article 2.324 B, article-comments 1.957 B.
+- Trước đó: `blog-article-history.md`. Còn chờ trang thật: gửi thật, `&` không thành `&amp;amp;`, dạng `article.handle` của bài chọn khác blog.
+- 2026-12-27, task-planner: hai nút đổi thành BỘ LỌC theo tuổi bài (người dùng): Task.03 → 03a, 03b; thêm `new_post_days`; sort → filter; câu 10–13.
+- 2026-12-27, lead duyệt G2a Task.03. Câu 10, 12, 13 theo mặc định; 13 (Newest trước, khác video) báo người dùng, đổi được sau. Câu 11: đổi ngày đăng bài thử CHỜ người dùng cho phép, chỉ chặn AC trang thật, không chặn phần viết.

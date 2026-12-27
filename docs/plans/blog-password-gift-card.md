@@ -73,3 +73,9 @@ Cần trên store thử: một blog có ít nhất 7 bài (một bài không ả
 | F14, F16 | URL hỗ trợ example.com; preset tên Preset 1-4, chưa có listings/ | settings_schema.json:7-8; settings_data.json:178 | trước khi nộp, cần người dùng cung cấp |
 
 Thứ tự đề xuất: đợt 1 blog, bài viết, F15 · đợt 2 mật khẩu, thẻ quà tặng, F20 · đợt 3 blog-posts, F13 · đợt 4 F09 · kiểm tổng.
+
+## Biên bản bổ sung 2026-12-27 (người dùng)
+Nguyên văn: "Phần bài viết nào new và old trong setting cho setting số ngày đăng bài vượt quá thì là old và new nhé". Nối với lời trước: "Nút Oldest và Newest là lọc bài viết mới và bài cũ thôi nhé".
+- **Newest / Oldest là BỘ LỌC theo tuổi bài**, thay cho sắp xếp: Newest = bài đăng trong N ngày; Oldest = bài đăng quá N ngày. Vẫn giữ: không tải lại trang, không nhảy lên đầu.
+- Setting mới ở `main-blog`: số ngày N, `range` 5 đến 365, bước 5, mặc định 30.
+- Mặc định của lead, đổi được: mở trang thì hiện mọi bài, chưa nút nào được chọn; bấm lại nút đang chọn thì về mọi bài; Newest xếp mới trước, Oldest xếp cũ trước; blog không có bài nào còn mới thì không in hai nút.
