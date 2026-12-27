@@ -113,7 +113,8 @@
         endif
 
         comment
-          The first product is the likely LCP image, also when an article comes before it; the rest stay lazy.
+          The first product with an image is the likely LCP: articles and products without media can come before it.
+          Cards after it stay lazy. The test is the one both cards use to print their image.
         endcomment
         assign card_loading = 'eager'
         assign card_fetchpriority = 'high'
@@ -125,13 +126,16 @@
             {%- for item in search.results -%}
               {%- if item.object_type == 'product' -%}
                 {%- render 'search-result-card', product: item, loading: card_loading, fetchpriority: card_fetchpriority -%}
-                {%- liquid
-                  assign card_loading = 'lazy'
-                  assign card_fetchpriority = nil
-                -%}
               {%- else -%}
                 <li class="main-search__link-item"><a class="main-search__link body-md" href="{{ item.url }}">{{ item.title | escape }}</a></li>
               {%- endif -%}
+              {%- liquid
+                assign item_image = item.featured_image | default: item.featured_media.preview_image
+                if item.object_type == 'product' and item_image != blank
+                  assign card_loading = 'lazy'
+                  assign card_fetchpriority = nil
+                endif
+              -%}
             {%- endfor -%}
           </ul>
 
@@ -157,8 +161,11 @@
             {%- for product in suggestions.products limit: 4 -%}
               <li>{%- render 'product-card', product: product, id_prefix: section.id, sizes: suggestion_sizes, loading: card_loading, fetchpriority: card_fetchpriority -%}</li>
               {%- liquid
-                assign card_loading = 'lazy'
-                assign card_fetchpriority = nil
+                assign item_image = product.featured_image | default: product.featured_media.preview_image
+                if item_image != blank
+                  assign card_loading = 'lazy'
+                  assign card_fetchpriority = nil
+                endif
               -%}
             {%- endfor -%}
           </ul>

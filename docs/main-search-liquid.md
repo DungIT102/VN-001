@@ -88,11 +88,11 @@ Giá trị ô tìm: `terms | escape`. Khóa: `search.title`, `input_label`, `pla
 - **Nhược điểm.** Hai nhánh in cùng một câu; kịch bản `search-empty-collection.cjs live` dựa vào `role` ở nhánh không thanh công cụ.
 - NVDA, VoiceOver: **CHỜ NGƯỜI**.
 
-### 2.5 Ảnh ưu tiên cho sản phẩm đầu (dòng 115–133)
+### 2.5 Ảnh ưu tiên cho sản phẩm đầu có ảnh (dòng 115–139)
 - **Vấn đề.** Ảnh LCP (ảnh lớn đầu màn hình) mà `lazy` thì hiện trễ. Mục đầu danh sách có thể là bài viết, không có ảnh.
-- **Giải pháp.** `card_loading = 'eager'`, `card_fetchpriority = 'high'`; chỉ sau khi render một **sản phẩm** mới đổi sang `lazy`/`nil`.
-- **Ưu điểm.** Đúng một ảnh `high` dù bài viết đứng trước.
-- **Nhược điểm.** Sản phẩm đầu không có ảnh thì trang không ảnh nào được ưu tiên.
+- **Giải pháp.** `card_loading = 'eager'`, `card_fetchpriority = 'high'`; chỉ sau khi render một **sản phẩm có ảnh** mới đổi sang `lazy`/`nil`. Hàng gợi ý khi không có kết quả làm y như vậy.
+- **Ưu điểm.** Đúng một ảnh `high` dù bài viết hoặc sản phẩm không ảnh đứng trước.
+- **Nhược điểm.** Phép chọn ảnh (`featured_image`, thiếu thì `featured_media.preview_image`) phải khớp với `search-result-card` và `product-card`: đổi ở thẻ thì đổi cả ở đây.
 - **Cách khác.** `forloop.first`: loại, vì mục đầu có thể là bài viết.
 
 Đo LCP: **CHƯA KIỂM**.
@@ -132,7 +132,7 @@ Không có `q`: chỉ form. 0 kết quả: bảng ở mục 2.1. Khách lọc th
 - **Nhược điểm.** Nạp thêm `product-card.js`. Ở 1440 bốn thẻ chỉ chiếm khoảng nửa hàng. Thẻ khác thẻ kết quả.
 - **Cách khác.** Snippet chung cho trang và ngăn: loại, vì khác thẻ, cấp tiêu đề, class lưới, `loading`; phần trùng khoảng 3 dòng mà cần hơn 5 tham số.
 
-Dễ làm hỏng: gợi ý phải nằm ngoài `p[role=status]` (nếu không trình đọc đọc cả danh sách); thẻ 1 `eager` + `high`, còn lại `lazy`; **đổi lưới thì tính lại `suggestion_sizes`**; không truyền `quick_view` vì trang không có khung xem nhanh.
+Dễ làm hỏng: gợi ý phải nằm ngoài `p[role=status]` (nếu không trình đọc đọc cả danh sách); thẻ đầu CÓ ẢNH `eager` + `high`, còn lại `lazy`; **đổi lưới thì tính lại `suggestion_sizes`**; không truyền `quick_view` vì trang không có khung xem nhanh.
 
 **Lưu ý:** không có thiết kế Figma cho trạng thái này. Cần designer xác nhận chữ và `heading-xl`.
 
