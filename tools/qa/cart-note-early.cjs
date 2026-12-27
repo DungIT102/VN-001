@@ -1,7 +1,8 @@
 /* FIX-76 on the REAL storefront: a cart note typed before cart-drawer-update.js is there, or when it never comes. /cart.js is the judge.
    STORE_PASSWORD=... QA_NO_POPUP=1 MSYS_NO_PATHCONV=1 CART_VARIANT_IDS=<two in-stock variant ids> QA_BASE=http://127.0.0.1:9239 \
    node tools/qa/cart-note-early.cjs [chromium|firefox|webkit] [width=1440] [only: regexp on the case name]
-   WebKit: QA_BASE=https://127.0.0.1:9242. DRAFT_DIR=<folder with cart-page.js and cart-drawer.js> tests drafts instead of the theme files.
+   WebKit: QA_BASE=https://127.0.0.1:9242. DRAFT_DIR=<folder> serves the drafts of cart-page.js, cart-drawer.js, cart-drawer-update.js found there.
+   FIX-78 (N2, N3, N4 cases): a request never answered is given up after 15 s; leaving while a number is being sent.
    Every case seeds its own cart and empties it afterwards. Exit 0 pass, 1 fail. */
 const fs = require('fs');
 const path = require('path');
@@ -11,6 +12,8 @@ const [browserName = 'chromium', widthArg = '1440', only = ''] = process.argv.sl
 const width = Number(widthArg);
 const isPhone = width < 768;
 const NOTE_UPDATE = /\/cart\/update\.js/;
+const draft = (file) => process.env.DRAFT_DIR && fs.existsSync(path.join(process.env.DRAFT_DIR, file))
+  && { contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(process.env.DRAFT_DIR, file), 'utf8') };
 const SPECIAL = 'He said "hi" & it\'s <b>bold</b> = 100% + 1\nGiao giờ hành chính, cảm ơn ạ';
 let failed = 0;
 const check = (name, ok, detail) => { if (!ok) failed += 1; console.log(ok ? 'PASS' : 'FAIL', `[${browserName} ${width}]`, name, JSON.stringify(detail)); };
@@ -25,14 +28,16 @@ async function open(where, { module = 'fast', delay = 3000, note = '' } = {}) {
   const log = { errors: [], posts: [], module: 0 };
   page.on('pageerror', (e) => log.errors.push(e.message.slice(0, 160)));
   page.on('request', (r) => { if (r.method() === 'POST' && NOTE_UPDATE.test(r.url())) log.posts.push(r.postData()); });
-  if (process.env.DRAFT_DIR) for (const file of ['cart-page.js', 'cart-drawer.js']) {
-    await page.route((url) => url.pathname.endsWith('/' + file), (route) => route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(process.env.DRAFT_DIR, file), 'utf8') }));
+  for (const file of ['cart-page.js', 'cart-drawer.js']) {
+    if (draft(file)) await page.route((url) => url.pathname.endsWith('/' + file), (route) => route.fulfill(draft(file)));
   }
   await page.route(/\/cart-drawer-update\.js/, async (route) => {
     log.module += 1;
     if (module === 'broken') return route.abort();
     if (module === 'slow') await new Promise((resolve) => setTimeout(resolve, delay));
-    return route.continue().catch(() => {});
+    if (!draft('cart-drawer-update.js')) return route.continue().catch(() => {});
+    log.draft = true;
+    return route.fulfill(draft('cart-drawer-update.js')).catch(() => {});
   });
   await page.goto(new URL(where === 'page' ? '/cart' : '/collections/all', page.url()).href, { waitUntil: 'load' });
   await page.evaluate(() => { document.querySelectorAll('.shopify-pc__banner__dialog').forEach((d) => d.remove()); return Promise.all(['cart-page', 'cart-drawer'].filter((n) => document.querySelector(n)).map((n) => customElements.whenDefined(n))).then(() => true); });
@@ -198,33 +203,177 @@ const offline = (where) => async () => {
 
 const quantities = (page) => page.evaluate(() => fetch('/cart.js', { headers: { accept: 'application/json' } }).then((r) => r.json()).then((c) => c.items.map((i) => i.quantity)));
 // presses + on the first line and times how long until /cart.js has the wanted number
-const plus = async (t, where, want) => {
+const plus = async (t, where, want, limit = 14000) => {
   const start = Date.now();
   await t.press(t.page.locator((where === 'page' ? '.main-cart' : 'cart-drawer') + ' [data-quantity-action="increase"]').first());
   let got;
-  do { await t.page.waitForTimeout(250); got = await quantities(t.page); } while (got[0] !== want && Date.now() - start < 14000);
+  do { await t.page.waitForTimeout(250); got = await quantities(t.page); } while (got[0] !== want && Date.now() - start < limit);
   return { got, ms: Date.now() - start };
 };
 // the write of the note is never answered: every one, or only the first (the loader's)
-const hang = async (t, onlyFirst) => { let n = 0; await t.page.route(NOTE_UPDATE, (route) => { n += 1; if (onlyFirst && n > 1) return route.continue().catch(() => {}); }); return () => n; };
+const hang = async (t, onlyFirst) => { let n = 0; let at = 0; await t.page.route(NOTE_UPDATE, (route) => { n += 1; if (onlyFirst && n > 1) return route.continue().catch(() => {}); at = Date.now(); }); return Object.assign(() => n, { at: () => at }); };
+// the queue gives a request up 15 s after sending it (N2, N3)
+const isAtLimit = (ms, requests = 1) => ms > 15000 * requests - 1000 && ms < 15000 * requests + 1500 + 500 * requests;
 const ceiling = (where, onlyFirst) => async () => {
   const t = await open(where, { module: 'slow', delay: 1500 });
   const hung = await hang(t, onlyFirst);
+  // on /cart only the loader sends the note; the module of the drawer sends it again, and that write is in the queue
+  const isQueued = where === 'drawer' && !onlyFirst;
   await t.enter('hung note'); await t.leaveField();
-  const first = await plus(t, where, 2);
+  const first = await plus(t, where, 2, 30000);
+  const waited = Date.now() - hung.at();
   const second = await plus(t, where, 3);
   const value = await t.field.evaluate((f) => f.value);
-  const ok = (onlyFirst || hung() === 1) && first.got[0] === 2 && first.ms > 3000 && first.ms < 8500 && second.got[0] === 3 && second.ms < 4000 && value === 'hung note';
-  return [t, ok, { hung: hung(), first, second, value }];
+  const isOnTime = isQueued ? hung() === 2 && isAtLimit(waited) : first.ms > 3000 && first.ms < 8500;
+  const ok = isOnTime && first.got[0] === 2 && second.got[0] === 3 && second.ms < 4000 && value === 'hung note';
+  return [t, ok, { hung: hung(), first, waited, second, value }];
 };
+const attach = async (t, where) => {
+  if (where === 'page') await t.page.locator('.main-cart [data-quantity-field]').first().focus();
+  await t.page.waitForFunction((h) => !!document.querySelector(h).api, where === 'page' ? 'cart-page' : 'cart-drawer');
+};
+const sentence = (t, where, name) => t.page.evaluate(([h, n]) => document.querySelector(h).dataset[n], [where === 'page' ? 'cart-page' : 'cart-drawer', name]);
+const busyCount = (page) => page.evaluate(() => document.querySelectorAll('cart-page [aria-busy="true"], cart-drawer [aria-busy="true"]').length);
+// like listen(), but it also hears a region that a redraw has put there afterwards
+const hear = (page) => page.evaluate(() => {
+  window.qaSaid = [];
+  const selector = '[aria-live], [role="status"], [role="alert"]';
+  const last = new Map();
+  new MutationObserver((records) => {
+    const regions = new Set();
+    for (const { target, addedNodes } of records) {
+      const region = (target.nodeType === 1 ? target : target.parentElement)?.closest(selector);
+      if (region) regions.add(region);
+      for (const node of addedNodes) if (node.nodeType === 1) node.querySelectorAll(selector).forEach((found) => regions.add(found));
+    }
+    for (const region of regions) {
+      const text = region.textContent.trim();
+      if (text && last.get(region) !== text) window.qaSaid.push((region.id || region.className) + ': ' + text.slice(0, 400));
+      last.set(region, text);
+    }
+  }).observe(document.body, { childList: true, characterData: true, subtree: true });
+});
+const timesSaid = async (t, text) => (await t.page.evaluate(() => window.qaSaid)).filter((line) => line.includes(text.slice(0, 30)));
 const attachedHang = (where) => async () => {
   const t = await open(where);
-  if (where === 'page') await t.page.locator('.main-cart [data-quantity-field]').first().focus();
-  await t.page.waitForTimeout(2500);
+  await attach(t, where);
   const hung = await hang(t);
+  await hear(t.page);
   await t.enter('hung note'); await t.leaveField();
-  const first = await plus(t, where, 2);
-  return [t, hung() === 1 && first.got[0] === 2 && first.ms < 4000, { hung: hung(), first }];
+  const pressed = plus(t, where, 2, 30000);
+  await t.page.waitForTimeout(1000);
+  const before = await focused(t.page);
+  const first = await pressed;
+  const waited = Date.now() - hung.at();
+  await t.page.waitForTimeout(1000);
+  const after = await focused(t.page);
+  const busy = await busyCount(t.page);
+  // /cart has no sentence for a note that was not saved (no data-error-note): nothing to say there
+  const noteSentence = await sentence(t, where, 'errorNote');
+  const told = noteSentence ? await timesSaid(t, noteSentence) : await t.page.evaluate(() => window.qaSaid);
+  const second = await plus(t, where, 3);
+  const value = await t.field.evaluate((f) => f.value);
+  const ok = hung() === 1 && first.got[0] === 2 && isAtLimit(waited) && second.got[0] === 3 && second.ms < 4000 && value === 'hung note';
+  // Safari: a click does not focus the button, it focuses the list around it; the redraw then puts focus on the button pressed
+  const isFocusKept = before === after || (browserName === 'webkit' && /^ul#/.test(before) && /^button# Increase quantity/.test(after));
+  const isA11y = isFocusKept && !busy && (noteSentence ? told.filter((l) => /live/i.test(l.split(': ')[0])).length === 1 : where === 'page');
+  return [t, ok && isA11y, { hung: hung(), first, waited, second, value, before, after, busy, told }];
+};
+
+// N3: the first request of each listed kind is never answered. 'refused': the change gets a 422, so /cart.js is read
+const silent = (where, kinds) => async () => {
+  const t = await open(where);
+  await attach(t, where);
+  const seen = {};
+  const holdFirst = (kind, match, other) => t.page.route(match, (route) => {
+    seen[kind] = (seen[kind] || 0) + 1;
+    if (seen[kind] > 1) return route.continue().catch(() => {});
+    return other ? other(route) : undefined;
+  });
+  const isRefused = kinds.includes('refused');
+  if (isRefused) await holdFirst('refused', /\/cart\/change\.js/, (route) => route.fulfill({ status: 422, contentType: 'application/json', body: '{"description":"qa refused"}' }));
+  if (kinds.includes('change')) await holdFirst('change', /\/cart\/change\.js/);
+  if (kinds.includes('sections')) await holdFirst('sections', (url) => url.searchParams.has('sections'));
+  if (kinds.includes('cart')) await holdFirst('cart', (url) => url.pathname === '/cart.js');
+  await hear(t.page);
+  const expected = isRefused ? 'qa refused' : await sentence(t, where, 'errorNetwork');
+  const scope = where === 'page' ? '.main-cart' : 'cart-drawer';
+  await t.page.locator(scope + ' [data-quantity-action="increase"]').first().focus();
+  const before = await focused(t.page);
+  const start = Date.now();
+  await t.page.keyboard.press('Enter');
+  const requests = kinds.includes('sections') ? 2 : 1;
+  await t.page.waitForFunction((text) => window.qaSaid.some((l) => l.includes(text)), expected.slice(0, 30), { timeout: 15000 * requests + 6000 }).catch(() => {});
+  const waited = Date.now() - start;
+  await t.page.waitForTimeout(1000);
+  const after = await focused(t.page);
+  const busy = await busyCount(t.page);
+  const told = await timesSaid(t, expected);
+  const value = await t.page.locator(scope + ' [data-quantity-field]').first().inputValue();
+  const next = await plus(t, where, 2);
+  const ok = isAtLimit(waited, requests) && told.length === 1 && before === after && !busy && value === '1' && next.got[0] === 2 && next.ms < 4000;
+  return [t, ok, { seen, waited, told, before, after, busy, value, next }];
+};
+
+// N4: the server has the new number at once, its answer comes 3 s later. together: the number reaches the server
+// only when the note does
+const slowChange = async (t, together) => {
+  let noteSent;
+  const note = new Promise((resolve) => { noteSent = resolve; });
+  t.page.on('request', (r) => { if (NOTE_UPDATE.test(r.url())) noteSent(); });
+  let n = 0;
+  await t.page.route(/\/cart\/change\.js/, async (route) => {
+    n += 1;
+    if (n > 1) return route.continue().catch(() => {});
+    if (together) await Promise.race([note, new Promise((r) => setTimeout(r, 3000))]);
+    const response = await route.fetch().catch(() => null);
+    if (!together) await new Promise((r) => setTimeout(r, 3000));
+    if (response) await route.fulfill({ response }).catch(() => {});
+  });
+};
+const pressPlus = (t, where) => t.press(t.page.locator((where === 'page' ? '.main-cart' : 'cart-drawer') + ' [data-quantity-action="increase"]').first());
+const leaveWhileSending = (where, { together = false, edit = true } = {}) => async () => {
+  const t = await open(where, { note: 'old note' });
+  await attach(t, where);
+  await slowChange(t, together);
+  // a request sent while the page unloads is not reported to Playwright: the page counts its own, across the navigation
+  await t.page.evaluate(() => {
+    sessionStorage.qaNotes = 0;
+    const send = window.fetch;
+    window.fetch = (url, init) => { if (String(url).includes('cart/update.js')) sessionStorage.qaNotes = Number(sessionStorage.qaNotes) + 1; return send(url, init); };
+  });
+  await pressPlus(t, where);
+  await t.page.waitForTimeout(400);
+  if (edit) await t.enter('left while sending');
+  if (where === 'page') {
+    await t.page.evaluate(() => history.back());
+    await t.page.waitForURL((u) => u.pathname !== '/cart');
+  } else {
+    if (edit) await t.closeNote();
+    await t.follow();
+  }
+  await t.page.waitForTimeout(4000);
+  const want = edit ? 'left while sending' : 'old note';
+  const got = await t.settled(want);
+  const counts = await quantities(t.page);
+  const posts = await t.page.evaluate(() => Number(sessionStorage.qaNotes));
+  return [t, got === want && counts[0] === 2 && posts === (edit ? 1 : 0), { got, counts, posts, draft: !!t.log.draft }];
+};
+// stands in for a return from bfcache: the page is told it is leaving, and stays
+const hideAndStay = async () => {
+  const t = await open('page');
+  await attach(t, 'page');
+  await slowChange(t);
+  await pressPlus(t, 'page');
+  await t.page.waitForTimeout(400);
+  await t.enter('note A');
+  await t.page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  await t.enter('note B'); await t.leaveField();
+  await t.page.waitForTimeout(5000);
+  const got = await t.settled('note B');
+  const value = await t.field.inputValue();
+  const counts = await quantities(t.page);
+  return [t, got === 'note B' && value === 'note B' && counts[0] === 2, { got, value, counts, posts: t.log.posts }];
 };
 
 // every text written into a live region from now on
@@ -283,6 +432,15 @@ Object.assign(CASES, {
   'CAP drawer: only the first note write never answers': ceiling('drawer', true),
   'CAP page attached: note write hangs, + still works': attachedHang('page'),
   'CAP drawer attached: note write hangs, + still works': attachedHang('drawer'),
+  'N3 page: change.js never answers': silent('page', ['change']),
+  'N3 drawer: change.js never answers': silent('drawer', ['change']),
+  'N3 drawer: change.js and ?sections= never answer': silent('drawer', ['change', 'sections']),
+  'N3 drawer: 422, then cart.js never answers': silent('drawer', ['refused', 'cart']),
+  'N4 page: + then type, Back at once': leaveWhileSending('page'),
+  'N4 drawer: + then type, close, View cart': leaveWhileSending('drawer'),
+  'N4 page: + then Back, note unchanged': leaveWhileSending('page', { edit: false }),
+  'N4 page: Back, number and note reach the server together': leaveWhileSending('page', { together: true }),
+  'N4 page: pagehide but the page stays, newer note wins': hideAndStay,
   'A1 page: saved, focus stays, silent': focusSaved('page'),
   'A1 drawer: saved, focus stays, silent': focusSaved('drawer'),
   'A1 page: module attaches while typing': focusAttach('page'),
@@ -322,14 +480,15 @@ Object.assign(CASES, {
 
 (async () => {
   for (const [name, run] of Object.entries(CASES)) {
-    // the queue of cart-drawer-update.js has no time limit (older than FIX-76): these three fail until it gets one, run them by name
-    if (!only && /^CAP (page attached|drawer attached|drawer: note)/.test(name)) continue;
     if (only && !new RegExp(only).test(name)) continue;
     let t;
     try {
       const [opened, ok, detail] = await run();
       t = opened;
-      check(name, ok && !t.log.errors.length, { ...detail, module: t.log.module, errors: t.log.errors.length ? t.log.errors : undefined });
+      // WebKit reports a ?sections= request cancelled by leaving the page as a page error; only the N4 cases leave while one runs
+      const isCancelled = (message) => browserName === 'webkit' && /^N4 /.test(name) && /\/\?sections=\S+ due to access control checks/.test(message);
+      const errors = t.log.errors.filter((message) => !isCancelled(message));
+      check(name, ok && !errors.length, { ...detail, module: t.log.module, errors: errors.length ? errors : undefined, cancelled: t.log.errors.length - errors.length || undefined });
       await t.page.unrouteAll({ behavior: 'ignoreErrors' });
       await t.page.evaluate(() => fetch('/cart/clear.js', { method: 'POST' }).then(() => fetch('/cart/update.js', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"note":""}' })).then(() => true));
     } catch (error) { check(name + ' threw', false, error.message.slice(0, 300)); }

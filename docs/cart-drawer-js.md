@@ -123,7 +123,7 @@ change (gõ số rồi rời ô)     ─► holdTyped
   - `keepNote` lặp ở `cart-drawer.js` và `cart-page.js`. **Sửa một nơi thì sửa cả hai.**
   - Hai block `_cart-note` trên một trang: rời trang khi focus ở ô thứ hai chưa sửa thì ghi chú cũ có thể đè ghi chú mới (ghi backlog).
   - Lần ghi treo quá 5 s mà trả lời muộn có thể đè bản mới hơn (chấp nhận).
-  - Module đã gắn và đang gửi số lượng, khách gõ ghi chú rồi bấm Back ngay: ghi chú có thể mất (đọc code, chưa thử; ghi backlog).
+  - Module đã gắn và đang gửi số lượng, khách gõ ghi chú rồi bấm Back ngay: ghi chú được gửi ở `pagehide` (FIX-78, [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 16).
   - Thêm byte ở file nạp mọi trang (mục 5).
 - **Cách khác đã cân nhắc.**
 

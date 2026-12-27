@@ -96,7 +96,9 @@ const CASES = {
   for (const [name, [module, run]] of Object.entries(CASES)) {
     if (only && !name.includes(only)) continue;
     let t;
-    try { t = await open(module); const [ok, detail] = await run(t); check(name, ok && !t.log.errors.length, { ...detail, module: t.log.module, errors: t.log.errors.length ? t.log.errors : undefined }); }
+    try { t = await open(module); const [ok, detail] = await run(t); // WebKit reports a ?sections= request cancelled by leaving the page as a page error; only the link cases leave while one runs
+      const errors = t.log.errors.filter((message) => !(browserName === 'webkit' && / then a link/.test(name) && /\/\?sections=\S+ due to access control checks/.test(message)));
+      check(name, ok && !errors.length, { ...detail, module: t.log.module, errors: errors.length ? errors : undefined, cancelled: t.log.errors.length - errors.length || undefined }); }
     catch (error) { check(name + ' threw', false, error.message.slice(0, 220)); }
     await t?.browser.close();
   }
