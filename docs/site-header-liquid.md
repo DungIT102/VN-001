@@ -244,7 +244,7 @@ Nhà: tầng 4, trong `{% stylesheet %}` (khối `@media (max-width: 47.99em)` c
 | Trang tĩnh, Chromium, trước sửa, chữ 200 % | rộng 401 px ở 375; 400 px ở 320 (`logo_left*`: 424) |
 | Trang tĩnh, Chromium, bản đề xuất | 432 ca: 0 FAIL; chữ 100 %: 288 ca lệch 0 px |
 | Trang thật, 320 px, chữ 200 %, giỏ trống, tài khoản dạng link | rộng 320/320, năm ô ≥ 44×44, không đè |
-| 375 px, giỏ có hàng, nút `<shopify-account>`, focus, CLS | Đạt (2026-12-27, theme dev, Chromium, chữ 200 % giả lập bằng html font-size): trang 320/320 và 375/375, giỏ 10 món; ô nhỏ nhất 44×44; nút tài khoản không dịch ô khác; focus trọn ở cao 600 và 900; axe 0; CLS 0. Chưa kiểm: Firefox, WebKit, `logo_left_menu_right` và giỏ 99 trên trang thật |
+| 375 px, giỏ có hàng, nút `<shopify-account>`, focus, CLS | Đạt (2026-12-27, theme dev, Chromium, chữ 200 % giả lập bằng html font-size): trang 320/320 và 375/375, giỏ 10 món; ô nhỏ nhất 44×44; nút tài khoản không dịch ô khác; focus trọn ở cao 600 và 900; axe 0; CLS 0. Firefox và WebKit cũng đạt. Chưa kiểm: `logo_left_menu_right` và giỏ 99 trên trang thật |
 
 ## 5. JavaScript
 Xem [site-header-js.md](site-header-js.md). Menu ngang có JS riêng: [header-nav-js.md](header-nav-js.md). Section chỉ in `<script src defer>` khi `sticky` bật.

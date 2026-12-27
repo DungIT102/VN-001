@@ -198,7 +198,7 @@ Từ 48em: `.announcement-bar > .announcement-bar__more { display: none }`. **B�
 | Trước | 280 px | 7 | có |
 | Sau | 120 px | 3 | không |
 
-Chữ 100 %: 36 ca lệch 0 px. CSS +66 B gzip (818 → 884, gồm vòng focus của nút tạm dừng vẽ vào trong vì nút sát mép màn hình). Trang thật (2026-12-27, theme dev, Chromium, chữ 200 % giả lập bằng html font-size): cao 123 px ở 320, 82 px ở 375; 0 từ bị bẻ; nút nhỏ nhất 24×36; focus thấy trọn ở 375; axe 0; CLS 0. Chưa kiểm: Firefox, WebKit, NVDA/VoiceOver, focus và axe khi chỉ có một thông báo.
+Chữ 100 %: 36 ca lệch 0 px. CSS +66 B gzip (818 → 884, gồm vòng focus của nút tạm dừng vẽ vào trong vì nút sát mép màn hình). Trang thật (2026-12-27, theme dev, Chromium, chữ 200 % giả lập bằng html font-size): cao 123 px ở 320, 82 px ở 375; 0 từ bị bẻ; nút nhỏ nhất 24×36; focus thấy trọn ở 375; axe 0; CLS 0. Firefox và WebKit cũng đạt (ở 375, Firefox cao 123 px). Chưa kiểm: NVDA/VoiceOver, focus và axe khi chỉ có một thông báo.
 
 ## 5. JavaScript
 Section không có JS riêng. Phụ thuộc:
