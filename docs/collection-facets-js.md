@@ -1,12 +1,12 @@
 # collection-facets.js — lý do, giải pháp, ưu nhược điểm
 
 File: `assets/collection-facets.js`
-Liên quan: [collection-facets-update-js.md](collection-facets-update-js.md) · [main-collection-liquid.md](main-collection-liquid.md) · [facet-filters-liquid.md](facet-filters-liquid.md) · [facet-sort-liquid.md](facet-sort-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [impact-map.md](impact-map.md) · `docs/plans/collection-facets-live.md`
+Liên quan: [collection-facets-update-js.md](collection-facets-update-js.md) · [main-collection-liquid.md](main-collection-liquid.md) · [facet-buttons-liquid.md](facet-buttons-liquid.md) · [facet-dialogs-liquid.md](facet-dialogs-liquid.md) · [facet-filters-liquid.md](facet-filters-liquid.md) · [facet-sort-liquid.md](facet-sort-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [impact-map.md](impact-map.md) · `docs/plans/collection-facets-live.md`
 
-Đây là **loader** của custom element `<collection-facets>` (PRD-22): script thường, `defer`, do `sections/main-collection.liquid` in ra. Viết tay. Nó giữ mọi listener, biến thao tác của khách thành trạng thái của form lọc, giữ thao tác khi module chưa nạp, lo thanh giá và đường lui. Việc lấy kết quả và vẽ lại nằm ở module nạp lười.
+Đây là **loader** của custom element `<collection-facets>` (PRD-22): script thường, `defer`, do `sections/main-collection.liquid:59` in ra. `/search` cũng sẽ dùng, đang ở nháp PRD-35. Viết tay. Nó giữ mọi listener, biến thao tác của khách thành trạng thái của form lọc, giữ thao tác khi module chưa nạp, lo thanh giá và đường lui. Việc lấy kết quả và vẽ lại nằm ở module nạp lười.
 
 ## 0. Trước khi sửa tay
-- Nguồn sự thật: file thật. Selector `data-*` do `main-collection.liquid`, `facet-filters.liquid`, `facet-sort.liquid` in ra. Đổi bên Liquid mà quên ở đây **không báo lỗi**, chỉ mất chức năng.
+- Nguồn sự thật: file thật. Selector `data-*` do năm file Liquid in ra: `main-collection`, `facet-buttons`, `facet-dialogs`, `facet-filters`, `facet-sort` (bảng ở [main-collection-liquid.md](main-collection-liquid.md) mục 3). Đổi bên Liquid mà quên ở đây **không báo lỗi**, chỉ mất chức năng.
 - **Không có JS thì trang vẫn lọc được**: form GET và link sắp xếp là đường lui. Đừng làm gì khiến markup chỉ chạy khi có script.
 - Script giả định mỗi trang có MỘT `<collection-facets>` (mục 6).
 
@@ -89,9 +89,9 @@ Sự kiện nghe: trên phần tử `pointerover`, `focusin`, `change`, `click`,
 ## 8. Byte
 | Số đo | Giá trị | Điều kiện |
 |---|---|---|
-| Raw | 21.303 B | `wc -c`, cây làm việc 2026-12-24 |
-| Gzip nguyên file | 6.502 B | `gzip -c`, không minify |
-| Gzip theo sổ task | 3.297 B | ghi ở `docs/tasks/collection-facets-live.md` sau Task 03; có thể đã lệch sau Task 04 |
+| Raw | 21.779 B | cây làm việc 2026-12-27, file xuống dòng CRLF |
+| Gzip nguyên file | 6.480 B | node `zlib.gzipSync` mức 9, không minify, 2026-12-27 |
+| Gzip theo sổ task | 3.297 B | ghi ở `docs/tasks/collection-facets-live.md` sau Task 03; số cũ, lượt 2026-12-27 CHƯA đo lại bản minify |
 
 Kế hoạch ước loader khoảng 0,6 KB gzip; thực tế lớn hơn nhiều. Không có trần byte JS (`CLAUDE.md` §1).
 

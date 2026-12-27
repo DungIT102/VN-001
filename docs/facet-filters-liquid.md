@@ -1,15 +1,15 @@
 # facet-filters.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `snippets/facet-filters.liquid`
-Liên quan: [main-collection-liquid.md](main-collection-liquid.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [facet-sort-liquid.md](facet-sort-liquid.md) · [collection-facets-js.md](collection-facets-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
+Liên quan: [facet-dialogs-liquid.md](facet-dialogs-liquid.md) · [main-collection-liquid.md](main-collection-liquid.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [facet-sort-liquid.md](facet-sort-liquid.md) · [collection-facets-js.md](collection-facets-js.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md)
 
-Snippet in `<form method="get">` gồm một nhóm thu gọn cho mỗi bộ lọc (checkbox, ô màu/ảnh, công tắc "In stock", thanh giá và hai ô giá). Viết tay. Sắp xếp đã chuyển sang `facet-sort` (PRD-22); form chỉ giữ `sort_by` bằng input ẩn. Section `main-collection` render nó vào bảng lọc. CSS tầng 3.
+Snippet in `<form method="get">` gồm một nhóm thu gọn cho mỗi bộ lọc (checkbox, ô màu/ảnh, công tắc "In stock", thanh giá và hai ô giá). Viết tay. Sắp xếp đã chuyển sang `facet-sort` (PRD-22); form chỉ giữ `sort_by` bằng input ẩn. Từ PRD-35, `snippets/facet-dialogs.liquid:115` render nó vào bảng lọc; `main-collection` không còn gọi trực tiếp. CSS tầng 3.
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file. Không generator.
 - Tên tham số lọc (`filter.v.*`, `filter.p.*`) do Shopify đặt, snippet chỉ in lại `value.param_name`, `filter.min_value.param_name`. **Không tự đặt tên `name` cho input.**
 - Snippet có `{% doc %}` ở đầu: giữ đồng bộ với bảng mục 2 khi đổi tham số.
-- Hiện **chỉ `sections/main-collection.liquid` gọi nó** trong production (Grep `render 'facet-filters'`). Fixture `sections/qa-facet-filters.liquid` (gitignored) cũng gọi. Dự kiến dùng lại cho `main-search` sau này; PRD-16 không đổi search.
+- **Chỉ `snippets/facet-dialogs.liquid` gọi nó** trong production (Grep `render 'facet-filters'`, 2026-12-27). Fixture `sections/qa-facet-filters.liquid` (gitignored) cũng gọi. Xem mục 6.
 
 ## 1. Vì sao là form GET (tóm lược)
 Xem [main-collection-liquid.md](main-collection-liquid.md) mục 1. Phần riêng của snippet:
@@ -20,7 +20,7 @@ Xem [main-collection-liquid.md](main-collection-liquid.md) mục 1. Phần riên
 ## 2. Tham số `render`
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
-| `results` | collection | có | — | Collection hoặc kết quả tìm kiếm có `filters` |
+| `results` | object | có | — | `collection`, hoặc `search` sau khi đã tìm. Với `search`, form đổi cách gửi: xem mục 3 |
 | `form_id` | string | có | — | id của form, cũng là tiền tố id input |
 | `show_count` | boolean | không | không in | In "(n)" sau mỗi giá trị |
 | `open_default` | boolean | không | không mở | Mở mọi nhóm; nhóm có lựa chọn luôn mở |
@@ -30,7 +30,8 @@ Xem [main-collection-liquid.md](main-collection-liquid.md) mục 1. Phần riên
 
 ## 3. Đầu ra và quy tắc theo kiểu lọc
 ```
-form#<form_id>.facet-filters[method=get][action=results.url][autocomplete=off][data-facets-form]
+form#<form_id>.facet-filters[method=get][action=results.url | routes.search_url][autocomplete=off][data-facets-form]
+├─ input[hidden][name=q], [name=type]?, [name="options[prefix]"]   (chỉ khi results.performed)
 ├─ input[hidden][name=view]            (khi template.suffix khác rỗng)
 ├─ input[hidden][name=sort_by][data-facets-sort-input]  (disabled khi URL không có sắp xếp)
 └─ details.facet-filters__group[data-filter=<param_name>][open?]
@@ -42,6 +43,17 @@ form#<form_id>.facet-filters[method=get][action=results.url][autocomplete=off][d
 | swatch | thêm `span.facet-filters__swatch` | Luôn có nhãn chữ; lựa chọn không có swatch vẫn thẳng cột (`--empty`) |
 | availability | checkbox `--switch` | Chỉ in giá trị `1` ("In stock") |
 | price_range | xem dưới | |
+
+**Khi `results` là `search` (PRD-35).** Form GET chỉ gửi những gì có trong form, nên từ khóa phải nằm trong input ẩn. Snippet nhận ra trang tìm kiếm bằng `results.performed`.
+
+| Chỗ khác collection | Vì sao | `facet-filters.liquid` |
+|---|---|---|
+| `action` là `routes.search_url` | `search` không có `url` | dòng 30–31 |
+| Input ẩn `q`, `options[prefix]=last` | Giữ từ khóa và kiểu tìm | dòng 40, 45 |
+| Input ẩn `type`, chỉ khi `results.types.size < 3` | Đủ ba loại là mặc định khi URL không có `type` | dòng 41–44 |
+| `sort_by` bị `disabled` khi bằng `default_sort_by` | `search.sort_by` không bao giờ trống; không tắt thì lần lọc nào cũng gửi kèm `sort_by=relevance` | dòng 27–34 |
+
+`results.terms | escape` không bị escape hai lần: đã đo trên cửa hàng (`docs/tasks/search-facets.md:188`).
 
 **Checkbox:** `checked` khi `value.active`; `disabled` khi `count == 0` và chưa chọn.
 
@@ -97,10 +109,11 @@ Số đo (Chromium + Firefox, báo cáo nghiệm thu): axe 0 vi phạm ở 4 tr�
 
 **Nợ kiểm (chưa ĐẠT):** checkbox list, swatch, boolean, tên nhóm bật; store dev chỉ có 2 filter (availability, giá).
 
-## 6. Nơi gọi (Grep 2026-12-10)
+## 6. Nơi gọi (Grep 2026-12-27)
 | Nơi gọi | Loại | Ghi chú |
 |---|---|---|
-| `sections/main-collection.liquid` | production | trong `capture mc_drawer_content` → `overlay-dialog` |
+| `snippets/facet-dialogs.liquid:115` | production | trong `capture fd_panel_content` → `overlay-dialog`. Trang dùng: `sections/main-collection.liquid:218` |
+| `sections/main-search.liquid`, qua `facet-dialogs` | **đang ở nháp PRD-35** | chưa vào `dev` |
 | `sections/qa-facet-filters.liquid` | fixture gitignored | `form_id: 'FacetForm-qa'`, `swatch_size: 'large'` |
 | `snippets/facet-filters.liquid` | ví dụ trong `{% doc %}` | không tính |
 
@@ -119,7 +132,7 @@ Nhóm lọc nhiều giá trị làm DOM tăng theo số giá trị.
 | Trạng thái | Hành vi |
 |---|---|
 | `results.filters` rỗng | Không có `<details>`; form chỉ còn input ẩn |
-| URL không có sắp xếp | Input ẩn `sort_by` bị `disabled` nên không gửi `sort_by` rỗng |
+| URL không có sắp xếp | Input ẩn `sort_by` bị `disabled` nên không gửi `sort_by` rỗng (ở `/search`: không gửi kiểu mặc định) |
 | Nhóm có lựa chọn hoặc có giá đang lọc | Luôn `open` |
 | Availability khác `1` | Bỏ qua. URL có `filter.v.availability=0` mất tham số đó ở lần lọc kế |
 | Giá trị count 0, chưa chọn | `disabled` |
@@ -139,10 +152,12 @@ Nhóm lọc nhiều giá trị làm DOM tăng theo số giá trị.
 5. Gõ giá tối đa: URL có tham số giá; ô hiện lại đúng số, không có ".0".
 6. `node tools/qa/collection-facets-price-a11y.cjs` (từ `tools/`): 0 FAIL; vùng chạm ≥ 24 px.
 7. `?view=qa-main-collection`: form có `input[name=view]`.
+8. Từ `tools/`: `node qa/collection-facets.cjs nojs --width 375`, rồi `parity` → 0 FAIL; lặp với 1440. Cần đặt `QA_BASE`, `STORE_PASSWORD`, `QA_NO_POPUP=1`, `MSYS_NO_PATHCONV=1`. Sau Task.01a đã đạt trên Chromium; WebKit, Firefox, theme editor **chưa kiểm** (`docs/tasks/search-facets.md:195`).
+9. Khi `main-search` vào `dev`: `node tools/qa/search-facets.cjs nojs` → 0 FAIL; URL sau khi lọc còn `q` và `options[prefix]=last`.
 
 ## Câu hỏi mở
 - Cách xử lý tiền tệ không có 2 chữ số thập phân ở ô giá: chưa xác minh; cần chủ dự án xác nhận store có dùng không.
 - Lý do chỉ in giá trị `1` của availability (bỏ "Out of stock"): code ghi rõ nhưng lý do thiết kế chưa thấy trong Biên bản; cần hỏi theme-lead/designer.
 - Hai section lọc trên một trang dùng chung URL: giới hạn đã ghi, chưa thử.
 
-Cập nhật tài liệu này khi: thêm kiểu lọc, đổi `{% doc %}` (tham số), đổi cách tính giá `range_max`, đổi nút chỉnh công khai của thanh giá, hoặc thêm nơi gọi (main-search).
+Cập nhật tài liệu này khi: thêm kiểu lọc, đổi `{% doc %}` (tham số), đổi cách tính giá `range_max`, đổi nút chỉnh công khai của thanh giá, thêm nơi gọi, hoặc khi `main-search` vào `dev`.

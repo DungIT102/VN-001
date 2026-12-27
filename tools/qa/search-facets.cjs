@@ -11,7 +11,7 @@
  * Thoát 0 sạch; 1 có FAIL; 2 có lỗi đo (ca chặn/làm chậm 0 request khớp, thiếu dữ liệu, sai cách gọi).
  * Quy tắc so của diff (chỉ đúng những gì T01a-N1 và Lưu ý 5 T01b, T01b-N4 cho phép):
  *   số trong template--N__ · ?v= của URL asset · độ dài (không phải sự có mặt) của khoảng trắng
- *   · riêng /search: tham số _pos, _sid, _ss · riêng ngăn tìm kiếm: _pos, _psq, _sid, _ss.
+ *   · riêng /search: tham số _pos, _sid, _ss · riêng ngăn tìm kiếm: _pos, _psid, _psq, _sid, _ss.
  */
 const fs = require('fs');
 const path = require('path');
@@ -153,7 +153,9 @@ const relative = (href) => {
   return url.pathname + url.search;
 };
 const paramsOf = (href) => new URL(href, 'http://x').searchParams;
-const filterPairs = (href) => [...paramsOf(href)].filter(([k, v]) => k.startsWith('filter.') && v !== '').map(([k, v]) => k + '=' + v).sort();
+// prices compared as numbers: the sort links print 300000.0, the form sends 300000
+const filterPairs = (href) => [...paramsOf(href)].filter(([k, v]) => k.startsWith('filter.') && v !== '')
+  .map(([k, v]) => k + '=' + (k.startsWith('filter.v.price.') ? Number(v) : v)).sort();
 const keepsBase = (href) => paramsOf(href).get('q') === keyword('K1') && paramsOf(href).get('options[prefix]') === 'last';
 
 const isSectionRequest = (url) => url.pathname === '/search' && url.searchParams.has('section_id');
@@ -465,7 +467,7 @@ const mainSection = (html, marker) => {
   return sections.join('\n');
 };
 
-const DROP = { col: [], search: ['_pos', '_sid', '_ss'], drawer: ['_pos', '_psq', '_sid', '_ss'] };
+const DROP = { col: [], search: ['_pos', '_sid', '_ss'], drawer: ['_pos', '_psid', '_psq', '_sid', '_ss'] };
 function normalize(html, kind) {
   let out = html
     .replace(/template--\d+__/g, 'template--N__')
