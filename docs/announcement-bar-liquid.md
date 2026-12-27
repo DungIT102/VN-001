@@ -138,7 +138,7 @@ Khóa nằm ở [en-default-schema-json.md](en-default-schema-json.md). FIX-34 t
 Carousel bar mặc định là `auto | 1fr | auto | auto` (prev, track, next, pause). Section ghi đè, chỉ khi có điều khiển (`:has(> .carousel__controls)`).
 | Viewport | `grid-template-columns` | Điều khiển |
 |---|---|---|
-| < 48em | `var(--stf-size-36) minmax(0,1fr) var(--stf-size-36)`, `column-gap: 0` | Prev/next ẩn (`display: none`). Pause ở cột 3. Cột 1 trống đối xứng với pause để chữ ở giữa. Track giữ `grid-area: 1 / 2` do `carousel.liquid` đặt |
+| < 48em | `var(--stf-local-s-announcement-bar-side) minmax(0,1fr) var(--stf-local-s-announcement-bar-side)`, `column-gap: 0` (bề ngang 36 px ở chữ 100 %, mục 4.5) | Prev/next ẩn (`display: none`). Pause ở cột 3. Cột 1 trống đối xứng với pause để chữ ở giữa. Track giữ `grid-area: 1 / 2` do `carousel.liquid` đặt |
 | ≥ 48em | `36 · 1fr · 36 · minmax(0, page-width − 2×36) · 36 · 1fr · 36` | Prev cột 3, track cột 4, next cột 5, pause cột 7 |
 Công thức cột giữa: `calc(var(--stf-page-width, var(--stf-container-xl)) - 2 * var(--stf-size-36))`. Cột prev + giữa + next cộng lại đúng bằng `--stf-page-width`, nên hai mũi tên nằm ở mép khung nội dung căn giữa; hai cột `1fr` hai bên là gutter bằng nhau; pause sát mép viewport (Biên bản 2026-11-30, nhánh fix P2 @ae6b330). Biến `--stf-page-width` do `css-variables.liquid` in từ setting `page_width`; nếu thiếu thì lùi về `--stf-container-xl`.
 Ví dụ số (đo ở T02/fix P2 theo báo cáo, 1904px): mũi tên cách nhau ~1375px quanh tâm, pause nằm ngoài cặp mũi tên. Viewport hẹp hơn khung thì hai gutter về 0 và bố cục là prev | track | next | pause cạnh nhau (như trước fix).
@@ -150,9 +150,9 @@ Ví dụ số (đo ở T02/fix P2 theo báo cáo, 1904px): mũi tên cách nhau 
 **Giải pháp.** Lưới ba cột đối xứng cho slide và thanh đơn: cột trống rộng bằng chevron | chữ | chevron. Chỉ CSS trong section, không sửa `carousel`.
 | Selector (trong `@media (width < 48em)`) | Luật | Vì sao |
 |---|---|---|
-| `.announcement-bar__slide`, `.announcement-bar:has(> .announcement-bar__item)` | `grid-template-columns: var(--stf-size-24) minmax(0, 1fr) var(--stf-size-24)`, `align-items: center`, `min-height: var(--stf-size-36)` | `minmax(0, 1fr)` cho Heading dài xuống dòng; `:has` chỉ khớp thanh đơn; `min-height` giữ thanh đơn không chevron cao bằng slide |
+| `.announcement-bar__slide`, `.announcement-bar:has(> .announcement-bar__item)` | `grid-template-columns: calc(var(--stf-local-s-announcement-bar-side) * 2 / 3) minmax(0, 1fr) calc(var(--stf-local-s-announcement-bar-side) * 2 / 3)`, `align-items: center`, `min-height: var(--stf-size-36)` | Cột bên 24 px ở chữ 100 % (mục 4.5). `minmax(0, 1fr)` cho Heading dài xuống dòng; `:has` chỉ khớp thanh đơn; `min-height` giữ thanh đơn không chevron cao bằng slide |
 | `.announcement-bar > .announcement-bar__item` | `padding-block: var(--stf-space-4)` | `space-8` làm thanh cao 37px, cao hơn slide |
-| `.announcement-bar:has(> .announcement-bar__more)` | `padding-inline: var(--stf-size-36)` | Chừa lề bằng cột nút tạm dừng để chevron cùng hoành độ với thanh nhiều thông báo |
+| `.announcement-bar:has(> .announcement-bar__more)` | `padding-inline: var(--stf-local-s-announcement-bar-side)` | Chừa lề bằng cột nút tạm dừng để chevron cùng hoành độ với thanh nhiều thông báo |
 | `.announcement-bar__item` / `.announcement-bar__more` | `grid-area: 1 / 2` / `1 / 3`; nút `margin-inline-start: 0` | Cột 1 trống không có phần tử nên phải gán ô; còn margin thì nút lệch khỏi mép cột |
 | `.announcement-bar__heading` | `margin-inline-end: 0` | Text đã ẩn; còn margin thì Heading lệch tâm |
 
@@ -165,11 +165,40 @@ Từ 48em: `.announcement-bar > .announcement-bar__more { display: none }`. **B�
 | `.announcement-bar__slide { align-content: center }` | Track kéo mọi slide cao bằng slide cao nhất; slide thấp hơn căn chữ + chevron ở giữa. Đặt trên slide dạng block, không đổi `display` (Task.04) |
 | Link: `text-decoration: none`, gạch chân ở `:focus-visible`; `:hover` gạch chân chỉ trong `@media (hover: hover)` | Gạch chân là dấu hiệu ngoài màu (WCAG 1.4.1). Bọc `hover: hover` để chạm cảm ứng không để lại gạch chân dính (Biên bản dòng 13) |
 | `.announcement-bar__more:focus-visible { outline-offset: calc(-1 * var(--stf-border-bold)) }` | Track có `overflow` cắt, cao bằng nút: vòng focus offset dương bị cắt 1–2 cạnh. Offset âm vẽ vòng bên trong hộp nên đủ 4 cạnh (a11y-auditor phát hiện P1 ở T02, AC-T02-A3) |
-| Nút chevron `24×36`, glyph 12px (`--stf-size-12`) | Vùng chạm ≥ 24×24 (WCAG 2.5.8); đo 36 cao vì cao bằng dòng thanh |
+| Nút chevron: rộng `calc(var(--stf-local-s-announcement-bar-side) * 2 / 3)` (24 px ở chữ 100 %), cao `var(--stf-size-36)`, glyph 12px (`--stf-size-12`) | Vùng chạm ≥ 24×24 (WCAG 2.5.8); cao 36 vì cao bằng dòng thanh. Bề ngang bị chặn theo viewport khi chữ to (mục 4.5) |
 | Danh sách modal: cột `--stf-size-720`, `margin-inline: auto`, `padding: 0` | `base.css` chỉ zero margin; `ul` có padding mặc định |
 | Kẻ giữa mục chỉ ở `+` (không kẻ cuối) | Theo thiết kế; `border-top: var(--stf-border-thin) solid var(--stf-color-divider)`; token `#ebebeb` ở base.css mục 5 (FR-AB-2 ĐÃ ÁP @f158e6b, xem [base-css.md](base-css.md)); không đổi theo scheme |
 | **Bẫy:** `.announcement-bar__list { text-align: start }` | Modal nằm TRONG `.announcement-bar` (có `text-align: center`) nên thừa hưởng canh giữa: chữ nhiều dòng của `.announcement-bar__list-text` bị canh giữa, thiết kế canh trái. Lỗi tìm thấy sau t02, sửa @7752055 ở tầng 4. Đặt dialog trong phần tử có `text-align` riêng thì nhớ đặt lại |
 | `.announcement-bar__list-heading { text-transform: uppercase }` | Hoa là thiết kế; preset `heading-xl` có `text-transform: none` trừ khi setting đổi |
+
+### 4.5 FIX-77: chữ 200 % không còn ép mỗi dòng một từ
+**Vấn đề.** Cột bên và nút dùng token `rem`. Ở 320 px, chữ 200 %, chúng ăn 240 px trong 320. Tiêu đề "Only Today Sale Up to 80%" mỗi dòng một từ, chữ TODAY bị bẻ (WCAG 1.4.4, 1.4.10).
+
+**Giải pháp.** Giới hạn **bề ngang** theo viewport, đặt trên `.announcement-bar`:
+
+```css
+--stf-local-s-announcement-bar-side: min(var(--stf-size-36), 11.25vw);
+--stf-carousel-button-size: var(--stf-local-s-announcement-bar-side);
+```
+
+`11.25vw` ở 320 px bằng 36 px. Mũi tên chevron và cột của nó lấy `2/3` biến này, bằng 24 px. Nên chữ 100 % không đổi từ 320 px trở lên.
+
+`--stf-carousel-button-size` là biến công khai của `snippets/carousel.liquid` (mặc định 36 px). Carousel dùng nó cho cả `width` và `height`. Nên nút tạm dừng bị chặn **cả cao lẫn rộng**.
+
+| Nút chỉnh công khai | Tác dụng | Mặc định | Nơi đang đặt |
+|---|---|---|---|
+| `--stf-carousel-button-size` | Cạnh nút prev/next/pause | 36 px | `.announcement-bar` = `--stf-local-s-announcement-bar-side` |
+
+**Ưu.** Chỉ CSS. Không sửa `carousel.liquid`. **Nhược.** Dưới 320 px, mũi tên chevron hẹp hơn 24 px (tính, chưa đo); chấp nhận vì ngoài phạm vi hỗ trợ. Nút tạm dừng không to thêm theo chữ trên màn hẹp. `11.25vw` gắn với mốc 320 px.
+
+**Số đo** (trang tĩnh, Chromium, 320 px, chữ 200 %, 3 font, tiêu đề trên):
+
+| | Chiều cao thanh | Số dòng | Bẻ từ |
+|---|---|---|---|
+| Trước | 280 px | 7 | có |
+| Sau | 120 px | 3 | không |
+
+Chữ 100 %: 36 ca lệch 0 px. CSS +66 B gzip (818 → 884, gồm vòng focus của nút tạm dừng vẽ vào trong vì nút sát mép màn hình). Trang thật (2026-12-27, theme dev, Chromium, chữ 200 % giả lập bằng html font-size): cao 123 px ở 320, 82 px ở 375; 0 từ bị bẻ; nút nhỏ nhất 24×36; focus thấy trọn ở 375; axe 0; CLS 0. Chưa kiểm: Firefox, WebKit, NVDA/VoiceOver, focus và axe khi chỉ có một thông báo.
 
 ## 5. JavaScript
 Section không có JS riêng. Phụ thuộc:
@@ -239,6 +268,7 @@ reduced-motion: carousel không tự chạy. P2 đã biết: vùng chạm 24×36
 8. Đếm DOM với 5 thông báo đủ link ≤ 100.
 10. FIX-25: từ 2 thông báo, `<carousel-slider>` có `data-glide`; bấm mũi tên ở thông báo cuối → ~600 ms, trượt đúng một khung sang thông báo đầu.
 9. Đổi giá trị khóa `announcement_bar.shop_now` → mở lại `info` của `link_label` trong editor và sửa cùng lượt.
+11. FIX-77: 320 px, chữ 100 % → cột bên thanh nhiều thông báo 36 px, chevron 24 px. Chữ 200 % → vẫn 36 và 24 px, tiêu đề "Only Today Sale Up to 80%" khoảng 3 dòng, không bẻ từ, không cuộn ngang. Kịch bản: `node tools/qa/announcement-text-zoom.cjs`; đạt 2026-12-27 (Chromium).
 
 ## Câu hỏi mở
 1. **Designer:** hex hai nền nâu (FR-AB-1 đã áp bằng số từ ảnh; `#785C43`/`#352323` chưa xác nhận là bản cuối, spec Q8); kiểu chuyển động, hover, preset chữ gần nhất (Biên bản dòng 16: "không chặn").

@@ -98,6 +98,7 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .announcement-bar: background: the color-scheme class (FR-AB-1 will add the two brown schemes); text-align centers the one-line bar; type comes from .body-lg in the markup
+  - .announcement-bar (--stf-local-s-announcement-bar-side): FIX-77. On phones with enlarged text the rem side columns and buttons took 240px of a 320px screen; the viewport now caps the width of the side columns and the chevron, and both sides of the pause button (the carousel variable sets width and height): 11.25vw is 36px at 320px, the chevron and its column are 2/3 of it = 24px (size-24 / size-36), so nothing changes at the normal text size from 320px up. --stf-carousel-button-size (public variable of carousel) carries the cap to the pause button
   - .announcement-bar > .announcement-bar__item: single notice from 48em: the p sets the bar height (2 x space-8 + line). Phones: space-4 keeps a one-line p under 36px (space-8 gave 37px, taller than the slides) and wrapped headings still get room
   - .announcement-bar > .announcement-bar__more: from 48em a single notice already shows heading and text, so its chevron (and tab stop) is hidden; the child selector leaves the slide chevrons
   - .announcement-bar__slide, .announcement-bar:has(> .announcement-bar__item): phones: arrow-wide empty column | text | arrow, so the chevron stays at the end edge whatever the heading length and the heading stays centered; minmax(0, 1fr) lets long headings wrap; :has matches the single notice only; min-height keeps a single notice without a chevron as tall as the slides
@@ -110,6 +111,7 @@
   - MOVE→text-style-presets: .announcement-bar__heading — FR-AB-3: uppercase, bold, wide tracking
   - .announcement-bar__text: phones show the heading only so the bar stays one short line (the text stays in the modal list); the heading drops its end margin there to stay centered
   - .announcement-bar__more: 24px wide x 36px tall hit area around a 12px glyph; in a slide from 48em: 8px margin + the inline space + 6px inset = ~16px gap to the text
+  - .announcement-bar .carousel__pause:focus-visible: the pause button touches the viewport edge, an outer ring would lose its end side
   - .announcement-bar__more:focus-visible: the track clips (overflow) and is as tall as the button: draw the ring inside the box so all 4 sides show (base.css ring is offset 2px outward)
   - .announcement-bar .carousel--bar:has(> .carousel__controls): mobile: symmetric columns (empty one mirrors the pause button) keep the text centered; gap 0 because the carousel gap would unbalance the hidden arrows
   - .announcement-bar .carousel--bar:has(> .carousel__controls): mirror | gutter | prev | track | next | gutter | pause. prev..next span the centered page width; the track takes its max first, then the equal 1fr gutters (arrows at the frame edges, pause at the viewport edge, text centered). A narrow viewport leaves 0 gutters: prev | track | next | pause side by side
@@ -126,6 +128,8 @@
 {% endcomment %}
 {% stylesheet %}
   .announcement-bar {
+    --stf-local-s-announcement-bar-side: min(var(--stf-size-36), 11.25vw);
+    --stf-carousel-button-size: var(--stf-local-s-announcement-bar-side);
     text-align: center;
   }
 
@@ -168,13 +172,14 @@
     display: inline-grid;
     place-items: center;
     vertical-align: middle;
-    width: var(--stf-size-24);
+    width: calc(var(--stf-local-s-announcement-bar-side) * 2 / 3);
     height: var(--stf-size-36);
     margin-inline-start: var(--stf-space-8);
     --stf-icon-size: var(--stf-size-12);
   }
 
-  .announcement-bar__more:focus-visible {
+  .announcement-bar__more:focus-visible,
+  .announcement-bar .carousel__pause:focus-visible {
     outline-offset: calc(-1 * var(--stf-border-bold));
   }
 
@@ -182,7 +187,7 @@
     .announcement-bar__slide,
     .announcement-bar:has(> .announcement-bar__item) {
       display: grid;
-      grid-template-columns: var(--stf-size-24) minmax(0, 1fr) var(--stf-size-24);
+      grid-template-columns: calc(var(--stf-local-s-announcement-bar-side) * 2 / 3) minmax(0, 1fr) calc(var(--stf-local-s-announcement-bar-side) * 2 / 3);
       align-items: center;
       min-height: var(--stf-size-36);
     }
@@ -192,7 +197,7 @@
     }
 
     .announcement-bar:has(> .announcement-bar__more) {
-      padding-inline: var(--stf-size-36);
+      padding-inline: var(--stf-local-s-announcement-bar-side);
     }
 
     .announcement-bar__item {
@@ -214,7 +219,7 @@
   }
 
   .announcement-bar .carousel--bar:has(> .carousel__controls) {
-    grid-template-columns: var(--stf-size-36) minmax(0, 1fr) var(--stf-size-36);
+    grid-template-columns: var(--stf-local-s-announcement-bar-side) minmax(0, 1fr) var(--stf-local-s-announcement-bar-side);
     column-gap: 0;
   }
 
