@@ -2,6 +2,8 @@
   Renders one compact product card (image 4:5, title, price) as a list item. Place it inside a <ul role="list">.
 
   @param {product} product - Required. The product to show.
+  @param {string} [loading] - 'lazy' (default) or 'eager'
+  @param {string} [fetchpriority] - 'high' for the likely LCP image; any other value prints nothing.
 
   @example
   <ul role="list">
@@ -12,6 +14,11 @@
 {%- liquid
   # featured_image is blank when the product has only a 3D model or videos: use the preview of its first media
   assign card_image = product.featured_image | default: product.featured_media.preview_image
+  assign card_loading = loading | default: 'lazy'
+  assign card_fetchpriority = nil
+  if fetchpriority == 'high'
+    assign card_fetchpriority = 'high'
+  endif
 -%}
 
 <li class="search-result-card">
@@ -28,7 +35,8 @@
             height: 318,
             widths: '165, 255, 330, 510',
             sizes: '(min-width: 600px) 255px, 50vw',
-            loading: 'lazy'
+            loading: card_loading,
+            fetchpriority: card_fetchpriority
         }}
       {%- endif -%}
     </span>

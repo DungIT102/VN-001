@@ -263,6 +263,10 @@
       "one": "{{ count }} result for “{{ terms }}”",
       "other": "{{ count }} results for “{{ terms }}”"
     },
+    "show_results": {
+      "one": "Show {{ count }} result",
+      "other": "Show {{ count }} results"
+    },
     "pagination_label": "Search results pages",
     "previous": "Previous",
     "next": "Next",
@@ -390,7 +394,11 @@
       "email": "Recipient email",
       "name": "Recipient name",
       "message": "Message",
-      "send_on": "Send on"
+      "send_on": "Send on",
+      "error_email": "Enter a valid recipient email address.",
+      "error_name": "Check the recipient name.",
+      "error_message": "Check the message.",
+      "error_send_on": "Choose a send date within the next 90 days."
     }
   },
   "product_card": {
@@ -509,5 +517,74 @@
     "read_article": "Read the article",
     "editor_empty": "Add a press quote to show this section.",
     "editor_empty_item": "Add the text of the quote to show it here."
+  },
+  "article_card": {
+    "read_more": "Read more"
+  },
+  "main_blog": {
+    "oldest": "Oldest",
+    "newest": "Newest",
+    "empty": "There are no posts here yet.",
+    "filter_label": "Filter posts by age",
+    "filtered_newest": "Showing new posts",
+    "filtered_oldest": "Showing older posts",
+    "filtered_all": "Showing all posts",
+    "filter_empty": "No posts match this filter.",
+    "filter_error": "Couldn't filter the posts. Please try again.",
+    "view_more": "View more"
+  },
+  "main_article": {
+    "previous": "Prev",
+    "next": "Next",
+    "back_to_blog": "Back to {{ title }}",
+    "navigation_label": "More posts"
+  },
+  "article_comments": {
+    "heading": {
+      "one": "{{ count }} comment",
+      "other": "{{ count }} comments"
+    },
+    "none": "No comments yet.",
+    "form_heading": "Leave a comment",
+    "name": "Name",
+    "email": "Email",
+    "message": "Comment",
+    "submit": "Post comment",
+    "success": "Your comment was posted.",
+    "success_moderated": "Your comment was sent. It will appear once it is approved.",
+    "error": "Your comment was not sent. Please check the form and try again.",
+    "moderated_note": "Comments are approved before they are published."
+  },
+  "password_page": {
+    "toggle": "Enter with password",
+    "password_label": "Password",
+    "submit": "Enter",
+    "error": "Incorrect password. Please try again."
+  },
+  "gift_card": {
+    "title": "{{ shop }} gift card",
+    "balance_label": "Balance",
+    "state_disabled": "This gift card has been disabled and can't be used.",
+    "state_expired": "This gift card has expired.",
+    "state_expired_on": "This gift card expired on {{ date }}.",
+    "state_empty": "This gift card has been fully used.",
+    "state_partial_html": "Part of the original {{ amount }} has been used.",
+    "state_full": "The full amount is available to use.",
+    "expires_on": "Expires on {{ date }}",
+    "code_label": "Gift card code",
+    "qr_label": "QR code for this gift card",
+    "copy": "Copy code",
+    "print": "Print gift card",
+    "copied": "Code copied",
+    "copy_failed": "Couldn't copy. The code is selected, so you can copy it yourself.",
+    "add_to_wallet": "Add to Apple Wallet",
+    "visit_store": "Visit the online store"
+  },
+  "blog_posts": {
+    "view_all": "View all posts",
+    "editor_empty": "Choose a blog with published posts in the section settings to show them here."
+  },
+  "featured_product": {
+    "editor_empty": "Choose a product in the section settings."
   }
 }

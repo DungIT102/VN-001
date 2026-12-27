@@ -127,7 +127,7 @@
       },
       "show_sticky_bar": {
         "label": "Show sticky buy bar",
-        "info": "A bar at the bottom of the screen with the product and a buy button. It appears after customers scroll past the buy buttons."
+        "info": "A bar at the bottom of the screen with the product and a buy button. It appears after customers scroll past the buy buttons. Only on product pages."
       }
     }
   },
@@ -316,7 +316,14 @@
     }
   },
   "main_search": {
-    "name": "Search page"
+    "name": "Search page",
+    "settings": {
+      "show_filters": {
+        "label": "Show filters",
+        "info": "Filters are set up in the Shopify Search & Discovery app."
+      },
+      "show_sort": { "label": "Show sorting" }
+    }
   },
   "product_recommendations": {
     "name": "Product recommendations",
@@ -1446,6 +1453,91 @@
       "link": {
         "label": "Article link",
         "info": "Adds a \"Read the article\" link below the quote."
+      }
+    }
+  },
+  "main_blog": {
+    "name": "Blog page",
+    "settings": {
+      "show_featured": {
+        "label": "Show a featured post"
+      },
+      "featured_article": {
+        "label": "Featured post",
+        "info": "Leave empty to feature the newest post."
+      },
+      "show_date": {
+        "label": "Show date"
+      },
+      "show_author": {
+        "label": "Show author"
+      },
+      "show_excerpt": {
+        "label": "Show short summary"
+      },
+      "new_post_days": {
+        "label": "Days a post counts as new",
+        "info": "Posts published within this many days are new, earlier ones are old. Newest and Oldest are hidden when no post is new."
+      }
+    }
+  },
+  "main_article": {
+    "name": "Blog post",
+    "settings": {
+      "show_date": {
+        "label": "Show date"
+      },
+      "show_author": {
+        "label": "Show author"
+      },
+      "show_navigation": {
+        "label": "Show previous and next posts",
+        "info": "Includes the link back to the blog."
+      }
+    }
+  },
+  "main_password": {
+    "name": "Password page",
+    "settings": {
+      "logo": {
+        "label": "Logo",
+        "info": "Leave blank to show the store name."
+      },
+      "heading": {
+        "label": "Heading",
+        "info": "Leave blank to use the logo or store name as the page title."
+      },
+      "show_signup": {
+        "label": "Show email signup"
+      }
+    }
+  },
+  "blog_posts": {
+    "name": "Blog posts",
+    "settings": {
+      "blog": {
+        "label": "Blog",
+        "info": "The section shows once the blog has a published post."
+      },
+      "posts_to_show": {
+        "label": "Posts to show"
+      },
+      "show_date": {
+        "label": "Show date"
+      },
+      "show_excerpt": {
+        "label": "Show summary"
+      },
+      "show_view_all": {
+        "label": "Show link to all posts"
+      }
+    }
+  },
+  "featured_product": {
+    "name": "Featured product",
+    "settings": {
+      "product": {
+        "label": "Product"
       }
     }
   }

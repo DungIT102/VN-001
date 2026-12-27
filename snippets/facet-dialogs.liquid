@@ -1,0 +1,267 @@
+{%- doc -%}
+  Renders the filter panel (active filter chips, filter form, submit button) and the sort menu. Both are dialogs opened
+  by the buttons of facet-buttons. Place it inside <collection-facets>, outside [data-facets-results].
+  Also holds the CSS of .main-collection__results: put that class on the [data-facets-results] element, so its height
+  is kept and a loading bar shows while results are replaced.
+
+  @param {object} results - Required. The collection object, or the search object after a search
+  @param {string} [panel_id] - Id of the filter panel; blank prints no panel
+  @param {string} [sort_id] - Id of the sort menu; blank prints no menu. The host then sets --stf-od-anchor (see facet-buttons)
+  @param {string} [form_id] - Unique id of the filter form on the page; needed with panel_id
+  @param {number} [active_count] - Number of removable filters in effect; chips and "Clear all" are printed when above 0
+  @param {string} [clear_url] - URL without any filter: every value url_encoded, joined by a plain "&" (not "&amp;"). HTML-escaped here for a search, printed as is for a collection
+  @param {string} [sort_value] - Value of the sort option in effect; needed with sort_id
+  @param {string} [base_url] - Start of the sort links when results has no url (search), e.g. '/search?q=shirt'; every value url_encoded
+  @param {string} [apply_label] - Translated label of the submit button once scripted, e.g. "Show 12 products", printed as is
+  @param {boolean} [show_count] - Print the product count after each filter value
+  @param {boolean} [show_group_name] - Print the filter name before the value in each chip
+  @param {boolean} [open_default] - Open every filter group by default
+  @param {string} [swatch_size] - 'small' (default) or 'large'
+
+  @example
+  {%- render 'facet-dialogs', results: collection, panel_id: 'FacetDrawer-main', form_id: 'FacetForm-main', active_count: 0, clear_url: collection.url, apply_label: 'Show 12 products' -%}
+{%- enddoc -%}
+
+{%- if panel_id != blank -%}
+  {%- liquid
+    comment
+      On the search page the URLs below carry what the customer typed.
+    endcomment
+    assign fd_clear_url = clear_url
+    if results.performed
+      assign fd_clear_url = clear_url | escape
+    endif
+  -%}
+
+  {%- capture fd_chip_items -%}
+    {%- for filter in results.filters -%}
+      {%- liquid
+        comment
+          A price range has no active_values: a set bound gives it a list of one, so every chip shares the markup below.
+        endcomment
+        assign fd_chips = filter.active_values
+        if filter.type == 'price_range'
+          assign fd_chips = '' | split: ','
+          if filter.min_value.value != blank or filter.max_value.value != blank
+            assign fd_chips = 'price' | split: ','
+          endif
+        endif
+      -%}
+      {%- for chip in fd_chips -%}
+        {%- liquid
+          if filter.type == 'price_range'
+            assign fd_price_min = filter.min_value.value | default: 0 | money
+            assign fd_price_max = filter.max_value.value | default: filter.range_max | money
+            assign fd_chip_value = 'facets.price_chip' | t: min: fd_price_min, max: fd_price_max
+            assign fd_chip_text = fd_chip_value
+            assign fd_chip_url = filter.url_to_remove
+          else
+            assign fd_chip_value = chip.label
+            assign fd_chip_text = chip.label | escape
+            assign fd_chip_url = chip.url_to_remove
+          endif
+          if show_group_name
+            assign fd_chip_text = filter.label | escape | append: ': ' | append: fd_chip_text
+          endif
+
+          unless template.suffix == blank or fd_chip_url contains 'view='
+            assign fd_chip_sep = '?'
+            if fd_chip_url contains '?'
+              assign fd_chip_sep = '&'
+            endif
+            assign fd_view_encoded = template.suffix | url_encode
+            assign fd_chip_url = fd_chip_url | append: fd_chip_sep | append: 'view=' | append: fd_view_encoded
+          endunless
+
+          if results.performed
+            assign fd_chip_url = fd_chip_url | escape
+          endif
+        -%}
+        <li class="main-collection__chip-item">
+          <a
+            class="main-collection__chip body-md"
+            href="{{ fd_chip_url }}"
+            data-facets-chip
+            aria-label="{{ 'facets.remove_filter' | t: filter: filter.label, value: fd_chip_value }}"
+          ><span>{{ fd_chip_text }}</span>
+            {%- render 'icon', name: 'close-small', class: 'main-collection__chip-icon' -%}
+          </a>
+        </li>
+      {%- endfor -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+
+  {%- capture fd_panel_content -%}
+    <p class="visually-hidden" role="status" data-facets-status="drawer"></p>
+
+    <div
+      class="main-collection__selection"
+      role="group"
+      aria-label="{{ 'facets.active_filters' | t }}"
+      tabindex="-1"
+      data-facets-active
+    >
+      {%- if active_count > 0 -%}
+        <div class="main-collection__selection-head">
+          <p class="main-collection__selection-count">{{ 'facets.selected_count' | t: count: active_count }}</p>
+          <a class="main-collection__active-clear body-md" href="{{ fd_clear_url }}" data-facets-clear>{{ 'facets.clear_all' | t }}</a>
+        </div>
+        <ul class="main-collection__active" role="list">
+          {{- fd_chip_items -}}
+        </ul>
+      {%- endif -%}
+    </div>
+
+    {%- render 'facet-filters',
+      results: results,
+      form_id: form_id,
+      show_count: show_count,
+      swatch_size: swatch_size,
+      open_default: open_default
+    -%}
+  {%- endcapture -%}
+
+  {%- capture fd_panel_footer -%}
+    <button type="submit" form="{{ form_id }}" class="main-collection__apply" data-facets-apply>
+      <span class="main-collection__apply-fallback">{{ 'facets.show_results' | t }}</span>
+      <span class="main-collection__apply-count" data-facets-apply-label>
+        {{- apply_label -}}
+      </span>
+    </button>
+  {%- endcapture -%}
+
+  {%- assign fd_panel_title = 'facets.title' | t -%}
+  {%- render 'overlay-dialog',
+    id: panel_id,
+    title: fd_panel_title,
+    variant: 'drawer-start',
+    content: fd_panel_content,
+    footer: fd_panel_footer,
+    class: 'overlay-dialog--compact'
+  -%}
+{%- endif -%}
+
+{%- if sort_id != blank -%}
+  {%- capture fd_sort_content -%}
+    {%- render 'facet-sort', results: results, current: sort_value, base_url: base_url -%}
+  {%- endcapture -%}
+  {%- assign fd_sort_title = 'facets.sort_by' | t -%}
+  {%- comment -%} 'dropdown' is not a drawer, so overlay-dialog would pick the modal scheme: pass the drawer one. {%- endcomment -%}
+  {%- render 'overlay-dialog',
+    id: sort_id,
+    title: fd_sort_title,
+    variant: 'dropdown',
+    scheme: settings.drawer_color_scheme.id,
+    content: fd_sort_content,
+    class: 'main-collection__sort-dialog'
+  -%}
+{%- endif -%}
+
+{%- comment -%}
+  CSS notes (kept out of the shipped stylesheet):
+  - class names: main-collection__* is kept from the section this markup came from, so its HTML did not change (PRD-35); rename in the refactor
+  - .main-collection__results: --stf-main-collection-results-hold is set inline by collection-facets JS (height to keep while results are swapped, CLS). With a dialog open the full value holds; with none, at most one screen, so closing early leaves no long blank
+  - .main-collection__results[aria-busy='true']::after: loading bar over the top edge (::after paints above the cards). The results are not dimmed: the cards stay clickable and secondary text on the brown scheme is 4.63:1, so any opacity below 0.977 fails contrast. It starts after half the base duration, so fast responses do not flicker. A border, not a background, so forced colours keep it. scaleX(0) during the delay (fill backwards); with reduced motion base.css ends the single run at once and the bar stays full width
+  - .main-collection__chip: overrides base.css a colour and the UA link underline; the transparent border shows in forced colours
+  - .main-collection__active-clear: overrides base.css a colour; underline stays from the UA link style
+  - .main-collection__apply-count, .main-collection__apply-fallback: the label with a count only once the element is defined (scripted)
+{%- endcomment -%}
+{%- stylesheet -%}
+  .main-collection__results {
+    position: relative;
+    min-height: min(var(--stf-main-collection-results-hold, 0px), 100svh);
+  }
+
+  collection-facets:has(dialog[open]) .main-collection__results {
+    min-height: var(--stf-main-collection-results-hold, 0px);
+  }
+
+  .main-collection__results[aria-busy='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    border-top: var(--stf-size-2) solid var(--stf-scheme-text);
+    transform-origin: left;
+    animation: main-collection-loading calc(var(--stf-duration-base) * 4) var(--stf-ease-out) calc(var(--stf-duration-base) / 2) infinite backwards;
+  }
+
+  @keyframes main-collection-loading {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  .main-collection__apply {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--stf-bh-md);
+    padding-inline: var(--stf-space-24);
+    color: var(--stf-button-primary-text);
+    background-color: var(--stf-button-primary-bg);
+    transition: background-color var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .main-collection__apply:hover {
+    color: var(--stf-button-primary-text-hover);
+    background-color: var(--stf-button-primary-bg-hover);
+  }
+
+  collection-facets:defined .main-collection__apply-fallback,
+  collection-facets:not(:defined) .main-collection__apply-count {
+    display: none;
+  }
+
+  .main-collection__selection:not(:empty) {
+    padding-block-end: var(--stf-space-16);
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .main-collection__selection-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .main-collection__active {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-8);
+  }
+
+  .main-collection__active-clear,
+  .main-collection__chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-8);
+    color: inherit;
+    text-transform: uppercase;
+  }
+
+  .main-collection__chip {
+    gap: var(--stf-space-8);
+    padding-inline: var(--stf-space-12);
+    text-decoration: none;
+    background-color: var(--stf-scheme-bg-secondary);
+    border: var(--stf-border-thin) solid transparent;
+    overflow-wrap: anywhere;
+    transition: border-color var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  .main-collection__chip:hover {
+    border-color: var(--stf-scheme-text);
+  }
+
+  .main-collection__chip-icon {
+    --stf-icon-size: var(--stf-size-16);
+  }
+
+  @media (forced-colors: active) {
+    .main-collection__apply {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+  }
+{%- endstylesheet -%}

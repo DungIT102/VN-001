@@ -1,0 +1,107 @@
+{%- doc -%}
+  Renders the button that opens the filter panel and the button that opens the sort menu (the two dialogs of
+  facet-dialogs). Place it first in a toolbar inside <collection-facets>, which updates the number of active filters
+  and the sort label. With a sort button the host must set --stf-od-anchor to a dashed ident unique to the instance.
+
+  @param {string} [panel_id] - Id of the filter panel; blank prints no Filter button
+  @param {number} [active_count] - Number of removable filters in effect; printed next to "Filter" when above 0
+  @param {string} [sort_id] - Id of the sort menu; blank prints no sort button
+  @param {string} [sort_label] - Name of the sort option in effect, not escaped
+
+  @example
+  {%- render 'facet-buttons', panel_id: 'FacetDrawer-main', active_count: 2, sort_id: 'FacetSort-main', sort_label: 'Featured' -%}
+{%- enddoc -%}
+
+{%- if panel_id != blank -%}
+  <button
+    type="button"
+    class="main-collection__filter-button body-md"
+    command="show-modal"
+    commandfor="{{ panel_id }}"
+    aria-haspopup="dialog"
+  >
+    {%- render 'icon', name: 'filter', class: 'main-collection__filter-icon' -%}
+    <span>{{ 'facets.filter' | t }}</span>
+    <span class="main-collection__filter-selected" data-facets-selected>
+      {%- if active_count > 0 -%}
+        <span aria-hidden="true">{{ active_count }}</span>
+        <span class="visually-hidden">{{ 'facets.selected_count' | t: count: active_count }}</span>
+      {%- endif -%}
+    </span>
+  </button>
+{%- endif -%}
+
+{%- if sort_id != blank -%}
+  <button
+    type="button"
+    class="main-collection__sort-button body-md"
+    command="show-modal"
+    commandfor="{{ sort_id }}"
+    aria-haspopup="dialog"
+  >
+    <span class="visually-hidden">{{ 'facets.sort_by' | t }}</span>
+    <span data-facets-sort-label>{{ sort_label | escape }}</span>
+    {%- render 'icon', name: 'chevron-down-small', class: 'main-collection__sort-icon' -%}
+  </button>
+{%- endif -%}
+
+{%- comment -%}
+  CSS notes (kept out of the shipped stylesheet):
+  - class names: main-collection__* is kept from the section this markup came from, so its HTML did not change (PRD-35); rename in the refactor
+  - .main-collection__filter-button: uppercase is fixed on purpose (the look measured before FIX-33); it no longer follows the menu text settings, which belong to the menu
+  - .main-collection__sort-button: pushed to the end below 48em when a Filter button exists; anchor of the sort menu (--stf-od-anchor is set per instance in the style tag of the host)
+  - .main-collection__sort-button, .main-collection__size: 16px divider (border image, so the 44px target keeps its height) before each control that follows another, from 48em. The grid size control of main-collection is listed here because it only takes the divider when it follows one of these buttons
+{%- endcomment -%}
+{%- stylesheet -%}
+  .main-collection__filter-button,
+  .main-collection__sort-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+    min-height: var(--stf-size-44);
+    padding-inline: var(--stf-space-8);
+  }
+
+  .main-collection__filter-button {
+    text-transform: uppercase;
+  }
+
+  .main-collection__sort-button {
+    anchor-name: var(--stf-od-anchor);
+  }
+
+  .main-collection__sort-icon {
+    --stf-icon-size: var(--stf-size-16);
+    transition: transform var(--stf-duration-base) var(--stf-ease-out);
+  }
+
+  collection-facets:has(.main-collection__sort-dialog[open]) .main-collection__sort-icon {
+    transform: rotate(180deg);
+  }
+
+  .main-collection__filter-selected {
+    min-width: var(--stf-size-20);
+    color: var(--stf-scheme-bg);
+    background-color: var(--stf-scheme-text);
+    border-radius: var(--stf-radius-full);
+  }
+
+  .main-collection__filter-selected:empty {
+    display: none;
+  }
+
+  @media not all and (min-width: 48em) {
+    .main-collection__filter-button ~ .main-collection__sort-button {
+      margin-inline-start: auto;
+    }
+  }
+
+  @media (min-width: 48em) {
+    .main-collection__sort-button:not(:first-child),
+    .main-collection__size:not(:first-child) {
+      padding-inline-start: var(--stf-space-16);
+      border-inline-start: var(--stf-border-thin) solid;
+      border-image: linear-gradient(transparent calc(50% - var(--stf-size-8)), var(--stf-scheme-border) 0 calc(50% + var(--stf-size-8)), transparent 0) 1;
+    }
+  }
+{%- endstylesheet -%}
