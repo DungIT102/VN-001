@@ -33,11 +33,11 @@ Custom element `<cart-drawer>` (PRD-07). Nó là phần JS NHỎ chạy ở mọ
 | `data-update-src` | URL `cart-drawer-update.js` | `load()` | Thiếu → `load()` trả `null`, drawer vẫn mở/đóng |
 | `data-section-id` | `section.id` | `cart-drawer-update.js`; file này (mục 3.5) | So với `event.detail.sectionId` khi editor chọn section |
 | `data-error-note` | Câu lỗi ghi chú | `warnUnsavedNote()`, update.js | Chỉ in khi `cart_note` |
-| `dialog[data-cart-tool]`, `#CartDrawer-Note`, `[data-note-error]`, `#CartDrawer-Live` | Bảng ghi chú, ô, dòng lỗi, vùng live | listener `close`, `warnUnsavedNote()` | Mục 3.4 |
+| `dialog[data-cart-tool]`, `#CartDrawer-Note`, `[data-note-error]`, `#CartDrawer-Live` | Bảng ghi chú, ô, dòng lỗi, vùng live | listener `close`, `keepNote()`, `warnUnsavedNote()` | Mục 3.4 |
 | `data-cart-drawer-trigger` | trên link giỏ header | click/keydown ủy quyền trên `document` | Thêm ở `sections/site-header.liquid`; nhiều link cùng thuộc tính cũng chạy |
-| Sự kiện nhận | `click`, `keydown` (Space, trên `document`), `click`, `keydown` (Enter), `change` (ba cái này trên chính thẻ, mục 3.2), `overlay:open` (trên thẻ, mục 3.6), `overlay:close` (trên thẻ, mục 3.4), `shopify:section:load`, `shopify:section:select`, `shopify:block:select`, `shopify:section:deselect` (mục 3.5), `cart:refresh`, `close` (trên dialog), `submit` | — | Mọi listener gắn với một `AbortController` |
+| Sự kiện nhận | `click`, `keydown` (Space, trên `document`), `click`, `keydown` (Enter), `change` (ba cái này trên chính thẻ, mục 3.2), `overlay:open` (trên thẻ, mục 3.6), `overlay:close` (trên thẻ, mục 3.4), `change` cho ghi chú (trên thẻ) và `pagehide` (trên `window`, FIX-76, mục 3.4), `shopify:section:load`, `shopify:section:select`, `shopify:block:select`, `shopify:section:deselect` (mục 3.5), `cart:refresh`, `close` (trên dialog), `submit` | — | Mọi listener gắn với một `AbortController` |
 | Sự kiện phát | không | — | Không phát sự kiện riêng; `overlay:open`/`overlay:close` do `overlay-dialog.js` phát |
-| Phương thức | `open(trigger)`, `close()`, `load()`, `upgrade()` | — | `load()` trả Promise của `attach(...)` hoặc `null` |
+| Phương thức | `open(trigger)`, `close()`, `load()`, `upgrade()`, `keepNote(field)`, `warnUnsavedNote()` | — | `load()` trả Promise của `attach(...)` hoặc `null`; trước `attach` đợi ghi chú đang lưu, tối đa 5 s (mục 3.4) |
 | `this.api` | Kết quả `attach(...)`, chỉ có khi module **đã gắn** | `ownControl()` | Gán trong `handOver()`. `null` nghĩa là đang chờ hoặc nạp hỏng: loader còn phải tự lo +, −, Enter |
 | `this.held` | `Map` ô số lượng → thao tác cuối (`increase`, `decrease`, `field`) | `hold()`, `handOver()` | Xóa sau khi giao |
 | `api.commit(field, kind)` | Hàm của `cart-drawer-update.js` | `handOver()` | Chỉ loader ngăn giỏ gọi |
@@ -85,7 +85,7 @@ change (gõ số rồi rời ô)     ─► holdTyped
 - Module nghe trên cùng thẻ nhưng gắn sau, và `ownControl()` đứng ngoài khi đã có `this.api`, nên không sự kiện nào bị xử lý hai lần.
 - **Ưu:** khách thấy số đổi tức thì; không mất thao tác; module hỏng thì Checkout vẫn gửi đúng số đang hiện; trình duyệt tự giữ số trong `min`/`max` qua `stepUp()`/`stepDown()`.
 - **Nhược:** thêm byte vào file nạp mọi trang (mục 5). Module hỏng thì số trong ô đổi nhưng **tổng tiền trong ngăn chưa đổi**; Checkout vẫn gửi đúng số.
-- **Còn hở (J5, code-reviewer đọc code, CHƯA ĐO):** `/cart` chỉ giữ cú bấm cuối nên bấm + ba lần ra +1; ghi chú gõ rồi bấm View cart khi hàng đợi đang bận có thể mất. Ghi chú gõ ở ngăn lúc module đang tải thì được lưu khi module gắn (mục 3.4). Xem `docs/refactor-backlog.md`.
+- **Còn hở (J5, code-reviewer đọc code, CHƯA ĐO):** `/cart` chỉ giữ cú bấm cuối nên bấm + ba lần ra +1; ghi chú gõ rồi bấm View cart khi hàng đợi đang bận có thể mất. Ca này là khi module **đã** gắn, FIX-76 không chạm tới. Ghi chú gõ lúc module chưa gắn thì loader tự lưu ngay (FIX-76, mục 3.4). Xem `docs/refactor-backlog.md`.
 - **Cách khác** (Biên bản): chỉ chặn Enter (khách bấm mà không thấy gì xảy ra); phát lại sự kiện tổng hợp (cách của FIX-43, lead thay bằng đổi số trong ô vì ít mẹo hơn); để tới đợt refactor (khách mạng chậm vẫn gặp).
 
 ### 3.3 Ở trang `/cart`, link giỏ là link thường (FIX-45, 2026-12-24)
@@ -96,12 +96,43 @@ change (gõ số rồi rời ô)     ─► holdTyped
 - **Kiểm** (trang thật, 2026-12-24): Chromium 1440 và 375, WebKit 1440 đạt; axe đạt. **Chưa kiểm:** theme editor thật, Firefox, NVDA/VoiceOver.
 - Các dòng "click", "Space", "`upgrade()`" ở bảng mục 3 nay chỉ đúng ngoài `/cart`.
 
-### 3.4 Ghi chú khi module không tải được (PRD-20c, 2026-12-24)
-- **Vấn đề.** Bảng ghi chú mở được mà không cần module (nút `command`). Nếu `import()` hỏng, khách gõ rồi đóng và tưởng đã lưu.
-- **Giải pháp.** `handOver(null)` đặt `isFailed = true` và gọi `warnUnsavedNote()`; listener `overlay:close` gọi lại mỗi lần đóng bảng. Hàm này ghi `data-error-note` vào mọi `[data-note-error]`, sau 50 ms ghi vào `#CartDrawer-Live`. Đang mở bảng thì chờ đóng (vùng live đang bị khóa). Chữ chưa đổi so với server thì dòng lỗi trống; câu không đổi thì không ghi lại.
-- **Không mất dữ liệu:** ô có `form="CartDrawer-Form"` nên Checkout vẫn gửi ghi chú.
+### 3.4 Ghi chú khi module không tải được (PRD-20c, 2026-12-24) hoặc chưa gắn (FIX-76, 2026-12-27)
+- **Vấn đề.** Bảng ghi chú mở được mà không cần module (nút `command`). Module chậm: khách gõ, đóng hộp, bấm View cart trước khi module gắn thì mất ghi chú. `import()` hỏng: không ai lưu.
+- **Giải pháp.** Khi chưa có module, `keepNote(field)` tự gửi `POST cart/update.js` (đường dẫn qua `Shopify.routes.root`), `keepalive: true` để request sống qua lúc rời trang. Thành công thì đặt `field.defaultValue = note`, nên module không gửi lại.
+
+| `keepNote` chạy khi | Vì sao |
+|---|---|
+| `change` trên thẻ | Khách rời ô sau khi sửa |
+| `overlay:close` (đóng hộp) | WebKit có thể không bắn `change` khi hộp đóng quanh ô đang sửa |
+| `pagehide` trên `window`, **chỉ ô đang focus** | Rời trang khi còn đang ở trong ô. Chrome và Safari không bắn `change` lúc đó, nên loader tự phát `change` trên ô: chưa có module thì `keepNote` lưu, đã gắn thì module lưu. Ô khác có thể chứa chữ cũ do trình duyệt khôi phục |
+
+| `keepNote` không làm gì khi | |
+|---|---|
+| Đã có `this.api` | Module tự lưu |
+| Đích không khớp `NOTE` (`#CartDrawer-Note`) | |
+| Chữ bằng `sentNote`, hoặc bằng `defaultValue` khi chưa gửi gì | Không gửi lại |
+
+- **Module hỏng** thì `this.api` luôn trống, nên loader lưu mọi lần sửa.
+- **Thứ tự ghi.** Hai request cùng bay có thể được áp ngược thứ tự. Nên bản mới nhất được gửi thêm một lần sau khi các lần trước trả lời. `noteSave` là Promise của các lần ghi đó.
+- **Module đợi.** `load()` đợi `noteSave`, tối đa `NOTE_WAIT_MS` = 5000 ms, để một request treo không chặn module mãi. Sau đó kiểm `signal.aborted` (thẻ đã gỡ thì không `attach`).
+- **Khi lưu hỏng.** `defaultValue` giữ nguyên, `sentNote` về `null`: chữ vẫn tính là chưa lưu. Ô có `form="CartDrawer-Form"` nên Checkout vẫn gửi; module gắn sau sẽ thử lại.
+- **Câu "chưa lưu".** `warnUnsavedNote()` chỉ chạy khi `isFailed` (import hỏng) **và** không còn lần ghi nào đang chạy. Nó ghi `data-error-note` vào mọi `[data-note-error]`, sau 50 ms ghi vào `#CartDrawer-Live`. Đang mở bảng thì chờ đóng (vùng live đang bị khóa). Lưu được thì dòng lỗi trống; câu không đổi thì không ghi lại. Được gọi từ `handOver(null)`, `overlay:close`, và sau mỗi lần ghi.
 - **Hai đường ghi lỗi, lặp có chủ ý.** Module làm việc này bằng `settleNote`/`say`. Khi module không tải được thì không có code của module để dùng, nên loader phải tự làm. **Sửa id, `data-note-error` hay độ trễ 50 ms thì sửa cả hai file.**
-- **Ưu:** khách biết ghi chú chưa lưu. **Nhược:** thêm byte ở mọi trang.
+- **Ưu.** Ghi chú không mất khi rời trang sớm; 0 request lúc tải trang.
+- **Nhược.**
+  - `keepNote` lặp ở `cart-drawer.js` và `cart-page.js`. **Sửa một nơi thì sửa cả hai.**
+  - Hai block `_cart-note` trên một trang: rời trang khi focus ở ô thứ hai chưa sửa thì ghi chú cũ có thể đè ghi chú mới (ghi backlog).
+  - Lần ghi treo quá 5 s mà trả lời muộn có thể đè bản mới hơn (chấp nhận).
+  - Module đã gắn và đang gửi số lượng, khách gõ ghi chú rồi bấm Back ngay: ghi chú có thể mất (đọc code, chưa thử; ghi backlog).
+  - Thêm byte ở file nạp mọi trang (mục 5).
+- **Cách khác đã cân nhắc.**
+
+| Lựa chọn | Được | Mất | Kết luận |
+|---|---|---|---|
+| Một module chung cho `keepNote` | Không lặp code | Thêm một file phải tải xong mới lưu được, đúng lỗi đang sửa | Loại (lead, 2026-12-27); gom khi refactor |
+| Bản tối thiểu (bỏ thứ tự gửi và ca Back) | Ít byte hơn | Ghi chú cũ có thể đè mới; mất ghi chú khi Back | Loại |
+
+- **Đo.** Đạt trên trang thật 2026-12-27 (Chromium 1440 và 375, Firefox 1440, WebKit 375): rời trang bằng link, bấm Back khi module chưa gắn và đã gắn, Checkout ngay sau khi gõ, mất mạng, lần ghi đầu treo, focus. `cart-hold` 13/13. Chưa đạt, có từ trước: máy chủ không bao giờ trả lời thì hàng đợi của `cart-drawer-update.js` đứng (ghi backlog).
 
 ### 3.5 Theme editor: chọn section thì ngăn mở (FIX-53, 2026-12-24)
 - **Vấn đề.** Đo trong editor thật: chọn Cart drawer thì khung xem trước không đổi; ngăn đang mở mà chọn section khác thì nó vẫn che trang. Tài liệu Shopify yêu cầu phần đang chọn phải hiện và ở nguyên khi đang chọn.
@@ -142,6 +173,8 @@ change (gõ số rồi rời ô)     ─► holdTyped
 - Trong editor: thử gỡ/gắn lại — 0 rồi 1 bộ listener, mở 1 lần (T03a-R1 ĐẠT). Kiểm trong theme editor thật: CHỜ NGƯỜI (T03a-N2, kịch bản `docs/reports/cart-drawer-t03a-n2.md`).
 
 ## 5. Byte
+Sau FIX-76 (`node tools/qa/js-size.cjs`, 2026-12-27): raw 15.165 B, minified 5.765 B, gzip 1.964 B. Cùng `cart-page.js` là 4.499 B gzip.
+
 Sau PRD-20d (`js-size.cjs`, 2026-12-25): raw 12.050 B, minified 4.740 B, gzip 1.598 B.
 
 Sau FIX-53 (`js-size.cjs`, 2026-12-24): minified 4.124 B, gzip 1.418 B.
@@ -176,7 +209,7 @@ JS mọi trang toàn theme: 7,7 KB min (báo cáo T06; trần 16 KB). Khi trang 
 | T03a-N2 theme editor | CHỜ NGƯỜI |
 
 ## 7. Tự kiểm tra / Checklist khi sửa file này
-1. `node qa/js-size.cjs ../assets/cart-drawer.js` (từ `tools/`): min ≈ 4.740 B, gzip ≈ 1.598 B (số ghi nhận, không phải trần).
+1. `node qa/js-size.cjs ../assets/cart-drawer.js` (từ `tools/`): min ≈ 5.668 B, gzip ≈ 1.923 B (số ghi nhận, không phải trần).
 2. Trang bất kỳ, chưa bấm gì: Network có `cart-drawer.js`, **không có** `cart-drawer-update.js`.
 3. Bấm icon giỏ ở 1440 và 375: dialog mở (`:modal`), focus ở nút Close, tiêu đề "Cart (n)". Esc → focus về link giỏ.
 4. Ctrl+click icon giỏ: mở `/cart` ở tab mới, drawer KHÔNG mở.
@@ -189,7 +222,7 @@ JS mọi trang toàn theme: 7,7 KB min (báo cáo T06; trần 16 KB). Khi trang 
 
 9. (FIX-42) `node qa/cross-origin-import.cjs cross` và `same`: mỗi chế độ 4/4 PASS.
 10. (PRD-21a) Form trong "App area" của ngăn giỏ: bấm gửi thì đi đúng 1 request; Enter ở ô số lượng khi module chưa gắn: 0 request tài liệu (`node qa/cart-apps.cjs form` và `enter`).
-11. (PRD-20c) `node qa/cart-sheets.cjs early`: module bị giữ 3 s thì ghi chú lưu 1 lần sau khi gắn; bị chặn thì dòng lỗi hiện và Checkout gửi đúng `note`.
+11. (PRD-20c, sửa ở FIX-76) `node qa/cart-sheets.cjs early`: module bị giữ 3 s thì ghi chú được lưu đúng 1 lần (nay do loader, trước khi module gắn); bị chặn mà lưu được thì không có dòng lỗi; chặn cả `cart/update.js` thì dòng lỗi hiện và Checkout gửi đúng `note`. Kèm `node tools/qa/cart-note-early.cjs`. Cả hai đạt 2026-12-27.
 12. (PRD-20c) `cartDrawer.close()` khi bảng mở: 0 `dialog[open]`, trang bấm được.
 13. (FIX-53) `node qa/editor-drawers.cjs chromium` (từ `tools/`): mã thoát 0.
 14. (PRD-20d) `node qa/cart-line-edit.cjs open --place drawer` (từ `tools/`): mã thoát 0; ca `held` (module giữ 3 s) mở đúng dòng 2, ca `blocked` có chữ lỗi và đóng được.

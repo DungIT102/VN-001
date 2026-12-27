@@ -11,6 +11,10 @@
    fails too the loader does not navigate or reload by itself.
    The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
    A press on [data-line-edit] writes the line's key and URL on the dialog it opens (data-edit-key, data-edit-url).
+   A note typed while the module is not attached is saved by this loader (cart/update.js, keepalive) on change; nothing
+   is said if that fails (Checkout posts the field). On pagehide the edited note that still has focus gets a change event,
+   for this loader or the attached module. The module attaches
+   once that write has answered, so it does not send the note again, or after 5 s without an answer.
    cart:updated from this page -> cart:refresh (drawer and header bubble); from elsewhere -> refresh() of this page.
    Quick add forms of product cards (form[data-product-card-form]) are left to product-card.js. After an add that kept the
    page (detail.outcome 'stay'): if the cart could not be redrawn (import or section request failed) the page is reloaded;
@@ -23,7 +27,9 @@ if (!customElements.get('cart-page')) {
   const CARD_FORM = '[data-product-card-form]';
   const TOOL = '[data-cart-tool]';
   const TOOL_FORM = '[data-cart-tool-form]';
+  const NOTE = '[name="note"]';
   const RETRY_DELAY = 1000; // ms; Safari refuses a request made while a navigation is starting
+  const NOTE_WAIT_MS = 5000; // longest the module waits for a note being saved
   const opensElsewhere = (click) => click.ctrlKey || click.metaKey || click.shiftKey || click.altKey; // new tab, window, file
   // events that act on a line until the module listens (selector) or only signal intent (0)
   const WATCHED = { pointerover: 0, focusin: 0, click: '.cart-line-item__remove,[data-quantity-action]', change: FIELD, keydown: FIELD };
@@ -32,7 +38,7 @@ if (!customElements.get('cart-page')) {
     live: '[data-cart-live]',
     items: ITEMS,
     empty: '.main-cart__empty-message',
-    note: '[name="note"]',
+    note: NOTE,
     errorPrefix: 'CartPage-Error-'
   };
 
@@ -48,6 +54,17 @@ if (!customElements.get('cart-page')) {
       this.opener = null;
       this.isReloading = false;
       this.cardControls = new WeakSet(); // card buttons pressed inside this element
+      this.sentNote = null; // the newest note this loader sent; null: none, or it failed
+      this.noteSave = null; // settles when the writes of the note have answered
+      this.addEventListener('change', (event) => this.keepNote(event.target), options);
+      // left while still typing: Chrome and Safari send no change event then, so it is sent here, to this loader or the
+      // attached module, whichever saves the note. Only the focused field: any other text there may be one the browser
+      // restored, older than the cart's
+      window.addEventListener('pagehide', () => {
+        const field = document.activeElement;
+        if (!field?.matches(NOTE) || !this.contains(field) || (this.api && field.value === field.defaultValue)) return;
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+      }, options);
       this.addEventListener('click', (event) => {
         this.noteCardControl(event.target);
         this.noteEditedLine(event);
@@ -90,6 +107,30 @@ if (!customElements.get('cart-page')) {
       if (!this.checkout || target.closest?.('[name="checkout"]')) return;
       this.checkout = null;
       if (this.api !== undefined) this.replay();
+    }
+
+    // Without the module nothing else saves the note. Sent at once with keepalive, so that it outlives the page.
+    keepNote(field) {
+      if (this.api || !field?.matches(NOTE)) return;
+      const note = field.value;
+      if (note === (this.sentNote ?? field.defaultValue)) return;
+      this.sentNote = note;
+      const url = (window.Shopify?.routes?.root || '/') + 'cart/update.js';
+      const post = () => fetch(url, { method: 'POST', keepalive: true, body: new URLSearchParams({ note }) })
+        // safe to ignore a failure: defaultValue stays, so the text counts as unsaved (Checkout posts it, the module retries)
+        .catch(() => null)
+        .then((res) => {
+          if (res?.ok) field.defaultValue = note;
+          else if (this.sentNote === note) this.sentNote = null;
+        });
+      // writes in flight together can be applied in either order: the newest one is sent once more after them
+      const save = this.noteSave
+        ? Promise.all([this.noteSave, post()]).then(() => this.sentNote === note && post())
+        : post();
+      this.noteSave = save;
+      save.then(() => {
+        if (this.noteSave === save) this.noteSave = null;
+      });
     }
 
     // noted at press time: the redraw of an earlier add may remove this card before its own add is answered
@@ -246,7 +287,15 @@ if (!customElements.get('cart-page')) {
     load() {
       const { signal } = this.abort;
       this.pending ??= this.importModule(signal)
-        .then((mod) => mod.attach(this, signal, SCOPE))
+        .then(async (mod) => {
+          // wait for the writes of the note, one started meanwhile too, NOTE_WAIT_MS in all: a request that never
+          // answers must not keep the module away (it is left running)
+          await Promise.race([
+            new Promise((resolve) => setTimeout(resolve, NOTE_WAIT_MS)),
+            (async () => { while (this.noteSave) await this.noteSave; })(),
+          ]);
+          return signal.aborted ? null : mod.attach(this, signal, SCOPE);
+        })
         .catch(() => null)
         .then((api) => {
           if (signal.aborted) return null;

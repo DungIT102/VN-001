@@ -3,8 +3,11 @@
    from data-update-src; attach(el, signal) returns { refresh, commit, … }. A failed import is swallowed (no retry): the drawer still opens/closes.
    Until the module is attached (or after a failed import), this loader does the +/- buttons itself (only the number in
    the field changes), stops Enter in a quantity field and notes a number typed there; each touched field is handed to
-   commit() once attached. A note typed meanwhile is saved by the module when it attaches; after a failed import the
-   loader says it is not saved (the text stays and goes with Checkout). Closing the drawer closes an open tool dialog.
+   commit() once attached. A note typed meanwhile is saved by this loader (cart/update.js, keepalive) on change, on
+   closing its dialog; on pagehide the edited note that still has focus gets a change event, for this loader or the
+   attached module. The module attaches once that write has answered, or after 5 s.
+   After a failed import and a failed save the loader says it is not saved (the text stays and goes with Checkout).
+   Closing the drawer closes an open tool dialog.
    A press on [data-line-edit] writes the line's key and URL on the dialog it opens (data-edit-key, data-edit-url).
    Tool dialogs are children of this element AFTER the drawer dialog, never inside it (WebKit: Tab leaves a nested modal
    dialog), so the drawer dialog must stay the first dialog in the element.
@@ -16,6 +19,8 @@
    One instance per page (overlay-group). Listeners are removed with one AbortController on disconnect. */
 if (!customElements.get('cart-drawer')) {
   const triggerSelector = '[data-cart-drawer-trigger]';
+  const NOTE = '#CartDrawer-Note';
+  const NOTE_WAIT_MS = 5000; // longest the module waits for a note being saved
   // read on each use: the theme editor can add or re-render the cart section at any time
   const isOnCartPage = () => !!document.querySelector('cart-page');
 
@@ -29,6 +34,17 @@ if (!customElements.get('cart-drawer')) {
       this.api = null;
       this.isFailed = false; // the module will never arrive
       this.held = new Map(); // quantity field -> last action on it: 'increase' | 'decrease' | 'field' (typed)
+      this.sentNote = null; // the newest note this loader sent; null: none, or it failed
+      this.noteSave = null; // settles when the writes of the note have answered
+      this.addEventListener('change', (event) => this.keepNote(event.target), { signal });
+      // left while still typing: Chrome and Safari send no change event then, so it is sent here, to this loader or the
+      // attached module, whichever saves the note. Only the focused field: any other text there may be one the browser
+      // restored, older than the cart's
+      window.addEventListener('pagehide', () => {
+        const field = document.activeElement;
+        if (!field?.matches(NOTE) || !this.contains(field) || (this.api && field.value === field.defaultValue)) return;
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+      }, { signal });
 
       this.upgrade();
       document.addEventListener('click', (event) => {
@@ -70,7 +86,11 @@ if (!customElements.get('cart-drawer')) {
       this.addEventListener('keydown', (event) => this.holdEnter(event), { signal });
       this.addEventListener('change', (event) => this.holdTyped(event), { signal });
       this.addEventListener('overlay:open', (event) => this.checkTool(event.target), { signal });
-      this.addEventListener('overlay:close', () => this.warnUnsavedNote(), { signal });
+      // WebKit may fire no change when a dialog closes around the edited field
+      this.addEventListener('overlay:close', () => {
+        this.keepNote(this.querySelector(NOTE));
+        this.warnUnsavedNote();
+      }, { signal });
       // Only the Checkout button may send the drawer form. Enter in a quantity field submits with that same button
       // as submitter, so it cannot be told apart here: it is stopped on keydown (holdEnter, then the module).
       // The module listens on this same element but is attached later, so no click, keydown or change is handled twice.
@@ -97,7 +117,15 @@ if (!customElements.get('cart-drawer')) {
         const signal = this.abort && this.abort.signal;
         this.pending = src && signal
           ? import(new URL(src, location.href))
-            .then((mod) => (signal.aborted ? null : mod.attach(this, signal)))
+            .then(async (mod) => {
+              // wait for the writes of the note, one started meanwhile too, NOTE_WAIT_MS in all: a request that never
+              // answers must not keep the module away (it is left running)
+              await Promise.race([
+                new Promise((resolve) => setTimeout(resolve, NOTE_WAIT_MS)),
+                (async () => { while (this.noteSave) await this.noteSave; })(),
+              ]);
+              return signal.aborted ? null : mod.attach(this, signal);
+            })
             // safe to ignore: open/close, remove links, +/- (number only) and Checkout (posts the numbers shown)
             // still work; the cart totals and the cart:refresh redraw do not update
             .catch(() => null)
@@ -179,10 +207,35 @@ if (!customElements.get('cart-drawer')) {
       return api;
     }
 
+    // Without the module nothing else saves the note. Sent at once with keepalive, so that it outlives the page.
+    keepNote(field) {
+      if (this.api || !field?.matches(NOTE)) return;
+      const note = field.value;
+      if (note === (this.sentNote ?? field.defaultValue)) return;
+      this.sentNote = note;
+      const url = (window.Shopify?.routes?.root || '/') + 'cart/update.js';
+      const post = () => fetch(url, { method: 'POST', keepalive: true, body: new URLSearchParams({ note }) })
+        // safe to ignore a failure: defaultValue stays, so the text counts as unsaved (Checkout posts it, the module retries)
+        .catch(() => null)
+        .then((res) => {
+          if (res?.ok) field.defaultValue = note;
+          else if (this.sentNote === note) this.sentNote = null;
+        });
+      // writes in flight together can be applied in either order: the newest one is sent once more after them
+      const save = this.noteSave
+        ? Promise.all([this.noteSave, post()]).then(() => this.sentNote === note && post())
+        : post();
+      this.noteSave = save;
+      save.then(() => {
+        if (this.noteSave === save) this.noteSave = null;
+        this.warnUnsavedNote();
+      });
+    }
+
     // only without the module: shown on the note's lines and said once; an open tool dialog waits for its close
     // (#CartDrawer-Note, -Live, [data-note-error] and the 50 ms repeat DRAWER and say() in cart-drawer-update.js)
     warnUnsavedNote() {
-      const field = this.isFailed && this.querySelector('#CartDrawer-Note');
+      const field = this.isFailed && !this.noteSave && this.querySelector(NOTE); // not while it is being saved
       if (!field || field.closest('dialog[data-cart-tool]').open) return;
       const lines = Array.from(this.querySelectorAll('[data-note-error]'));
       const text = field.value === field.defaultValue ? '' : this.dataset.errorNote || '';
