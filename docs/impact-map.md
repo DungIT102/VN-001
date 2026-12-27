@@ -837,3 +837,21 @@ Kế hoạch và AC: `docs/tasks/product-badges-more.md`. Cột "Cần kiểm l�
 | `snippets/product-card.liquid` (nhãn qua `product-badges`; `.product-card__price-saving`; thẻ là size container `product-card` khi có từ 2 nhãn; khung ảnh có `min-height` theo `rem` khi chữ phóng to) | `sections/`: `main-collection`, `main-cart`, `main-search`, `product-recommendations`, `recently-viewed`, `collection-tabs`, `collection-tab-cards`, `shop-the-image`; `blocks/_product-style-with.liquid` | R3 | 320, 360, 375, 1440: thẻ 0, 1, 2 nhãn, có và không có ô màu góc trên phải; nhãn không đè ô màu, "+", kính lúp. Chữ 200 % ở 320 và 375: "+" không che chữ nhãn, đáy thẻ cùng hàng bằng nhau. Chữ 100 %: chiều cao ảnh không đổi. Thẻ "From …": không có phần giảm. Đổi cỡ nút "+" hoặc `--stf-size-120` thì đo lại. `min-height`: trang thật CHƯA KIỂM. [product-card-liquid.md](product-card-liquid.md) mục 1.14 | 2026-12-26 |
 | `snippets/product-price.liquid` (thêm `show_saving`, mặc định tắt) | Truyền `show_saving: true`: `blocks/_product-price.liquid`, `sections/quick-view.liquid`. Không truyền: `snippets/sticky-buy.liquid`, `sections/cart-line-edit.liquid` | R3 | Đổi biến thể giảm và không giảm ở trang sản phẩm và quick view: "-20%" hiện rồi mất. Thanh mua dính và hộp sửa dòng giỏ: 0 phần giảm. [product-price-liquid.md](product-price-liquid.md) mục 5b | 2026-12-26 |
 | `locales/en.default.json` (+ `product_card.badge_new`, `product_card.discount`) | `badge_new`: `snippets/product-badges.liquid`; `discount`: `snippets/product-card.liquid`, `snippets/product-price.liquid` | R3 | Nhãn "New"; chữ ẩn "Discount" đứng ngay trước "-20%" | 2026-12-26 |
+
+## FIX-75 header ở chữ 200 % (Grep 2026-12-27)
+
+| File / hợp đồng | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| FIX-75: `sections/site-header.liquid` (biến `--stf-local-s-site-header-box-width`, đệm, cỡ icon, ảnh logo co dưới 48em; chỉ CSS) | `sections/header-group.json` | R4 | Header ở 320 và 375, chữ 200 %, cả `logo_center` và `logo_left_menu_right`, giỏ trống và 99: 0 cuộn ngang, ô ≥ 44×44, không đè logo. Chữ 100 %: không đổi. Trang thật: đạt 2026-12-27 (Chromium, thiết lập hiện tại của cửa hàng). [site-header-liquid.md](site-header-liquid.md) mục 4.5 | FIX-75 · 2026-12-27 |
+
+## FIX-77 thanh thông báo ở chữ 200 % (Grep 2026-12-27)
+
+| File / hợp đồng | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| FIX-77: `sections/announcement-bar.liquid` (đặt `--stf-carousel-button-size` của `snippets/carousel.liquid`, không sửa snippet; chỉ CSS) | `sections/header-group.json` | R4 | Thanh ở 320 và 375, chữ 200 %: 3 thông báo, 1 có chevron, 1 không chevron; không bẻ từ, không cuộn ngang, chevron và nút dừng ≥ 24×24, focus thấy trọn. Chữ 100 %: không đổi. Trang thật: đạt 2026-12-27 (Chromium, thiết lập hiện tại của cửa hàng). [announcement-bar-liquid.md](announcement-bar-liquid.md) mục 4.5 | FIX-77 · 2026-12-27 |
+
+## FIX-76 ghi chú giỏ khi rời trang sớm (Grep 2026-12-27)
+
+| File / hợp đồng | Nơi gọi (Grep) | Mức | Cần kiểm lại | PRD / ngày |
+|---|---|---|---|---|
+| FIX-76: `assets/cart-page.js`, `assets/cart-drawer.js` (`keepNote`). Ghi chú giỏ nay có **hai đường ghi**: loader (khi module chưa gắn hoặc hỏng) và `assets/cart-drawer-update.js` (khi đã gắn) | `cart-drawer.js`: `layout/theme.liquid`; `cart-page.js`: `sections/main-cart.liquid`. Ô ghi chú: `blocks/_cart-note.liquid`, `sections/cart-drawer.liquid` (`#CartDrawer-Note`) | R4 | Smoke: ở `/cart` và ở ngăn giỏ, gõ ghi chú rồi rời trang ngay → `/cart.js` có đúng ghi chú. Đổi tên `name="note"` hay `#CartDrawer-Note`: không lưu, không báo lỗi. Trang thật: đạt 2026-12-27. [cart-drawer-js.md](cart-drawer-js.md) mục 3.4 | FIX-76 · 2026-12-27 |

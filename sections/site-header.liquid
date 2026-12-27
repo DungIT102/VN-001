@@ -82,7 +82,15 @@
   {%- endif -%}
 {%- endcapture -%}
 
-<site-header class="site-header color-{{ header_scheme }}"{% if section.settings.sticky %} data-sticky{% endif %}{% if section.settings.hide_on_scroll %} data-hide-on-scroll{% endif %}>
+<site-header
+  class="site-header color-{{ header_scheme }}"
+  {% if section.settings.sticky %}
+    data-sticky
+  {% endif -%}
+  {% if section.settings.hide_on_scroll %}
+    data-hide-on-scroll
+  {% endif %}
+>
   <header class="{{ bar_class }}">
     {%- if has_drawer -%}
       {{ menu_button }}
@@ -174,7 +182,13 @@
       <a class="site-header__icon site-header__cart" href="{{ routes.cart_url }}" data-cart-drawer-trigger>
         {%- render 'icon', name: 'cart' -%}
         <span class="visually-hidden">{{ 'site_header.cart' | t }}</span>
-        <span class="site-header__cart-count body-2xs" data-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>
+        <span
+          class="site-header__cart-count body-2xs"
+          data-cart-count
+          {% if cart.item_count == 0 %}
+            hidden
+          {% endif %}
+        >
           <span aria-hidden="true">{{ cart.item_count }}</span>
           <span class="visually-hidden">{{ 'site_header.cart_items' | t: count: cart.item_count }}</span>
         </span>
@@ -226,6 +240,9 @@
   - .site-header__menu: overrides .body-sm font per type_menu_font setting (css-variables:208)
   - .site-header__menu-label: type_menu_uppercase setting
   - .site-header__menu-label: hidden below 48em (owner decision): mobile shows the icon only, the button name is in its aria-label; display: none also removes the text from the accessibility tree, so the label must not be the only name
+  - .site-header__bar (--stf-local-s-site-header-box-width): FIX-75. Width of every header tap box, side column and search offset: 2.75rem doubles at 200% text and four boxes overflow a 320-375px screen; 13.75vw is exactly 44px at 320px, so 100% text is unchanged. Heights stay in rem. The icon size is capped by it (icon_size 24 is 48px at 200%). Internal to this file.
+  - .site-header__bar (padding-inline): 6.25vw is 20px at 320px, the mobile layout padding, so it only bites with enlarged text; keeps the logo link at least 44px wide.
+  - .site-header__logo-image (below 48em): may shrink in every mobile layout so it never sits under the icons; base.css img already gives max-width 100%.
   - .site-header__logo: overrides base.css a accent; transparent state rebinds the var
   - .site-header__logo-text: store-name fallback follows the menu uppercase setting, like the header row
   - .site-header__logo-image: Fallback = schema default 70px (mobile) / 85px (desktop); keep in sync
@@ -247,9 +264,9 @@
   - .site-header__bar: scrim lives on the bar (no pseudo-element, no stacking context); 0% paints nothing
   - @media (hover: hover): Hover indicator without opacity (keeps contrast): underline on text, bottom border on icons
   - .site-header__menu:hover .site-header__menu-label: fixed px: em fails at forced-colors on large text
-  - .site-header__account: <shopify-account> mirrors .site-header__icon (box, colour, transition). Pre-init it already takes 44x44 with the slotted icon so nothing shifts when the component starts (PRD-04b). The 1px transparent bottom border sits on the host until the component is defined, then on the button part (the only part Shopify publishes), so the icon keeps the same centre in both states.
+  - .site-header__account: <shopify-account> mirrors .site-header__icon (box, colour, transition). Pre-init it already takes the shared box (44x44 at 100% text) with the slotted icon so nothing shifts when the component starts (PRD-04b). The 1px transparent bottom border sits on the host until the component is defined, then on the button part (the only part Shopify publishes), so the icon keeps the same centre in both states.
   - .site-header__account > span: display flex removes the inline line box, which pushed the icon 3.5px down.
-  - .site-header__account (custom properties): panel colours come from --stf-input-bg/--stf-input-text and the primary button pair, never --stf-scheme-text: the transparent block rebinds that to white on the same element, which would paint white text on a white panel. Fonts and radii follow theme tokens. Avatar size 44px keeps the box equal to other icons.
+  - .site-header__account (custom properties): panel colours come from --stf-input-bg/--stf-input-text and the primary button pair, never --stf-scheme-text: the transparent block rebinds that to white on the same element, which would paint white text on a white panel. Fonts and radii follow theme tokens. Avatar size is the shared box width (44px at 100% text), so the box equals the other icons.
   - .site-header__account::part(signed-out-avatar): shadow DOM does not see base.css, so the focus ring and scroll-margin-top (the .site-header button rule cannot reach it) are repeated here. Colour is inherited from the host, so it fades with the other icons.
   - .site-header__account[hidden]: author display would override the hidden attribute; account-loader mounts the component hidden until its button is ready.
   - @media (scripting: none) .site-header__account: signed-in visitors get the component, which is a dead icon without JS; the markup adds a <noscript> account link after it and this rule hides the component so only the link shows.
@@ -276,12 +293,13 @@
   }
 
   .site-header__bar {
-    --stf-icon-size: var(--stf-sh-icon-size, var(--stf-size-16));
+    --stf-local-s-site-header-box-width: min(var(--stf-size-44), 13.75vw);
+    --stf-icon-size: min(var(--stf-sh-icon-size, var(--stf-size-16)), var(--stf-local-s-site-header-box-width));
     display: flex;
     align-items: center;
     gap: var(--stf-size-8);
     min-height: var(--stf-size-56);
-    padding-inline: var(--stf-layout-padding);
+    padding-inline: min(var(--stf-layout-padding), 6.25vw);
   }
 
   .site-header[data-stuck]:not([data-hidden]) .site-header__bar {
@@ -294,7 +312,7 @@
     color: var(--stf-scheme-text);
     align-items: center;
     justify-content: center;
-    min-width: var(--stf-size-44);
+    min-width: var(--stf-local-s-site-header-box-width);
     min-height: var(--stf-size-44);
   }
 
@@ -346,7 +364,7 @@
   }
 
   .site-header__account {
-    --shopify-account-avatar-size: var(--stf-size-44);
+    --shopify-account-avatar-size: var(--stf-local-s-site-header-box-width);
     --shopify-account-color-background: var(--stf-input-bg);
     --shopify-account-color-text: var(--stf-input-text);
     --shopify-account-color-accent: var(--stf-button-primary-bg);
@@ -360,7 +378,7 @@
     color: var(--stf-scheme-text);
     align-items: center;
     justify-content: center;
-    min-width: var(--stf-size-44);
+    min-width: var(--stf-local-s-site-header-box-width);
     min-height: var(--stf-size-44);
   }
 
@@ -451,18 +469,17 @@
       display: none;
     }
 
+    .site-header__logo-image {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+
     .site-header__bar--mobile-logo-center {
       display: grid;
       grid-template-columns:
-        minmax(calc(2 * var(--stf-size-44)), 1fr) minmax(0, auto)
-        minmax(calc(2 * var(--stf-size-44)), 1fr);
+        minmax(calc(2 * var(--stf-local-s-site-header-box-width)), 1fr) minmax(0, auto)
+        minmax(calc(2 * var(--stf-local-s-site-header-box-width)), 1fr);
       padding-inline: var(--stf-size-8);
-
-      .site-header__logo-image {
-        flex-shrink: 1;
-        min-width: 0;
-        max-width: 100%;
-      }
 
       > .site-header__menu,
       > .site-header__icon {
@@ -471,7 +488,7 @@
       }
 
       > .site-header__menu + .site-header__icon {
-        margin-inline-start: var(--stf-size-44);
+        margin-inline-start: var(--stf-local-s-site-header-box-width);
       }
 
       > .site-header__logo {
@@ -551,7 +568,10 @@
         background-color: transparent;
 
         .site-header__bar {
-          background-image: linear-gradient(color-mix(in srgb, var(--stf-color-scrim) calc(var(--stf-sh-overlay, 0) * 1%), transparent), transparent);
+          background-image: linear-gradient(
+            color-mix(in srgb, var(--stf-color-scrim) calc(var(--stf-sh-overlay, 0) * 1%), transparent),
+            transparent
+          );
         }
 
         .site-header__logo-image--transparent {

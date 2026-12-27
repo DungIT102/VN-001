@@ -3,7 +3,7 @@
  * Từ tools/: STORE_PASSWORD=… QA_BASE=http://127.0.0.1:9239 CART_VARIANT_IDS=a,b QA_NO_POPUP=1 MSYS_NO_PATHCONV=1
  *   node qa/cart-sheets.cjs <note|early|redraw|live> [--browser chromium|webkit] [--width 1440|375] [--only <chuỗi trong tên ca>]
  *   note    T03a-N1: đóng bằng X / Esc / bấm nền -> ngăn còn mở, focus về nút, 1 POST, /cart.js khớp; không sửa 0 POST; POST 500
- *   early   T03a-N2: cart-drawer-update.js bị giữ 3 s (kể cả bảng còn mở lúc module gắn); module bị chặn -> dòng lỗi, Checkout gửi note
+ *   early   T03a-N2: cart-drawer-update.js bị giữ 3 s (kể cả bảng còn mở lúc module gắn); module bị chặn -> FIX-76: lưu được thì không dòng lỗi, POST 500 mới hiện (một lần); Checkout gửi note
  *   redraw  T03a-N3: change.js chậm 2 s, mở bảng và gõ; giỏ thành trống; cartDrawer.close() khi bảng mở
  *   live    vùng #CartDrawer-Live khi change.js thành công / 422 giả / lỗi mạng lúc bảng đang mở
  * OLD=<thư mục> phục vụ cart-drawer.js, cart-drawer-update.js từ thư mục đó (đối chứng code cũ: ca phải FAIL).
@@ -246,32 +246,49 @@ const early = {
       const t = await state(page);
       const server = await serverNote(page);
       await slow.done();
-      report(name, slow.hits >= 1 && release > 0 && !isAttachedAtClose && postsBefore === 0 && (how ? !s.sheet && s.drawer : s.sheet && mid === 0) && seen.posts.length === 1 && server === 'gift' && t.line === '',
+      report(name, slow.hits >= 1 && release > 0 && !isAttachedAtClose && postsBefore === (how ? 1 : 0) && (how ? !s.sheet && s.drawer : s.sheet && mid === 0) && seen.posts.length === 1 && server === 'gift' && t.line === '',
         { ms, hits: slow.hits, attachedAtClose: isAttachedAtClose, afterClose: { sheet: s.sheet, drawer: s.drawer, focus: s.focus }, postsBefore, postsWhileOpen: mid, posts: seen.posts, server, line: t.line, focus: t.focus });
     }
   },
+  // FIX-76: without the module the loader saves the note itself (form post): the error line shows only if that fails
   async blocked(ctx) {
-    const { page, seen } = ctx;
-    for (const how of ['x', 'esc', 'backdrop']) {
-      if (only && !`blocked-${how}`.includes(only)) continue;
-      const block = await start(ctx, { attached: false, before: () => inject(page, MODULE, (route) => route.abort()) });
+    const { page } = ctx;
+    for (const [outcome, how] of [['saved', 'x'], ['saved', 'esc'], ['saved', 'backdrop'], ['500', 'x'], ['500', 'esc'], ['500', 'backdrop']]) {
+      const name = outcome === 'saved' ? `blocked-${how}` : `blocked-500-${how}`;
+      if (only && !name.includes(only)) continue;
+      const sent500 = [];
+      const posts = [];
+      const count76 = (req) => { if (req.method() === 'POST' && UPDATE.test(req.url())) posts.push(req.postData()); };
+      let failing = null;
+      const block = await start(ctx, { attached: false, before: async () => {
+        if (outcome === '500') failing = await inject(page, UPDATE, (route) => { sent500.push(1); return route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }); });
+        return inject(page, MODULE, (route) => route.abort());
+      } });
+      page.on('request', count76);
       await openSheet(page);
       await page.keyboard.type('gift');
       await closeSheet(page, how);
       await sleep(QUIET);
       let s = await state(page);
+      const expected = outcome === 'saved' ? '' : s.errorText;
+      const said = () => (s.errorText ? count(s.live, s.errorText) : 0);
       const first = { hits: block.hits, drawer: s.drawer, sheet: s.sheet, focus: s.focus, value: s.value, line: s.line, live: s.live };
-      const okFirst = s.drawer && !s.sheet && s.focus === 'CartDrawer-Note-Open' && s.value === 'gift' && s.line === s.errorText && s.errorText !== '' && count(s.live, s.errorText) === 1;
+      const okFirst = s.drawer && !s.sheet && s.focus === 'CartDrawer-Note-Open' && s.value === 'gift' && s.errorText !== '' && s.line === expected && said() === (outcome === 'saved' ? 0 : 1);
       await openSheet(page);
       await closeSheet(page, how);
       await sleep(500);
       s = await state(page);
+      const server = await serverNote(page);
       await page.locator('#CartDrawer-Footer button[name="checkout"]').click();
       await page.waitForFunction(() => window.qaSubmit, null, { timeout: 5000 }).catch(() => {});
       const sent = await page.evaluate(() => window.qaSubmit || null);
+      page.off('request', count76);
       await block.done();
-      report(`blocked-${how}`, block.hits >= 1 && okFirst && count(s.live, s.errorText) === 1 && seen.posts.length === 0 && !!sent && sent.button === 'checkout' && !sent.prevented && sent.note.join() === 'gift',
-        { ...first, saidAfterSecondClose: count(s.live, s.errorText), posts: seen.posts, submit: sent });
+      if (failing) await failing.done();
+      // after a failure the second close may try once more
+      const okPosts = outcome === 'saved' ? posts.length === 1 && server === 'gift' : posts.length >= 1 && server === '';
+      report(name, block.hits >= 1 && okFirst && said() === (outcome === 'saved' ? 0 : 1) && okPosts && !!sent && sent.button === 'checkout' && !sent.prevented && sent.note.join() === 'gift',
+        { ...first, saidAfterSecondClose: said(), posts, server, submit: sent });
     }
   },
 };
@@ -391,7 +408,7 @@ const MODES = { note, early, redraw, live };
   page.on('request', (req) => {
     if (req.method() !== 'POST' || !UPDATE.test(req.url())) return;
     let body = null;
-    try { body = JSON.parse(req.postData() || 'null'); } catch (e) { /* form post */ }
+    try { body = JSON.parse(req.postData() || 'null'); } catch (e) { body = Object.fromEntries(new URLSearchParams(req.postData())); /* form post of the loader (FIX-76) */ }
     // the script's own reset writes an empty note before the drawer opens; seen.posts is cleared after it
     if (body && 'note' in body) seen.posts.push(body.note);
   });

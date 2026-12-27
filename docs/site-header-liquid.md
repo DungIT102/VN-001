@@ -182,7 +182,7 @@ Hai token z-index nay có trong `base.css` (100 và 400, Grep 2026-12-01); secti
 ### 4.3 Bẫy
 - **`<style>` anh em.** `{% style %}` in một `<style>` sau `<site-header>`; đừng dùng `:nth-child` để đếm.
 - **Mặc định lặp.** `{% style %}` so sánh `!= 85`, `!= 70`, `!= 16`, `!= '#ffffff'`, `!= 0` để chỉ in khi khác mặc định (CLAUDE.md mục 3). Đổi default schema là phải đổi các số này và fallback trong stylesheet.
-- **Nút Menu và icon dùng chung một luật** (`.site-header__menu, .site-header__icon`: `inline-flex`, màu `--stf-scheme-text`, tối thiểu 44×44). `.site-header__menu` thêm `gap: var(--stf-size-12)` (FIX-MENU-ICON) và `font-family`. Bỏ luật chung thì nút Menu mất căn giữa và vùng chạm.
+- **Nút Menu và icon dùng chung một luật** (`.site-header__menu, .site-header__icon`: `inline-flex`, màu `--stf-scheme-text`, `min-height: var(--stf-size-44)`, `min-width: var(--stf-local-s-site-header-box-width)`). Bề ngang là 44 px ở chữ 100 % từ viewport 320 px, và bị chặn theo viewport khi chữ to (mục 4.5). `.site-header__menu` thêm `gap: var(--stf-size-12)` (FIX-MENU-ICON) và `font-family`. Bỏ luật chung thì nút Menu mất căn giữa và vùng chạm.
 - **Header không còn viền dưới; bóng chỉ hiện khi dính và đã cuộn (FIX-22, 2026-12-17, commit `6079a77`).** *Vấn đề:* `.site-header__bar` từng có `border-bottom` thường trực (kể cả khi trong suốt, `border-color: currentcolor`); chủ dự án yêu cầu bỏ viền, chỉ thêm bóng khi cuộn và sticky. *Giải pháp:* xóa `border-bottom`; luật `.site-header[data-stuck]:not([data-hidden]) .site-header__bar { box-shadow: var(--stf-shadow-sm); }`; (đến FIX-24: trong khối trong suốt `.site-header__bar` đặt `box-shadow: none`; luật này đã xóa, vì trong suốt = không `data-stuck` = không có bóng). `data-stuck` do JS ghi ([site-header-js.md](site-header-js.md) mục 2.6). Loại `data-hidden` vì wrapper trượt đi và mép bóng sẽ lộ. *Ưu:* không đổi chiều cao (header vẫn 56 px, `--stf-sh-height` không đổi, CLS 0). *Mất:* ở đầu trang header trắng liền với nội dung trắng, không còn đường phân cách cho tới khi cuộn; **forced-colors không còn đường ranh giới header** (bóng bị hệ thống bỏ; P2, backlog). *Cách khác đã cân nhắc:* chỉ CSS, không JS: bị loại (CSS không biết "đã cuộn qua các section phía trên"; lý do đầy đủ ở Biên bản chốt `docs/plans/fix-header-shadow.md`). **Viền `border-block-end` của `.site-header__icon` khi hover KHÔNG đổi** (mục dưới).
 - **Hover dùng chỉ báo gạch, không còn `opacity`** (FIX-HOVER, commit `60f76d3`; mục này cũ ghi "chưa làm", đã lỗi thời). Hover opacity 50% từng làm chữ "Menu" còn 3,54:1 < 4,5 (WCAG 1.4.3). Nay, trong `@media (hover: hover)`: `.site-header__menu:hover .site-header__menu-label` gạch chân (`text-underline-offset: var(--stf-size-4)`, hằng px vì offset `em` không vẽ ở forced-colors trên chữ lớn); `.site-header__icon:hover` đổi `border-block-end-color: currentcolor`. `.site-header__icon` khai sẵn `border-block-end: var(--stf-border-thin) solid transparent` để hộp không đổi kích thước khi hover. **Bẫy forced-colors:** viền `transparent` bị ép thành màu hệ thống và hiện thường trực, nên trong `@media (forced-colors: active)` icon đặt `border-block-end-width: 0` và chỉ `:hover` mới trả `var(--stf-border-thin)`. Màu giữ nguyên (không đổi tương phản). Số đo của FIX-HOVER: chưa có trong báo cáo đã đọc (xem `docs/tasks/fix-hover.md`).
 - **`.site-header__menu` đổi `font-family`** theo `--stf-ff-menu`. FR-SH-3 (đề xuất biến `--stf-fw-menu`, `--stf-tt-menu`, `--stf-ls-menu`): **từ FIX-06 (2026-12-06) section đọc `--stf-tt-menu`** qua luật `.site-header__menu-label { text-transform: var(--stf-tt-menu, none); /* type_menu_uppercase setting */ }` (Grep `sections/site-header.liquid`). `--stf-fw-menu` và `--stf-ls-menu` vẫn chưa được section đọc: weight và letter-spacing còn theo class `body-sm`.
@@ -197,10 +197,54 @@ Hai token z-index nay có trong `base.css` (100 và 400, Grep 2026-12-01); secti
 ### 4.4 CSS bố cục PRD-04c
 Nhà: tầng 4, trong `{% stylesheet %}` (khối `@media (max-width: 47.99em)` cho `--mobile-*`, `@media (min-width: 75em)` cho `--desktop-*`). Menu ngang và dropdown ở tầng 3 trong [header-nav-liquid.md](header-nav-liquid.md). Không token mới.
 - **Cột lưới `minmax(0, …)`.** Cột cũ `minmax(max-content, 1fr)` làm menu ngang tràn; cột menu giờ `minmax(0, …)` để co và danh sách xuống dòng.
-- **`logo_center` mobile:** lề ngang 8 px (`--stf-size-8`), hai cột bên ≥ `2 × --stf-size-44`, cột logo co được (tên shop cắt `…`, ảnh logo co), Menu và tìm kiếm chung ô lưới 1 (tìm kiếm dịch `margin-inline-start: 44px` khi đứng sau Menu). Lý do ghi trong Lịch sử T02: ở 320 px logo 106 px chồng hộp icon 1,1 px trước khi sửa. **Nhược:** ở 320 có thanh cuộn (chỉ desktop) tên shop có thể cắt "…": chấp nhận.
+- **`logo_center` mobile:** lề ngang 8 px (`--stf-size-8`), hai cột bên ≥ `2 × --stf-local-s-site-header-box-width` (FIX-75, mục 4.5; trước là `2 × --stf-size-44`), cột logo co được (tên shop cắt `…`, ảnh logo co), Menu và tìm kiếm chung ô lưới 1 (tìm kiếm dịch `margin-inline-start: var(--stf-local-s-site-header-box-width)` khi đứng sau Menu). Lý do ghi trong Lịch sử T02: ở 320 px logo 106 px chồng hộp icon 1,1 px trước khi sửa. **Nhược:** ở 320 có thanh cuộn (chỉ desktop) tên shop có thể cắt "…": chấp nhận.
 - **Header có nền khi dropdown mở.** Điều kiện trong suốt thêm `:has(header-nav details[open])` vào selector FIX-28 (cùng khối `.site-header:not([data-stuck], :has(~ .menu-drawer--below[open]), …)`): không luật mới. Lý do: chữ trắng của header trong suốt sẽ nằm trên bảng nền trắng. **Bẫy:** `:has` cần `<details>` thật; đổi sang phần tử khác không `open` thì header vẫn trong suốt.
 - **Canh giữa menu:** đặt biến `--stf-header-nav-justify`, panel cuối neo `--stf-header-nav-panel-end` (xem lý do ở [header-nav-liquid.md](header-nav-liquid.md) mục 3).
 - Số đo: CSS +4.318 B min cho PRD-04c (trần chốt 4,5 KB, Lịch sử task). Lighthouse và CLS: đo ở Task.06, xem báo cáo.
+
+### 4.5 FIX-75: header không làm trang cuộn ngang ở chữ 200 %
+**Vấn đề.** `--stf-size-44` là `2.75rem`. Chữ 200 % thì mỗi ô bấm thành 88 px. Bốn ô là 352 px, chưa kể khe và đệm. Ở 375 và 320 px, trang bị cuộn ngang (WCAG 1.4.4, 1.4.10).
+
+**Giải pháp.** Một biến trên `.site-header__bar`, chỉ dùng trong file này:
+
+```css
+--stf-local-s-site-header-box-width: min(var(--stf-size-44), 13.75vw);
+```
+
+`13.75vw` ở 320 px bằng đúng 44 px. Nên chữ 100 % không đổi từ 320 px trở lên.
+
+| Chỗ dùng | Giá trị |
+|---|---|
+| `min-width` của `.site-header__menu`, `.site-header__icon`, `.site-header__account` | biến trên |
+| `--shopify-account-avatar-size` | biến trên |
+| Cột bên của `logo_center` mobile (`2 ×`) và khoảng dời nút tìm kiếm | biến trên |
+| `--stf-icon-size` | `min(var(--stf-sh-icon-size, var(--stf-size-16)), <biến trên>)`: `icon_size` 24 ở chữ 200 % là 48 px, rộng hơn ô |
+| `padding-inline` của `.site-header__bar` | `min(var(--stf-layout-padding), 6.25vw)` |
+| `.site-header__logo-image` dưới 48em | `flex-shrink: 1; min-width: 0` ở **mọi** bố cục mobile (trước chỉ `logo_center`) |
+
+- **Vì sao chỉ giới hạn bề ngang.** Lỗi là cuộn ngang. Chiều cao vẫn theo `rem` (`min-height: var(--stf-size-44)`), nên ô cao lên theo cỡ chữ.
+- **Vì sao đệm `6.25vw`.** Ở 320 px là 20 px, bằng đệm mobile. Nó chỉ có tác dụng khi chữ to, để link logo còn rộng ít nhất 44 px.
+- **Vì sao chặn cỡ icon.** Icon không được rộng hơn ô chứa nó.
+- **Vì sao cho ảnh logo co.** Để logo không nằm dưới các icon. `max-width: 100%` đã có ở luật `img` của `base.css`, nên bỏ khỏi section.
+
+**Ưu.** Chỉ CSS, 0 JS. Chữ 100 % không đổi. CSS +43 B nén (đo ở bản đề xuất).
+**Nhược.** Khi chữ 200 % trên màn hẹp, ô và icon không to thêm theo bề ngang như chữ. `13.75vw` và `6.25vw` là số tính theo mốc 320 px: đổi `--stf-size-44` hay đệm mobile thì phải tính lại.
+
+**Cách khác đã cân nhắc.**
+
+| Lựa chọn | Được | Mất | Kết luận |
+|---|---|---|---|
+| Chỉ đổi bề ngang ô | Ít CSS hơn | Trượt 60/432 ca ở 320 px chữ 200 %: link logo còn 32 px, icon 24 làm nút Menu đè nút tìm kiếm | Loại |
+| Thêm đệm `6.25vw`, chặn icon, cho logo co | 432 ca FAIL 0 | Thêm ba luật | **Đã chọn** (lead duyệt 2026-12-27) |
+
+**Số đo.**
+
+| Điều kiện | Kết quả |
+|---|---|
+| Trang tĩnh, Chromium, trước sửa, chữ 200 % | rộng 401 px ở 375; 400 px ở 320 (`logo_left*`: 424) |
+| Trang tĩnh, Chromium, bản đề xuất | 432 ca: 0 FAIL; chữ 100 %: 288 ca lệch 0 px |
+| Trang thật, 320 px, chữ 200 %, giỏ trống, tài khoản dạng link | rộng 320/320, năm ô ≥ 44×44, không đè |
+| 375 px, giỏ có hàng, nút `<shopify-account>`, focus, CLS | Đạt (2026-12-27, theme dev, Chromium, chữ 200 % giả lập bằng html font-size): trang 320/320 và 375/375, giỏ 10 món; ô nhỏ nhất 44×44; nút tài khoản không dịch ô khác; focus trọn ở cao 600 và 900; axe 0; CLS 0. Chưa kiểm: Firefox, WebKit, `logo_left_menu_right` và giỏ 99 trên trang thật |
 
 ## 5. JavaScript
 Xem [site-header-js.md](site-header-js.md). Menu ngang có JS riêng: [header-nav-js.md](header-nav-js.md). Section chỉ in `<script src defer>` khi `sticky` bật.
@@ -210,7 +254,7 @@ Xem [site-header-js.md](site-header-js.md). Menu ngang có JS riêng: [header-na
 |---|---|---|
 | axe (header group) tại `/` và fixture × 1440/375 | 0 vi phạm | T07-A1, `docs/reports/site-header.md` |
 | Thứ tự Tab | skip link → Menu → logo → Account → Search → Cart → main | T07-A1 |
-| Vùng chạm | Menu/icon ≥ 44×44 (`min-width/min-height: var(--stf-size-44)`) | code |
+| Vùng chạm | Menu/icon ≥ 44×44 ở chữ 100 % từ 320 px (`min-width: var(--stf-local-s-site-header-box-width)`, `min-height: var(--stf-size-44)`) | code; chữ 200 %: mục 4.5 |
 | Tương phản nền đặc | chữ ≥ 4,5 / icon, focus ≥ 3 | T02-A1 (con số riêng: xem `docs/reports/`; chưa trích lại ở đây) |
 | Tương phản trong suốt | 80% lớp phủ = 4,77:1 trên `#B29888` | T04-A1 |
 | Không ẩn khi focus trong header | `focusin` bỏ `data-hidden`; không ẩn khi `:focus-within` (WCAG 2.4.11) | T03-A1 |
@@ -278,8 +322,9 @@ Chi tiết ở [impact-map.md](impact-map.md).
 19. Mobile 375 và 320: `logo_center` không cuộn ngang, vùng chạm 44×44, tên shop dài cắt `…` không chồng icon.
 20. Menu `menu` rỗng + `desktop_layout = logo_left_inline`: 0 `header-nav` trong DOM, nút Menu hiện ở 1440 (về Drawer).
 21. Dropdown mở trên header trong suốt: `<site-header>` có nền scheme (computed `background-color` không trong suốt). Hành vi dropdown: [header-nav-js.md](header-nav-js.md) mục 6.
+22. FIX-75: đặt `html { font-size: 200% }` ở 375 và 320 px, thử cả `logo_center` và `logo_left_menu_right`, giỏ trống và giỏ 99 → `scrollWidth` = `clientWidth`; mọi ô bấm trong header ≥ 44×44, không đè nhau, không đè logo. Trả chữ về 100 %: ở 320 px ô rộng đúng 44 px. Kịch bản: `node tools/qa/header-text-zoom.cjs`; `logo_center` đạt 2026-12-27 (Chromium).
 
-Cập nhật tài liệu này khi: đổi `.site-header__menu-label` hoặc nguồn `--stf-tt-menu`, đổi setting hoặc default, thêm block, thêm bộ chọn ngôn ngữ (PRD-06), FIX-HOVER xong, FR-SH-3 / FR-SH-5 được áp, PRD-07 đổi `data-cart-drawer-trigger`/`data-cart-count`, hoặc `base.css` đổi `--stf-z-header`/`--stf-z-skip`.
+Cập nhật tài liệu này khi: đổi `--stf-local-s-site-header-box-width` hoặc `--stf-size-44`, đổi `.site-header__menu-label` hoặc nguồn `--stf-tt-menu`, đổi setting hoặc default, thêm block, thêm bộ chọn ngôn ngữ (PRD-06), FIX-HOVER xong, FR-SH-3 / FR-SH-5 được áp, PRD-07 đổi `data-cart-drawer-trigger`/`data-cart-count`, hoặc `base.css` đổi `--stf-z-header`/`--stf-z-skip`.
 
 ## Câu hỏi mở
 Đã được người dùng trả lời (Biên bản 2026-11-30 C2): hằng 56px của `scroll-padding-top`, bỏ sentinel, `mobile_layout`/`desktop_layout` một option, FR-SH-3 (không lệch). FR-SH-1/2 đã áp (mục 0.1). Còn mở: ~~`.site-header__menu` chữ "Menu" in hoa chưa theo setting~~ (đã nối `--stf-tt-menu` ở FIX-06; `--stf-fw-menu`/`--stf-ls-menu` còn chưa nối); icon Menu lệch tỉ lệ so ảnh (FR-SH-5, cần designer xác nhận Q-A2: bản vẽ icon nào); hàng 3.5rem so ảnh (Q-A1); mobile có icon + chữ như desktop hay chỉ icon (Q-A5); hover header (FIX-HOVER đã làm ở `60f76d3`, mục 4.3; chờ designer xác nhận kiểu gạch dưới); trạng thái nút Menu vắng ở desktop chưa kiểm bằng ảnh. Còn mở khác: 13 câu thiết kế của spec §12 (mặc định tạm đang dùng), giá trị `max-height` logo 44px (cần designer xác nhận), số đo bù ở mốc template (mục 7).

@@ -36,10 +36,11 @@ Trần ban đầu 500 B gz; **người dùng "Đồng ý đề xuất A" (2026-1
 | `SCOPE` truyền vào `attach` | `content: '[data-cart-content]'`, `live: '[data-cart-live]'`, `items: '[data-cart-items]'`, `empty: '.main-cart__empty-message'`, `note: '[name="note"]'`, `errorPrefix: 'CartPage-Error-'` |
 | Thuộc tính đọc bởi module qua `el.dataset` | `sectionId` (`data-section-id`), `errorNetwork` (`data-error-network`) |
 | Sự kiện nghe (trên `document`) | `cart:updated`; `close` (capture, chỉ xử lý khi phát từ trong `cart-drawer`) |
+| Sự kiện nghe (trên `window`, FIX-76) | `pagehide` → phát `change` trên ô ghi chú đang focus và đã sửa (mục 3.6) |
 | Sự kiện phát (trên `document`) | `cart:refresh` (không `detail`), khi `cart:updated` đến từ chính trang này |
-| Sự kiện nghe trên phần tử | `submit`, `pointerover`, `focusin`, `click` (thêm một listener `noteCardControl`), `change`, `keydown`, `toggle` (capture, `[data-cart-tool]`), `overlay:open` (PRD-20d); `click` còn gọi `noteEditedLine`; `cart-tools:swap` tạm trong `redraw` |
+| Sự kiện nghe trên phần tử | `submit`, `pointerover`, `focusin`, `click` (thêm một listener `noteCardControl`), `change`, `keydown`, `toggle` (capture, `[data-cart-tool]`), `overlay:open` (PRD-20d); `change` còn có một listener gọi `keepNote` (FIX-76); `click` còn gọi `noteEditedLine`; `cart-tools:swap` tạm trong `redraw` |
 | Form bỏ qua | `[data-product-card-form]` (hằng `CARD_FORM`): không chặn, chỉ nhớ `opener = event.submitter` |
-| Phương thức | `onIntent(event)`, `load()` (Promise `api \| null`), `hold(event, control)`, `noteCardControl(target)`, `noteEditedLine(event)`, `adoptTool(sheet)`, `checkTool(sheet)` (PRD-20d), `redraw(detail)`, `reloadOnce()`, `recoverFocus()`; `api` ∈ `undefined` / `null` (import lỗi) / đối tượng `attach` trả (danh sách ở [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 11.1) |
+| Phương thức | `onIntent(event)`, `load()` (Promise `api \| null`), `keepNote(field)` (FIX-76), `hold(event, control)`, `noteCardControl(target)`, `noteEditedLine(event)`, `adoptTool(sheet)`, `checkTool(sheet)` (PRD-20d), `redraw(detail)`, `reloadOnce()`, `recoverFocus()`; `api` ∈ `undefined` / `null` (import lỗi) / đối tượng `attach` trả (danh sách ở [cart-drawer-update-js.md](cart-drawer-update-js.md) mục 11.1) |
 Phần tử `[data-key]`, `[data-quantity-field]`, `[data-quantity-action]`, `.cart-line-item__remove` thuộc snippet; `WATCHED` dùng chúng để biết sự kiện nào cần giữ.
 
 ## 3. Luồng và cơ chế
@@ -88,8 +89,15 @@ cart:updated (source khác: drawer, 'product-card') ──► redraw(detail) ─
 - **Giải pháp** (lead chọn, 2026-12-25). Lúc gắn, hộp thoại sửa dòng đang mở mà thiếu `data-edit-url` thì đóng lại; công cụ khác đang mở thì `checkTool`.
 - **Ưu.** Không bao giờ sửa nhầm dòng; bấm lần nữa là chạy. **Nhược.** Khách thấy hộp thoại tự đóng. Trên WebKit, bấm bằng chuột thì focus về danh sách giỏ, không về bút chì (chấp nhận).
 
+### 3.6 Ghi chú giỏ được loader lưu khi module chưa gắn (FIX-76, 2026-12-27)
+- **Vấn đề.** Ô `textarea[name="note"]` của block `_cart-note` nằm ngoài `[data-cart-items]`. `onIntent` bỏ qua nó, nên gõ ghi chú không kéo module nạp. Gõ xong bấm link rời trang là mất ghi chú. Checkout không mất vì form gửi `note`.
+- **Giải pháp.** `keepNote(field)` tự gửi `POST cart/update.js` (đường dẫn qua `Shopify.routes.root`), `keepalive: true` để request sống qua lúc rời trang. Thành công thì đặt `field.defaultValue = note`, nên module không gửi lại.
+- **Hàm giống hệt** `keepNote` của ngăn giỏ. Bảng điều kiện, thứ tự ghi, Ưu, Nhược, Cách khác: [cart-drawer-js.md](cart-drawer-js.md) mục 3.4. Khác ở đây: `NOTE` là `[name="note"]`, không có listener `overlay:close`, và gửi hỏng thì không báo gì (chữ còn trong ô, Checkout vẫn gửi).
+- **Chờ trước khi gắn module.** `load()` đợi `noteSave` xong, tối đa `NOTE_WAIT_MS` = 5000 ms, rồi kiểm `signal.aborted` (phần tử đã gỡ thì không `attach`), rồi mới `attach`. Quá 5 s thì vẫn gắn, request cũ để chạy tiếp.
+- **Đo.** Đạt trên trang thật 2026-12-27 (Chromium 1440 và 375, Firefox 1440, WebKit 375): rời trang bằng link, bấm Back khi module chưa gắn và đã gắn, Checkout ngay sau khi gõ, mất mạng, lần ghi đầu treo, focus. `cart-hold` 13/13. Chưa đạt, có từ trước: máy chủ không bao giờ trả lời thì hàng đợi của `cart-drawer-update.js` đứng (ghi backlog).
+
 ## 4. Khi `import()` lỗi (api === null)
-Bộ nạp thôi chặn: `submit` đi native (nút Update/Checkout vẫn gửi form), link xóa theo `href`. Sau import lỗi chỉ phát lại **click vào link** (theo `href`); Enter đã giữ **bị mất**, bấm Enter lần nữa sẽ gửi form (comment đầu file). Không thử lại trong cùng trang. Đây là "trả về form gốc": trang vẫn mua được như không JS. Đã đo 2026-12-16 (Chromium, `qa/main-cart-func.cjs` chế độ `blocked`): form và link xóa đều chạy; trong kịch bản đó Enter đầu tiên đã gửi được form.
+Bộ nạp thôi chặn: `submit` đi native (nút Update/Checkout vẫn gửi form), link xóa theo `href`. Sau import lỗi chỉ phát lại **click vào link** (theo `href`); Enter đã giữ **bị mất**, bấm Enter lần nữa sẽ gửi form (comment đầu file). Không thử lại trong cùng trang. Ghi chú vẫn được `keepNote` lưu vì `api` không có (mục 3.6). Đây là "trả về form gốc": trang vẫn mua được như không JS. Đã đo 2026-12-16 (Chromium, `qa/main-cart-func.cjs` chế độ `blocked`): form và link xóa đều chạy; trong kịch bản đó Enter đầu tiên đã gửi được form.
 
 ## 5. Vòng đời và editor
 - `connectedCallback`: tạo `AbortController`; mọi listener gắn `{ signal }`; `api`, `pending`, `held` đặt lại.
@@ -102,7 +110,11 @@ Bộ nạp thôi chặn: `submit` đi native (nút Update/Checkout vẫn gửi f
 `cart-page.js` không nghe `cart:refresh`: ứng dụng đổi giỏ phải phát **cả** `cart:refresh` (ngăn giỏ, số ở header) **và** `cart:updated` với `detail.source` khác `id` của `<cart-page>` (bảng ở `/cart` vẽ lại). Đã chạy thử thật ở `/cart`, 1440, Chromium: ĐẠT, không lặp vô hạn ([_cart-apps-liquid.md](_cart-apps-liquid.md) mục 5.1). Vùng ứng dụng nằm ngoài `<cart-page>` nên handler `submit` ở đây không chặn form của ứng dụng.
 
 ## 6. Byte
+Sau FIX-76 (`node tools/qa/js-size.cjs`, 2026-12-27): raw 18.548 B, minified 6.718 B, gzip 2.535 B. Cùng `cart-drawer.js` là 4.499 B gzip.
+
 Sau PRD-20d (`js-size.cjs`, 2026-12-25): raw 9.599 B, minified 3.687 B, gzip 1.471 B. Bảng dưới là mốc trước.
+
+**Lưu ý:** hai số PRD-20d này không khớp mốc 2.199 B gzip mà task FIX-76 ghi là "hiện tại" của file. Phần tăng giữa hai mốc chưa được ghi ở đây.
 
 | Số đo (sau FIX-45) | Giá trị | Điều kiện |
 |---|---|---|
@@ -126,8 +138,9 @@ Lịch sử: T03b/T06-P1 766 B gzip (raw 3.535 B); sau PRD-20b 3.044 B min, 1.26
 
 10. (FIX-42) `node qa/cross-origin-import.cjs cross` (từ `tools/`): ca `a-cart-page` PASS.
 11. (PRD-20d) `node qa/cart-line-edit.cjs open --place page` (từ `tools/`): mã thoát 0.
+12. (FIX-76) `/cart`, chưa tương tác gì với dòng giỏ: gõ ghi chú rồi bấm ngay một link → `/cart.js` có đúng ghi chú, đúng 1 `POST cart/update.js`. Kịch bản: `node tools/qa/cart-note-early.cjs`; đạt 2026-12-27.
 
-Cập nhật tài liệu này khi: đổi `SCOPE`/`WATCHED`/`CARD_FORM`, đổi tên sự kiện `cart:updated`/`cart:refresh`, đổi chữ ký `attach`, hoặc đổi cách cứu focus.
+Cập nhật tài liệu này khi: đổi `keepNote`/`NOTE_WAIT_MS`, đổi `SCOPE`/`WATCHED`/`CARD_FORM`, đổi tên sự kiện `cart:updated`/`cart:refresh`, đổi chữ ký `attach`, hoặc đổi cách cứu focus.
 
 ## Câu hỏi mở
 - Editor (nạp lại section), NVDA/VoiceOver, Lighthouse `/cart`: CHƯA KIỂM / CHỜ NGƯỜI.
