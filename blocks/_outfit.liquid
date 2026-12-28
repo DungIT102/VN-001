@@ -1,5 +1,5 @@
 {%- doc -%}
-  One outfit of the outfits section: an image and the list of products to buy together.
+  One outfit of the outfits section: an image and the set of products to buy together.
   The section builds its tabs from data-outfit-label and the id, and fills an empty name (also in
   data-set-name) with "Look" and the position. The image prints the media tokens that the section replaces.
   An outfit with neither image nor product is printed in the theme editor only.
@@ -22,7 +22,7 @@
 -%}
 
 {%- capture set_html -%}
-  {%- render 'product-set', products: block.settings.products, id_prefix: set_prefix, set_name: outfit_name -%}
+  {%- render 'outfit-set', products: block.settings.products, id_prefix: set_prefix, set_name: outfit_name -%}
 {%- endcapture -%}
 
 {%- liquid

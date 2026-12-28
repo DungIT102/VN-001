@@ -26,10 +26,13 @@
   endif
 
   assign is_grid = true
-  assign columns_mobile = '2'
   if section.settings.products_layout == 'carousel'
     assign is_grid = false
-    assign columns_mobile = '1.2'
+  endif
+  # Below 48em both layouts are a swipe row: one card and a fifth of the next. A lone grid card takes the whole row.
+  assign columns_mobile = '1.2'
+  if is_grid and product_source.size == 1
+    assign columns_mobile = '1'
   endif
 
   # sizes cannot read var(): keep these px in step with the page padding tokens.
@@ -60,13 +63,11 @@
       assign first_card_fetchpriority = image_fetchpriority
     endif
   endif
-  assign card_count = 0
 -%}
 
 {%- capture items_html -%}
   {%- for card_product in product_source limit: 8 -%}
     {%- liquid
-      assign card_count = forloop.length
       assign card_loading = 'lazy'
       assign card_fetchpriority = ''
       if forloop.first
@@ -126,10 +127,9 @@
   if has_media != show_products
     assign modifiers = modifiers | append: ' s-shop-the-image--single'
   endif
-  # From 5 grid cards (3 rows) the products are far taller than the image, so the image follows the scroll.
-  # Never with a text: its end and the link could stay below the screen until the section ends.
-  if is_grid and card_count > 4 and text == blank
-    assign modifiers = modifiers | append: ' s-shop-the-image--follow'
+  # The image sets the height of the frame the grid scrolls in, so without one there is no frame.
+  if is_grid and has_products and image != blank
+    assign modifiers = modifiers | append: ' s-shop-the-image--framed'
   endif
 
   assign list_modifier = ''
@@ -196,17 +196,20 @@
 {%- endif -%}
 
 {% comment %}
-  Public knob (printed per section below): --stf-s-shop-the-image-media-ratio (image ratio for the arrow layer when the card ratio is "adapt").
+  Public knob (printed per section below): --stf-s-shop-the-image-media-ratio (image ratio for the arrow layer and the focus scroll margin when the card ratio is "adapt", where the global token is "auto").
   .s-shop-the-image: --stf-parent-align is the contract header blocks read
   .s-shop-the-image (--stf-local-s-shop-the-image-columns): cards per row, 4 when the section has one block only
   .s-shop-the-image__columns: auto-fit with a 34% minimum gives two equal columns, and one full column when a block is missing
   .s-shop-the-image--image-right: order moves the image on large screens only; the source keeps it first for phones
   .s-shop-the-image__media: the positioned box the caption link stretches over; overflow clip keeps the hover zoom inside, the caption padding leaves room for its focus ring
   .s-shop-the-image__media:hover: the zoom only answers a hover when there is a link
-  .s-shop-the-image--follow: the image gives up height so that its title and link fit between the header (--stf-sh-height, written by site-header.js) and the bottom of the screen; not on low screens, where hardly any image would be left
   .s-shop-the-image__grid > :only-child: one product sits centred under or beside the image instead of leaving an empty half
+  .s-shop-the-image__grid (width < 48em): swipe row, one card plus 0.2 of the next, a lone card takes the whole row; 4px padding with the same negative margin keeps focus rings inside the scroll box
   .s-shop-the-image__row: margin 0 undoes .scroll-row (two classes beat it); below 48em one card plus 0.2 of the next
   .s-shop-the-image__row--bordered, .s-shop-the-image__grid--bordered: listing gap "none" only, one line between cards, outer line clipped
+  .s-shop-the-image--framed: only on screens at least 36em tall, a shorter one keeps the plain grid and the page scrolls. The image block alone sets the row height. contain size keeps the products from adding to it, so they scroll inside; at their end the page scrolls on (default scroll chaining). Fewer products sit centred (auto margin turns into 0 once they overflow)
+  .s-shop-the-image--framed .s-shop-the-image__item a: a focused link scrolls with its whole card (image above it, price below), so the focus ring drawn around the card is not cut, inside the frame or on a short screen where the page scrolls; cqi is the card width
+  .s-shop-the-image--framed .s-shop-the-image__media: the image stays within the screen below the header (--stf-sh-height, written by site-header.js)
   MOVE→base.css: .s-shop-the-image__grid--bordered (shared bordered grid, FIX-33)
 {% endcomment %}
 {%- stylesheet -%}
@@ -278,20 +281,55 @@
     --stf-scroll-row-clip: inset(0 var(--stf-border-thin));
   }
 
-  .s-shop-the-image__grid--bordered {
-    clip-path: inset(0 var(--stf-border-thin) var(--stf-border-thin));
-  }
-
   .s-shop-the-image__row--bordered .s-shop-the-image__item:not(:first-child) {
     border-inline-start: var(--stf-border-thin) solid var(--stf-scheme-border);
   }
 
-  .s-shop-the-image__grid--bordered > :not(:only-child) {
-    border-inline-end: var(--stf-border-thin) solid var(--stf-scheme-border);
-    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  @media (width < 48em) {
+    .s-shop-the-image .s-shop-the-image__grid {
+      display: flex;
+      margin: calc(var(--stf-space-4) * -1);
+      padding: var(--stf-space-4);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--stf-space-4);
+      scrollbar-width: thin;
+    }
+
+    .s-shop-the-image__grid > * {
+      flex: 0 0 calc((100% - var(--stf-product-grid-gap)) / 1.2);
+      min-width: 0;
+      scroll-snap-align: start;
+    }
+
+    .s-shop-the-image__grid > :only-child {
+      flex-basis: 100%;
+    }
+
+    .s-shop-the-image__grid--bordered > :not(:first-child) {
+      border-inline-start: var(--stf-border-thin) solid var(--stf-scheme-border);
+    }
   }
 
   @media (min-width: 48em) {
+    .s-shop-the-image__grid--bordered {
+      clip-path: inset(0 var(--stf-border-thin) var(--stf-border-thin));
+    }
+
+    .s-shop-the-image__grid--bordered > :not(:only-child) {
+      border-inline-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+      border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+    }
+
+    .s-shop-the-image--framed .s-shop-the-image__item {
+      container-type: inline-size;
+    }
+
+    .s-shop-the-image--framed .s-shop-the-image__item a {
+      scroll-margin-block: calc(100cqi / (var(--stf-s-shop-the-image-media-ratio, var(--stf-card-image-aspect-ratio))) + var(--stf-space-64)) var(--stf-space-64);
+    }
+
     .s-shop-the-image--single {
       --stf-local-s-shop-the-image-columns: 4;
     }
@@ -310,10 +348,24 @@
   }
 
   @media (min-width: 48em) and (min-height: 36em) {
-    .s-shop-the-image--follow .s-shop-the-image__media {
-      --stf-local-s-shop-the-image-image-max: min(80svh, 100svh - var(--stf-sh-height, var(--stf-size-56)) - var(--stf-space-32) - var(--stf-size-148));
-      position: sticky;
-      top: calc(var(--stf-sh-height, var(--stf-size-56)) + var(--stf-space-16));
+    .s-shop-the-image--framed .s-shop-the-image__media {
+      --stf-local-s-shop-the-image-image-max: calc(100svh - var(--stf-sh-height, var(--stf-size-56)));
+    }
+
+    .s-shop-the-image--framed .s-shop-the-image__products {
+      display: flex;
+      flex-direction: column;
+      align-self: stretch;
+      contain: size;
+      margin: calc(var(--stf-space-4) * -1);
+      padding: var(--stf-space-4);
+      overflow-y: auto;
+      scroll-padding-block: var(--stf-space-4);
+      scrollbar-width: thin;
+    }
+
+    .s-shop-the-image--framed .s-shop-the-image__grid {
+      margin-block: auto;
     }
   }
 
@@ -328,7 +380,7 @@
   }
 {%- endstylesheet -%}
 
-{%- if is_grid == false and settings.card_image_ratio == 'adapt' -%}
+{%- if settings.card_image_ratio == 'adapt' -%}
   {%- style -%}
     #shopify-section-{{ section.id }} {
       --stf-s-shop-the-image-media-ratio: 4 / 5;
@@ -405,6 +457,7 @@
       "type": "select",
       "id": "products_layout",
       "label": "t:shop_the_image.settings.products_layout.label",
+      "info": "t:shop_the_image.settings.products_layout.info",
       "options": [
         { "value": "grid", "label": "t:shop_the_image.settings.products_layout.options.grid" },
         { "value": "carousel", "label": "t:shop_the_image.settings.products_layout.options.carousel" }

@@ -4,6 +4,8 @@
   @param {product} product - Required. The product to show.
   @param {string} [loading] - 'lazy' (default) or 'eager'
   @param {string} [fetchpriority] - 'high' for the likely LCP image; any other value prints nothing.
+  @param {string} [sizes] - Value of the img sizes attribute for cards larger than the default; also adds larger image widths.
+  @param {boolean} [show_sale] - True prints the price with product-price (on sale: struck compare-at price and discount). Default off.
 
   @example
   <ul role="list">
@@ -19,6 +21,22 @@
   if fetchpriority == 'high'
     assign card_fetchpriority = 'high'
   endif
+  assign card_sizes = '(min-width: 600px) 255px, 50vw'
+  assign card_widths = '165, 255, 330, 510'
+  assign card_max_width = 510
+  if sizes != blank
+    assign card_sizes = sizes
+    assign card_widths = '165, 330, 510, 750, 1000'
+    assign card_max_width = 1000
+  endif
+
+  # product-price prints a paragraph, which a span may not hold
+  assign body_tag = 'span'
+  if show_sale
+    assign body_tag = 'div'
+    # product.price is the lowest price: price the variant that has it, not the selected one
+    assign card_variant = product.variants | where: 'price', product.price | first
+  endif
 -%}
 
 <li class="search-result-card">
@@ -27,23 +45,29 @@
       {%- if card_image != blank -%}
         {{
           card_image
-          | image_url: width: 510
+          | image_url: width: card_max_width
           | image_tag:
             alt: '',
             class: 'search-result-card__image',
             width: 255,
             height: 318,
-            widths: '165, 255, 330, 510',
-            sizes: '(min-width: 600px) 255px, 50vw',
+            widths: card_widths,
+            sizes: card_sizes,
             loading: card_loading,
             fetchpriority: card_fetchpriority
         }}
       {%- endif -%}
     </span>
-    <span class="search-result-card__body">
+    <{{ body_tag }} class="search-result-card__body">
       <span class="search-result-card__title body-xs">{{ product.title | escape }}</span>
+      {%- if show_sale %}
+      <div class="search-result-card__price">
+        {%- render 'product-price', product: product, variant: card_variant, text_class: 'body-xs', compare_class: 'body-xs', show_saving: true -%}
+      </div>
+      {%- else %}
       <span class="search-result-card__price body-xs">{{ product.price | money }}</span>
       {%- render 'unit-price', product: product -%}
-    </span>
+      {%- endif -%}
+    </{{ body_tag }}>
   </a>
 </li>

@@ -21,7 +21,7 @@
   @param {boolean} [autoplay] - Autoplay with a pause button; defaults to true
   @param {number} [interval] - Seconds between slides; defaults to 5 (blank or <= 0 also gives 5)
   @param {boolean} [show_dots] - Show dots; defaults to true for 'hero', false for 'bar'
-  @param {string} [controls_style] - 'default' (default) or 'minimal'. 'minimal' adds the class carousel--controls-minimal (flat controls, long dot bar) and, with autoplay, data-progress (the current dot shows the time to the next slide). Only applies to variant 'hero' with controls, controls_position 'end' or 'bottom'; with thumbnails only 'bottom' qualifies, and from 48em the thumbnail buttons keep their standard look; otherwise ignored. Applies at every viewport. With 'end', below 48em the track also scrolls vertically and cannot be swiped: slides change only through the controls; with 'bottom' the track can be swiped horizontally
+  @param {string} [controls_style] - 'default' (default) or 'minimal'. 'minimal' adds the class carousel--controls-minimal (flat controls, long dot bar) and, with autoplay, data-progress (the current dot shows the time to the next slide). Only applies to variant 'hero' with controls, controls_position 'end' or 'bottom'; with thumbnails only 'bottom' qualifies, and from 48em the thumbnail buttons keep their standard look; otherwise ignored. Applies at every viewport. With 'end' the track is vertical at every viewport once the script runs, and from two slides it can be swiped and scrolled vertically; with 'bottom' it can be swiped horizontally
   @param {string} [class] - Extra CSS classes on the carousel
   @param {boolean} [landmark] - Root role: true (default) gives role="region"; false gives role="group" (use when many carousels repeat on one page, for example inside product cards, to avoid duplicate landmarks)
   @param {boolean} [static_wide] - Static list on wide screens: from 48em this snippet itself lays the slides out in a two-column grid and hides the controls and counter; on touch devices prev/next are hidden below 48em too. Adds the class carousel--static-wide and data-static-wide on the root (hooks for the caller CSS and the script). Defaults to false
@@ -190,7 +190,8 @@
   - .carousel--controls-end .carousel__controls: controls move to a vertical column at the end side at every viewport (does not depend on :defined). Inset 16px below 48em, 32px from 48em (the min-width block right after). Slideshow Right below 48em widens the slide end padding (--stf-slide-px-end) so text never meets the column
   - .carousel--controls-end :is(.carousel__prev, .carousel__next) .icon: arrow-left / arrow-right turn into up / down
   - .carousel--controls-end .carousel__dot::before / ::after: older Safari forces writing-mode on button back to horizontal, so the vertical-lr of .carousel__dots never reaches the bars; declared on the pseudo-elements themselves
-  - .carousel--controls-end:defined .carousel__track: vertical track only once the script runs; wheel keeps scrolling the page
+  - .carousel--controls-end:defined .carousel__track: vertical track only once the script runs
+  - .carousel--controls-end:defined .carousel__controls ~ .carousel__track: two or more slides only (the class is printed for one slide too). Wheel and swipe step slide by slide, then chain to the page at the first and last one (overscroll-behavior-y stays at its initial auto). Descendant .carousel__slide: theme blocks wrap slides in div.shopify-block
   - .carousel[data-sliding] .carousel__track: glide in progress: snap off (else the browser drags the track mid-effect) and overflow-anchor off (Firefox drifted up to 900px on the vertical slideshow). Specificity 0,3,0 equals the :defined vertical snap rule, so it wins by coming later in the file, no !important
   - .carousel__slide[data-slide-move]: the two slides that move (leaving and arriving); JS sets --stf-carousel-move-from / -to as full translate values and only listens to animationend/animationcancel. 'both' keeps the leaving slide at its end point until JS cleans up (no one-frame flash) and the arriving one at its start. Duration = 2 x base (600ms); base.css reduced-motion rule already shortens animation-duration, so no extra rule here
   - @keyframes carousel-slide-move: only translate (compositor)
@@ -422,6 +423,14 @@
     flex-direction: column;
     overflow: hidden;
     scroll-snap-type: y mandatory;
+  }
+
+  .carousel--controls-end:defined .carousel__controls ~ .carousel__track {
+    overflow: hidden auto;
+
+    .carousel__slide {
+      scroll-snap-stop: always;
+    }
   }
 
   @media (min-width: 48em) {

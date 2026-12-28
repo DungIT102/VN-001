@@ -1,10 +1,14 @@
-/* video-player: <video-player data-mode="click|auto"> around a Shopify-hosted <video>. The server
-   output works without this file (cover image, native controls); JS only switches data-state
-   (idle, loading, playing, paused), `hidden`, `controls`, the toggle's name, the video's tab stop
-   and the text of the "loading" live region.
-   click: the cover button starts the video with sound; "video-player:play" (bubbles) pauses the
-   other click players. auto: muted loop that plays only while seen, with a pause button.
-   Anything the customer did with the native controls before this file ran is kept. */
+/* video-player: <video-player data-mode="click|auto"> around a Shopify-hosted <video> and one
+   button[data-video-toggle]. The server output works without this file (cover image, native
+   controls); JS takes the controls away, shows the button, writes data-state (idle, loading,
+   playing, paused), keeps the button name matched to it and writes the status live region.
+   click: plays with sound on a press, and a press during a start that has not played yet cancels
+   it; "video-player:play" (bubbles) pauses the other click players. auto: muted loop that plays
+   only while seen, until the customer pauses it.
+   A file that cannot play leaves the button, which tries again; data-error is on the element
+   while the error message is current, so CSS can show it.
+   Anything the customer did with the native controls before this file ran is kept.
+   Loaded by a classic <script> or by import(). */
 if (!customElements.get('video-player')) {
   const PLAY_EVENT = 'video-player:play';
   const SEEN_RATIO = 0.25;
@@ -15,11 +19,10 @@ if (!customElements.get('video-player')) {
   customElements.define('video-player', class VideoPlayer extends HTMLElement {
     connectedCallback() {
       this.video = this.querySelector('video');
-      this.cover = this.querySelector('[data-video-cover]');
       this.toggle = this.querySelector('[data-video-toggle]');
       this.status = this.querySelector('[data-video-status]');
       this.isAuto = this.dataset.mode === 'auto';
-      if (!this.video || !(this.isAuto ? this.toggle : this.cover)) return;
+      if (!this.video || !this.toggle) return;
       this.abort = new AbortController();
       this.listen(window, 'pagehide', () => this.leave());
       this.listen(matchMedia('(max-width: 47.99em)'), 'change', () => {
@@ -28,8 +31,10 @@ if (!customElements.get('video-player')) {
       // A missing file reports on the last <source>, a decoding fault on the video; neither bubbles.
       this.listen(this.video.querySelector('source:last-of-type'), 'error', () => this.fail());
       this.listen(this.video, 'error', () => this.fail());
+      this.takeOverControls();
       if (this.isAuto) this.startAuto();
       else this.startClick();
+      if (this.hasNoSource()) this.fail();
     }
 
     disconnectedCallback() {
@@ -44,133 +49,44 @@ if (!customElements.get('video-player')) {
       target?.addEventListener(type, handler, { signal: this.abort.signal });
     }
 
+    takeOverControls() {
+      const hadFocus = document.activeElement === this.video;
+      this.video.controls = false;
+      // Firefox keeps a <video> without controls as a tab stop where no key does anything.
+      this.video.tabIndex = -1;
+      this.toggle.hidden = false;
+      if (hadFocus) this.toggle.focus({ preventScroll: true });
+    }
+
+    // The name always says what the icon shows: "Pause" only in the playing state.
+    render(state) {
+      this.dataset.state = state;
+      this.toggle.setAttribute('aria-label', this.toggle.dataset[state === 'playing' ? 'labelPause' : 'labelPlay']);
+    }
+
+    say(key) {
+      if (this.status) this.status.textContent = key ? this.status.dataset[key] : '';
+    }
+
+    // The spinner is visual only: a slow start is also said in the live region.
+    startNotice() {
+      this.stopNotice();
+      if (this.video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
+      this.noticeTimer = setTimeout(() => this.say('labelLoading'), LOADING_NOTICE_DELAY);
+    }
+
+    // An error message stays until the next try.
+    stopNotice() {
+      clearTimeout(this.noticeTimer);
+      if (!this.isBroken) this.say();
+    }
+
     // Picks the <source> for the current width just before playing, never on resize: Chromium
     // downloads after load() even with preload="none".
     reselectSource() {
       if (!this.isStale) return;
       this.isStale = false;
       this.video.load();
-    }
-
-    leave() {
-      // Not the customer's pause: auto drops "playing" first, so onNativePause() ignores the event.
-      if (this.isAuto && this.dataset.state === 'playing') this.dataset.state = 'idle';
-      this.video.pause();
-    }
-
-    fail() {
-      if (this.isAuto) {
-        this.giveUp();
-        return;
-      }
-      this.render('paused');
-      this.video.pause();
-    }
-
-    startClick() {
-      const video = this.video;
-      this.listen(this.cover, 'click', () => this.start());
-      this.listen(video, 'play', () => this.dispatchEvent(new CustomEvent(PLAY_EVENT, { bubbles: true })));
-      this.listen(video, 'playing', () => this.render('playing'));
-      this.listen(video, 'pause', () => this.onPause());
-      // The cover comes back only once the customer has left full screen (webkit* is iOS).
-      ['ended', 'fullscreenchange', 'webkitfullscreenchange', 'webkitendfullscreen'].forEach((type) => {
-        this.listen(video, type, (event) => this.finish(event));
-      });
-      this.listen(document, PLAY_EVENT, (event) => {
-        if (event.target !== this) video.pause();
-      });
-      this.render(this.initialState());
-    }
-
-    initialState() {
-      const { paused, ended, played } = this.video;
-      if (ended) return 'idle';
-      if (!paused) return 'playing';
-      return played.length || this.isFullscreen() ? 'paused' : 'idle';
-    }
-
-    // Click mode only. Focus follows whichever of the button and the video is about to disappear.
-    render(state) {
-      const hasCover = state === 'idle' || state === 'loading';
-      const hadFocus = document.activeElement === (hasCover ? this.video : this.cover);
-      this.dataset.state = state;
-      this.video.controls = !hasCover;
-      this.cover.hidden = !hasCover;
-      if (hadFocus) (hasCover ? this.cover : this.video).focus({ preventScroll: true });
-      this.stopNotice();
-      if (state === 'loading') this.startNotice();
-    }
-
-    // The spinner is visual only: a slow start is also said in the live region.
-    startNotice() {
-      if (!this.status) return;
-      this.noticeTimer = setTimeout(() => {
-        this.status.textContent = this.status.dataset.labelLoading;
-      }, LOADING_NOTICE_DELAY);
-    }
-
-    stopNotice() {
-      clearTimeout(this.noticeTimer);
-      if (this.status) this.status.textContent = '';
-    }
-
-    start() {
-      if (this.dataset.state === 'idle') {
-        this.render('loading');
-        this.reselectSource();
-        // play() stays in the click's own call stack: Safari only allows sound there.
-        this.video.play().catch((error) => this.onRefused(error));
-      }
-      // Safari does not focus a clicked button, also on extra clicks while loading;
-      // without this render() cannot tell where the customer is.
-      this.cover.focus({ preventScroll: true });
-    }
-
-    onRefused(error) {
-      if (this.dataset.state !== 'loading') return;
-      // AbortError: paused on purpose (another player, leaving the page), so offer the button again.
-      // Anything else (blocked, broken file): the native controls are the visible way out.
-      this.render(error.name === 'AbortError' ? 'idle' : 'paused');
-    }
-
-    onPause() {
-      // While loading, the rejected play() decides; at the end, finish() does.
-      if (this.dataset.state === 'playing' && !this.video.ended) this.render('paused');
-    }
-
-    finish(event) {
-      if (!this.video.ended) return;
-      if (event.type !== 'webkitendfullscreen' && this.isFullscreen()) return;
-      this.render('idle');
-    }
-
-    isFullscreen() {
-      const element = document.fullscreenElement ?? document.webkitFullscreenElement;
-      return element === this.video || Boolean(this.video.webkitDisplayingFullscreen);
-    }
-
-    startAuto() {
-      const video = this.video;
-      this.motion = matchMedia('(prefers-reduced-motion: reduce)');
-      if (this.choice === undefined) this.choice = this.earlyChoice();
-      this.isSeen = null;
-      const hadFocus = document.activeElement === video;
-      video.controls = false;
-      // Firefox keeps a <video> without controls as a tab stop where no key does anything.
-      video.tabIndex = -1;
-      this.toggle.hidden = false;
-      if (hadFocus) this.toggle.focus({ preventScroll: true });
-      this.listen(this.toggle, 'click', () => this.choose(this.isHeld() ? 'play' : 'pause'));
-      this.listen(this.motion, 'change', () => this.choose(null));
-      this.listen(document, 'visibilitychange', () => this.sync());
-      this.listen(window, 'pageshow', () => this.sync());
-      this.listen(video, 'pause', () => this.onNativePause());
-      this.listen(video, 'play', () => this.onNativePlay());
-      this.observer = new IntersectionObserver((entries) => this.see(entries.at(-1)), { threshold: [0, SEEN_RATIO] });
-      this.observer.observe(this);
-      if (this.isBroken || this.hasNoSource()) this.giveUp();
-      else this.sync();
     }
 
     // Every <source> failed before the listeners above existed. currentSrc tells this apart from a
@@ -180,13 +96,128 @@ if (!customElements.get('video-player')) {
       return Boolean(error) || (networkState === HTMLMediaElement.NETWORK_NO_SOURCE && currentSrc !== '');
     }
 
-    // A file that cannot play: no button (the cover stays), and focus moves to the video, not <body>.
-    giveUp() {
+    // Reached from the error events and from a rejected play(): the message is written once.
+    fail() {
+      if (this.isBroken) return;
+      this.stopNotice();
       this.isBroken = true;
-      const hadFocus = document.activeElement === this.toggle;
+      this.video.pause();
+      if (this.isAuto) this.sync();
+      else this.render('idle');
+      this.setAttribute('data-error', '');
+      this.say('labelError');
+    }
+
+    // A failed video only picks its sources again after load().
+    retry() {
+      this.isBroken = false;
+      this.isStale = true;
+      this.removeAttribute('data-error');
+      this.stopNotice();
+    }
+
+    leave() {
+      // Not the customer's pause: auto drops "playing" first, so onNativePause() ignores the event.
+      if (this.isAuto && this.dataset.state === 'playing') this.render('idle');
+      this.video.pause();
+    }
+
+    startClick() {
+      const video = this.video;
+      this.listen(this.toggle, 'click', () => this.pressClick());
+      this.listen(video, 'play', () => this.dispatchEvent(new CustomEvent(PLAY_EVENT, { bubbles: true })));
+      this.listen(video, 'playing', () => this.onPlaying());
+      this.listen(video, 'pause', () => this.onPause());
+      this.listen(video, 'ended', () => this.render('idle'));
+      this.listen(document, PLAY_EVENT, (event) => {
+        if (event.target !== this) video.pause();
+      });
+      this.render(this.initialState());
+    }
+
+    initialState() {
+      const { paused, ended, played } = this.video;
+      if (ended || this.isBroken) return 'idle';
+      if (!paused) return 'playing';
+      return played.length ? 'paused' : 'idle';
+    }
+
+    pressClick() {
+      const state = this.dataset.state;
+      // Not paused: playing, or a start or resume still on its way, which this press cancels.
+      if (!this.video.paused) {
+        this.stopPlayback(state);
+        return;
+      }
+      if (this.isBroken) this.retry();
+      // A resume stays "paused", with its frame on screen, until the video says it is playing.
+      // Only a start from the cover may change source: load() would lose a paused position.
+      if (state === 'idle') {
+        this.render('loading');
+        this.reselectSource();
+      }
+      this.startNotice();
+      // play() stays in the click's own call stack: Safari only allows sound there.
+      this.video.play().catch((error) => this.onRefused(error));
+    }
+
+    // A first start that is cancelled goes back to the cover; anything else keeps its frame.
+    stopPlayback(state) {
+      this.render(state === 'loading' ? 'idle' : 'paused');
+      this.stopNotice();
+      this.video.pause();
+    }
+
+    onPlaying() {
+      if (this.video.paused) return;
+      this.stopNotice();
+      this.render('playing');
+    }
+
+    // AbortError: paused on purpose (another player, leaving the page). NotAllowedError: blocked.
+    // Both leave the button, and a press tries again.
+    onRefused(error) {
+      if (error.name === 'NotSupportedError') {
+        this.fail();
+        return;
+      }
+      this.stopNotice();
+      if (this.dataset.state === 'loading') this.render('idle');
+    }
+
+    onPause() {
+      // While loading, the rejected play() decides; at the end, "ended" does.
+      if (this.dataset.state === 'playing' && !this.video.ended) this.render('paused');
+    }
+
+    startAuto() {
+      const video = this.video;
+      this.motion = matchMedia('(prefers-reduced-motion: reduce)');
+      if (this.choice === undefined) this.choice = this.earlyChoice();
+      this.isSeen = null;
+      // A video cloned from a <template> can ignore its muted attribute, and then may not autoplay.
+      video.muted = true;
+      this.listen(this.toggle, 'click', () => this.pressAuto());
+      // A new motion preference replaces an earlier "play", never the customer's pause.
+      this.listen(this.motion, 'change', () => this.choose(this.choice === 'pause' ? 'pause' : null));
+      this.listen(document, 'visibilitychange', () => this.sync());
+      this.listen(window, 'pageshow', () => this.sync());
+      this.listen(video, 'playing', () => this.stopNotice());
+      this.listen(video, 'pause', () => this.onNativePause());
+      this.listen(video, 'play', () => this.onNativePlay());
+      this.observer = new IntersectionObserver((entries) => this.see(entries.at(-1)), { threshold: [0, SEEN_RATIO] });
+      this.observer.observe(this);
       this.sync();
-      if (hadFocus) this.video.focus({ preventScroll: true });
-      this.toggle.hidden = true;
+    }
+
+    pressAuto() {
+      if (this.dataset.state === 'playing') {
+        this.choose('pause');
+        return;
+      }
+      if (this.isBroken) this.retry();
+      this.choose('play');
+      this.startNotice();
     }
 
     // sync() writes data-state before it calls pause() or play(), so an event that contradicts the
@@ -225,8 +256,9 @@ if (!customElements.get('video-player')) {
       const isHeld = this.isHeld();
       const wasIdle = this.dataset.state === 'idle';
       const isWanted = !isHeld && this.isSeen === true && !document.hidden;
-      this.dataset.state = isHeld ? 'paused' : isWanted ? 'playing' : 'idle';
-      this.toggle.setAttribute('aria-label', this.toggle.dataset[isHeld ? 'labelPlay' : 'labelPause']);
+      // A broken file reads "idle", like a click player that failed.
+      this.render(isWanted ? 'playing' : isHeld && !this.isBroken ? 'paused' : 'idle');
+      if (!isWanted) this.stopNotice();
       // Until the first observation, leave a video the customer already started alone.
       if (this.isSeen === null) return;
       if (!isWanted) {
@@ -234,11 +266,14 @@ if (!customElements.get('video-player')) {
       } else if (this.video.paused) {
         // A frame the customer froze stays; one that was out of view or never played can restart.
         if (wasIdle || !this.video.played.length) this.reselectSource();
-        // Refused (not merely interrupted): hold, so the button reads "Play" and can retry.
-        this.video.play().catch((error) => {
-          if (error.name !== 'AbortError') this.choose('pause');
-        });
+        this.video.play().catch((error) => this.onAutoRefused(error));
       }
+    }
+
+    // Blocked (not merely interrupted): hold, so the button reads "Play" and can retry.
+    onAutoRefused(error) {
+      if (error.name === 'NotSupportedError') this.fail();
+      else if (error.name !== 'AbortError') this.choose('pause');
     }
   });
 }

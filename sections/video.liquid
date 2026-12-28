@@ -148,28 +148,28 @@
             assign pause_label = 'video.pause' | t
           endif
         -%}
-        {%- if playback == 'auto' -%}
-          <button
-            type="button"
-            class="s-video__toggle"
-            data-video-toggle
-            hidden
-            aria-label="{{ pause_label }}"
-            data-label-play="{{ play_label }}"
-            data-label-pause="{{ pause_label }}"
-          >
-            {%- render 'icon', name: 'pause' -%}
-            {%- render 'icon', name: 'play' -%}
-          </button>
-        {%- else -%}
-          <button type="button" class="s-video__cover" data-video-cover hidden aria-label="{{ play_label }}">
-            <span class="s-video__icon">
-              {%- render 'icon', name: 'play' -%}
-            </span>
-          </button>
-          {%- comment -%}Printed empty at load so that screen readers announce the text video-player.js writes later.{%- endcomment -%}
-          <span class="visually-hidden" role="status" data-video-status data-label-loading="{{ 'video.loading' | t }}"></span>
-        {%- endif -%}
+        <button
+          type="button"
+          class="s-video__toggle"
+          data-video-toggle
+          hidden
+          aria-label="{{ play_label }}"
+          data-label-play="{{ play_label }}"
+          data-label-pause="{{ pause_label }}"
+        >
+          <span class="s-video__icon">
+            {%- render 'icon', name: 'pause', class: 's-video__toggle-pause' -%}
+            {%- render 'icon', name: 'play', class: 's-video__toggle-play' -%}
+          </span>
+        </button>
+        {%- comment -%}Printed empty at load so that screen readers announce the text video-player.js writes later.{%- endcomment -%}
+        <span
+          class="visually-hidden"
+          role="status"
+          data-video-status
+          data-label-loading="{{ 'video.loading' | t }}"
+          data-label-error="{{ 'video.error' | t }}"
+        ></span>
       </video-player>
       <script src="{{ 'video-player.js' | asset_url }}" defer></script>
     {%- else -%}
@@ -197,9 +197,11 @@
   .s-video__heading: the header block prints an empty box in the editor, so the block padding sits only on a box with content
   .s-video__player: width 100% keeps the frame full width when max-height applies; video-player is inline by default
   .s-video__media: the transparent poster in the markup lets the cover image below show through; without it Chromium paints an opaque grey box until playback
-  .s-video__player:has(> … :focus-visible)::after: two-colour ring above the picture, a single outline can vanish into a frame; also for the cover button, whose disc can be off screen (Firefox does not scroll a partly visible element on focus)
-  .s-video__cover:focus-visible: the disc gets its own ring: a light line between two dark ones, so it shows next to a light or dark disc on any picture
-  .s-video__icon, .s-video__toggle: hover tints the disc with 16% of the text colour; the icon colour never changes, so contrast holds through the transition
+  .s-video__toggle: covers the whole frame; the video script shows it, so without JS the native controls stay clickable
+  .s-video__player:has(> … :focus-visible)::after: two-colour ring above the picture around the whole frame, a single outline can vanish into a picture; the disc can be off screen (Firefox does not scroll a partly visible element on focus). It replaces the button outline
+  .s-video__icon: the light and dark rings keep the disc visible on any picture whatever the scheme; hover tints it with 16% of the text colour
+  .s-video__player[data-state='playing'] .s-video__icon: the disc fades out while playing and returns on hover and keyboard focus; on touch screens the autoplay pause button stays visible (WCAG 2.2.2)
+  .s-video__player[data-error] > [data-video-status]: video-player.js sets data-error when playback fails; the line it wrote leaves visually-hidden for the bottom of the frame, below the disc, and presses go through it to the button. Until then it is transparent as well, so Chromium does not count its move as a layout shift
   .s-video__player[data-state] .s-video__icon::after: loading arc; base.css reduced motion stops it, the gap still marks loading
 {% endcomment %}
 {%- stylesheet -%}
@@ -246,7 +248,7 @@
   .s-video__picture,
   .s-video__media,
   .s-video__placeholder,
-  .s-video__cover {
+  .s-video__toggle {
     position: absolute;
     inset: 0;
   }
@@ -254,7 +256,7 @@
   .s-video__image,
   .s-video__media,
   .s-video__placeholder,
-  .s-video__cover {
+  .s-video__toggle {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -268,7 +270,7 @@
     visibility: hidden;
   }
 
-  .s-video__player:has(> :is(.s-video__media, .s-video__cover):focus-visible)::after {
+  .s-video__player:has(> :is(.s-video__media, .s-video__toggle):focus-visible)::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -277,19 +279,14 @@
     pointer-events: none;
   }
 
-  .s-video__cover,
   .s-video__icon,
   .s-video__toggle {
     display: grid;
     place-items: center;
   }
 
-  .s-video__icon,
-  .s-video__toggle {
-    border-radius: var(--stf-radius-full);
-    color: var(--stf-scheme-text);
-    background-color: var(--stf-scheme-bg);
-    transition: background-color var(--stf-duration-base) var(--stf-ease-out);
+  .s-video__toggle:focus-visible {
+    outline: none;
   }
 
   .s-video__icon {
@@ -297,36 +294,39 @@
     position: relative;
     width: var(--stf-size-64);
     height: var(--stf-size-64);
+    border-radius: var(--stf-radius-full);
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
+    box-shadow:
+      0 0 0 var(--stf-border-thin) var(--stf-color-on-media),
+      0 0 0 var(--stf-border-bold) var(--stf-color-scrim);
+    transition: opacity var(--stf-duration-base) var(--stf-ease-out);
   }
 
-  .s-video__toggle {
-    position: absolute;
-    inset-block-end: var(--stf-space-16);
-    inset-inline-end: var(--stf-space-16);
-    width: var(--stf-size-44);
-    height: var(--stf-size-44);
-  }
-
-  .s-video__cover:hover .s-video__icon,
-  .s-video__toggle:hover {
-    background-color: color-mix(in srgb, var(--stf-scheme-text) 16%, var(--stf-scheme-bg));
-  }
-
-  .s-video__cover:focus-visible {
-    outline: none;
-  }
-
-  .s-video__cover:focus-visible .s-video__icon,
-  .s-video__toggle:focus-visible {
-    outline: var(--stf-border-bold) solid var(--stf-color-on-media);
-    outline-offset: var(--stf-border-bold);
-    box-shadow: 0 0 0 calc(var(--stf-border-bold) * 3) var(--stf-color-scrim);
-  }
-
-  .s-video__player:is([data-state='playing'], [data-state='paused']) > .s-video__cover,
-  .s-video__player:not([data-state='paused']) .s-video__toggle > :last-child,
-  .s-video__player[data-state='paused'] .s-video__toggle > :first-child {
+  .s-video__player:not([data-state='playing']) .s-video__toggle-pause,
+  .s-video__player[data-state='playing'] .s-video__toggle-play {
     display: none;
+  }
+
+  .s-video__player[data-state='playing'] .s-video__icon {
+    opacity: 0;
+  }
+
+  .s-video__toggle:focus-visible > .s-video__icon {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .s-video__toggle:hover > .s-video__icon {
+      opacity: 1;
+      background-color: color-mix(in srgb, var(--stf-scheme-text) 16%, var(--stf-scheme-bg));
+    }
+  }
+
+  @media (hover: none) {
+    .s-video__player[data-mode='auto'] .s-video__icon {
+      opacity: 1;
+    }
   }
 
   .s-video__player[data-state='loading'] .s-video__icon::after {
@@ -359,9 +359,28 @@
   .s-video__hint {
     position: relative;
     margin-block-end: var(--stf-space-16);
+  }
+
+  .s-video__hint,
+  .s-video__player[data-error] > [data-video-status] {
     padding: var(--stf-space-8) var(--stf-space-16);
     text-align: center;
     background-color: var(--stf-scheme-bg);
+  }
+
+  .s-video__player:not([data-error]) > [data-video-status] {
+    opacity: 0;
+  }
+
+  .s-video__player[data-error] > [data-video-status] {
+    inset: auto var(--stf-space-16) var(--stf-space-16);
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+    pointer-events: none;
   }
 
   @media (min-width: 48em) {
@@ -381,8 +400,7 @@
   }
 
   @media (forced-colors: active) {
-    .s-video__icon,
-    .s-video__toggle {
+    .s-video__icon {
       border: var(--stf-border-thin) solid ButtonText;
     }
 
@@ -424,6 +442,7 @@
       "type": "select",
       "id": "playback",
       "label": "t:video.settings.playback.label",
+      "info": "t:video.settings.playback.info",
       "options": [
         { "value": "click", "label": "t:video.settings.playback.options.click" },
         { "value": "auto", "label": "t:video.settings.playback.options.auto" }

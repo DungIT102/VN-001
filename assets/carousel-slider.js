@@ -10,6 +10,9 @@
    and data-running (CSS animates / holds). Pauses keep the time left (this.remaining) and resume from it; any slide change
    or Play restarts the full interval. Mouse focus does not pause here (a click leaves focus on the button, the bar would
    stand still for good); only :focus-visible does. Without data-progress the timer restarts in full on every sync, as before.
+   Wheel: on a vertical track (CSS decides) the wheel listener is not passive and one gesture moves one slide; at the first
+   and last slide the event is left alone, so the page scrolls on. CSS alone is not enough: Chromium snaps a 100px notch
+   back, so the visitor is stuck and the page does not move either. See onWheel(). Other tracks keep a passive listener.
    Hooks for state code (autoplay): this.go(index, behavior), this.index, this.slides, this.signal.
    Follow: data-carousel-follow inside a <dialog> jumps on overlay:open to the slide (data-media-id) holding the clicked
    [commandfor=dialog.id] opener; an opener outside any slide: the slide shown by the carousel next to it, read via its
@@ -25,6 +28,17 @@ if (!customElements.get('carousel-slider')) {
   const MODEL = 'product-model';
   // YouTube and Vimeo: each player ignores the command of the other
   const EMBED_PAUSE_COMMANDS = ['{"event":"command","func":"pauseVideo","args":""}', '{"method":"pause"}'];
+  // Wheel stepping: a pause this long ends a gesture (mouse notches, trackpad swipe and its momentum)
+  const WHEEL_QUIET_MS = 200;
+  // Longest a gesture that does not fade (spinning wheel, new swipe) waits before the next step
+  const WHEEL_HOLD_MS = 500;
+  // Smaller deltas after the hold are taken for the flat end of trackpad momentum
+  const WHEEL_MIN_DELTA = 30;
+  // Share of the frame (or of the window, if the frame is taller) that must be on screen before the wheel changes slides
+  const WHEEL_VIEW_SHARE = 0.75;
+  const WHEEL_LINE_PX = 40;
+  // Keys the browser scrolls a vertical track with on its own; the arrows go through go()
+  const SCROLL_KEYS = ['PageUp', 'PageDown', 'Home', 'End', ' '];
 
   customElements.define('carousel-slider', class CarouselSlider extends HTMLElement {
     connectedCallback() {
@@ -39,6 +53,8 @@ if (!customElements.get('carousel-slider')) {
       this.interval = parseInt(this.dataset.interval, 10) || 5000;
       this.remaining = this.interval;
       this.startedAt = 0;
+      this.wheelStep = null;
+      this.lastWheel = { at: 0, size: 0 };
       this.status = this.querySelector('[data-carousel-status]');
       this.counter = this.querySelector('[data-carousel-counter]');
       if (!track || this.slides.length < 2) return;
@@ -54,6 +70,7 @@ if (!customElements.get('carousel-slider')) {
         this.endSlide();
         if (this.hasAttribute('data-static-wide')) this.applyMode();
         this.readAxis();
+        this.listenWheel();
         // Same slide: show() returns early, so no sync() runs and the progress timer is not restarted or doubled
         this.go(this.usedPlayerIndex() ?? this.index, 'instant');
       });
@@ -76,7 +93,8 @@ if (!customElements.get('carousel-slider')) {
         }
       }, { root: track, threshold: 0.6 });
       this.applyMode();
-      ['pointerdown', 'wheel', 'touchstart'].forEach((type) => on(track, type, this, { passive: true }));
+      ['pointerdown', 'touchstart'].forEach((type) => on(track, type, this, { passive: true }));
+      this.listenWheel();
 
       on(document, 'shopify:block:select', this);
       if (this.hasAttribute('data-carousel-follow')) {
@@ -119,6 +137,71 @@ if (!customElements.get('carousel-slider')) {
 
     get isStatic() {
       return this.hasAttribute('data-static-wide') && !!this.wide && this.wide.matches;
+    }
+
+    // A blocking wheel listener only where the wheel steps slides; added again when the axis changes, as passive is fixed per listener
+    listenWheel() {
+      this.isWheelStepping = this.isVertical && !this.isStatic;
+      this.track.removeEventListener('wheel', this);
+      this.track.addEventListener('wheel', this, { passive: !this.isWheelStepping, signal: this.signal });
+    }
+
+    // One gesture, one slide. Left alone (native scroll): zoom, sideways swipes, the first and last slide
+    onWheel(event) {
+      const unit = [1, WHEEL_LINE_PX, window.innerHeight][event.deltaMode];
+      const delta = event.deltaY * unit;
+      // Not cancelable: the browser is already scrolling, a step on top of it would move twice
+      if (!delta || event.ctrlKey || !event.cancelable || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      if (this.holdsWheel(delta)) {
+        event.preventDefault();
+        return;
+      }
+      const direction = Math.sign(delta);
+      const goal = this.index + direction;
+      if (goal < 0 || goal >= this.slides.length) {
+        // Same gesture that just stepped slides: Firefox keeps it on the track until a long pause, so the page is moved by hand
+        if (!this.wheelStep) return;
+        event.preventDefault();
+        window.scrollBy({ top: delta, behavior: 'instant' });
+        return;
+      }
+      event.preventDefault();
+      // Mostly out of view: the change would go unseen. Move the page by hand, natively the track would take the wheel
+      if (!this.isMostlyInView() && this.canPageScroll(direction)) {
+        window.scrollBy({ top: delta, behavior: 'instant' });
+        return;
+      }
+      this.wheelStep = { at: performance.now(), direction };
+      this.go(goal);
+    }
+
+    // True while the event still belongs to the last step: the slide is moving, or the same gesture goes on
+    holdsWheel(delta) {
+      const now = performance.now();
+      const last = this.lastWheel;
+      const size = Math.abs(delta);
+      this.lastWheel = { at: now, size };
+      const step = this.wheelStep;
+      if (!step) return false;
+      const isLong = now - step.at >= WHEEL_HOLD_MS;
+      if (this.moving && !isLong) return true;
+      if (Math.sign(delta) !== step.direction || now - last.at >= WHEEL_QUIET_MS) {
+        this.wheelStep = null; // a new gesture
+        return false;
+      }
+      // Momentum only fades; a delta that holds or grows is the visitor still scrolling
+      return !(isLong && size >= last.size && size >= WHEEL_MIN_DELTA);
+    }
+
+    isMostlyInView() {
+      const box = this.track.getBoundingClientRect();
+      const visible = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+      return visible >= Math.min(box.height, window.innerHeight) * WHEEL_VIEW_SHARE;
+    }
+
+    canPageScroll(direction) {
+      const page = document.scrollingElement;
+      return direction < 0 ? page.scrollTop > 0 : page.scrollTop + page.clientHeight < page.scrollHeight - 1;
     }
 
     // Also the first observe of every carousel: without data-static-wide nothing else here has an effect
@@ -207,15 +290,13 @@ if (!customElements.get('carousel-slider')) {
     handleEvent(event) {
       const type = event.type;
       const f = this.f;
+      // A stepping wheel must not end the glide or drop the observer window of the step it just made
+      if (type === 'wheel' && this.isWheelStepping) {
+        this.onWheel(event);
+        return;
+      }
       if (type === 'pointerdown' || type === 'wheel' || type === 'touchstart') {
-        // Reports for other slides were dropped during the window. They may land back where they were, which crosses no
-        // threshold, so ask for the real state again
-        if (Date.now() < this.until && !this.isStatic) {
-          this.observer.disconnect();
-          this.watchSlides();
-        }
-        this.until = 0; // user takes over the track: follow what they land on
-        this.endSlide();
+        this.yieldToUser();
         return;
       }
       if (type === 'animationend' || type === 'animationcancel') {
@@ -262,6 +343,18 @@ if (!customElements.get('carousel-slider')) {
         f.sel = false;
       }
       this.sync();
+    }
+
+    // The user scrolls the track their own way: follow what they land on
+    yieldToUser() {
+      // Reports for other slides were dropped during the window. They may land back where they were, which crosses no
+      // threshold, so ask for the real state again
+      if (Date.now() < this.until && !this.isStatic) {
+        this.observer.disconnect();
+        this.watchSlides();
+      }
+      this.until = 0;
+      this.endSlide();
     }
 
     isKeyFocus(element) {
@@ -399,7 +492,10 @@ if (!customElements.get('carousel-slider')) {
     onKey(event) {
       const target = event.target;
       if (this.isStatic) return; // nothing to step through: the keys keep their default
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // Before the Shift check: Shift+Space scrolls too
+      if (this.isVertical && SCROLL_KEYS.includes(event.key) && this.track.contains(target)) this.yieldToUser();
+      if (event.shiftKey) return;
       // A video seeks with the arrows; an open 3D model keeps them to itself (product-model.js)
       if (target.closest && target.closest('input, textarea, select, video, [contenteditable]')) return;
       const keys = this.isVertical ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];

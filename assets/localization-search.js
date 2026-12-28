@@ -1,4 +1,5 @@
 /* localization-search: filters the country/language list of the localization dialog. */
+const HEIGHT = '--stf-localization-height';
 const strip = (text) =>
   text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').trim();
 const all = (root, name) => root.querySelectorAll('[data-localization-search-' + name + ']');
@@ -11,15 +12,26 @@ class LocalizationSearch extends HTMLElement {
     all(this, 'field')[0].hidden = false;
     // autofocus: showModal() focuses the box; touch keeps focus on the close button (no keyboard pop-up)
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) this.input.autofocus = true;
-    this.input.addEventListener('input', () => this.filter(), opts);
-    this.closest('dialog').addEventListener('overlay:close', () => {
+    const dialog = this.closest('dialog');
+    this.input.addEventListener('input', () => {
+      this.holdHeight(dialog);
+      this.filter();
+    }, opts);
+    dialog.addEventListener('overlay:close', () => {
       this.input.value = '';
       if (this.rows) this.filter();
+      dialog.style.removeProperty(HEIGHT);
     }, opts);
   }
 
   disconnectedCallback() {
     this.abort.abort();
+  }
+
+  // once per open, before any row is hidden: a box that opened upwards must not shrink (CSS caps the value)
+  holdHeight(dialog) {
+    if (!dialog.open || dialog.style.getPropertyValue(HEIGHT)) return;
+    dialog.style.setProperty(HEIGHT, dialog.offsetHeight + 'px');
   }
 
   filter() {

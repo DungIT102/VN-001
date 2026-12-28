@@ -29,12 +29,74 @@
   endif
 
   assign suggestions = settings.search_empty_collection
+  assign query_suggestions = predictive_search.resources.queries
+  # result grid: 1 column, from 48em 3 columns of the main area (narrower beside the suggestions)
+  assign card_sizes = '(min-width: 90em) 444px, (min-width: 48em) 31vw, 90vw'
+  if query_suggestions.size > 0
+    assign card_sizes = '(min-width: 90em) 327px, (min-width: 48em) 22vw, 90vw'
+  endif
 -%}
 
-<div class="predictive-search" data-results-count="{{ total_count }}">
+{%- capture collection_items -%}
+  {%- for collection in result_collections limit: 5 -%}
+    {%- liquid
+      assign collection_image = collection.image | default: collection.products.first.featured_image
+      # a landscape picture cropped to 4:5 needs about twice the card width in pixels
+      assign collection_sizes = card_sizes
+      if collection_image.aspect_ratio > 1
+        assign collection_sizes = '(min-width: 48em) 50vw, 170vw'
+      endif
+    -%}
+    <li class="predictive-search__collection">
+      <a class="predictive-search__collection-link" href="{{ collection.url }}">
+        <span class="predictive-search__collection-media">
+          {%- if collection_image != blank -%}
+            {{
+              collection_image
+              | image_url: width: 1000
+              | image_tag:
+                alt: '',
+                class: 'predictive-search__collection-image',
+                widths: '165, 330, 510, 750, 1000',
+                sizes: collection_sizes,
+                loading: 'lazy'
+            }}
+          {%- endif -%}
+        </span>
+        <span class="predictive-search__collection-title body-xs">{{ collection.title | escape }}</span>
+      </a>
+    </li>
+  {%- endfor -%}
+{%- endcapture -%}
+
+<div class="predictive-search{% if query_suggestions.size > 0 %} predictive-search--suggestions{% endif %}" data-results-count="{{ total_count }}">
   {%- if total_count > 0 -%}
     <p hidden data-live-text>{{ 'predictive_search.results_count' | t: count: total_count }}</p>
-    <div class="predictive-search__tabs" role="tablist" aria-label="{{ 'predictive_search.tabs_label' | t | escape }}">
+  {%- elsif predictive_search.performed -%}
+    <p hidden data-live-text>{{ 'search.no_results' | t: terms: predictive_search.terms }}</p>
+  {%- endif -%}
+
+  {%- if query_suggestions.size > 0 -%}
+    <div class="predictive-search__suggestions">
+      <h3 class="search-drawer__heading body-xs">{{ 'predictive_search.suggestions_heading' | t }}</h3>
+      <ul class="predictive-search__suggestions-list" role="list">
+        {%- for query in query_suggestions limit: 5 -%}
+          {%- liquid
+            # highlight could split an entity (terms "a" inside "&amp;"), so only text that needs no escaping is highlighted
+            assign query_label = query.text | escape
+            if query_label == query.text
+              assign query_label = query_label | highlight: predictive_search.terms
+            endif
+          -%}
+          <li><a class="predictive-search__suggestion body-md" href="{{ routes.search_url }}?q={{ query.text | url_encode }}&amp;options%5Bprefix%5D=last">{{ query_label }}</a></li>
+        {%- endfor -%}
+      </ul>
+    </div>
+  {%- endif -%}
+
+  <div class="predictive-search__main">
+  {%- if total_count > 0 -%}
+    <div class="predictive-search__tabs" role="tablist" aria-label="{{ 'predictive_search.tabs_label' | t }}">
       {%- if count_products > 0 -%}
         <button type="button" class="predictive-search__tab body-xs" role="tab" id="PredictiveSearch-Tab-products" aria-controls="PredictiveSearch-Panel-products" aria-selected="{% if selected_type == 'products' %}true{% else %}false{% endif %}"{% unless selected_type == 'products' %} tabindex="-1"{% endunless %}>{{ 'predictive_search.products' | t }}</button>
       {%- endif -%}
@@ -50,7 +112,7 @@
       <div class="predictive-search__panel" role="tabpanel" id="PredictiveSearch-Panel-products" aria-labelledby="PredictiveSearch-Tab-products"{% unless selected_type == 'products' %} hidden{% endunless %}>
         <ul class="predictive-search__grid" role="list">
           {%- for product in result_products limit: 8 -%}
-            {%- render 'search-result-card', product: product -%}
+            {%- render 'search-result-card', product: product, sizes: card_sizes, show_sale: true -%}
           {%- endfor -%}
         </ul>
       </div>
@@ -58,10 +120,8 @@
 
     {%- if count_collections > 0 -%}
       <div class="predictive-search__panel" role="tabpanel" id="PredictiveSearch-Panel-collections" aria-labelledby="PredictiveSearch-Tab-collections"{% unless selected_type == 'collections' %} hidden{% endunless %}>
-        <ul class="predictive-search__links" role="list">
-          {%- for collection in result_collections limit: 5 -%}
-            <li><a class="predictive-search__link body-md" href="{{ collection.url }}">{{ collection.title | escape }}</a></li>
-          {%- endfor -%}
+        <ul class="predictive-search__grid" role="list">
+          {{- collection_items -}}
         </ul>
       </div>
     {%- endif -%}
@@ -75,8 +135,9 @@
         </ul>
       </div>
     {%- endif -%}
+
+    <button type="submit" class="predictive-search__view-all body-xs" form="SearchDrawer-Form">{{ 'predictive_search.view_all' | t }}</button>
   {%- elsif predictive_search.performed -%}
-    <p hidden data-live-text>{{ 'search.no_results' | t: terms: predictive_search.terms }}</p>
     {%- capture no_results_message -%}
       <p class="predictive-search__message body-md">{{ 'search.no_results' | t: terms: predictive_search.terms }}</p>
     {%- endcapture -%}
@@ -87,7 +148,7 @@
           <h3 class="search-drawer__heading body-xs">{{ 'search.suggestions_heading' | t }}</h3>
           <ul class="search-drawer__grid" role="list">
             {%- for product in suggestions.products limit: 4 -%}
-              {%- render 'search-result-card', product: product -%}
+              {%- render 'search-result-card', product: product, sizes: '(min-width: 90em) 325px, (min-width: 48em) 23vw, 42vw', show_sale: true -%}
             {%- endfor -%}
           </ul>
         </div>
@@ -96,6 +157,7 @@
     {{ no_results_message }}
     {%- endif -%}
   {%- endif -%}
+  </div>
 </div>
 
 {%- # theme-check-enable ValidScopedCSSClass -%}
