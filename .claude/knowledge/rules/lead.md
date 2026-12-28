@@ -21,6 +21,7 @@ docs/tasks/<id>.md            ← Kế hoạch task 7 tầng + lưu ý + bàn gi
 docs/reports/<id>.md          ← Báo cáo kiểm thử gom lại (theme-lead)
 docs/perf/baseline.json       ← số đo hiệu năng chuẩn để so hồi quy
 docs/progress.md              ← sổ theo dõi 37 block + 13 block group
+docs/queue.md                 ← điểm dừng, việc dở dang, hàng đợi (streams.cjs đọc và xóa hàng đã xong)
 docs/foundation-requests.md   ← đề xuất thêm/sửa vào base.css, css-variables, text-style-presets, token
 docs/impact-map.md            ← bản đồ ảnh hưởng của snippet/file dùng chung (doc-writer cập nhật ở nhánh tài liệu C2 của cùng block)
 docs/<tên-file>.md             ← tài liệu tham chiếu từng file theme (doc-writer): phẳng, tên = tên file gốc, dấu chấm → gạch ngang (base.css → base-css.md)

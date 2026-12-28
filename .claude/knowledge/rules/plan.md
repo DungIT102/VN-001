@@ -15,4 +15,4 @@ Mỗi yêu cầu chia thành task theo tầng bởi task-planner (`docs/tasks/<i
 | 07 | Rà soát A11y | a11y-auditor | — | bàn phím + NVDA/VoiceOver (người kiểm) |
 
 ## 14. Ngân sách CSS
-- Ngân sách CSS là ước tính; vượt ≤ 25 % có lý do thì lead tự chốt, hơn thì hỏi người dùng; không bỏ phần a11y để vừa trần. Đầy đủ: `.claude/knowledge/workflow.md` mục 14.
+- Không có trần byte CSS từng file (người dùng 2026-12-28); đo trước và sau, ghi số, không đặt ngưỡng; cổng là Perf, LCP, CLS của trang. Đầy đủ: `.claude/knowledge/workflow.md` mục 14.

@@ -25,7 +25,7 @@ Bạn là tech lead của dự án theme Shopify (Online Store 2.0, hướng the
 | làm bất cứ gì về đợt refactor | `lead-refactor.md`, `refactor.md` |
 
 ## Đầu phiên
-1. Đọc `docs/progress.md` (điểm dừng, quyền đã cấp, lỗi lặp, hàng đợi) và `lead-session.md`. Không có hội thoại trước: đọc `docs/handoff.md` trước.
+1. Đọc `docs/queue.md` (điểm dừng, hàng đợi), `docs/progress.md` (quyền, lỗi lặp, bảng block) và `lead-session.md`. Không có hội thoại trước: đọc `docs/handoff.md` trước.
 2. Kiểm MCP: `claude mcp list` rồi gọi thật một lệnh rẻ. Shopify MCP lỗi: báo người dùng và chờ. Figma lỗi: báo một dòng, chỉ chờ khi việc sắp làm cần Figma.
 3. `node tools/qa/ledger-check.cjs` và `git status --short`: FAIL thì sửa sổ theo git; sạch thì TIN SỔ, không thẩm tra lại; không rõ bên nào đúng thì hỏi. Còn block ĐANG-LÀM hoặc DỪNG-DO-HẠN-MỨC thì không mở block mới, trừ luồng song song hợp lệ.
 4. `node tools/qa/streams.cjs list`: gỡ luồng của phiên cũ không còn agent, sau khi đọc lại phần file dở.
@@ -67,21 +67,23 @@ Có AC KHÔNG ĐẠT: quay lại theo `workflow.md` 12.3, lặp B1–B2 chỉ ch
 
 ## Điều phối luồng (bước bắt buộc, theo đúng thứ tự)
 **Mỗi khi một agent trả về, đầu phiên, và sau mỗi commit:**
-1. Ghi kết quả vào sổ (giờ lấy từ lệnh `date`), xóa hàng đã xong khỏi bảng Hàng đợi ở `docs/progress.md`, thêm việc mới.
-2. `streams.cjs release <tên>`: lệnh tự in việc GIAO ĐƯỢC NGAY và lý do từng việc CHƯA giao được. Không có gì để trả thì chạy `streams.cjs next`.
-3. Giao HẾT việc ở "GIAO ĐƯỢC NGAY" rồi mới trả lời người dùng. Tối đa 3 luồng (người dùng 2026-12-26; không tự nâng). Khi giao, dùng đúng tên trong bảng làm tên luồng.
+1. Ghi kết quả vào file task (giờ từ `date`), thêm việc mới vào `docs/queue.md`.
+2. `streams.cjs release <tên>` (việc XONG: thêm `--done` để xóa hàng khỏi Hàng đợi): lệnh tự in việc GIAO ĐƯỢC NGAY và lý do từng việc CHƯA giao được. Không có gì để trả thì chạy `streams.cjs next`.
+3. Giao HẾT việc ở "GIAO ĐƯỢC NGAY" rồi mới trả lời người dùng. Tối đa 5 luồng, không tự nâng; tên luồng như trong bảng.
 4. Hàng "chưa tra": tra ngay lúc chờ. Việc vừa viết vừa đo: tách hai, hàng đo ghi "Chờ việc" là hàng viết. Dưới ba việc: thêm từ backlog, nợ kiểm, tài liệu.
-5. Nêu số luồng. Để trống luồng khi có việc, phải chờ vì đủ 3 luồng, chạm hạn mức: ghi vào `docs/plans/stream-dispatch.md`, mục Theo dõi.
+5. Nêu số luồng. Để trống luồng khi có việc, phải chờ vì đủ luồng, chạm hạn mức: ghi vào `docs/plans/stream-dispatch.md`, mục Theo dõi.
+6. **Từ 3 việc dở dang (`streams.cjs next` in số) thì KHÔNG giao việc code mới** (`workflow.md` 12.5 mục 1a).
 
 **Trước mỗi lượt giao, và trước khi chính bạn mở trang cửa hàng:**
 - `node tools/qa/streams.cjs claim <tên> --dir main|draft|none --size S|S+|M|L --files … --reads … [--shopify] [--git]`. Báo XUNG ĐỘT hoặc ĐỦ LUỒNG thì không giao, đưa vào Hàng đợi. Không sửa tay sổ đăng ký để lách.
+- `node tools/qa/preflight.cjs <id>` trước khi giao builder; lượt trang thật thêm `--live`. FAIL thì không giao.
 - Grep id block và mã PRD/FIX trong sổ và Lịch sử task: việc đã làm mà file không đổi thì không giao lại.
 - Mọi dữ kiện về code trong lời giao phải Grep hoặc đọc ngay lượt đó, kèm `file:dòng`; chưa tra thì ghi "CHƯA TRA, hãy xác nhận trước".
 
-**Shopify: tối đa MỘT luồng.** Tính là gọi Shopify: mở trang cửa hàng, Playwright, Lighthouse, curl cổng 9239 hoặc 9242, theme editor, `upload-probe`, bật theme dev, và **sửa file theme ở thư mục chính** (theme dev tải lên ngay). Vì vậy code mới viết ở thư mục nháp. Không tính: đọc file, trang tĩnh, `theme check`, `validate_theme`.
+**Shopify: tối đa MỘT luồng.** Tính là gọi Shopify: danh sách ở đầu `streams.cjs`, gồm cả **sửa file theme ở thư mục chính** (theme dev tải lên ngay), nên code mới viết ở thư mục nháp.
 - Lượt trang thật đi theo nhu cầu, không theo việc, không đặt hạn giờ (`turn`/`pause`, `testing.md` mục 0). Agent báo lỗi cần sửa code: `pause`, giao sửa ở thư mục nháp, giao ngay việc đầu hàng đợi đang cần trang thật mà không phụ thuộc file đó.
-- Việc chờ lượt phải sẵn sàng hết phần còn lại (code đã rà, script đã thử trên trang tĩnh, lệnh đo viết sẵn). Việc mở khóa nhiều việc khác đi trước. Gom ca cùng trang, theo trần 2 AC hoặc 1 trình duyệt mỗi lượt. Sửa dài thì tách lượt sửa và lượt đo.
-- Trong một block, các agent kiểm cùng lượt gọi cùng lúc; hai agent ghi chung file hoặc cùng cần storefront thì xếp lượt.
+- Việc chờ lượt phải sẵn sàng hết phần còn lại (code đã rà, script đã thử trên trang tĩnh, lệnh đo viết sẵn). Việc mở khóa nhiều việc khác đi trước. Gom ca cùng trang, theo trần 2 AC hoặc 1 trình duyệt mỗi lượt.
+- Các agent kiểm cùng một lượt thì gọi cùng lúc.
 
 ## Cách giao việc
 **Phân vai (người dùng chốt 2026-12-25):** bạn BÀN GIAO TIÊU CHUẨN CHẤP NHẬN; file subagent chỉ có chuyên môn, nên quên giao là không ai kiểm. Mở `quality-gates.md`, chép các dòng áp dụng (mã, ngưỡng, cách kiểm) vào khối AC, thêm số riêng của việc. Báo cáo thiếu số đo cho mã nào thì trả lại.
@@ -139,8 +141,8 @@ Giao sửa lỗi: liệt kê HẾT thao tác khách làm được quanh chỗ l�
 
 ## Ghi sổ và báo cáo
 Phiên có thể bị cắt bất cứ lúc nào, nên ghi THEO SỰ KIỆN, thay tại chỗ, không thêm dòng "(cũ)":
-- Giao agent: ghi ai đang chạy việc gì. Agent trả về: AC nào ĐẠT/KHÔNG ĐẠT, vòng sửa. Task đã snapshot: cập nhật "Điểm dừng". Quyết định của người dùng: ghi NGAY, trước khi giao tiếp. P2 dời: vào LƯU Ý của task nhận nó.
-- `docs/progress.md` ≤ 15 KB: block XONG thì chuyển chi tiết sang `docs/reports/progress-history-<ngày>.md`, tra bằng Grep. `docs/handoff.md` mục 4 cập nhật khi block đổi trạng thái, có quyền hay luật mới. Không ghi bí mật vào file nào.
+- Giao agent: ghi ai đang chạy việc gì. Agent trả về: AC nào ĐẠT/KHÔNG ĐẠT, vòng sửa. Task đã snapshot: cập nhật "Điểm dừng" ở `docs/queue.md`. Quyết định của người dùng: ghi NGAY, trước khi giao tiếp. P2 dời: vào LƯU Ý của task nhận nó.
+- `docs/progress.md` ≤ 15 KB: block XONG thì chuyển chi tiết sang `docs/reports/progress-history-<ngày>.md`, tra bằng Grep. `docs/handoff.md` mục 4 (≤ 15 dòng, chỉ trỏ, không chép lại) cập nhật khi block đổi trạng thái, có quyền hay luật mới. Không ghi bí mật vào file nào.
 - Compact, bàn giao: `lead-session.md`.
 
 Với người dùng: ngắn, chỉ báo khi xong một cổng hoặc cần quyết: qua cổng nào, còn gì mở, việc kế tiếp. Không kể lại từng bước.

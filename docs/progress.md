@@ -40,7 +40,7 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 ## Lỗi lặp (từ lần 2; chi tiết và mục đã khắc phục lâu: bản đầy đủ)
 | Dấu hiệu | Luật đang áp dụng, trạng thái |
 |---|---|
-| LEAD giao agent khi `claim` chưa thành công (1; 12-26, commit FIX-69) | thấy "ĐƯỢC GIAO" mới giao |
+| LEAD giao agent khi `claim` chưa thành công (3; 12-26 commit FIX-69; 28-12 `v3-sua-ten`; 28-12 23:0x `merge-v23`, gọi claim và Agent cùng lượt; chưa lần nào hỏng file) | câu nhắc KHÔNG đủ. Người dùng "Đồng ý" 28-12: hook `.claude/hooks/stream-guard.mjs` chặn khi lời giao không ghi "Luồng `<tên>`" đang đăng ký; thử `stream-guard-test.cjs` 10/10. Claim ở một lượt, Agent ở lượt SAU |
 | LEAD xếp việc tuần tự dù mở được luồng (3) | bước bắt buộc "Điều phối luồng" ở theme-lead.md; theo dõi |
 | LEAD giao thiếu tình huống, hoặc kèm dữ kiện sai (FIX-44; 3 lần 12-25; thiếu chiều cao cửa sổ 2 lần 12-26) | Grep trong lượt giao, kèm file:dòng; liệt kê hết thao tác; AC về che khuất PHẢI ghi bề rộng × cao 600 và 900 × chữ 100, 200 %; theo dõi |
 | LEAD sửa CSS sau lượt đo mà không đo lại (1); ghi luật khi chưa hỏi rõ ý (2) | đo lại đúng số đó (C9); hiểu hai cách thì hỏi trước |
@@ -53,10 +53,9 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 | Script kiểm PASS giả (3; 12-26 search, back-to-top; 28-12 `quick-view-t04-func` thoát 0 dù không tìm thấy nút, vì markup đã đổi tên) | lời giao viết script: chạy lúc tính năng TẮT, mọi ca phải FAIL (U2); script dừng giữa chừng phải thoát khác 0 (đã sửa script này); đọc log, không chỉ mã thoát |
 | Popup newsletter che nút khi kiểm (2) | `QA_NO_POPUP=1` |
 | Đo sai do giả lập (4; 12-26 LEAD quên isMobile, thanh cuộn 15 px) | 375/320: `isMobile` + `hasTouch`; chờ 300 ms sau khi đóng dialog; WebKit LUÔN qua `QA_BASE=https://127.0.0.1:9242` |
-| Trần CSS phải nâng (hơn 8); 12-28 PRD-37 vượt 6 trần không ai đo | ≤ 25 %: lead tự chốt; CHỜ NGƯỜI DÙNG: bỏ trần từng file như JS |
+| Trần CSS phải nâng (hơn 8) | người dùng BỎ trần 12-28, chỉ đo và ghi (`CLAUDE.md` §1) |
 | Mô tả PR sai (3); `git commit` bị từ chối | "Rủi ro hồi quy chỉ mô tả từ git diff"; tránh chữ bắt đầu bằng push/pull trong nội dung commit |
-| LEAD ghi file trong repo bằng script node chạy qua Bash, đi vòng hook "không ghi file bằng shell" (2; 28-12 07:0x và 07:3x) | chỉ Edit, Write; đã soát lại diff, nội dung đúng. Người dùng "Có" 28-12: `git-guard.mjs` chặn `node -e`/`-p` có lệnh ghi file, thử 15/15 ca (bản cũ trượt 7). Người dùng "Có" lần hai 28-12: chặn thêm `python -c` và python nhận mã qua pipe có ghi file (agent `the-kiem-fc` từng dùng python thay `sed -i` bị chặn). CÒN HỞ, chấp nhận: file script chạy bằng `node x.cjs`, `python x.py` (công cụ kiểm cũng chạy kiểu này); theo dõi |
-| LEAD viết cứng một thư mục trong công cụ: `draft-stale.cjs` chỉ so nháp `-product` (1; 28-12) | đã sửa, nhận tên nháp; `node tools/qa/draft-stale.cjs blog` |
+| LEAD ghi file trong repo bằng script node chạy qua Bash, đi vòng hook "không ghi file bằng shell" (2; 28-12 07:0x và 07:3x) | chỉ Edit, Write; đã soát lại diff, nội dung đúng. Người dùng "Có" 28-12: `git-guard.mjs` chặn `node -e`/`-p`, `python -c` và python nhận mã qua pipe có ghi file. CÒN HỞ, chấp nhận: file script chạy bằng `node x.cjs`, `python x.py` (công cụ kiểm cũng chạy kiểu này); theo dõi |
 | LEAD ghép code vào chính mà quên `lessons-check scan`, lỗi L4 đã biết lọt tới lượt thử cửa hàng (1; 28-12) | `preflight.cjs … --live` nay tự chạy phép quét này cho file chưa commit và FAIL; sau khi ghép: chạy preflight trước, rồi mới giao thử |
 | Playwright Firefox TREO mãi khi `evaluate` ở trang tắt JS (1; 28-12, mất 33 phút vì lead không đặt giờ chờ) | ca tắt JS: chỉ Chromium, WebKit; mọi lệnh đo chạy nền bọc `timeout 300` |
 | Luật trỏ sai hoặc trái nhau (12-26) | `agents-lint.cjs` → FAIL=0; luật trái nghĩa vẫn phải đọc |
@@ -76,7 +75,7 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 ## Bảng block (nợ và số đo từng block: Grep id trong bản đầy đủ và `progress-history-*.md`)
 | Block | Trạng thái |
 |---|---|
-| **PRD-37** 10 phần trang chủ | XONG-NỢ-KIỂM, 7b7afcb4 · nợ: cuối docs/tasks/home-upgrade-10.md |
+| **PRD-37** trang chủ, vòng 2–4; FIX-85 | XONG-NỢ-KIỂM · nợ: docs/tasks/home-upgrade-10, home-feedback-3, -4, fix-85 |
 | **home-h3** PRD-25 | CODE XONG, đã commit · docs/tasks/home-h3.md · nợ: Lighthouse Task.06, focus link WebKit, Firefox tắt JS |
 | **PRD-28** gợi ý mua kèm | XONG-NỢ-KIỂM, 00abf327, đã merge `dev` · docs/tasks/product-complementary.md |
 | **PRD-29** xem 3D | 01-04 commit 57ea2c95, 03c eeacca59, FIX-66 df2f18ae: XONG-NỢ-KIỂM · docs/tasks/product-3d-media.md |

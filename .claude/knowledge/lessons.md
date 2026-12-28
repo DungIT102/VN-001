@@ -64,6 +64,7 @@ C14 ; {sections,blocks,snippets}/*.liquid ; \| money|overflow: hidden
 C15 ; {sections,snippets}/*.liquid ; overlay-dialog__body|max-height
 C16 ; {assets,snippets,blocks}/* ; \.hidden = false|hidden$
 C12 ; {sections,blocks,snippets}/*.liquid ; <video
+C17 ; {sections,blocks,snippets}/*.liquid ; transition:[^;]*\s\d{4,}m?s
 A1 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; aria-live|role="status"|cart/|showModal\(
 A2 ; {assets/*.js,{sections,blocks,snippets}/*.liquid} ; iframe|video_tag|scroll-snap|product-model
 A3 ; {sections,blocks,snippets}/*.liquid ; video_tag|media_tag
@@ -137,6 +138,7 @@ Bài học và test kiểm tra lẫn nhau: bài học chỉ ra ca thử còn thi
 | C15 | Đáy khung ảnh xem nhanh bị cắt 64 px ở cửa sổ 1366x640, mất thanh điều khiển video (PRD-29) | height 100% không có tác dụng vì phần bọc giữa có chiều cao tự động và khung chỉ có max-height; mọi script chạy cửa sổ cao 900 | Hộp thoại khóa cuộn: hàng grid minmax(0, 1fr) từ khung tới nội dung | Đo ở cao 560–640 px và chữ 32 px, so đáy nội dung với hộp cắt nó (quick-view-video-a11y.cjs, ca short). Dời câu báo hay lớp nổi để tránh một nhóm nút: đo lại với MỌI control khác của hộp, cao 600 và 900, chữ 200 % (quick-view-3d-a11y.cjs, ca info200) · CHƯA RÀ các hộp thoại khác |
 | C16 | Nút in hidden, JS hiện sau load, đẩy tên và giá xuống 60 px (PRD-29, nút AR) | C5 chỉ nói tới đổi trạng thái do khách bấm | Chừa sẵn chỗ, hoặc đặt nơi không có gì bên dưới | Grep .hidden = false trong assets/, xem phần tử có nằm trên nội dung khác không · CHƯA RÀ |
 | C12 | `<video controls preload="none">` không có `poster` là khối xám đặc trên Chromium, che ảnh bìa đặt bên dưới tới khi JS chạy (PRD-23 H1c) | Kế hoạch giả định video chưa tải thì trong suốt; ca thử chỉ xem `visibility` nên PASS | Ảnh bìa nằm dưới video thì video cần `poster` trong suốt (GIF 1×1 dạng data URI) | Chặn file JS, so màu điểm ảnh của khung với ảnh bìa đứng riêng · ĐÃ RÀ 2026-12-24 video.liquid; CHƯA RÀ _slide-video |
+| C17 | `transition` hoãn (`0s 99999s`) trên thuộc tính bật bằng `:has()` giữ giá trị cũ ngay từ lúc tải: body không chừa chỗ, thanh mua dính che chân trang (FIX-80, P0) | Trang tĩnh có sẵn phần tử từ đầu; trên trang thật body được tính style trước khi phần tử đó được parse | Không đặt transition hoãn lên thuộc tính của phần tử cha đang phụ thuộc `:has()`; đặt lên hộp mới (`::after`) có giá trị đầu là 0 | Grep `99999s`; đọc computed value và `document.getAnimations()` sau khi tải trang THẬT · ĐÃ RÀ 2026-12-28 |
 
 ## A. Trợ năng
 | ID | Chuyện gì (nguồn) | Vì sao lọt | Luật | Cách rà · trạng thái |

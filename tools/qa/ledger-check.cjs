@@ -1,10 +1,10 @@
 /**
- * ledger-check.cjs — so sổ docs/progress.md với git, để "tin sổ" là có căn cứ (người dùng duyệt 2026-12-26). Chỉ đọc.
+ * ledger-check.cjs — so sổ docs/progress.md và docs/queue.md với git, để "tin sổ" là có căn cứ (người dùng duyệt 2026-12-26). Chỉ đọc.
  *
  * Chạy (gốc repo), đầu phiên và sau mỗi merge:  node tools/qa/ledger-check.cjs
  * Tự thử:                                      node tools/qa/ledger-check.cjs selftest
  * FAIL (sửa sổ ngay): ghi "chưa merge" cho commit đã ở trong dev · hash dev hoặc nhánh ở Điểm dừng khác git · hash không có thật ·
- *   sổ vượt 15 KB.
+ *   sổ vượt 15 KB · thiếu docs/queue.md · docs/handoff.md mục 4 quá 15 dòng.
  * NHẮC (lead xét): ghi "CHƯA commit" cho file đã commit và không còn sửa · bản đồ codebase cũ hơn 50 file theme.
  * KHÔNG bắt được: việc đã xong mà sổ quên ghi, số đo sai, lý do sai. Những thứ đó phải đọc.
  * Thoát 0 sạch hoặc chỉ có NHẮC · 1 có FAIL · 2 không đọc được.
@@ -15,6 +15,9 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '../..');
 const LEDGER = 'docs/progress.md';
+const QUEUE = 'docs/queue.md';
+const HANDOFF = 'docs/handoff.md';
+const MAX_HANDOFF_LINES = 15;
 const MAP = 'docs/codebase-map.md';
 const MAX_BYTES = 15 * 1024;
 const MAX_MAP_AGE = 50;
@@ -41,12 +44,12 @@ function notMergedHashes(line) {
   return found;
 }
 
-function checkLedger(text, bytes, source) {
+function checkLedger(text, bytes, source, file = LEDGER) {
   const fails = [];
   const notes = [];
   if (bytes > MAX_BYTES) fails.push(`sổ ${bytes} byte, trần ${MAX_BYTES}: chuyển block đã XONG sang docs/reports/progress-history-<ngày>.md`);
   text.split(/\r?\n/).forEach((line, index) => {
-    const where = `${LEDGER}:${index + 1}`;
+    const where = `${file}:${index + 1}`;
     for (const hash of notMergedHashes(line)) {
       if (!source.exists(hash)) fails.push(`${where} ${hash} không có trong git`);
       else if (source.inDev(hash)) fails.push(`${where} ghi "chưa merge" nhưng ${hash} đã ở trong dev`);
@@ -64,6 +67,12 @@ function checkLedger(text, bytes, source) {
     }
   });
   return { fails, notes };
+}
+
+// Section 4 only points to where the state is kept: a copy there goes stale
+function handoffLines(text) {
+  const section = text.split(/^## /m).find((part) => part.startsWith('4.')) || '';
+  return section.split(/\r?\n/).slice(1).filter((line) => line.trim()).length;
 }
 
 function mapAge() {
@@ -86,6 +95,7 @@ function selftest() {
     'dev và nhánh khớp: sạch': count('**ĐIỂM DỪNG:** dev = aaaa1111 (x). Đứng ở fix/x (y).') === '0,0',
     'dev và nhánh lệch: 2 FAIL': count('**ĐIỂM DỪNG:** dev = cccc3333. Đứng ở fix/y.') === '2,0',
     'CHƯA commit mà đã commit: NHẮC': count('`docs/done.md`, `docs/open.md`, CHƯA commit') === '0,1',
+    'handoff: đếm dòng mục 4, không tính dòng trống': handoffLines('## 3. a\nx\n## 4. b\ny\n\nz\n## 5. c\nt') === 2,
     'quá 15 KB: FAIL': count('x', MAX_BYTES + 1) === '1,0',
   };
   const wrong = Object.values(cases).filter((passed) => !passed).length;
@@ -98,6 +108,11 @@ if (process.argv[2] === 'selftest') selftest();
 try {
   const buffer = fs.readFileSync(path.join(ROOT, LEDGER));
   const { fails, notes } = checkLedger(buffer.toString('utf8'), buffer.length, repo);
+  const queue = checkLedger(fs.readFileSync(path.join(ROOT, QUEUE), 'utf8'), 0, repo, QUEUE);
+  fails.push(...queue.fails);
+  notes.push(...queue.notes);
+  const handoff = handoffLines(fs.readFileSync(path.join(ROOT, HANDOFF), 'utf8'));
+  if (handoff > MAX_HANDOFF_LINES) fails.push(`${HANDOFF} mục 4 có ${handoff} dòng, trần ${MAX_HANDOFF_LINES}: trỏ tới nơi giữ trạng thái, không chép lại`);
   const age = mapAge();
   if (age) notes.push(age);
   fails.forEach((line) => console.log(`FAIL ${line}`));
