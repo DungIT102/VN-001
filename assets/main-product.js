@@ -1,7 +1,8 @@
-/* main-product: lazy host of the product page buying form, loaded by main-product-loader.js on first intent in the picker.
+/* main-product: lazy host of a product buying form (product page, featured product), loaded by main-product-loader.js on
+   first intent in the picker.
    Binds every [data-main-product] (module evaluation, then shopify:section:load) with bindProductForm from product-form.js,
    imported from the same asset_url (data-product-form-src) so one module instance serves the page.
-   Scope = .main-product__info: the gallery is never aria-busy. Render swaps only [data-product-region="info"|"picker"|
+   Scope = the info column ([data-product-info], or .main-product__info): the gallery is never aria-busy. Render swaps only [data-product-region="info"|"picker"|
    "buy"|"pickup"|"sticky"]. Only "picker" is required, as every swap starts there; the others are blocks the merchant can
    move, hide or remove (the wallet is upgraded by importNode). There can be several "info" (vendor, badges, title, price,
    stock) and "pickup": the n-th on the page takes the n-th of the response, so the server prints them for every variant. One
@@ -17,10 +18,12 @@
    the whole block is replaced in the same task as the regions (the new carousel-slider sets itself up, the old one cleans up
    on disconnect); same key (another size) = not touched; no block here or in the response = skipped.
    Before binding, the host imports product-card.js (data-product-card-src, same URL as the card script so one module
-   instance) when window.productCardQuickAdd is missing; a failed import leaves the normal submit. After a swap: URL gets ?variant=<id>
-   (replaceState, other params kept). */
+   instance) when window.productCardQuickAdd is missing; it is tried twice, then Add is a normal submit. When this file was
+   itself imported with ?retry=<n> its imports carry it too: a browser may keep the failed one that broke the first try.
+   After a swap: URL gets ?variant=<id> (replaceState, other params kept), unless the root has data-keep-url: its product is
+   not the one the address is about. */
 const ROOT = '[data-main-product]';
-const SCOPE = '.main-product__info';
+const SCOPE = '[data-product-info], .main-product__info';
 const REGIONS = ['info', 'picker', 'buy', 'pickup', 'sticky'];
 const REQUIRED_REGIONS = ['picker'];
 const SOLD_OUT_REGION = '[data-product-region="buy"][data-sold-out]';
@@ -33,8 +36,17 @@ const GALLERY = '.product-media';
 const STATUS = '[data-status]';
 
 const firstRoot = document.querySelector(ROOT); // the loader only imports us on a page with a root
-const quickAddReady = window.productCardQuickAdd ? null : import(firstRoot.dataset.productCardSrc).catch(() => {}); // failed: Add posts normally
-const { bindProductForm } = await import(firstRoot.dataset.productFormSrc);
+const ownRetry = Number(new URL(import.meta.url).searchParams.get('retry'));
+const retryUrl = (src, retry) => {
+  const url = new URL(src, location.href);
+  if (retry) url.searchParams.set('retry', retry);
+  return url.href;
+};
+const importQuickAdd = (src) => import(retryUrl(src, ownRetry))
+  .catch(() => import(retryUrl(src, ownRetry + 1)))
+  .catch(() => {}); // failed twice: Add posts normally
+const quickAddReady = window.productCardQuickAdd ? null : importQuickAdd(firstRoot.dataset.productCardSrc);
+const { bindProductForm } = await import(retryUrl(firstRoot.dataset.productFormSrc, ownRetry));
 await quickAddReady;
 const controllers = new WeakMap(); // root -> AbortController of its bindings
 const buyForms = new WeakMap(); // root -> its buying <form>, also when a region came without one
@@ -120,9 +132,9 @@ const updateUrl = (variantId) => {
   history.replaceState(history.state, '', url);
 };
 
-const onVariantChange = (scope) => {
+const onVariantChange = (root, scope) => {
   const variantId = scope.querySelector(PICKER_REGION)?.dataset.variantId;
-  if (variantId) updateUrl(variantId);
+  if (variantId && !root.hasAttribute('data-keep-url')) updateUrl(variantId);
   // last, so an app reading the page or the URL finds the new variant, sold out or not; a combination that does not exist
   // has no id field
   scope.querySelector(VARIANT_ID_FIELD)?.dispatchEvent(new Event('change', { bubbles: true }));
@@ -140,7 +152,7 @@ const bind = (root) => {
     render: (html) => swapRegions(root, scope, html),
     say: sayInto(scope)
   });
-  scope.addEventListener('product-form:variant-change', () => onVariantChange(scope), { signal: controller.signal });
+  scope.addEventListener('product-form:variant-change', () => onVariantChange(root, scope), { signal: controller.signal });
 };
 
 const unbind = (root) => {

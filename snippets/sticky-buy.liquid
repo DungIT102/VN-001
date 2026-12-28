@@ -1,6 +1,7 @@
 {%- doc -%}
   Sticky buy bar of the product page: image, title and price, a button that leads back to the option picker, and one buy button for the selected variant (add to cart, notify me, or a disabled sold out).
   The product page script replaces the inner element marked data-product-region="sticky" when the variant changes; the <sticky-buy> host stays.
+  The bar holds a hidden line where the buying form script shows a rejected add or a variant that failed to load, never a success. Visual only (aria-hidden): the section's status region announces it.
 
   @param {product} product - Required. Product being bought.
   @param {variant} [variant] - Selected variant. Nil when the chosen combination does not exist.
@@ -54,6 +55,7 @@
 <sticky-buy class="sticky-buy">
   <div data-product-region="sticky">
     <div class="sticky-buy__bar" role="group" aria-label="{{ 'products.sticky_bar.label' | t }}">
+      <p class="sticky-buy__error body-sm" data-product-form-added data-failed="{{ 'products.product.status_failed' | t }}" data-error="{{ 'products.product.status_error' | t }}" aria-hidden="true" hidden></p>
       {%- if bar_image != blank -%}
         {{- bar_image | image_url: width: 200 | image_tag: class: 'sticky-buy__media', alt: '', loading: 'lazy', widths: '100, 200', sizes: '64px' -}}
       {%- endif -%}
@@ -103,6 +105,10 @@
   - @container (width < 15rem) .sticky-buy__button: the button never shrinks, so a long translated label ("Nicht mehr verfügbar") squeezed the options button below 24px and pushed past the screen; with enlarged text the label wraps instead. 65% of the bar leaves the options room to stay usable; with the narrower side padding it is wide enough for that label, also in capitals, to stay within the bar's height at 320px. It follows the base button rule so its padding wins
   - .sticky-buy__options-value: at most 3 lines (54px at the normal text size, under the 64px of the room), so many or long options cannot make the bar taller than --stf-sticky-buy-space; the full text stays in the DOM and in the option picker
   - [data-main-product]:not(:has(picker region)) .sticky-buy__options: the merchant can leave the option picker out, and the button would lead nowhere. Looked up per product section, as the script does. A rule of its own: a browser without :has() drops only this one and keeps the button
+  - .sticky-buy__error: the rejected-add line sits just above the bar, so the bar and its buttons never move or wrap; padding, border and background are the bar's own
+  - :root:has(.sticky-buy__error) --stf-local-sticky-buy-error: room for that line (end of page, scroll-padding, back-to-top, product set); a rem token, so it follows enlarged text; 148 covers 120 characters at 320px with 200% text
+  - body:has(.sticky-buy) padding-block-end: the bar's own room only, so the error part is taken back out. No transition here: body is styled before the bar is parsed, so a delayed one held the padding at 0 and the bar covered the end of the page (2.4.11)
+  - body:has(.sticky-buy)::after: room for the error line. It grows at once and the delayed transition keeps it after the line goes, so the scroll position cannot jump. A new box has no earlier style, so nothing is held at load
   - .sticky-buy__bar: content capped at container-md on wide screens; safe area for the iPhone home bar
   - .sticky-buy__info: phones show the options instead of title and price (as in the reference); with no options, or no option picker in the section, they stay
   - .sticky-buy__button:has(.icon) .sticky-buy__label: phones: icon button, the text stays as its name (visually hidden, not display none); "Sold out" has no icon and keeps the text. From 48em text only
@@ -110,7 +116,11 @@
 {% endcomment %}
 {%- stylesheet -%}
   :root:has(.sticky-buy) {
-    --stf-sticky-buy-space: calc(var(--stf-size-64) + var(--stf-space-8) + max(var(--stf-space-8), env(safe-area-inset-bottom)) + var(--stf-border-thin));
+    --stf-sticky-buy-space: calc(var(--stf-size-64) + var(--stf-space-8) + max(var(--stf-space-8), env(safe-area-inset-bottom)) + var(--stf-border-thin) + var(--stf-local-sticky-buy-error, 0rem));
+  }
+
+  :root:has(.sticky-buy__error:not([hidden])) {
+    --stf-local-sticky-buy-error: var(--stf-size-148);
   }
 
   :root:has(.sticky-buy[data-visible]) {
@@ -118,7 +128,18 @@
   }
 
   body:has(.sticky-buy) {
-    padding-block-end: var(--stf-sticky-buy-space);
+    padding-block-end: calc(var(--stf-sticky-buy-space) - var(--stf-local-sticky-buy-error, 0rem));
+  }
+
+  body:has(.sticky-buy)::after {
+    content: '';
+    display: block;
+    height: var(--stf-local-sticky-buy-error, 0rem);
+    transition: height 0s 99999s;
+  }
+
+  body:has(.sticky-buy__error:not([hidden]))::after {
+    transition: none;
   }
 
   .sticky-buy {
@@ -145,6 +166,14 @@
     color: var(--stf-scheme-text);
     background-color: var(--stf-scheme-bg);
     overflow-wrap: anywhere;
+  }
+
+  .sticky-buy__error {
+    position: absolute;
+    inset: auto 0 100%;
+    padding: inherit;
+    border-block-start: inherit;
+    background: inherit;
   }
 
   .sticky-buy__bar button {
@@ -272,6 +301,10 @@
 
     body:has(.sticky-buy) {
       padding-block-end: 0;
+    }
+
+    body:has(.sticky-buy)::after {
+      content: none;
     }
   }
 {%- endstylesheet -%}
