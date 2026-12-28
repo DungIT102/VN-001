@@ -5,8 +5,10 @@
    cart-page.js has not run (slow or failed request).
    State contract for CSS (Task.04): the pressed button gets data-loading + aria-disabled="true" while adding (repeat presses
    ignored, other buttons untouched); .product-card__action gets data-error after a failure and data-success after an add that
-   keeps the page (never on a card inside <cart-page>), both removed on the next add and on swatch change; texts come from
-   data-adding / data-added / data-failed on .product-card__status (role=status, Liquid `t`).
+   keeps the page (never on a card inside <cart-page>), both removed on the next add and on swatch change. While data-error is
+   set, the same text is shown in p.product-card__error (aria-hidden), first child of the card's .product-card__info. One
+   error per page: an add on any card, or a newer failure, removes data-error, that line and the status text from the other
+   cards; texts come from data-adding / data-added / data-failed on .product-card__status (role=status, Liquid `t`).
    The quick view import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL. */
 if (!window.productCardQuickAdd) {
   const LEAVING_ACTIONS = ['page', 'checkout', 'custom'];
@@ -156,9 +158,9 @@ if (!window.productCardQuickAdd) {
     const grid = action?.querySelector('[data-product-card-form]');
     if (sizes) grid?.replaceWith(sizes.content.cloneNode(true));
     else if (grid?.classList.contains('product-card__sizes')) grid.hidden = true;
-    action?.removeAttribute('data-error');
-    action?.removeAttribute('data-success');
-    action?.querySelector('.product-card__status')?.replaceChildren();
+    if (!action) return;
+    resetResult(action);
+    action.querySelector('.product-card__status')?.replaceChildren();
   });
 
   /* Quick view loader (no shell on the page: links behave normally). Intent (hover/focus) prefetches; click opens.
@@ -177,17 +179,45 @@ if (!window.productCardQuickAdd) {
   document.addEventListener('focusin', qv, { passive: true });
   document.addEventListener('click', qv);
 
-  // say(text, state): state is the attribute that makes CSS show the line ('data-error' | 'data-success'); none keeps it
-  // for screen readers only. end() unlocks the pressed button.
+  // drops what CSS shows for an earlier add, the error line under the image included; the status text is left to the caller
+  const resetResult = (action) => {
+    action.removeAttribute('data-error');
+    action.removeAttribute('data-success');
+    action.closest('[data-product-card]')?.querySelector('.product-card__error')?.remove();
+  };
+
+  // the copy of the error that is seen; hidden from screen readers, which already hear the status region
+  const showError = (action, text) => {
+    const info = action.closest('[data-product-card]')?.querySelector('.product-card__info');
+    if (!info) return;
+    const line = document.createElement('p');
+    line.className = 'product-card__error';
+    line.setAttribute('aria-hidden', 'true');
+    line.textContent = text;
+    info.prepend(line);
+  };
+
+  /* One quick add error on the page. Text is only removed here, so the live regions stay silent. A failure that answers after
+     a later press still shows (that line is not in the cart) and replaces the error on screen. */
+  const clearErrors = () =>
+    document.querySelectorAll('.product-card__action[data-error]').forEach((action) => {
+      resetResult(action);
+      action.querySelector('.product-card__status')?.replaceChildren();
+    });
+
+  // say(text, state): text goes to the status region. state is the attribute CSS reacts to: 'data-error' also puts the text
+  // under the image, 'data-success' shows the region itself; none keeps it for screen readers only. end() unlocks the button.
   const cardFeedback = (form, button) => {
     const action = form.closest('.product-card__action');
     const status = action?.querySelector('.product-card__status');
     const say = (text, state) => {
       if (!status) return;
+      // a card redrawn away while adding shows nothing, so it must not clear the error the customer can see
+      if (state === 'data-error' && status.isConnected) clearErrors();
       status.textContent = text;
-      action.removeAttribute('data-error');
-      action.removeAttribute('data-success');
+      resetResult(action);
       if (state) action.setAttribute(state, '');
+      if (state === 'data-error') showError(action, text);
     };
     const end = () => {
       button.removeAttribute('data-loading');
@@ -208,6 +238,7 @@ if (!window.productCardQuickAdd) {
     const isOnCartPage = !!form.closest('cart-page'); // the redraw replaces this card: cart-page announces the add
     button.setAttribute('data-loading', '');
     button.setAttribute('aria-disabled', 'true');
+    clearErrors();
     say(text.adding);
     quickAdd
       .add(form.action + '.js', new FormData(form, button), button, () => {
