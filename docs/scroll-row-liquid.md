@@ -3,10 +3,10 @@
 File: `snippets/scroll-row.liquid`
 Liên quan: [scroll-row-js.md](scroll-row-js.md) · [_product-videos-liquid.md](_product-videos-liquid.md) · [_product-style-with-liquid.md](_product-style-with-liquid.md) · [carousel-liquid.md](carousel-liquid.md)
 
-Snippet viết tay, PRD-19d; PRD-19e thêm biến thể `arrows: 'over'`. Nó vẽ một hàng cuộn ngang: tiêu đề, hai nút mũi tên, danh sách mục. CSS lo cuộn và snap; custom element `<scroll-row>` chỉ lo mũi tên. Trách nhiệm duy nhất: khung của hàng. Mục bên trong do nơi gọi dựng và tạo kiểu.
+Snippet viết tay, PRD-19d; PRD-19e thêm biến thể `arrows: 'over'`. Nó vẽ một hàng cuộn ngang: tiêu đề, hai nút mũi tên, danh sách mục. CSS lo cuộn và snap; custom element `<scroll-row>` lo mũi tên và kéo bằng chuột (PRD-37). Trách nhiệm duy nhất: khung của hàng. Mục bên trong do nơi gọi dựng và tạo kiểu.
 
 ## 0. Trước khi sửa tay
-- Hợp đồng: `data-row-prev`, `data-row-next`, `data-row-list` (JS đọc), class `scroll-row__item` (nơi gọi phải gắn), `data-static` (JS ghi, CSS đọc).
+- Hợp đồng: `data-row-prev`, `data-row-next`, `data-row-list` (JS đọc), class `scroll-row__item` (nơi gọi phải gắn), `data-static` và `data-dragging` (JS ghi, CSS đọc).
 - **Bẫy:** `heading` in nguyên văn, không escape. Chữ thuần phải `| escape` trước khi truyền.
 - **Bẫy:** `items` phải là các `<li>`; gói thêm `div` thì `ul` sai cấu trúc và JS quan sát nhầm phần tử.
 
@@ -21,7 +21,7 @@ Snippet viết tay, PRD-19d; PRD-19e thêm biến thể `arrows: 'over'`. Nó v�
 | Cuộn CSS + `scroll-row` (chọn) | tắt JS vẫn cuộn; dùng chung 2 hàng | thêm 2 file ngoài kế hoạch | Có |
 
 **Giải pháp.** `overflow-x: auto`, `scroll-snap-type: x mandatory`, ẩn thanh cuộn (`scrollbar-width: none`), nút mũi tên do JS điều khiển.
-**Ưu.** Cuộn bằng tay, trackpad hoạt động không cần JS. Đợt e dùng lại cho hàng gợi ý, hàng đã xem và Shop more.
+**Ưu.** Vuốt tay, trackpad hoạt động không cần JS (kéo bằng chuột thì cần, mục 4.1). Đợt e dùng lại cho hàng gợi ý, hàng đã xem và Shop more.
 **Nhược.** Ẩn thanh cuộn nên dựa vào mũi tên và mép mờ để khách biết còn nội dung.
 
 ## 2. Tham số `render`
@@ -85,6 +85,9 @@ script scroll-row.js (type="module")
 | `.scroll-row .scroll-row__list` | hai class thắng `ul[role='list'] { padding: 0 }`; padding 4px bù margin âm 4px để vòng focus không bị cắt |
 | `prefers-reduced-motion: no-preference` | chỉ khi đó mới `scroll-behavior: smooth` |
 | `scripting: none` | ẩn mũi tên, trả lại thanh cuộn `thin` |
+| `(hover: hover) and (pointer: fine)` | `cursor: grab` khi đã có script và hàng không `data-static`; dùng `:where` để yếu hơn luật đang kéo |
+| `[data-dragging]` | tắt `scroll-snap-type` và cuộn mượt để danh sách bám theo chuột; `user-select: none`; cả link và nút hiện `cursor: grabbing` |
+| `(width < 48em) and (hover: none)` | ẩn mũi tên (và cả header khi không có tiêu đề) |
 | `.scroll-row--over` | `position: relative; display: flow-root` để margin âm của danh sách không lọt ra ngoài, đỉnh gốc trùng đỉnh ảnh |
 | `.scroll-row--over .scroll-row__arrow` | nền đặc `--stf-scheme-bg`, viền trong suốt (hiện ở forced-colors), quầng nền quanh khi `:focus-visible` vì vòng focus nằm trên ảnh |
 
@@ -92,12 +95,19 @@ Biến cho nơi gọi: `--stf-scroll-row-gap` (mặc định `--stf-space-8`), k
 
 Chiều rộng mục do nơi gọi quyết: snippet chỉ đặt `flex: none`, `scroll-snap-align: start`.
 
+### 4.1 Kéo chuột và ẩn mũi tên trên cảm ứng hẹp (PRD-37)
+**Vấn đề.** Người dùng muốn giữ chuột trái kéo hàng sang hai bên, và mobile bỏ mũi tên, thay bằng vuốt.
+**Giải pháp.** JS kéo hàng (chỉ chuột, xem [scroll-row-js.md](scroll-row-js.md) mục 3.5); CSS đọc `data-dragging`. Cảm ứng giữ vuốt sẵn có của trình duyệt. Điều kiện ẩn gồm cả hai vế: hẹp hơn 48em **và** không có hover, nên cửa sổ hẹp dùng chuột vẫn còn mũi tên. Áp cho mọi nơi gọi.
+**Ưu.** Không tham số mới, nơi gọi không phải sửa. **Nhược.** Trên điện thoại, người không vuốt được thì không còn nút trong hàng.
+
 ## 5. Truy cập và trạng thái
 | Trạng thái | Kết quả |
 |---|---|
 | Ở đầu | Prev `aria-disabled="true"`, vẫn focus được |
 | Ở cuối | Next `aria-disabled="true"` |
-| Thấy đủ mọi mục | `data-static`, hai mũi tên ẩn |
+| Thấy đủ mọi mục | `data-static`, hai mũi tên ẩn, không kéo được |
+| Đang kéo, tới khi hàng đứng yên | `data-dragging` |
+| Cảm ứng hẹp hơn 48em | không mũi tên, vuốt |
 | Không JS | không mũi tên, cuộn được |
 
 Dùng `aria-disabled` thay `disabled` để không mất focus (task T03a, LƯU Ý 1).
@@ -109,21 +119,25 @@ Dùng `aria-disabled` thay `disabled` để không mất focus (task T03a, LƯU 
 | `blocks/_product-style-with.liquid` | `product-style-with__row` | trống |
 | `sections/product-recommendations.liquid` (hàng gợi ý, hàng đã xem) | `product-recommendations__row product-recommendations__grid` (+ `--bordered`) | `over` |
 | `sections/featured-collections.liquid` | `featured-collections__row` | `over` |
+| `sections/collection-tabs.liquid` (hàng thật và khuôn rỗng) | `row_class` | `over` |
+| `sections/shop-the-image.liquid` | `row_class` | `over` |
+| `sections/main-cart.liquid` (gợi ý bộ sưu tập, gợi ý sản phẩm) | `main-cart__suggestions main-cart__suggestions--collections` / `--products` | trống |
 
 Hàng đã xem render với `items: ''`; JS xếp đủ `<li>` rồi mới đưa `<scroll-row>` ra trang. Vì script chèn qua Section Rendering không tự chạy, `product-recommendations.js` còn `import()` `scroll-row.js`.
 
 Xem [impact-map.md](impact-map.md).
 
 ## 7. Tự kiểm tra khi sửa
-1. `shopify theme check --path .`: 0 error.
+1. `shopify theme check --path .`: 0 error. CSS (`node qa/css-size.cjs ../snippets/scroll-row.liquid` từ `tools/`): 3.079 B min / 1.026 B gzip (2026-12-28; trước PRD-37: 2.594 / 895).
 2. 375px, hàng dài: đầu hàng Prev `aria-disabled="true"`; bấm Next tới cuối thì Next `aria-disabled="true"`.
 3. Hàng đủ chỗ (video ở lưới 1440, 5 mục): có `data-static`, mũi tên ẩn.
 4. Tắt JS: 0 mũi tên hiện, hàng vẫn cuộn.
 5. Tab vào mục ở mép: vòng focus không bị cắt.
 6. Hai hàng trên trang: id khác nhau, tên mũi tên khác nhau.
 7. Hàng `over`: tâm mũi tên lệch tâm ảnh ≤ 4px; bấm vào thẻ giữa hai mũi tên vẫn mở được.
+8. (PRD-37) Cửa sổ 375px giả lập cảm ứng: 0 mũi tên, vuốt được; 375px dùng chuột: còn mũi tên. 1440px: kéo hàng 200px thì hàng dừng ở mép một thẻ (± 2px), không mở link.
 
-Cập nhật tài liệu này khi: thêm nơi gọi, đổi tham số hoặc `data-row-*`, hoặc đổi biến `--stf-scroll-row-*`.
+Cập nhật tài liệu này khi: thêm nơi gọi, đổi tham số, `data-row-*` hoặc `data-dragging`, hoặc đổi biến `--stf-scroll-row-*`.
 
 ## Câu hỏi mở
 - Không có.

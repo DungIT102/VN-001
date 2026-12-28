@@ -1,6 +1,7 @@
 /* search-drawer-results: predictive search for <search-drawer> (imported once on first open).
    el.dataset.state = empty | busy | results | error drives `hidden` on Empty/Loading/Message, aria-busy on Results
-   and the polite live region. Strings come from the DOM (data-error-text, [data-live-text]), none live here. */
+   and the polite live region. [data-search-clear] shows while the input has text. New content and a tab change
+   start at the top of the dialog body. A result reached by keyboard is scrolled fully into view. Strings come from the DOM (data-error-text, [data-live-text]), none live here. */
 export function attach(el, signal) {
   const input = el.querySelector('#SearchDrawer-Input');
   const results = el.querySelector('#SearchDrawer-Results');
@@ -13,6 +14,10 @@ export function attach(el, signal) {
   const empty = part('Empty');
   const loading = part('Loading');
   const message = part('Message');
+  const clear = el.querySelector('[data-search-clear]');
+  // the dialog body is the only scroller around the results; it is the focusable ancestor
+  const scroller = results.closest('[tabindex="0"]');
+  const toTop = () => { if (scroller) scroller.scrollTop = 0; };
   let liveTimer = 0;
   // clear, then write on a later task: the same string twice in a row is still announced
   const say = (text) => {
@@ -28,6 +33,7 @@ export function attach(el, signal) {
     if (loading) loading.hidden = s !== 'busy';
     if (message && s !== 'error') message.hidden = true;
     if (s === 'busy') results.setAttribute('aria-busy', 'true'); else results.removeAttribute('aria-busy');
+    if (s !== 'busy') toTop(); // busy keeps the old results where the customer is reading them
   };
   const cancel = () => {
     clearTimeout(timer);
@@ -42,7 +48,7 @@ export function attach(el, signal) {
     const params = new URLSearchParams({
       q,
       section_id: 'predictive-search',
-      'resources[type]': 'product,collection,page',
+      'resources[type]': 'product,collection,page,query',
       'resources[limit]': '8',
       'resources[limit_scope]': 'each'
     });
@@ -70,6 +76,7 @@ export function attach(el, signal) {
 
   const onInput = () => {
     cancel();
+    if (clear) clear.hidden = !input.value;
     const q = input.value.trim();
     if (!q) {
       latest++;
@@ -83,12 +90,18 @@ export function attach(el, signal) {
   };
   input.addEventListener('input', onInput, { signal });
   // catch up with text typed before this module finished loading
-  if (input.value.trim()) onInput();
+  if (input.value) onInput();
+  if (clear) clear.addEventListener('click', () => {
+    input.focus(); // first: hiding the focused button would drop focus to the page
+    input.value = '';
+    onInput();
+  }, { signal });
 
   // tabs: delegation on the results area (survives content replacement)
   const tabs = (t) => [...t.parentElement.querySelectorAll('[role=tab]')];
   const select = (tab, focus) => {
     const root = results;
+    if (tab.getAttribute('aria-selected') !== 'true') toTop(); // before focus(), which may scroll to the tab
     for (const b of tabs(tab)) {
       const on = b === tab;
       b.setAttribute('aria-selected', on);
@@ -97,7 +110,22 @@ export function attach(el, signal) {
       if (p) p.hidden = !on;
     }
     if (focus) tab.focus();
+    reveal(tab);
   };
+  // A clicked tab (no keyboard focus) or an arrowed one that focus() left clipped. Scrolls the swipe row only, never
+  // the dialog body.
+  const reveal = (tab) => {
+    const row = tab.parentElement;
+    const box = row.getBoundingClientRect();
+    const own = tab.getBoundingClientRect();
+    if (own.left < box.left) row.scrollBy({ left: own.left - box.left });
+    else if (own.right > box.right) row.scrollBy({ left: own.right - box.right });
+  };
+  // focus() may leave a partly clipped target where it is (swipe rows, a card below the fold in Firefox). Keyboard
+  // focus only, so a click never moves what is under the pointer. The page behind the modal dialog does not move.
+  results.addEventListener('focusin', (e) => {
+    if (e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, { signal });
   results.addEventListener('click', (e) => {
     const t = e.target instanceof Element && e.target.closest('[role=tab]');
     if (t) select(t, false);

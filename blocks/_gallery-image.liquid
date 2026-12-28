@@ -1,23 +1,20 @@
 {%- doc -%}
-  One image of the shoppable-gallery section, as a list item. Without products it is an image; with one it links to
-  the product; from two up it has a button that opens a drawer with the products to buy (product-set).
-  The image prints the media tokens that the section replaces. Without an image, it is printed in the theme editor only.
+  One look of the shoppable-gallery section, as a list item: an image, a video, or both. With products it is a link to
+  the first one that carries the number of products; the section script turns it into a button that opens the look window,
+  filled from the <template> printed here. The image prints the media tokens that the section replaces (the images in the
+  template must not: they keep their own sizes and loading). Without image and video, printed in the theme editor only.
 
   @example
   {%- content_for 'blocks' -%}
 {%- enddoc -%}
 
 {%- liquid
-  assign image = block.settings.image
-  # image_tag drops the attribute when it gets nil, and an image without alt fails axe.
-  assign image_alt = image.alt | default: ''
-  assign image_sizes_token = 'media-sizes'
-  # The frame is 4 by 5 (0.8) or square: from about square up, cropping needs more source width than the column is wide.
-  if image.aspect_ratio > 0.9
-    assign image_sizes_token = 'media-sizes-landscape'
+  assign video = block.settings.video
+  assign cover = block.settings.image
+  if cover == blank
+    assign cover = video.preview_image
   endif
-
-  # A draft or hidden product stays in the list as an empty drop; product-set skips it too.
+  # A draft or hidden product stays in the list as an empty drop: it is neither shown nor counted.
   assign product_count = 0
   assign product_names = ''
   assign linked_product = blank
@@ -34,78 +31,233 @@
     endif
   endfor
 
-  # The name of the link is the product title alone.
-  if product_count == 1
-    assign image_alt = ''
+  # A video without a preview image yet must not take its products off the page.
+  assign has_picture = false
+  if cover == blank and video != blank and product_count > 0
+    assign has_picture = true
+    assign cover = linked_product.featured_image | default: linked_product.featured_media.preview_image
+  endif
+  if cover != blank
+    assign has_picture = true
+  endif
+
+  # image_tag drops the attribute when it gets nil, and an image without alt fails axe.
+  assign image_alt = cover.alt | default: ''
+  assign image_sizes_token = 'media-sizes'
+  # The frame is 4 by 5 (0.8) or square: from about square up, cropping needs more source width than the column is wide.
+  if cover.aspect_ratio > 0.9
+    assign image_sizes_token = 'media-sizes-landscape'
+  endif
+
+  # On a linked look the hidden text names the link, so the picture adds nothing to it.
+  assign grid_alt = image_alt
+  if product_count > 0
+    assign grid_alt = ''
+  endif
+
+  assign media_description = video.alt | strip
+  if media_description != blank
+    assign play_label = 'video.play_described' | t: description: media_description
+    assign pause_label = 'video.pause_described' | t: description: media_description
+  else
+    assign media_description = 'video.label' | t
+    assign play_label = 'video.play' | t
+    assign pause_label = 'video.pause' | t
   endif
 -%}
 
+{%- capture video_url -%}
+  {%- render 'video-source', video: video, max_short_side: 720 -%}
+{%- endcapture -%}
+{%- capture large_video_url -%}
+  {%- render 'video-source', video: video, max_short_side: 1080 -%}
+{%- endcapture -%}
+{%- assign video_url = video_url | strip -%}
+{%- assign large_video_url = large_video_url | strip -%}
+
 {%- capture image_html -%}
-  {%- if image != blank -%}
-    {{- image | image_url: width: 1800 | image_tag: class: 'b-gallery-image__image', alt: image_alt, widths: '180, 270, 360, 550, 750, 900, 1100, 1500, 1800', sizes: image_sizes_token, loading: 'media-loading' -}}
+  {%- if cover != blank -%}
+    {{- cover | image_url: width: 1800 | image_tag: class: 'b-gallery-image__image', alt: grid_alt, widths: '180, 270, 360, 550, 750, 900, 1100, 1500, 1800', sizes: image_sizes_token, loading: 'media-loading' -}}
+  {%- elsif has_picture -%}
+    {{- 'product-1' | placeholder_svg_tag: 'b-gallery-image__image' -}}
   {%- endif -%}
 {%- endcapture -%}
 
-{%- if image != blank or request.design_mode -%}
-  <li class="b-gallery-image" {{ block.shopify_attributes }}>
-    {%- if image == blank -%}
+{%- capture noscript_html -%}
+  {%- if product_count > 1 -%}
+    <noscript>
+      <ul class="b-gallery-image__products" role="list">
+        {%- for listed_product in block.settings.products -%}
+          {%- if listed_product.handle == blank -%}
+            {%- continue -%}
+          {%- endif -%}
+          <li><a class="b-gallery-image__product" href="{{ listed_product.url }}">{{ listed_product.title | escape }}</a></li>
+        {%- endfor -%}
+      </ul>
+    </noscript>
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- capture thumbs_html -%}
+  {%- if product_count > 1 -%}
+    <div class="b-gallery-image__thumbs" data-look-thumbs role="group" aria-label="{{ 'look_view.products_label' | t }}">
+      {%- assign is_current = true -%}
+      {%- for listed_product in block.settings.products -%}
+        {%- if listed_product.handle == blank -%}
+          {%- continue -%}
+        {%- endif -%}
+        {%- assign thumb_image = listed_product.featured_image | default: listed_product.featured_media.preview_image -%}
+        <button
+          type="button"
+          class="b-gallery-image__thumb"
+          data-look-product
+          data-product-url="{{ listed_product.url }}"
+          aria-current="{{ is_current }}"
+          aria-label="{{ listed_product.title | escape }}"
+        >
+          {%- if thumb_image != blank -%}
+            {{- thumb_image | image_url: width: 240 | image_tag: class: 'b-gallery-image__thumb-image', alt: '', widths: '80, 120, 160, 240', sizes: '80px', loading: 'lazy' -}}
+          {%- else -%}
+            {{- 'product-1' | placeholder_svg_tag: 'b-gallery-image__thumb-image' -}}
+          {%- endif -%}
+        </button>
+        {%- assign is_current = false -%}
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- capture look_template -%}
+  {%- if has_picture and product_count > 0 -%}
+    <template data-look-template>
+      <div class="b-gallery-image__look-media" data-look-media>
+        {%- if large_video_url != blank -%}
+          <video-player class="b-gallery-image__player" data-mode="auto">
+            <video
+              class="b-gallery-image__player-video"
+              controls
+              muted
+              loop
+              playsinline
+              preload="none"
+              {%- if cover != blank %}
+              poster="{{ cover | image_url: width: 1100 }}"
+              {%- endif %}
+              aria-label="{{ media_description | escape }}"
+            >
+              {%- if video_url != large_video_url -%}
+                <source media="(max-width: 47.99em)" src="{{ video_url }}" type="video/mp4">
+              {%- endif -%}
+              <source src="{{ large_video_url }}" type="video/mp4">
+            </video>
+            <button
+              type="button"
+              class="b-gallery-image__toggle"
+              data-video-toggle
+              hidden
+              aria-label="{{ pause_label }}"
+              data-label-play="{{ play_label }}"
+              data-label-pause="{{ pause_label }}"
+            >
+              {%- render 'icon', name: 'pause', class: 'b-gallery-image__toggle-pause' -%}
+              {%- render 'icon', name: 'play', class: 'b-gallery-image__toggle-play' -%}
+            </button>
+            <span class="visually-hidden" role="status" data-video-status data-label-loading="{{ 'video.loading' | t }}" data-label-error="{{ 'video.error' | t }}"></span>
+          </video-player>
+        {%- elsif cover != blank -%}
+          {%- comment -%}
+            Literal sizes and loading: media-tokens must not reach this image. A landscape photo cropped by the upright
+            frame needs about 1.875 times the width of the frame.
+          {%- endcomment -%}
+          {%- liquid
+            assign large_sizes = '(min-width: 75em) 600px, (min-width: 48em) 58vw, 100vw'
+            if cover.aspect_ratio > 0.9
+              assign large_sizes = '(min-width: 75em) 1125px, (min-width: 48em) 108vw, 150vw'
+            endif
+          -%}
+          {{- cover | image_url: width: 1800 | image_tag: class: 'b-gallery-image__look-image', alt: image_alt, widths: '360, 550, 750, 900, 1100, 1500, 1800', sizes: large_sizes, loading: 'eager' -}}
+        {%- else -%}
+          {{- 'product-1' | placeholder_svg_tag: 'b-gallery-image__look-image' -}}
+        {%- endif -%}
+      </div>
+      {{- thumbs_html -}}
+    </template>
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- if has_picture or request.design_mode -%}
+  <li class="b-gallery-image" {% if has_picture and product_count > 0 %}data-look {% endif %}{{ block.shopify_attributes }}>
+    {%- if has_picture == false -%}
       <p class="b-gallery-image__hint body-md">{{ 'shoppable_gallery.editor_empty_item' | t }}</p>
     {%- elsif product_count == 0 -%}
       {{- image_html -}}
-    {%- elsif product_count == 1 -%}
-      <a class="b-gallery-image__link" href="{{ linked_product.url }}">
-        {{- image_html -}}
-        <span class="visually-hidden">{{ linked_product.title | escape }}</span>
-      </a>
     {%- else -%}
       {%- liquid
-        assign set_prefix = section.id | append: '-' | append: block.id
-        assign dialog_id = 'GalleryDialog-' | append: set_prefix
         assign shop_label = 'shoppable_gallery.shop_products' | t: count: product_count
       -%}
-      {%- capture shop_attributes -%}
-        command="show-modal" commandfor="{{ dialog_id }}" aria-haspopup="dialog" aria-label="{{ 'shoppable_gallery.shop_products_named' | t: label: shop_label, products: product_names }}"
-      {%- endcapture -%}
-      <div class="b-gallery-image__media">
+      <a class="b-gallery-image__link" href="{{ linked_product.url }}" data-look-open>
         {{- image_html -}}
-        {%- render 'button', tag: 'button', type: 'button', label: shop_label, class: 'b-gallery-image__button', attributes: shop_attributes -%}
-      </div>
-      <noscript>
-        <ul class="b-gallery-image__products" role="list">
-          {%- for listed_product in block.settings.products -%}
-            {%- if listed_product.handle != blank -%}
-              <li><a class="b-gallery-image__product" href="{{ listed_product.url }}">{{ listed_product.title | escape }}</a></li>
-            {%- endif -%}
-          {%- endfor -%}
-        </ul>
-      </noscript>
-      {%- capture dialog_body -%}
-        {%- render 'product-set', products: block.settings.products, id_prefix: set_prefix -%}
-      {%- endcapture -%}
-      {%- render 'overlay-dialog', id: dialog_id, title: shop_label, variant: 'drawer-end', content: dialog_body -%}
+        {%- if video_url != blank -%}
+          <video
+            class="b-gallery-image__video"
+            data-look-video
+            muted
+            loop
+            playsinline
+            preload="none"
+            poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+            tabindex="-1"
+            aria-hidden="true"
+          >
+            <source src="{{ video_url }}" type="video/mp4">
+          </video>
+          {%- render 'icon', name: 'play', class: 'b-gallery-image__play' -%}
+        {%- endif -%}
+        <span class="b-gallery-image__badge body-sm" aria-hidden="true">
+          {%- render 'icon', name: 'cloth-hanger', class: 'b-gallery-image__badge-icon' -%}
+          <span class="b-gallery-image__count">{{ product_count }}</span>
+        </span>
+        <span class="visually-hidden">{{ 'shoppable_gallery.shop_products_named' | t: label: shop_label, products: product_names }}</span>
+      </a>
+      {{- noscript_html -}}
+      {{- look_template -}}
     {%- endif -%}
   </li>
 {%- endif -%}
 
 {% comment %}
   Public knob --stf-b-gallery-image-ratio (image frame, default 4 / 5); the section sets 1 for square images.
-  .b-gallery-image__link: a block box, so the focus ring goes around the whole image.
-  .b-gallery-image__link, .b-gallery-image__button: the scroll margin keeps them clear of the sticky notice of the section
-  when they are reached with Shift+Tab (WCAG 2.4.11). It is sized for the bottom edge of a long notice at 200% text on a
-  phone: Firefox scrolls to the focused element differently from Chromium, and 9.25rem left the link fully covered.
-  .b-gallery-image__media: image and button share one grid cell, so a button taller than the image makes the frame grow.
-  .b-gallery-image__button: two classes beat .button whatever the order of the bundle. The percentages keep margin and padding small at 200% text on a phone, so "products" stays on one line,
-  and the minimum width makes up for the thin padding at normal text.
-  .b-gallery-image__button:focus-visible: the ring lies on the photo; the band inside it gives it a known background.
+  .b-gallery-image__link::after: the focus ring lies on the photo (no gap around it, and the swipe row clips an outer one):
+  white between two dark bands reads on any picture; the outline stays in forced colors.
+  .b-gallery-image__video: shown only while it plays; shoppable-gallery.js sets data-playing on [data-look].
+  .b-gallery-image__play: marks a look with a video until it plays; the half black disc keeps the white icon at 3:1 on a
+  white photo, the transparent border draws its edge in forced colors.
+  .b-gallery-image__badge: black on white whatever the photo, inverted on hover.
+  .b-gallery-image__look-media: fills the media column of the look window of the section.
+  .b-gallery-image__toggle: video-player.js writes data-state and removes hidden.
+  .b-gallery-image__player [data-video-status]: visually hidden until the file fails (data-error), then shown at the
+  top of the frame, clear of the toggle below and of the 44px column of the close and step buttons of the window at the
+  end side; opacity 0 before that, so showing it is not counted as a layout shift.
+  .b-gallery-image__thumb: the padding is a known background for the focus ring; the current one swaps 2px of it for a
+  line, which forced colors keep.
 {% endcomment %}
 {%- stylesheet -%}
   .b-gallery-image__link {
+    position: relative;
     display: block;
-  }
 
-  .b-gallery-image__link,
-  .b-gallery-image__button {
-    scroll-margin-block-start: calc(var(--stf-size-200) + var(--stf-space-32));
+    &:focus-visible {
+      outline: 0;
+    }
+
+    &:focus-visible::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      outline: var(--stf-border-bold) solid var(--stf-color-on-media);
+      outline-offset: calc(-1 * var(--stf-space-4));
+      box-shadow: inset 0 0 0 var(--stf-space-8) var(--stf-color-overlay);
+    }
   }
 
   .b-gallery-image__image,
@@ -121,31 +273,143 @@
     text-align: center;
   }
 
-  .b-gallery-image__media {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
+  .b-gallery-image__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
   }
 
-  .b-gallery-image__media .b-gallery-image__image,
-  .b-gallery-image__media .b-gallery-image__button {
-    grid-area: 1 / 1;
+  [data-playing] .b-gallery-image__video {
+    opacity: 1;
   }
 
-  .b-gallery-image__media .b-gallery-image__button {
-    --stf-sn-button-min-height: var(--stf-size-44);
-    place-self: end center;
-    min-width: min(var(--stf-size-120), 90%);
-    margin: min(var(--stf-space-12), 4%);
-    padding-inline: min(var(--stf-button-pad), 4%);
+  .b-gallery-image__play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: var(--stf-size-44);
+    height: var(--stf-size-44);
+    padding: var(--stf-space-12);
+    border: var(--stf-border-thin) solid transparent;
+    border-radius: var(--stf-radius-full);
+    color: var(--stf-color-on-media);
+    background-color: color-mix(in srgb, var(--stf-color-overlay) 50%, transparent);
+    pointer-events: none;
+  }
 
-    &:focus-visible {
-      box-shadow: 0 0 0 var(--stf-size-4) var(--stf-scheme-bg);
-    }
+  [data-playing] .b-gallery-image__play {
+    display: none;
+  }
+
+  .b-gallery-image__badge {
+    position: absolute;
+    inset: auto var(--stf-space-8) var(--stf-space-8) auto;
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+    padding: var(--stf-space-4) var(--stf-space-12);
+    border: var(--stf-border-thin) solid transparent;
+    color: var(--stf-color-overlay);
+    background-color: var(--stf-color-on-media);
+  }
+
+  .b-gallery-image__link:hover .b-gallery-image__badge {
+    color: var(--stf-color-on-media);
+    background-color: var(--stf-color-overlay);
+  }
+
+  .b-gallery-image__badge-icon {
+    width: var(--stf-size-16);
+    height: var(--stf-size-16);
   }
 
   .b-gallery-image__product {
     display: block;
-    padding-block: var(--stf-space-4);
+    padding: var(--stf-space-4) var(--stf-space-12);
+  }
+
+  .b-gallery-image__look-media,
+  .b-gallery-image__player {
+    position: relative;
+    display: block;
+    height: 100%;
+  }
+
+  .b-gallery-image__look-image,
+  .b-gallery-image__player-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .b-gallery-image__toggle {
+    position: absolute;
+    inset: auto auto var(--stf-space-16) var(--stf-space-16);
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-44);
+    height: var(--stf-size-44);
+    border: var(--stf-border-thin) solid transparent;
+    border-radius: var(--stf-radius-full);
+    color: var(--stf-color-overlay);
+    background-color: var(--stf-color-on-media);
+
+    &:focus-visible {
+      outline-color: var(--stf-color-overlay);
+      outline-offset: calc(-1 * var(--stf-space-4));
+    }
+  }
+
+  .b-gallery-image__player:not([data-state='playing']) .b-gallery-image__toggle-pause,
+  .b-gallery-image__player[data-state='playing'] .b-gallery-image__toggle-play {
+    display: none;
+  }
+
+  .b-gallery-image__player:not([data-error]) > [data-video-status] {
+    opacity: 0;
+  }
+
+  .b-gallery-image__player[data-error] > [data-video-status] {
+    inset: var(--stf-space-16) calc(var(--stf-size-44) + var(--stf-space-16)) auto var(--stf-space-16);
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: var(--stf-space-8) var(--stf-space-16);
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+    text-align: center;
+    background-color: var(--stf-scheme-bg);
+    pointer-events: none;
+  }
+
+  .b-gallery-image__thumbs {
+    display: flex;
+    gap: var(--stf-space-4);
+    overflow-x: auto;
+  }
+
+  .b-gallery-image__thumb {
+    flex: 0 0 var(--stf-size-64);
+    padding: var(--stf-space-4) var(--stf-space-4) calc(var(--stf-space-4) + var(--stf-border-bold));
+
+    &:focus-visible {
+      outline-offset: calc(-1 * var(--stf-border-bold));
+    }
+
+    &[aria-current='true'] {
+      padding-block-end: var(--stf-space-4);
+      border-block-end: var(--stf-border-bold) solid;
+    }
+  }
+
+  .b-gallery-image__thumb-image {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
   }
 {%- endstylesheet -%}
 
@@ -157,7 +421,14 @@
     {
       "type": "image_picker",
       "id": "image",
-      "label": "t:shoppable_gallery.image_block.settings.image.label"
+      "label": "t:shoppable_gallery.image_block.settings.image.label",
+      "info": "t:shoppable_gallery.image_block.settings.image.info"
+    },
+    {
+      "type": "video",
+      "id": "video",
+      "label": "t:shoppable_gallery.image_block.settings.video.label",
+      "info": "t:shoppable_gallery.image_block.settings.video.info"
     },
     {
       "type": "product_list",

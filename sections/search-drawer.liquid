@@ -6,11 +6,12 @@
   assign featured_title = section.settings.featured_products_title
   assign search_title = 'search.title' | t
   assign input_label = 'search.input_label' | t
+  assign card_sizes = '(min-width: 90em) 325px, (min-width: 48em) 23vw, 42vw'
 -%}
 
-<search-drawer id="SearchDrawer" class="search-drawer" data-section-id="{{ section.id }}" data-error-text="{{ 'search_drawer.error' | t | escape }}" data-results-src="{{ 'search-drawer-results.js' | asset_url }}">
+<search-drawer id="SearchDrawer" class="search-drawer" data-section-id="{{ section.id }}" data-error-text="{{ 'search_drawer.error' | t }}" data-results-src="{{ 'search-drawer-results.js' | asset_url }}">
   {%- capture drawer_header -%}
-    <form class="search-drawer__form" id="SearchDrawer-Form" action="{{ routes.search_url }}" method="get" role="search" aria-label="{{ 'search.drawer_form_label' | t | escape }}">
+    <form class="search-drawer__form" id="SearchDrawer-Form" action="{{ routes.search_url }}" method="get" role="search" aria-label="{{ 'search.drawer_form_label' | t }}">
       <span class="search-drawer__icon">{%- render 'icon', name: 'search' -%}</span>
       <label class="visually-hidden" for="SearchDrawer-Input">{{ input_label }}</label>
       <input
@@ -23,6 +24,7 @@
         autocomplete="off"
         aria-controls="SearchDrawer-Results"
       >
+      <button type="button" class="search-drawer__clear body-xs" aria-label="{{ 'search_drawer.clear_label' | t }}" data-search-clear hidden>{{ 'search_drawer.clear' | t }}</button>
       <input type="hidden" name="options[prefix]" value="last">
     </form>
   {%- endcapture -%}
@@ -49,7 +51,7 @@
           {%- endif -%}
           <ul class="search-drawer__grid" role="list">
             {%- for product in featured_list limit: 4 -%}
-              {%- render 'search-result-card', product: product -%}
+              {%- render 'search-result-card', product: product, sizes: card_sizes, show_sale: true -%}
             {%- endfor -%}
           </ul>
         </div>
@@ -66,7 +68,7 @@
     id: 'SearchDrawer-Dialog',
     title: search_title,
     title_hidden: true,
-    variant: 'drawer-end',
+    variant: 'drawer-top',
     scheme: drawer_scheme,
     header: drawer_header,
     content: drawer_body
@@ -80,21 +82,33 @@
   - .search-drawer__input: overrides base.css input background: design field has no fill
   - .search-drawer__input: design requires uppercase (spec Q7); overrides preset tt-body
   - .search-drawer__input: UA paints searchfield style with its own radius; the design has none
-  - .search-drawer__input::-webkit-search-cancel-button, .search-drawer__input::-webkit-search-decoration: UA draws its own clear button; the design has none (clear button comes with Task.04 if needed)
+  - .search-drawer__input::-webkit-search-cancel-button, .search-drawer__input::-webkit-search-decoration: UA draws its own clear button; hidden because the form has its own (data-search-clear)
   - .search-drawer__empty: the explicit minmax(0, 1fr) column stops one long unbroken search term ("no results" line) from widening the track and the drawer
   - .search-drawer__heading: design requires uppercase; overrides preset tt-body
-  - .search-drawer__link, .predictive-search__link: touch target >= 44
-  - .search-drawer__link, .predictive-search__link: overrides base.css a accent color
+  - .search-drawer: --stf-od-scroll-pad is the room of the sticky tab row (top, 68px at 100% text) and "View all" (bottom); knob of overlay-dialog
+  - .search-drawer__form: min-height 44 keeps the header the same height when Clear appears (no shift)
+  - .search-drawer__icon: dropped when the form is under 12rem (large text, narrow window) so the field keeps room; rem so it follows the text size
+  - .search-drawer__clear: capped padding, same reason
+  - .search-drawer__link, .predictive-search__link, .predictive-search__suggestion: touch target >= 44
+  - .search-drawer__link, .predictive-search__link, .predictive-search__suggestion: overrides base.css a accent color
   - .search-drawer__link, .predictive-search__link: design requires uppercase; overrides preset tt-body
-  - .search-drawer__grid, .predictive-search__grid: cards keep their own height
+  - .search-drawer__grid, .predictive-search__grid: cards keep their own height. Empty and no-results grids 2 then 4 columns, result grid 1 then 3; the img sizes in the Liquid follow these
+  - .predictive-search__suggestions-list: below 48em one swipe row; focus ring drawn inside because the row clips it
+  - .predictive-search__suggestion .highlight: matched text set by the Liquid highlight filter (already bold)
+  - .predictive-search__tabs: sticks to the top of the body scroller; .predictive-search__view-all sticks to the bottom
+  - .predictive-search__tab, .predictive-search__view-all: negative scroll-margin cancels the body scroll padding for the sticky parts themselves, so focusing them does not scroll
+  - .predictive-search__view-all: transparent border shows in forced-colors
+  - .predictive-search__view-all: in a short window (max-height 40em) it ends the list instead of sticking, so it never
+    covers a card; the scroll padding and margin that made room for it go with it
   - .search-drawer__stack: Status line (loading / error) shares one grid cell with the results and paints over their top row (same spot as the
       "no results" line), so toggling [hidden] or a multi-line message never moves anything (CLS 0, independent of overlay-dialog padding).
-  - .search-drawer__loading, .search-drawer__message: grid items honour z-index without position
+  - .search-drawer__loading, .search-drawer__message: sticky, so the line is seen when the results are scrolled; one level above the sticky tabs
   - .search-drawer__loading, .search-drawer__message: covers the whole stale tab row
   - .search-drawer__loading, .search-drawer__message: hides the stale tab row underneath while loading
   - .predictive-search__tabs: Predictive-search CSS lives here: the fragment from /search/suggest has no stylesheet of its own (checked 2026-12-03) and this section is on every page.
-  - .predictive-search__tabs: no horizontal scroll at 320
-  - .predictive-search__tabs: design gap tab underline to grid ~28px; tab min-height keeps the 44 target
+  - .predictive-search__tabs: one row that swipes sideways when it does not fit (large text): wrapped rows left no room for results. Focus ring drawn inside because the row clips it
+  - .predictive-search__tabs: the dvh caps keep the two sticky parts small in a short window; a tab stays 44px or more from 367px of height
+  - .predictive-search__tabs: a shade at the right edge says more tabs follow (at 200% text the third can start past the row). The "local" cover scrolls with the tabs and hides the shade at the end and when the row fits
   - .predictive-search__tab: design requires uppercase; overrides preset tt-body
   - .predictive-search__tab[aria-selected='true']: underline via text-decoration: no layout shift, visible in forced-colors
   - .search-result-card__link: search-result-card CSS lives here (not in the snippet): the bundle is subset by render tree and the card may be absent on a page or in the /search/suggest fragment.
@@ -102,14 +116,22 @@
   - .search-result-card__image: overrides base.css img height:auto: fills the 4:5 box
   - .search-result-card__body: FR-SD-1: design card body #ECEBE9 has no token; nearest is scheme-bg-secondary
   - .search-result-card__title, .search-result-card__price: design requires uppercase; overrides preset tt-body
+  - .search-result-card__price > *: the flex row of product-price would sit at the start of the centred card body when it wraps
 {% endcomment %}
 {%- stylesheet -%}
+  .search-drawer {
+    --stf-od-scroll-pad: calc(var(--stf-size-64) + var(--stf-size-4)) var(--stf-size-80);
+  }
+
   .search-drawer__form {
+    container-type: inline-size;
     display: flex;
     flex: 1 1 auto;
     align-items: center;
     gap: var(--stf-space-8);
     min-width: 0;
+    min-height: var(--stf-size-44);
+    border-bottom: var(--stf-border-thin) solid var(--stf-scheme-border);
   }
 
   .search-drawer__icon {
@@ -118,10 +140,16 @@
     flex-shrink: 0;
   }
 
+  @container (width < 12rem) {
+    .search-drawer__icon {
+      display: none;
+    }
+  }
+
   .search-drawer__input {
     flex: 1 1 auto;
     min-width: 0;
-    min-height: var(--stf-size-36);
+    min-height: var(--stf-size-44);
     border: 0;
     background-color: transparent;
     text-transform: uppercase;
@@ -133,10 +161,22 @@
     appearance: none;
   }
 
+  .search-drawer__clear {
+    flex-shrink: 0;
+    min-width: var(--stf-size-44);
+    min-height: var(--stf-size-44);
+    padding-inline: min(var(--stf-space-8),1vw);
+  }
+
+  .search-drawer__clear:hover {
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
   .search-drawer__empty {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--stf-space-32);
+    padding-block: var(--stf-space-16) var(--stf-space-32);
   }
 
   .search-drawer__heading {
@@ -145,11 +185,17 @@
   }
 
   .search-drawer__link,
-  .predictive-search__link {
+  .predictive-search__link,
+  .predictive-search__suggestion {
     display: block;
+    min-height: var(--stf-size-44);
     padding-block: var(--stf-space-12);
     color: var(--stf-scheme-text);
     text-decoration: none;
+  }
+
+  .search-drawer__link,
+  .predictive-search__link {
     text-transform: uppercase;
   }
 
@@ -159,6 +205,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--stf-size-40) var(--stf-size-12);
     align-items: start;
+  }
+
+  .predictive-search__grid {
+    grid-template-columns: minmax(0,1fr);
+    gap: var(--stf-size-2);
   }
 
   .search-drawer__stack {
@@ -172,23 +223,65 @@
 
   .search-drawer__loading,
   .search-drawer__message {
-    z-index: 1;
+    position: sticky;
+    top: 0;
+    z-index: calc(var(--stf-z-raised) + 1);
     align-self: start;
-    min-height: var(--stf-size-44);
+    min-height: var(--stf-size-64);
+    padding-block: var(--stf-space-16);
     background: var(--stf-scheme-bg);
   }
 
-  .predictive-search__tabs {
+  .predictive-search__suggestions {
+    min-width: 0;
+    padding-block-start: var(--stf-space-16);
+  }
+
+  .predictive-search__suggestions .search-drawer__heading {
+    margin-block-end: var(--stf-space-4);
+  }
+
+  .predictive-search__suggestions-list {
     display: flex;
-    flex-wrap: wrap;
-    column-gap: var(--stf-space-24);
-    margin-block-end: var(--stf-space-16);
+    gap: var(--stf-space-24);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .predictive-search__suggestions-list > li {
+    flex: none;
+  }
+
+  .predictive-search__suggestion {
+    min-width: var(--stf-size-44);
+    white-space: nowrap;
+    outline-offset: calc(-1 * var(--stf-border-bold));
+  }
+
+  .predictive-search__suggestion .highlight {
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .predictive-search__tabs {
+    position: sticky;
+    top: 0;
+    z-index: var(--stf-z-raised);
+    display: flex;
+    gap: min(var(--stf-space-24),5vw);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-block: min(var(--stf-space-16),2dvh) min(var(--stf-space-8),1dvh);
+    background: linear-gradient(90deg,#0000,var(--stf-scheme-bg) 50%) 100%/var(--stf-size-32) no-repeat local,linear-gradient(270deg,color-mix(in srgb,var(--stf-scheme-text) 20%,#0000),#0000 var(--stf-size-16)) var(--stf-scheme-bg);
   }
 
   .predictive-search__tab {
     display: inline-flex;
+    flex: none;
     align-items: center;
-    min-height: var(--stf-size-44);
+    min-width: var(--stf-size-44);
+    min-height: min(var(--stf-size-44),12dvh);
+    outline-offset: calc(-1 * var(--stf-border-bold));
+    scroll-margin-block-start: calc(-1 * (var(--stf-size-64) + var(--stf-size-4)));
     color: var(--stf-scheme-text-secondary);
     text-transform: uppercase;
   }
@@ -200,38 +293,112 @@
     text-underline-offset: var(--stf-size-4);
   }
 
-  .search-result-card__link {
+  .predictive-search__view-all {
+    position: sticky;
+    bottom: min(var(--stf-space-16),2dvh);
+    z-index: var(--stf-z-raised);
+    display: block;
+    min-height: min(var(--stf-size-44),12dvh);
+    margin: var(--stf-space-16) auto;
+    padding: min(var(--stf-space-8),1dvh) min(var(--stf-space-32),5%);
+    border: var(--stf-border-thin) solid transparent;
+    scroll-margin-block-end: calc(-1 * var(--stf-size-80));
+    color: var(--stf-button-primary-text);
+    background: var(--stf-button-primary-bg);
+    text-transform: uppercase;
+  }
+
+  .predictive-search__main > .predictive-search__message {
+    padding-block: var(--stf-space-16);
+  }
+
+  .search-result-card__link,
+  .predictive-search__collection-link {
     display: block;
     color: var(--stf-scheme-text);
     text-decoration: none;
   }
 
-  .search-result-card__media {
+  .search-result-card__media,
+  .predictive-search__collection-media {
     display: block;
     aspect-ratio: 4 / 5;
     overflow: hidden;
   }
 
-  .search-result-card__image {
+  .predictive-search__collection-media {
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .search-result-card__image,
+  .predictive-search__collection-image {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
-  .search-result-card__body {
+  .search-result-card__body,
+  .predictive-search__collection-title {
     display: grid;
     gap: var(--stf-space-8);
     padding: var(--stf-space-16);
     background-color: var(--stf-scheme-bg-secondary);
   }
 
+  .search-drawer__grid .search-result-card__body,
+  .predictive-search__grid .search-result-card__body,
+  .predictive-search__collection-title {
+    justify-items: center;
+    text-align: center;
+  }
+
   .search-result-card__title,
-  .search-result-card__price {
+  .search-result-card__price,
+  .predictive-search__collection-title {
     text-transform: uppercase;
   }
 
   .search-result-card__price {
     color: var(--stf-scheme-text-secondary);
+  }
+
+  .search-result-card__price > * {
+    justify-content: center;
+  }
+
+  @media (min-width: 48em) {
+    .search-drawer__grid {
+      grid-template-columns: repeat(4,minmax(0,1fr));
+    }
+
+    .predictive-search__grid {
+      grid-template-columns: repeat(3,minmax(0,1fr));
+    }
+
+    .predictive-search--suggestions {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) minmax(0,3fr);
+      column-gap: var(--stf-space-24);
+    }
+
+    .predictive-search__suggestions-list {
+      display: block;
+    }
+
+    .predictive-search__suggestion {
+      white-space: normal;
+    }
+  }
+
+  @media (max-height: 40em) {
+    .search-drawer {
+      --stf-od-scroll-pad: calc(var(--stf-size-64) + var(--stf-size-4)) 0;
+    }
+
+    .predictive-search__view-all {
+      position: static;
+      scroll-margin-block-end: 0;
+    }
   }
 {%- endstylesheet -%}
 

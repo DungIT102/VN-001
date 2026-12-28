@@ -43,6 +43,10 @@
   - .scroll-row__heading: same type as .product-accordion__title (design); it overrides the h2 preset of base.css
   - .scroll-row:is(:not(:defined), ...): no script yet: the arrows would be dead; visibility keeps their place (CLS 0)
   - .scroll-row .scroll-row__list: two classes beat ul[role='list'] { padding: 0 } of base.css; 4px padding with the same negative margin keeps the focus ring (2px + offset 2px) inside the scroll box
+  - .scroll-row[data-dragging]: STATE for the script: set from the moment a mouse drag passes the threshold until the row has come to rest. Snap and smooth scrolling are off so the list follows the pointer; links and buttons show the closed hand too
+  - .scroll-row:where(:defined:not([data-static])) .scroll-row__list: open hand for a mouse only; :where keeps it weaker than the dragging rule; links and buttons keep their own cursor
+  - .scroll-row__controls (width < 48em, hover: none): swiping replaces the arrows; a narrow window with a mouse keeps them
+  - .scroll-row__header:has(> .scroll-row__controls:first-child): without a heading the header would stay as an empty box with a margin once the arrows are gone
   - .scroll-row__list (scroll-behavior): the script calls scrollBy without a behavior; with reduced motion the jump is instant
   - --stf-scroll-row-gap: set on the root by the caller; default space-8
   - @media (scripting: none): no arrows, so the native scrollbar comes back
@@ -118,6 +122,24 @@
     scroll-snap-align: start;
   }
 
+  @media (hover: hover) and (pointer: fine) {
+    .scroll-row:where(:defined:not([data-static])) .scroll-row__list {
+      cursor: grab;
+    }
+  }
+
+  .scroll-row[data-dragging] .scroll-row__list {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .scroll-row[data-dragging] .scroll-row__list,
+  .scroll-row[data-dragging] .scroll-row__list * {
+    cursor: grabbing;
+  }
+
   .scroll-row--over {
     position: relative;
     display: flow-root;
@@ -167,6 +189,13 @@
 
   .scroll-row--over .scroll-row__item {
     flex-basis: var(--stf-scroll-row-item);
+  }
+
+  @media (width < 48em) and (hover: none) {
+    .scroll-row__controls,
+    .scroll-row__header:has(> .scroll-row__controls:first-child) {
+      display: none;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

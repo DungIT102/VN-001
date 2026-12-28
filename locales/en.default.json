@@ -179,7 +179,9 @@
   },
   "search_drawer": {
     "loading": "Searching…",
-    "error": "Something went wrong. Please try again."
+    "error": "Something went wrong. Please try again.",
+    "clear": "Clear",
+    "clear_label": "Clear search"
   },
   "newsletter_popup": {
     "title_fallback": "Newsletter signup",
@@ -213,7 +215,9 @@
     "results_count": {
       "one": "{{ count }} result",
       "other": "{{ count }} results"
-    }
+    },
+    "suggestions_heading": "Suggestions",
+    "view_all": "View all search results"
   },
   "pagination": {
     "label": "Pagination",
@@ -282,6 +286,7 @@
     "country_heading": "Country/region",
     "language_heading": "Language",
     "search_label": "Search this list",
+    "search_placeholder": "Search",
     "results": "Results: {{ total }}",
     "no_results": "No results found"
   },
@@ -459,7 +464,8 @@
     "pause_described": "Pause video: {{ description }}",
     "label": "Video",
     "loading": "Loading video",
-    "editor_empty": "Choose a video to show this section."
+    "editor_empty": "Choose a video to show this section.",
+    "error": "This video can't be played."
   },
   "shop_the_image": {
     "row_label": "Products",
@@ -477,6 +483,9 @@
     "partly_added": "Some items may already be in your cart.",
     "named_message": "{{ set }}: {{ message }}"
   },
+  "outfit_set": {
+    "products_label": "Products in this outfit"
+  },
   "shoppable_gallery": {
     "shop_products": {
       "one": "Shop {{ count }} product",
@@ -485,6 +494,13 @@
     "shop_products_named": "{{ label }}: {{ products }}",
     "editor_empty": "Add an image to show this section.",
     "editor_empty_item": "Choose an image to show it here."
+  },
+  "look_view": {
+    "title": "Shop this look",
+    "previous": "Previous look",
+    "next": "Next look",
+    "products_label": "Products in this look",
+    "position": "Look {{ index }} of {{ count }}"
   },
   "outfits": {
     "tabs_label": "Outfits",

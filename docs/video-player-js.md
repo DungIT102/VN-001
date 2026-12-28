@@ -1,86 +1,101 @@
 # video-player.js — lý do, giải pháp, ưu nhược điểm
 
 File: `assets/video-player.js`
-Liên quan: [video-liquid.md](video-liquid.md) · [slide-video-js.md](slide-video-js.md) · [impact-map.md](impact-map.md) · Kế hoạch `docs/plans/home-h1c.md`
+Liên quan: [video-liquid.md](video-liquid.md) · [slide-video-js.md](slide-video-js.md) · [shoppable-gallery-js.md](shoppable-gallery-js.md) · [look-view-js.md](look-view-js.md) · [impact-map.md](impact-map.md) · Kế hoạch `docs/plans/home-h1c.md`, `docs/plans/home-upgrade-10.md`
 
-Custom element `<video-player>` bọc một `<video>`. Trách nhiệm duy nhất: chuyển trạng thái phát. Không dựng markup, không đặt style; CSS trong `video.liquid` lo giao diện. Viết tay, nạp `<script defer>` chỉ khi section có video. Commit `2240a19`.
+Custom element `<video-player>` bọc một `<video>` và một nút phát/dừng. Trách nhiệm duy nhất: chuyển trạng thái phát. Không dựng markup, không đặt style; CSS của nơi dùng lo giao diện. Viết tay. Nạp bằng `<script defer>` (section video) hoặc `import()` (hộp xem bộ, `look-view.js`). Commit `2240a19`, sau đó `7b7afcb4` (PRD-37).
 
 ## 0. Trước khi sửa tay
-- Nguồn sự thật: file này + `docs/tasks/home-h1c.md` mục 2 và 7.
-- Byte: 10.201 B raw, 3.364 B `gzip -c` (file còn chú thích, chưa minify). Sau minify: 4.961 B, 1.688 B gzip (`tools/qa/js-size.cjs`).
-- **Bẫy:** toàn bộ nằm trong `if (!customElements.get('video-player'))`, không `import()`: nhiều section in nhiều thẻ script.
+- Nguồn sự thật: file này + `docs/tasks/home-upgrade-10.md` Task.06.
+- Byte (đo 2026-12-28): 11.099 B raw, 3.627 B `gzip -c` (còn chú thích). Sau minify: 5.112 B, 1.699 B gzip (`tools/qa/js-size.cjs`).
+- **Bẫy:** toàn bộ nằm trong `if (!customElements.get('video-player'))`: nhiều section có thể in nhiều thẻ script, và còn có `import()`.
+- **Bẫy:** đây là file dùng chung (section video và hộp xem bộ). Sửa thì kiểm cả hai.
 
 ## 1. Vì sao là file riêng
 | Cách | Được | Mất | Hợp dự án? |
 |---|---|---|---|
-| `video-player.js` lo cả hai chế độ (chọn) | một hợp đồng `data-*`, không đụng slideshow | lặp khoảng 20 dòng logic "đang thấy" với `slide-video.js` (nợ) | Có |
+| `video-player.js` lo cả hai chế độ (chọn) | một hợp đồng `data-*`, không đụng slideshow | lặp logic "đang thấy" với `slide-video.js` (nợ) | Có |
 | Mở rộng `slide-video.js` | không lặp | sửa file dùng chung, kiểm lại cả slideshow | Không |
 
 ## 2. Hợp đồng DOM/JS
 | Thuộc tính / trạng thái | Ai đặt | Ai đọc |
 |---|---|---|
 | `data-mode="click\|auto"` | Liquid | JS (`isAuto`), CSS |
-| `data-state="idle\|loading\|playing\|paused"` trên `video-player` | chỉ JS | CSS, JS |
-| `[data-video-cover]` (nút, có `hidden`) | Liquid; JS đổi `hidden` | JS, CSS |
-| `[data-video-toggle]` (nút, có `hidden`) | Liquid; JS đổi `hidden`, `aria-label` | JS, CSS |
-| `data-label-play`, `data-label-pause` | Liquid (trên toggle) | JS |
-| `[data-video-status]`, `data-label-loading` | Liquid; JS ghi/xóa chữ | JS, trình đọc màn hình |
-| `controls` trên `<video>` | Liquid in sẵn; JS bỏ/thêm | trình duyệt |
-| `tabIndex = -1` trên `<video>` | JS, chỉ chế độ auto | trình duyệt |
-| `muted loop` | Liquid, chỉ chế độ auto | trình duyệt |
+| `data-state="idle\|loading\|playing\|paused"` trên `video-player` | chỉ JS | CSS |
+| `data-error` trên `video-player` | chỉ JS, khi câu lỗi đang hiệu lực | CSS |
+| `[data-video-toggle]` (nút, có `hidden`) | Liquid; JS bỏ `hidden`, đổi `aria-label` | JS, CSS |
+| `data-label-play`, `data-label-pause` (trên nút) | Liquid | JS |
+| `[data-video-status]`, `data-label-loading`, `data-label-error` | Liquid; JS ghi/xóa chữ | JS, trình đọc màn hình |
+| `controls` trên `<video>` | Liquid in sẵn; JS tắt | trình duyệt |
+| `tabIndex = -1` trên `<video>` | JS, cả hai chế độ | trình duyệt |
+| `muted loop` | Liquid (chế độ `auto`); JS đặt thêm `muted = true` | trình duyệt |
+
+`data-video-status` là tùy chọn: không có thì `say()` không làm gì. `<video>` và nút là bắt buộc.
 
 | Sự kiện | Phát | Nghe |
 |---|---|---|
-| `video-player:play` (bubbles) | chế độ click, khi `<video>` có `play` | mọi player click trên `document`: khác mình thì `pause()` |
+| `video-player:play` (bubbles) | chế độ `click`, khi `<video>` có `play` | mọi player `click` trên `document`: khác mình thì `pause()` |
 | `play`, `pause` gốc | trình duyệt | cả hai chế độ |
-| `playing`, `ended`, `fullscreenchange`, `webkit*` | trình duyệt | click |
+| `playing` | trình duyệt | cả hai |
+| `ended` | trình duyệt | `click` |
 | `error` (video và `<source>` cuối) | trình duyệt | cả hai |
 | `pagehide`, đổi mốc `47.99em` | `window`, `matchMedia` | cả hai |
-| `visibilitychange`, `pageshow`, reduced motion, `IntersectionObserver` | trình duyệt | auto |
+| `visibilitychange`, `pageshow`, reduced motion, `IntersectionObserver` | trình duyệt | `auto` |
 
 Không có phương thức công khai.
 
-| `data-state` | click | auto |
+| `data-state` | `click` | `auto` |
 |---|---|---|
-| `idle` | nút phủ hiện, video ẩn | chưa thấy hoặc tab ẩn |
+| `idle` | chưa phát, hết phim, hoặc lỗi (video ẩn, thấy ảnh bìa) | chưa thấy, tab ẩn, hoặc lỗi |
 | `loading` | bấm rồi, chưa `playing` | không dùng |
-| `playing` | thanh gốc, nút ẩn | muốn phát (ghi trước khi gọi `play()`) |
-| `paused` | thanh gốc | đang bị "giữ": khách dừng, `play()` bị từ chối, reduced motion, file hỏng |
+| `playing` | đang phát | muốn phát (ghi trước khi gọi `play()`) |
+| `paused` | khách dừng, giữ khung hình | đang bị "giữ": khách dừng, `play()` bị chặn, reduced motion |
+
+Tên nút luôn khớp biểu tượng: chỉ ở `playing` mới đọc `data-label-pause`.
 
 ## 3. Vì sao viết như vậy (chỗ dễ sửa nhầm)
 | Đoạn | Lý do | Đổi thì |
 |---|---|---|
+| `takeOverControls()`: tắt `controls`, `tabIndex = -1`, hiện nút; video đang có focus thì chuyển focus sang nút | chỉ còn một điều khiển; Firefox giữ `<video>` không `controls` trong thứ tự Tab dù phím không làm gì | có điểm Tab thừa hoặc mất focus |
 | `play()` gọi ngay trong lượt bấm, không `await` trước | Safari chỉ cho phát có tiếng trong chính lượt bấm | Safari từ chối phát |
-| `start()` luôn `cover.focus()`, kể cả bấm thêm lúc đang tải | Safari không focus nút được bấm; `render()` dựa vào focus để biết khách đang ở đâu | focus rơi về `main` (đã gặp ở WebKit) |
-| `render()` chỉ chuyển focus nếu focus đang ở phần tử sắp mất | khách đã Tab đi thì không bị kéo về | cướp focus |
-| `loading` giữ nút tới sự kiện `playing` | bấm đúp không dừng video; mạng chậm có phản hồi | bấm hai lần thành dừng |
-| Chữ "Loading video" sau 500 ms (`LOADING_NOTICE_DELAY`) | vòng quay chỉ người nhìn mới thấy (4.1.3); phim chạy nhanh hơn thì câu đọc chỉ đè tiếng video | trình đọc đọc thừa |
-| `video.tabIndex = -1` khi auto | Firefox cho `<video>` không `controls` vào thứ tự Tab dù phím không làm gì (2.4.3) | có điểm Tab thừa |
-| Nghe `play`/`pause` gốc ở auto | khách dừng bằng menu chuột phải hay phím media. `sync()` ghi `data-state` trước, nên sự kiện trái trạng thái là do khách | cuộn đi rồi về, video tự chạy lại |
-| `leave()` đổi `playing` thành `idle` trước khi `pause()` | rời trang không phải khách dừng | quay lại thì video đứng yên |
-| `reselectSource()` chỉ gọi `load()` ngay trước khi phát | Chromium tải mp4 ngay sau `load()` dù `preload="none"` | đổi cỡ cửa sổ là tải video |
-| `AbortError` thì về `idle`, lỗi khác thì `paused` | bị ngắt có chủ ý: trả lại nút; bị chặn/hỏng: thanh gốc là lối ra | nút kẹt |
-| Hết phim khi đang toàn màn hình: chờ thoát | ảnh bìa trở lại khi khách thấy lại trang | đổi giao diện lúc đang toàn màn hình |
+| `pressClick()` xét `video.paused` chứ không xét `data-state` | đang tải mà bấm lại phải hủy được: lần phát đầu về `idle`, phát tiếp dở dang về `paused` | bấm lúc đang tải không hủy |
+| `reselectSource()` khi bấm phát chỉ gọi nếu `state === 'idle'` | `load()` làm mất vị trí đang dừng | xoay màn hình lúc dừng rồi phát tiếp thì về 0 |
+| `reselectSource()` chỉ `load()` ngay trước khi phát, không lúc đổi cỡ | Chromium tải mp4 ngay sau `load()` dù `preload="none"` | đổi cỡ cửa sổ là tải video |
+| Chữ "đang tải" sau 500 ms (`LOADING_NOTICE_DELAY`) | vòng quay chỉ người nhìn mới thấy; phim chạy nhanh hơn thì câu đọc chỉ đè tiếng video | trình đọc đọc thừa |
+| `fail()` chạy một lần (`isBroken`), đặt `data-error`, ghi `data-label-error` | lỗi đến từ sự kiện `error` và từ `play()` bị từ chối; câu chỉ viết một lần | đọc lỗi hai lần |
+| `retry()` bỏ lỗi và đặt `isStale` | video đã hỏng chỉ chọn lại nguồn sau `load()` | bấm lại không thử lại được |
+| `hasNoSource()` lúc nối | mọi `<source>` có thể hỏng trước khi JS gắn listener; `currentSrc` để không nhầm với video vừa chèn | lỗi im lặng |
+| `onRefused()`: `NotSupportedError` thì `fail()`, lỗi khác thì bỏ câu đang tải, `loading` về `idle` | bị ngắt có chủ ý hoặc bị chặn: nút còn, bấm lại được | nút kẹt |
+| `video.muted = true` ở `auto` | video nhân bản từ `<template>` có thể bỏ qua thuộc tính `muted`, và không tự phát được | hộp xem bộ đứng yên |
+| Đổi reduced motion: `choose()` giữ lựa chọn `pause`, bỏ `play` | tùy chọn mới thay lần bấm phát cũ, không thay lần khách dừng | video khách đã dừng tự chạy lại |
+| Nghe `play`/`pause` gốc ở `auto` | khách dừng bằng menu chuột phải hay phím media. `sync()` ghi `data-state` trước, nên sự kiện trái trạng thái là do khách | cuộn đi rồi về, video tự chạy lại |
+| `leave()` đổi `playing` thành `idle` trước khi `pause()` (`auto`) | rời trang không phải khách dừng | quay lại thì video đứng yên |
+
+**Mất so với bản trước PRD-37:** không còn bộ điều khiển gốc làm lối thoát khi có lỗi, không còn tua và toàn màn hình; phần xử lý toàn màn hình trong JS cũng đã bỏ.
 
 ## 4. Vòng đời và dọn dẹp
-- `connectedCallback`: tìm con; thiếu `<video>` hoặc nút đúng chế độ thì thoát. Click: trạng thái đầu theo `initialState()` (khách đã phát bằng thanh gốc trước khi JS chạy thì giữ). Auto: `earlyChoice()` giữ lựa chọn tương tự.
+- `connectedCallback`: tìm con; thiếu `<video>` hoặc `[data-video-toggle]` thì thoát. `click`: trạng thái đầu theo `initialState()` (khách đã phát bằng thanh gốc trước khi JS chạy thì giữ). `auto`: `earlyChoice()` giữ lựa chọn tương tự; `this.choice` còn qua lần gắn lại của cùng phần tử.
 - `disconnectedCallback`: `abort()` mọi listener (cả trên `document`, `window`), `observer.disconnect()`, xóa hẹn giờ, `pause()`.
-- Theme editor: nạp lại section thì element mới tự gắn (đã thử bằng thay `outerHTML`; **editor thật chưa thử**).
+- Theme editor thật: **chưa thử**.
+- Trong `<template>`: `look-view.js` phải nhân bản bằng `cloneNode`, không dùng `document.importNode`, không thì WebKit có thể không nâng cấp phần tử lần mở đầu.
 
 ## 5. Hành vi auto
-Bắt đầu phát khi thấy ≥ 25% (`SEEN_RATIO`), dừng khi khuất hẳn; khoảng giữa giữ nguyên. Đổi reduced motion thì xóa lựa chọn của khách rồi tính lại. Chế độ click không dừng khi cuộn khuất hay đổi tab (task mục 5: phát tiếp).
+Bắt đầu phát khi thấy ≥ 25% (`SEEN_RATIO`), dừng khi khuất hẳn; khoảng giữa giữ nguyên. Khách bấm phát thì tính là đang thấy. Chế độ `click` không dừng khi cuộn khuất hay đổi tab.
 
 ## 6. Giới hạn đã biết
-- Playwright WebKit dừng video `loop` ở cuối vòng kể cả khi chặn JS. **CHỜ NGƯỜI trên iPhone:** nếu Safari thật cũng dừng, `onNativePause` cần bỏ qua lần dừng ở `t = 0` (P1).
-- Nợ: bfcache thật, iPhone Safari, theme editor, NVDA/VoiceOver, CLS và axe lúc phát trên Firefox/WebKit.
+- Playwright WebKit dừng video `loop` ở cuối vòng kể cả khi chặn JS (đo ở PRD-23). **CHỜ NGƯỜI trên iPhone:** nếu Safari thật cũng dừng, `onNativePause` cần bỏ qua lần dừng ở `t = 0` (P1).
+- WebKit trên Windows bỏ qua `preload="none"`.
+- Nợ: bfcache thật, iPhone Safari, theme editor, NVDA/VoiceOver.
 
 ## 7. Tự kiểm tra khi sửa
-Chạy từ `tools/`, đặt `QA_BASE`, `STORE_PASSWORD` bằng biến môi trường; fixture `/?view=qa-home-h1c` (`v1` click, `v2` click + video điện thoại, `v3` auto). Mỗi dòng JSON phải `ok: true`, mã thoát 0 (1 = FAIL, 2 = route không khớp).
-1. `node qa/video-player.cjs chromium n1,n2,n2js,n3,n3js,n4,n4fs,n6,n6back,n6swap`; lặp `firefox`.
-2. `node qa/video-player-auto.cjs chromium a1,a2,a3,a4,a5,a6,a7,a8,j` (mặc định 1440 và 375).
-3. WebKit cần proxy https và `QA_MEDIA_ORIGIN`; ca chặn mp4 báo `hits=0` nên không tính đạt.
-4. Bấm `v1`: trước đó 0 request mp4; sau bấm focus ở video, `muted` false; bấm `v2` thì `v1` dừng.
-5. mp4 trễ 2 s: `loading` trong ≤ 100 ms sau bấm.
-6. Trang không có section video: 0 request `video-player.js`.
+1. Bấm nút: trước đó 0 request mp4; sau bấm focus ở nút, `muted` false; bấm video thứ hai thì video thứ nhất dừng.
+2. Bấm lúc đang tải (`loading`): về `idle`.
+3. Dừng giữa chừng, đổi bề ngang qua mốc 48em, phát lại: tiếp từ chỗ cũ.
+4. mp4 404: nút còn, đúng một câu lỗi, `data-error` có trên `<video-player>`.
+5. `auto` + reduced motion: không tự phát; dừng tay rồi cuộn đi, về: vẫn dừng.
+6. Trang không có section video và hộp xem bộ chưa mở: 0 request `video-player.js`.
+7. **`tools/qa/video-player.cjs`, `video-player-auto.cjs` viết cho bản trước** (cái đầu tìm `data-video-cover`): sửa rồi mới dùng.
 
-Cập nhật tài liệu này khi: đổi thuộc tính `data-*`, trạng thái, sự kiện, ngưỡng 25% / 500 ms, hoặc gộp logic với `slide-video.js`.
+Đã đạt ở PRD-37 (trang tĩnh, Chromium, Firefox, WebKit): 06-N1, N2, N3, A1; 06-P1 Chromium và Firefox.
+
+Cập nhật tài liệu này khi: đổi thuộc tính `data-*`, trạng thái, sự kiện, ngưỡng 25% / 500 ms, thêm nơi dùng, hoặc gộp logic với `slide-video.js`.

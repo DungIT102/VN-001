@@ -6,7 +6,7 @@
 
   @param {string} id - Required. Unique dialog id on the page; the title id is "<id>-title".
   @param {string} title - Required. Already translated dialog title; it is the dialog accessible name, so never leave it blank.
-  @param {string} [variant] - 'drawer-end' (default), 'drawer-start', 'modal', 'popup' or 'dropdown'. With 'dropdown', the caller must set --stf-od-anchor to the anchor-name of the opening button
+  @param {string} [variant] - 'drawer-end' (default), 'drawer-start', 'drawer-top' (full width, from the top), 'modal', 'popup' or 'dropdown'. With 'dropdown', the caller must set --stf-od-anchor to the anchor-name of the opening button
   @param {boolean} [title_hidden] - Hide the title visually (still read by screen readers)
   @param {string} [content] - Body HTML (use capture)
   @param {string} [footer] - Footer HTML (use capture); the footer is rendered only when not blank
@@ -61,6 +61,8 @@
   CSS notes (kept out of the shipped stylesheet):
   - .overlay-dialog: UA: width fit-content, padding 1em, border, max-size 100% - 2em - 6px
   - .overlay-dialog--drawer-end: margin on drawer and popup overrides base.css dialog margin:auto to pin the panel to an edge/corner
+  - .overlay-dialog--drawer-top: full width from the top, height follows the content up to the window less one 64 step; the inline padding keeps header and body on the xl container. The body has no block padding so that sticky parts of its content reach both edges; the content brings its own spacing. The min() caps keep header padding and close button (44px or more from 320 wide) from doubling with 200% text in a narrow or short window
+  - .overlay-dialog__body: --stf-od-scroll-pad (public, scroll-padding-block) is the room a caller's sticky parts take
   - .overlay-dialog--popup: overrides base.css margin:auto: bottom sheet on mobile, corner popup from 48em
   - .overlay-dialog--popup .overlay-dialog__header: header and body both pad 48: avoid a doubled 96 gap between them
   - .overlay-dialog--popup .overlay-dialog__body: title to description gap 24 (design ~30), not 48
@@ -142,6 +144,31 @@
     margin: 0 auto 0 0;
   }
 
+  .overlay-dialog--drawer-top {
+    --stf-od-from: translateY(-100%);
+    --stf-od-pad: min(var(--stf-space-16),2dvh) max(min(var(--stf-layout-padding),6vw),(100% - var(--stf-container-xl)) / 2);
+    max-height: calc(100dvh - var(--stf-size-64));
+    margin: 0 auto auto;
+  }
+
+  .overlay-dialog--drawer-top::backdrop {
+    backdrop-filter: none;
+  }
+
+  .overlay-dialog--drawer-top .overlay-dialog__header {
+    gap: min(var(--stf-space-16),2vw);
+  }
+
+  .overlay-dialog--drawer-top .overlay-dialog__close {
+    align-self: center;
+    width: min(var(--stf-size-44),14vw);
+    height: min(var(--stf-size-44),14vw);
+  }
+
+  .overlay-dialog--drawer-top .overlay-dialog__body {
+    padding-block: 0;
+  }
+
   .overlay-dialog--modal {
     width: min(var(--stf-size-1200),100% - var(--stf-od-inset));
   }
@@ -221,6 +248,7 @@
     padding: var(--stf-od-pad);
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-padding-block: var(--stf-od-scroll-pad,auto);
     overflow-wrap: anywhere;
   }
 

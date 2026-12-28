@@ -3,17 +3,17 @@
 File: `snippets/localization-form.liquid`
 Liên quan: [site-header-liquid.md](site-header-liquid.md) · [menu-drawer-liquid.md](menu-drawer-liquid.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/localization.md` và `docs/plans/localization-dropdown.md` (PRD-06b) · spec `docs/specs/localization.md` · task `docs/tasks/localization.md` · báo cáo `docs/reports/localization.md`
 
-Snippet này vẽ bộ chọn quốc gia/vùng, tiền tệ và ngôn ngữ (Shopify Markets, PRD-06, PRD-06b). Nó chia làm hai phần gọi riêng: `part: 'toggle'` là nút mở (ở header desktop, chân drawer, footer), `part: 'dialog'` là MỘT `<dialog>` chứa form `localization` của Shopify. **Từ 48em hộp thoại là dropdown neo dưới nút; dưới 48em là drawer bên phải** (PRD-06b). Viết tay, tầng 3 CSS. Nơi gọi: `site-header.liquid` (×2), `site-footer.liquid` (×2), `menu-drawer.liquid` (×1). Nút mở là Invoker Command, hộp thoại do `overlay-dialog` lo. **JS riêng: chỉ khi dialog có ô tìm (từ 8 lựa chọn)**: `assets/localization-search.js`, xem [localization-search-js.md](localization-search-js.md). Các câu "0 JS" và "drawer" bên dưới là bản PRD-06; mục 1.5–1.11 là trạng thái hiện tại.
+Snippet này vẽ bộ chọn quốc gia/vùng, tiền tệ và ngôn ngữ (Shopify Markets, PRD-06, PRD-06b). Nó chia làm hai phần gọi riêng: `part: 'toggle'` là nút mở (ở header desktop, chân drawer, footer), `part: 'dialog'` là MỘT `<dialog>` chứa form `localization` của Shopify. **Từ 48em hộp thoại là dropdown neo dưới nút; dưới 48em là drawer bên phải** (PRD-06b). Viết tay, tầng 3 CSS. Nơi gọi: `site-header.liquid` (×2), `site-footer.liquid` (×2), `menu-drawer.liquid` (×1). Nút mở là Invoker Command, hộp thoại do `overlay-dialog` lo. **JS riêng:** `assets/localization-search.js` (ô tìm, luôn có trong dialog từ PRD-37), xem [localization-search-js.md](localization-search-js.md). Trạng thái hiện tại ở mục 1.5–1.12.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
 |---|---|
 | Đơn vị kiến trúc | Snippet (không phải block/section) |
 | Nơi dùng | `site-header.liquid` (toggle header + dialog), `menu-drawer.liquid` (toggle chân drawer), `site-footer.liquid` (toggle `location: 'footer'` + dialog; PRD-12b, xem mục 3.1) |
-| Mã PRD | PRD-06, PRD-12b, PRD-06b |
-| JS | Mở/đóng/focus: `assets/overlay-dialog.js` (mọi trang). Ô tìm: `assets/localization-search.js` (chỉ khi có ô tìm; 613 B gzip) |
-| Ngân sách | CSS ≤ **4.700 B min** (người dùng chốt 2026-12-17; trước đó 2,8 KB) · DOM ≤ 12 + 6 × số nước (chưa đo lại sau PRD-06b) · CLS 0 |
-| Đo thật | CSS **2.746 → 4.676 B min** (PRD-06b) · CLS 0 · axe 0 · hộp rộng 360 px, cách nút 8 px · 1 request JS không chặn render |
+| Mã PRD | PRD-06, PRD-12b, PRD-06b, PRD-37 |
+| JS | Mở/đóng/focus: `assets/overlay-dialog.js` (mọi trang). Ô tìm: `assets/localization-search.js` (nạp ở mọi trang có bộ chọn) |
+| Ngân sách | CSS ≤ **4.700 B min** (người dùng chốt 2026-12-17; trước đó 2,8 KB); **bản PRD-37 đang vượt** (Câu hỏi mở 5) · DOM ≤ 12 + 6 × số nước (chưa đo lại) · CLS 0 |
+| Đo (2026-12-28, 7b7afcb4) | CSS 4.811 B min / 1.264 B gzip (`minify-stylesheet.cjs`) · JS ô tìm 1.359 B min / 707 B gzip (`js-size.cjs`) · hộp rộng 240 px, dòng cao 44 px, axe 0 (07, trang tĩnh) |
 
 ## 0.1 Trước khi sửa tay
 - Nguồn sự thật: code file này, rồi Biên bản chốt `docs/plans/localization.md` mục 0.
@@ -23,6 +23,8 @@ Snippet này vẽ bộ chọn quốc gia/vùng, tiền tệ và ngôn ngữ (Sho
 
 ## 1. Quyết định kiến trúc
 ### 1.1 Phương án A: snippet + form `localization` + `overlay-dialog`, 0 JS
+Đây là quyết định của PRD-06. "0 JS" nay chỉ còn đúng cho mở, đóng và gửi form; ô tìm có JS riêng (mục 1.7).
+
 - **Vấn đề.** Cần đổi quốc gia/tiền tệ/ngôn ngữ theo Markets (không cứng "VND ₫"), ở header và drawer.
 - **Giải pháp.** Nút mở `overlay-dialog`; trong dialog, mỗi dòng là một `<button type="submit">` của form `localization` (`name="country_code"` hoặc `language_code`). Người dùng chốt 2026-12-01 ("Chốt đề xuất").
 - **Ưu.** 0 JS; dùng lại dialog đã có (Tab, Esc, trả focus); cờ và mã tiền tệ hiện được trong từng dòng.
@@ -42,14 +44,14 @@ Snippet này vẽ bộ chọn quốc gia/vùng, tiền tệ và ngôn ngữ (Sho
 - **Cách khác đã loại.** `:has()` dò `.site-header__menu` từ snippet: ghép snippet với class của site-header.
 
 ### 1.4 Gạch chân dày cho mục đang chọn
-Mục `aria-current="true"` gạch chân dày (`--stf-border-bold`), hover gạch mảnh: hai trạng thái khác nhau bằng hình dạng chứ không bằng màu (WCAG 1.4.1, cả forced-colors). Trần CSS vì thế nâng từ 2,6 lên 2,8 KB (Biên bản 2026-12-02).
+Mục `aria-current="true"` có nền `--stf-scheme-bg-secondary` VÀ tên gạch chân dày (`--stf-border-bold`); hover chỉ đổi nền. Mục đang chọn là dòng duy nhất có gạch chân, nên khác nhau bằng hình dạng chứ không chỉ bằng màu (WCAG 1.4.1, cả forced-colors). Riêng nền quá mờ để phân biệt (ghi chú CSS). Trần CSS từng nâng từ 2,6 lên 2,8 KB vì gạch chân này (Biên bản 2026-12-02).
 
 ### 1.5 PRD-06b: dropdown neo từ 48em, drawer dưới 48em, cùng một `<dialog>`
 - **Vấn đề.** Trên desktop, drawer bên phải che cả trang chỉ để chọn nước.
-- **Giải pháp.** Cùng một `<dialog>` (một cho mọi nút). `@media (min-width: 48em)` + `@supports (position-area: block-end) and (position-try-fallbacks: flip-block)`: `.overlay-dialog.localization-dialog` đặt `position-anchor`, `position-area: block-end span-inline-start` (hộp dưới nút, mép phải thẳng hàng), `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`, `width: var(--stf-size-360)`, `margin: var(--stf-size-8) 0` (khoảng cách nút-hộp), viền mảnh, bóng `--stf-shadow-lg`, `::backdrop` không mờ (backdrop vẫn nhận click nên bấm ra ngoài vẫn đóng).
+- **Giải pháp.** Cùng một `<dialog>` (một cho mọi nút). `@media (min-width: 48em)` + `@supports (position-area: block-end) and (position-try-fallbacks: flip-block)`: `.overlay-dialog.localization-dialog` đặt `position-anchor`, `position-area: block-end span-inline-start` (hộp dưới nút, mép phải thẳng hàng), `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`, `width: calc(var(--stf-size-200) + var(--stf-size-40))` (240 px; trước PRD-37 là 360), `margin: var(--stf-size-8) 0` (khoảng cách nút-hộp), viền mảnh, bóng `--stf-shadow-lg`, `::backdrop` không mờ (backdrop vẫn nhận click nên bấm ra ngoài vẫn đóng).
 - **Giao diện dự phòng.** Trình duyệt không hiểu `position-area` thì cả khối nằm trong `@supports` bị bỏ, dialog giữ dạng drawer phải kể cả từ 48em (nút header vẫn mở drawer). **Chỉ đọc code, CHƯA kiểm trên trình duyệt thiếu anchor positioning.**
 - **Ưu.** Không JS để định vị; nút và hộp liên kết bằng tên neo.
-- **Nhược.** Phụ thuộc hỗ trợ trình duyệt (có dự phòng); CSS tăng 2.746 → 4.676 B (trần 4.700).
+- **Nhược.** Phụ thuộc hỗ trợ trình duyệt (có dự phòng); CSS tăng 2.746 → 4.676 B ở PRD-06b (trần 4.700).
 - **Mất (chấp nhận).** Trang khóa cuộn khi dropdown mở, vì vẫn là `<dialog>` modal.
 - **Cách khác đã loại.** Popover riêng cho header: danh sách in hai lần ở mọi trang (~170 node với 29 nước) (`docs/plans/localization-dropdown.md` §0).
 
@@ -59,22 +61,35 @@ Mục `aria-current="true"` gạch chân dày (`--stf-border-bold`), hover gạc
 - **Đặt trên nút, không trên wrapper**: wrapper header chứa cả vạch ngăn, sẽ lệch mép phải.
 - **Bẫy.** Phụ thuộc thứ tự DOM; đổi thứ tự thì hộp neo nhầm nút. Hai section dùng id khác nhau nên tên neo khác nhau (header và footer không đè nhau). **CHƯA kiểm nút Menu mobile và đổi quốc gia trên WebKit.**
 
-### 1.7 Ô tìm từ 8 lựa chọn; chiều cao cố định
-- **Giải pháp.** `search_threshold = 8` (chủ dự án quyết), `choice_count` = số nước (nếu bật) + số ngôn ngữ (nếu > 1 và bật). Từ 8 thì thêm class `localization-dialog--search`, ô tìm trong `<localization-search>` (xem [localization-search-js.md](localization-search-js.md)). Ô tìm `position: sticky` trong vùng cuộn; `scroll-padding-block-start` = 44 + 2×8 để dòng đang focus không nằm dưới ô (WCAG 2.4.11); body `padding-block-start: 0`.
-- **Chiều cao cố định khi có ô tìm** (`height: var(--stf-localization-max)`): lọc ra ít dòng thì hộp không co lại. Không có ô tìm thì hộp theo nội dung đến `max-height`. `--stf-localization-max` = `min(var(--stf-size-480), 50dvh - var(--stf-size-32))`. Dùng đơn vị tuyệt đối thay vì %: % ở đây tính theo vùng neo (nút rộng 46 px), và một hộp luôn "vừa" thì không bao giờ lật.
-- **Nhược.** Danh sách ngắn trong hộp cao để trống. Đây là đánh đổi chọn để hộp không nhảy.
+### 1.7 Ô tìm luôn hiện; chiều cao do JS giữ (PRD-37)
+- **Vấn đề.** Video mẫu luôn có ô Search trên cùng. Ngưỡng cũ (từ 8 lựa chọn) làm cửa hàng ít nước không có ô tìm. Đổi quyết định cũ, ghi ở `docs/plans/home-upgrade-10.md` mục 0 (b).
+- **Giải pháp.** Bỏ ngưỡng: ô tìm nằm trong `<localization-search>` mỗi khi dialog được in (dialog chỉ in khi có từ 2 nước hoặc 2 ngôn ngữ). Ô có icon `search`, placeholder `localization_form.search_placeholder` ("Search"), nhãn ẩn `localization_form.search_label`. Ô `position: sticky`; `scroll-padding-block-start` = 44 + 2×8 để dòng đang focus không nằm dưới ô (WCAG 2.4.11); body `padding-block-start: 0`.
+- **Chiều cao.** Mặc định hộp cao theo nội dung, trần `--stf-localization-max` = `min(var(--stf-size-480), 50dvh - var(--stf-size-32))`. Lần gõ đầu tiên, `localization-search.js` ghi `--stf-localization-height` = `dialog.offsetHeight` vào dialog; CSS đọc `height: var(--stf-localization-height, auto)`. Sự kiện `overlay:close` xóa biến.
+- **Vì sao phải giữ chiều cao:** hộp ở chân trang lật LÊN, nên lọc làm hộp co thì ô tìm trôi đi.
+- Trần dùng đơn vị tuyệt đối thay vì %: % ở đây tính theo vùng neo (nút rộng 46 px), và một hộp luôn "vừa" thì không bao giờ lật.
+- **Ưu.** 2–7 nước không còn hộp cao trống nửa dưới; ô tìm dịch 0 px khi lọc (07).
+- **Nhược.** Module JS tải trên mọi trang có bộ chọn, kể cả chỉ 2 lựa chọn. Biến chỉ có tác dụng ở hộp neo (CSS nằm trong `@supports` từ 48em).
+- **Cách khác.** Cao cố định `--stf-localization-max` (bản PRD-06b): hộp trống nửa dưới khi ít nước. `min-height` thay `height`: gõ chuỗi khớp mọi dòng thì ô tìm nhảy 34 px ở hộp lật lên.
 
 ### 1.8 Ghi đè hai class lên `overlay-dialog`
-`.overlay-dialog.localization-dialog` (2 class) thắng `.overlay-dialog--drawer-end` (height 100%, max-height none, margin-left auto, width) mà không cần `!important`; thứ tự bundle không được đảm bảo (CLAUDE.md §3). Cũng đặt `--stf-od-from: none` (chỉ hiện bằng opacity vì chưa biết hướng lật) và `--stf-od-pad: var(--stf-space-12) var(--stf-space-16)` (nhỏ gọn). Tiêu đề dùng cỡ heading-sm vì không thêm được class vào snippet chung. **Phụ thuộc ngầm:** đổi class/biến `--drawer-end`, `__body`, `__title`, `--stf-od-*` của `overlay-dialog` có thể làm gãy dropdown (xem [impact-map.md](impact-map.md)).
+`.overlay-dialog.localization-dialog` (2 class) thắng `.overlay-dialog--drawer-end` (height 100%, max-height none, margin-left auto, width) mà không cần `!important`; thứ tự bundle không được đảm bảo (CLAUDE.md §3). Cũng đặt `--stf-od-from: none` (chỉ hiện bằng opacity vì chưa biết hướng lật), `--stf-od-pad: 0` và `--stf-od-line: 0` (header không chiếm chỗ, ô tìm nằm sát đỉnh hộp). **Phụ thuộc ngầm:** đổi class/biến `--drawer-end`, `__body`, `__close`, `--stf-od-*` của `overlay-dialog` có thể làm gãy dropdown (xem [impact-map.md](impact-map.md)).
 
 ### 1.9 Bỏ ký hiệu tiền
 Chỉ còn mã 3 chữ ("VND"): khóa `currency` = `{{ code }}`, `toggle_label` bỏ `symbol`. Chủ dự án yêu cầu khi test tay ngày 2026-12-17 và chỉ áp dụng trong bộ chọn: giá sản phẩm vẫn theo cài đặt cửa hàng. Mọi chỗ cũ nói "VND ₫" trong tài liệu này là lịch sử.
 
 ### 1.10 Vùng `role="status"` không được `display: none`
-`.localization-form__status` rỗng vẫn có hộp (cao 0), chỉ thêm margin và màu khi `:not(:empty)`. Vùng live bị `display: none` thì trình đọc màn hình không theo dõi thay đổi. Cỡ chữ từ class `body-sm`.
+`.localization-form__status` rỗng vẫn có hộp (cao 0), chỉ thêm đệm và màu khi `:not(:empty)`. Vùng live bị `display: none` thì trình đọc màn hình không theo dõi thay đổi. Cỡ chữ từ class `body-sm`.
 
 ### 1.11 Vòng focus offset âm
-`.localization-form__option:focus-visible { outline-offset: calc(-1 * var(--stf-border-bold)) }`: vùng cuộn có `overflow` cắt vòng ngoài 2px+offset ở dòng sát mép trên/dưới (WCAG 2.4.7). `padding-inline` 4px của dòng giữ vòng khỏi cờ và mã tiền.
+`.localization-form__option:focus-visible { outline-offset: calc(-1 * var(--stf-border-bold)) }`: vùng cuộn có `overflow` cắt vòng ngoài 2px+offset ở dòng sát mép trên/dưới (WCAG 2.4.7). `padding-inline: min(var(--stf-size-12), 5%)` của dòng giữ vòng khỏi cờ và mã tiền (giới hạn theo % để chữ 200 % ở 320 px không bẻ tên từng chữ cái).
+
+### 1.12 Tiêu đề ẩn với mắt; nút đóng ở hộp neo chỉ hiện khi focus bàn phím (PRD-37)
+- **Vấn đề.** Video mẫu không có tiêu đề; người dùng yêu cầu bỏ chữ "Country/region".
+- **Tiêu đề.** Truyền `title_hidden: true` cho `overlay-dialog`: chữ ẩn với mắt nhưng vẫn là tên của dialog. `h3` của nhóm nước thêm `visually-hidden`. Có cả hai nhóm thì `h3` "Language" vẫn hiện.
+- **Nút đóng, từ 48em (trong `@supports`).** `.localization-dialog .overlay-dialog__close` đặt `position: absolute` đè lên cuối ô tìm, `z-index` để ô tìm dính không che; `:not(:focus-visible)` thì `clip-path: inset(50%)` (ẩn với mắt, vẫn focus được). Cùng kiểu với `overlay-dialog` `--dropdown`.
+- **Đóng bằng gì.** Chuột: bấm ra ngoài (backdrop trong suốt vẫn nhận click). Bàn phím: Esc, hoặc Tab tới nút đóng rồi Enter. Dưới 48em nút đóng luôn thấy.
+- **Ưu.** Hộp gọn như video. **Nhược.** Người dùng chuột không thấy nút đóng. Màn cảm ứng rộng từ 48em cũng không thấy, phải chạm ra ngoài (suy từ CSS, chưa kiểm trên thiết bị thật).
+- **Cách khác.** Bỏ hẳn nút đóng: lý do giữ lại không được ghi nhận ngoài kế hoạch "chỉ hiện khi focus".
 
 ## 2. Tham số `render`
 | Tên | Kiểu | Bắt buộc | Mặc định | Ý nghĩa |
@@ -115,11 +130,14 @@ Dialog của footer có id `Localization-<section.id của footer>`, khác id c�
       icon chevron-down-small
   span.localization-form__divider [aria-hidden]   (chỉ header)
 dialog#Localization-<id>.localization-dialog  (render 'overlay-dialog', variant drawer-end)
-  [localization-search[data-results data-no-results]  (từ 8 lựa chọn; con trực tiếp của .overlay-dialog__body)
-     div.__search[hidden] > label.visually-hidden + input[type=search]]
-  form#LocalizationForm-<id>.localization-form--dialog
-    [div[data-localization-search-group] >] [h3.__heading + ] ul[role=list].__list > li > button[type=submit name=country_code value=ISO aria-current]
-    [h3.__heading + ] ul[role=list].__list > li > button[type=submit name=language_code lang=ISO aria-current]
+  localization-search[data-results data-no-results]  (con trực tiếp của .overlay-dialog__body)
+    div.__search[data-localization-search-field][hidden]
+      label.visually-hidden + div.__search-box > icon search.__search-icon + input[type=search][data-localization-search-input]
+    form#LocalizationForm-<id>.localization-form--dialog
+      div[data-localization-search-group] > [h3.__heading.visually-hidden +] ul[role=list].__list > li[data-localization-search-item] > button[type=submit name=country_code value=ISO aria-current]
+      div[data-localization-search-group] > [h3.__heading +] ul[role=list].__list > li[data-localization-search-item] > button[type=submit name=language_code lang=ISO aria-current]
+    p.__status[role=status][data-localization-search-status]
+script[type=module] localization-search.js  (sau dialog)
 ```
 - Tên truy cập nằm trong `.visually-hidden`, phần hiển thị `aria-hidden`: nút luôn có tên đầy đủ (nước + tiền tệ), không chỉ cờ.
 - Heading `h3` chỉ in khi có CẢ nước và ngôn ngữ (để phân biệt hai danh sách); một danh sách thì `aria-labelledby` trỏ vào tiêu đề dialog (`<dialog-id>-title`).
@@ -132,7 +150,8 @@ dialog#Localization-<id>.localization-dialog  (render 'overlay-dialog', variant 
 | `toggle_label` | `country`, `code` (đã bỏ `symbol`) | Tên truy cập toggle (có nước) |
 | `toggle_label_language` | `language` | Tên truy cập toggle (chỉ ngôn ngữ) |
 | `currency` | `code` (đã bỏ `symbol`) | Chữ "VND" trong toggle và mỗi dòng |
-| `search_label` | — | Nhãn ẩn và placeholder ô tìm |
+| `search_label` | — | Nhãn ẩn của ô tìm |
+| `search_placeholder` | — | Placeholder ô tìm ("Search") |
 | `results` | `total` (truyền `[total]`, JS thay số) | Vùng trạng thái |
 | `no_results` | — | Vùng trạng thái khi 0 kết quả |
 | `title_both` / `title_country` / `title_language` | — | Tiêu đề dialog |
@@ -144,21 +163,32 @@ Filter `t` tự escape giá trị nội suy: KHÔNG thêm `| escape` sau `| t:` 
 | Tầng | Nội dung | Nơi |
 |---|---|---|
 | 1 | `.visually-hidden`, `body-sm`, token `--stf-size-*`, `--stf-border-thin/bold`, `--stf-radius-3xs` | base.css |
-| 3 | Mọi luật `.localization-form*`, `.localization-dialog*` | `{% stylesheet %}` của snippet (**4.676 B min**, trần 4.700) |
+| 3 | Mọi luật `.localization-form*`, `.localization-dialog*` | `{% stylesheet %}` của snippet (**4.811 B min**, trần 4.700) |
 | 5 | `--stf-localization-anchor` (một thẻ `{% style %}` mỗi lời gọi `part: 'dialog'`) | `{% style %}` của snippet |
 | 4 | — | Không dùng |
+
+**Nút chỉnh công khai** (biến không có `local`)
+
+| Tên | Tác dụng | Mặc định | Nơi đặt |
+|---|---|---|---|
+| `--stf-localization-anchor` | tên neo chung của nút mở và dialog | `--localization-<section_id>` | `{% style %}` của snippet |
+| `--stf-localization-max` | trần chiều cao hộp neo | `min(var(--stf-size-480), 50dvh - var(--stf-size-32))` | stylesheet, trên dialog |
+| `--stf-localization-height` | giữ chiều cao khi đang lọc | không đặt (`auto`) | `localization-search.js` ghi và xóa |
 
 Điểm chính:
 - `.localization-form__trigger { color: var(--stf-scheme-text) }` đặt tường minh: header trong suốt gán lại `--stf-scheme-text` sau khi body đã tính `color`, nên không thừa hưởng được.
 - Header: ẩn mặc định, `display: flex` từ `min-width: 48em`; `--always` thắng ở mọi độ rộng (cùng độ đặc hiệu, đặt sau).
 - Drawer: `margin-inline: calc(-1 * var(--stf-layout-padding))` cho vạch kẻ tràn mép; vị trí đáy và khoảng 32px do `menu-drawer` lo.
 - Vạch ngăn: `color-mix(in srgb, currentcolor 30%, transparent)` vì không có token độ mờ (đúng quy tắc thiết kế, chú thích trong code). Forced-colors: `CanvasText`, toggle có viền `ButtonText`.
-- Hover chỉ gạch chân (`@media (hover: hover)`), không đổi opacity hay cỡ.
+- Hover (`@media (hover: hover)`): nút mở gạch chân chữ; dòng trong danh sách chỉ đổi nền. Không đổi opacity hay cỡ.
+- Ô tìm chừa `padding-inline-start: var(--stf-size-36)` cho icon; icon có `pointer-events: none` để bấm xuyên tới ô.
+- Dòng danh sách không còn vạch ngăn; hộp neo không còn bo góc.
 - **Ô tìm quốc gia theo `radius_inputs` (FIX-31, 2026-12-18; người dùng chọn B).** `.localization-form__search-input` mất dòng `border-radius: var(--stf-radius-sm)`; ô nay bo theo luật chung `:where(input…)` của [base-css.md](base-css.md) mục 2.6 (hệ số `radius_inputs` × `--stf-button-r`), giống mọi ô nhập. **Vấn đề:** ô tìm bo cố định, không theo setting merchant chọn. **Ưu:** mọi ô nhập một quy tắc; −1 dòng CSS. **Nhược (chấp nhận):** ở Square (mặc định) ô thành vuông góc (0 px) thay vì bo nhỏ; đây là thay đổi hình có chủ đích, ngoại lệ duy nhất của AC-2 "mặc định không đổi hình". **Cách khác (A, Biên bản FIX-31 §0):** giữ `--stf-radius-sm` cố định: được hình cũ, mất tính nhất quán với setting. Trần CSS 4.700 B min: số đo sau FIX-31 chưa có (chạy lại `minify-stylesheet.cjs`; chỉ giảm). Số đo T0102-N1: ô tìm quốc gia = factor × 6px ở 375 và 1440.
 - **iOS (FIX-41).** Ô tìm quốc gia nhận `font-size` tối thiểu 16px từ luật `@supports` của [base-css.md](base-css.md) mục 2.7 (chống Safari iOS phóng to khi focus); snippet không còn bản lặp, đừng thêm lại (CHƯA thử trên iPhone thật).
 - **Bẫy:** `.localization-form__trigger--header` và `--always` có cùng độ đặc hiệu; đổi thứ tự khai báo thì mobile không hiện toggle.
 
 ## 7. Khả năng truy cập và hiệu năng (theo báo cáo, chưa tự đo lại)
+- **PRD-37** (`docs/tasks/home-upgrade-10.md`): axe 0, ô tìm dịch 0 px khi lọc, tương phản thấp nhất 4,63:1 (07, trang tĩnh); axe 0 hộp nước ở 375 và 1440 (10-A1, theme dev, Chromium). Trên cửa hàng, `localization-search-fn` N2 FAIL do ca cũ bấm nút X bằng chuột; thử riêng: bấm ra ngoài và Enter trên X đều đóng. Máy có chuột: mở dialog thì focus vào ô tìm (`autofocus`), nay cả khi chỉ có 2 lựa chọn. Các gạch đầu dòng dưới đây là trước PRD-37.
 - Vùng chạm: toggle và dòng `min-height` 44 (`--stf-size-44`).
 - Báo cáo: axe 0 (T07-A1), forced-colors và gạch chân `aria-current` (T04-A1), chữ 1,5× (T05-A1), Tab vòng và Esc trả focus (header, chân drawer, Sidebar/Below × 1440/375). **CHỜ NGƯỜI:** NVDA/VoiceOver (T07-A2, `docs/reports/localization-t07-a2.md`) và editor thật (T04-N2).
 - Perf: Lighthouse mobile dev 90 vs t05 90,5 (nhiễu), desktop 100/100.
@@ -177,22 +207,22 @@ Filter `t` tự escape giá trị nội suy: KHÔNG thêm `| escape` sau `| t:` 
 | Header không có drawer | `--always`: toggle hiện cả mobile |
 
 ## 9. Phạm vi ảnh hưởng
-Gọi bởi `site-header.liquid` (mọi trang), `menu-drawer.liquid` và (PRD-12b) `site-footer.liquid` (mọi trang có footer; footer đặt `grid-area` cho `.localization-form__trigger--footer`). Phụ thuộc `overlay-dialog` (id, `variant: 'drawer-end'`, `class`, `content`, `title`; giá trị đầu `--stf-od-pad`), `icon` (`chevron-down-small`), `assets/chevron-down-small.svg`. Chi tiết [impact-map.md](impact-map.md).
+Gọi bởi `site-header.liquid` (mọi trang), `menu-drawer.liquid` và (PRD-12b) `site-footer.liquid` (mọi trang có footer; footer đặt `grid-area` cho `.localization-form__trigger--footer`). Phụ thuộc `overlay-dialog` (id, `variant: 'drawer-end'`, `class`, `content`, `title`, `title_hidden`; giá trị đầu `--stf-od-pad`), `icon` (`chevron-down-small`, `search`), `assets/chevron-down-small.svg`, `assets/localization-search.js`. Chi tiết [impact-map.md](impact-map.md).
 
 ## 10. Tự kiểm tra / Checklist khi sửa file này
 1. `shopify theme check --path .` → 0 error.
-2. Store ≥ 2 market, 1440: toggle header hiện cờ + "VND" (không ký hiệu); bấm → dropdown rộng 360 px, cách nút 8 px, mép phải thẳng nút; focus trong dialog; Esc đóng, focus về nút. Ở 375: mở drawer bên phải.
+2. Store ≥ 2 market, 1440: toggle header hiện cờ + "VND" (không ký hiệu); bấm → dropdown rộng 240 px, cách nút 8 px, mép phải thẳng nút; không thấy tiêu đề; focus ở ô tìm; Tab tới nút đóng thì nút hiện; bấm ra ngoài hoặc Esc đóng, focus về nút. Ở 375: mở drawer bên phải, nút đóng luôn thấy.
 3. Chọn nước khác: trang tải lại, toggle và giá đổi theo market mới (AC-1).
 4. 375 có drawer: toggle header ẩn (`display: none`), toggle chân drawer hiện, cách đáy panel 8px (padding) và có vạch kẻ tràn mép.
 5. Ba menu rỗng ở 375: toggle header hiện (`localization-form__trigger--always`).
 6. Tắt `show_country_selector` và `show_language_selector`, hoặc market chỉ 1 nước + 1 ngôn ngữ: `.localization-form__trigger`, `.localization-form__divider`, `dialog.localization-dialog` = 0 node.
-7. Mục đang chọn có `aria-current="true"` và gạch chân dày 2px (`--stf-border-bold`); hover mảnh.
-8. `node tools/qa/minify-stylesheet.cjs snippets/localization-form.liquid` → ≈ 4.676 B (trần 4.700).
+7. Mục đang chọn có `aria-current="true"`, nền phụ và gạch chân dày 2px (`--stf-border-bold`); hover chỉ đổi nền.
+8. `node tools/qa/minify-stylesheet.cjs snippets/localization-form.liquid` → 4.811 B min (cao hơn trần 4.700, Câu hỏi mở 5).
 9. Đếm node cụm: ≤ 12 + 6 × số nước (29 nước ≤ 186; báo cáo +179).
 10. Trang có `dialog.localization-dialog` của header và (PRD-12b) của footer: id khác nhau (`Localization-<id section>`), 0 id trùng (editor thêm/xóa header hoặc footer vẫn vậy). Trước PRD-12b là "đúng 1 dialog"; nay tối đa 1 mỗi section.
 11. (PRD-12b) Footer: toggle `.localization-form__trigger--footer` hiện ở mọi khổ; Tab 1440 và 375 dừng ở nó; Enter mở modal; Esc đóng, focus về toggle footer; cờ `loading="lazy"`.
-12. (PRD-12b, lịch sử) CSS snippet lúc đó 2.746 B min; nay 4.676 B (PRD-06b).
-13. (PRD-06b) ≥ 8 lựa chọn: có `localization-search`, 1 thẻ `<script type="module">` mỗi dialog (1 request); < 8: không có cả hai. Gõ lọc xem [localization-search-js.md](localization-search-js.md).
+12. (PRD-12b, lịch sử) CSS snippet lúc đó 2.746 B min.
+13. (PRD-37) Với 2 lựa chọn trở lên: mỗi dialog có `localization-search` và 1 thẻ `<script type="module">` (cả trang 1 request). Gõ "viet" rồi xóa: ô tìm dịch 0 px ở hộp header và hộp footer; đóng mở lại thì ô trống và hộp cao theo nội dung.
 14. (PRD-06b) Nút header và nút trong menu: mở menu rồi mở bộ chọn, hộp neo vào nút trong menu; đóng menu, neo về nút header (CHƯA kiểm Menu mobile/WebKit).
 15. (PRD-06b) Tab tới dòng đầu/cuối: vòng focus nhìn thấy đủ (offset âm), dòng không nằm dưới ô tìm.
 16. (FIX-31) Ô `.localization-form__search-input` computed `border-radius`: Square 0px, Rounded 6px, Pill 9999×6px (theo `radius_inputs`).
@@ -201,6 +231,8 @@ Cập nhật tài liệu này khi: đổi tham số `render` hoặc class `local
 
 ## Câu hỏi mở
 1. **Designer:** trạng thái mở thật, cờ tròn hay chữ nhật, mobile, ngôn ngữ, 9 giá trị chưa ánh xạ (token gần nhất đang dùng) (Biên bản mục 0; không chặn).
-2. (Đã xử lý ở PRD-06b: ô tìm từ 8 lựa chọn.)
+2. (Đã xử lý ở PRD-06b và PRD-37: ô tìm luôn hiện.)
 3. Nhánh ngôn ngữ ≥ 2 CHƯA KIỂM (cần store dev thêm ngôn ngữ).
 4. Các P2 còn mở nằm trong `docs/reports/localization.md` mục "P2 mở" (chưa chép lại ở đây).
+5. CSS 4.811 B min vượt trần 4.700 B (người dùng chốt 2026-12-17): nâng trần hay cắt CSS? Hỏi lead/chủ dự án.
+6. Màn cảm ứng từ 48em không thấy nút đóng (mục 1.12): người dùng có chấp nhận không?

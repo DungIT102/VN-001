@@ -1,55 +1,57 @@
 # shoppable-gallery.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/shoppable-gallery.liquid`
-Liên quan: [_gallery-image-liquid.md](_gallery-image-liquid.md) · [product-set-liquid.md](product-set-liquid.md) · [product-set-js.md](product-set-js.md) · [outfits-liquid.md](outfits-liquid.md) · [media-tokens-liquid.md](media-tokens-liquid.md) · [image-loading-liquid.md](image-loading-liquid.md) · [header-text-liquid.md](header-text-liquid.md) · [site-header-js.md](site-header-js.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/home-h3.md` · task `docs/tasks/home-h3.md`
+Liên quan: [_gallery-image-liquid.md](_gallery-image-liquid.md) · [shoppable-gallery-js.md](shoppable-gallery-js.md) · [look-view-js.md](look-view-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [quick-view-liquid.md](quick-view-liquid.md) · [video-player-js.md](video-player-js.md) · [media-tokens-liquid.md](media-tokens-liquid.md) · [image-loading-liquid.md](image-loading-liquid.md) · [header-text-liquid.md](header-text-liquid.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/home-h3.md`, `docs/plans/home-upgrade-10.md` · task `docs/tasks/home-upgrade-10.md`
 
-Section in một lưới ảnh phong cách. Mỗi ảnh có thể dẫn tới một sản phẩm, hoặc mở ngăn kéo để mua các sản phẩm có trong ảnh. Viết tay. Merchant thêm section trong theme editor; chưa template chính thức nào đặt sẵn nó.
+Section in một lưới ảnh và video phong cách. Mỗi ảnh có sản phẩm là một "bộ": bấm vào thì mở hộp xem bộ, trong đó mua được từng sản phẩm và đi sang bộ khác. Viết tay. `templates/index.json` đang đặt sẵn section này ở trang chủ; merchant cũng thêm được trong theme editor.
 
-**Trách nhiệm duy nhất:** tiêu đề, lưới, câu báo chung, và quyết định ảnh nào tải sớm. Từng ảnh thuộc block `_gallery-image`, danh sách mua thuộc snippet `product-set`.
+**Trách nhiệm duy nhất:** tiêu đề, lưới, khung rỗng của hộp xem bộ, và quyết định ảnh lưới nào tải sớm. Ảnh và nội dung của từng bộ thuộc block `_gallery-image`. Việc đổ nội dung vào hộp thuộc `look-view.js`.
 
 ## 0. Tóm tắt
 | Mục | Giá trị |
 |---|---|
 | Đơn vị kiến trúc | Section, chứa block riêng tư `_gallery-image` (tối đa 12) và static block `header-text` id `heading` |
-| Yêu cầu | PRD-25, Task.01-02b |
-| JS | Không có file riêng. Nạp `product-card.js` và `product-set.js`, chỉ khi có danh sách mua |
-| CSS | 1.001 B minified; cộng `_gallery-image` là 2.073 B, trần 2.120 B |
+| Yêu cầu | PRD-25, nâng cấp ở PRD-37 mục 10 |
+| JS | `shoppable-gallery.js` nạp khi trang tải (chỉ khi có ít nhất một bộ); `look-view.js` chỉ nạp khi bấm |
+| CSS | 3.193 B minified / 986 B gzip; cộng `_gallery-image` là 6.646 / 1.858 B (`tools/qa/css-size.cjs`, 2026-12-28) |
 | Không đặt được ở | nhóm header, footer, `custom.overlay` |
 
-**Trước khi sửa tay:** nguồn sự thật là file thật. Section nối với block bằng **chuỗi chữ**: `data-product-set` (do `product-set` in) và các token `media-sizes`, `media-sizes-landscape`, `media-loading`. Đổi một bên thì hỏng mà không báo lỗi.
+**Trước khi sửa tay:** nguồn sự thật là file thật. Section nối với block và JS bằng **chuỗi chữ**: token `media-sizes`, `media-sizes-landscape`, `media-loading`, thẻ `<template data-look-template>`, và các `data-look-*`. Đổi một bên thì hỏng mà không báo lỗi.
 
 ```
-_gallery-image.liquid ──HTML (token ảnh, data-product-set)──► shoppable-gallery.liquid
-   ▲            ▲                                               │ media-tokens → loading, sizes
-   │ render     │ render                                        │ có data-product-set → câu báo, script
-product-set   overlay-dialog (drawer-end)                       ▼
-                                                     product-set.js ghi vào câu báo
+_gallery-image.liquid ──li[data-look] + <template data-look-template>──► shoppable-gallery.liquid
+                                                                          │ media-tokens → loading, sizes
+                                                                          │ overlay-dialog (modal, một hộp)
+                                                                          ▼
+shoppable-gallery.js ──bấm ảnh, import──► look-view.js ──fetch──► <url sản phẩm>?section_id=quick-view
+                                                │ import product-form.js, product-card.js, video-player.js
 ```
 
 ## 1. Quyết định
 
-### 1.1 Nút trên ảnh, không phải chấm trên từng món
-- **Vấn đề:** một ảnh có nhiều món, khách cần cách mua từng món.
-- **Giải pháp:** nút "Shop N products" mở ngăn kéo có danh sách.
+### 1.1 Bấm cả ảnh để mở hộp xem bộ
+- **Vấn đề:** một ảnh có nhiều món, khách cần xem và mua cả bộ.
+- **Giải pháp:** cả ảnh là một link tới sản phẩm đầu tiên, góc dưới có ô "icon móc áo + số sản phẩm". Khi JS chạy, bấm vào mở hộp xem bộ. Bộ có **một** sản phẩm cũng mở hộp.
+- **Ưu điểm:** đúng yêu cầu "Shop our favorite looks như Styled on you: theo bộ, có cả video, bấm vào thì xem nhanh cả bộ". JS hỏng thì link vẫn tới sản phẩm.
+- **Nhược điểm:** thêm một lần tải khi mở hộp. Khách không thấy món nào nằm ở đâu trên ảnh.
 
 | Cách | Được | Mất |
 |---|---|---|
-| **A. Nút mở ngăn kéo (chọn)** | Đủ vùng chạm; dùng lại `overlay-dialog` và danh sách của `outfits` | Khách không thấy món nào nằm ở chỗ nào trên ảnh |
-| B. Chấm trên từng món | Chỉ đúng chỗ | Merchant phải kéo tọa độ; ảnh bị cắt theo cỡ màn hình thì chấm lệch; chấm sát nhau khó chạm |
+| **A. Hộp xem bộ (hiện tại)** | Đi được giữa các bộ; chọn biến thể và mua ngay trong hộp; trang chủ không nặng thêm lúc tải | Một lần fetch cho mỗi sản phẩm được xem |
+| B. Nút "Shop N products" mở ngăn kéo (bản trước) | Mọi sản phẩm in sẵn, không fetch | Không xem được video lớn và không đi giữa các bộ |
 
-### 1.2 Section quyết định `sizes` và `loading`
+### 1.2 Section quyết định `sizes` và `loading` của ảnh lưới
 - **Vấn đề:** block không biết section đứng thứ mấy, cũng không biết lưới có mấy cột.
-- **Giải pháp:** block in token, section thay bằng `media-tokens`. `sizes` không đọc được `var()` nên section tính bằng px.
+- **Giải pháp:** block in token, section thay bằng `media-tokens`. Lưới tràn viền, không khe, nên bề rộng một ảnh chỉ là bề rộng cửa sổ chia cho số cột. Dưới 48em là hàng vuốt, mỗi thẻ rộng 80 %.
 
-Ví dụ với 4 cột (lề hai bên cộng khe):
-| Màn hình | Phần trừ | `sizes` | Bề rộng một ảnh |
-|---|---|---|---|
-| Từ 75em | `3 × 32 + 64 = 160` | `calc((100vw - 160px) / 4)` | 1440: 320 px |
-| Từ 48em | `3 × 20 + 48 = 108` | `calc((100vw - 108px) / 4)` | 768: 165 px |
-| Điện thoại | `16 + 40 = 56` | `calc((100vw - 56px) / 2)` | 375: 159,5 px |
+| Màn hình | `sizes` (4 cột) | Ví dụ |
+|---|---|---|
+| Từ 75em | `calc(100vw / 4)` | 1440: 360 px |
+| Từ 48em | `calc(100vw / 4)` | 768: 192 px |
+| Điện thoại | `calc(80vw)` | 375: 300 px |
 
-- Ảnh ngang bị khung cắt hai bên nên cần nguồn rộng hơn cột. Ảnh 3:2 trong khung 4:5 cần `1,5 / 0,8 = 1,875` lần; trong khung vuông cần `1,5` lần.
-- **Bẫy:** các số 64, 48, 40 và 32, 20, 16 chép từ token lề và khe. Đổi token mà quên sửa ở đây thì ảnh vẫn hiện, nhưng trình duyệt tải sai cỡ.
+- Ảnh ngang bị khung cắt hai bên nên cần nguồn rộng hơn cột. `sizes` của ảnh ngang nhân thêm `crop_factor`: ảnh 3:2 trong khung 4:5 cần `1,5 / 0,8 = 1,875`; trong khung vuông cần `1,5`.
+- **Ảnh trong `<template>` không dùng token.** `media-tokens` chỉ dành cho ảnh lưới; ảnh lớn trong hộp ghi sẵn `sizes` và `loading` ([_gallery-image-liquid.md](_gallery-image-liquid.md) mục 1.5).
 
 ### 1.3 Ảnh nào tải sớm
 | Vị trí section | Ảnh 1 | Ảnh khác |
@@ -61,19 +63,30 @@ Ví dụ với 4 cột (lề hai bên cộng khe):
 
 Dòng cuối là vì ảnh chính của sản phẩm mới là ảnh quan trọng ở trang đó. Section đặt `media_index = 4` để `image-loading` trả về `lazy`.
 
-### 1.4 Câu báo chung bám dưới header
-- **Vấn đề:** khách đóng ngăn kéo khi đang thêm hàng thì vùng báo trong form bị ẩn theo, kết quả tới mà không ai thấy.
-- **Giải pháp:** một `p[role="status"][data-product-set-notice]` giữa tiêu đề và lưới, `product-set.js` ghi vào đó. Khi có chữ, nó `position: sticky` ngay dưới header.
-- **Ưu điểm:** đang ở ảnh cuối vẫn thấy kết quả.
-- **Nhược điểm:** nó giữ chỗ dưới header cả khi header đang ẩn, để header hiện lại không đè lên. Link ảnh và nút trên ảnh phải có `scroll-margin` để không bị nó che ([_gallery-image-liquid.md](_gallery-image-liquid.md) mục 4).
-- Khi rỗng, thẻ không chiếm chỗ nhưng vẫn được render, vì nó là vùng live.
-- Câu báo **không** kèm tên bộ như `outfits`, vì ảnh không có tên. Vì vậy thẻ này không có `data-text-named`. **Bẫy:** truyền `set_name` cho `product-set` ở đây mà không thêm `data-text-named` thì JS lỗi.
+### 1.4 Một vùng báo trong hộp xem bộ
+- **Vấn đề:** hộp đổi nội dung (đang tải, đổi bộ, đang thêm, lỗi). Người dùng trình đọc màn hình cần nghe mỗi việc một lần.
+- **Giải pháp:** một `p[role="status"][data-look-status]` nằm trong hộp, mang sẵn chữ đã dịch ở `data-loading`, `data-error`, `data-adding`, `data-added`, `data-failed`, `data-position`. `look-view.js` chọn chữ rồi ghi vào.
+- **Ưu điểm:** không có chữ nào viết cứng trong JS. Thẻ nằm ngoài dòng chảy (`position: absolute`) nên hiện chữ không đẩy nội dung.
+- **Nhược điểm:** khi có chữ, nó là một hộp đè lên góc trên trái của hộp xem bộ. Nợ đã ghi trong task: nó có thể che câu lỗi video vài giây.
 
 ### 1.5 Năm cột chỉ có từ 75em
-Từ 48em tới dưới 75em, lựa chọn 5 cột chỉ hiện 4, như `collection-tabs`. Lý do ghi trong task: 5 cột ở 768 px chỉ còn 144 px mỗi ảnh.
+Từ 48em tới dưới 75em, lựa chọn 5 cột chỉ hiện 4, như `collection-tabs`. Lý do ghi ở task `docs/tasks/home-h3.md`: 5 cột ở 768 px chỉ còn 144 px mỗi ảnh (số đo lúc lưới còn khe).
 
-### 1.6 Dùng khe của trang, không dùng khe của lưới sản phẩm
-Lưới dùng `--stf-layout-gutter`. Khe của danh sách sản phẩm là setting và có thể bằng 0: khi đó không còn chỗ cho vòng focus của ảnh có link, và `sizes` không theo được.
+### 1.6 Lưới tràn viền, không khe
+- **Vấn đề:** kế hoạch PRD-37 ghi nhận video mẫu có "4 ảnh/video tràn viền, sát nhau".
+- **Giải pháp:** lưới không `gap`, không lề. Tiêu đề vẫn có lề `--stf-layout-padding`.
+- **Nhược điểm:** không còn chỗ quanh ảnh cho vòng focus, và hàng vuốt cắt vòng vẽ ra ngoài. Vì vậy vòng focus vẽ **vào trong** ảnh ([_gallery-image-liquid.md](_gallery-image-liquid.md) mục 4).
+
+### 1.7 Một hộp cho cả section
+- **Vấn đề:** mỗi bộ một hộp thì 12 bộ in 12 hộp.
+- **Giải pháp:** section in **một** `overlay-dialog` (`variant: 'modal'`, `id` là `LookView-<section.id>`, `title_hidden`), chỉ khi có ít nhất một bộ. Nội dung của bộ nằm trong `<template>` của block, tới lúc mở mới chép vào.
+- **Ưu điểm:** ảnh, video của hộp không được tải khi trang tải.
+- **Nhược điểm:** section đếm số bộ bằng cách `split` chuỗi `<template data-look-template>`. **Đổi cách viết thẻ này trong block thì hộp biến mất mà không báo lỗi.**
+
+Nút lên, xuống chỉ in khi có từ 2 bộ. Ở bộ đầu và cuối, nút mang `aria-disabled="true"` chứ không `disabled`, để giữ focus.
+
+### 1.8 Cột sản phẩm lấy từ section `quick-view`
+Phần chọn biến thể và mua không viết lại: `look-view.js` lấy cột thông tin của section `quick-view` qua Section Rendering API, bỏ phần ảnh của nó (lý do và cơ chế: [look-view-js.md](look-view-js.md)). Hệ quả: hộp có thêm số lượng, "Buy it now" và "View details" mà video mẫu không có. Task ghi mặc định là giữ (câu H6).
 
 ## 2. Setting
 | Setting · id | Chỉnh gì | Giá trị (mặc định đậm) | Ảnh hưởng ở đâu | Hiệu lực |
@@ -85,27 +98,39 @@ Lưới dùng `--stf-layout-gutter`. Khe của danh sách sản phẩm là setti
 
 Lý do theo kế hoạch: các setting này khác nhau theo từng section. Tỉ lệ ảnh thẻ toàn cục dành cho ảnh sản phẩm, không hợp ảnh phong cách.
 
-Điện thoại luôn 2 cột. Preset có sẵn 4 block ảnh trống.
+Điện thoại luôn là hàng vuốt, một thẻ và một phần thẻ sau. Preset có sẵn 4 block ảnh trống.
 
-**Khóa locale của section:** `shoppable_gallery.editor_empty` (`en.default.json`); trong `en.default.schema.json` là `shoppable_gallery.name`, `.settings.columns_desktop.*`, `.settings.image_shape.*`, `.presets.heading`. Khóa của block ở [_gallery-image-liquid.md](_gallery-image-liquid.md) mục 2.
+**Khóa locale:**
+| File | Khóa |
+|---|---|
+| `en.default.json` | `shoppable_gallery.editor_empty`; `look_view.title`, `.previous`, `.next`, `.position`; `quick_view.loading`, `.error`; `product_card.adding`, `.added`, `.add_error` |
+| `en.default.schema.json` | `shoppable_gallery.name`, `.settings.columns_desktop.*`, `.settings.image_shape.*`, `.presets.heading`; `settings.color_scheme` |
+
+Khóa của block ở [_gallery-image-liquid.md](_gallery-image-liquid.md) mục 2.
 
 ## 3. Cấu trúc HTML
 ```
-div.s-shoppable-gallery.color-{id}[.s-shoppable-gallery--square]
-  [div.s-shoppable-gallery__heading > header-text]                            khi tiêu đề có nội dung
-  [p.s-shoppable-gallery__notice[role=status][data-product-set-notice]]       khi có product-set
+shoppable-gallery.s-shoppable-gallery.color-{id}[.s-shoppable-gallery--square]
+    [data-look-view-src][data-product-form-src][data-product-card-src][data-video-player-src]
+  [div.s-shoppable-gallery__heading > header-text]                    khi tiêu đề có nội dung
   ul.s-shoppable-gallery__grid[role=list] > các li của _gallery-image
-  hoặc p.s-shoppable-gallery__hint                                            0 ảnh, chỉ trong editor
-[script product-card.js (defer), product-set.js (module)]                     khi có product-set
+  hoặc p.s-shoppable-gallery__hint                                    0 ảnh, chỉ trong editor
+  [overlay-dialog#LookView-<section.id>.s-shoppable-gallery__dialog]  khi có ≥ 1 bộ
+     div.s-shoppable-gallery__look
+       __look-media > [data-look-slot=media] + __steps > button[data-look-step="-1"|"1"]
+       __look-info  > [data-look-slot=thumbs] + [data-look-product-content]
+     p.s-shoppable-gallery__status[role=status][data-look-status]
+[script shoppable-gallery.js (module)]                                khi có ≥ 1 bộ
 ```
-Section in `ul`, mỗi block in một `li`, theo mô tả của Task.01-02b.
+- `<shoppable-gallery>` là custom element, mặc định inline, nên CSS đặt `display: block`.
+- Bốn `data-*-src` là URL asset do Liquid in, vì JS không tự biết đường dẫn asset.
 
 ## 4. CSS: nhà của từng quy tắc
 | Tầng | Nội dung |
 |---|---|
-| 1, 2a | Token `--stf-space-…`, `--stf-layout-padding`, `--stf-layout-gutter`, `--stf-z-raised` |
+| 1, 2a | Token `--stf-space-…`, `--stf-size-…`, `--stf-layout-padding`, `--stf-color-overlay`, `--stf-color-on-media`, `--stf-z-raised` |
 | 4 | Luật `.s-shoppable-gallery…` trong `{% stylesheet %}` |
-| 5 | `{% style %}` đặt `--stf-s-shoppable-gallery-columns` theo `section.id`, **chỉ in khi khác 4** |
+| 5 | `{% style %}` đặt `--stf-s-shoppable-gallery-columns` theo `section.id`, **chỉ in khi khác 4**; với 5 cột in thêm luật trả về 4 ở 48em tới 74.99em |
 
 | Nút chỉnh công khai | Tác dụng | Mặc định | Nơi đang đặt |
 |---|---|---|---|
@@ -115,60 +140,80 @@ Section in `ul`, mỗi block in một `li`, theo mô tả của Task.01-02b.
 |---|---|---|
 | `--stf-b-gallery-image-ratio` | `blocks/_gallery-image.liquid` | Đặt `1` khi khung vuông |
 | `--stf-parent-align` | hợp đồng của các block tiêu đề | Đặt `center` |
-| `--stf-sh-height` | `assets/site-header.js` ghi lên `<html>` | Đọc, dự phòng `var(--stf-size-56)` khi JS header không chạy |
+| `--stf-od-inset` | `snippets/overlay-dialog.liquid` | Đọc để tính kích thước hộp |
 
-**Bẫy:** số mặc định 4 nằm ở ba chỗ: `var(…, 4)`, điều kiện `columns_desktop != '4'` và `default` của schema. Đổi một chỗ thì đổi cả ba.
+Bố cục hộp:
+
+| Điều kiện | Kết quả |
+|---|---|
+| Dưới 48em | Toàn màn hình; ảnh trên (khung vuông, cao tối đa `60svh`), sản phẩm dưới |
+| Từ 48em | Rộng `min(1024, …)`, cao `min(720, …, 72vw)` (tính theo token `--stf-size-1024`, `--stf-size-720`) |
+| Từ 48em và panel rộng từ `37.5rem` (container `shoppable-look`) | Hai cột 7 : 5, chỉ cột phải cuộn |
+
+**Bẫy:**
+- Số mặc định 4 nằm ở ba chỗ: `var(…, 4)`, điều kiện `columns_desktop != '4'` và `default` của schema. Đổi một chỗ thì đổi cả ba.
+- Giới hạn `72vw` giữ cột ảnh gần tỉ lệ 4:5 ở cửa sổ hẹp; `sizes` của ảnh lớn trong block dựa vào điều này.
+- Điều kiện container viết bằng `rem`, nên chữ phóng to thì hộp quay về một cột.
+- Section ghi đè `.overlay-dialog__panel`, `__header`, `__close`, `__body` vì `overlay-dialog` không có nút chỉnh cho chúng. `naming.cjs check` báo `FAIL=5` (N1); task ghi lead nhận là ngoại lệ, để refactor.
+- `.s-shoppable-gallery__media-slot` nằm ngoài dòng chảy và `.s-shoppable-gallery__product` có `min-height`: khung có sẵn cỡ trước khi nội dung về, để không nhảy layout.
 
 ## 5. JavaScript
-Không có JS mới (AC R1 của task). Mở ngăn kéo dùng `command="show-modal"` và `overlay-dialog`; thêm vào giỏ dùng `product-set.js`. Hai thẻ script chỉ in khi HTML của các ảnh có `data-product-set`, vì `product-card.js` không nạp sẵn ở mọi trang.
+| File | Nạp khi nào | Việc |
+|---|---|---|
+| `shoppable-gallery.js` | Trang tải, chỉ khi có bộ | Biến link thành nút mở hộp, xử lý Space, phát video khi rê chuột. Xem [shoppable-gallery-js.md](shoppable-gallery-js.md) |
+| `look-view.js` | Lần bấm đầu tiên | Mở hộp, đổi bộ, đổi sản phẩm, mua. Xem [look-view-js.md](look-view-js.md) |
+
+**Tắt JS:** ảnh là link tới sản phẩm đầu tiên; bộ có từ 2 sản phẩm còn có link từng sản phẩm trong `<noscript>`. `look-view.js` bị chặn thì bấm ảnh đi tới trang sản phẩm.
 
 ## 6. Khả năng truy cập
-**Đang kiểm, xem `docs/tasks/home-h3.md`** (AC A1 của Task.01-02b: axe ở 375 và 1440, vùng chạm, tương phản chữ trên nút, chữ 200 %, thứ tự Tab ở Firefox). Chưa có kết luận nào.
-
-Những gì code đã làm, chưa phải kết quả kiểm: vùng live cho kết quả, `aria-label` của nút kèm tên các món, `scroll-margin` cho link và nút, vòng focus của link bao cả ảnh. NVDA, VoiceOver, iPhone và theme editor thật: **CHƯA KIỂM**.
+| Hạng mục | Kết quả | Điều kiện |
+|---|---|---|
+| axe của hộp bộ đồ; hộp giữ và trả focus | ĐẠT (AC 10-A1) | theme dev, Chromium, 1440 và 375 |
+| Dừng video trong hộp bằng phím; reduced motion không tự phát | ĐẠT (10-A1) | như trên |
+| Đổi bộ, đang thêm, id không trùng | ĐẠT (09-N2, N3, A1) | trang tĩnh |
+| Bộ 3 và 4; `video-caption` ở bộ 2; các nút axe `color-contrast` incomplete | **CHƯA KIỂM** | ghi ở task |
+| NVDA, VoiceOver, Safari và cảm ứng thật | **CHỜ NGƯỜI** | 10-A2 |
 
 ## 7. Hiệu năng
-| Chỉ số | Đo được | Ngưỡng |
+| Chỉ số | Đo được | Nguồn |
 |---|---|---|
-| CSS section + block | 1.001 + 1.072 = 2.073 B min (`tools/qa/css-size.cjs`, 2026-12-25) | 2.120 B; còn 47 B |
-| Số phần tử DOM trong fixture | `g1` 209, `g2` 49, `g3` 19 | ghi nhận |
-| CLS lúc tải, lúc mở và đóng ngăn kéo; 0 request ảnh món khi ngăn kéo đóng | **chưa đo** (AC P1) | CLS ≤ 0,01 |
-| Lighthouse, LCP ở vị trí 3 và đầu trang | **chưa đo** (Task.06) | LCP ≤ trang gốc + 0,15 s, Perf ≥ 91 |
+| CSS section + block | 6.646 B min / 1.858 B gzip | `css-size.cjs`, 2026-12-28 |
+| Trước khi bấm: request `look-view.js`, video, ảnh hộp | 0 (AC 09-P1) | trang tĩnh |
+| Mở hộp ở CPU ×4 | 72 ms (ngưỡng ≤ 200 ms) | trang tĩnh |
+| Lighthouse **cả trang chủ** (không riêng section) | mobile Perf 85, A11y 100, LCP 2,66 s; desktop Perf 97, A11y 100, LCP 1,22 s | theme review, Lighthouse 13.6, trung vị 3 lượt, 2026-12-28 |
 
-Trần ban đầu trong task là 1.500 B (ước tính), con số hiện tại lấy ở Lịch sử task.
+CLS riêng của section trên trang thật (10-P1): chưa đo. Mobile Perf của trang chủ chưa đạt mục tiêu 91.
+
+**Lưu ý:** trần CSS 2.120 B ghi ở task `home-h3` đã bị vượt xa sau PRD-37. Task PRD-37 ghi mức tăng theo gzip nhưng không ghi trần mới. Cần lead xác nhận.
 
 ## 8. Trạng thái và nội dung biên
 | Tình huống | Kết quả |
 |---|---|
 | 0 ảnh | Trang khách không in gì; editor hiện "Add an image to show this section." |
-| Block chưa có ảnh | Ẩn ngoài editor, kể cả khi đã chọn sản phẩm (lead chốt là chủ ý) |
-| Không ảnh nào có từ 2 sản phẩm | Không có câu báo, không nạp hai script |
-| Thêm hàng ở chế độ ngăn giỏ | Ngăn kéo đóng rồi ngăn giỏ mở; Esc trả focus về nút trên ảnh |
-| Thêm hàng ở chế độ ở lại | Ngăn kéo còn mở, có câu báo |
-| Đóng ngăn kéo lúc đang gửi rồi lỗi 500 | Câu báo của section hiện lỗi, form vẫn giữ câu lỗi |
-| Tắt JS | Mọi sản phẩm khách thấy đều có link; `product-set.js` bị chặn thì form gửi tới trang giỏ |
-
-Bốn dòng cuối là AC N2, N3, đã ĐẠT: N2 ở Chromium 1440 và 375, Firefox và WebKit 1440; N3 ở Chromium và WebKit 1440.
-
-**Đã biết:** WebKit, bấm chuột rồi Esc thì focus về `main`. Đây là lỗi có sẵn của `cart-drawer.js`; bằng bàn phím thì script kiểm vẫn tính lỗi.
+| Block không có ảnh lẫn video dùng được | Ẩn ngoài editor |
+| Không ảnh nào có sản phẩm | Không có hộp, không nạp script |
+| Chỉ 1 bộ | Hộp không có nút lên, xuống |
+| Sản phẩm không tải được (lỗi 500, mất mạng) | Đi tới trang sản phẩm đó |
+| Thêm vào giỏ thành công | Hộp đóng |
+| Đóng hộp rồi request thêm giỏ lỗi | Không có câu báo (nợ, cần sửa `product-form.js`) |
+| Sản phẩm bán theo gói đăng ký | Không mua được trong cột xem nhanh (có sẵn từ trước, ở backlog) |
 
 ## 9. Phạm vi ảnh hưởng
-Section gọi `media-tokens`, `header-text`, nạp `product-card.js` và `product-set.js`, đọc `--stf-sh-height`. Đổi một trong các thứ đó thì kiểm lại section này. Danh sách nơi dùng ở [impact-map.md](impact-map.md), mục PRD-25.
-
-Nợ đã ghi trong `docs/refactor-backlog.md`: khung câu báo và khung gợi ý lặp 7 khai báo với `outfits` và `_outfit`.
+Section gọi `media-tokens`, `header-text`, `overlay-dialog`, `icon`; lúc chạy dùng section `quick-view`, `product-form.js`, `product-card.js`, `video-player.js`. Đổi một trong các thứ đó thì kiểm lại hộp xem bộ. Danh sách nơi dùng ở [impact-map.md](impact-map.md).
 
 ## 10. Tự kiểm tra khi sửa file này
-Fixture: `/?view=qa-home-h3-gallery` (section `g1`, `g2`, `g3`).
+Fixture: `/?view=qa-home-h3-gallery` (section `g1`, `g2`, `g3`). Fixture này **chưa có** block video; bản demo ở `/` có hai.
 1. `shopify theme check --path .`: 0 error.
-2. `node tools/qa/naming.cjs check sections/shoppable-gallery.liquid`: `FAIL=0`.
-3. `node tools/qa/css-size.cjs sections/shoppable-gallery.liquid blocks/_gallery-image.liquid`: tổng ≤ 2.120 B min.
-4. Số cột ở 1440: `g1` 4, `g2` 3, `g3` 5. Ở 1024: `g3` còn 4. Ở 375: mọi section 2. Ở 320: trang không cuộn ngang.
-5. HTML: `g1` ảnh 1 là `eager` và `fetchpriority="high"`, `g2` ảnh 1 là `eager`, còn lại `lazy`. Không còn chữ `media-loading` hay `media-sizes`.
-6. `node tools/qa/gallery-cart.cjs chromium 1440 n2` rồi `n3`: 0 dòng `FAIL` (biến môi trường ghi ở đầu script).
+2. `node tools/qa/naming.cjs check sections/shoppable-gallery.liquid`: `FAIL=5`, đúng 5 dòng `.overlay-dialog…`. Nhiều hơn là lỗi mới.
+3. `node tools/qa/css-size.cjs sections/shoppable-gallery.liquid blocks/_gallery-image.liquid`: tổng 6.646 B min nếu không đổi CSS.
+4. Số cột ở 1440: `g1` 4, `g2` 3, `g3` 5. Ở 1024: `g3` còn 4. Ở 375: hàng vuốt, thẻ rộng 80 %. Ở 320: trang không cuộn ngang.
+5. HTML: `g1` ảnh 1 là `eager` và `fetchpriority="high"`, `g2` ảnh 1 là `eager`, còn lại trong lưới là `lazy`. Không còn chữ `media-loading` hay `media-sizes`.
+6. `node tools/qa/gallery-cart.cjs chromium 1440 n2` rồi `n3`: 0 dòng `FAIL` (biến môi trường ghi ở đầu script). `tools/qa/gallery-a11y.cjs` còn viết cho ngăn kéo cũ, **đừng dùng** tới khi sửa.
 
-Cập nhật tài liệu này khi: có kết quả AC A1, N1, P1 hoặc Task.06; đổi setting, số block tối đa, token lề và khe, vị trí câu báo, hoặc trần CSS.
+Cập nhật tài liệu này khi: đổi setting, số block tối đa, `data-*` của hộp, bố cục hộp; có số đo 10-P1; thêm video vào fixture; sửa `gallery-a11y.cjs`.
 
 ## Câu hỏi mở
 - Vì sao khung mặc định là 4:5 và số cột mặc định là 4? Kế hoạch chỉ ghi giá trị. Cần chủ dự án hoặc designer xác nhận.
-- Trần 12 ảnh: task ghi quyết định D9 (chung lý do "mỗi bộ tới 6 × 50 option"), không nêu căn cứ riêng cho số 12. Cần lead xác nhận.
-- `shoppable_gallery.*` mới có tiếng Anh. Thêm ngôn ngữ khác thì cần dịch.
+- Trần 12 ảnh: task `home-h3` ghi quyết định D9 theo lý do của danh sách mua cũ (in sẵn mọi biến thể). Nay không còn in danh sách đó. Cần lead xác nhận có giữ số 12 không.
+- Giữ số lượng, "Buy it now", "View details" trong hộp (H6): lead để mặc định là giữ, chưa thấy người dùng xác nhận.
+- `shoppable_gallery.*` và `look_view.*` mới có tiếng Anh. Thêm ngôn ngữ khác thì cần dịch.

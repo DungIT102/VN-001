@@ -477,7 +477,7 @@
       },
       "controls_position": {
         "label": "Controls position",
-        "info": "Applies on all screen sizes.",
+        "info": "Applies on all screen sizes. With Right, scrolling over the slideshow goes through the slides first.",
         "options": { "end": "Right", "bottom": "Bottom" }
       },
       "autoplay": {
@@ -935,8 +935,9 @@
         "info": "Read aloud to shoppers who use a screen reader. Leave empty to use the alt text of the video."
       },
       "playback": {
-        "label": "Playback",
-        "options": { "click": "On click, with sound", "auto": "Automatic, muted" }
+        "label": "Autoplay",
+        "info": "The video has one play and pause button, with no sound, timeline or full screen controls.",
+        "options": { "click": "Off: plays with sound when clicked", "auto": "On: plays without sound, in a loop" }
       },
       "width": {
         "label": "Width",
@@ -969,6 +970,7 @@
       },
       "products_layout": {
         "label": "Product layout",
+        "info": "Grid: on large screens, the products scroll beside the image. On phones, shoppers swipe through them.",
         "options": { "grid": "Grid", "carousel": "Carousel" }
       }
     },
@@ -979,7 +981,7 @@
     "settings": {
       "columns_desktop": {
         "label": "Images per row on desktop",
-        "info": "Phones always show 2. With 5, medium screens show 4.",
+        "info": "Phones show one image and part of the next. With 5, medium screens show 4.",
         "options": { "three": "3", "four": "4", "five": "5" }
       },
       "image_shape": {
@@ -991,10 +993,17 @@
     "image_block": {
       "name": "Gallery image",
       "settings": {
-        "image": { "label": "Image" },
+        "image": {
+          "label": "Image",
+          "info": "With a video, this is its cover. Leave empty to use a picture from the video."
+        },
+        "video": {
+          "label": "Video",
+          "info": "Optional. Plays without sound when the mouse is over it, and in the window that opens. Needs at least one product."
+        },
         "products": {
           "label": "Products in this image",
-          "info": "With one product, the image links to it. With more, a button on the image opens the list."
+          "info": "Clicking the image opens a window with these products. Their number shows on the image."
         }
       }
     }
