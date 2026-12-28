@@ -1,7 +1,8 @@
 {%- doc -%}
   Buying area of the product page: quantity control, "Add to cart", Shopify's accelerated checkout buttons (wallets) and its installments banner. When the block setting is on, a sold-out variant shows the "Notify me" form instead (the buying form stays in the page, hidden), and the result of a posted request shows above the buying controls of any variant. With the sticky bar setting on, the bar (snippets/sticky-buy.liquid) follows the region. The region carries data-sold-out when the variant is sold out or does not exist.
+  In a section with a product setting (featured-product) neither the sticky bar nor the installments banner is printed: both are for the product of the page.
   The product page script replaces the element marked data-product-region="buy" when the variant changes.
-  The ids and the form are made for one buying area per section, so sections/main-product.liquid keeps the first visible one only (with its sticky bar), using the main-product:buy comments around it, which it then removes. A second block is an empty wrapper, with a hint in the theme editor.
+  The ids and the form are made for one buying area per section, so sections/main-product.liquid and snippets/product-info.liquid keep the first visible one only (with its sticky bar), using the main-product:buy comments around it, which it then removes. A second block is an empty wrapper, with a hint in the theme editor.
 
   Needs closest.product from the caller (falls back to the global product). The form id matches the one the variant picker points to.
 
@@ -23,10 +24,18 @@
   if block.settings.show_notify and buy_variant and is_sold_out
     assign notify_replaces_form = true
   endif
+  assign shows_note_in_form = true
+  if notify_replaces_form
+    assign shows_note_in_form = false
+  endif
+  assign is_page_product = true
+  if section.settings.product != blank
+    assign is_page_product = false
+  endif
 -%}
 
 {% comment %}
-  The buying form is always printed because subscription apps bind to it once, when the page loads. "hidden" goes on the wrapper, never on the form: main-product.js keeps the form element of the first load when the variant changes, and replaces the wrapper.
+  The buying form is always printed because subscription apps bind to it once, when the page loads. "hidden" goes on the wrapper, never on the form: main-product.js keeps the form element of the first load when the variant changes, and replaces the wrapper. While the wrapper is hidden, the line that shows a rejected add (printed by product-form) goes after it instead of into the form.
 {% endcomment %}
 {{- '<!-- main-product:buy -->' -}}
 <div class="product-buy-buttons" data-product-region="buy" {% if is_sold_out %}data-sold-out{% endif %} {{ block.shopify_attributes }}>
@@ -42,15 +51,18 @@
       use_payment_button: true,
       show_gift_card_recipient: block.settings.show_gift_card_recipient,
       show_variant_fallback: true,
-      show_added_note: true,
-      show_payment_terms: true,
+      show_added_note: shows_note_in_form,
+      show_payment_terms: is_page_product,
       form_id: buy_form_id,
       id_prefix: buy_id_prefix
     -%}
   </div>
+  {%- if notify_replaces_form -%}
+    {%- render 'product-form', product: buy_product, show_added_note: true, note_only: true, form_id: buy_form_id, id_prefix: buy_id_prefix -%}
+  {%- endif -%}
 </div>
 
-{%- if block.settings.show_sticky_bar -%}
+{%- if block.settings.show_sticky_bar and is_page_product -%}
   {%- render 'sticky-buy',
     product: buy_product,
     variant: buy_variant,

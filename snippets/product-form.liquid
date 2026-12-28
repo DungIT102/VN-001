@@ -5,10 +5,11 @@
   @param {variant} [variant] - Variant to buy; defaults to product.selected_or_first_available_variant.
   @param {boolean} [show_quantity] - Print the quantity control with stepper buttons. Default false.
   @param {boolean} [show_dynamic] - Print the "Buy it now" area (goes straight to checkout). Default false.
-  @param {boolean} [use_payment_button] - With show_dynamic: true prints Shopify's payment button (wallets) instead of the own "Buy it now" button. Only the product page sets it. It also keeps the quantity control next to a disabled "Sold out" when only this variant is out of stock (product still available). Default false.
+  @param {boolean} [use_payment_button] - With show_dynamic: true prints Shopify's payment button (wallets) instead of the own "Buy it now" button. Only the buy buttons block (product page and featured product) sets it. It also keeps the quantity control next to a disabled "Sold out" when only this variant is out of stock (product still available). Default false.
   @param {boolean} [show_gift_card_recipient] - Gift card products only: the recipient fields (checkbox, email, name, message, send-on date) are printed, which wallets do not support, so no payment button is printed. Default false.
   @param {boolean} [show_variant_fallback] - Prints, inside noscript and after the hidden variant id, a select of every variant so visitors without JavaScript can pick one (the last "id" field wins). Not for products with a single default variant. Default false.
-  @param {boolean} [show_added_note] - Prints a hidden "Added to cart" line next to "Add to cart" that the script shows when the page stays after an add. Visual only (aria-hidden): the caller's status region announces it. Only the product page sets it. Default false.
+  @param {boolean} [show_added_note] - Prints a hidden line under "Add to cart" or the disabled "Sold out" where the script shows the outcome the customer has to see: added and the page stays, add rejected, variant failed to load. Visual only (aria-hidden): the caller's status region announces it. Set by the buy buttons block (product page and featured product). Default false.
+  @param {boolean} [note_only] - Prints only that line (with show_added_note), no form: for a caller that hides the form, so the outcome stays visible outside the hidden wrapper. Default false.
   @param {boolean} [show_payment_terms] - Prints Shopify's Shop Pay Installments banner under the buttons of an available variant. Shopify writes the text, and prints nothing when the store or the price is not eligible. Only the product page sets it. Default false.
   @param {string} form_id - Required. Id of the form; the option radios point to it with the form attribute. Must be unique on the page: include the section id or product id.
   @param {string} id_prefix - Required. Prefix of the quantity input id and of the variant select id. Must be unique on the page: include the section id or product id.
@@ -51,6 +52,16 @@
   payment_terms sits in this form, not in a second product form next to the price: that form would come first in the page, and subscription apps that look for the first product form could bind to it.
 {% endcomment %}
 
+{%- comment -%} Also printed under "Sold out", or alone (note_only) when the caller hides the form: a rejected add must stay readable after a switch to a sold-out variant. {%- endcomment -%}
+{%- capture added_note -%}
+  {%- if show_added_note -%}
+    <p class="product-form__added body-sm" data-product-form-added data-added="{{ 'product_card.added' | t }}" data-failed="{{ 'products.product.status_failed' | t }}" data-error="{{ 'products.product.status_error' | t }}" aria-hidden="true" hidden></p>
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- if note_only -%}
+  {{- added_note -}}
+{%- else -%}
 {%- form 'product', product, id: form_id, class: 'product-form', data-product-form: '' -%}
   {%- if is_available -%}
     <input type="hidden" name="id" value="{{ form_variant.id }}">
@@ -85,28 +96,64 @@
     {%- endif -%}
 
     {%- if has_recipient_form -%}
-      <fieldset class="product-form__recipient">
+      {%- liquid
+        # Without script a rejected add reloads the page. The typed values are read only then, so nothing else can prefill the recipient.
+        assign recipient_email = ''
+        assign recipient_name = ''
+        assign recipient_message = ''
+        assign email_error = ''
+        assign name_error = ''
+        assign message_error = ''
+        assign send_on_error = ''
+        if form.errors
+          assign recipient_email = form.email
+          assign recipient_name = form.name
+          assign recipient_message = form.message
+          if form.errors contains 'email'
+            assign email_error = 'products.gift_card_recipient.email' | t | append: ' ' | append: form.errors.messages['email']
+          endif
+          if form.errors contains 'name'
+            assign name_error = 'products.gift_card_recipient.name' | t | append: ' ' | append: form.errors.messages['name']
+          endif
+          if form.errors contains 'message'
+            assign message_error = 'products.gift_card_recipient.message' | t | append: ' ' | append: form.errors.messages['message']
+          endif
+          if form.errors contains 'send_on'
+            assign send_on_error = 'products.gift_card_recipient.send_on' | t | append: ' ' | append: form.errors.messages['send_on']
+          endif
+        endif
+
+        # Typed values count too: another error (stock) must not untick the box and drop them.
+        assign recipient_state = recipient_email | append: recipient_name | append: recipient_message | append: email_error | append: name_error | append: message_error | append: send_on_error
+      -%}
+      <fieldset class="product-form__recipient" data-recipient-fields>
         <legend class="product-form__recipient-legend">{{ 'products.gift_card_recipient.legend' | t }}</legend>
         <div class="product-form__recipient-toggle">
-          <input class="product-form__recipient-checkbox" type="checkbox" id="{{ id_prefix }}-recipient-send" name="properties[__shopify_send_gift_card_to_recipient]" value="on">
+          <input class="product-form__recipient-checkbox" type="checkbox" id="{{ id_prefix }}-recipient-send" name="properties[__shopify_send_gift_card_to_recipient]" value="true"{% if recipient_state != blank %} checked{% endif %}>
           <label class="product-form__recipient-toggle-label" for="{{ id_prefix }}-recipient-send">{{ 'products.gift_card_recipient.send_to_recipient' | t }}</label>
         </div>
         <div class="product-form__recipient-fields">
           <div class="product-form__recipient-field">
             <label class="product-form__recipient-label" for="{{ id_prefix }}-recipient-email">{{ 'products.gift_card_recipient.email' | t }}</label>
-            <input class="product-form__recipient-input" type="email" id="{{ id_prefix }}-recipient-email" name="properties[Recipient email]" autocomplete="off" maxlength="255">
+            <input class="product-form__recipient-input" type="email" id="{{ id_prefix }}-recipient-email" name="properties[Recipient email]" value="{{ recipient_email | escape }}" autocomplete="off" maxlength="255" data-recipient-field="email"{% if email_error != blank %} aria-invalid="true" aria-describedby="{{ id_prefix }}-recipient-email-error"{% endif %}>
+            <div class="product-form__recipient-error-slot body-sm">
+              <p class="product-form__recipient-error body-sm" id="{{ id_prefix }}-recipient-email-error" data-recipient-error="email" data-fallback="{{ 'products.gift_card_recipient.error_email' | t }}"{% if email_error == blank %} hidden{% endif %}>{{ email_error | escape_once }}</p>
+            </div>
           </div>
           <div class="product-form__recipient-field">
             <label class="product-form__recipient-label" for="{{ id_prefix }}-recipient-name">{{ 'products.gift_card_recipient.name' | t }}</label>
-            <input class="product-form__recipient-input" type="text" id="{{ id_prefix }}-recipient-name" name="properties[Recipient name]" autocomplete="off" maxlength="255">
+            <input class="product-form__recipient-input" type="text" id="{{ id_prefix }}-recipient-name" name="properties[Recipient name]" value="{{ recipient_name | escape }}" autocomplete="off" maxlength="255" data-recipient-field="name"{% if name_error != blank %} aria-invalid="true" aria-describedby="{{ id_prefix }}-recipient-name-error"{% endif %}>
+            <p class="product-form__recipient-error body-sm" id="{{ id_prefix }}-recipient-name-error" data-recipient-error="name" data-fallback="{{ 'products.gift_card_recipient.error_name' | t }}"{% if name_error == blank %} hidden{% endif %}>{{ name_error | escape_once }}</p>
           </div>
           <div class="product-form__recipient-field">
             <label class="product-form__recipient-label" for="{{ id_prefix }}-recipient-message">{{ 'products.gift_card_recipient.message' | t }}</label>
-            <textarea class="product-form__recipient-input product-form__recipient-message" id="{{ id_prefix }}-recipient-message" name="properties[Message]" maxlength="200" rows="3"></textarea>
+            <textarea class="product-form__recipient-input product-form__recipient-message" id="{{ id_prefix }}-recipient-message" name="properties[Message]" maxlength="200" rows="3" data-recipient-field="message"{% if message_error != blank %} aria-invalid="true" aria-describedby="{{ id_prefix }}-recipient-message-error"{% endif %}>{{ recipient_message | escape }}</textarea>
+            <p class="product-form__recipient-error body-sm" id="{{ id_prefix }}-recipient-message-error" data-recipient-error="message" data-fallback="{{ 'products.gift_card_recipient.error_message' | t }}"{% if message_error == blank %} hidden{% endif %}>{{ message_error | escape_once }}</p>
           </div>
           <div class="product-form__recipient-field">
             <label class="product-form__recipient-label" for="{{ id_prefix }}-recipient-send-on">{{ 'products.gift_card_recipient.send_on' | t }}</label>
-            <input class="product-form__recipient-input" type="date" id="{{ id_prefix }}-recipient-send-on" name="properties[Send on]" min="{{ send_on_min }}" max="{{ send_on_max }}">
+            <input class="product-form__recipient-input" type="date" id="{{ id_prefix }}-recipient-send-on" name="properties[Send on]" min="{{ send_on_min }}" max="{{ send_on_max }}" data-recipient-field="send_on"{% if send_on_error != blank %} aria-invalid="true" aria-describedby="{{ id_prefix }}-recipient-send-on-error"{% endif %}>
+            <p class="product-form__recipient-error body-sm" id="{{ id_prefix }}-recipient-send-on-error" data-recipient-error="send_on" data-fallback="{{ 'products.gift_card_recipient.error_send_on' | t }}"{% if send_on_error == blank %} hidden{% endif %}>{{ send_on_error | escape_once }}</p>
           </div>
         </div>
       </fieldset>
@@ -114,11 +161,9 @@
 
     <div class="product-form__actions">
       <button type="submit" class="product-form__submit" name="add">{{ 'products.product.add_to_cart' | t }}</button>
-      {%- if show_added_note -%}
-        <p class="product-form__added body-sm" data-product-form-added aria-hidden="true" hidden>{{ 'product_card.added' | t }}</p>
-      {%- endif -%}
+      {{- added_note -}}
       {%- if has_payment_button -%}
-        <div class="product-form__payment">{{ form | payment_button }}</div>
+        <div class="product-form__payment" data-product-wallet>{{ form | payment_button }}</div>
       {%- elsif show_dynamic and use_payment_button != true -%}
         <button type="submit" class="product-form__buy" name="return_to" value="{{ checkout_url }}">{{ 'products.product.buy_it_now' | t }}</button>
       {%- endif -%}
@@ -143,10 +188,11 @@
       -%}
     {%- endif -%}
     <div class="product-form__actions">
-      <button type="submit" class="product-form__submit product-form__submit--sold-out" name="add" disabled>{{ 'products.product.sold_out' | t }}</button>
+      <button type="submit" class="product-form__submit product-form__submit--sold-out" name="add" disabled>{{ 'products.product.sold_out' | t }}</button>{{ added_note }}
     </div>
   {%- endif -%}
 {%- endform -%}
+{%- endif -%}
 
 {% comment %}
   .product-form: flex, not grid: with enlarged text the quantity control fills the line and a grid column beside it shrinks to nothing (WCAG 1.4.4). Wrapping compares the real width of the control with the room left; a container query would need a fixed number for it and would make the form a size container around the wallet and installments markup
@@ -154,14 +200,17 @@
   .product-form .quantity-input: no width set; 40 + 40 + 40 + 2 border = 122 vs spec 120 (within 2 px, and keeps the quick view rects of baseline 17r)
   .product-form .quantity-input: min-width 0 lets the - and + buttons give up width when the whole control is wider than the form (quick view, 320, text 200%); they never get narrower than their icon
   .product-form__actions: buttons join the form's flex lines
-  .product-form__added: own full row under "Add to cart"; no display is set, so [hidden] keeps working
+  .product-form__added: the outcome line (added or the error), own full row under "Add to cart" (outside the form with note_only); no display is set, so [hidden] keeps working
+  :where([hidden]) + .product-form__added: only the note_only line, which follows the caller's hidden form wrapper; it gets the same space above as the form's gap. :where keeps it at one class
   .product-form__submit, .product-form__buy: height --stf-bh (spec 4, button_input_height setting); the focus ring comes from base.css :focus-visible (2 px, offset 2)
   .product-form__submit[data-loading]: Adding: dimmed + progress cursor + status text (not color alone); size unchanged, focus kept
   .product-form noscript: display contents only when scripting is off, so the fallback block is the flex item and fills the row; with scripting on the noscript body is raw text and display contents would print it as an item (measured in the former grid: 312 px wide, squeezed ADD to 34 px)
   .product-form__payment: --shopify-accelerated-checkout-* are the only handles into the wallet shadow DOM; min-block-size reserves the row before the wallet script renders (CLS)
   .shopify-payment-button__button--unbranded: Shopify default white on #1990c6 is 3.59:1 (axe color-contrast); two classes + :not([disabled]) mirror Shopify's own hover selector so the scheme colors win
   .product-form .quantity-input ~ .product-form__actions .product-form__submit: with a stepper Add to cart and Sold out start from the same basis, not from their label, so the button keeps its place when the variant changes, unless the longest word of a label is wider than that room. 80 (5rem, follows the text size): under it the button drops to its own full row; it has to stay below 95, the room left in quick view at 320 with normal text. Without a stepper (setting off, or sold out in quick view) the button takes the full row
-  .product-form__recipient: fieldset border/padding/min-width are reset by base.css; fields stay display none until the checkbox is on so hidden inputs get no Tab; without :has support all fields show (safe)
+  .product-form__recipient: fieldset border/padding/min-width are reset by base.css; fields are hidden (no Tab) only while the checkbox is off AND scripting is on: without script a hidden field holding a bad value would block the submit with nothing to see; without :has or scripting media support all fields show (safe)
+  .product-form__recipient-error-slot: keeps one body-sm line (the slot carries the same .body-sm preset as the message) so the email error does not move what is below; the message is padded, not margined, so nothing collapses out of the slot
+  .product-form__recipient-input[aria-invalid='true']: a thicker border in the input text color, not --stf-status-danger (1.57:1 in scheme 3); the width survives forced colors, and the padding gives back one thin width (bold is two thin in base.css) so the field keeps its size
   .product-form__recipient-checkbox: 24 px box meets the 24 x 24 target size (2.5.8); focus ring from base.css
   .product-form__recipient-input: text size and line height come from the base.css input rule and presets, not redefined here
   .product-form__terms: Shopify prints no shopify-payment-terms tag when the store or price is not eligible, so the empty block leaves the form and takes no gap; without :has support only that gap stays
@@ -189,6 +238,10 @@
   .product-form__recipient,
   .product-form__terms {
     width: 100%;
+  }
+
+  :where([hidden]) + .product-form__added {
+    margin-block-start: var(--stf-space-8);
   }
 
   .product-form__terms:not(:has(shopify-payment-terms)) {
@@ -223,18 +276,15 @@
   }
 
   .product-form__recipient-fields {
-    display: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--stf-space-12);
     margin-block-start: var(--stf-space-12);
   }
 
-  .product-form__recipient:has(.product-form__recipient-checkbox:checked) .product-form__recipient-fields {
-    display: grid;
-  }
-
-  @supports not selector(:has(*)) {
-    .product-form__recipient-fields {
-      display: grid;
+  @media (scripting: enabled) {
+    .product-form__recipient-toggle:not(:has(:checked)) + .product-form__recipient-fields {
+      display: none;
     }
   }
 
@@ -252,6 +302,20 @@
 
   .product-form__recipient-message {
     min-height: 0;
+  }
+
+  .product-form__recipient-input[aria-invalid='true'] {
+    padding: calc(var(--stf-space-8) - var(--stf-border-thin)) calc(var(--stf-space-12) - var(--stf-border-thin));
+    border: var(--stf-border-bold) solid;
+  }
+
+  .product-form__recipient-error-slot {
+    min-height: calc(1lh + var(--stf-space-4));
+  }
+
+  .product-form__recipient-error {
+    padding-top: var(--stf-space-4);
+    overflow-wrap: anywhere;
   }
 
   .product-form__variant-label {

@@ -10,9 +10,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const [, , outDir, engine = 'chromium'] = process.argv;
 fs.mkdirSync(outDir, { recursive: true });
 const DLG = '[data-quick-view-root] dialog';
-const BTN = '.product-card__button--options[data-quick-view]';
+const BTN = '.product-card__icon--quick-view[data-quick-view]'; // hidden under 48em: the narrow case runs at 768
 const ST = DLG + ' [data-quick-view-status]';
-const ADD = DLG + ' [data-quick-view-form] button[type=submit]:not([name=return_to]):not([name=goto_pay])';
+const ADD = DLG + ' [data-product-form] button[type=submit]:not([name=return_to]):not([name=goto_pay])';
 const PATH = '/collections/all?view=qa-quick-view&page=2';
 const hide = '#shopify-pc__banner,#NewsletterPopup,#preview-bar-iframe,#PBarNextFrameWrapper{display:none!important}';
 
@@ -98,7 +98,7 @@ const isOpen = (page) => page.evaluate((d) => { const e = document.querySelector
     await s.browser.close();
 
     // ---------------- extra: 375 overlap + content size while variant loads
-    s = await session(375);
+    s = await session(768);
     const p3 = s.page; out.extra = {};
     await p3.route(/\/cart\/add(\.js)?(\?|$)/, (route) => route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ status: 422, description: 'All 5 of QA Item are in your cart.' }) }));
     await click(p3, p3.locator(BTN).nth(0));
@@ -110,7 +110,7 @@ const isOpen = (page) => page.evaluate((d) => { const e = document.querySelector
       const d = document.querySelector(dsel); const st = d.querySelector('[data-quick-view-status]');
       const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right) }; };
       const status = r(st);
-      const targets = { add: d.querySelector('[data-quick-view-form] button[type=submit]:not([name=return_to])'), buy: d.querySelector('.shopify-payment-button, [name=goto_pay], [data-buy-it-now], [name=return_to]'), details: Array.from(d.querySelectorAll('a')).find((a) => /details/i.test(a.textContent)) };
+      const targets = { add: d.querySelector('[data-product-form] button[type=submit]:not([name=return_to])'), buy: d.querySelector('.shopify-payment-button, [name=goto_pay], [data-buy-it-now], [name=return_to]'), details: Array.from(d.querySelectorAll('a')).find((a) => /details/i.test(a.textContent)) };
       const res = { status, statusPos: getComputedStyle(st).position, scrollH: d.scrollHeight, clientH: d.clientHeight, statusText: st.textContent.trim() };
       for (const k in targets) { const t = r(targets[k]); res[k] = t; if (t && status) { const ox = Math.min(t.right, status.right) - Math.max(t.left, status.left); const oy = Math.min(t.bottom, status.bottom) - Math.max(t.top, status.top); res[k + 'Overlap'] = ox > 0 && oy > 0 ? { w: ox, h: oy } : null; } }
       return res;
@@ -139,4 +139,6 @@ const isOpen = (page) => page.evaluate((d) => { const e = document.querySelector
   } catch (e) { out.error = String(e).slice(0, 600); try { await s.browser.close(); } catch (_) {} }
   fs.writeFileSync(path.join(outDir, 'result.json'), JSON.stringify(out, null, 1));
   console.log(JSON.stringify(out, null, 1));
+  // prints facts for a reader to judge; a run that could not finish must not look like a pass
+  if (out.error) process.exitCode = 2;
 })();
