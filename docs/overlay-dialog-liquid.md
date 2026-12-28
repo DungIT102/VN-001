@@ -3,7 +3,7 @@
 File: `snippets/overlay-dialog.liquid`
 Liên quan: [overlay-dialog-js.md](overlay-dialog-js.md) · [menu-drawer-liquid.md](menu-drawer-liquid.md) · [theme-liquid.md](theme-liquid.md) · [en-default-json.md](en-default-json.md) · [impact-map.md](impact-map.md) · [foundation-requests.md](foundation-requests.md) · kế hoạch `docs/plans/overlay-dialog.md` · báo cáo `docs/reports/overlay-dialog.md`
 
-Snippet này render một thẻ `<dialog>` modal (tiêu đề, nút đóng, thân cuộn được, chân tùy chọn) có 4 biến thể. Nó là "nguyên liệu" dùng chung cho cart, search, menu, announcement, newsletter (PRD-03, 05, 07, 09, 10). Viết tay, tầng 3 của kiến trúc CSS (snippet sở hữu markup thì sở hữu CSS). Không có schema, không có setting theo instance. Hành vi mở/đóng nâng cao nằm ở [overlay-dialog-js.md](overlay-dialog-js.md).
+Snippet này render một thẻ `<dialog>` modal (tiêu đề, nút đóng, thân cuộn được, chân tùy chọn) có 6 biến thể: `drawer-end`, `drawer-start`, `drawer-top` (PRD-37), `modal`, `popup`, `dropdown`. Nó là "nguyên liệu" dùng chung cho cart, search, menu, announcement, newsletter (PRD-03, 05, 07, 09, 10). Viết tay, tầng 3 của kiến trúc CSS (snippet sở hữu markup thì sở hữu CSS). Không có schema, không có setting theo instance. Hành vi mở/đóng nâng cao nằm ở [overlay-dialog-js.md](overlay-dialog-js.md).
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: code của file này, rồi Biên bản chốt §0 của `docs/plans/overlay-dialog.md`.
@@ -29,7 +29,7 @@ Snippet này render một thẻ `<dialog>` modal (tiêu đề, nút đóng, thâ
 |---|---|---|---|---|
 | `id` | string | Có | — | Id dialog, duy nhất trong trang. Id tiêu đề là `<id>-title` |
 | `title` | string | Có | — | Chuỗi **đã dịch**. Là tên truy cập của dialog (`aria-labelledby`); **không để trống** |
-| `variant` | string | Không | `drawer-end` | `drawer-end` · `drawer-start` · `modal` · `popup` |
+| `variant` | string | Không | `drawer-end` | `drawer-end` · `drawer-start` · `drawer-top` · `modal` · `popup` · `dropdown` (mục 4.7, 4.9) |
 | `title_hidden` | boolean | Không | false | Ẩn tiêu đề về mặt hình ảnh (thêm `visually-hidden`), trình đọc vẫn đọc |
 | `content` | string (HTML) | Không | — | Nội dung thân; truyền bằng `capture` |
 | `footer` | string (HTML) | Không | — | Chân; chỉ render khi không blank |
@@ -87,6 +87,7 @@ Bảng biến thể:
 | `drawer-end` | rộng 100%, cao 100%, bám phải, trượt `translateX(100%)` | `min(var(--stf-size-600),100%)` (`--stf-size-600` = 37.5rem; FR-OD-4) |
 | `drawer-start` | như trên, bám trái, `translateX(-100%)` | như trên |
 | `modal` | `min(var(--stf-size-1200), 100% - inset)` giữa màn hình, fade | như trái |
+| `drawer-top` | rộng 100%, bám đỉnh, cao theo nội dung, trần `100dvh - var(--stf-size-64)`, `translateY(-100%)` (mục 4.9) | như trái |
 | `popup` | trải ngang đáy (`margin: auto 0 0`) | `min(var(--stf-size-480), 100% - inset)`, góc dưới-trái cách `gutter` |
 
 ### 4.1 Chuyển động
@@ -181,6 +182,32 @@ Lead chấp nhận việc Close cuộn theo, vì dùng được biểu mẫu qua
 
 **Đã kiểm trên trang tĩnh** (Chromium, Firefox, WebKit): kích thước ở chữ 100 % không đổi, có ca popup có ảnh; popup ở chữ 200 % 12/12 ca, có con lăn chuột; axe 72/72; nơi gọi 36/36. **Trang thật** (Chromium, 375 và 320, chữ 100 % và 200 %): 136 ca, axe 0 vi phạm, Close luôn trong khung: popup nhận tin, tìm kiếm, giỏ, menu kiểu Below, lọc, sắp xếp, chọn quốc gia ở chân trang, thanh thông báo, thư viện ảnh, xem nhanh, video sản phẩm, menu kiểu Sidebar, bảng cỡ. Riêng bảng cỡ: bảng số đo rộng hơn khung nên thân hộp cuộn ngang như trước, phím mũi tên tới được cột cuối; người dùng duyệt giữ (2026-12-26), WCAG 1.4.10 miễn cho bảng dữ liệu. Popup thử thêm trên Firefox: focus đầu vào Close, ô email và nút gửi hiện trọn, Esc đóng. **Chưa kiểm:** popup báo lỗi, WebKit trên trang thật, NVDA/VoiceOver, điện thoại thật. **Còn lại (P2):** Chromium, popup chữ 200 % có thêm một điểm dừng Tab trên chính hộp thoại.
 
+### 4.9 PRD-37: biến thể `drawer-top` và `--stf-od-scroll-pad` (2026-12-28)
+Nguồn: kế hoạch `docs/plans/home-upgrade-10.md` (mục 0, mục 2), Task.08. Nơi dùng: chỉ `sections/search-drawer.liquid`.
+
+**Vấn đề.** Theo video thiết kế, ô tìm kiếm là bảng trắng thả từ trên xuống, ngang cả trang, thay cho ngăn bên phải.
+
+**Giải pháp.** Thêm một biến thể, chỉ thêm luật, biến thể cũ không đổi.
+| Luật | Vì sao (chú thích code) |
+|---|---|
+| `--stf-od-pad` ngang `max(min(layout-padding, 6vw), (100% - var(--stf-container-xl)) / 2)` | đầu và thân thẳng hàng với khung xl của trang |
+| `--stf-od-pad` dọc `min(var(--stf-space-16), 2dvh)`, nút đóng `min(var(--stf-size-44), 14vw)` | chữ 200% trong cửa sổ hẹp hoặc thấp không làm đầu hộp và nút to gấp đôi; từ rộng 320px nút vẫn ≥ 44px |
+| `max-height: calc(100dvh - var(--stf-size-64))` | chừa một dải nền bên dưới |
+| `::backdrop { backdrop-filter: none }` | không làm mờ nền (nặng trên điện thoại, đã quyết 2026-12-23) |
+| `.overlay-dialog__body { padding-block: 0 }` | phần dính của nơi gọi chạm được hai mép; nội dung tự lo khoảng cách |
+
+Scheme mặc định là `drawer_color_scheme` (tên có chữ `drawer`); `search-drawer` truyền `scheme` riêng của section.
+
+**`--stf-od-scroll-pad`** (biến công khai). `.overlay-dialog__body` nhận `scroll-padding-block: var(--stf-od-scroll-pad, auto)`.
+| Biến | Tác dụng | Mặc định | Nơi đang đặt |
+|---|---|---|---|
+| `--stf-od-scroll-pad` | chừa chỗ cho phần dính trong thân hộp, để mục được focus không nằm dưới nó | `auto` | `.search-drawer`: `calc(var(--stf-size-64) + var(--stf-size-4)) var(--stf-size-80)`; trong `@media (max-height: 40em)` vế dưới là `0` |
+
+**Ưu.** Một khung `<dialog>` cho cả ngăn tìm kiếm, không viết hộp thoại riêng. **Nhược.** Thêm CSS cho mọi trang dùng snippet; `search-drawer` còn phải viết CSS kết quả trong section.
+
+### 4.10 Byte sau PRD-37
+`css-size.cjs` (2026-12-28): **5.448 B min / 1.452 B gzip** (ở ba96d9be: 4.801 / 1.335). **Vượt trần 5.120 B** đã duyệt 2026-12-26 (mục 7); không thấy lượt duyệt trần mới trong kế hoạch hay task PRD-37. Cần lead hoặc người dùng quyết.
+
 ## 5. JavaScript
 Snippet không có JS riêng; xem [overlay-dialog-js.md](overlay-dialog-js.md).
 
@@ -214,10 +241,12 @@ PRD-19b (2026-12-22): thêm nơi gọi `snippets/size-chart.liquid`. Nó đè `.
 
 **Bẫy (FIX-69).** Dưới 48em, thân popup không cuộn dọc nữa: JS đọc `scrollTop` của `.overlay-dialog__body` trong popup luôn được 0, phải đọc ở `<dialog>`. Hiện chưa có JS nào làm vậy với popup.
 
+**PRD-37 (Grep `render 'overlay-dialog'` 2026-12-28, 13 lượt gọi, không tính fixture, thay danh sách trên):** `announcement-bar`, `cart-drawer`, `newsletter-popup`, `search-drawer` (`drawer-top`), `shoppable-gallery` (`modal`, class `s-shoppable-gallery__dialog`); `_product-media`, `_product-videos`; `facet-dialogs` (2 lượt), `localization-form`, `menu-drawer`, `quick-view-dialog`, `size-chart`. `shoppable-gallery` đè class `overlay-dialog__*` dưới class riêng (lead nhận là ngoại lệ, gộp khi refactor).
+
 ## 10. Tự kiểm tra khi sửa
 1. `shopify theme check --path .` → 0 error.
 2. Mở fixture `?view=qa-overlay-dialog`, bấm nút mở từng biến thể ở 1440 và 375: drawer cao 100% bám mép; ở 375 drawer rộng 375 (360 nếu có gutter cổ điển).
-3. Minify phần stylesheet: ≤ 5120 B (trần 5 KB, người dùng duyệt 2026-12-26), đo bằng `tools/qa/css-size.cjs`.
+3. Đo phần stylesheet bằng `tools/qa/css-size.cjs`: hiện 5448 B min, **đang vượt** trần 5120 B (người dùng duyệt 2026-12-26), xem mục 4.10.
 4. Axe trên dialog mở: 0 vi phạm.
 5. Mở/đóng trên Chromium: CLS 0; Esc đóng và focus về nút mở.
 6. Tắt `command` (xóa `HTMLButtonElement.prototype.command`) → vẫn mở/đóng (fallback JS).
@@ -226,6 +255,7 @@ PRD-19b (2026-12-22): thêm nơi gọi `snippets/size-chart.liquid`. Nó đè `.
 9. (FIX-69) Ngăn tìm kiếm, 375px, chữ 200 %, cao 600 và 900: `dialog.scrollWidth` không lớn hơn `clientWidth`, nút Close nằm trọn trong khung.
 10. (FIX-69) Popup nhận tin, chữ 200 %, 320 và 375, cao 600 và 900: mới mở thì focus ở Close và Close hiện; Tab tới ô email và nút gửi thì mỗi cái hiện trọn; lăn chuột trên chữ thì hộp cuộn; 0 cuộn ngang.
 11. (FIX-69) Popup **có ảnh**, 1440×600 và 1366×640, chữ 100 %: đầu hộp rộng 480px, chỉ thân cuộn, Close đứng yên. Phải để trình duyệt hiện thanh cuộn: chế độ headless ẩn nó nên không thấy lỗi.
+12. (PRD-37) Mở tìm kiếm ở 1440 và 375: hộp bám đỉnh, rộng bằng cửa sổ, chiều cao ≤ cửa sổ trừ 64px, nền không mờ nhòe; Tab qua kết quả không có mục nào bị hàng tab che hết.
 
 ## Câu hỏi mở
 1. Kích thước drawer 37.5rem, popup 30rem, modal 75rem chỉ là ước lượng từ ảnh: designer xác nhận (spec Q2).

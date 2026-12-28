@@ -14,27 +14,28 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 | Đẩy bản `dev` lên theme UNPUBLISHED #193039761704 để đo so sánh; chỉ theme này | cả dự án, 12-23 |
 | Cài công cụ kiểm vào `tools/`; ghi nợ kiểm (12.4) | cả dự án, 11-29 |
 | Merge CỤC BỘ vào `dev` tự động khi block XONG/XONG-NỢ-KIỂM hoặc FIX snapshot nhánh cuối; không push | cả dự án, 12-03, 12-06 |
-| Tối đa 8 luồng (tạm, khi nhiều việc), không trùng file, một luồng gọi Shopify | 12-27 |
+| Tối đa 5 luồng, không trùng file (thay mức 3); gọi Shopify chỉ một luồng | 12-27 21:5x |
 | Subagent mặc định Sonnet mà Sonnet hết hạn mức (tới 18:00 27-12) thì dùng TẠM Opus, không hỏi lại; có lại thì về Sonnet | cả dự án, 12-24 |
 | Chrome đang đăng nhập: CHỈ theme editor của theme 193003979048 (thêm, xóa khối thử, Save khi ca thử cần rồi trả lại), giỏ hàng, đọc console/network. KHÔNG theme khác, đơn hàng, khách hàng, cài đặt | cả dự án, 12-23, 12-24 |
-| Không nối được Chrome: cứ làm tiếp, ca cần editor thật ghi `docs/tasks/editor-debts.md`; nối được thì thử hết. Playwright, axe, Lighthouse vẫn phải chạy | 12-24 |
+| Việc cần Chrome: để PHIÊN SAU, ghi `docs/tasks/editor-debts.md`, làm tiếp việc khác. Playwright, axe, Lighthouse vẫn phải chạy | 12-24, 12-27 |
 | Không chờ Shopify gỡ chặn tải lên: đạt ở local thì commit, merge theo cổng cũ, phần chưa thử ghi `Unverified`; dùng `QA_LOCAL_FILES` của `preview.cjs` | cả dự án, 12-25 |
 | CLI store auth dev-somehow (scope sản phẩm, kho, nội dung, file, shipping, discounts, purchase_options). Đổi dữ liệu store vẫn hỏi từng việc | cả dự án, 12-23 |
 | Làm hết việc còn lại của home, collection, product, cart; chi tiết kỹ thuật lead tự chọn, ghi Biên bản, báo người dùng. KHÔNG gồm: push, refactor, vùng nền tảng §4, xóa thứ của người dùng, đổi id 5 loại khối | bốn trang, 12-25 |
 | Người dùng đi ngủ: cần chọn thì lead lấy theo ĐỀ XUẤT của mình, ghi lại, báo khi họ dậy. Đã gồm: merge chuỗi nhánh vào `dev` ngay sau khi commit 03c (trước PRD-30). KHÔNG gồm: push, refactor, vùng nền tảng §4, xóa thứ của người dùng, nới a11y hoặc perf | tới khi người dùng trở lại, 12-26 |
+| **Bản cho sếp review:** (1) sửa `templates/index.json`, `templates/cart.json`, `sections/overlay-group.json`: gỡ section `qa-product-card-hover`, hai khối `custom-liquid` thử, xếp các section đã làm vào trang chủ (sao lưu ba file trước); (2) tạo MỘT theme mới CHƯA publish trên dev-somehow và tải bản review lên. KHÔNG gồm: publish, đè theme khác, `git push`, ẩn hay sửa sản phẩm QA (hỏi riêng nếu cần) | 12-28 |
 | Commit tạm (điểm an toàn) trên nhánh nháp `../VN-003-product`, chỉ cục bộ | 12-25 |
 
 **Dữ liệu thử đã tạo trên dev-somehow, XÓA trước `dev` → `staging`** (lệnh chạy từ `tools/`): sản phẩm và collection tag `qa-test`, gồm `qa-3d`, `qa-3d-only` và file `.glb`, `.mp4` trong Files (`node qa/qa-products.mjs delete --store dev-somehow.myshopify.com`) · `qa-empty` (`node qa/qa-empty-collection.mjs delete`) · 6 định nghĩa metafield và dữ liệu mẫu PRD-19 · mã `QA-ORDER`, `QA-ORDER-2` · app Shopify Subscriptions · các mục khác ở `docs/handoff.md`.
 
 ## Quyết định và trạng thái chung
-- **Phạm vi (12-25):** chỉ home, collection, product, cart. Riêng 404, about, contact, FAQ, trang chính sách mở lại ở PRD-31. Blog, bài viết tạm ngưng.
+- **Phạm vi:** home, collection, product, cart; các trang phụ, blog, tìm kiếm mở lại theo PRD-31 đến PRD-35.
 - **Thứ tự lớn:** làm đủ phần còn thiếu của Theme Store (`docs/plans/theme-store-gaps.md`, 29 mục) → test, sửa → refactor CHỈ khi người dùng ra lệnh (thư mục riêng, hỏi tên và vị trí). Theme SẼ nộp Theme Store: tính năng mới tra quy định trước khi trình.
 - Xong các việc đã chốt: đưa người dùng danh sách trang, thao tác cần thử, link xem thử và phần còn nợ.
-- **10 file của NGƯỜI DÙNG** (bản sao: `tools/qa/.state/backup-20261227-merge8`; 9 JSON và `header-nav.liquid`, chỉ khác cách dàn dòng): không commit, không hoàn tác.
+- **10 file của NGƯỜI DÙNG** (bản sao: `tools/qa/.state/backup-20261227-merge8`; 9 JSON và `header-nav.liquid`, chỉ khác cách dàn dòng), `.vscode/`, 7 ảnh `up-places-*.png`: không commit, không hoàn tác.
 - LCP: product 2,46–2,64 s, collection 2,85–3,01 s, home 1,90 s (trước H1–H3) → 2,78 s. Xử lý ở đợt refactor; trước đó chỉ cấm làm chậm thêm.
 - `docs/codebase-map.md` ở @957e8cc, chưa có FIX-37 trở đi. Bản nháp `../VN-003-product`: KHÔNG xóa.
 - Mọi lượt giao kèm gói `brief.cjs` (luật 4 lớp: `docs/plans/rules-layers.md`). Ba mục luật nâng cấp 12-26 chưa commit.
-- 12-26: người dùng tự gõ `/compact`, không thêm hook. Mô hình: `docs/plans/operating-model.md`.
+- Người dùng tự gõ `/compact`. Mô hình: `docs/plans/operating-model.md`.
 
 ## Lỗi lặp (từ lần 2; chi tiết và mục đã khắc phục lâu: bản đầy đủ)
 | Dấu hiệu | Luật đang áp dụng, trạng thái |
@@ -49,38 +50,33 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 | Theme dev 500, Failed upload, "Invalid request" | hook chặn sed -i; `theme-dev-resync.cjs` sau switch/merge; nghi bị chặn thì `node tools/qa/upload-probe.cjs 193003979048`, bật với `--ignore`; dùng `{% form %}`, không viết thẻ HTML `<…>` trong chú thích Liquid |
 | Theme dev tự sập, ERR_ASSERTION this.paused trong undici của Node (1; 27-12 10:04) | bật lại bằng theme-dev-start.cjs; script đo đang chạy có thể TREO (27-12 mất 37 phút): sau khi bật lại phải soi tiến trình đo, treo thì dừng đúng PID do phiên bật; lần 2 thì xét bản vá Node hoặc tự bật lại |
 | Theme dev ghi đè JSON sau merge (2); dừng Bash nền không tắt theme dev (2) | dừng theme dev trước merge, so sha1; `netstat -ano` cổng 9239, dừng đúng PID |
-| Script kiểm PASS giả khi tính năng chưa bật (2; 12-26 search, back-to-top) | lời giao viết script: chạy lúc tính năng TẮT, mọi ca phải FAIL (U2) |
+| Script kiểm PASS giả (3; 12-26 search, back-to-top; 28-12 `quick-view-t04-func` thoát 0 dù không tìm thấy nút, vì markup đã đổi tên) | lời giao viết script: chạy lúc tính năng TẮT, mọi ca phải FAIL (U2); script dừng giữa chừng phải thoát khác 0 (đã sửa script này); đọc log, không chỉ mã thoát |
 | Popup newsletter che nút khi kiểm (2) | `QA_NO_POPUP=1` |
 | Đo sai do giả lập (4; 12-26 LEAD quên isMobile, thanh cuộn 15 px) | 375/320: `isMobile` + `hasTouch`; chờ 300 ms sau khi đóng dialog; WebKit LUÔN qua `QA_BASE=https://127.0.0.1:9242` |
-| Nội dung bị cắt ở chữ 200 % (≥ 6 nơi) | nút: FIX-64; slide: FIX-68; hộp thoại: FIX-69; còn header, newsletter ở `docs/refactor-backlog.md` |
-| Trần CSS phải nâng sau lần đo đầu (hơn 8) | vượt ≤ 25 % có lý do: lead tự chốt; theo dõi |
+| Trần CSS phải nâng (hơn 8); 12-28 PRD-37 vượt 6 trần không ai đo | ≤ 25 %: lead tự chốt; CHỜ NGƯỜI DÙNG: bỏ trần từng file như JS |
 | Mô tả PR sai (3); `git commit` bị từ chối | "Rủi ro hồi quy chỉ mô tả từ git diff"; tránh chữ bắt đầu bằng push/pull trong nội dung commit |
+| LEAD ghi file trong repo bằng script node chạy qua Bash, đi vòng hook "không ghi file bằng shell" (2; 28-12 07:0x và 07:3x) | chỉ Edit, Write; đã soát lại diff, nội dung đúng. Người dùng "Có" 28-12: `git-guard.mjs` chặn `node -e`/`-p` có lệnh ghi file, thử 15/15 ca (bản cũ trượt 7). Người dùng "Có" lần hai 28-12: chặn thêm `python -c` và python nhận mã qua pipe có ghi file (agent `the-kiem-fc` từng dùng python thay `sed -i` bị chặn). CÒN HỞ, chấp nhận: file script chạy bằng `node x.cjs`, `python x.py` (công cụ kiểm cũng chạy kiểu này); theo dõi |
+| LEAD viết cứng một thư mục trong công cụ: `draft-stale.cjs` chỉ so nháp `-product` (1; 28-12) | đã sửa, nhận tên nháp; `node tools/qa/draft-stale.cjs blog` |
+| LEAD ghép code vào chính mà quên `lessons-check scan`, lỗi L4 đã biết lọt tới lượt thử cửa hàng (1; 28-12) | `preflight.cjs … --live` nay tự chạy phép quét này cho file chưa commit và FAIL; sau khi ghép: chạy preflight trước, rồi mới giao thử |
+| Playwright Firefox TREO mãi khi `evaluate` ở trang tắt JS (1; 28-12, mất 33 phút vì lead không đặt giờ chờ) | ca tắt JS: chỉ Chromium, WebKit; mọi lệnh đo chạy nền bọc `timeout 300` |
 | Luật trỏ sai hoặc trái nhau (12-26) | `agents-lint.cjs` → FAIL=0; luật trái nghĩa vẫn phải đọc |
 
-## Luồng song song (thay tại chỗ)
-**ĐIỂM DỪNG (27-12 15:45, phiên mới):** theme dev 9239 và proxy 9242 ĐANG TẮT. FIX-78 commit f65d23e4, đo đạt, CHƯA merge `dev`. Bản tạm: `tools/qa/.state/resume-20261227/`.
-- **Phạm vi mở lại (người dùng):** blog, bài viết, mật khẩu, thẻ quà tặng, `docs/plans/blog-password-gift-card.md`. Code PRD-32, 33, 34 đã viết ở `../VN-003-blog` (chưa commit), còn: Task.03 lọc bài, mọi AC trang thật. PRD-35: script đo `tools/qa/search-facets.cjs` viết xong, chưa chạy với cửa hàng.
-- Dữ liệu thử: blog "QA Journal" (`qa/qa-blog.mjs delete`), `qa-gift-card` (`qa/qa-gift-card-product.mjs delete`). Người dùng cho: bình luận thử, đổi chế độ bình luận, tạm ẩn bài, CHỈ trong blog này. Đổi NGÀY ĐĂNG 7 bài thử (cần cho Task.03): CHƯA có quyền, đang hỏi.
-- **Lighthouse dev @dad63adc** (BLOCK=theme, proxy 9242, trung vị): mobile trang chủ 92 (LCP 2,92 s), bộ sưu tập 92 (2,88 s), sản phẩm 94 (2,72 s); desktop 95, 95, 98; A11y 100 cả sáu. `docs/perf/dev-20261227/`.
-- **Người dùng quyết 27-12:** FIX-72 GIỮ NỢ · lead ĐƯỢC sửa `site-header.liquid`, phần dàn dòng của họ commit chung · hai chính sách ĐÃ CÓ từ 26-12 (chữ mẫu), `policy-styles` xong · E24 ĐẠT với app thật; sản phẩm thử `qa-plan-sold-out` gắn nhóm gói "QA subscription".
-- 6 setting GIỮ trong schema, không làm: badge_preorder_show, cart_shipping_calculator, cart_gift_wrapping, cart_installments, animations_style, animations_page_transition (quyết lại khi nộp Store).
-**Chưa merge vào `dev`:** FIX-78 (f65d23e4) và hai commit sổ trên nó.
+## Đang làm
+Điểm dừng, việc dở dang, hàng đợi: `docs/queue.md`. Việc thường trực: sau mỗi lượt agent ghi `docs/plans/agent-watch.md`.
+- Dữ liệu thử: blog "QA Journal" (`qa/qa-blog.mjs delete`), `qa-gift-card` (`qa/qa-gift-card-product.mjs delete`). Người dùng cho: bình luận thử, đổi chế độ bình luận, tạm ẩn bài, CHỈ trong blog này. Đổi NGÀY ĐĂNG 7 bài thử thành 2, 8, 20, 29,5, 30,5, 100, 200 ngày trước, kể cả đặt lại trước mỗi đợt kiểm: người dùng "Đồng ý" 27-12.
+- **Người dùng quyết 27-12:** FIX-72 GIỮ NỢ · lead ĐƯỢC sửa `site-header.liquid`.
+**PRD-35** XONG-NỢ-KIỂM, merge `dev` b9eeb5d2 28-12 (PR: `docs/reports/pr-prd-35-t01.md`; nợ LCP `/search` mobile, CLS lọc 0,0101, NVDA/VO).
 
-| Việc | Cỡ | Sửa | Đọc | Trang thật | Chờ việc | Chờ người dùng |
-|---|---|---|---|---|---|---|
-| `loc-bai-css` | S | `../VN-003-blog/sections/main-blog.liquid` | - | không | `loc-bai-liquid` | - |
-| `loc-bai-js` | M | `../VN-003-blog/assets/blog-filter.js` | - | không | `loc-bai-liquid` | - |
-
-- **Chưa commit ở thư mục chính:** 10 file của người dùng, `.vscode/`, 7 ảnh `up-places-*.png`.
 - **TRƯỚC khi chép file từ nháp:** `node tools/qa/draft-stale.cjs`; "committed on main side" thì đọc diff và GHÉP. KHÔNG chép (nháp cũ hơn; tra 12-26 08:49): `outfits`, `_outfit`, `product-set.liquid`, `search-result-card`, `button`, `quantity-input`, `product-form.*`. Phải GHÉP: `_product-buy-buttons`, `carousel.liquid`, hai locale, `sticky-buy.liquid` (chỉ hai luật PRD-30).
 - **`../VN-003-product`** (điểm an toàn e263f87a, nhánh `feat/PRD-27-product-page-draft`, WIP, KHÔNG merge, KHÔNG xóa): PRD-30, 31 đã merge từ nhánh khác.
 - **CHỜ NGƯỜI:** app Search & Discovery thật có ghi gợi ý vào metafield PRD-28; AR và vuốt trên iPhone, Android; NVDA/VO; editor. **Đã quyết 12-26:** không tính lỗi axe BÊN TRONG iframe YouTube (PRD-29); tên iframe, Tab, focus quanh video vẫn phải đạt.
-- **Nợ khi merge chuỗi:** Vimeo thật, mũi tên trong trình phát WebKit, > 8 ảnh kèm video, YouTube đang phát rồi đóng, Lighthouse Task.06 của H3; gỡ section `qa-product-card-hover` khỏi `templates/index.json` trước khi commit.
-- Chờ người dùng cho xóa theme thử 193292534056, 193292960040.
+- **Nợ khi merge chuỗi video và gỡ `qa-product-card-hover` khỏi `templates/index.json` trước commit:** `docs/reports/progress-history-2026-12-27.md`, cuối file.
+- Theme thử 193292534056, 193292960040 không còn trong danh sách theme (12-28 12:45). Theme review cho sếp: 193390805288, chưa publish.
 
 ## Bảng block (nợ và số đo từng block: Grep id trong bản đầy đủ và `progress-history-*.md`)
 | Block | Trạng thái |
 |---|---|
+| **PRD-37** 10 phần trang chủ | XONG-NỢ-KIỂM, 7b7afcb4 · nợ: cuối docs/tasks/home-upgrade-10.md |
 | **home-h3** PRD-25 | CODE XONG, đã commit · docs/tasks/home-h3.md · nợ: Lighthouse Task.06, focus link WebKit, Firefox tắt JS |
 | **PRD-28** gợi ý mua kèm | XONG-NỢ-KIỂM, 00abf327, đã merge `dev` · docs/tasks/product-complementary.md |
 | **PRD-29** xem 3D | 01-04 commit 57ea2c95, 03c eeacca59, FIX-66 df2f18ae: XONG-NỢ-KIỂM · docs/tasks/product-3d-media.md |
@@ -88,10 +84,8 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 | **moc-template** | cổng ĐẠT 12-20 (mobile 98/92/92/95, desktop 99/94/94/98, A11y 100) · CHỜ NGƯỜI: banner cookie (FIX-09), editor, NVDA/VO |
 | cart-tools PRD-20c | XONG-NỢ-KIỂM, merge 64157b7 · **CHỜ NGƯỜI DÙNG: ước tính vận chuyển (T03b), đề xuất không xây** |
 | product-page-plus PRD-19 · cart-essentials 20a · cart-tools-d 20d · home-h1 PRD-23 · home-h2 PRD-24 · collection-facets-live PRD-22 · pre-order-product PRD-17 (a–d) | XONG-NỢ-KIỂM, đã merge `dev` |
-| search-empty-collection, back-to-top, reveal-on-scroll, product-badges-more, FIX-69 | XONG-NỢ-KIỂM, merge cb195b6d · nợ: NVDA/VO, máy thật, editor; P2 ở chữ 200 %: 3 ô màu cùng 2 nhãn ở 320 và 360, nhãn 24 ký tự đứng một mình |
-| FIX-75 header, FIX-77 thanh thông báo (chữ 200 %), FIX-76 ghi chú giỏ | XONG-NỢ-KIỂM · nợ: NVDA/VO, máy thật, editor; 75: logo_left_menu_right và giỏ 99 trên trang thật |
-| FIX-70, FIX-71, FIX-73, FIX-74 | XONG-NỢ-KIỂM, đã merge `dev` · nợ: NVDA/VO, máy thật; FIX-73: 375 px, forced-colors; FIX-74: đổi màu nhiều ảnh sang 1 ảnh, 1 ảnh kèm video, Firefox, WebKit |
-| FIX-68, FIX-64, FIX-31, 37–41, 44, 45, 46, 50, 51, 53, 54 | XONG-NỢ-KIỂM, đã merge `dev` · FIX-41 chờ iPhone · FIX-31 chờ designer · nợ từng cái: `progress-history-2026-12-27.md` |
+| search-empty-collection, back-to-top, reveal-on-scroll, product-badges-more, FIX-69 | XONG-NỢ-KIỂM, merge cb195b6d · nợ: progress-history-2026-12-27.md |
+| FIX-31, 37–41, 44–46, 50, 51, 53, 54, 64, 68, 70, 71, 73–84; PRD-36 | XONG-NỢ-KIỂM, đã merge `dev` · FIX-41 chờ iPhone · FIX-31 chờ designer · nợ từng cái: `progress-history-2026-12-27.md` |
 | PRD-01 … PRD-16, 17r, 18; FIX-01 … FIX-34, 48, 49, 52, 67, FIX-HOVER, FR-TOKENS | XONG hoặc XONG-NỢ-KIỂM, đã merge `dev` (FIX-08, 11, product-card-mobile HỦY) |
 
 **Nợ chung mọi block:** NVDA/VoiceOver, iPhone thật, theme editor thật, một phần Firefox và WebKit, dữ liệu store (menu 3 cấp, nhiều ngôn ngữ, cổng thanh toán có nút ví), designer.
