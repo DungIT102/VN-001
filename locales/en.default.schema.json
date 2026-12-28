@@ -477,7 +477,7 @@
       },
       "controls_position": {
         "label": "Controls position",
-        "info": "Applies on all screen sizes. With Right, scrolling over the slideshow goes through the slides first.",
+        "info": "Phones always show them at the bottom, and shoppers swipe sideways. Right applies to larger screens, where scrolling over the slideshow goes through the slides first.",
         "options": { "end": "Right", "bottom": "Bottom" }
       },
       "autoplay": {
@@ -936,8 +936,8 @@
       },
       "playback": {
         "label": "Autoplay",
-        "info": "The video has one play and pause button, with no sound, timeline or full screen controls.",
-        "options": { "click": "Off: plays with sound when clicked", "auto": "On: plays without sound, in a loop" }
+        "info": "The video has one play and pause button, with no volume, timeline or full screen controls. For sound when clicked, see Videos in the theme settings.",
+        "options": { "click": "Off: plays when clicked", "auto": "On: plays without sound, in a loop" }
       },
       "width": {
         "label": "Width",
@@ -1003,11 +1003,11 @@
         },
         "video": {
           "label": "Video",
-          "info": "Optional. Plays without sound when the mouse is over it, and in the window that opens with two or more products. Needs at least one product."
+          "info": "Optional. Plays without sound when the mouse is over it, and in the window that opens on click. Needs at least one product."
         },
         "products": {
           "label": "Products in this image",
-          "info": "With two or more, clicking the image opens a window with them and their number shows on the image. With one, clicking goes to the product."
+          "info": "With two or more, or with a video, clicking the image opens a window. With one and no video, it goes to the product. Two or more also show their number on the image."
         }
       }
     }
@@ -1087,6 +1087,7 @@
     "countdown_timezone": "Countdown timezone",
     "social_media": "Social media",
     "animations": "Animations",
+    "videos": "Videos",
     "overlays": "Overlays",
     "theme_style": "Theme style"
   },
@@ -1134,6 +1135,7 @@
     "block_header": "Header"
   },
   "settings": {
+    "play_videos_with_sound": "Play videos with sound",
     "rounded": "Rounded",
     "thickness": "Thickness",
     "sharpness": "Sharpness",
@@ -1408,6 +1410,7 @@
     "button_spacing_lg_32px": "LG (32px)"
   },
   "info": {
+    "play_videos_with_sound": "For product videos and the Video section when clicked. Videos that start on their own, including those in the window of a look, are always muted.",
     "page_width": "Sets the maximum content width on product pages, the collection list page and the announcement bar.",
     "image_on_hover": "Second image swaps in on hover. Hover zones show up to 5 images as the pointer moves across.",
     "will_be_scaled_down_to_32_x_32px": "Will be scaled down to 32 x 32px",

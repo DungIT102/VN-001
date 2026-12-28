@@ -1,8 +1,10 @@
 {%- doc -%}
-  One look of the shoppable-gallery section, as a list item: an image, a video, or both. With one product it is a plain
-  link to it. From two products it is a link to the first one that carries their number; the section script turns it
-  into a button that opens the look window, filled from the <template> printed here. The image prints the media tokens that the section replaces (the images in the
-  template must not: they keep their own sizes and loading). Without image and video, printed in the theme editor only.
+  One look of the shoppable-gallery section, as a list item: an image, a video, or both. With one product and no video
+  it is a plain link to it. From two products, or with a video and one product, it is a link to the first product that
+  the section script turns into a button opening the look window, filled from the <template> printed here; from two
+  products the link also shows their number. The image prints the media tokens that the section replaces (the images in
+  the template must not: they keep their own sizes and loading). Without image and video, printed in the theme editor
+  only.
 
   @example
   {%- content_for 'blocks' -%}
@@ -75,6 +77,18 @@
 {%- assign video_url = video_url | strip -%}
 {%- assign large_video_url = large_video_url | strip -%}
 
+{%- liquid
+  # The window is the only place a video can be watched and paused, so one product with a video opens it too.
+  assign opens_window = false
+  if has_picture
+    if product_count > 1
+      assign opens_window = true
+    elsif product_count == 1 and video_url != blank
+      assign opens_window = true
+    endif
+  endif
+-%}
+
 {%- capture image_html -%}
   {%- if cover != blank -%}
     {{- cover | image_url: width: 1800 | image_tag: class: 'b-gallery-image__image', alt: grid_alt, widths: '180, 270, 360, 550, 750, 900, 1100, 1500, 1800', sizes: image_sizes_token, loading: 'media-loading' -}}
@@ -128,7 +142,7 @@
 {%- endcapture -%}
 
 {%- capture look_template -%}
-  {%- if has_picture and product_count > 1 -%}
+  {%- if opens_window -%}
     <template data-look-template>
       <div class="b-gallery-image__look-media" data-look-media>
         {%- if large_video_url != blank -%}
@@ -195,7 +209,7 @@
       {%- liquid
         assign shop_label = 'shoppable_gallery.shop_products' | t: count: product_count
       -%}
-      <a class="b-gallery-image__link" href="{{ linked_product.url }}"{% if product_count > 1 %} data-look-open{% endif %}>
+      <a class="b-gallery-image__link" href="{{ linked_product.url }}"{% if opens_window %} data-look-open{% endif %}>
         {{- image_html -}}
         {%- if video_url != blank -%}
           <video

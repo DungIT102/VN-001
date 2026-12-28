@@ -57,13 +57,15 @@
   - .slideshow: unset = transparent
   - .slideshow .carousel__controls: controls precede the track in DOM and are absolute (hero, every controls_position); the slides' positioned media/overlay/content would paint over them
   - .slideshow .carousel__track > .shopify-block: content_for 'blocks' wraps each slide in div.shopify-block; without this the wrapper, not .carousel__slide, is the flex item of the track
-  - .slideshow--fit_screen: the frame is as tall as the window. Only the vertical track (Right controls, two or more slides) needs it as a definite height; elsewhere it is a minimum, see the :is() rule
+  - .slideshow--fit_screen: the frame is as tall as the window. Only the vertical track (Right controls, two or more slides, from 48em) needs it as a definite height; elsewhere it is a minimum, see the :is() rule
   - .slideshow--medium, --small: the floor is in rem, so it grows with the text size on short screens
   - .slideshow--fit_screen .carousel--controls-minimal.carousel--controls-end: the vertical track cannot grow with its content, so it gets a rem floor only when the text is enlarged. (1rem - 16px) is 0 at the default root size, so min() is 0 and the slide stays 100svh, even on a phone held sideways; from about 104 % text size the product by 999 passes the floor, which then applies. Page zoom leaves 1rem at 16px, so it adds no floor
-  - .slideshow--fit_screen, --medium, --small with one slide (no controls, so no --controls-minimal class) or Bottom controls: the height becomes a minimum, so enlarged text makes the frame grow instead of being cut. Not with Right controls and two or more slides: the vertical track needs a definite height, so very long content can still be cut there, even with the floor above. row: another carousel on the page defines the element, which would turn the track of a single slide vertical. --stf-slide-px-end initial: no controls column to clear, so the text of a single slide stays centered on phones
-  - .slideshow .carousel--controls-end (below 48em): --stf-slide-px-end = 64px (read by slide-frame) so slide text clears the Right column (16 inset + 36 button = 52); start padding stays 24px; Bottom sets nothing
+  - .slideshow--fit_screen, --medium, --small with one slide (no controls, so no --controls-minimal class), Bottom controls, or Right controls below 48em: the height becomes a minimum, so enlarged text makes the frame grow instead of being cut. Not with Right controls and two or more slides from 48em: the vertical track needs a definite height, so very long content can still be cut there, even with the floor above. row: another carousel on the page defines the element, which would turn the track of a single slide vertical
+  - .slideshow .carousel (below 48em): overflow-x clip: the progress bars are clipped by clip-path only, so at 200% text their full length still counted as page width when the row has no pause button
   - .slideshow .carousel__prev, .slideshow .carousel__next (below 48em): hidden and out of the tab order; the marks and the pause button stay, and the track is swiped
+  - .slideshow .carousel__dots (below 48em): the marks lie on the photo, so they get the disc of the pause button and the idle marks turn solid (white on the disc over white is 3.9:1). The current mark differs by its length; its dim track stays, so the progress fill shows. The disc replaces the soft shadow. Forced colors keep the rules of carousel
   - .slideshow--adapt .carousel__track: adapt: ratio of slide 1 image (set by slide-frame), 16/9 when slide 1 has none; 3/4 on mobile
+  - .slideshow--adapt .carousel (below 48em, both control positions): 3/4 of the frame width (100cqi, so the carousel is the size container) as a minimum instead of aspect-ratio, so enlarged or long text makes the frame grow instead of being cut (a scroll container with a ratio does not grow by itself)
 {% endcomment %}
 {%- stylesheet -%}
   .slideshow {
@@ -82,10 +84,6 @@
     --stf-carousel-height: 100svh;
   }
 
-  .slideshow--fit_screen .carousel--controls-minimal.carousel--controls-end {
-    --stf-carousel-height: max(100svh, min(var(--stf-size-576), (1rem - 16px) * 999));
-  }
-
   .slideshow--medium {
     --stf-carousel-height: max(70svh, var(--stf-size-480));
   }
@@ -96,7 +94,6 @@
 
   :is(.slideshow--fit_screen, .slideshow--medium, .slideshow--small)
     :not(.carousel--controls-minimal.carousel--controls-end) > .carousel__track {
-    --stf-slide-px-end: initial;
     flex-direction: row;
     block-size: auto;
     min-block-size: var(--stf-carousel-height);
@@ -107,8 +104,22 @@
   }
 
   @media (width < 48em) {
-    .slideshow .carousel--controls-end {
-      --stf-slide-px-end: var(--stf-space-64);
+    :is(.slideshow--fit_screen, .slideshow--medium, .slideshow--small) .carousel--controls-end > .carousel__track {
+      block-size: auto;
+      min-block-size: var(--stf-carousel-height);
+    }
+
+    .slideshow--adapt .carousel {
+      container-type: inline-size;
+    }
+
+    .slideshow--adapt .carousel__track {
+      aspect-ratio: auto;
+      min-block-size: calc(100cqi * 4 / 3);
+    }
+
+    .slideshow .carousel {
+      overflow-x: clip;
     }
 
     .slideshow .carousel__prev,
@@ -117,7 +128,22 @@
     }
   }
 
+  @media (width < 48em) and (forced-colors: none) {
+    .slideshow .carousel--controls-minimal .carousel__dots {
+      background-color: color-mix(in srgb, var(--stf-color-overlay) 50%, transparent);
+      filter: none;
+    }
+
+    .slideshow .carousel__dots .carousel__dot:not([aria-current='true'])::before {
+      background-color: var(--stf-carousel-fg, var(--stf-color-on-media));
+    }
+  }
+
   @media (min-width: 48em) {
+    .slideshow--fit_screen .carousel--controls-minimal.carousel--controls-end {
+      --stf-carousel-height: max(100svh, min(var(--stf-size-576), (1rem - 16px) * 999));
+    }
+
     .slideshow--adapt .carousel__track {
       aspect-ratio: var(--stf-slideshow-ratio, 16 / 9);
     }

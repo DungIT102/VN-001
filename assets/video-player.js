@@ -2,9 +2,10 @@
    button[data-video-toggle]. The server output works without this file (cover image, native
    controls); JS takes the controls away, shows the button, writes data-state (idle, loading,
    playing, paused), keeps the button name matched to it and writes the status live region.
-   click: plays with sound on a press, and a press during a start that has not played yet cancels
-   it; "video-player:play" (bubbles) pauses the other click players. auto: muted loop that plays
-   only while seen, until the customer pauses it.
+   click: plays on a press, with the sound the <video> already has (its muted attribute, or what the
+   customer set; this mode never writes it), and a press during a start that has not played yet
+   cancels it; "video-player:play" (bubbles) pauses the other click players. auto: always muted,
+   a loop that plays only while seen, until the customer pauses it.
    A file that cannot play leaves the button, which tries again; data-error is on the element
    while the error message is current, so CSS can show it.
    Anything the customer did with the native controls before this file ran is kept.
@@ -157,7 +158,8 @@ if (!customElements.get('video-player')) {
         this.reselectSource();
       }
       this.startNotice();
-      // play() stays in the click's own call stack: Safari only allows sound there.
+      // play() stays in the click's own call stack: after an await or a timer, a browser may refuse
+      // a video that has sound, and iOS in Low Power Mode even a muted one.
       this.video.play().catch((error) => this.onRefused(error));
     }
 

@@ -142,7 +142,7 @@ class LookView {
   /* ---- the look: media and product buttons, from its <template> ---- */
 
   showLook(look) {
-    // a look of one product is a plain link without a template: not one of the window's looks
+    // a look of one product and no video is a plain link without a template: not one of the window's looks
     this.looks = Array.from(this.root.querySelectorAll('[data-look]')).filter((other) => other.querySelector('[data-look-template]'));
     this.look = look;
     // cloneNode, not importNode: WebKit can leave imported elements (<video-player>) never upgraded by a later define

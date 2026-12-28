@@ -22,6 +22,10 @@
     endif
   endfor
   assign dialog_id = 'ProductVideosDialog-' | append: block.id
+  assign video_muted = true
+  if settings.video_sound
+    assign video_muted = false
+  endif
   assign row_label = block.settings.heading | strip_html | replace: '&nbsp;', ' ' | replace: '&amp;', '&' | strip
   if row_label == blank
     assign row_label = 'products.videos.title' | t
@@ -67,7 +71,7 @@
       {%- capture video_templates -%}
         {{- video_templates -}}
         <template data-video-index="{{ video_index }}">
-          {{- video | video_tag: image_size: '1200x', controls: true, autoplay: false, preload: 'none', playsinline: true, class: 'product-videos__video' | replace: '<img ', '<img alt="" ' -}}
+          {{- video | video_tag: image_size: '1200x', controls: true, autoplay: false, muted: video_muted, preload: 'none', playsinline: true, class: 'product-videos__video' | replace: '<img ', '<img alt="" ' -}}
         </template>
       {%- endcapture -%}
     {%- endif -%}

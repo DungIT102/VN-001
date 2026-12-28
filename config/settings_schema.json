@@ -1941,6 +1941,18 @@
     ]
   },
   {
+    "name": "t:names.videos",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "video_sound",
+        "label": "t:settings.play_videos_with_sound",
+        "info": "t:info.play_videos_with_sound",
+        "default": false
+      }
+    ]
+  },
+  {
     "name": "t:names.overlays",
     "settings": [
       {
