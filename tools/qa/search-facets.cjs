@@ -28,6 +28,7 @@ const USAGE = [
   '  snap <tên>        T00-R1, T01a-N1/N2, T01b-N4: chụp mốc. Ca: html,drawer,computed (computed chạy theo --width)',
   '  diff <a> <b>      so hai mốc. Ca: html,drawer,computed',
   '  states            T01b-N1. Ca: k1,k2,k3,k4,k5,none',
+  '  p1                T01b-P1 (HTML máy chủ: ảnh eager/high của kết quả, script). Ca: k1,k2,page2,k3,k4',
   '  nojs              T01b-N2 (tắt JS). Ca: all,type',
   '  live              T03-N1 (main), T03-N5 (zero), T03-N6 phần khác tên miền (cross)',
   '  history           T03-N2 (main)',
@@ -174,6 +175,10 @@ async function intercept(page, matcher, handler) {
 }
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// waitForLoadState answers at once for the document being left: mark it, then wait for an unmarked, loaded one
+const markDocument = (page) => page.evaluate(() => { window.qaOldDocument = true; });
+const newDocument = (page) => page.waitForFunction(() => !window.qaOldDocument && document.readyState === 'complete', null, { timeout: 15000 });
+
 function watch(page) {
   const net = { documents: [], section: 0, inflight: new Set() };
   page.on('request', (r) => {
@@ -248,7 +253,10 @@ function snapshotInPage(html) {
 const snapshot = (page, html) => page.evaluate(snapshotInPage, html || null);
 const serverSnapshot = async (page, session, href) => snapshot(page, await fetchHtml(session.context, href));
 const SAME_KEYS = ['items', 'count', 'boxes', 'prices', 'chips', 'pageLinks'];
-const differences = (a, b) => SAME_KEYS.filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+// Shopify swaps equally relevant articles between two loads of one URL (seen in 3 of 20 loads of ?q=qa): products are compared one by one
+// and by position, any other result only by being one
+const comparable = (state, key) => JSON.stringify(key === 'items' ? state.items.map((href) => (href.includes('/products/') ? href : 'not a product')) : state[key]);
+const differences = (a, b) => SAME_KEYS.filter((k) => comparable(a, k) !== comparable(b, k));
 
 // id of the dialog holding "inner", and its opener
 const dialogId = (page, inner) => page.evaluate((selector) => {
@@ -690,6 +698,58 @@ async function modeStates() {
   }
 }
 
+/* ---------- p1 ---------- */
+
+// runs inside the page: image priorities of the results, from an HTML string from the server
+function priorityInPage(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const root = doc.querySelector('.main-search');
+  const results = root.querySelector('[data-facets-results]') || root;
+  const cards = [...results.querySelectorAll('li')].filter((li) => li.querySelector('a[href*="/products/"]'));
+  const images = [...results.querySelectorAll('li img')].filter((img) => !img.closest('template'));
+  const eager = images.filter((img) => img.getAttribute('loading') === 'eager');
+  const high = images.filter((img) => img.getAttribute('fetchpriority') === 'high');
+  const eagerLink = eager.length ? eager[0].closest('li').querySelector('a[href*="/products/"]') : null;
+  const scripts = [...doc.querySelectorAll('script[src*="collection-facets.js"]')];
+  return {
+    items: results.querySelectorAll('li').length,
+    products: cards.length,
+    images: images.length,
+    eager: eager.length,
+    high: high.length,
+    lazy: images.filter((img) => img.getAttribute('loading') === 'lazy').length,
+    imagelessBefore: cards.findIndex((li) => li.querySelector('img')),
+    eagerCard: eager.length ? cards.indexOf(eager[0].closest('li')) : -1,
+    eagerIsHigh: eager.length === 1 && high.length === 1 && eager[0] === high[0],
+    eagerProduct: eagerLink ? eagerLink.getAttribute('href').split('?')[0] : '',
+    scripts: scripts.length,
+    deferred: scripts.every((s) => s.hasAttribute('defer'))
+  };
+}
+
+async function modeP1() {
+  const oneHigh = (d) => ({ has_product_image: d.images > 0, one_eager: d.eager === 1, one_high: d.high === 1, same_image: d.eagerIsHigh,
+    on_first_product_with_image: d.eagerCard === d.imagelessBefore, others_lazy: d.lazy === d.images - 1 });
+  const expectations = {
+    k1: (d) => ({ ...oneHigh(d), script_once: d.scripts === 1, script_defer: d.deferred }),
+    k2: oneHigh,
+    page2: oneHigh,
+    k3: (d) => ({ no_script: d.scripts === 0 }),
+    // the suggestion row, when the store has one, holds at most one eager image
+    k4: (d) => ({ no_script: d.scripts === 0, at_most_one_eager: d.eager <= 1, at_most_one_high: d.high <= 1 })
+  };
+  await guard('p1', () => withPage('/', {}, async (page, session) => {
+    for (const [name, check] of Object.entries(expectations)) {
+      if (!want(name)) continue;
+      await guard('p1-' + name, async () => {
+        const target = name === 'page2' ? k1Path('page=2') : casePath(name);
+        const data = await page.evaluate(priorityInPage, await fetchHtml(session.context, target));
+        verdict('p1-' + name, check(data), { url: target, ...data });
+      });
+    }
+  }));
+}
+
 /* ---------- nojs ---------- */
 
 async function submitForm(page) {
@@ -829,7 +889,7 @@ async function modeLive() {
       const start = await snapshot(page);
       const zero = await liveStep(page, session, net, 'live-zero-filter', async () => {
         await openFilters(page);
-        await typePrice(page, 'lte', '0.01');
+        await typePrice(page, 'lte', '1'); // the server answers 0.01 with lte=0
         await page.keyboard.press('Enter');
       });
       verdict('live-zero-state', {
@@ -839,8 +899,11 @@ async function modeLive() {
       }, { count: zero.count });
       await closeDialogs(page);
       const back = await liveStep(page, session, net, 'live-zero-clear', () => page.locator('.main-search [data-facets-results] [data-facets-clear]').first().click());
-      verdict('live-zero-restored', { same_items: JSON.stringify(back.items) === JSON.stringify(start.items), same_count: back.count === start.count },
-        { before: start.count, after: back.count, non_products_on_page: back.items.length - back.products });
+      // Shopify orders equally relevant articles differently from load to load (3 of 20 loads of ?q=qa): products must match one by one, articles by number
+      const products = (state) => state.items.filter((href) => href.includes('/products/'));
+      const isSame = JSON.stringify(products(back)) === JSON.stringify(products(start));
+      verdict('live-zero-restored', { same_products: products(start).length > 0 && isSame, same_length: back.items.length === start.items.length, same_count: back.count === start.count },
+        { before: start.count, after: back.count, non_products_on_page: back.items.length - back.products, ...(isSame ? {} : { items_before: start.items, items_after: back.items }) });
     }));
   }
   if (want('cross')) {
@@ -910,8 +973,10 @@ async function modeHistory() {
     await closeDialogs(page);
     const filtered = relative(page.url());
     await followLink(page, page.locator('.main-search [data-facets-results] a[href*="/products/"]').first());
-    await page.goBack({ waitUntil: 'commit' });
     await page.waitForLoadState('load');
+    await markDocument(page);
+    await page.goBack({ waitUntil: 'commit' });
+    await newDocument(page);
     await page.waitForTimeout(500); // the module redraws a BFCache page in a task of its own
     await idle(page, net);
     const restored = await page.evaluate(() => performance.getEntriesByType('navigation')[0]?.type);
@@ -1030,6 +1095,7 @@ async function modeFail() {
       const net = watch(page);
       await openFilters(page);
       const box = await freeBox(page);
+      await markDocument(page);
       const started = Date.now();
       await tick(page, box);
       while (!net.documents.length && Date.now() - started < 16000) await delay(200);
@@ -1038,7 +1104,7 @@ async function modeFail() {
       let state = null;
       let diff = ['không có lượt tải'];
       if (net.documents.length) {
-        await page.waitForLoadState('load');
+        await newDocument(page);
         state = await snapshot(page);
         diff = differences(state, await serverSnapshot(page, session, page.url()));
       }
@@ -1182,6 +1248,7 @@ const MODES = {
   snap: { run: modeSnap, cases: ['html', 'drawer', 'computed'] },
   diff: { run: modeDiff, cases: ['html', 'drawer', 'computed'] },
   states: { run: modeStates, cases: ['k1', 'k2', 'k3', 'k4', 'k5', 'none'] },
+  p1: { run: modeP1, cases: ['k1', 'k2', 'page2', 'k3', 'k4'] },
   nojs: { run: modeNojs, cases: ['all', 'type'] },
   live: { run: modeLive, cases: ['main', 'zero', 'cross'] },
   history: { run: modeHistory, cases: ['main'] },
