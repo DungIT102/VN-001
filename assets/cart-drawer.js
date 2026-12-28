@@ -95,8 +95,9 @@ if (!customElements.get('cart-drawer')) {
       // as submitter, so it cannot be told apart here: it is stopped on keydown (holdEnter, then the module).
       // The module listens on this same element but is attached later, so no click, keydown or change is handled twice.
       // Forms inside the app area belong to the apps and must submit normally (the target is the form, not the button).
+      // So do the quick add forms of the empty-cart suggestions: product-card.js skips a submit already prevented.
       this.addEventListener('submit', (event) => {
-        if (event.target.closest('[data-cart-apps]')) return;
+        if (event.target.closest('[data-cart-apps], cart-drawer-empty')) return;
         if (!event.submitter || event.submitter.name !== 'checkout') event.preventDefault();
       }, { signal });
     }

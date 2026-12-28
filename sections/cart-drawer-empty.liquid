@@ -1,0 +1,140 @@
+{%- comment -%}
+  Suggestions for the empty cart drawer. No preset and no template uses it: cart-drawer-empty.js requests it with
+  ?section_id=cart-drawer-empty when the empty drawer opens, so no other page carries this markup.
+  A collection without an image shows the one of its first product (featured_image); with neither, the media box
+  stays empty, so every row has the same shape.
+{%- endcomment -%}
+
+{%- capture collection_items -%}
+  {%- for suggested_collection in settings.cart_empty_collections -%}
+    {%- if suggested_collection.url != blank -%}
+      <li>
+        <a class="s-cart-drawer-empty__collection" href="{{ suggested_collection.url }}">
+          <span class="s-cart-drawer-empty__title">{{ suggested_collection.title | escape }}</span>
+          <span class="s-cart-drawer-empty__media">
+            {%- if suggested_collection.featured_image -%}
+              {{- suggested_collection.featured_image |image_url: width: 192, height: 192, crop: 'center' | image_tag: loading: 'lazy', widths: '64, 128, 192', sizes: '4rem', alt: '' -}}
+            {%- endif -%}
+          </span>
+        </a>
+      </li>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- capture product_items -%}
+  {%- for suggested_product in settings.cart_empty_products -%}
+    {%- if suggested_product.url != blank -%}
+      <li class="s-cart-drawer-empty__product">
+        {%- render 'product-card',
+          product: suggested_product,
+          id_prefix: section.id,
+          sizes: '(min-width: 48em) 17rem, 45vw',
+          loading: 'lazy',
+          quick_view: settings.card_quick_view_show
+        -%}
+      </li>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+<div class="s-cart-drawer-empty" data-cart-empty-content>
+  {%- if collection_items != blank -%}
+    <h3 class="visually-hidden" id="CartDrawerEmpty-Collections-{{ section.id }}">{{ 'cart.page.empty_collections' | t }}</h3>
+    <ul class="s-cart-drawer-empty__collections" role="list" aria-labelledby="CartDrawerEmpty-Collections-{{ section.id }}">
+      {{- collection_items -}}
+    </ul>
+  {%- endif -%}
+  {%- if product_items != blank -%}
+    <h3 class="s-cart-drawer-empty__heading body-lg" id="CartDrawerEmpty-Products-{{ section.id }}">{{ 'cart.page.empty_products' | t }}</h3>
+    <ul class="s-cart-drawer-empty__products" role="list" aria-labelledby="CartDrawerEmpty-Products-{{ section.id }}">
+      {{- product_items -}}
+    </ul>
+  {%- endif -%}
+</div>
+
+{%- comment -%} Outside the wrapper: the script moves the shell to the end of body, out of the drawer dialog. {%- endcomment -%}
+{%- if product_items != blank and settings.card_quick_view_show -%}
+  {%- render 'quick-view-dialog', scheme: settings.card_quick_view_color_scheme.id -%}
+{%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  - .s-cart-drawer-empty: inserted under the message, so it only adds space above itself. Long unbroken names wrap through the overflow-wrap inherited from the dialog body
+  - .s-cart-drawer-empty__collection: the transparent border is the row boundary in forced colors
+  - .s-cart-drawer-empty__title: with enlarged text the basis (rem) no longer fits beside the picture, which then drops to its own line at the end of the row, so the name keeps the full width
+  - .s-cart-drawer-empty__media: a fixed square, kept when there is no image; > img because image_tag prints no class here
+{% endcomment %}
+{%- stylesheet -%}
+  .s-cart-drawer-empty,
+  .s-cart-drawer-empty__collections {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--stf-space-16);
+  }
+
+  .s-cart-drawer-empty {
+    margin-block-start: var(--stf-space-32);
+  }
+
+  .s-cart-drawer-empty__collections {
+    gap: var(--stf-space-8);
+  }
+
+  .s-cart-drawer-empty__collection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--stf-space-16);
+    padding-inline-start: var(--stf-space-16);
+    border: var(--stf-border-thin) solid transparent;
+    background-color: var(--stf-scheme-bg-secondary);
+    color: var(--stf-scheme-text);
+    text-decoration: none;
+  }
+
+  .s-cart-drawer-empty__collection:hover {
+    text-decoration: underline;
+  }
+
+  .s-cart-drawer-empty__title {
+    flex: 1 1 var(--stf-size-64);
+    padding-block: var(--stf-space-8);
+  }
+
+  .s-cart-drawer-empty__media {
+    flex: none;
+    margin-inline-start: auto;
+    width: var(--stf-size-64);
+    height: var(--stf-size-64);
+  }
+
+  .s-cart-drawer-empty__media > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .s-cart-drawer-empty__collections + .s-cart-drawer-empty__heading {
+    margin-block-start: var(--stf-space-16);
+  }
+
+  .s-cart-drawer-empty__products {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--stf-space-8);
+  }
+
+  @media (min-width: 48em) {
+    .s-cart-drawer-empty__products {
+      gap: var(--stf-space-16);
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:cart_drawer.name",
+  "settings": []
+}
+{% endschema %}
