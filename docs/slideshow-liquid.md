@@ -1,7 +1,7 @@
 # slideshow.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/slideshow.liquid`
-Liên quan: [_slide-image-liquid.md](_slide-image-liquid.md) · [_slide-video-liquid.md](_slide-video-liquid.md) · [slide-frame-liquid.md](slide-frame-liquid.md) · [slide-video-js.md](slide-video-js.md) · [carousel-liquid.md](carousel-liquid.md) · [carousel-slider-js.md](carousel-slider-js.md) · [site-header-js.md](site-header-js.md) · [en-default-schema-json.md](en-default-schema-json.md) · [settings-schema-json.md](settings-schema-json.md) · [impact-map.md](impact-map.md) · spec `docs/specs/slideshow.md` · kế hoạch `docs/plans/slideshow.md` · báo cáo `docs/reports/slideshow.md` · banner một slide: `docs/tasks/store-pages.md` (PRD-31)
+Liên quan: [_slide-image-liquid.md](_slide-image-liquid.md) · [_slide-video-liquid.md](_slide-video-liquid.md) · [slide-frame-liquid.md](slide-frame-liquid.md) · [slide-video-js.md](slide-video-js.md) · [carousel-liquid.md](carousel-liquid.md) · [carousel-slider-js.md](carousel-slider-js.md) · [site-header-js.md](site-header-js.md) · [en-default-schema-json.md](en-default-schema-json.md) · [settings-schema-json.md](settings-schema-json.md) · [impact-map.md](impact-map.md) · task `docs/tasks/home-feedback-3.md` · spec `docs/specs/slideshow.md` · kế hoạch `docs/plans/slideshow.md` · báo cáo `docs/reports/slideshow.md` · banner một slide: `docs/tasks/store-pages.md` (PRD-31)
 
 Section slideshow đầu trang chủ (PRD-11): ảnh hoặc video toàn màn hình, chữ và nút trên mỗi slide. Viết tay. Nó dựng khung bằng snippet `carousel` (biến thể `hero`), nhận slide từ hai block riêng tư `_slide-image`/`_slide-video`, và ngoài ra chỉ có ít CSS cho chiều cao, nền và vài sửa lớp. Người đọc: merchant (editor) và trình duyệt.
 
@@ -21,7 +21,7 @@ templates/index.json ─▶ sections/slideshow.liquid ─▶ snippets/carousel.l
 | Nơi dùng | `templates/index.json` (section đầu, `transparent_header` = false); `page.about.json` (một `_slide-video`, `medium`) và `page.contact.json` (một `_slide-image`, `small`), cả hai làm banner đầu trang với `h1`, `autoplay` tắt, `transparent_header` bật; có thể thêm ở template khác |
 | Mã PRD | PRD-11; PRD-31 thêm hai chiều cao và preset "Banner" |
 | JS | Dùng lại `carousel-slider.js` (chỉ khi `count > 1`); `slide-video.js` chỉ khi có slide video; section không tự có JS |
-| CSS | 1.036 B min, 396 B gzip (`node tools/qa/css-size.cjs sections/slideshow.liquid`, 2026-12-26, sau FIX-68) trong `{% stylesheet %}`; trước FIX-68 là 857 B, trước nữa 394 B (R02 PR). Tổng slideshow 3.920 B (trần chốt lại 2026-12-05) và trang chỉ ảnh 2.840 B là số cũ, chưa cộng lại |
+| CSS | 1.036 B min, 396 B gzip (`node tools/qa/css-size.cjs sections/slideshow.liquid`, 2026-12-26, sau FIX-68) trong `{% stylesheet %}` (chưa đo lại sau vòng 3 của `home-feedback-3`); trước FIX-68 là 857 B, trước nữa 394 B (R02 PR). Tổng slideshow 3.920 B (trần chốt lại 2026-12-05) và trang chỉ ảnh 2.840 B là số cũ, chưa cộng lại |
 | Ngân sách khác | DOM ≤ 30 + 20/slide (không tính placeholder SVG); CLS 0; LCP trung vị 2.277 ms mobile |
 
 ## 0b. Trước khi sửa tay
@@ -80,6 +80,7 @@ div.slideshow.slideshow--{fit_screen|medium|small|adapt}[data-transparent-header
 | `.slideshow--medium { --stf-carousel-height: max(70svh, var(--stf-size-480)) }`, `.slideshow--small { … max(45svh, var(--stf-size-384)) }` | 4 (PRD-31) | mục 4.1 |
 | `:is(.slideshow--fit_screen, .slideshow--medium, .slideshow--small) :not(.carousel--controls-minimal.carousel--controls-end) > .carousel__track` | 4 (PRD-31; thêm `fit_screen` ở FIX-68) | một slide hoặc Bottom: chiều cao thành mức tối thiểu, mục 4.1 |
 | `@media (width < 48em) { .slideshow .carousel--controls-end { --stf-slide-px-end: var(--stf-space-64) } }` | 4 (PRD-11d) | chữ slide chừa chỗ cho cột Right: 16 lề + 36 nút = 52 px; lề trái giữ 24 px; Bottom không đặt gì. Biến đọc bởi [slide-frame-liquid.md](slide-frame-liquid.md) mục 8.1. Cái mất: chữ căn giữa lệch trái ~20px (Biên bản 2026-12-18, G2a). Một slide thì không có cột nút: luật `:is()` đặt biến này về `initial` (mục 4.1) |
+| `@media (width < 48em) { .slideshow .carousel__prev, .slideshow .carousel__next { display: none } }` | 4 (home-feedback-3) | điện thoại không còn nút trước/sau, mục 4.2 |
 | `.slideshow--adapt .carousel__track { aspect-ratio: 3 / 4 }`, ≥ 48em `var(--stf-slideshow-ratio, 16 / 9)` | 4 | ảnh mobile hoặc 3:4; desktop theo ảnh slide 1 |
 | `--stf-slideshow-background` | 5 `{% style %}` | chỉ khi `background` không trống, neo `#shopify-section-{{ section.id }}` |
 | `--stf-slideshow-ratio` | 5 (do `slide-frame` phát) | chỉ slide 1, chế độ `adapt` |
@@ -146,6 +147,14 @@ Số 999 chỉ để tích vượt qua sàn ngay khi chữ lớn hơn mặc đ�
 - `flex-direction: row` ở luật thứ hai là cần thiết: trang có carousel khác thì phần tử `carousel-slider` được đăng ký, và track của banner một slide sẽ bị xếp dọc.
 - `--stf-slide-px-end: initial` bỏ phần lề chừa cho cột nút, vì không có cột nút.
 
+### 4.2 Điện thoại: ẩn hai nút trước, sau (home-feedback-3)
+- **Vấn đề:** người dùng: "Slideshow ở mobile chưa ẩn 2 buttion next/prev ở control."
+- **Giải pháp:** dưới 48em đặt `display: none` cho `.carousel__prev`, `.carousel__next` bên trong `.slideshow`. Nút bị ẩn cũng ra khỏi thứ tự Tab. Dấu và nút dừng còn nguyên. Luật đặt ở section nên `carousel` nơi khác (trang sản phẩm, quick view) không đổi. Từ 48em như cũ.
+- **Được:** khung ảnh gọn hơn trên điện thoại; vẫn còn nút dừng (WCAG 2.2.2) và dấu để chuyển slide.
+- **Mất:** **cửa sổ hẹp dùng chuột (ví dụ cửa sổ desktop thu nhỏ) chỉ còn dấu để bấm.**
+
+Cách chuyển slide dưới 48em: bấm dấu hoặc vuốt. Vị trí Bottom vuốt ngang; vị trí Right (từ 2 slide) theo code là track dọc cuộn được, tức vuốt dọc. Vuốt bằng tay trên thiết bị thật: chưa xác minh.
+
 ## 5. Header trong suốt
 `data-transparent-header-ready` là hook sẵn có của PRD-04 (xem [site-header-js.md](site-header-js.md)). Bật thì header đè lên slideshow nếu section này đứng đầu trang. `index.json` đặt `false`; `page.about.json` và `page.contact.json` đặt `true` (PRD-31, C6). Hành vi đổi nền header khi cuộn tách thành FIX-07, người dùng tự kiểm (`docs/reports/slideshow.md`).
 
@@ -161,6 +170,7 @@ Section gọi `render 'carousel'` với `glide: true` (FIX-25): mỗi bước tr
 | 2.4.11 | Tab qua CTA 16/16 lần vào khung, không bị che (R07) |
 | Focus | ≥ 5,74:1; forced-colors `Highlight` (R02-A1) |
 | reduced-motion | không tự chạy |
+| Dưới 48em (home-feedback-3): không thấy, không Tab tới được next/prev; dấu và nút dừng còn; chữ slide không bị che (T02-N4) | ĐẠT (css-builder, trang tĩnh, ba trình duyệt). `home-feedback-3.cjs` kiểm ẩn/hiện nút và bấm dấu trên theme dev 375, 1440: FAIL=0 |
 | NVDA / VoiceOver | **CHỜ NGƯỜI** (T07-A3) |
 Hành vi chủ đích: Tab vào slide ẩn giữ như carousel PRD-02 (focus vào link slide khác thì slide đó hiện vào khung; Biên bản 2026-12-04 G2a).
 
@@ -188,18 +198,18 @@ Xem [impact-map.md](impact-map.md): `snippets/carousel.liquid` (giả định ca
 ## 11. Tự kiểm tra khi sửa
 1. `shopify theme check --path .` → 0 error.
 2. `/` ở 1440: slideshow cao = viewport ±1 px (`fit_screen`); đặt `adapt` với ảnh 2800×1000: ≈ 514 px (tính tay, chưa đo). `medium` ở 1440×900: 630px; `small`: 405px (tính từ công thức, nội dung ngắn hơn khung).
-3. Đủ 2 vị trí điều khiển (Right = `end`, Bottom); PRD-11d: ở 375 Right là cột dọc cách mép 16px (không vuốt được), Bottom là hàng ngang ở đáy (vuốt được); ở 1440 Right cách mép 32px. Giá trị `start` cũ trong dữ liệu đã lưu → hiện như `end`.
-4. Nút Prev/Next/Pause click được và thấy vòng focus (kiểm z-index).
+3. Đủ 2 vị trí điều khiển (Right = `end`, Bottom); ở 375 Right là cột dọc cách mép 16px, Bottom là hàng ngang ở đáy, cả hai **không** thấy next/prev, còn dấu (nhiều hơn 1) và 1 nút dừng khi `autoplay` bật; ở 1440 có đủ 2 nút next/prev, Right cách mép 32px. Giá trị `start` cũ trong dữ liệu đã lưu → hiện như `end`.
+4. Từ 48em nút Prev/Next/Pause, dưới 48em dấu và Pause: click được và thấy vòng focus (kiểm z-index).
 5. HTML thô khi slideshow là section 1: đúng 1 h1; `fetchpriority="high"` ×1; ở vị trí > 3 slide 1 `lazy`.
 6. Thêm 6 slide: chỉ 5 hiện.
 7. Editor: chọn slide → carousel tới slide đó (CHỜ NGƯỜI cho editor thật).
 8. CLS = 0 khi tải (1 instance).
-9. `fit_screen`, cửa sổ 320px cao 900, cỡ chữ 200% (`tools/qa/equal-buttons.cjs` với `HEIGHT=900`): 1 slide và Bottom mất 0px; 3 slide Right với 1 hoặc 3 nút ngắn mất 0px; riêng Right 5 nút còn mất 18 px trên Chromium và Firefox, 40 px trên WebKit (đo trang thật).
+9. `fit_screen`, cửa sổ 320px cao 900, cỡ chữ 200% (`tools/qa/equal-buttons.cjs` với `HEIGHT=900`): 1 slide và Bottom mất 0px; 3 slide Right với 1 hoặc 3 nút ngắn mất 0px; riêng Right 5 nút còn mất 18 px trên Chromium và Firefox, 40 px trên WebKit (đo trang thật; số trước vòng 3, chưa đo lại sau khi ẩn next/prev dưới 48em).
 
 Cập nhật tài liệu này khi: đổi `--stf-slide-px-end` hoặc lề cột Right, đổi setting section (kể cả vị trí điều khiển hoặc `controls_style`), đổi giả định carousel (con trực tiếp của track, lớp định vị), đổi chiều cao hoặc sàn ở mục 4.1, đổi class `carousel--controls-minimal`, `carousel--controls-end` hay luật `:defined` của `snippets/carousel.liquid`, hoặc thêm template đặt sẵn section.
 
 ## Câu hỏi mở
-- (PRD-11d) Right mobile: chữ lệch trái ~20px và khách không vuốt được ảnh là cái mất đã chốt 2026-12-18; cần designer xác nhận khi có thiết kế mobile.
+- (PRD-11d) Right mobile: chữ lệch trái ~20px là cái mất đã chốt 2026-12-18; cần designer xác nhận khi có thiết kế mobile. Bản chốt đó cũng ghi "khách không vuốt được ảnh", nhưng code nay cho vuốt DỌC: lead giả lập chạm 28-12 (theme dev, Chromium 375), vuốt lên đổi slide 1 → 2 → 3, hết slide thì trang cuộn tiếp; vuốt ngang không tác dụng. Mất: khách phải vuốt nhiều lần mới qua khỏi slideshow. Muốn vuốt ngang thì đặt vị trí Bottom. Máy thật: CHỜ NGƯỜI.
 - (PRD-11d) `adapt` + Bottom + mobile + chữ rất dài: nút đè chữ (ngoại lệ AC-4, `docs/refactor-backlog.md`).
 - 13 câu designer ở spec §12 vẫn giữ mặc định spec (Biên bản "Còn mở").
 - Header trong suốt trên ảnh sáng (Q14 designer): chưa có quyết định.

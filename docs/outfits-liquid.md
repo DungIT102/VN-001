@@ -1,7 +1,7 @@
 # outfits.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/outfits.liquid`
-Liên quan: [_outfit-liquid.md](_outfit-liquid.md) · [outfit-set-liquid.md](outfit-set-liquid.md) · [outfit-set-js.md](outfit-set-js.md) · [product-set-js.md](product-set-js.md) · [section-tabs-js.md](section-tabs-js.md) · [media-tokens-liquid.md](media-tokens-liquid.md) · [image-loading-liquid.md](image-loading-liquid.md) · [header-text-liquid.md](header-text-liquid.md) · [collection-tabs-liquid.md](collection-tabs-liquid.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/home-h3.md`, `docs/plans/home-upgrade-10.md` · task `docs/tasks/home-upgrade-10.md`
+Liên quan: [_outfit-liquid.md](_outfit-liquid.md) · [outfit-set-liquid.md](outfit-set-liquid.md) · [outfit-set-js.md](outfit-set-js.md) · [product-set-js.md](product-set-js.md) · [section-tabs-js.md](section-tabs-js.md) · [media-tokens-liquid.md](media-tokens-liquid.md) · [image-loading-liquid.md](image-loading-liquid.md) · [header-text-liquid.md](header-text-liquid.md) · [collection-tabs-liquid.md](collection-tabs-liquid.md) · [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/home-h3.md`, `docs/plans/home-upgrade-10.md` · task `docs/tasks/home-upgrade-10.md`, `docs/tasks/home-feedback-2.md`
 
 Section cho khách mua cả bộ đồ: mỗi bộ là một ảnh cạnh một khung sản phẩm và cột ảnh nhỏ, từ hai bộ trở lên thì có hàng tab tên bộ. Viết tay. `templates/index.json` đang đặt sẵn section này ở trang chủ; merchant cũng thêm được trong theme editor.
 
@@ -11,9 +11,9 @@ Section cho khách mua cả bộ đồ: mỗi bộ là một ảnh cạnh một 
 | Mục | Giá trị |
 |---|---|
 | Đơn vị kiến trúc | Section, chứa block riêng tư `_outfit` (tối đa 6) và static block `header-text` id `heading` |
-| Yêu cầu | PRD-25, nâng cấp ở PRD-37 mục 6 |
+| Yêu cầu | PRD-25, nâng cấp ở PRD-37 mục 6 và `home-feedback-2` |
 | JS | `section-tabs.js` (từ 2 bộ); `product-card.js`, `product-set.js`, `outfit-set.js` (khi có phần mua) |
-| CSS | `outfits` + `_outfit`: 2.751 B minified, trần 2.800 B; `outfit-set` tính riêng 2.881 B min / 915 B gzip (2026-12-28) |
+| CSS | Không còn trần byte (người dùng bỏ 2026-12-28). Trước `home-feedback-2`: `outfits` + `_outfit` 2.751 B min, `outfit-set` 2.881 B min / 915 B gzip; chưa đo riêng sau đó |
 | Không đặt được ở | nhóm header, footer, `custom.overlay` |
 
 **Trước khi sửa tay:** nguồn sự thật là file thật. Section và block ràng buộc nhau bằng **chuỗi chữ** (mục 1.2). Đổi thứ tự hoặc cách viết thuộc tính ở `_outfit.liquid` là hàng tab hỏng mà không báo lỗi.
@@ -66,14 +66,29 @@ Các số trên đo lúc phần mua còn là `product-set` (PRD-25). Lúc đó �
 ### 1.6 Nút thêm cả bộ và Theme Store
 Nút chỉ thêm nhiều dòng thường vào giỏ, **không giảm giá theo bộ và không gộp thành một dòng**, vì đó là việc của app bundle. Kế hoạch `home-h3` ghi một rủi ro nhỏ: nếu reviewer từ chối thì bỏ nút. Từ PRD-37 đây là nút thêm **duy nhất** của bộ, nên bỏ nút thì khách chỉ còn mua lẻ qua trang sản phẩm.
 
+### 1.7 Một màu nền cho ảnh sản phẩm (`home-feedback-2`)
+- **Vấn đề:** ảnh sản phẩm có nền riêng (bản demo `#f0f0f0`) khác nền scheme nên thấy mép ảnh. Người dùng muốn nền đồng nhất như video.
+- **Giải pháp:** setting `product_background`. Có giá trị thì section in trong `{% style %}` hai nút chỉnh của `outfit-set`: `--stf-sn-outfit-set-media-background` và `--stf-sn-outfit-set-media-color`. Để trống: không in gì, `outfit-set` dùng nền phụ và màu chữ của scheme.
+- **Màu chữ:** không theo scheme được nữa, nên Liquid đo `color_contrast` của nền với `#ffffff` và `#000000`, lấy màu cao hơn. Dùng đen thuần vì chỉ cặp đen và trắng mới đạt 4,5:1 trên mọi màu đặc (với `#121212`, xám giữa còn khoảng 4,3:1).
+- **Màu trong suốt:** được trộn sẵn vào nền scheme (`color_mix` theo `alpha`) và in thành màu đặc, vì ô chọn sơn nền thêm một lớp: hai lớp trong suốt làm chữ còn khoảng 2:1.
+- **Ưu:** merchant tự chỉnh, chữ luôn đọc được. **Nhược:** thêm một setting; merchant phải chọn màu khớp ảnh của mình; nền trong suốt không nhìn xuyên xuống scheme.
+- **Chưa kiểm:** giá trị `color_contrast` thật và `color_mix` với màu có alpha trên cửa hàng.
+
+### 1.8 Khung quick view nằm trong `<template>`
+- **Vấn đề:** kính lúp trên ảnh món đồ cần khung `quick-view-dialog`. Id của khung cố định, mà một section không biết section khác (hay ngăn giỏ rỗng) đã in chưa.
+- **Giải pháp:** khi có phần mua và `settings.card_quick_view_show` bật, in khung trong `<template data-quick-view-template>` (id trong template không tính). `outfit-set.js`, trong `connectedCallback`, chép một bản vào cuối `body` nếu trang chưa có `[data-quick-view-root]`.
+- **Ưu:** không trùng `id`, section thêm trong editor cũng được. **Nhược:** mỗi section outfits mang một bản template trong HTML; không có JS thì không có khung.
+- Khung theo `card_quick_view_color_scheme`. Kính lúp thì không: nó dùng màu của mục 1.7. Lead quyết ẩn kính lúp dưới 48em như thẻ sản phẩm (quick view không mở ở đó).
+
 ## 2. Setting
 | Setting · id | Chỉnh gì | Giá trị (mặc định đậm) | Ảnh hưởng ở đâu | Hiệu lực |
 |---|---|---|---|---|
 | Image side · `image_side` | Ảnh nằm bên nào, chỉ màn hình lớn | **`left`** / `right` | `right` thêm class `s-outfits--image-right`, class này đặt `--stf-b-outfit-media-order: 1` từ 48em | Ngay |
+| Background behind product photos · `product_background` | Nền khung sản phẩm và ảnh nhỏ (color) | **trống** (theo scheme); bản demo `#f0f0f0` | hai biến `--stf-sn-outfit-set-media-…` (mục 1.7) | Ngay |
 | `color_scheme` | Bảng màu | **`scheme-1`** | class `color-<id>` trên thẻ gốc | Ngay |
 | Tiêu đề | Chữ đầu section | "New outfits" trong preset | static block `header-text`, xem [header-text-liquid.md](header-text-liquid.md) | Ngay |
 
-Theo kế hoạch, hai setting này nằm ở cấp section vì chúng khác nhau theo từng section.
+Theo kế hoạch, `image_side` và `color_scheme` nằm ở cấp section vì chúng khác nhau theo từng section.
 
 ## 3. Cấu trúc HTML
 ```
@@ -83,6 +98,8 @@ section-tabs.s-outfits.color-{id}[data-tabs-src]
   [p.s-outfits__notice[role=status][data-product-set-notice][data-text-named]]                    khi có phần mua
   div.s-outfits__panels > các khung _outfit
 [script section-tabs.js]   [script product-card.js, product-set.js, outfit-set.js]
+[template[data-quick-view-template]]   khi có phần mua và card_quick_view_show
+[style: hai biến media]               khi product_background có giá trị
 ```
 - `role="group"` cho hàng link vì lúc chưa có JS chúng **chưa phải** tab. JS mới đổi thành `tablist`.
 - `aria-current="true"` ở tab đầu, JS gỡ khi nâng cấp.
@@ -93,9 +110,9 @@ section-tabs.s-outfits.color-{id}[data-tabs-src]
 |---|---|
 | 1, 2a | Token `--stf-space-…`, `--stf-size-…`, `--stf-layout-padding`, `--stf-page-width` |
 | 4 | Luật `.s-outfits…` trong `{% stylesheet %}` |
-| 5 | Không có `{% style %}`: hướng ảnh đi bằng class |
+| 5 | `{% style %}` chỉ khi `product_background` có giá trị (mục 1.7); hướng ảnh vẫn đi bằng class |
 
-- Nút chỉnh công khai của section: không có. Section **đặt** `--stf-b-outfit-media-order` (chủ là `_outfit`) và `--stf-parent-align` (hợp đồng của các block tiêu đề).
+- Nút chỉnh công khai của section: không có. Section **đặt** `--stf-b-outfit-media-order` (chủ là `_outfit`), `--stf-parent-align` (hợp đồng của các block tiêu đề) và, khi có `product_background`, `--stf-sn-outfit-set-media-background`, `--stf-sn-outfit-set-media-color` (chủ là `outfit-set`, không đặt thì theo scheme).
 - `display: block` là cần thiết: custom element mặc định là inline.
 - Khung bộ được chọn bằng `[data-section-tab-panel]`, không bằng `.b-outfit`, vì section không định kiểu class của block.
 - `.s-outfits__notice` khi rỗng không chiếm chỗ nhưng vẫn được render, vì nó là vùng live.
@@ -107,7 +124,7 @@ Section không có JS riêng. Script được in có điều kiện: 1 bộ thì
 | File | Việc |
 |---|---|
 | `section-tabs.js` | Đổi bộ ([section-tabs-js.md](section-tabs-js.md)) |
-| `outfit-set.js` | Cột ảnh nhỏ thành tab ([outfit-set-js.md](outfit-set-js.md)) |
+| `outfit-set.js` | Cột ảnh nhỏ thành tab; đưa khung quick view vào trang (mục 1.8) ([outfit-set-js.md](outfit-set-js.md)) |
 | `product-set.js` | Thêm cả bộ, giá, câu báo ([product-set-js.md](product-set-js.md)) |
 | `product-card.js` | `product-set.js` cần khi thêm giỏ |
 
@@ -118,6 +135,8 @@ Section không có JS riêng. Script được in có điều kiện: 1 bộ thì
 | Tab bộ bằng phím | ĐẠT: mũi tên, Home, End, Space; Ctrl + bấm | PRD-25 |
 | Vùng chạm của tab bộ | ≥ 44 px | `min-height`, `min-width` trong CSS |
 | Tab ảnh nhỏ trong bộ | 36/36 tổ hợp (10-A1) | như axe |
+| Sau `home-feedback-2`: axe trang chủ và các cửa sổ | 0 vi phạm | a11y-auditor, theme dev, Chromium 1440 và 375 |
+| Kính lúp: mở, Esc, focus về, thêm giỏ | trang tĩnh ĐẠT (T03-N3, js-builder); theme dev lead chạy `home-feedback-2.cjs` FAIL=0 | ngăn giỏ rỗng mở trước kính lúp, theme editor: **CHƯA KIỂM** |
 | Bộ đồ thứ hai trên theme dev | **CHƯA KIỂM** | |
 | Firefox tắt JS | **CHƯA KIỂM** | Playwright dừng đột ngột (PRD-25) |
 | NVDA, VoiceOver, Safari thật, theme editor thật | **CHƯA KIỂM** / CHỜ NGƯỜI | |
@@ -127,11 +146,12 @@ Tồn tại đã biết (PRD-25): Firefox, Shift+Tab, header dính che một ph�
 ## 7. Hiệu năng
 | Chỉ số | Đo được | Điều kiện |
 |---|---|---|
-| CSS `outfits` + `_outfit` | 2.751 B min / 978 B gzip (trần 2.800 B min) | `css-size.cjs`, 2026-12-28 |
+| CSS `outfits` + `_outfit` | 2.751 B min / 978 B gzip | `css-size.cjs`, 2026-12-28, trước `home-feedback-2` |
 | Đổi món trong bộ và lúc nâng cấp | CLS 0, khung lệch 0 px (AC 05-P1) | trang tĩnh |
 | Hai cột ở 1440 | 665 / 665 px | PRD-25; CSS hai cột không đổi |
 | Lighthouse **cả trang chủ** (không riêng section) | mobile Perf 85, A11y 100; desktop Perf 97, A11y 100 | theme review, trung vị 3 lượt, 2026-12-28 |
 | CLS lúc tải và khi đổi bộ với `outfit-set`; LCP khi đứng đầu trang | **chưa đo** | |
+| CLS khi đổi món bằng JS thật trên cửa hàng, sau `home-feedback-2` | **CHƯA KIỂM** | |
 
 Phần dưới section có thể dời khi đổi tab bộ, vì các bộ cao thấp khác nhau. Lead chấp nhận ở PRD-25, như bố cục Grid của `collection-tabs`.
 
@@ -146,7 +166,7 @@ Phần dưới section có thể dời khi đổi tab bộ, vì các bộ cao th
 | Tắt JS | Tab bộ là link; trong bộ, các món xếp dọc, cột ảnh nhỏ ẩn, "Add all" vẫn gửi được |
 
 ## 9. Phạm vi ảnh hưởng
-Section gọi `media-tokens`, `header-text` và nạp bốn file JS ở mục 5. Đổi một trong các file đó thì kiểm lại section này; danh sách nơi dùng ở [impact-map.md](impact-map.md).
+Section gọi `media-tokens`, `header-text`, `quick-view-dialog` và nạp bốn file JS ở mục 5. `sections/cart-drawer-empty.liquid` cũng in một khung quick view. Đổi một trong các file đó thì kiểm lại section này; danh sách nơi dùng ở [impact-map.md](impact-map.md).
 
 ## 10. Tự kiểm tra khi sửa file này
 Fixture: `/?view=qa-home-h3-outfits`.
@@ -155,11 +175,12 @@ Fixture: `/?view=qa-home-h3-outfits`.
 3. Chỉ 1 ảnh bộ mỗi section không phải `lazy`. Section đứng đầu trang: `eager` kèm `fetchpriority="high"`. HTML không còn chữ `media-loading` hay `media-sizes`.
 4. 1440: hai cột bằng nhau (±1 px); `image_side` = Right thì ảnh bên phải. 375: ảnh nằm trên. 320: trang không cuộn ngang.
 5. Tắt JS, bấm tab bộ 2: bộ 2 hiện, bộ 1 ẩn, đầu bộ 2 không bị header che.
+5b. `product_background` = `#f0f0f0`: khung và ảnh nhỏ cùng màu, không thấy mép ảnh, chữ đen; đặt màu tối: chữ trắng; để trống: không có `{% style %}`.
+5c. Trang có 2 section outfits: đúng một `#quick-view-dialog`; bấm kính lúp mở quick view, Esc đóng, focus về kính lúp.
 6. `node tools/qa/outfits-cart.cjs chromium 1440 n1`: 0 dòng `FAIL` (biến môi trường ghi ở đầu script). `tools/qa/outfits-a11y.cjs` còn tìm class `.sn-product-set` đã xóa, **đừng dùng** tới khi sửa.
 
 Cập nhật tài liệu này khi: đổi setting, `max_blocks`, thứ tự thuộc tính của `_outfit`, vị trí vùng báo, snippet phần mua; có số đo còn thiếu; sửa `outfits-a11y.cjs`.
 
 ## Câu hỏi mở
 - Lý do chọn khung ảnh 4:5 và hai cột bằng nhau không có trong nguồn đã đọc. Cần chủ dự án hoặc designer xác nhận.
-- Trần 2.800 B đặt ở `home-h3` cho `outfits` + `_outfit`; phần mua nay ở `outfit-set` và chưa thấy trần nào cho nó. Cần lead xác nhận.
 - `docs/refactor-backlog.md` (mục PRD-26) viết "khi outfits …" sẽ dùng chung hàng tab, trong khi section đã dùng `<section-tabs>`. Cần lead xem lại dòng đó.
