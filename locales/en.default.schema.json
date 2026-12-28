@@ -947,6 +947,10 @@
         "label": "Shape",
         "info": "Wide trims the top and bottom on large screens and the sides on phones, including captions. Original keeps the most of the picture. Large screens limit the height, so Square looks wider there.",
         "options": { "original": "Original", "wide": "Wide", "square": "Square" }
+      },
+      "play_hover_color": {
+        "label": "Play button color on hover",
+        "info": "The play button takes this color when the mouse is over the video. Its icon is white, or black on a light color."
       }
     }
   },
@@ -999,11 +1003,11 @@
         },
         "video": {
           "label": "Video",
-          "info": "Optional. Plays without sound when the mouse is over it, and in the window that opens. Needs at least one product."
+          "info": "Optional. Plays without sound when the mouse is over it, and in the window that opens with two or more products. Needs at least one product."
         },
         "products": {
           "label": "Products in this image",
-          "info": "Clicking the image opens a window with these products. Their number shows on the image."
+          "info": "With two or more, clicking the image opens a window with them and their number shows on the image. With one, clicking goes to the product."
         }
       }
     }
@@ -1015,6 +1019,10 @@
         "label": "Image side",
         "info": "Large screens only. On phones, the image sits above the products.",
         "options": { "left": "Left", "right": "Right" }
+      },
+      "product_background": {
+        "label": "Background behind product photos",
+        "info": "Match the background of your product photos so their edges don't show. Leave empty to use the color scheme."
       }
     },
     "presets": { "heading": "New outfits" }

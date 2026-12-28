@@ -5,11 +5,17 @@
   that need a selling plan link to their page instead. A set of one product has no thumbnail column. Prints nothing
   when the list has no visible product.
 
+  Only a product with two or more variants has a select. When any card of the set has one, every other card prints an
+  empty field slot (sn-outfit-set__field--empty, holding its "Sold out" or "Choose options") so that nothing moves
+  between cards.
+
   Each select option carries the formatted data-price, data-compare-price and data-unit-price of its variant.
 
   Behavior: product-set.js (adding, prices, messages) and outfit-set.js (thumbnails as tabs, through product-tabs.js).
   The section that renders this snippet loads product-card.js, product-set.js and outfit-set.js, and prints one
   p[role=status][data-product-set-notice] for results that land while the set is hidden.
+  With the theme setting "quick view" on, each card with a photo has a quick view link after the photo, a child of
+  the card so that it can be placed against the card's edge; the section provides the shell.
 
   @param {object} products - Products of the set, for example a product_list setting.
   @param {string} id_prefix - Unique on the page; used in every id the snippet prints.
@@ -33,6 +39,19 @@
 
   # The large photo is 64% of its half of the page from 48em, three tenths of the page. sizes cannot read var().
   assign frame_width = settings.page_width | times: 3 | divided_by: 10
+
+  # Same settings and icon names as the quick view icon of product-card.
+  assign has_quick_view = settings.card_quick_view_show
+  assign quick_view_icon = settings.card_quick_view_icon | replace: 'expand', 'zoom-in' | replace: 'magnifier', 'search' | replace: 'eye', 'zoom-in'
+
+  # Known before the first card is printed: a card without a select keeps its room when another card has one.
+  assign set_has_select = false
+  for set_product in products
+    if set_product.available and set_product.variants_count > 1 and set_product.variants_count <= 50 and set_product.requires_selling_plan == false
+      assign set_has_select = true
+      break
+    endif
+  endfor
 -%}
 
 {%- comment -%}
@@ -67,10 +86,10 @@
     assign has_select = false
     assign select_variants = nil
     if is_sendable
-      unless set_product.has_only_default_variant
+      if set_product.variants_count > 1
         assign has_select = true
         assign select_variants = set_product.variants
-      endunless
+      endif
       unless chosen.available
         assign available_variants = set_product.variants | where: 'available'
         assign chosen = available_variants | first
@@ -148,7 +167,14 @@
           assign phone_width = 60 | times: crop_percent | divided_by: 100
           assign image_sizes = '(min-width: ' | append: settings.page_width | append: 'px) ' | append: desktop_width | append: 'px, (min-width: 48em) ' | append: tablet_width | append: 'vw, ' | append: phone_width | append: 'vw'
         -%}
-        {{- set_image | image_url: width: 1500 | image_tag: class: 'sn-outfit-set__image', alt: '', widths: '180, 240, 360, 480, 550, 750, 900, 1100, 1500', sizes: image_sizes, loading: 'lazy' -}}
+        <div class="sn-outfit-set__media">
+          {{- set_image | image_url: width: 1500 | image_tag: class: 'sn-outfit-set__image', alt: '', widths: '180, 240, 360, 480, 550, 750, 900, 1100, 1500', sizes: image_sizes, loading: 'lazy' -}}
+        </div>
+        {%- if has_quick_view -%}
+          <a class="sn-outfit-set__quick-view" href="{{ set_product.url }}" data-quick-view aria-label="{{ 'product_card.quick_view_named' | t: product: set_product.title }}">
+            {%- render 'icon', name: quick_view_icon -%}
+          </a>
+        {%- endif -%}
       {%- endif -%}
       <a class="sn-outfit-set__title" href="{{ set_product.url }}">{{ set_product.title | escape }}</a>
 
@@ -185,9 +211,12 @@
           assign option_names = set_product.options | join: ', '
         -%}
         <label class="visually-hidden" for="{{ select_id }}">{{ 'product_set.options_label' | t: product: set_product.title, options: option_names }}</label>
-        <select class="sn-outfit-set__select" id="{{ select_id }}" name="items[{{ item_index }}][id]">
-          {{- options_html -}}
-        </select>
+        <span class="sn-outfit-set__field">
+          <select class="sn-outfit-set__select" id="{{ select_id }}" name="items[{{ item_index }}][id]">
+            {{- options_html -}}
+          </select>
+          {%- render 'icon', name: 'chevron-down', class: 'sn-outfit-set__chevron' -%}
+        </span>
       {%- elsif is_sendable -%}
         <input type="hidden" name="items[{{ item_index }}][id]" value="{{ chosen.id }}">
       {%- endif -%}
@@ -195,13 +224,20 @@
         <input type="hidden" name="items[{{ item_index }}][quantity]" value="1">
       {%- endif -%}
 
-      {%- if is_sold_out -%}
-        <span class="sn-outfit-set__sold-out">{{ 'products.product.sold_out' | t }}</span>
-      {%- elsif is_link_only -%}
-        <a class="sn-outfit-set__choose" href="{{ set_product.url }}">
-          {{- 'product_set.choose_options' | t -}}
-          <span class="visually-hidden"> {{ set_product.title | escape }}</span>
-        </a>
+      {%- capture note_html -%}
+        {%- if is_sold_out -%}
+          <span class="sn-outfit-set__sold-out">{{ 'products.product.sold_out' | t }}</span>
+        {%- elsif is_link_only -%}
+          <a class="sn-outfit-set__choose" href="{{ set_product.url }}">
+            {{- 'product_set.choose_options' | t -}}
+            <span class="visually-hidden"> {{ set_product.title | escape }}</span>
+          </a>
+        {%- endif -%}
+      {%- endcapture -%}
+      {%- if set_has_select and has_select == false -%}
+        <span class="sn-outfit-set__field sn-outfit-set__field--empty">{{ note_html }}</span>
+      {%- else -%}
+        {{- note_html -}}
       {%- endif -%}
     </div>
   {%- endcapture -%}
@@ -301,12 +337,44 @@
   nothing. outfit-set.js puts inert on the cards not chosen; before data-upgraded only the first card shows.
   .sn-outfit-set[data-upgraded] .sn-outfit-set__panel: the same cell without the media query, for browsers that have
   inert but not the scripting media feature (Safari 16, Chrome before 120): stacked, the hidden cards leave a gap.
-  .sn-outfit-set__image: 64cqi, which the sizes attribute is computed for; a thumbnail is narrower, so it fills its tab.
-  .sn-outfit-set__tabs: 80px, 17% of a narrow column, so six of them stay about as tall as the card; never under 44px,
-  also with 200% text on 320.
+  .sn-outfit-set__media: 64cqi, which the sizes attribute is computed for; a thumbnail is narrower, so it fills its tab.
+  Public knob --stf-sn-outfit-set-media-background (default the secondary scheme background): the card, the thumbnails and
+  the select share it, so photos on that ground show no edge.
+  Public knob --stf-sn-outfit-set-media-color (default the scheme's own text colours): everything drawn on that ground
+  reads it, text, icons, focus rings and the underline of the chosen thumbnail. currentcolor as a fallback of color
+  keeps the inherited one.
+  .sn-outfit-set__quick-view: under 48em quick view does not open, so the lens is not shown (as on the product card). It
+  keeps its place in the tab order while transparent; touch screens cannot hover, so there it always shows. It sits at the
+  end edge of the card, level with the foot of the photo: without subgrid pulled up by its own height and the card's gap, so
+  the card is no taller. The soft disc has the ground's colour, unseen on the ground, and keeps the glyph readable where a narrow
+  column lays it over the photo. The transparent border shows in forced colors.
+  .sn-outfit-set__select: no frame by design; the chevron lets presses through to the select, the end padding keeps
+  long names clear of it; the cqi caps shrink that padding, and the card sides, in a narrow column. field-sizing keeps the
+  chevron next to the chosen value where supported. Forced colors get a border back.
+  @container (width < 14em): em of the set's own text, so it matches when enlarged text leaves the card too narrow for
+  its values, not at normal text on a 320px phone. The card then takes the whole row and the thumbnails wrap in a row
+  under it (2.75rem, or 19cqi when that is smaller, so that four stay in one row). No side padding but that of the
+  chevron, smaller here (4cqi and 1cqi), so that "Metallic Gold / 5.5 US" fits, also in Safari, whose text is wider.
+  .sn-outfit-set__panel (below 48em): from the top, not centred, where there is no subgrid. The stage is only as tall as
+  the tallest card there, and a card whose "Choose options" wraps at 200% text on 320 would otherwise lift its photo and
+  name.
+  .sn-outfit-set__stage (@supports subgrid): the cards share six rows of the stage: top padding, photo and lens, name,
+  price, field, bottom padding. Each row is as tall as its tallest card, so a longer name or a struck price moves nothing.
+  The two 1fr rows centre the set from 48em; below, only the last one takes spare height. The stage gap is 0 because it
+  would also fall between the rows; the spacing is a margin on each part, so an empty row takes no room.
+  .sn-outfit-set__quick-view (@supports subgrid): in the photo's row at its foot, so it needs no negative margin.
+  .sn-outfit-set__panel > :is(...) (@supports subgrid): only a note that is itself a row of the card; one inside the empty
+  field must not take a row number there.
+  .sn-outfit-set__panel ~ .sn-outfit-set__panel (scripting: none): the space between stacked cards, in place of the gap.
+  .sn-outfit-set__field: a grid, so that no line box adds room under the select. --empty holds the place of the select on a
+  card without one, so that switching moves nothing; the tight line height keeps a wrapped "Choose options" within that
+  height at 200% text.
+  .sn-outfit-set__tabs: 80px, 17% of a narrow column, so six of them stay about as tall as the card; never under 44px
+  while beside the card (under it: see @container).
   .sn-outfit-set__tab: the padding gives way to the 2px underline, so choosing one moves nothing. min-height keeps a
   product without a photo pickable.
-  .sn-outfit-set__title: scroll-margin of the controls and tabs keeps room for the status and the buy bar under it
+  .sn-outfit-set__title: the padding makes the link 24px high or more (WCAG 2.5.8); the negative margin gives the room
+  back, so nothing moves. The scroll-margin of the controls and tabs keeps room for the status and the buy bar under it
   (WCAG 2.4.11).
   .sn-outfit-set__tab: scrollIntoView nearest sets a tab flush with the top edge; the 4px above keeps its focus ring whole.
   .sn-outfit-set__submit[data-loading]: set by product-set.js while adding. The one button of the set is the pressed
@@ -336,14 +404,33 @@
     min-width: 0;
   }
 
+  .sn-outfit-set__panel,
+  .sn-outfit-set__tab,
+  .sn-outfit-set__select {
+    background-color: var(--stf-sn-outfit-set-media-background, var(--stf-scheme-bg-secondary));
+  }
+
+  .sn-outfit-set__panel,
+  .sn-outfit-set__tab {
+    color: var(--stf-sn-outfit-set-media-color, currentcolor);
+  }
+
+  .sn-outfit-set__title,
+  .sn-outfit-set__choose,
+  .sn-outfit-set__select,
+  .sn-outfit-set__quick-view {
+    &:focus-visible {
+      outline-color: var(--stf-sn-outfit-set-media-color, var(--stf-scheme-text));
+    }
+  }
+
   .sn-outfit-set__panel {
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     gap: var(--stf-space-4);
-    padding: var(--stf-space-16);
-    background-color: var(--stf-scheme-bg-secondary);
+    padding: var(--stf-space-16) min(var(--stf-space-16), 6cqi);
     text-align: center;
     overflow-wrap: anywhere;
   }
@@ -352,11 +439,39 @@
     visibility: hidden;
   }
 
-  .sn-outfit-set__image,
+  .sn-outfit-set__media,
   .sn-outfit-set__thumb {
     width: min(100%, 64cqi);
+  }
+
+  .sn-outfit-set__image,
+  .sn-outfit-set__thumb {
     aspect-ratio: 4 / 5;
     object-fit: cover;
+  }
+
+  .sn-outfit-set__image {
+    width: 100%;
+  }
+
+  .sn-outfit-set__quick-view {
+    --stf-icon-size: var(--stf-size-16);
+    display: none;
+    flex: none;
+    align-self: flex-end;
+    place-items: center;
+    width: var(--stf-size-44);
+    height: var(--stf-size-44);
+    margin-block-start: calc(-1 * (var(--stf-size-44) + var(--stf-space-4)));
+    margin-inline-end: calc(-1 * var(--stf-space-4));
+    border: var(--stf-border-thin) solid transparent;
+    border-radius: var(--stf-radius-full);
+    color: var(--stf-sn-outfit-set-media-color, var(--stf-scheme-text));
+    background-image: radial-gradient(closest-side, var(--stf-sn-outfit-set-media-background, var(--stf-scheme-bg-secondary)) 55%, transparent 80%);
+
+    &:focus-visible {
+      box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-sn-outfit-set-media-background, var(--stf-scheme-bg-secondary));
+    }
   }
 
   .sn-outfit-set__title,
@@ -368,12 +483,14 @@
   }
 
   .sn-outfit-set__title,
-  .sn-outfit-set__choose,
-  .sn-outfit-set__tab {
+  .sn-outfit-set__choose {
     color: inherit;
   }
 
   .sn-outfit-set__title {
+    --stf-local-sn-outfit-set-title-padding: calc(var(--stf-space-4) / 2);
+    padding-block: var(--stf-local-sn-outfit-set-title-padding);
+    margin-block: calc(-1 * var(--stf-local-sn-outfit-set-title-padding));
     text-transform: uppercase;
     text-decoration: none;
   }
@@ -388,7 +505,7 @@
   .sn-outfit-set__price-was,
   .sn-outfit-set__unit,
   .sn-outfit-set__sold-out {
-    color: var(--stf-scheme-text-secondary);
+    color: var(--stf-sn-outfit-set-media-color, var(--stf-scheme-text-secondary));
   }
 
   .sn-outfit-set__select,
@@ -398,14 +515,42 @@
     align-content: center;
   }
 
-  .sn-outfit-set__select,
   .sn-outfit-set__status {
     padding: var(--stf-space-8);
     border: var(--stf-border-thin) solid;
   }
 
+  .sn-outfit-set__field {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .sn-outfit-set__field--empty {
+    place-items: center;
+    min-height: var(--stf-size-44);
+    line-height: var(--stf-lh-md);
+  }
+
   .sn-outfit-set__select {
-    border-color: var(--stf-input-border);
+    appearance: none;
+    field-sizing: content;
+    padding: var(--stf-space-8) min(var(--stf-space-28), 10cqi) var(--stf-space-8) min(var(--stf-space-8), 4cqi);
+    border: 0;
+    color: inherit;
+    text-align: center;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  .sn-outfit-set__chevron {
+    --stf-icon-size: min(var(--stf-size-16), 6cqi);
+    position: absolute;
+    inset: 50% min(var(--stf-space-8), 2cqi) auto auto;
+    translate: 0 -50%;
+    pointer-events: none;
   }
 
   .sn-outfit-set__tabs {
@@ -419,7 +564,6 @@
     min-height: var(--stf-size-44);
     padding-block-end: var(--stf-border-bold);
     scroll-margin-block-start: var(--stf-space-4);
-    background-color: var(--stf-scheme-bg-secondary);
   }
 
   .sn-outfit-set__tab[aria-selected='true'] {
@@ -458,12 +602,14 @@
   }
 
   .sn-outfit-set[data-upgraded] .sn-outfit-set__panel {
-    grid-area: 1 / 1;
+    grid-row-start: 1;
+    grid-column-start: 1;
   }
 
   @media (scripting: enabled) {
     .sn-outfit-set__panel {
-      grid-area: 1 / 1;
+      grid-row-start: 1;
+      grid-column-start: 1;
     }
 
     .sn-outfit-set:not([data-upgraded]) .sn-outfit-set__panel ~ .sn-outfit-set__panel {
@@ -477,9 +623,144 @@
     }
   }
 
+  @media (width < 48em) {
+    .sn-outfit-set__panel {
+      justify-content: flex-start;
+    }
+  }
+
   @media (min-width: 48em) {
     .sn-outfit-set__stage {
       min-height: calc(125cqi - var(--stf-size-60));
+    }
+  }
+
+  @supports (grid-template-rows: subgrid) {
+    .sn-outfit-set__stage {
+      grid-template-rows: repeat(5, auto) 1fr;
+      row-gap: 0;
+    }
+
+    .sn-outfit-set__panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+      grid-row-end: span 6;
+      justify-items: center;
+      align-items: start;
+      row-gap: 0;
+    }
+
+    .sn-outfit-set__media,
+    .sn-outfit-set__quick-view {
+      grid-area: 2 / 1;
+    }
+
+    .sn-outfit-set__quick-view {
+      place-self: end;
+      margin-block-start: 0;
+    }
+
+    .sn-outfit-set__title {
+      grid-row: 3;
+    }
+
+    .sn-outfit-set__price {
+      grid-row: 4;
+    }
+
+    .sn-outfit-set__field,
+    .sn-outfit-set__panel > :is(.sn-outfit-set__sold-out, .sn-outfit-set__choose) {
+      grid-row: 5;
+    }
+
+    .sn-outfit-set__title,
+    .sn-outfit-set__price,
+    .sn-outfit-set__field,
+    .sn-outfit-set__panel > :is(.sn-outfit-set__sold-out, .sn-outfit-set__choose) {
+      margin-block-start: var(--stf-space-4);
+    }
+
+    .sn-outfit-set__title {
+      margin-block-start: calc(var(--stf-space-4) - var(--stf-local-sn-outfit-set-title-padding));
+    }
+
+    @media (min-width: 48em) {
+      .sn-outfit-set__stage {
+        grid-template-rows: 1fr repeat(4, auto) 1fr;
+      }
+    }
+
+    @media (scripting: none) {
+      .sn-outfit-set__panel ~ .sn-outfit-set__panel {
+        margin-block-start: var(--stf-space-12);
+      }
+    }
+  }
+
+  @media (min-width: 48em) {
+    .sn-outfit-set__quick-view {
+      display: grid;
+      opacity: 0;
+    }
+
+    .sn-outfit-set__panel:hover .sn-outfit-set__quick-view,
+    .sn-outfit-set__quick-view:focus-visible {
+      opacity: 1;
+    }
+  }
+
+  @media (min-width: 48em) and (hover: none) {
+    .sn-outfit-set__quick-view {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sn-outfit-set__quick-view {
+      transition: opacity var(--stf-duration-base) var(--stf-ease-out);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .sn-outfit-set__select {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+
+    .sn-outfit-set__quick-view {
+      background-image: none;
+    }
+  }
+
+  @container (width < 14em) {
+    .sn-outfit-set__stage {
+      flex-basis: 100%;
+      min-height: 0;
+    }
+
+    .sn-outfit-set__panel {
+      padding-inline: 0;
+    }
+
+    .sn-outfit-set__select {
+      padding-inline: 0 min(var(--stf-space-28), 5.5cqi);
+    }
+
+    .sn-outfit-set__chevron {
+      --stf-icon-size: min(var(--stf-size-16), 4cqi);
+      inset-inline-end: min(var(--stf-space-8), 1cqi);
+    }
+
+    .sn-outfit-set__tabs {
+      grid-template-columns: repeat(auto-fit, min(var(--stf-size-44), 19cqi));
+      justify-content: center;
+      gap: min(var(--stf-space-8), 2cqi);
+      width: 100%;
+      margin-block-start: var(--stf-space-12);
+    }
+
+    .sn-outfit-set__tab {
+      min-height: min(var(--stf-size-44), 19cqi);
     }
   }
 {%- endstylesheet -%}

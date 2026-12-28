@@ -1,0 +1,206 @@
+{%- comment -%}
+  The product of the look window on a phone (assets/look-view.js). Not placed in templates: fetched by script as
+  <product url>?section_id=look-product (optionally &variant=<id>) and inserted into the dialog. One select holds every
+  variant; it has no name, the script writes the chosen id into the hidden input of the buying form.
+  Like quick view it has no control for a selling plan, and product.variants stops at 250: an available product that
+  needs a plan or has more variants links to its page instead of offering a form that could not buy it.
+  Shopify documents a limit of 50 for a loop without paginate (a test store printed all 250), so the select paginates by
+  250, which holds either way. The script's URL carries no page parameter,
+  so the first page, which holds every variant of a product that gets a select, is always the one rendered.
+{%- endcomment -%}
+
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign is_link_only = false
+  if product.available
+    if product.requires_selling_plan or product.variants_count > 250
+      assign is_link_only = true
+    endif
+  endif
+  assign has_select = false
+  if is_link_only == false and product.variants_count > 1
+    assign has_select = true
+  endif
+
+  assign look_image = current_variant.featured_media.preview_image | default: product.featured_image | default: product.featured_media.preview_image
+  # The box is 144 by 180 and crops with cover, so a wider photo is drawn wider than the box.
+  assign image_width = look_image.aspect_ratio | times: 180 | ceil | at_least: 144
+  assign image_sizes = image_width | append: 'px'
+-%}
+
+<div class="s-look-product" data-look-product-info>
+  <div class="s-look-product__media">
+    {%- if look_image != blank -%}
+      {{- look_image | image_url: width: 900 | image_tag: class: 's-look-product__image', alt: '', widths: '144, 216, 288, 432, 600, 900', sizes: image_sizes, loading: 'eager' -}}
+    {%- endif -%}
+  </div>
+
+  <div class="s-look-product__info">
+    <h2 class="s-look-product__title body-base" id="LookProductTitle-{{ product.id }}">{{ product.title | escape }}</h2>
+
+    <div class="s-look-product__price">
+      {%- render 'product-price', product: product, variant: current_variant, text_class: 'body-md', compare_class: 'body-sm' -%}
+    </div>
+
+    {%- if has_select -%}
+      {%- liquid
+        assign select_id = 'LookProductSelect-' | append: product.id
+        assign option_names = product.options | join: ', '
+      -%}
+      <label class="visually-hidden" for="{{ select_id }}">{{ 'product_set.options_label' | t: product: product.title, options: option_names }}</label>
+      <span class="s-look-product__field">
+        <select class="s-look-product__select" id="{{ select_id }}" data-look-variant>
+          {%- paginate product.variants by 250 -%}
+            {%- for variant in product.variants -%}
+              <option value="{{ variant.id }}"{% if variant.id == current_variant.id %} selected{% endif %}{% unless variant.available %} disabled{% endunless %}>
+                {%- if product.price_varies -%}
+                  {%- comment -%}
+                    An _html key keeps the entities of the money format (&euro;); t then escapes nothing, so do it here.
+                  {%- endcomment -%}
+                  {%- liquid
+                    assign option_title = variant.title | escape
+                    assign option_price = variant.price | money | strip_html | escape_once
+                  -%}
+                  {{- 'product_set.option_with_price_html' | t: option: option_title, price: option_price -}}
+                {%- else -%}
+                  {{- variant.title | escape -}}
+                {%- endif -%}
+                {%- unless variant.available %} ({{ 'products.product.sold_out' | t }}){% endunless -%}
+              </option>
+            {%- endfor -%}
+          {%- endpaginate -%}
+        </select>
+        {%- render 'icon', name: 'chevron-down', class: 's-look-product__chevron' -%}
+      </span>
+    {%- endif -%}
+  </div>
+
+  <div class="s-look-product__purchase">
+    {%- if is_link_only -%}
+      <a class="s-look-product__choose" href="{{ current_variant.url | default: product.url }}">
+        {{- 'product_set.choose_options' | t -}}
+        <span class="visually-hidden"> {{ product.title | escape }}</span>
+      </a>
+    {%- else -%}
+      {%- liquid
+        assign form_id = 'LookProductForm-' | append: product.id
+        assign form_id_prefix = 'LookProduct-' | append: product.id
+      -%}
+      {%- render 'product-form', product: product, variant: current_variant, form_id: form_id, id_prefix: form_id_prefix -%}
+    {%- endif -%}
+  </div>
+</div>
+
+{% comment %}
+  .s-look-product: flex with wrap, not grid: with enlarged text the column beside the photo would be a few letters wide, so
+  it drops under the photo. Only the phone window loads this section, so there is no query. The vw cap on the side padding
+  keeps the column wide enough for a value with 200% text.
+  .s-look-product__media: 144 px (the sizes attribute is computed for it), never over 40 percent of a narrow screen. On a
+  narrow screen it gives width to the column, which keeps 12em beside it; with enlarged text that no longer fits, the
+  photo stops at 5rem or more and the column (basis 11.5em, under the reserved 12em so that rounding cannot wrap it)
+  drops below.
+  .s-look-product__title: the h2 takes the body-base preset class instead of the h2 size. anywhere, not the break-word
+  of headings: a long word would otherwise widen the column past the window. Two classes, so that uppercase beats
+  text-transform of .body-base (base.css) whatever the order the style sheets load in.
+  [aria-busy='true'] .s-look-product__price: while another variant loads (look-view.js marks the column) the price of the
+  one before is hidden and keeps its place. The box is this section's own, so the class of product-price is not styled.
+  .s-look-product__select: no frame by design, forced colors get one back. It keeps the scheme ground, which the open list
+  of some browsers takes over. field-sizing keeps the chevron beside the value where supported; the end padding keeps a
+  long name clear of the chevron, which lets presses through; the vw caps on that padding and on the icon leave the value
+  its room with enlarged text.
+{% endcomment %}
+{%- stylesheet -%}
+  .s-look-product {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: var(--stf-space-16);
+    padding: var(--stf-space-16) min(var(--stf-space-24), 8vw) var(--stf-space-20);
+  }
+
+  .s-look-product__media {
+    flex: 0 0 min(var(--stf-size-64) + var(--stf-size-80), 40vw, max(var(--stf-size-80), 100% - 12em - var(--stf-space-16)));
+    aspect-ratio: 4 / 5;
+    background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .s-look-product__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .s-look-product__info {
+    flex: 1 1 11.5em;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--stf-space-8);
+    min-width: 0;
+    padding-block-start: var(--stf-space-16);
+    overflow-wrap: anywhere;
+  }
+
+  .s-look-product__info > .s-look-product__title {
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  [aria-busy='true'] .s-look-product__price {
+    visibility: hidden;
+  }
+
+  .s-look-product__field {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 100%;
+    margin-block-start: var(--stf-space-8);
+  }
+
+  .s-look-product__select {
+    appearance: none;
+    field-sizing: content;
+    max-width: 100%;
+    min-height: var(--stf-size-44);
+    padding: var(--stf-space-8) min(var(--stf-space-28), 9vw) var(--stf-space-8) 0;
+    border: 0;
+    color: var(--stf-scheme-text);
+    background-color: var(--stf-scheme-bg);
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  .s-look-product__chevron {
+    --stf-icon-size: min(var(--stf-size-16), 6vw);
+    position: absolute;
+    inset: 50% var(--stf-space-4) auto auto;
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+
+  .s-look-product__purchase {
+    width: 100%;
+    margin-block-start: var(--stf-space-20);
+  }
+
+  .s-look-product__choose {
+    display: grid;
+    place-items: center;
+    min-height: var(--stf-size-44);
+    color: inherit;
+    text-align: center;
+  }
+
+  @media (forced-colors: active) {
+    .s-look-product__select {
+      border: var(--stf-border-thin) solid ButtonText;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:shoppable_gallery.name"
+}
+{% endschema %}

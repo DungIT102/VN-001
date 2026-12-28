@@ -1,5 +1,6 @@
 {%- comment -%}
-  A full-width grid of looks (image or video); a look with products opens the one look window of this section.
+  A full-width grid of looks (image or video); a look with two or more products opens the one look window of this
+  section.
   The images print media tokens, because a block knows neither the position of its section nor the columns.
   shoppable-gallery.js runs on load and imports look-view.js (URL in data-look-view-src) on the first press;
   look-view.js imports product-form.js, product-card.js and video-player.js from their asset URLs, so each module runs
@@ -50,8 +51,13 @@
 {%- liquid
   assign heading_text = heading_html | strip
   assign images_html = blocks_html | strip
-  # Each look with products prints one template; escaped merchant text cannot contain this tag.
+  # Each look with two or more products prints one template; escaped merchant text cannot contain this tag.
   assign look_count = images_html | split: '<template data-look-template>' | size | minus: 1
+  # The script also plays the videos under the mouse, which a look with one product has without a window.
+  assign has_script = false
+  if look_count > 0 or images_html contains 'data-look-video'
+    assign has_script = true
+  endif
 -%}
 
 {%- if images_html != blank or request.design_mode -%}
@@ -84,10 +90,10 @@
             {%- if look_count > 1 -%}
               <div class="s-shoppable-gallery__steps">
                 <button type="button" class="s-shoppable-gallery__step" data-look-step="-1" aria-label="{{ 'look_view.previous' | t }}">
-                  {%- render 'icon', name: 'chevron-up' -%}
+                  {%- render 'icon', name: 'arrow-left', class: 's-shoppable-gallery__step-icon' -%}
                 </button>
                 <button type="button" class="s-shoppable-gallery__step" data-look-step="1" aria-label="{{ 'look_view.next' | t }}">
-                  {%- render 'icon', name: 'chevron-down' -%}
+                  {%- render 'icon', name: 'arrow-right', class: 's-shoppable-gallery__step-icon' -%}
                 </button>
               </div>
             {%- endif -%}
@@ -115,7 +121,7 @@
     {%- endif -%}
   </shoppable-gallery>
 
-  {%- if look_count > 0 -%}
+  {%- if has_script -%}
     <script type="module" src="{{ 'shoppable-gallery.js' | asset_url }}"></script>
   {%- endif -%}
 {%- endif -%}
@@ -129,13 +135,23 @@
   48em. From 48em the 72vw limit keeps the image column (7 of 12) near 4 by 5 on narrow windows; sizes relies on it.
   .s-shoppable-gallery__dialog .overlay-dialog__*: overlay-dialog has no knobs for these (same pattern as quick-view). The
   header only holds the close button (44) and floats over the content, so that button never scrolls away.
-  .s-shoppable-gallery__dialog .overlay-dialog__body: the scroll padding keeps a focused control from under that button.
+  .s-shoppable-gallery__dialog .overlay-dialog__body: the scroll padding keeps a focused control from under that button. It
+  is the button's band plus one control (44): Firefox does not scroll to a control that is partly inside the padded area,
+  so anything the button covers has to lie wholly outside it.
+  .s-shoppable-gallery__thumbs-slot: the side padding follows that of the product under it (look-product).
   From 48em, grid with a minmax(0, 1fr) row gives the two columns the visible height, so only the product column scrolls.
   .s-shoppable-gallery__media-slot: out of flow, so the frame has its size before any media arrives (CLS 0).
   .s-shoppable-gallery__product: the column keeps room for the product before it is loaded.
-  .s-shoppable-gallery__steps: at the bottom on a phone, where a centred pair would meet the close button at 200% text.
+  .s-shoppable-gallery__steps: the vw and svh caps keep the gap 16px on small screens, else enlarged text pushes the pair
+  under the close button. Below 48em the pair sits midway up the media; the second term of min() lowers it as far as
+  needed to stay under the close button (44 and its padding), and max() keeps it at the foot when there is no room.
+  .s-shoppable-gallery__look-media: below 48em the media gives up height on a short phone so that "Add to cart" stays in
+  view (24rem is the thumbnails and the compact product), never under 20rem, so enlarged text keeps room for the buttons.
+  .s-shoppable-gallery__product: below 48em it keeps the room of the compact product (look-product).
+  .s-shoppable-gallery__step-icon: the left and right arrows turned into up and down, as on the slideshow.
   .s-shoppable-gallery__step: black on white whatever the photo and the scheme; the focus ring lies inside the button.
-  .s-shoppable-gallery__status: a live region, so it stays rendered while empty; out of flow (CLS 0).
+  .s-shoppable-gallery__status: a live region, so it stays rendered while empty; out of flow (CLS 0). Below 48em it stops
+  just before the close button and its side padding is capped, so an error stays on screen at 320px with enlarged text.
   @container shoppable-look: rem, so enlarged text goes back to one scrolling column.
 {% endcomment %}
 {%- stylesheet -%}
@@ -199,7 +215,7 @@
 
     & .overlay-dialog__body {
       padding: 0;
-      scroll-padding-block-start: var(--stf-size-64);
+      scroll-padding-block-start: calc(var(--stf-size-64) + var(--stf-size-44));
     }
   }
 
@@ -217,10 +233,11 @@
   }
 
   .s-shoppable-gallery__steps {
+    --stf-local-s-shoppable-gallery-steps-gap: min(var(--stf-space-16), 5vw, 5svh);
     position: absolute;
-    inset: auto var(--stf-space-8) var(--stf-space-8) auto;
+    inset: auto var(--stf-space-8) min(var(--stf-space-8), 2.5vw) auto;
     display: grid;
-    gap: var(--stf-space-4);
+    gap: var(--stf-local-s-shoppable-gallery-steps-gap);
   }
 
   .s-shoppable-gallery__step {
@@ -243,8 +260,13 @@
     }
   }
 
+  .s-shoppable-gallery__step-icon {
+    --stf-icon-size: var(--stf-size-16);
+    transform: rotate(90deg);
+  }
+
   .s-shoppable-gallery__thumbs-slot {
-    padding: var(--stf-space-16) var(--stf-space-24) 0;
+    padding: var(--stf-space-16) min(var(--stf-space-24), 8vw) 0;
   }
 
   .s-shoppable-gallery__product {
@@ -261,6 +283,34 @@
       padding: var(--stf-space-8) var(--stf-space-16);
       border: var(--stf-border-thin) solid;
       background-color: var(--stf-scheme-bg);
+    }
+  }
+
+  @media (width < 48em) {
+    .s-shoppable-gallery__look-media {
+      max-height: min(60svh, max(var(--stf-size-320), 100svh - var(--stf-size-384)));
+    }
+
+    .s-shoppable-gallery__steps {
+      inset-block-end: max(
+        min(var(--stf-space-8), 2.5vw),
+        min(
+          50% - var(--stf-size-44) - var(--stf-local-s-shoppable-gallery-steps-gap) / 2,
+          100% - 3 * var(--stf-size-44) - 2 * var(--stf-space-8) - var(--stf-local-s-shoppable-gallery-steps-gap)
+        )
+      );
+    }
+
+    .s-shoppable-gallery__product {
+      min-height: calc(var(--stf-size-200) + var(--stf-size-80));
+    }
+
+    .s-shoppable-gallery__status {
+      max-width: calc(100% - var(--stf-size-44) - var(--stf-space-32));
+
+      &:not(:empty) {
+        padding-inline: min(var(--stf-space-16), 3vw);
+      }
     }
   }
 

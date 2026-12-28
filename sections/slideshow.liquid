@@ -62,6 +62,7 @@
   - .slideshow--fit_screen .carousel--controls-minimal.carousel--controls-end: the vertical track cannot grow with its content, so it gets a rem floor only when the text is enlarged. (1rem - 16px) is 0 at the default root size, so min() is 0 and the slide stays 100svh, even on a phone held sideways; from about 104 % text size the product by 999 passes the floor, which then applies. Page zoom leaves 1rem at 16px, so it adds no floor
   - .slideshow--fit_screen, --medium, --small with one slide (no controls, so no --controls-minimal class) or Bottom controls: the height becomes a minimum, so enlarged text makes the frame grow instead of being cut. Not with Right controls and two or more slides: the vertical track needs a definite height, so very long content can still be cut there, even with the floor above. row: another carousel on the page defines the element, which would turn the track of a single slide vertical. --stf-slide-px-end initial: no controls column to clear, so the text of a single slide stays centered on phones
   - .slideshow .carousel--controls-end (below 48em): --stf-slide-px-end = 64px (read by slide-frame) so slide text clears the Right column (16 inset + 36 button = 52); start padding stays 24px; Bottom sets nothing
+  - .slideshow .carousel__prev, .slideshow .carousel__next (below 48em): hidden and out of the tab order; the marks and the pause button stay, and the track is swiped
   - .slideshow--adapt .carousel__track: adapt: ratio of slide 1 image (set by slide-frame), 16/9 when slide 1 has none; 3/4 on mobile
 {% endcomment %}
 {%- stylesheet -%}
@@ -108,6 +109,11 @@
   @media (width < 48em) {
     .slideshow .carousel--controls-end {
       --stf-slide-px-end: var(--stf-space-64);
+    }
+
+    .slideshow .carousel__prev,
+    .slideshow .carousel__next {
+      display: none;
     }
   }
 

@@ -1,20 +1,33 @@
 /* look-view: the look window of one <shoppable-gallery>, imported on the first press of a look (shoppable-gallery.js).
    createLookView(root) -> { open(link, detail), destroy() }.
-   The window opens at once with the media and product buttons of the look's <template>; the product column is the
-   .quick-view__info of <product url>?section_id=quick-view (its images never enter the page, so they are not requested),
-   bound with bindProductForm, once per product shown. Its ids get the dialog id as a prefix, because a quick view of the
-   same product may be in the page. Anything that keeps a product from showing leads to its page instead. */
+   The window opens at once with the media and product buttons of the look's <template>; the product column is, from
+   48em, the .quick-view__info of <product url>?section_id=quick-view (its images never enter the page, so they are not
+   requested) and, under it, the [data-look-product-info] of ?section_id=look-product. It is bound with bindProductForm
+   once per product shown; the select of look-product is handled here. Its ids get the dialog id as a prefix, because a
+   quick view of the same product may be in the page. Anything that keeps a product from showing leads to its page
+   instead. */
 const SECTION_ID = 'quick-view';
+const PHONE_SECTION_ID = 'look-product';
+const WIDE_QUERY = '(min-width: 48em)'; // the breakpoint of the window's stylesheet
+const VARIANT_SELECT = '[data-look-variant]';
+const VARIANT_ID = '[data-product-form] [name="id"]';
+const ADD = '[name="add"]';
+const LINK = 'a[href]'; // "Choose options"
+// where the focus goes, in this order, when the new column has no twin of the control it was on
+const FOCUS_FALLBACKS = [VARIANT_SELECT, 'input[type="radio"]:checked', ADD, LINK];
 const POSITION_MS = 3000; // the status is a visible box while it has text
 const ID_REFERENCES = ['for', 'form', 'aria-labelledby', 'aria-describedby', 'aria-controls'];
+// parts of the quick view column this window does not offer: quantity, "Buy it now", "View details"
+const LEFT_OUT = '[data-quantity-input], [name="return_to"], [data-quick-view-details]';
 
 const importAsset = (src) => import(new URL(src, location.href));
 
 /* product-card.js defines window.productCardQuickAdd, which product-form.js adds with. No other section of the page may
-   have loaded it; without an attribute for it, it sits beside product-form.js. If it fails the form submits to /cart. */
+   have loaded it; without an attribute for it, it sits beside product-form.js. */
 const loadQuickAdd = ({ productCardSrc, productFormSrc }) => {
   if (window.productCardQuickAdd) return null;
   const src = productCardSrc || new URL('product-card.js', new URL(productFormSrc, location.href)).href;
+  // Safe to ignore a failure: the form then submits to /cart.
   return importAsset(src).catch(() => {});
 };
 
@@ -31,6 +44,19 @@ const stopVideos = (holder) => {
     video.removeAttribute('src');
     video.load();
   });
+};
+
+// before the column enters the page; without the quantity control the form still sends one
+const trimColumn = (column) => {
+  const quantity = column.querySelector('[data-quantity-field]');
+  if (quantity) {
+    const one = column.ownerDocument.createElement('input');
+    one.type = 'hidden';
+    one.name = quantity.name;
+    one.setAttribute('value', '1');
+    quantity.closest('[data-quantity-input]').before(one);
+  }
+  column.querySelectorAll(LEFT_OUT).forEach((part) => part.remove());
 };
 
 const prefixIds = (element, prefix) => {
@@ -54,6 +80,8 @@ class LookView {
     this.thumbs = find('[data-look-slot="thumbs"]');
     this.content = find('[data-look-product-content]');
     this.status = find('[data-look-status]');
+    // text appended to the status is then read without what was there (restoreVariant)
+    this.status.setAttribute('aria-atomic', 'false');
     this.abort = new AbortController();
     const { signal } = this.abort;
     this.dialog.addEventListener('click', (event) => this.onClick(event), { signal });
@@ -64,6 +92,9 @@ class LookView {
     // product-form.js marks "Add to cart" with data-loading while it adds
     this.addWatcher = new MutationObserver(() => this.afterAdd());
     this.addWatcher.observe(this.content, { subtree: true, attributeFilter: ['data-loading'] });
+    this.content.addEventListener('change', (event) => event.target.matches(VARIANT_SELECT) && this.changeVariant(event.target), { signal });
+    this.wide = matchMedia(WIDE_QUERY);
+    this.wide.addEventListener('change', () => this.redraw(), { signal });
   }
 
   open(link, detail) {
@@ -86,6 +117,8 @@ class LookView {
 
   reset() {
     this.product?.abort();
+    this.cancelVariant();
+    this.content.removeAttribute('tabindex');
     stopVideos(this.media);
     this.say();
   }
@@ -109,7 +142,8 @@ class LookView {
   /* ---- the look: media and product buttons, from its <template> ---- */
 
   showLook(look) {
-    this.looks = Array.from(this.root.querySelectorAll('[data-look]'));
+    // a look of one product is a plain link without a template: not one of the window's looks
+    this.looks = Array.from(this.root.querySelectorAll('[data-look]')).filter((other) => other.querySelector('[data-look-template]'));
     this.look = look;
     // cloneNode, not importNode: WebKit can leave imported elements (<video-player>) never upgraded by a later define
     const parts = look.querySelector('[data-look-template]').content.cloneNode(true);
@@ -150,14 +184,21 @@ class LookView {
   }
 
   isAdding() {
-    return !!this.content.querySelector('[name="add"][data-loading]');
+    return !!this.content.querySelector(ADD + '[data-loading]');
   }
 
+  // what had to wait for the add: the switch pressed, the variant answer, the other layout
   afterAdd() {
-    if (!this.waiting || this.isAdding()) return;
+    if (this.isAdding()) return;
     const change = this.waiting;
     this.waiting = null;
-    if (this.statusKey !== 'added') return; // rejected: its message stays, nothing moves by itself
+    // rejected: its message stays, nothing moves by itself
+    if (change && this.statusKey === 'added') this.switchAfterAdd(change);
+    this.settleVariant();
+    this.redraw();
+  }
+
+  switchAfterAdd(change) {
     const added = this.status.textContent;
     change();
     if (this.statusKey === 'added') return; // the press changed nothing
@@ -195,18 +236,25 @@ class LookView {
 
   async showProduct(href) {
     this.product?.abort(); // also ends the form binding of the product shown before
+    this.cancelVariant();
     this.waiting = null;
     const request = (this.product = new AbortController());
     const { signal } = request;
+    const focused = this.focusedControl();
     this.content.replaceChildren(); // never the old "Add to cart" under the new choice
+    if (focused) this.holdFocus(focused);
     const url = sameOrigin(href);
     if (!url) return location.assign(this.link.href);
+    this.productUrl = url;
+    this.sectionId = this.wantedSection();
     try {
       const [form] = await Promise.all([importAsset(this.root.dataset.productFormSrc), loadQuickAdd(this.root.dataset)]);
-      const html = await form.fetchHtml(form.productSectionUrl(url, SECTION_ID), signal);
+      const html = await form.fetchHtml(form.productSectionUrl(url, this.sectionId), signal);
       if (signal.aborted) return;
+      this.form = form;
       this.render(form, html);
       this.bind(form, url, signal);
+      this.refocus(focused);
       if (this.statusKey === 'loading') this.say(); // a position being shown stays
     } catch {
       if (!signal.aborted) location.assign(url);
@@ -216,24 +264,141 @@ class LookView {
   // used for the product and again for each variant of it
   render(form, html) {
     const doc = new DOMParser().parseFromString(html, 'text/html'); // inert: nothing in it is requested or run
-    const title = doc.querySelector('[id^="QuickViewTitle-"]');
-    if (!title) throw new Error('quick view markup missing');
-    const info = document.importNode(title.parentElement, true);
+    const source = this.sectionId === SECTION_ID ? this.quickViewColumn(doc) : doc.querySelector('[data-look-product-info]');
+    if (!source) throw new Error('product markup missing');
+    const info = document.importNode(source, true);
     prefixIds(info, this.dialog.id + '-');
     this.content.replaceChildren(info);
     form.installStyle(this.root, doc);
   }
 
+  quickViewColumn(doc) {
+    const column = doc.querySelector('[id^="QuickViewTitle-"]')?.parentElement;
+    if (column) trimColumn(column);
+    return column;
+  }
+
   bind(form, url, signal) {
     form.bindProductForm(this.content, {
       signal,
-      sectionUrl: (optionValues) => form.productSectionUrl(url, SECTION_ID, optionValues),
+      sectionUrl: (optionValues) => form.productSectionUrl(url, this.sectionId, optionValues),
       render: (html) => this.render(form, html),
       say: (key, text) => this.say(key, text),
       opener: this.link, // the cart drawer returns the focus there
       // an add of a product no longer on screen leaves the window open
       onAdded: () => signal.aborted || this.dialog.close()
     });
+  }
+
+  /* ---- the select of the phone column: one value per variant ---- */
+
+  changeVariant(select) {
+    const input = this.content.querySelector(VARIANT_ID);
+    if (!input) return;
+    input.value = select.value; // in the same event: "Add to cart" sends the new choice
+    this.cancelVariant();
+    const request = (this.variant = new AbortController());
+    // the price on screen is the old one until the answer: the column is busy
+    this.content.setAttribute('aria-busy', 'true');
+    // "adding" stays; a "loading" already there is not said again
+    if (!this.isAdding() && this.statusKey !== 'loading') this.say('loading');
+    const url = this.variantUrl(select.value);
+    this.form
+      .fetchHtml(this.form.productSectionUrl(url, PHONE_SECTION_ID), request.signal)
+      .then((html) => () => this.swapVariant(url, html), () => () => this.restoreVariant())
+      .then((settle) => {
+        if (request.signal.aborted) return;
+        this.settle = settle;
+        this.settleVariant();
+      });
+  }
+
+  cancelVariant() {
+    this.variant?.abort();
+    this.settle = null;
+    this.content.removeAttribute('aria-busy');
+  }
+
+  // waits for a running add: a swap would take its button away, and with it the outcome
+  settleVariant() {
+    if (!this.settle || this.isAdding()) return;
+    const settle = this.settle;
+    this.settle = null;
+    this.content.removeAttribute('aria-busy');
+    settle();
+  }
+
+  swapVariant(url, html) {
+    const focused = this.focusedControl();
+    try {
+      this.render(this.form, html);
+    } catch {
+      return this.restoreVariant(); // says "error": the old variant stays
+    }
+    this.productUrl = url;
+    this.refocus(focused);
+    if (this.statusKey === 'loading') this.say();
+  }
+
+  // back to the variant whose price is on screen: the option the server marked
+  restoreVariant() {
+    const select = this.content.querySelector(VARIANT_SELECT);
+    const shown = Array.from(select.options).find((option) => option.defaultSelected);
+    select.value = shown.value;
+    this.content.querySelector(VARIANT_ID).value = shown.value;
+    if (this.statusKey === 'failed') return; // a rejected add stays readable
+    if (this.statusKey !== 'added') return this.say('error');
+    // appended, not rewritten: "Added" stays on screen and is not read a second time
+    this.statusKey = 'error';
+    this.status.append(' ' + this.status.dataset.error);
+  }
+
+  variantUrl(variantId) {
+    const url = new URL(this.productUrl);
+    url.searchParams.set('variant', variantId);
+    return url.href;
+  }
+
+  /* ---- the other layout, and the focus across a swap ---- */
+
+  wantedSection() {
+    return this.wide.matches ? SECTION_ID : PHONE_SECTION_ID;
+  }
+
+  // the window crossed the breakpoint: the same product and variant in the other layout
+  redraw() {
+    if (!this.dialog.open || this.isAdding() || this.sectionId === this.wantedSection()) return;
+    const variantId = this.content.querySelector(VARIANT_ID)?.value;
+    this.showProduct(variantId ? this.variantUrl(variantId) : this.productUrl);
+    if (!this.statusKey) this.say('loading');
+  }
+
+  // the control of the column the customer is on, as a selector its replacement matches
+  focusedControl() {
+    const active = document.activeElement;
+    if (!this.content.contains(active)) return null;
+    if (active === this.content) return this.heldFocus; // still waiting since an earlier swap
+    const id = active.getAttribute('id');
+    if (id) return '#' + CSS.escape(id);
+    return active.matches(LINK) ? LINK : ADD;
+  }
+
+  // while the column is empty it has the focus itself, which so stays in the window
+  holdFocus(selector) {
+    this.heldFocus = selector;
+    this.content.tabIndex = -1;
+    this.content.focus({ preventScroll: true });
+  }
+
+  refocus(selector) {
+    const active = document.activeElement;
+    // anywhere else: the customer moved on meanwhile
+    if (selector && [document.body, this.dialog, this.content].includes(active)) {
+      const twins = [selector, ...FOCUS_FALLBACKS].map((one) => this.content.querySelector(one + ':not(:disabled)'));
+      twins.find(Boolean)?.focus();
+    }
+    // taking tabindex from a focused element would drop the focus
+    if (document.activeElement !== this.content) this.content.removeAttribute('tabindex');
   }
 }
 

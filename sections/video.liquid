@@ -190,6 +190,25 @@
   {% endstyle %}
 {%- endif -%}
 
+{%- if section.settings.play_hover_color != blank -%}
+  {%- liquid
+    # Opaque, so that the picture behind cannot change the contrast of the glyph on the disc.
+    assign play_hover_color = section.settings.play_hover_color | color_modify: 'alpha', 1
+    assign white_contrast = play_hover_color | color_contrast: '#ffffff'
+    assign play_hover_icon = '#000000'
+    # Above 3, not from 3: the filter rounds, so 3.0 can stand for a ratio just under it. Black is safe there.
+    if white_contrast > 3
+      assign play_hover_icon = '#ffffff'
+    endif
+  -%}
+  {% style %}
+    #shopify-section-{{ section.id }} {
+      --stf-s-video-play-hover: {{ play_hover_color }};
+      --stf-s-video-play-hover-icon: {{ play_hover_icon }};
+    }
+  {% endstyle %}
+{%- endif -%}
+
 {% comment %}
   CSS notes (kept out of the shipped stylesheet). --stf-s-video-ratio and --stf-s-video-phone-ratio are set per section by the style tag above.
   .s-video: --stf-parent-align is the existing contract read by header blocks
@@ -199,8 +218,8 @@
   .s-video__media: the transparent poster in the markup lets the cover image below show through; without it Chromium paints an opaque grey box until playback
   .s-video__toggle: covers the whole frame; the video script shows it, so without JS the native controls stay clickable
   .s-video__player:has(> … :focus-visible)::after: two-colour ring above the picture around the whole frame, a single outline can vanish into a picture; the disc can be off screen (Firefox does not scroll a partly visible element on focus). It replaces the button outline
-  .s-video__icon: the light and dark rings keep the disc visible on any picture whatever the scheme; hover tints it with 16% of the text colour
-  .s-video__player[data-state='playing'] .s-video__icon: the disc fades out while playing and returns on hover and keyboard focus; on touch screens the autoplay pause button stays visible (WCAG 2.2.2)
+  .s-video__icon: dim disc and white glyph whatever the scheme (60% black keeps the glyph 5.7:1 on a white picture); hover on the frame fills it with --stf-s-video-play-hover and colours the glyph with --stf-s-video-play-hover-icon (both printed per section when the setting has a value; without them the disc keeps its resting colours)
+  .s-video__player[data-state='playing'] .s-video__icon: the disc fades out while playing and returns on keyboard focus. Only the autoplay pause button also returns on hover and stays on touch screens (WCAG 2.2.2)
   .s-video__player[data-error] > [data-video-status]: video-player.js sets data-error when playback fails; the line it wrote leaves visually-hidden for the bottom of the frame, below the disc, and presses go through it to the button. Until then it is transparent as well, so Chromium does not count its move as a layout shift
   .s-video__player[data-state] .s-video__icon::after: loading arc; base.css reduced motion stops it, the gap still marks loading
 {% endcomment %}
@@ -291,16 +310,14 @@
 
   .s-video__icon {
     --stf-icon-size: var(--stf-size-24);
+    --stf-local-s-video-disc: color-mix(in srgb, var(--stf-color-overlay) 60%, transparent);
     position: relative;
-    width: var(--stf-size-64);
-    height: var(--stf-size-64);
+    width: var(--stf-size-56);
+    height: var(--stf-size-56);
     border-radius: var(--stf-radius-full);
-    color: var(--stf-scheme-text);
-    background-color: var(--stf-scheme-bg);
-    box-shadow:
-      0 0 0 var(--stf-border-thin) var(--stf-color-on-media),
-      0 0 0 var(--stf-border-bold) var(--stf-color-scrim);
-    transition: opacity var(--stf-duration-base) var(--stf-ease-out);
+    color: var(--stf-color-on-media);
+    background-color: var(--stf-local-s-video-disc);
+    transition: opacity var(--stf-duration-base) var(--stf-ease-out), background-color var(--stf-duration-base) var(--stf-ease-out), color var(--stf-duration-base) var(--stf-ease-out);
   }
 
   .s-video__player:not([data-state='playing']) .s-video__toggle-pause,
@@ -318,8 +335,12 @@
 
   @media (hover: hover) {
     .s-video__toggle:hover > .s-video__icon {
+      color: var(--stf-s-video-play-hover-icon, var(--stf-color-on-media));
+      background-color: var(--stf-s-video-play-hover, var(--stf-local-s-video-disc));
+    }
+
+    .s-video__player[data-mode='auto'] .s-video__toggle:hover > .s-video__icon {
       opacity: 1;
-      background-color: color-mix(in srgb, var(--stf-scheme-text) 16%, var(--stf-scheme-bg));
     }
   }
 
@@ -470,6 +491,13 @@
         { "value": "square", "label": "t:video.settings.shape.options.square" }
       ],
       "default": "wide"
+    },
+    {
+      "type": "color",
+      "id": "play_hover_color",
+      "label": "t:video.settings.play_hover_color.label",
+      "info": "t:video.settings.play_hover_color.info",
+      "default": "#ff0000"
     },
     {
       "type": "color_scheme",
