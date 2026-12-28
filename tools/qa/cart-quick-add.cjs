@@ -3,9 +3,9 @@
  * Từ tools/: STORE_PASSWORD=… QA_BASE=http://127.0.0.1:9239 QA_NO_POPUP=1 MSYS_NO_PATHCONV=1 node qa/cart-quick-add.cjs <mode> [chromium|webkit] [widths=1440,375]
  *   empty      /cart trống, thêm nhanh bằng chuột và Enter: không mở ngăn giỏ, không tải trang, 1 dòng, cart:updated = 1, focus [data-cart-items] (FIX-45)
  *   collection /collections/all: ngăn giỏ mở, Esc -> focus về nút, đếm request ?sections= (N2)
- *   fail       như empty nhưng chặn cart-drawer-update.js: vẫn thêm được hàng, nút không kẹt (J2)
+ *   fail       như empty nhưng chặn cart-drawer-update.js: thêm được hàng, trang tự tải lại đúng 1 lần, nút không kẹt (J2)
  *   twice      /cart trống: thêm, xóa dòng, thêm lại: mỗi lần đúng 1 POST và 1 cart:updated (J3)
- *   late       /cart trống: đóng ngăn giỏ TRƯỚC khi trang giỏ làm mới xong (làm chậm 2 s): focus vẫn về [data-cart-items]
+ *   late       /cart trống: bấm Esc TRƯỚC khi trang giỏ làm mới xong (làm chậm 2 s): focus vẫn về [data-cart-items]
  * WebKit cần QA_BASE=https://127.0.0.1:9242 (H2=1 node qa/gzip-proxy.mjs 9242). Thoát 0 PASS, 1 FAIL, 2 lỗi công cụ. Dọn giỏ khi xong.
  */
 const { openPreview, check429 } = require('./preview.cjs');
@@ -101,13 +101,14 @@ const cases = {
   async fail(page, traffic, width) {
     await page.route('**/cart-drawer-update.js*', (route) => route.abort());
     await fresh(page, traffic);
+    // cart-page.js cannot redraw without the module: it reloads the page, once, so the new line still shows
+    let reloads = 0;
+    page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) reloads += 1; });
     await press(page, 'cart-page', 'mouse');
-    const opened = await waitDrawer(page);
-    await page.waitForTimeout(2000);
-    await closeByEsc(page);
+    await page.waitForTimeout(6000);
     const s = await state(page);
     const count = (await cart(page, 'cart.js')).item_count;
-    report(`${width} import blocked`, opened && count === 1 && !s.stuck && s.focus === 'opener', { opened, count, ...s, ...traffic });
+    report(`${width} import blocked`, !s.drawer && reloads === 1 && traffic.add === 1 && count === 1 && s.lines === 1 && !s.stuck, { reloads, count, ...s, ...traffic });
   },
 
   async twice(page, traffic, width) {
@@ -141,12 +142,12 @@ const cases = {
     await fresh(page, traffic);
     hold = true;
     await press(page, 'cart-page', 'enter');
-    await waitDrawer(page);
+    await page.waitForResponse((res) => /\/cart\/add/.test(res.url()), { timeout: 8000 });
     await closeByEsc(page);
     const early = await state(page);
-    await page.waitForTimeout(3500);
+    await page.waitForTimeout(5000);
     const s = await state(page);
-    report(`${width} closed before page refresh`, early.lines === 0 && s.lines === 1 && s.focus === 'items', { early: early.focus, earlyLines: early.lines, ...s });
+    report(`${width} Escape before page refresh`, !early.drawer && early.lines === 0 && !s.drawer && s.lines === 1 && s.focus === 'items', { early: early.focus, earlyLines: early.lines, ...s });
   },
 };
 
