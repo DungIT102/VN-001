@@ -114,7 +114,41 @@
     <script src="{{ 'product-card.js' | asset_url }}" defer></script>
     <script type="module" src="{{ 'product-set.js' | asset_url }}"></script>
     <script type="module" src="{{ 'outfit-set.js' | asset_url }}"></script>
+    {%- if settings.card_quick_view_show -%}
+      {%- comment -%}
+        A section cannot know whether another one already printed the quick view shell, and its ids are fixed. Inside a
+        template they do not count; outfit-set.js moves one copy to the end of body when the page has none.
+      {%- endcomment -%}
+      <template data-quick-view-template>
+        {%- render 'quick-view-dialog', scheme: settings.card_quick_view_color_scheme.id -%}
+      </template>
+    {%- endif -%}
   {%- endif -%}
+{%- endif -%}
+
+{%- if section.settings.product_background != blank -%}
+  {%- liquid
+    # Text on the chosen colour cannot follow the scheme. A see-through colour is mixed into the scheme background and printed
+    # solid: the select paints the ground again inside the card, and two see-through layers would not match the text colour.
+    assign ground = section.settings.product_background
+    if ground.alpha < 1
+      assign ground_percent = ground.alpha | times: 100
+      assign ground = ground | color_modify: 'alpha', 1 | color_mix: section.settings.color_scheme.settings.background, ground_percent
+    endif
+    # Pure black, not an off-black: only black and white together reach 4.5:1 on every solid colour.
+    assign white_contrast = ground | color_contrast: '#ffffff'
+    assign black_contrast = ground | color_contrast: '#000000'
+    assign ground_text = '#000000'
+    if white_contrast > black_contrast
+      assign ground_text = '#ffffff'
+    endif
+  -%}
+  {% style %}
+    #shopify-section-{{ section.id }} {
+      --stf-sn-outfit-set-media-background: {{ ground }};
+      --stf-sn-outfit-set-media-color: {{ ground_text }};
+    }
+  {% endstyle %}
 {%- endif -%}
 
 {% comment %}
@@ -246,6 +280,12 @@
         { "value": "right", "label": "t:outfits.settings.image_side.options.right" }
       ],
       "default": "left"
+    },
+    {
+      "type": "color",
+      "id": "product_background",
+      "label": "t:outfits.settings.product_background.label",
+      "info": "t:outfits.settings.product_background.info"
     },
     {
       "type": "color_scheme",

@@ -3,10 +3,10 @@
 File: `snippets/scroll-row.liquid`
 Liên quan: [scroll-row-js.md](scroll-row-js.md) · [_product-videos-liquid.md](_product-videos-liquid.md) · [_product-style-with-liquid.md](_product-style-with-liquid.md) · [carousel-liquid.md](carousel-liquid.md)
 
-Snippet viết tay, PRD-19d; PRD-19e thêm biến thể `arrows: 'over'`. Nó vẽ một hàng cuộn ngang: tiêu đề, hai nút mũi tên, danh sách mục. CSS lo cuộn và snap; custom element `<scroll-row>` lo mũi tên và kéo bằng chuột (PRD-37). Trách nhiệm duy nhất: khung của hàng. Mục bên trong do nơi gọi dựng và tạo kiểu.
+Snippet viết tay, PRD-19d; PRD-19e thêm biến thể `arrows: 'over'`. Nó vẽ một hàng cuộn ngang: tiêu đề, hai nút mũi tên, danh sách mục, và (tùy chọn) hàng dấu vị trí. CSS lo cuộn và snap; custom element `<scroll-row>` lo mũi tên và kéo bằng chuột (PRD-37). Trách nhiệm duy nhất: khung của hàng. Mục bên trong do nơi gọi dựng và tạo kiểu.
 
 ## 0. Trước khi sửa tay
-- Hợp đồng: `data-row-prev`, `data-row-next`, `data-row-list` (JS đọc), class `scroll-row__item` (nơi gọi phải gắn), `data-static` và `data-dragging` (JS ghi, CSS đọc).
+- Hợp đồng: `data-row-prev`, `data-row-next`, `data-row-list` (JS đọc), class `scroll-row__item` (nơi gọi phải gắn), `data-static` và `data-dragging` (JS ghi, CSS đọc); với dấu: `data-row-dots`, `data-text-dot` (JS đọc), class `scroll-row__dot` (JS gắn, CSS đọc).
 - **Bẫy:** `heading` in nguyên văn, không escape. Chữ thuần phải `| escape` trước khi truyền.
 - **Bẫy:** `items` phải là các `<li>`; gói thêm `div` thì `ul` sai cấu trúc và JS quan sát nhầm phần tử.
 
@@ -32,6 +32,7 @@ Snippet viết tay, PRD-19d; PRD-19e thêm biến thể `arrows: 'over'`. Nó v�
 | `items` | string | có | — | các `<li class="scroll-row__item">`, gom bằng `capture` |
 | `heading` | string | không | trống | HTML an toàn; trống thì không in `<h2>` |
 | `class` | string | không | trống | class thêm ở gốc |
+| `dots` | boolean | không | trống | `true`: in một nhóm rỗng sau danh sách để `scroll-row.js` điền dấu vị trí. Trống: không in gì |
 | `arrows` | string | không | trống | `'over'`: thêm `scroll-row--over`, mũi tên nằm đè lên hàng; trống: ở header |
 
 Ví dụ:
@@ -68,11 +69,13 @@ scroll-row.scroll-row#<id>
 ├─ div.scroll-row__header
 │    ├─ h2.scroll-row__heading          (khi heading khác rỗng)
 │    └─ div.scroll-row__controls → button[data-row-prev] · button[data-row-next]
-└─ ul.scroll-row__list[role=list][data-row-list] → items
+├─ ul.scroll-row__list[role=list][data-row-list] → items
+└─ div.scroll-row__dots[role=group][aria-label][data-row-dots][data-text-dot]   (chỉ khi dots; rỗng, JS điền button)
 script scroll-row.js (type="module")
 ```
 - Nút tên "Previous: <label>" và "Next: <label>" (`scroll_row.previous`, `scroll_row.next`): hai hàng trên một trang vẫn phân biệt được.
 - `role="list"`: giữ ngữ nghĩa danh sách khi CSS bỏ dấu đầu dòng; quy ước chung của theme (`base.css:435`, `cart-drawer-liquid.md`, `main-cart-liquid.md`).
+- Nhóm dấu (khi `dots`): tên "Positions: <label>" (khóa mới `scroll_row.positions`); nhãn từng dấu là `carousel.go_to_slide` ("Go to slide X of Y"), Liquid in sẵn chỗ thay `[index]`, `[count]` vào `data-text-dot` để JS không cần chuỗi dịch riêng.
 - Thẻ `<script>` in mỗi lần render; module cùng URL chỉ chạy một lần.
 
 ## 4. CSS (tầng 3)
@@ -84,9 +87,10 @@ script scroll-row.js (type="module")
 | `[aria-disabled='true']` | mờ đi khi ở đầu hoặc cuối |
 | `.scroll-row .scroll-row__list` | hai class thắng `ul[role='list'] { padding: 0 }`; padding 4px bù margin âm 4px để vòng focus không bị cắt |
 | `prefers-reduced-motion: no-preference` | chỉ khi đó mới `scroll-behavior: smooth` |
-| `scripting: none` | ẩn mũi tên, trả lại thanh cuộn `thin` |
+| `scripting: none` | ẩn mũi tên và hàng dấu, trả lại thanh cuộn `thin` |
 | `(hover: hover) and (pointer: fine)` | `cursor: grab` khi đã có script và hàng không `data-static`; dùng `:where` để yếu hơn luật đang kéo |
 | `[data-dragging]` | tắt `scroll-snap-type` và cuộn mượt để danh sách bám theo chuột; `user-select: none`; cả link và nút hiện `cursor: grabbing` |
+| `.scroll-row__dots` và `.scroll-row__dot` | dấu vị trí, mục 4.2 |
 | `(width < 48em) and (hover: none)` | ẩn mũi tên (và cả header khi không có tiêu đề) |
 | `.scroll-row--over` | `position: relative; display: flow-root` để margin âm của danh sách không lọt ra ngoài, đỉnh gốc trùng đỉnh ảnh |
 | `.scroll-row--over .scroll-row__arrow` | nền đặc `--stf-scheme-bg`, viền trong suốt (hiện ở forced-colors), quầng nền quanh khi `:focus-visible` vì vòng focus nằm trên ảnh |
@@ -100,15 +104,38 @@ Chiều rộng mục do nơi gọi quyết: snippet chỉ đặt `flex: none`, `
 **Giải pháp.** JS kéo hàng (chỉ chuột, xem [scroll-row-js.md](scroll-row-js.md) mục 3.5); CSS đọc `data-dragging`. Cảm ứng giữ vuốt sẵn có của trình duyệt. Điều kiện ẩn gồm cả hai vế: hẹp hơn 48em **và** không có hover, nên cửa sổ hẹp dùng chuột vẫn còn mũi tên. Áp cho mọi nơi gọi.
 **Ưu.** Không tham số mới, nơi gọi không phải sửa. **Nhược.** Trên điện thoại, người không vuốt được thì không còn nút trong hàng.
 
+### 4.2 Dấu vị trí (`home-feedback-2`)
+**Vấn đề.** Người dùng muốn các dấu kiểu video mẫu (chấm nhỏ, vị trí hiện tại là vạch dài) thay dòng "View all" của New In. Ai đã lưu `show_view_all` = `true` vẫn có link; mặc định mới của `collection-tabs` là `false`.
+
+**Giải pháp.**
+| Cách viết | Vì sao |
+|---|---|
+| Hộp bấm là `button` cao `--stf-size-24`, hai dấu vẽ bằng `::before` (chấm) và `::after` (vạch) | vùng chạm lớn hơn hình vẽ |
+| Dấu hiện tại: ẩn chấm, hiện vạch; các dấu sau nó `translate` thêm `--stf-local-scroll-row-travel` | chỉ đổi `translate`, `transform`, `opacity`, không xê dịch bố cục |
+| `--stf-local-scroll-row-travel: min(var(--stf-size-40), 5vw)`, chừa sẵn bằng `padding-inline-end` | 12 dấu vẫn vừa ở 320px |
+| `min-height: var(--stf-size-24)` | giữ chỗ trước khi JS điền (CLS 0) |
+| `visibility: hidden` khi `:not(:defined)` hoặc `data-static` | không có dấu chết, chỗ vẫn giữ |
+| `transition` nằm trong khối `prefers-reduced-motion: no-preference` | reduced motion thì đổi ngay |
+| `forced-colors`: `ButtonText`, `Highlight` | màu nền tác giả bị thay ở chế độ này |
+| `:dir(rtl)` đảo `transform-origin` và chiều `translate` | đúng phải sang trái |
+
+Nút chỉnh công khai:
+| Biến | Tác dụng | Mặc định | Nơi đặt |
+|---|---|---|---|
+| `--stf-scroll-row-dots-bleed` | cho hàng dấu lấn ra lề đệm của nơi gọi (`margin-inline` âm) | `0px` | `sections/collection-tabs.liquid`: `var(--stf-layout-padding)` |
+
+**Ưu.** Không truyền `dots` thì HTML như cũ. **Nhược.** Dấu được co lại (`flex: 0 1`, `min-width: 0`) nên quá nhiều dấu thì hộp bấm có thể hẹp hơn 24px (đọc từ CSS, chưa đo); hiện nơi gọi duy nhất giới hạn `products_per_tab` tối đa 12. Không còn link "View all" mặc định ở New In.
+
 ## 5. Truy cập và trạng thái
 | Trạng thái | Kết quả |
 |---|---|
 | Ở đầu | Prev `aria-disabled="true"`, vẫn focus được |
 | Ở cuối | Next `aria-disabled="true"` |
 | Thấy đủ mọi mục | `data-static`, hai mũi tên ẩn, không kéo được |
+| Có dấu, từ 2 điểm dừng | mỗi dấu là `button` có tên; dấu hiện tại có `aria-current="true"` |
 | Đang kéo, tới khi hàng đứng yên | `data-dragging` |
 | Cảm ứng hẹp hơn 48em | không mũi tên, vuốt |
-| Không JS | không mũi tên, cuộn được |
+| Không JS | không mũi tên, không dấu, cuộn được |
 
 Dùng `aria-disabled` thay `disabled` để không mất focus (task T03a, LƯU Ý 1).
 
@@ -119,7 +146,7 @@ Dùng `aria-disabled` thay `disabled` để không mất focus (task T03a, LƯU 
 | `blocks/_product-style-with.liquid` | `product-style-with__row` | trống |
 | `sections/product-recommendations.liquid` (hàng gợi ý, hàng đã xem) | `product-recommendations__row product-recommendations__grid` (+ `--bordered`) | `over` |
 | `sections/featured-collections.liquid` | `featured-collections__row` | `over` |
-| `sections/collection-tabs.liquid` (hàng thật và khuôn rỗng) | `row_class` | `over` |
+| `sections/collection-tabs.liquid` (hàng thật và khuôn rỗng; **truyền `dots: true`**) | `row_class` | `over` |
 | `sections/shop-the-image.liquid` | `row_class` | `over` |
 | `sections/main-cart.liquid` (gợi ý bộ sưu tập, gợi ý sản phẩm) | `main-cart__suggestions main-cart__suggestions--collections` / `--products` | trống |
 
@@ -128,7 +155,7 @@ Hàng đã xem render với `items: ''`; JS xếp đủ `<li>` rồi mới đưa
 Xem [impact-map.md](impact-map.md).
 
 ## 7. Tự kiểm tra khi sửa
-1. `shopify theme check --path .`: 0 error. CSS (`node qa/css-size.cjs ../snippets/scroll-row.liquid` từ `tools/`): 3.079 B min / 1.026 B gzip (2026-12-28; trước PRD-37: 2.594 / 895).
+1. `shopify theme check --path .`: 0 error. CSS (`node qa/css-size.cjs ../snippets/scroll-row.liquid` từ `tools/`): số 3.079 B min / 1.026 B gzip đo trước khi thêm dấu, đã cũ; chưa đo lại riêng file này.
 2. 375px, hàng dài: đầu hàng Prev `aria-disabled="true"`; bấm Next tới cuối thì Next `aria-disabled="true"`.
 3. Hàng đủ chỗ (video ở lưới 1440, 5 mục): có `data-static`, mũi tên ẩn.
 4. Tắt JS: 0 mũi tên hiện, hàng vẫn cuộn.
@@ -136,8 +163,10 @@ Xem [impact-map.md](impact-map.md).
 6. Hai hàng trên trang: id khác nhau, tên mũi tên khác nhau.
 7. Hàng `over`: tâm mũi tên lệch tâm ảnh ≤ 4px; bấm vào thẻ giữa hai mũi tên vẫn mở được.
 8. (PRD-37) Cửa sổ 375px giả lập cảm ứng: 0 mũi tên, vuốt được; 375px dùng chuột: còn mũi tên. 1440px: kéo hàng 200px thì hàng dừng ở mép một thẻ (± 2px), không mở link.
+9. (`home-feedback-2`) New In ở 320px với 12 sản phẩm: mọi dấu nằm trong khung, không cuộn ngang, mỗi hộp bấm ≥ 24×24; CLS 0; bật forced-colors vẫn thấy dấu.
+10. Nơi gọi không truyền `dots`: HTML không có `scroll-row__dots`.
 
-Cập nhật tài liệu này khi: thêm nơi gọi, đổi tham số, `data-row-*` hoặc `data-dragging`, hoặc đổi biến `--stf-scroll-row-*`.
+Cập nhật tài liệu này khi: thêm nơi gọi, đổi tham số (kể cả `dots`), `data-text-dot`, `data-row-*` hoặc `data-dragging`, hoặc đổi biến `--stf-scroll-row-*`.
 
 ## Câu hỏi mở
 - Không có.

@@ -201,6 +201,18 @@
   </header>
 </site-header>
 
+{%- if section.settings.sticky -%}
+  {%- comment -%} Publishes the header height while the DOM is still small, so the deferred site-header.js does not restyle the whole page. Must stay right after </site-header>. A hidden header (height 0) is left unwritten so the CSS fallback applies; the braces let a second header declare the constant again. {%- endcomment -%}
+  <script>
+    {
+      const header = document.currentScript?.previousElementSibling;
+      if (header?.matches('site-header') && header.offsetHeight) {
+        document.documentElement.style.setProperty('--stf-sh-height', header.offsetHeight + 'px');
+      }
+    }
+  </script>
+{%- endif -%}
+
 {%- if has_drawer -%}
   {%- render 'menu-drawer',
     section_id: section.id,

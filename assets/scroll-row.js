@@ -1,6 +1,7 @@
-/* scroll-row: the arrow buttons and the mouse drag of a horizontal list; CSS owns the scrolling, snapping and smoothness.
-   An IntersectionObserver on the first and last item (no layout read while scrolling) marks the ends: aria-disabled on the
-   arrow (not disabled: focus stays), data-static on the root when both are in view. */
+/* scroll-row: the arrow buttons, the mouse drag and the position dots of a horizontal list; CSS owns the scrolling,
+   snapping and smoothness. An IntersectionObserver on the items (no layout read while scrolling) marks the ends
+   (aria-disabled on the arrow, not disabled: focus stays; data-static on the root when both are in view) and, in a row
+   with [data-row-dots], the current position (aria-current). Without dots only the first and last item are watched. */
 const PAGE_SHARE = 0.9; // of the visible width, so the item cut off at the edge stays in view after a step
 const FULLY_SEEN = 0.99; // sub-pixel widths keep a whole item just under 1
 const DRAG_THRESHOLD = 5; // px of horizontal travel; up to it the press is still a click
@@ -17,6 +18,19 @@ function distanceToStart(list, item) {
   const own = item.getBoundingClientRect();
   return isRtl(list) ? own.right - box.right + inset : own.left - box.left - inset;
 }
+
+// scrollLeft of every item put on the start edge, held within what the row can scroll
+function itemEdges(list) {
+  const current = list.scrollLeft;
+  const max = list.scrollWidth - list.clientWidth;
+  const [lowest, highest] = isRtl(list) ? [-max, 0] : [0, max];
+  return [...list.children]
+    .map((item) => Math.min(highest, Math.max(lowest, current + distanceToStart(list, item))));
+}
+
+// Where the row can come to rest: the last items share the end of the scroll
+const stopsOf = (list) => itemEdges(list)
+  .filter((edge, index, edges) => !index || Math.abs(edge - edges[index - 1]) > EDGE_SLACK);
 
 /* Mouse drag (touch and pen keep the native swipe). Dropped, the row goes to the next item edge the way it was dragged,
    or to the nearest one after a short drag. data-dragging lasts from the threshold until the row has come to rest there:
@@ -85,12 +99,8 @@ class RowDrag {
 
   // travel: how far the drag scrolled the row, signed like scrollLeft, so the same holds in RTL
   restingEdge(travel) {
-    const { list } = this;
-    const current = list.scrollLeft;
-    const max = list.scrollWidth - list.clientWidth;
-    const [lowest, highest] = isRtl(list) ? [-max, 0] : [0, max];
-    const edges = [...list.children]
-      .map((item) => Math.min(highest, Math.max(lowest, current + distanceToStart(list, item))));
+    const current = this.list.scrollLeft;
+    const edges = itemEdges(this.list);
     const way = Math.abs(travel) < DIRECTED_TRAVEL ? 0 : Math.sign(travel); // 0 keeps every edge in the running
     const ahead = edges.filter((edge) => (edge - current) * way >= -EDGE_SLACK);
     return (ahead.length ? ahead : edges)
@@ -135,6 +145,81 @@ class RowDrag {
   }
 }
 
+/* One button per stop of the row, in [data-row-dots]; none when there is a single stop. Rebuilt when the row or its items
+   change size (also a row that was hidden); buttons that stay are reused, so the focus stays on them. */
+class RowDots {
+  constructor(list, box, drag, signal) {
+    this.list = list;
+    this.box = box;
+    this.drag = drag;
+    this.current = 0; // index of the first item in full view
+    box.addEventListener('click', (event) => this.press(event.target.closest('button')), { signal });
+    this.sizes = new ResizeObserver(() => this.build());
+    this.sizes.observe(list);
+    this.sizes.observe(list.firstElementChild);
+  }
+
+  build() {
+    if (!this.list.clientWidth) return; // hidden (another tab): kept as it is until shown
+    const stops = stopsOf(this.list).length;
+    const count = stops > 1 ? stops : 0;
+    const dots = this.box.children;
+    if (dots.length === count) return;
+    const hadFocus = this.box.contains(document.activeElement);
+    while (dots.length > count) dots[dots.length - 1].remove();
+    while (dots.length < count) this.box.append(this.createDot());
+    const text = this.box.dataset.textDot;
+    Array.from(dots, (dot, index) =>
+      dot.setAttribute('aria-label', text.replace('[index]', index + 1).replace('[count]', count)));
+    this.paint();
+    if (hadFocus) this.keepFocus();
+  }
+
+  createDot() {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'scroll-row__dot';
+    return dot;
+  }
+
+  // The focused dot is gone: the current one takes over, or the first item when no dot is left
+  keepFocus() {
+    if (this.box.contains(document.activeElement)) return;
+    const target = this.box.querySelector('[aria-current]') || this.list.querySelector('a[href]:not([tabindex="-1"]), button');
+    target?.focus({ preventScroll: true });
+  }
+
+  // seen: item -> in full view, as the observer of the row last reported it
+  mark(seen) {
+    const items = [...this.list.children];
+    const index = seen.get(items.at(-1)) ? items.length - 1 : items.findIndex((item) => seen.get(item));
+    if (index < 0) return; // between two stops of items nearly as wide as the view: the mark stays
+    this.current = index;
+    this.paint();
+  }
+
+  paint() {
+    const dots = this.box.children;
+    const current = Math.min(this.current, dots.length - 1);
+    Array.from(dots, (dot, index) => {
+      if (index === current) dot.setAttribute('aria-current', 'true');
+      else dot.removeAttribute('aria-current');
+    });
+  }
+
+  press(dot) {
+    if (!dot) return;
+    this.drag.release();
+    const left = stopsOf(this.list)[Array.prototype.indexOf.call(this.box.children, dot)];
+    // no behavior given: CSS scrolls smoothly, and jumps with reduced motion
+    this.list.scrollTo({ left });
+  }
+
+  disconnect() {
+    this.sizes.disconnect();
+  }
+}
+
 class ScrollRow extends HTMLElement {
   connectedCallback() {
     this.list = this.querySelector('[data-row-list]');
@@ -150,19 +235,22 @@ class ScrollRow extends HTMLElement {
     this.prev.addEventListener('click', () => this.step(this.prev, -1), { signal });
     this.next.addEventListener('click', () => this.step(this.next, 1), { signal });
     this.list.addEventListener('focusin', (event) => this.reveal(event.target), { signal });
+    const box = this.querySelector('[data-row-dots]');
+    this.dots = box && new RowDots(this.list, box, this.drag, signal);
 
     const seen = new Map();
     this.observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => seen.set(entry.target, entry.intersectionRatio >= FULLY_SEEN));
       this.markEnds(seen.get(first), seen.get(last));
+      this.dots?.mark(seen);
     }, { root: this.list, threshold: FULLY_SEEN });
-    this.observer.observe(first);
-    this.observer.observe(last);
+    (this.dots ? [...this.list.children] : [first, last]).forEach((item) => this.observer.observe(item));
   }
 
   disconnectedCallback() {
     this.controller?.abort();
     this.observer?.disconnect();
+    this.dots?.disconnect();
     this.drag?.release();
   }
 

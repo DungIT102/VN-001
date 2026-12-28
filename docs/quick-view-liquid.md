@@ -9,7 +9,8 @@ Section này KHÔNG nằm trong template nào. Nó là một "điểm cuối" (e
 - Nguồn sự thật: file thật + `docs/plans/quick-view.md` (Biên bản chốt 2026-12-10/11). Không có generator.
 - **Hợp đồng ngầm (đổi là gãy mà không báo lỗi), từ PRD-17r chia hai nửa:**
   - Với `quick-view.js`: gốc `.quick-view[data-quick-view-content]`; tiêu đề có `id="QuickViewTitle-<product.id>"` (JS dùng `[id^="QuickViewTitle-"]`).
-  - Với `product-form.js` (qua `bindProductForm`, xem [product-form-js.md](product-form-js.md) mục 2): `form[data-product-form]` (trước PRD-17r là `data-quick-view-form`), radio `input[data-option-input]` (trước là `name^="quick-view-option-"`), ô số `[data-quantity-field]`, nút `[data-quantity-action]`, vỏ `[data-quantity-input]`, nút Buy it now `name="return_to"`. Id radio `QuickView-<product.id>-<option.position>-<chỉ số>` do snippet `variant-options` sinh từ `id_prefix`; JS lấy lại focus bằng id này sau khi thay nội dung.
+  - Với `product-form.js` (qua `bindProductForm`, xem [product-form-js.md](product-form-js.md) mục 2): `form[data-product-form]` (trước PRD-17r là `data-quick-view-form`), radio `input[data-option-input]` (trước là `name^="quick-view-option-"`), ô số `[data-quantity-field]`, nút `[data-quantity-action]`, vỏ `[data-quantity-input]`, nút Buy it now `name="return_to"`.
+  - Với `look-view.js` (cửa sổ xem bộ, `home-feedback-2`): link "View details" mang `data-quick-view-details`. Xem mục 0c. Id radio `QuickView-<product.id>-<option.position>-<chỉ số>` do snippet `variant-options` sinh từ `id_prefix`; JS lấy lại focus bằng id này sau khi thay nội dung.
   - Section chỉ chịu trách nhiệm TRUYỀN đúng tham số cho 3 snippet (mục 3); markup, `name`, khóa dịch của chúng nằm ở [product-price-liquid.md](product-price-liquid.md), [variant-options-liquid.md](variant-options-liquid.md), [product-form-liquid.md](product-form-liquid.md).
 - **Trần CSS: tài liệu lệch nhau.** Biên bản 12-11 (T02b) ghi trần 7 KB "raw"; chú thích trong CSS nhắc "cap 6144 B". Số đo 8.543 B raw (`wc -c`, 2026-12-11) là của khối stylesheet TRƯỚC PRD-17r; sau khi CSS giá/option/form chuyển sang snippet (T02) **chưa đo lại**. Xem "Câu hỏi mở".
 - Tên dễ nhầm: class `quick-view-dialog` (đặt bởi snippet vỏ) khác class `quick-view` (gốc nội dung). Các luật `.quick-view-dialog …` trong stylesheet này tác động lên vỏ do [quick-view-dialog-liquid.md](quick-view-dialog-liquid.md) in.
@@ -24,6 +25,19 @@ Section này KHÔNG nằm trong template nào. Nó là một "điểm cuối" (e
 | Ngân sách | CSS: 0 B lúc tải trang collection (Biên bản 12-11); HTML fetch ≤ 30 KB (kế hoạch §8) |
 | Snippet gọi (PRD-17r) | `product-price`, `variant-options`, `product-form` (+ `carousel`, `media-for-color`, `product-media-video` và `product-model` từ PRD-29); `quantity-input` gọi gián tiếp qua `product-form` |
 | Setting | Không có setting riêng và không đọc `settings.*` (Grep 0 kết quả); phần giảm cạnh giá theo `badge_sale_in_price`, do `product-price` đọc; màu do vỏ quyết ([quick-view-dialog-liquid.md](quick-view-dialog-liquid.md)) |
+
+## 0c. Cửa sổ xem bộ bỏ bớt ba phần (`home-feedback-2`)
+**Vấn đề.** Người dùng muốn cửa sổ xem bộ chỉ có nút Add to cart, không "View details". Quick view thường ở nơi khác không được đổi.
+**Giải pháp.** Section chỉ thêm thuộc tính `data-quick-view-details` vào link. `assets/look-view.js` (không phải section) gỡ, trước khi cột thông tin vào trang và mỗi lần đổi biến thể:
+
+| Selector (`LEFT_OUT`) | Phần |
+|---|---|
+| `[data-quantity-input]` | ô số lượng; script để lại một ô ẩn số lượng 1 |
+| `[name="return_to"]` | "Buy it now" |
+| `[data-quick-view-details]` | "View details" |
+
+**Được:** script không phải chọn theo class `quick-view__details` của file khác; HTML section giữ nguyên cho mọi nơi còn lại.
+**Mất:** từ cửa sổ xem bộ không còn đường tới trang sản phẩm. **Bẫy:** bỏ hay đổi tên thuộc tính thì link hiện lại, không báo lỗi.
 
 ## 1. Quyết định kiến trúc (Biên bản chốt `docs/plans/quick-view.md` §0)
 
@@ -145,7 +159,7 @@ div.quick-view[data-quick-view-content]
     ├─ div.quick-view__purchase     (đường kẻ trên + padding đầu; chứa 2 snippet dưới)
     │   ├─ [snippet 'variant-options']  (fieldset radio, form="QuickViewForm-<id>")
     │   └─ [snippet 'product-form']     (form#QuickViewForm-<id>[data-product-form]: id ẩn, quantity-input, Add / Buy it now / Sold out)
-    └─ a.quick-view__details href=current_variant.url
+    └─ a.quick-view__details[data-quick-view-details] href=current_variant.url
 ```
 Ngoài ba lời gọi dưới đây, section gọi `render 'media-for-color'` (`product`, `variant: current_variant`) để lọc ảnh (mục 1.3), không in markup; `render 'product-media-video'` cho slide video (mục 1.4) và `render 'product-model'` cho slide 3D (`media`, `poster: image_html`, `name: image_alt`; `alt` trống thì tên là tên sản phẩm).
 
@@ -242,6 +256,7 @@ Nợ kiểm: biến thể hết hàng THẬT (store không có dữ liệu; đã
 | `assets/product-form.js` | Hợp đồng `data-product-form`, `data-option-input`, `data-quantity-*` ở mục 0 |
 | `snippets/carousel.liquid` | Đổi class/tham số: carousel `hero` trong quick view; `landmark: false` bắt buộc (nhiều carousel/trang) |
 | `assets/quick-view.js` | Hợp đồng ở mục 0 |
+| `assets/look-view.js` | `data-quick-view-details`, `data-quantity-input`, `data-quantity-field`, nút `name="return_to"` (mục 0c): mở cửa sổ xem bộ và đổi biến thể, không thấy ba phần đó |
 | Locale `quick_view.*` | Đổi khóa gãy chuỗi (Liquid in chuỗi thiếu dịch, không lỗi) |
 
 ## 10. Tự kiểm tra khi sửa
@@ -251,6 +266,7 @@ Nợ kiểm: biến thể hết hàng THẬT (store không có dữ liệu; đã
 4. `shopify theme check --path .` → 0 error (kế hoạch DoD).
 5. Mở dialog ở 1440 px: 2 cột 50/50, chỉ cột phải cuộn; 375 px: 1 cột, ảnh trên. 1440×600: đáy ảnh và thanh phát không bị cắt.
 6. Preview ONLINE, giỏ rỗng: phản hồi SRA có `style[data-section-stylesheet]` (nợ AC-T03a-N3).
+6b. Cửa sổ xem bộ: 0 ô số lượng nhìn thấy, 0 "Buy it now", 0 "View details"; đổi biến thể vẫn vậy; thêm giỏ gửi số lượng 1. Quick view từ thẻ sản phẩm vẫn đủ ba phần. Lead đã thử dữ liệu và thêm giỏ trên theme dev (`tools/qa/home-feedback-2.cjs`, FAIL=0); biến thể hết hàng trong cửa sổ bộ **CHƯA KIỂM**.
 7. CSS: 3.194 B minified, 1.063 B gzip (`node tools/qa/css-size.cjs sections/quick-view.liquid`, 2026-12-26, sau PRD-29 T03c; sau T03b là 2.846 và 986 B). Số 8.543 B raw là của bản TRƯỚC PRD-17r.
 8. `?section_id=quick-view&variant=<id>` của `strappy-back-midi-dress`: Red 6, Ivory 6, Black 5 ảnh; mở quick view rồi đổi màu: ảnh đổi đúng tập, focus ở ô màu vừa chọn, 0 lỗi console.
 9. Sản phẩm có video (`qa-3d`, `qa-video`): thứ tự slide khớp thứ tự media (biến thể đứng đầu), nút điều khiển không đè lên thanh phát. Script: `tools/qa/quick-view-video.cjs` ca `order`, `frame`; `tools/qa/quick-view-video-a11y.cjs` ca `overlap`, `short`, `text200`; 0 dòng `FAIL`. **Lưu ý:** ca `order` của `quick-view-video.cjs` viết trước T03c, còn đòi 0 `product-model` trong hộp, nên không dùng để kết luận cho sản phẩm có 3D; dùng bước 10.

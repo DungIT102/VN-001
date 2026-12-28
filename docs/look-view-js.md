@@ -1,24 +1,27 @@
 # look-view.js — lý do, giải pháp, ưu nhược điểm
 
 File: `assets/look-view.js`
-Liên quan: [shoppable-gallery-js.md](shoppable-gallery-js.md) · [shoppable-gallery-liquid.md](shoppable-gallery-liquid.md) · [_gallery-image-liquid.md](_gallery-image-liquid.md) · [product-form-js.md](product-form-js.md) · [quick-view-js.md](quick-view-js.md) · [video-player-js.md](video-player-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/home-upgrade-10.md` mục 10 · task `docs/tasks/home-upgrade-10.md` (Task.09)
+Liên quan: [shoppable-gallery-js.md](shoppable-gallery-js.md) · [shoppable-gallery-liquid.md](shoppable-gallery-liquid.md) · [_gallery-image-liquid.md](_gallery-image-liquid.md) · [look-product-liquid.md](look-product-liquid.md) · [product-form-js.md](product-form-js.md) · [quick-view-js.md](quick-view-js.md) · [quick-view-liquid.md](quick-view-liquid.md) · [video-player-js.md](video-player-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/home-upgrade-10.md` mục 10 · task `docs/tasks/home-feedback-2.md`, `docs/tasks/home-feedback-3.md`
 
-Module điều khiển **hộp xem bộ** của một `<shoppable-gallery>`: ảnh hoặc video bên trái, ảnh nhỏ các sản phẩm và cột mua hàng bên phải. Nó chỉ được tải khi khách bấm vào một bộ lần đầu. Viết tay. Đây không phải custom element.
+Module điều khiển **hộp xem bộ** của một `<shoppable-gallery>`: ảnh hoặc video của bộ, ảnh nhỏ các sản phẩm và cột mua hàng. Nó chỉ được tải khi khách bấm vào một bộ lần đầu. Viết tay. Đây không phải custom element.
 
-**Trách nhiệm duy nhất:** nội dung và trạng thái của hộp xem bộ. Chọn biến thể và thêm giỏ là việc của `product-form.js`.
+**Trách nhiệm duy nhất:** nội dung và trạng thái của hộp xem bộ. Thêm giỏ là việc của `product-form.js`; riêng ô chọn biến thể của cột điện thoại được xử lý ở đây (mục 2.10).
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật là file thật, không có script sinh.
 - Các thứ file dựa vào, đổi một phía thì gãy:
   - markup của `sections/shoppable-gallery.liquid` (hộp thoại, `data-look-slot`, `data-look-product-content`, `data-look-status`) và của `blocks/_gallery-image.liquid` (`template[data-look-template]`);
-  - `[id^="QuickViewTitle-"]` trong `sections/quick-view.liquid`: **phần tử cha** của tiêu đề này được lấy làm cả cột sản phẩm;
+  - `sections/quick-view.liquid`: `[id^="QuickViewTitle-"]` (**phần tử cha** của nó là cả cột), `[data-quantity-field]`, `[data-quantity-input]`, `[name="return_to"]`, `[data-quick-view-details]`;
+  - `sections/look-product.liquid`: `[data-look-product-info]`, `[data-look-variant]`;
   - bốn hàm `fetchHtml`, `productSectionUrl`, `installStyle`, `bindProductForm` của `product-form.js`;
-  - thuộc tính `data-loading` trên nút `[name="add"]`.
+  - thuộc tính `data-loading` trên nút `[name="add"]`;
+  - mốc 48em phải khớp CSS của hộp (`WIDE_QUERY`).
 
 ```
 shoppable-gallery.js ──import() khi bấm lần đầu──► look-view.js
                                                      │ import: product-form.js, product-card.js, video-player.js
-                                                     │ fetch <url sản phẩm>?section_id=quick-view
+                                                     │ fetch ?section_id=quick-view    (từ 48em)
+                                                     │ fetch ?section_id=look-product  (dưới 48em)
                                                      ▼
                                      <dialog> của section (overlay-dialog)
 ```
@@ -30,7 +33,7 @@ shoppable-gallery.js ──import() khi bấm lần đầu──► look-view.js
 | `open(link, detail)` | phương thức | `link` là `[data-look-open]` đã bấm; `detail` là `event.detail` (0 = mở bằng bàn phím) |
 | `destroy()` | phương thức | Gỡ listener, ngắt `MutationObserver`, hủy request, đóng hộp |
 
-Người gọi duy nhất: `openLook()` trong `shoppable-gallery.js`.
+Người gọi: `shoppable-gallery.js`.
 
 | Thuộc tính đọc trên `root` | Dùng để |
 |---|---|
@@ -41,92 +44,125 @@ Người gọi duy nhất: `openLook()` trong `shoppable-gallery.js`.
 | Móc trong hộp | Ý nghĩa |
 |---|---|
 | `data-look-slot="media"` / `"thumbs"` | Chỗ đổ ảnh/video và hàng ảnh nhỏ |
-| `data-look-product-content` | Cột sản phẩm |
-| `data-look-status` | Vùng `role="status"`; câu chữ lấy từ `data-loading`, `data-error`, `data-adding`, `data-added`, `data-failed`, `data-position` |
+| `data-look-product-content` | Cột sản phẩm; file đặt `aria-busy`, `tabindex="-1"` lên đây |
+| `data-look-status` | Vùng `role="status"`; câu chữ lấy từ `data-loading`, `data-error`, `data-adding`, `data-added`, `data-failed`, `data-position`. File đặt thêm `aria-atomic="false"` |
 | `data-look-step="-1"` / `"1"` | Nút sang bộ trước, bộ sau |
 | `data-look-product` + `data-product-url` + `aria-current` | Nút ảnh nhỏ của từng sản phẩm |
+| `data-look-product-info`, `select[data-look-variant]` | Cột và ô chọn của `look-product` |
 
-Hằng số trong file: `SECTION_ID = 'quick-view'`, `POSITION_MS = 3000` (câu "Look x of n" tự xóa sau 3 giây vì vùng này là một khung nhìn thấy được khi có chữ).
+| Hằng số | Giá trị |
+|---|---|
+| `SECTION_ID`, `PHONE_SECTION_ID` | `'quick-view'`, `'look-product'` |
+| `WIDE_QUERY` | `(min-width: 48em)` |
+| `FOCUS_FALLBACKS` | ô chọn, radio đang chọn, nút `add`, link (theo thứ tự) |
+| `LEFT_OUT` | phần bỏ khỏi cột `quick-view`: số lượng, "Buy it now", "View details" |
+| `POSITION_MS` | 3000 (câu "Look x of n" tự xóa vì vùng này là khung nhìn thấy được khi có chữ) |
 
 ## 2. Quyết định
 
 ### 2.1 Mở hộp ngay, sản phẩm về sau
 - **Vấn đề:** chờ mạng rồi mới mở thì cú bấm trông như không ăn.
 - **Giải pháp:** `showLook()` chép `template` của bộ (ảnh, video, ảnh nhỏ) rồi gọi `showModal()`. Cột sản phẩm được tải sau; vùng status nói "đang tải".
-- **Ưu điểm:** task đo hộp hiện sau 72 ms ở CPU ×4 (trang tĩnh, Task.09). Trước khi bấm: 0 request `look-view.js`, video, ảnh hộp (09-P1).
+- **Ưu điểm:** hộp hiện ngay; trước khi bấm không tải `look-view.js`, video hay ảnh của hộp.
 - **Nhược điểm:** cột sản phẩm trống một lúc; CSS của section phải chừa sẵn chiều cao.
+- Danh sách bộ để lên/xuống chỉ gồm `[data-look]` **có** `[data-look-template]`: bộ một sản phẩm là link thường, không tính vào "Look x of n".
 
-### 2.2 Cột sản phẩm lấy từ section `quick-view`
-- **Vấn đề:** hộp cần chọn biến thể, giá, số lượng, thêm giỏ. Viết lại thì có hai bản phải giữ cho khớp.
-- **Giải pháp:** tải `productSectionUrl(url, 'quick-view')`, đọc bằng `DOMParser`, chỉ `importNode` phần tử cha của tiêu đề. Phần ảnh của quick view **không vào trang** nên không bị tải. `installStyle()` mang CSS của section theo.
-- **Ưu điểm:** dùng lại toàn bộ hành vi của `product-form.js`.
-- **Nhược điểm:** thêm một request mỗi khi đổi sản phẩm; phụ thuộc cấu trúc của `quick-view.liquid`; hộp có thêm số lượng, "Buy it now", "View details" mà video mẫu không có (mặc định H6: giữ).
-- Cách khác: nguồn không ghi phương án nào khác đã cân nhắc.
+### 2.2 Cột sản phẩm: hai section theo bề rộng
+- **Vấn đề:** hộp cần chọn biến thể, giá, thêm giỏ. Trên điện thoại, góp ý vòng 3 yêu cầu chỉ hiện thông tin gọn như hình mẫu.
+- **Giải pháp:** từ 48em tải `quick-view`, `DOMParser` đọc, lấy phần tử cha của tiêu đề, `trimColumn()` bỏ phần thừa rồi `importNode`. Dưới 48em tải `look-product` và lấy `[data-look-product-info]`. Phần ảnh của quick view không vào trang nên không bị tải. `installStyle()` mang CSS theo.
+- **Ưu điểm:** dùng lại hành vi của `product-form.js`; điện thoại có cột riêng gọn.
+- **Nhược điểm:** thêm một request mỗi lần đổi sản phẩm; hai markup phải giữ khớp; điện thoại không có ô màu.
+- **Cách khác:** in sẵn ô chọn vào HTML trang chủ, loại vì làm trang nặng.
+
+**`trimColumn()`** (chỉ cột `quick-view`): góp ý vòng 2 là cửa sổ bộ chỉ có "Add to cart". Nó bỏ số lượng, "Buy it now", "View details" **trước khi** cột vào trang, và lặp lại mỗi lần đổi biến thể. Thay ô số lượng bằng input ẩn `quantity=1`. Quick view ở nơi khác không đổi. **Mất:** từ hộp không còn đường tới trang sản phẩm.
 
 ### 2.3 Thêm tiền tố cho `id`
 - **Vấn đề:** trang có thể đang giữ một hộp xem nhanh của **cùng** sản phẩm, nên `id` trùng.
-- **Giải pháp:** `prefixIds()` thêm `<id hộp>-` vào `id` và vào các thuộc tính trỏ tới id: `for`, `form`, `aria-labelledby`, `aria-describedby`, `aria-controls`.
-- **Bẫy:** phải đọc bằng `getAttribute('id')`. Trên `<form>`, `node.id` trả về ô `<input name="id">` chứ không phải chuỗi.
-- **Nhược điểm:** section `quick-view` sau này dùng thêm một thuộc tính trỏ id khác (ví dụ `list`) thì phải thêm vào `ID_REFERENCES`.
+- **Giải pháp:** `prefixIds()` thêm `<id hộp>-` vào `id` và vào `for`, `form`, `aria-labelledby`, `aria-describedby`, `aria-controls`.
+- **Bẫy:** phải đọc bằng `getAttribute('id')`. Trên `<form>`, `node.id` trả về ô `<input name="id">`.
+- **Nhược điểm:** section sau này dùng thêm thuộc tính trỏ id khác (ví dụ `list`) thì phải thêm vào `ID_REFERENCES`.
 
 ### 2.4 Hỏng thì đi tới trang sản phẩm
 | Chỗ hỏng | Kết quả |
 |---|---|
 | Không `import()` được `look-view.js` | `shoppable-gallery.js` chuyển tới `href` của link |
-| Không `import()` được `product-form.js`, tải HTML lỗi, hoặc không thấy tiêu đề | `location.assign(url)` |
+| Không `import()` được `product-form.js`, tải HTML lỗi, hoặc thiếu markup | `location.assign(url)` |
 | `data-product-url` khác origin | `location.assign` tới link của bộ |
 | Không `import()` được `product-card.js` | Bỏ qua; form gửi thường tới `/cart` |
-| Không `import()` được `video-player.js` | Video giữ bộ điều khiển gốc của trình duyệt |
+| Không `import()` được `video-player.js` | Video giữ bộ điều khiển gốc |
+| Tải **biến thể** khác lỗi (dưới 48em) | Ở lại hộp, trả về biến thể cũ, báo lỗi (mục 2.10) |
 
 - **Được:** khách luôn còn đường mua. **Mất:** bị đưa khỏi trang chủ, không có câu giải thích.
 
 ### 2.5 Chỉ lựa chọn cuối cùng được hiện
-Mỗi lần `showProduct()` tạo một `AbortController` mới và hủy cái cũ. Việc này vừa bỏ phản hồi đến muộn, vừa gỡ listener của form cũ (`bindProductForm` nhận `signal`). Cột được xóa **trước** khi tải, để không còn nút "Add to cart" cũ nằm dưới lựa chọn mới.
+Mỗi lần `showProduct()` tạo `AbortController` mới, hủy cái cũ (bỏ phản hồi muộn, gỡ listener form cũ) và gọi `cancelVariant()`. Cột được xóa **trước** khi tải, để không còn nút "Add to cart" cũ dưới lựa chọn mới.
 
-### 2.6 Đang thêm giỏ thì cú bấm đổi phải chờ
-- **Vấn đề:** đổi sản phẩm giữa chừng sẽ cắt mối nối đang báo kết quả thêm giỏ.
-- **Giải pháp:** nếu `[name="add"][data-loading]` còn, `onClick()` cất cú bấm cuối vào `this.waiting`. `MutationObserver` thấy `data-loading` mất thì `afterAdd()` chạy nó. Thêm **thất bại** thì không tự chuyển: câu lỗi ở lại. Thêm thành công mà vẫn phải chuyển thì câu "added" được đọc gộp với vị trí mới.
-- **Ưu điểm:** task đo 57 ca, 0 ca lỗi (`check-adding`, ba engine, trang tĩnh).
-- **Nhược điểm (nợ đã ghi):** đóng hộp rồi request mới lỗi thì không có câu báo; sửa được cần đổi `product-form.js`.
+### 2.6 Đang thêm giỏ thì mọi thay đổi phải chờ
+- **Vấn đề:** thay markup giữa chừng sẽ cắt mối nối đang báo kết quả thêm giỏ.
+- **Giải pháp:** còn `[name="add"][data-loading]` thì ba thứ cùng chờ: cú bấm đổi (`this.waiting`, chỉ giữ cú cuối), phản hồi biến thể (`this.settle`), đổi bố cục (`redraw()`). `MutationObserver` thấy `data-loading` mất thì `afterAdd()` chạy lần lượt. Thêm **thất bại** thì không tự chuyển bộ hay sản phẩm: câu lỗi ở lại.
+- **Ưu điểm:** kết quả thêm giỏ luôn được báo.
+- **Nhược điểm (nợ đã ghi từ đợt trước):** đóng hộp rồi request mới lỗi thì không có câu báo.
 
 ### 2.7 Focus và nút ở hai đầu
 - Nút lên/xuống dùng `aria-disabled`, không dùng `disabled`, để giữ focus.
-- Đóng hộp: focus về link đã bấm. Nếu trong hộp khách dùng chuột thì gọi `focus({ focusVisible: false })`, nên không hiện vòng focus.
+- Đóng hộp: focus về link đã bấm; nếu khách dùng chuột thì `focus({ focusVisible: false })`.
 - `onClose()` bỏ qua khi hộp đã được mở lại trước khi sự kiện `close` tới.
 
 ### 2.8 `cloneNode` thay cho `importNode`
-`template.content.cloneNode(true)` được dùng vì WebKit có thể không nâng cấp `<video-player>` trong phần tử chép bằng `importNode`. **Lưu ý:** trong hộp thật lỗi này không tái hiện được, vì trang luôn đã gọi `customElements.define` trước. Đây là sửa phòng ngừa (task, lượt cuối 2026-12-28).
+`template.content.cloneNode(true)` được dùng vì WebKit có thể không nâng cấp `<video-player>` trong phần tử chép bằng `importNode`. **Lưu ý:** lỗi này không tái hiện được trong hộp thật; đây là sửa phòng ngừa.
+
+### 2.9 Giữ focus khi thay markup
+- **Vấn đề:** xóa cột đang có focus thì focus rơi về `body`, ra ngoài hộp.
+- **Giải pháp:** `focusedControl()` nhớ điều khiển đang focus bằng `id`, hoặc link, hoặc nút `add`. `holdFocus()` cho chính cột `tabindex="-1"` và focus nó trong lúc trống. `refocus()` tìm bản tương ứng (bỏ `:disabled`), không có thì theo `FOCUS_FALLBACKS`. Nếu khách đã chuyển chỗ khác thì không kéo về.
+- **Bẫy:** chỉ gỡ `tabindex` khi cột không còn được focus.
+- **Nợ:** sản phẩm một biến thể **đã hết hàng** không có điều khiển nào để nhận, focus ở lại cột trống tên.
+
+### 2.10 Ô chọn của cột điện thoại
+- **Vấn đề:** ô chọn mọi biến thể không phải radio theo tùy chọn, nên không đi qua `bindProductForm`.
+- **Giải pháp:** `changeVariant()` làm theo thứ tự:
+  1. Ghi ngay `id` vào form trong cùng sự kiện, để bấm "Add to cart" liền sau vẫn đúng biến thể.
+  2. Hủy request cũ; đặt `aria-busy="true"` (CSS giấu giá cũ); báo "loading", không báo lặp và không đè "adding".
+  3. Tải `look-product` với `variant=`; `swapVariant()` thay cột và giữ focus.
+- Lỗi mạng hoặc thiếu markup: `restoreVariant()` đưa ô và `id` về `option` có `defaultSelected` (đúng biến thể có giá đang hiện). Đang có câu "failed" thì giữ nguyên; đang có "added" thì **nối thêm** câu lỗi.
+- `aria-atomic="false"` để khi nối thêm, trình đọc chỉ đọc phần mới, không đọc lại "Added". Đây là chỗ dựa **chưa nghe thử**: NVDA/VoiceOver là CHỜ NGƯỜI.
+- **Được:** không bao giờ hiện giá của biến thể này với `id` của biến thể khác. **Mất:** có một khoảng giá trống khi chờ; logic riêng song song với `product-form.js`.
+- **Cách khác:** gộp cấu trúc `answer` vào `bindProductForm`: chấp nhận không làm (lead, sau rà JS).
+
+### 2.11 Qua mốc 48em khi đang mở
+`matchMedia(WIDE_QUERY)` đổi thì `redraw()` tải lại cùng sản phẩm bằng bố cục kia, lấy `variant` từ input `id` để giữ biến thể. Chờ nếu đang thêm giỏ. **Chấp nhận:** xoay máy khi ô màu của `quick-view` đang chờ thì về biến thể trước.
 
 ## 3. Video
-`stopVideos()` không chỉ `pause()`: nó gỡ `source`, `src` rồi `load()` để ngừng tải. Ảnh bìa (`poster`) vẫn còn trong lúc hộp đóng.
+`stopVideos()` không chỉ `pause()`: nó gỡ `source`, `src` rồi `load()` để ngừng tải. `poster` vẫn còn trong lúc hộp đóng.
 
 ## 4. Khả năng truy cập
 | Hạng mục | Kết quả | Điều kiện |
 |---|---|---|
-| axe 0, focus vào và về, Esc đóng | ĐẠT | 10-A1, theme dev, Chromium, 1440 và 375 |
-| Video trong hộp dừng được bằng phím; reduced motion không tự phát | ĐẠT | 10-A1 |
-| Đổi bộ đọc "Look 2 of 4" một lần | ĐẠT | 09-A1, trang tĩnh |
-| `video-caption` của bộ 2; xem bộ 3 và 4 | **CHƯA KIỂM** | 10-A1 |
-| NVDA, VoiceOver, Safari thật, thiết bị cảm ứng thật | CHỜ NGƯỜI | |
+| axe 0, "Loading…" và "Added to cart" đọc đúng một lần, focus không rơi (Q1–Q4, Q7) | ĐẠT | a11y-auditor, theme dev, Chromium 375 và 1440, Firefox và WebKit 375, 320×568, chữ 200 % |
+| Ô chọn cắt giá trị (Q6) | Lượt đó KHÔNG ĐẠT, đã sửa bằng CSS; xem [look-product-liquid.md](look-product-liquid.md) mục 6 |
+| Đổi ô chọn, lỗi tải, giữ focus (N1–N3, J1–J7, A2; G1–G3) | ĐẠT | js-builder, trang tĩnh, ba engine; code-reviewer rà G1–G3 ĐẠT |
+| Qua mốc 48em khi đang mở; sản phẩm hết hàng, chỉ có link | **CHƯA KIỂM** trên cửa hàng ở lượt a11y | |
+| NVDA, VoiceOver (kể cả G2) | CHỜ NGƯỜI | |
 
 ## 5. Byte và kết quả kiểm
-| Đo | Giá trị | Điều kiện |
+| Đo | Giá trị | Ghi chú |
 |---|---|---|
-| Raw | 10.057 B | `tools/qa/js-size.cjs`, commit 7b7afcb4, 2026-12-28 |
-| Minified | 5.256 B | cùng lệnh |
-| Minified + gzip | 1.970 B | cùng lệnh |
+| Minified + gzip | 2.966 B | Sau sửa G1–G3 (trước Task.03: 2.114 B; sau Task.03: 2.783 B). Sau đó chỉ dời một chú thích |
+| Raw, minified | chưa đo lại | |
 
-Trên cửa hàng (theme dev, Chromium 1440): `gallery-cart.cjs` các ca `add`, `addkey`, `err`, `ids`, `nomodule` ĐẠT (10-N4). WebKit còn 2 FAIL trên trang thử do file webm, không do code.
+`tools/qa/home-feedback-3.cjs` trên theme dev, sau K1–K4: FAIL=0 ở Chromium, Firefox, WebKit, 375 và 1440. Sau sửa V: Chromium 375 và 1440 FAIL=0.
 
 ## 6. Tự kiểm tra khi sửa file này
-1. `node tools/qa/gallery-cart.cjs chromium 1440 add,addkey` (đặt `QA_PATH`, `QA_BASE` theo đầu file script): giỏ có đúng biến thể đã chọn, số lượng đúng, hộp đóng, focus về ảnh đã bấm.
-2. Cùng script, ca `ids`: 0 `id` trùng trước và sau khi mở.
-3. Cùng script, ca `nomodule` (chặn `look-view.js`): bấm ảnh thì tới trang sản phẩm.
-4. Mạng chậm 1,5 giây, bấm 5 ảnh nhỏ liên tiếp: chỉ sản phẩm bấm cuối được hiện.
-5. Ở bộ đầu, nút "lên" có `aria-disabled="true"` và vẫn nhận focus.
-6. Đóng hộp khi video đang chạy: video dừng, 0 request video mới.
+1. `node --check assets/look-view.js`: không lỗi.
+2. `node tools/qa/home-feedback-3.cjs chromium 375` và `chromium 1440`: FAIL=0.
+3. Dưới 48em: đổi ô chọn rồi bấm thêm ngay: giỏ có đúng biến thể, số lượng 1, một thông báo.
+4. Mạng chậm, đổi ô chọn hai lần: chỉ biến thể cuối được hiện; chặn request: giá và ô chọn về biến thể cũ.
+5. Đổi bề rộng qua 48em khi đang mở: đúng bố cục, giữ biến thể.
+6. Từ 48em: cột không có ô số lượng, "Buy it now", "View details"; form có đúng một input `quantity` giá trị 1.
+7. Bấm 5 ảnh nhỏ liên tiếp trên mạng chậm: chỉ sản phẩm cuối được hiện.
+8. Đóng hộp khi video đang chạy: video dừng, focus về ảnh đã bấm.
 
-Cập nhật tài liệu này khi: đổi markup hộp hoặc `template`, đổi cấu trúc `quick-view.liquid`, đổi export của `product-form.js`, hoặc trả xong nợ ở mục 2.6.
+Cập nhật tài liệu này khi: đổi markup hộp hoặc `template`, cấu trúc `quick-view.liquid` hoặc `look-product.liquid`, export của `product-form.js`, mốc 48em, hoặc trả xong nợ ở mục 2.6, 2.9.
 
 ## Câu hỏi mở
-- `stopVideos` và `loadQuickAdd` bị ghi là trùng lặp cần refactor (task, Task.09). File nào sẽ giữ bản chung?
+- `stopVideos` và `loadQuickAdd` bị ghi là trùng lặp cần refactor (đợt `home-upgrade-10`). File nào giữ bản chung?
+- File này nay làm hai việc: điều khiển hộp và xử lý ô chọn biến thể của cột điện thoại. Có tách module không?

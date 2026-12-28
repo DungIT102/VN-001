@@ -8,6 +8,8 @@
   @param {string} items - Required. The <li> elements of the row (use capture).
   @param {string} [heading] - Heading HTML, already safe to print (escape plain text first); blank prints no heading.
   @param {string} [class] - Extra CSS classes on the root.
+  @param {boolean} [dots] - True prints an empty group after the list for the position marks, which scroll-row.js fills
+    (data-row-dots; data-text-dot holds the name of one mark with "[index]" and "[count]"). Blank prints nothing.
   @param {string} [arrows] - 'over' adds scroll-row--over (arrows lie over the row); blank keeps them in the header.
     With 'over' the caller must set --stf-scroll-row-item (item width) and --stf-scroll-row-media-ratio (image ratio) on the root;
     optional: --stf-scroll-row-inset, --stf-scroll-row-justify, --stf-scroll-row-clip.
@@ -34,6 +36,9 @@
   <ul class="scroll-row__list" role="list" data-row-list>
     {{- items -}}
   </ul>
+  {%- if dots %}
+  <div class="scroll-row__dots" role="group" aria-label="{{ 'scroll_row.positions' | t: label: label }}" data-row-dots data-text-dot="{{ 'carousel.go_to_slide' | t: index: '[index]', count: '[count]' }}"></div>
+  {%- endif %}
 </scroll-row>
 <script src="{{ 'scroll-row.js' | asset_url }}" type="module"></script>
 
@@ -49,7 +54,10 @@
   - .scroll-row__header:has(> .scroll-row__controls:first-child): without a heading the header would stay as an empty box with a margin once the arrows are gone
   - .scroll-row__list (scroll-behavior): the script calls scrollBy without a behavior; with reduced motion the jump is instant
   - --stf-scroll-row-gap: set on the root by the caller; default space-8
-  - @media (scripting: none): no arrows, so the native scrollbar comes back
+  - @media (scripting: none): no arrows and no marks, so the native scrollbar comes back
+  - .scroll-row__dots: printed only with the dots parameter; one row of min-height size-24 is kept before the script fills it (CLS 0). Optional --stf-scroll-row-dots-bleed (set by the caller to its inline padding) lets 12 marks of 24px and the long bar fit at 320px
+  - .scroll-row__dot: the 24px box is the target, both marks are pseudo-elements. The current one hides the round ::before and shows the long ::after; marks after it move aside by --stf-local-scroll-row-travel (kept free at the end of the group). Only translate, transform and opacity change; 5vw keeps it 16px at 320px, so 12 marks of 24px fit even beside a 15px window scrollbar, also with 200% text
+  - .scroll-row__dot (forced-colors): system colors, the author backgrounds are replaced there
   - .scroll-row--over: the caller sets --stf-scroll-row-item (width of one item) and --stf-scroll-row-media-ratio (ratio of its image) on the root; optional --stf-scroll-row-inset (focus ring room, default space-4), --stf-scroll-row-justify (fewer items than a row) and --stf-scroll-row-clip (clip-path of the list; unset = none). flow-root keeps the list's negative margin inside, so the root top is the image top
   - .scroll-row--over .scroll-row__header: lies over the row and takes no space; ::before is as tall as one image, so the arrows sit at half its height. pointer-events: the layer never blocks a card
   - .scroll-row--over .scroll-row__controls: margin-inline-start: 0 undoes the auto margin of the header layout, so the arrows reach both edges
@@ -140,6 +148,71 @@
     cursor: grabbing;
   }
 
+  .scroll-row__dots {
+    --stf-local-scroll-row-travel: min(var(--stf-size-40), 5vw);
+    display: flex;
+    justify-content: center;
+    min-height: var(--stf-size-24);
+    margin-block-start: var(--stf-space-16);
+    margin-inline: calc(var(--stf-scroll-row-dots-bleed, 0px) * -1);
+    padding-inline-end: var(--stf-local-scroll-row-travel);
+  }
+
+  .scroll-row:is(:not(:defined), [data-static]) .scroll-row__dots {
+    visibility: hidden;
+  }
+
+  .scroll-row__dot {
+    position: relative;
+    flex: 0 1 var(--stf-size-24);
+    min-width: 0;
+    height: var(--stf-size-24);
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(50% - var(--stf-size-2));
+      inset-inline-start: calc(50% - var(--stf-size-2));
+      height: var(--stf-size-4);
+      border-radius: var(--stf-radius-full);
+    }
+
+    &::before {
+      width: var(--stf-size-4);
+      background-color: var(--stf-scheme-text-secondary);
+    }
+
+    &::after {
+      width: calc(var(--stf-local-scroll-row-travel) + var(--stf-size-4));
+      background-color: var(--stf-scheme-text);
+      opacity: 0;
+      transform: scaleX(0.1);
+      transform-origin: left;
+    }
+
+    &:dir(rtl)::after {
+      transform-origin: right;
+    }
+
+    &[aria-current='true']::before {
+      opacity: 0;
+    }
+
+    &[aria-current='true']::after {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .scroll-row__dot[aria-current='true'] ~ .scroll-row__dot {
+    translate: var(--stf-local-scroll-row-travel);
+
+    &:dir(rtl) {
+      translate: calc(var(--stf-local-scroll-row-travel) * -1);
+    }
+  }
+
   .scroll-row--over {
     position: relative;
     display: flow-root;
@@ -202,10 +275,32 @@
     .scroll-row__list {
       scroll-behavior: smooth;
     }
+
+    .scroll-row__dot {
+      transition: translate var(--stf-duration-base) var(--stf-ease-out);
+
+      &::before,
+      &::after {
+        transition-property: opacity, transform;
+        transition-duration: var(--stf-duration-base);
+        transition-timing-function: var(--stf-ease-out);
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .scroll-row__dot::before {
+      background-color: ButtonText;
+    }
+
+    .scroll-row__dot::after {
+      background-color: Highlight;
+    }
   }
 
   @media (scripting: none) {
-    .scroll-row__controls {
+    .scroll-row__controls,
+    .scroll-row__dots {
       display: none;
     }
 

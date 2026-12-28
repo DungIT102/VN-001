@@ -138,7 +138,7 @@
             {{- items_html -}}
           </ul>
         {%- else -%}
-          {%- render 'scroll-row', id: row_id, label: first_collection.title, items: items_html, class: row_class, arrows: 'over' -%}
+          {%- render 'scroll-row', id: row_id, label: first_collection.title, items: items_html, class: row_class, arrows: 'over', dots: true -%}
         {%- endif -%}
       </div>
     </div>
@@ -155,7 +155,7 @@
         <ul class="s-collection-tabs__grid{{ list_modifier }}" role="list" data-row-list></ul>
       {%- else -%}
         {%- assign template_row_id = row_id | append: '-template' -%}
-        {%- render 'scroll-row', id: template_row_id, label: 'tab-row-name', items: '', class: row_class, arrows: 'over' -%}
+        {%- render 'scroll-row', id: template_row_id, label: 'tab-row-name', items: '', class: row_class, arrows: 'over', dots: true -%}
       {%- endif -%}
     </template>
     <template data-collection-tabs-message>
@@ -175,7 +175,7 @@
   .s-collection-tabs__row (--stf-scroll-row-item): below 48em one card plus 0.2 of the next; the grid has 2 columns there
   .s-collection-tabs__tabs: "safe" keeps the first tab reachable on overflow; padding with the same negative inline margin keeps the focus ring inside the scroll box
   .s-collection-tabs__panels: the script holds the tallest height seen, so the page does not jump between tabs
-  .s-collection-tabs__row: margin 0 undoes .scroll-row, the panels own the spacing (two classes beat it)
+  .s-collection-tabs__row: margin 0 undoes .scroll-row, the panels own the spacing (two classes beat it). --stf-scroll-row-dots-bleed: the position marks may use the section padding, 12 of them need it at 320px
   .s-collection-tabs__row--bordered, .s-collection-tabs__grid--bordered: listing gap "none" only, one line between cards; the clip hides the outer line (the card focus ring is inset, so it is not cut)
   .s-collection-tabs__message: minmax(0, 1fr), max-width on the text and the link, and anywhere, keep a long word from widening the page (base.css gives p break-word, which only breaks once the width is capped)
   .s-collection-tabs__panels:has(...) + .s-collection-tabs__view-all: a visible message already links to the collection, so "View all" would repeat it; hidden but keeping its place, so the page below does not move between tabs
@@ -215,6 +215,7 @@
     --stf-scroll-row-media-ratio: var(--stf-s-collection-tabs-media-ratio, var(--stf-card-image-aspect-ratio));
     --stf-scroll-row-gap: var(--stf-product-grid-gap);
     --stf-scroll-row-justify: safe center;
+    --stf-scroll-row-dots-bleed: var(--stf-layout-padding);
     margin-block-start: 0;
   }
 
@@ -360,7 +361,7 @@
       "type": "checkbox",
       "id": "show_view_all",
       "label": "t:collection_tabs.settings.show_view_all.label",
-      "default": true
+      "default": false
     },
     {
       "type": "color_scheme",

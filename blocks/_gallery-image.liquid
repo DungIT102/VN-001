@@ -1,7 +1,7 @@
 {%- doc -%}
-  One look of the shoppable-gallery section, as a list item: an image, a video, or both. With products it is a link to
-  the first one that carries the number of products; the section script turns it into a button that opens the look window,
-  filled from the <template> printed here. The image prints the media tokens that the section replaces (the images in the
+  One look of the shoppable-gallery section, as a list item: an image, a video, or both. With one product it is a plain
+  link to it. From two products it is a link to the first one that carries their number; the section script turns it
+  into a button that opens the look window, filled from the <template> printed here. The image prints the media tokens that the section replaces (the images in the
   template must not: they keep their own sizes and loading). Without image and video, printed in the theme editor only.
 
   @example
@@ -116,7 +116,7 @@
           aria-label="{{ listed_product.title | escape }}"
         >
           {%- if thumb_image != blank -%}
-            {{- thumb_image | image_url: width: 240 | image_tag: class: 'b-gallery-image__thumb-image', alt: '', widths: '80, 120, 160, 240', sizes: '80px', loading: 'lazy' -}}
+            {{- thumb_image | image_url: width: 240 | image_tag: class: 'b-gallery-image__thumb-image', alt: '', widths: '80, 120, 160, 240', sizes: '(min-width: 48em) 80px, 48px', loading: 'lazy' -}}
           {%- else -%}
             {{- 'product-1' | placeholder_svg_tag: 'b-gallery-image__thumb-image' -}}
           {%- endif -%}
@@ -128,7 +128,7 @@
 {%- endcapture -%}
 
 {%- capture look_template -%}
-  {%- if has_picture and product_count > 0 -%}
+  {%- if has_picture and product_count > 1 -%}
     <template data-look-template>
       <div class="b-gallery-image__look-media" data-look-media>
         {%- if large_video_url != blank -%}
@@ -195,7 +195,7 @@
       {%- liquid
         assign shop_label = 'shoppable_gallery.shop_products' | t: count: product_count
       -%}
-      <a class="b-gallery-image__link" href="{{ linked_product.url }}" data-look-open>
+      <a class="b-gallery-image__link" href="{{ linked_product.url }}"{% if product_count > 1 %} data-look-open{% endif %}>
         {{- image_html -}}
         {%- if video_url != blank -%}
           <video
@@ -213,10 +213,12 @@
           </video>
           {%- render 'icon', name: 'play', class: 'b-gallery-image__play' -%}
         {%- endif -%}
-        <span class="b-gallery-image__badge body-sm" aria-hidden="true">
-          {%- render 'icon', name: 'cloth-hanger', class: 'b-gallery-image__badge-icon' -%}
-          <span class="b-gallery-image__count">{{ product_count }}</span>
-        </span>
+        {%- if product_count > 1 -%}
+          <span class="b-gallery-image__badge body-sm" aria-hidden="true">
+            {%- render 'icon', name: 'cloth-hanger', class: 'b-gallery-image__badge-icon' -%}
+            <span class="b-gallery-image__count">{{ product_count }}</span>
+          </span>
+        {%- endif -%}
         <span class="visually-hidden">{{ 'shoppable_gallery.shop_products_named' | t: label: shop_label, products: product_names }}</span>
       </a>
       {{- noscript_html -}}
@@ -238,8 +240,13 @@
   .b-gallery-image__player [data-video-status]: visually hidden until the file fails (data-error), then shown at the
   top of the frame, clear of the toggle below and of the 44px column of the close and step buttons of the window at the
   end side; opacity 0 before that, so showing it is not counted as a layout shift.
+  .b-gallery-image__thumbs: wraps instead of scrolling: browsers do not scroll to a focused button that is already partly
+  visible, so a sideways row left the focused photo and its ring cut. Four stay in one row in a narrow column or with
+  200% text on a phone: the caps are 23% of the row and, below 48em, 17vw.
   .b-gallery-image__thumb: the padding is a known background for the focus ring; the current one swaps 2px of it for a
-  line, which forced colors keep.
+  line, which forced colors keep. Below 48em the buttons are small: the photo is 48px wide and the padding is as wide
+  as the ring, which so stays off the photo; two paddings make the 4px between photos, and the negative margin lines the
+  first photo up with the product under it.
 {% endcomment %}
 {%- stylesheet -%}
   .b-gallery-image__link {
@@ -388,12 +395,12 @@
 
   .b-gallery-image__thumbs {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--stf-space-4);
-    overflow-x: auto;
   }
 
   .b-gallery-image__thumb {
-    flex: 0 0 var(--stf-size-64);
+    flex: 0 0 min(var(--stf-size-64), 23%);
     padding: var(--stf-space-4) var(--stf-space-4) calc(var(--stf-space-4) + var(--stf-border-bold));
 
     &:focus-visible {
@@ -410,6 +417,22 @@
     width: 100%;
     aspect-ratio: 4 / 5;
     object-fit: cover;
+  }
+
+  @media (width < 48em) {
+    .b-gallery-image__thumbs {
+      gap: 0;
+      margin-inline: calc(-1 * var(--stf-border-bold));
+    }
+
+    .b-gallery-image__thumb {
+      flex-basis: min(var(--stf-size-48) + 2 * var(--stf-border-bold), 17vw);
+      padding: var(--stf-border-bold) var(--stf-border-bold) calc(2 * var(--stf-border-bold));
+
+      &[aria-current='true'] {
+        padding-block-end: var(--stf-border-bold);
+      }
+    }
   }
 {%- endstylesheet -%}
 

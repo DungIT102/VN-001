@@ -3,7 +3,7 @@
 File: `assets/scroll-row.js`
 Liên quan: [scroll-row-liquid.md](scroll-row-liquid.md) · [_product-videos-liquid.md](_product-videos-liquid.md) · [_product-style-with-liquid.md](_product-style-with-liquid.md)
 
-Custom element `<scroll-row>`, viết tay, PRD-19d. Nó lo hai nút mũi tên và việc kéo bằng chuột (PRD-37) của một danh sách ngang. Vuốt, snap và độ mượt là của CSS. Không có nó, danh sách vẫn cuộn được.
+Custom element `<scroll-row>`, viết tay, PRD-19d. Nó lo hai nút mũi tên, việc kéo bằng chuột (PRD-37) và các dấu vị trí (PRD-37 vòng 2, `home-feedback-2`) của một danh sách ngang. Vuốt, snap và độ mượt là của CSS. Không có nó, danh sách vẫn cuộn được.
 
 ## 0. Trước khi sửa tay
 - Markup do `snippets/scroll-row.liquid` in. Đổi `data-row-*` phải sửa cả hai file.
@@ -13,11 +13,11 @@ Custom element `<scroll-row>`, viết tay, PRD-19d. Nó lo hai nút mũi tên v�
 | Mục | Giá trị |
 |---|---|
 | Tên thẻ | `scroll-row` (chốt `customElements.get` trước `define`) |
-| Đọc | `[data-row-list]`, `[data-row-prev]`, `[data-row-next]` |
-| Ghi | `aria-disabled` trên hai nút; `data-static`, `data-dragging` trên thẻ gốc; `scrollLeft` của danh sách |
-| Sự kiện nghe | `click` trên hai nút; trên danh sách: `focusin`, `pointerdown/move/up/cancel`, `lostpointercapture`, `dragstart`, `wheel` (passive), `click` và `scroll` tạm thời; `keydown` trên thẻ gốc |
+| Đọc | `[data-row-list]`, `[data-row-prev]`, `[data-row-next]`; tùy chọn `[data-row-dots]` và `data-text-dot` của nó |
+| Ghi | `aria-disabled` trên hai nút; `data-static`, `data-dragging` trên thẻ gốc; `scrollLeft` của danh sách; trong `[data-row-dots]`: các `button.scroll-row__dot` với `aria-label`, `aria-current` |
+| Sự kiện nghe | `click` trên hai nút và trên `[data-row-dots]`; trên danh sách: `focusin`, `pointerdown/move/up/cancel`, `lostpointercapture`, `dragstart`, `wheel` (passive), `click` và `scroll` tạm thời; `keydown` trên thẻ gốc |
 | Sự kiện phát | không |
-| Phương thức công khai | không (`markEnds`, `step`, `reveal` và lớp `RowDrag` là nội bộ) |
+| Phương thức công khai | không (`markEnds`, `step`, `reveal`, lớp `RowDrag`, `RowDots` và hàm `itemEdges`, `stopsOf` là nội bộ) |
 
 | Hằng số | Giá trị | Ý nghĩa |
 |---|---|---|
@@ -31,11 +31,11 @@ Custom element `<scroll-row>`, viết tay, PRD-19d. Nó lo hai nút mũi tên v�
 ## 2. Vòng đời
 | Lúc | Việc |
 |---|---|
-| `connectedCallback` | tạo `RowDrag`, gắn listener bằng `AbortController`; `IntersectionObserver` (`root` là danh sách) quan sát mục đầu và mục cuối |
-| `disconnectedCallback` | `controller?.abort()`, `observer?.disconnect()`, `drag?.release()` (bỏ lần nhấn, gỡ `data-dragging`) |
+| `connectedCallback` | tạo `RowDrag`, gắn listener bằng `AbortController`; có `[data-row-dots]` thì tạo `RowDots`; `IntersectionObserver` (`root` là danh sách) quan sát mục đầu và cuối, hoặc **mọi mục** khi có dấu |
+| `disconnectedCallback` | `controller?.abort()`, `observer?.disconnect()`, `dots?.disconnect()` (dừng `ResizeObserver`), `drag?.release()` (bỏ lần nhấn, gỡ `data-dragging`) |
 
 Section nạp lại trong theme editor thì thẻ cũ tự dọn, thẻ mới tự nối.
-Observer chỉ quan sát mục đầu và cuối lúc nối. Thêm hay bớt mục bằng JS sau đó thì nó không biết; hiện không nơi nào làm vậy.
+Observer chỉ quan sát các mục có lúc nối. Thêm hay bớt mục bằng JS sau đó thì nó không biết; hiện không nơi nào làm vậy (`collection-tabs.js` chèn cả một `<scroll-row>` mới).
 
 ## 3. Quyết định
 
@@ -86,7 +86,29 @@ Ví dụ: thẻ rộng 448px, kéo 200px. Mép gần nhất vẫn là chỗ cũ,
 **Cách khác.** Luôn về mép gần nhất (quy tắc ban đầu của task): loại vì lỗi ở ví dụ trên.
 **Chưa kiểm.** RTL (lúc viết xong phần JS), vuốt trên WebKit.
 
+### 3.6 Dấu vị trí: `RowDots` (`home-feedback-2`)
+**Vấn đề.** Người dùng muốn thay dòng "View all" dưới hàng New In bằng các dấu như video mẫu.
+
+**Giải pháp.** Một `button` cho mỗi **điểm dừng** của hàng, tức mỗi vị trí cuộn khác nhau (không phải mỗi trang, cũng không phải mỗi mục).
+1. `itemEdges(list)`: `scrollLeft` cần để từng mục nằm ở mép đầu, ghìm trong khoảng cuộn được (đúng cả RTL). `RowDrag` dùng chung hàm này.
+2. `stopsOf(list)`: bỏ mép trùng nhau (chênh không quá `EDGE_SLACK`), vì các mục cuối cùng chung điểm cuối. Ví dụ 8 thẻ, thấy trọn 4: 5 dấu.
+3. `build()`: thêm bớt nút cho đủ số; 1 điểm dừng thì không có nút nào; nút còn lại được dùng lại nên focus không mất. Nhãn lấy từ `data-text-dot`, thay `[index]`, `[count]`.
+4. `mark(seen)`: dấu hiện tại là mục đầu tiên thấy trọn; mục cuối thấy trọn thì là dấu cuối. Không mục nào thấy trọn thì giữ dấu cũ.
+5. `press(dot)`: `drag.release()` rồi `list.scrollTo({ left })`, không truyền `behavior` nên reduced motion thì nhảy ngay.
+
+| Lúc | Việc |
+|---|---|
+| Đổi cỡ danh sách hoặc mục đầu (kể cả hàng vừa hết ẩn) | `ResizeObserver` gọi `build()` |
+| Danh sách `clientWidth` = 0 (tab đang ẩn) | giữ nguyên |
+| Đang cuộn, kéo, vuốt, bấm mũi tên | `IntersectionObserver` gọi `mark()`, không đọc layout khi cuộn |
+| Nút đang focus bị bỏ | `keepFocus()`: sang dấu hiện tại; không còn dấu thì sang link hoặc nút đầu tiên trong danh sách |
+
+**Ưu.** Số dấu đúng theo bề rộng thật; hàng không có `[data-row-dots]` không thêm việc gì. **Nhược.** Hàng có dấu phải quan sát mọi mục và thêm một `ResizeObserver`; `ResizeObserver` chỉ theo danh sách và **mục đầu**, mục khác tự đổi cỡ thì số dấu không dựng lại.
+**Cách khác.** Kế hoạch chỉ chốt cách "một dấu cho mỗi vị trí thẻ" (task mục 0.2); không ghi phương án nào khác.
+
 ## 4. Dung lượng
+**Bảng dưới đo trước `home-feedback-2`, đã cũ; chưa đo lại.** Task.03 chỉ ghi +837 B gzip cho ba file JS cộng lại (`docs/tasks/home-feedback-2.md`).
+
 | Đo | Giá trị |
 |---|---|
 | raw (`wc -c`, 2026-12-28) | 9.257 B (trước PRD-37: 3.100 B) |
@@ -108,9 +130,12 @@ Xem [scroll-row-liquid.md](scroll-row-liquid.md) mục 1 (`carousel-slider`, CSS
 6. Tab qua mọi mục (Chromium và Firefox): mỗi mục thấy trọn, 0 lỗi console.
 7. Kéo chuột 200px: hàng dừng ở mép thẻ kế (± 2px), 0 điều hướng; click ngay sau đó mở link. Lệch ≤ 5px vẫn mở link.
 8. Kéo 30px (thẻ rộng): hàng về mép gần nhất.
+9. Hàng có dấu: số dấu bằng số điểm dừng (8 thẻ thấy 4: 5 dấu); đúng 1 dấu có `aria-current="true"`; bấm dấu 3 thì thẻ thứ 3 nằm ở mép đầu; tab đang ẩn rồi hiện có dấu; hàng đủ chỗ: 0 dấu nhìn thấy.
+10. Đứng focus ở một dấu rồi đổi bề rộng cho số dấu ít đi: focus không rơi về `body`.
 
-Cập nhật tài liệu này khi: đổi `data-row-*`, `data-dragging`, hằng số, cách chọn mép khi thả, hoặc cho thêm/bớt mục động.
+Cập nhật tài liệu này khi: đổi `data-row-*`, `data-text-dot`, cách tính điểm dừng, `data-dragging`, hằng số, cách chọn mép khi thả, hoặc cho thêm/bớt mục động.
 
 ## Câu hỏi mở
 - Lý do chọn con số 0,9 chỉ có trong chú thích code (giữ mục cắt ở mép trong tầm mắt); chưa thấy người chốt.
 - T03a-N2: `prd19d-action.cjs rows` FAIL=0 (chạy lại 2026-12-23 trên 5191d8d, Chromium); không còn mở.
+- Chưa kiểm trên cửa hàng (`home-feedback-2`): vuốt trên máy thật: CHỜ NGƯỜI. Đổi tab New in ở 375 trên theme review: ĐẠT 28-12 21:24 (1 lượt); hai lần dừng trước đó sát lúc bị 429, nguyên nhân là suy ra.

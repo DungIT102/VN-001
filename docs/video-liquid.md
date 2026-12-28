@@ -1,7 +1,7 @@
 # video.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/video.liquid`, `snippets/video-source.liquid`
-Liên quan: [video-player-js.md](video-player-js.md) · [header-text-liquid.md](header-text-liquid.md) · [image-loading-liquid.md](image-loading-liquid.md) · [impact-map.md](impact-map.md) · Kế hoạch `docs/plans/home-h1c.md`, `docs/plans/home-upgrade-10.md` (mục 7)
+Liên quan: [video-player-js.md](video-player-js.md) · [header-text-liquid.md](header-text-liquid.md) · [image-loading-liquid.md](image-loading-liquid.md) · [impact-map.md](impact-map.md) · Kế hoạch `docs/plans/home-h1c.md`, `docs/plans/home-upgrade-10.md` (mục 7) · task `docs/tasks/home-feedback-2.md`
 
 Section video lớn cho trang chủ (PRD-23, sửa ở PRD-37): một video do Shopify lưu, có ảnh bìa và một nút phát/dừng ở giữa, hoặc tự phát không tiếng. Trách nhiệm: chọn nguồn, in markup và CSS của mọi trạng thái; hành vi nằm ở `video-player.js`. Viết tay. Commit `2240a19`, sau đó `7b7afcb4` (PRD-37).
 
@@ -11,7 +11,7 @@ Section video lớn cho trang chủ (PRD-23, sửa ở PRD-37): một video do S
 | Đơn vị | section + static block `header-text` (id `heading`) + snippet `video-source` |
 | Nơi dùng | thêm được ở mọi trang, trừ group header, footer, `custom.overlay` |
 | JS | `assets/video-player.js`, `<script defer>`, chỉ in khi có video |
-| Ngân sách CSS | đo trước PRD-37: 3.833 B min (trần 3.850 B). PRD-37: −39 B gzip; **dạng min chưa đo lại** |
+| CSS | Không còn trần byte (người dùng bỏ 2026-12-28). Số 3.833 B min là trước PRD-37; chưa đo riêng file này sau `home-feedback-2` |
 
 - Nguồn sự thật: code + `docs/tasks/home-h1c.md`; phần PRD-37 ở `docs/tasks/home-upgrade-10.md` (Task.06). Không có generator.
 - **Bẫy:** `data-mode`, `data-video-toggle`, `data-video-status`, `data-label-play`, `data-label-pause`, `data-label-loading`, `data-label-error` là hợp đồng với JS. Đổi một bên thì không có lỗi nào báo.
@@ -44,12 +44,20 @@ Không có JS thì nút bấm không làm gì. Máy chủ in `hidden`, JS bỏ �
 
 | Trạng thái | Đĩa |
 |---|---|
-| không phải `playing` | hiện, biểu tượng play |
+| không phải `playing` | hiện, biểu tượng play, đĩa tối mờ; rê chuột vào khung thì đĩa đổi sang `play_hover_color` |
 | `playing` | ẩn |
-| `playing` + rê chuột (`hover: hover`) hoặc focus bàn phím | hiện, biểu tượng pause |
+| `playing` + focus bàn phím | hiện, biểu tượng pause |
+| `playing`, chế độ `auto`, rê chuột (`hover: hover`) | hiện, biểu tượng pause |
+| `playing`, chế độ `click`, rê chuột | vẫn ẩn (người dùng yêu cầu: chỉ hiện khi pause) |
 | `playing`, chế độ `auto`, màn cảm ứng (`hover: none`) | luôn hiện (WCAG 2.2.2: nội dung tự chạy phải có nút dừng thấy được) |
 
-**Mất:** chế độ `click` trên màn cảm ứng, đang phát thì không thấy biểu tượng nào; bấm vào hình để dừng.
+**Mất:** chế độ `click`, đang phát thì không có nút nhắc, cả chuột lẫn cảm ứng; khách phải bấm vào hình để dừng.
+
+**Màu đĩa (`home-feedback-2`).**
+- **Vấn đề.** Người dùng muốn nút trông khác khi chưa rê và khi rê chuột, như hình mẫu.
+- **Giải pháp.** Lúc nghỉ: đĩa `--stf-size-56`, nền `--stf-local-s-video-disc` (60% `--stf-color-overlay`), biểu tượng `--stf-color-on-media`, không theo color scheme. Rê chuột: nền `--stf-s-video-play-hover`. Liquid bỏ độ trong suốt của màu đã chọn (`color_modify: 'alpha', 1`) để hình phía sau không làm đổi tương phản, rồi chọn biểu tượng trắng nếu `color_contrast` với trắng `> 3`, ngược lại đen. **Bẫy:** dùng `>` chứ không `>=`, vì filter làm tròn: 3.0 có thể là số hơi dưới 3.
+- **Được:** đổi màu không cần sửa code, biểu tượng vẫn thấy trên màu sáng.
+- **Mất:** biểu tượng không phải lúc nào cũng trắng (mục 0.2 của task ghi "icon luôn trắng"; rà soát sau đó đổi để giữ tương phản). Thêm một khối `{% style %}`.
 
 ### 1.5 Vòng focus vẽ quanh cả khung
 Đĩa có thể ngoài màn hình vì Firefox không cuộn khi nút đã ló một phần (lessons A8). Vì vậy `.s-video__player:has(> … :focus-visible)::after` vẽ viền hai màu quanh khung và thay cho `outline` của nút. **Mất:** thêm CSS.
@@ -67,7 +75,8 @@ Khung vuông, ảnh bìa ngang: `object-fit: cover` phải lấp chiều cao và
 | `playback` · select, nhãn "Autoplay" | tự phát hay không | **`click`** ("Off: plays with sound when clicked"), `auto` ("On: plays without sound, in a loop") |
 | `width` · select | rộng | **full**, page |
 | `shape` · select | dáng khung | original, **wide** (5:2 từ 48em, 1:1 dưới), square |
-| `color_scheme` | màu section, đĩa, chữ | **scheme-1** |
+| `play_hover_color` · color, nhãn "Play button color on hover" | màu đĩa khi rê chuột vào video | **`#ff0000`** |
+| `color_scheme` | màu section và chữ (đĩa không còn theo scheme) | **scheme-1** |
 
 `playback` giữ nguyên `id` và giá trị cũ, PRD-37 chỉ đổi nhãn và thêm `info`. Tiêu đề: block `heading`, preset để trống nên không in.
 
@@ -105,7 +114,12 @@ div.s-video.color-<scheme>[--page][--square|--original]
 |---|---|
 | 1, 2 | token `--stf-space-*`, `--stf-size-*`, `.visually-hidden`, `body-md` |
 | 4 | khung, lớp xếp chồng, trạng thái theo `data-state` và `data-error`, focus, khung chờ, `forced-colors` |
-| 5 | chỉ khi `original` và có video: `--stf-s-video-ratio`, `--stf-s-video-phone-ratio` (tối thiểu 0,8), neo `#shopify-section-<id>` |
+| 5 | khi `original` và có video: `--stf-s-video-ratio`, `--stf-s-video-phone-ratio` (tối thiểu 0,8); khi `play_hover_color` có giá trị: `--stf-s-video-play-hover`, `--stf-s-video-play-hover-icon`. Cả hai neo `#shopify-section-<id>` |
+
+| Biến công khai | Tác dụng | Không đặt thì |
+|---|---|---|
+| `--stf-s-video-play-hover` | nền đĩa khi rê chuột | giữ màu lúc nghỉ |
+| `--stf-s-video-play-hover-icon` | màu biểu tượng khi rê chuột | `--stf-color-on-media` |
 
 Đặt cho block con: `--stf-parent-align: center` (`header-text` đọc).
 
@@ -124,13 +138,14 @@ Xem [video-player-js.md](video-player-js.md). CSS viết sẵn mọi trạng th�
 | Tên | nút: `video.play` / `play_described` / `pause` / `pause_described`, luôn khớp biểu tượng; video: mô tả hoặc `video.label` |
 | Vùng bấm | cả khung |
 | Lỗi | một câu `video.error` ("This video can't be played.") ở vùng status, người nhìn cũng thấy |
-| Biểu tượng/đĩa, vòng focus, `forced-colors` | 06-A1 ĐẠT trên trang tĩnh (không ghi số tỉ lệ; số đo tương phản của bản PRD-23 không còn áp cho layout mới cho tới khi đo lại) |
+| Biểu tượng/đĩa, vòng focus, `forced-colors` | `home-feedback-2`: css-builder đo trang tĩnh, ba trình duyệt, T02-N4 (biểu tượng ≥ 3:1 so với đĩa trên ảnh trắng tinh) ĐẠT. Chú thích trong code ghi đĩa 60% cho 5,7:1 trên ảnh trắng |
+| axe | cả trang chủ 0 vi phạm (a11y-auditor, theme dev, Chromium 1440 và 375) |
 | Reduced motion | `auto` không tự phát; vòng quay loading dừng nhờ `base.css` |
 
 ## 7. Hiệu năng
 - Chế độ `click` trước khi bấm và `auto` trước khi vào khung: 0 request mp4 (06-P1 ĐẠT Chromium, Firefox, trang tĩnh; WebKit trên Windows bỏ qua `preload="none"`).
 - Ảnh bìa theo `image-loading`: section 1 `eager` + `high`; 2, 3 và editor `eager`; từ 4 `lazy`.
-- Lighthouse cả trang chủ sau PRD-37 (theme review, trung vị 3 lượt): mobile Perf 85, A11y 100, LCP 2,66 s, CLS 0; desktop 97, 100, 1,22 s. Mobile chưa đạt mục tiêu 91. Số của cả trang, không tách riêng section này.
+- Lighthouse cả trang chủ sau PRD-37 (đo trước `home-feedback-2`) (theme review, trung vị 3 lượt): mobile Perf 85, A11y 100, LCP 2,66 s, CLS 0; desktop 97, 100, 1,22 s. Mobile chưa đạt mục tiêu 91. Số của cả trang, không tách riêng section này.
 
 ## 8. Trạng thái và nội dung biên
 | Trường hợp | Kết quả |
@@ -149,16 +164,17 @@ Gọi `icon` (`play`, `pause`), `image-loading`, `video-source`, block `header-t
 1. `shopify theme check --path .`: 0 error.
 2. Chuột, 1440: chỉ một nút giữa khung; đang phát đĩa ẩn, rê vào hiện pause; 0 bộ điều khiển gốc.
 3. Tải trang, không chạm, chế độ `click`: 0 request mp4; CLS section ≤ 0,01.
-4. Chế độ `auto` ở 375 cảm ứng: đang phát vẫn thấy icon pause.
+4. Chế độ `auto` ở 375 cảm ứng: đang phát vẫn thấy icon pause. Chế độ `click` ở 1440: đang phát, rê chuột vẫn không thấy đĩa; dừng thì đĩa hiện lại.
+4b. Chưa phát, rê vào khung: đĩa đỏ `#ff0000`, biểu tượng trắng; đổi `play_hover_color` sang màu rất sáng thì biểu tượng đen.
 5. Chặn `video-player.js` hoặc tắt JS: thấy ảnh bìa (không phải khối xám) và bộ điều khiển gốc (`tools/qa/home10-nojs.cjs`).
 6. Firefox 1440×900, Tab và Shift+Tab: luôn thấy vòng focus quanh khung.
 7. **`tools/qa/video-player.cjs` và `video-player-auto.cjs` viết cho bản trước** (cái đầu còn tìm `data-video-cover`): phải sửa trước khi tin kết quả.
 
-Nợ kiểm: iPhone Safari thật, theme editor, NVDA/VoiceOver, Back từ bfcache thật.
+Nợ kiểm: video trên WebKit (bản Windows không phát, chưa thử ở `home-feedback-2`), iPhone Safari thật, theme editor, NVDA/VoiceOver, Back từ bfcache thật.
 
 Cập nhật tài liệu này khi: đổi setting, markup hợp đồng với JS, quy tắc ẩn/hiện đĩa, dáng khung, `sizes`, hoặc `video-source` có thêm nơi gọi.
 
 ## Câu hỏi mở
-- CSS dạng min sau PRD-37 chưa đo, chưa biết còn dưới 3.850 B không (lead).
+- CSS dạng min sau PRD-37 và `home-feedback-2` chưa đo (không còn trần, chỉ để theo dõi).
 - LCP mobile trang chủ 2,66 s: có cần xét lại `110vw` không (lead).
 - `.s-video__media:fullscreen` còn trong CSS dù không còn nút toàn màn hình khi có JS; giữ hay bỏ (lead).

@@ -34,7 +34,8 @@
   },
   "scroll_row": {
     "previous": "Previous: {{ label }}",
-    "next": "Next: {{ label }}"
+    "next": "Next: {{ label }}",
+    "positions": "Positions: {{ label }}"
   },
   "collection_banner": {
     "nav_label": "Quick links"
