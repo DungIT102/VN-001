@@ -3,7 +3,7 @@
 File: `sections/shoppable-gallery.liquid`
 Liên quan: [_gallery-image-liquid.md](_gallery-image-liquid.md) · [shoppable-gallery-js.md](shoppable-gallery-js.md) · [look-view-js.md](look-view-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [quick-view-liquid.md](quick-view-liquid.md) · [video-player-js.md](video-player-js.md) · [media-tokens-liquid.md](media-tokens-liquid.md) · [image-loading-liquid.md](image-loading-liquid.md) · [header-text-liquid.md](header-text-liquid.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/home-h3.md`, `docs/plans/home-upgrade-10.md` · task `docs/tasks/home-upgrade-10.md`, `docs/tasks/home-feedback-2.md`, `docs/tasks/home-feedback-3.md` · [look-product-liquid.md](look-product-liquid.md)
 
-Section in một lưới ảnh và video phong cách. Ảnh có từ 2 sản phẩm là một "bộ": bấm vào thì mở hộp xem bộ, trong đó mua được từng sản phẩm và đi sang bộ khác. Ảnh có đúng 1 sản phẩm chỉ là link tới sản phẩm đó. Viết tay. `templates/index.json` đang đặt sẵn section này ở trang chủ; merchant cũng thêm được trong theme editor.
+Section in một lưới ảnh và video phong cách. Ảnh có từ 2 sản phẩm, hoặc có video và 1 sản phẩm, là một "bộ": bấm vào thì mở hộp xem bộ, trong đó mua được từng sản phẩm và đi sang bộ khác. Ảnh có đúng 1 sản phẩm và không video chỉ là link tới sản phẩm đó. Viết tay. `templates/index.json` đang đặt sẵn section này ở trang chủ; merchant cũng thêm được trong theme editor.
 
 **Trách nhiệm duy nhất:** tiêu đề, lưới, khung rỗng của hộp xem bộ, và quyết định ảnh lưới nào tải sớm. Ảnh và nội dung của từng bộ thuộc block `_gallery-image`. Việc đổ nội dung vào hộp thuộc `look-view.js`.
 
@@ -12,7 +12,7 @@ Section in một lưới ảnh và video phong cách. Ảnh có từ 2 sản ph�
 |---|---|
 | Đơn vị kiến trúc | Section, chứa block riêng tư `_gallery-image` (tối đa 12) và static block `header-text` id `heading` |
 | Yêu cầu | PRD-25, nâng cấp ở PRD-37 mục 10 |
-| JS | `shoppable-gallery.js` nạp khi trang tải (khi có ít nhất một bộ, hoặc một ảnh có video); `look-view.js` chỉ nạp khi bấm |
+| JS | `shoppable-gallery.js` nạp khi trang tải (chỉ khi có ít nhất một bộ); `look-view.js` chỉ nạp khi bấm |
 | CSS | Trước vòng 2: 3.193 B minified / 986 B gzip, cộng `_gallery-image` là 6.646 / 1.858 B (`tools/qa/css-size.cjs`, 2026-12-28). Sau vòng 2 và 3: chưa đo riêng, xem mục 7 |
 | Không đặt được ở | nhóm header, footer, `custom.overlay` |
 
@@ -32,7 +32,7 @@ shoppable-gallery.js ──bấm ảnh, import──► look-view.js ──fetch
 
 ### 1.1 Bấm cả ảnh để mở hộp xem bộ
 - **Vấn đề:** một ảnh có nhiều món, khách cần xem và mua cả bộ.
-- **Giải pháp:** cả ảnh là một link tới sản phẩm đầu tiên, góc dưới có ô "icon móc áo + số sản phẩm". Khi JS chạy, bấm vào mở hộp xem bộ. Chỉ ảnh có **từ 2** sản phẩm mới làm vậy (vòng 2, người dùng: "Chỉ cho bộ sưu tập có từ 2 sản phẩm lên"). Ảnh có 1 sản phẩm: link thẳng tới sản phẩm, không nhãn đếm, không hộp, không tính trong nút lên/xuống. Video khi rê chuột vẫn chạy.
+- **Giải pháp:** cả ảnh là một link tới sản phẩm đầu tiên, góc dưới có ô "icon móc áo + số sản phẩm". Khi JS chạy, bấm vào mở hộp xem bộ. Ảnh có **từ 2** sản phẩm làm vậy (vòng 2, người dùng: "Chỉ cho bộ sưu tập có từ 2 sản phẩm lên"). Từ vòng 4 (`home-feedback-4`), ảnh có video và 1 sản phẩm cũng mở hộp (hộp không có ảnh nhỏ, không nhãn đếm; mất: khi có JS không còn link sang trang sản phẩm, xem [_gallery-image-liquid.md](_gallery-image-liquid.md) mục 1.1). Ảnh có 1 sản phẩm, không video: link thẳng tới sản phẩm, không hộp, không tính trong nút lên/xuống.
 - **Ưu điểm:** đúng yêu cầu "Shop our favorite looks như Styled on you: theo bộ, có cả video, bấm vào thì xem nhanh cả bộ". JS hỏng thì link vẫn tới sản phẩm.
 - **Nhược điểm:** thêm một lần tải khi mở hộp. Khách không thấy món nào nằm ở đâu trên ảnh.
 
@@ -70,6 +70,18 @@ Dòng cuối là vì ảnh chính của sản phẩm mới là ảnh quan trọn
 - **Ưu điểm:** không có chữ nào viết cứng trong JS. Thẻ nằm ngoài dòng chảy (`position: absolute`) nên hiện chữ không đẩy nội dung.
 - **Nhược điểm:** khi có chữ, nó là một hộp đè lên góc trên trái của hộp xem bộ. Nợ đã ghi trong task: nó có thể che câu lỗi video vài giây.
 
+**Kiểu của ô này (vòng 4).**
+- **Vấn đề.** Người dùng muốn ô "Look 3 of 4" bỏ viền đen, thẩm mỹ hơn.
+- **Giải pháp.** Nền `--stf-color-on-media`, chữ `--stf-color-overlay` (cùng cặp với nút lên/xuống bên cạnh), `border-radius: var(--stf-radius-xl)`, `box-shadow: var(--stf-shadow-sm)`, viền `--stf-border-thin` **trong suốt**. Ô cũng chứa "Adding", "Added" và câu lỗi: một dòng ra dạng viên, hai dòng ra hộp bo tròn.
+- **Được:** cùng ngôn ngữ với nút bên cạnh, không phụ thuộc màu scheme. `forced-colors` bỏ nền và bóng, viền trong suốt hiện thành khung.
+- **Mất:** không còn theo màu nền của color scheme. **Bẫy:** đừng xóa viền trong suốt, `forced-colors` sẽ mất khung.
+
+**Ô khi chữ phóng to trên điện thoại (Task.06, 2026-12-29).**
+- **Vấn đề.** Ở 320 px, chữ 200 %, câu lỗi dài cao 8 dòng và che kín nút phát/dừng video.
+- **Giải pháp.** Dưới 48em và khung cửa sổ < 19rem: ô rời lớp phủ, nằm trong luồng giữa ảnh và sản phẩm, `sticky` dưới nút đóng. Chữ thường không đổi.
+- **Được:** không che nút nào của ảnh. Đo trên theme dev, Chromium: nút video bị che 0 % ở 320, 375 và 1440 (trước 100 % ở 320 chữ 200 %).
+- **Mất:** ô hiện ra thì đẩy phần sản phẩm xuống; ở chữ 150–175 %, cao 812 px, nút "Add to cart" đang focus có thể trôi dưới mép màn hình. Cuộn qua ảnh thì ô che một dải nội dung ở đầu cửa sổ.
+
 ### 1.5 Năm cột chỉ có từ 75em
 Từ 48em tới dưới 75em, lựa chọn 5 cột chỉ hiện 4, như `collection-tabs`. Lý do ghi ở task `docs/tasks/home-h3.md`: 5 cột ở 768 px chỉ còn 144 px mỗi ảnh (số đo lúc lưới còn khe).
 
@@ -80,7 +92,7 @@ Từ 48em tới dưới 75em, lựa chọn 5 cột chỉ hiện 4, như `collect
 
 ### 1.7 Một hộp cho cả section
 - **Vấn đề:** mỗi bộ một hộp thì 12 bộ in 12 hộp.
-- **Giải pháp:** section in **một** `overlay-dialog` (`variant: 'modal'`, `id` là `LookView-<section.id>`, `title_hidden`), chỉ khi có ít nhất một bộ (từ 2 sản phẩm). Nội dung của bộ nằm trong `<template>` của block, tới lúc mở mới chép vào.
+- **Giải pháp:** section in **một** `overlay-dialog` (`variant: 'modal'`, `id` là `LookView-<section.id>`, `title_hidden`), chỉ khi có ít nhất một bộ (từ 2 sản phẩm, hoặc 1 sản phẩm có video). Nội dung của bộ nằm trong `<template>` của block, tới lúc mở mới chép vào.
 - **Ưu điểm:** ảnh, video của hộp không được tải khi trang tải.
 - **Nhược điểm:** section đếm số bộ bằng cách `split` chuỗi `<template data-look-template>`. **Đổi cách viết thẻ này trong block thì hộp biến mất mà không báo lỗi.**
 
@@ -143,7 +155,7 @@ shoppable-gallery.s-shoppable-gallery.color-{id}[.s-shoppable-gallery--square]
        __look-media > [data-look-slot=media] + __steps > button[data-look-step="-1"|"1"]
        __look-info  > [data-look-slot=thumbs] + [data-look-product-content]
      p.s-shoppable-gallery__status[role=status][data-look-status]
-[script shoppable-gallery.js (module)]                                khi có ≥ 1 bộ hoặc có data-look-video
+[script shoppable-gallery.js (module)]                                khi có ≥ 1 bộ (look_count > 0)
 ```
 - `<shoppable-gallery>` là custom element, mặc định inline, nên CSS đặt `display: block`.
 - Bốn `data-*-src` là URL asset do Liquid in, vì JS không tự biết đường dẫn asset.
@@ -183,8 +195,10 @@ Bố cục hộp:
 ## 5. JavaScript
 | File | Nạp khi nào | Việc |
 |---|---|---|
-| `shoppable-gallery.js` | Trang tải, khi có bộ hoặc có video | Biến link thành nút mở hộp, xử lý Space, phát video khi rê chuột. Xem [shoppable-gallery-js.md](shoppable-gallery-js.md) |
+| `shoppable-gallery.js` | Trang tải, khi có ít nhất một bộ. Trước vòng 4 có thêm biến `has_script` cho ảnh một sản phẩm có video; nay ảnh đó đã là bộ nên biến bị bỏ | Biến link thành nút mở hộp, xử lý Space, phát video khi rê chuột. Xem [shoppable-gallery-js.md](shoppable-gallery-js.md) |
 | `look-view.js` | Lần bấm đầu tiên | Mở hộp, đổi bộ, đổi sản phẩm, đổi ô chọn của `look-product`, mua. Xem [look-view-js.md](look-view-js.md) |
+
+Video trong hộp và video rê chuột trên lưới luôn tắt tiếng, không theo setting `video_sound` (tự chạy).
 
 **Tắt JS:** ảnh là link tới sản phẩm đầu tiên (hoặc sản phẩm duy nhất); bộ có từ 2 sản phẩm còn có link từng sản phẩm trong `<noscript>`. `look-view.js` bị chặn thì bấm ảnh đi tới trang sản phẩm.
 
@@ -223,8 +237,9 @@ Trần CSS từng file (kể cả 2.120 B ở task `home-h3`) đã bỏ từ 202
 |---|---|
 | 0 ảnh | Trang khách không in gì; editor hiện "Add an image to show this section." |
 | Block không có ảnh lẫn video dùng được | Ẩn ngoài editor |
-| Ảnh có đúng 1 sản phẩm | Link thẳng tới sản phẩm, không nhãn đếm, không hộp |
-| Không ảnh nào có từ 2 sản phẩm | Không có hộp; script chỉ nạp nếu có video |
+| Ảnh có đúng 1 sản phẩm, không video | Link thẳng tới sản phẩm, không nhãn đếm, không hộp |
+| Ảnh có đúng 1 sản phẩm, có video | Mở hộp, không nhãn đếm, không ảnh nhỏ |
+| Không ảnh nào là bộ | Không có hộp, không nạp script |
 | Chỉ 1 bộ | Hộp không có nút lên, xuống |
 | Sản phẩm không tải được (lỗi 500, mất mạng) | Đi tới trang sản phẩm đó |
 | Thêm vào giỏ thành công | Hộp đóng |
@@ -245,6 +260,7 @@ Fixture: `/?view=qa-home-h3-gallery` (section `g1`, `g2`, `g3`). Fixture này **
 
 7. `node tools/qa/home-feedback-3.cjs` trên theme dev ở 375 và 1440: FAIL=0. Icon bước 16 px, nút ≥ 44 px, không đè nút đóng.
 8. `QA_BASE=<địa chỉ theme dev> node tools/qa/select-fit.cjs chromium`: FAIL=0.
+9. `QA_BASE=<địa chỉ theme dev> node tools/qa/home-feedback-4.cjs chromium 1440` và `375`: FAIL=0. Ô "Look x of n": không thấy viền, `border-radius` ≥ 8 px, không đè nút nào; ảnh một sản phẩm có video mở hộp (cần `/?view=qa-hf4`).
 
 Cập nhật tài liệu này khi: đổi setting, số block tối đa, `data-*` của hộp, bố cục hộp; có số đo 10-P1; thêm video vào fixture; sửa `gallery-a11y.cjs`.
 

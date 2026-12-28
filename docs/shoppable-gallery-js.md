@@ -9,7 +9,8 @@ Custom element `<shoppable-gallery>`: phần JS duy nhất chạy **lúc tải**
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật là file thật, không có script sinh.
-- `sections/shoppable-gallery.liquid` in thẻ script `type="module"` chỉ khi có ít nhất một bộ có `template[data-look-template]`.
+- `sections/shoppable-gallery.liquid` in thẻ script `type="module"` chỉ khi có ít nhất một bộ mở cửa sổ (`look_count > 0`; `look_count` đếm số `<template data-look-template>` đã in).
+- Bộ mở cửa sổ (`opens_window` trong `blocks/_gallery-image.liquid`): có ảnh bìa và từ 2 sản phẩm, hoặc đúng 1 sản phẩm có video (`home-feedback-4`). Bộ còn lại là link thường. File JS này không đổi: nó chỉ xử lý link có `data-look-open`.
 
 ## 1. Giao diện
 | Thẻ, thuộc tính đọc | Ai in | Ý nghĩa |
@@ -68,5 +69,6 @@ Không phát sự kiện riêng.
 4. Chặn `look-view.js`: bấm thì tới trang sản phẩm (`gallery-cart.cjs ... nomodule`).
 5. Tắt JS: link của mỗi bộ tới đúng sản phẩm (`gallery-cart.cjs ... nojs`).
 6. Trong theme editor, sửa một setting của section rồi bấm lại: hộp mở đúng một lần. Trên theme editor thật: **chưa kiểm**.
+7. `node tools/qa/home-feedback-4.cjs <engine> 375` (theme dev): bộ 1 sản phẩm có video mở hộp; FAIL=0.
 
 Cập nhật tài liệu này khi: đổi móc `data-look*`, đổi cách tải `look-view.js`, hoặc đổi điều kiện phát video.

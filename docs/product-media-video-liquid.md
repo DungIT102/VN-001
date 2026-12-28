@@ -20,8 +20,11 @@ Snippet in trình phát của MỘT video sản phẩm: thẻ `<video>` cho vide
 Đầu ra:
 | `media_type` | Filter của Shopify | Tham số cố định |
 |---|---|---|
-| `video` | `video_tag` | `image_size: '1200x'`, `controls: true`, `autoplay: false`, `preload: 'metadata'` |
-| `external_video` | `external_video_tag` | không có |
+| `video` | `video_tag` | `image_size: '1200x'`, `controls: true`, `autoplay: false`, `preload: 'metadata'`; `muted` theo setting (mục 2.4) |
+| `external_video`, host `vimeo` | `external_video_url` rồi `external_video_tag` | `muted: '1'` hoặc `'0'` theo setting |
+| `external_video`, host khác (YouTube) | `external_video_url` rồi `external_video_tag` | `mute: '1'` hoặc `'0'` theo setting |
+
+Snippet đọc thêm Theme setting `video_sound` (không phải tham số `render`): tắt hoặc chưa lưu thì video bắt đầu tắt tiếng.
 
 ## 2. Quyết định
 ### 2.1 Tách thành snippet dùng chung
@@ -39,6 +42,23 @@ Snippet in trình phát của MỘT video sản phẩm: thẻ `<video>` cho vide
 ### 2.3 Không tự phát, không tự có kích thước
 - Video tải lên khai `autoplay: false`; snippet không truyền tùy chọn tự phát nào cho video ngoài.
 - Kích thước do class của nơi gọi quyết định, để chỗ được giữ trước khi trình phát tải xong. **Bẫy:** quên khai CSS cho class truyền vào thì trình phát về cỡ mặc định của trình duyệt.
+
+### 2.4 Tiếng lúc bắt đầu theo Theme setting `video_sound` (`home-feedback-4`)
+- **Vấn đề.** Người dùng yêu cầu mọi video bắt đầu tắt tiếng, và bật hay tắt nằm trong setting.
+- **Giải pháp.**
+```liquid
+if settings.video_sound
+  assign video_muted = false
+  assign muted_flag = '0'
+endif
+...
+echo media | external_video_url: mute: muted_flag | external_video_tag: class: class, loading: video_loading
+```
+YouTube gọi tham số là `mute`, Vimeo gọi là `muted`. `external_video_url` chuyển nguyên tham số sang trình phát. Vì thế phải rẽ theo `media.host`.
+- **Ưu.** Khách vẫn tự bật hay tắt tiếng bằng điều khiển của trình phát.
+- **Nhược.** Một setting cho mọi video, không bật riêng từng video. Bảng so phương án: [settings-schema-json.md](settings-schema-json.md) mục 3g.
+- **Bẫy:** đổi `mute` thành `muted` cho YouTube (hay ngược lại) thì không có lỗi nào hiện ra, chỉ là tiếng sai.
+- **Đã kiểm / chưa kiểm** (task `home-feedback-4`): video tải lên và YouTube thật, cả tắt lẫn bật: `video-sound.cjs` FAIL=0. **Vimeo CHƯA KIỂM** (cửa hàng không có sản phẩm thử).
 
 ## 3. Nơi gọi (Grep `render 'product-media-video'`, 2026-12-25)
 | File | `class` | `loading` |
@@ -70,6 +90,7 @@ Ví dụ (từ `{% doc %}`):
 2. Sản phẩm có video tải lên: mỗi slide video có 1 `<video controls>`, không có `autoplay`; mọi `<img>` bên trong có `alt=""`.
 3. Sản phẩm có YouTube (`/products/qa-video`): slide đó có 1 `<iframe>` có `title`.
 4. Truyền một media ảnh: snippet in 0 phần tử.
+4b. `video_sound` tắt: `<video>` có `muted`, iframe YouTube có `mute=1`, Vimeo có `muted=1`. Bật: `<video>` không `muted`, `mute=0` / `muted=0`. `QA_BASE=<theme dev> node tools/qa/video-sound.cjs off` rồi `on`: `FAIL=0` (không kiểm Vimeo).
 5. Kiểm cả hai nơi gọi: trang sản phẩm, và xem nhanh (`tools/qa/quick-view-video.cjs`, `tools/qa/quick-view-video-a11y.cjs`: 0 dòng `FAIL`).
 
 Cập nhật tài liệu này khi: thêm tham số, đổi tùy chọn của hai filter, có nơi gọi thứ ba, hoặc `carousel-slider.js` đổi cách nhận ra trình phát.

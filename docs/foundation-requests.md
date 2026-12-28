@@ -352,6 +352,12 @@ html {
 - **Lý do:** `sections/apps.liquid`, `sections/custom-liquid.liquid`, `sections/main-product.liquid`, `sections/main-list-collections.liquid` lặp cùng khung (~100 B mỗi file).
 - **Block dùng:** bốn file trên, và các trang còn thiếu (F01).
 
+## FR-HF4-1: Setting tiếng của video (2026-12-28)
+- **Trạng thái:** ĐÃ DUYỆT 2026-12-28 (người dùng "Chọn A"), làm ở `home-feedback-4` Task.04. Người dùng yêu cầu: "Bật hay tắt tiếng của video cho vào setting nhé", mặc định tắt.
+- **Tầng đích:** `config/settings_schema.json`, một checkbox `video_sound`, default `false`, nhãn "Play videos with sound"; khóa ở `locales/en.default.schema.json`.
+- **Lý do:** một chỗ cho section Video, video ở trang sản phẩm, quick view và cửa sổ video. Video tự chạy (nền slideshow, video lặp, rê chuột) luôn tắt tiếng: trình duyệt chặn tự phát có tiếng.
+- **Không duyệt thì:** checkbox riêng ở section Video; video sản phẩm luôn bắt đầu tắt tiếng, khách bật bằng thanh điều khiển.
+
 ## FR-FIX65-1: Giãn mục danh sách có liên kết (2026-12-26)
 - **Trạng thái:** CHỜ CHỦ DỰ ÁN. **Tầng đích:** 1 (`assets/base.css`).
 - **Đoạn sẵn:** `:where(li:has(a) + li:has(a), li:has(a) > :is(ul, ol):has(a)) { margin-block-start: var(--stf-space-8); }` (cần loại menu, danh sách thẻ, `role="list"` trước khi áp chung; phải đo hồi quy).
