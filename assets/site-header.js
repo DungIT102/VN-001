@@ -1,4 +1,5 @@
 /* site-header: data-stuck (sticky and scrolled past the sections above), data-hidden (hide_on_scroll only), --stf-sh-height.
+   The first value of --stf-sh-height comes from an inline script in sections/site-header.liquid; this file keeps it up to date.
    The transparent look is pure CSS: the first section carries [data-transparent-header-ready] and the header has no data-stuck.
    All motion is CSS; this file only writes state. */
 /* The constant lives inside the guard: with two headers the script tag prints twice and a top-level const would throw on the second run. */
@@ -15,7 +16,10 @@ if (!customElements.get('site-header')) {
 
       this.resizeObserver = new ResizeObserver(() => {
         const height = this.offsetHeight;
-        if (height !== headerHeight) rootStyle.setProperty('--stf-sh-height', (headerHeight = height) + 'px');
+        if (height === headerHeight) return;
+        headerHeight = height;
+        // The inline script in the section has usually published this height already; rewriting it would restyle the page.
+        if (height !== parseFloat(rootStyle.getPropertyValue('--stf-sh-height'))) rootStyle.setProperty('--stf-sh-height', height + 'px');
       });
       this.resizeObserver.observe(this);
 

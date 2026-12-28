@@ -39,7 +39,7 @@ Section header khung (PRD-04): nút "Menu" (mở ngăn kéo điều hướng c�
 **FIX-24 (2026-12-17).** Điều kiện trong suốt đổi từ `:not([data-solid])` sang `:not([data-stuck])` (khối `@media (forced-colors: none)`): `data-stuck` là nguồn trạng thái duy nhất, ghi bởi [site-header-js.md](site-header-js.md). Sticky tắt thì không bao giờ có `data-stuck` nên header luôn trong suốt trên hero. Luật `box-shadow: none` trong khối trong suốt đã xóa: không `data-stuck` thì luật bóng (`[data-stuck]:not([data-hidden])`) tự không áp.
 
 **FIX-28 (2026-12-17).** Khi dialog menu kiểu Below đang mở, header có nền lại: selector thành `.site-header:not([data-stuck], :has(~ .menu-drawer--below[open]))`. *Vấn đề:* chỉ ô menu bên trái có nền, phần header còn lại vẫn trong suốt, khác hình mẫu. *Vì sao CSS:* dialog là phần tử anh em đứng sau `<site-header>` trong cùng section, nên không cần JS. Lề âm của section giữ nguyên nên không xê dịch. Kiểu Sidebar không đổi. *Bẫy:* dời dialog ra khỏi section thì luật này mất tác dụng. Kiểm: `tools/qa/header-below-solid.cjs`.
-**Ưu.** Trạng thái đầu trang đúng ngay khi vẽ, không cần JS (JS chỉ ghi `data-stuck` khi cuộn). **Nhược.** Phụ thuộc `:has()`; section đầu trang phải tự đặt `data-transparent-header-ready` (hiện chỉ fixture `sections/qa-transparent-ready.liquid`; slideshow thật là PRD-11, chưa có). **Header không sticky** thì JS không nạp, `--stf-sh-height` không có: lề âm rơi về fallback `var(--stf-size-56)`, đúng vì chiều cao hàng luôn 56 px (logo bị `max-height: var(--stf-size-44)`).
+**Ưu.** Trạng thái đầu trang đúng ngay khi vẽ, không cần JS (JS chỉ ghi `data-stuck` khi cuộn). **Nhược.** Phụ thuộc `:has()`; section đầu trang phải tự đặt `data-transparent-header-ready` (hiện có `sections/slideshow.liquid`, `sections/collection-banner.liquid` và fixture `sections/qa-transparent-ready.liquid`). **Header không sticky** thì cả script sớm lẫn JS đều không được in, `--stf-sh-height` không có: lề âm rơi về fallback `var(--stf-size-56)`, đúng vì chiều cao hàng luôn 56 px (logo bị `max-height: var(--stf-size-44)`).
 **Cách khác.** Chỉ có trong Biên bản: logo ảnh `max-height` + `object-fit: contain` để header luôn 3.5rem (lead, 2026-11-30). Phương án khác chưa được ghi nhận.
 
 ### 1.3 Lớp phủ tương phản (gradient scrim)
@@ -130,6 +130,7 @@ Dòng `dropdown_open_on` ở 2.1 có `visible_if`; giá trị còn lưu khi `des
       <a.site-header__icon.site-header__cart>  icon + .visually-hidden "Cart"
         <span.site-header__cart-count.body-2xs [data-cart-count] [hidden]>
           <span aria-hidden>N</span> <span.visually-hidden>"N items"</span>
+<script> ghi --stf-sh-height  (nội tuyến, chỉ khi sticky; PHẢI đứng ngay sau </site-header>)
 <dialog#MenuDrawer-<section.id>.menu-drawer>  (render 'menu-drawer', chỉ khi has_drawer; nằm NGOÀI <site-header>, sau nó)
 <script src=site-header.js defer>  (chỉ khi sticky)
 ```
@@ -175,9 +176,9 @@ Hai token z-index nay có trong `base.css` (100 và 400, Grep 2026-12-01); secti
 | `--stf-sh-icon-size` | `{% style %}` | `.site-header__bar` → `--stf-icon-size` | `var(--stf-size-16)` |
 | `--stf-sh-transparent-text` | `{% style %}` (`color_to_hex`) | khi trong suốt, gán vào `--stf-scheme-text` | `var(--stf-color-on-media)` |
 | `--stf-sh-overlay` | `{% style %}` (0–100) | gradient scrim (`calc(var(--stf-sh-overlay, 0) * 1%)`) | `0` |
-| `--stf-sh-height` | **JS**, trên `<html>` (`style.setProperty`) | lề âm của wrapper khi trong suốt | `var(--stf-size-56)` |
-**Hợp đồng `--stf-sh-height`.** Biến này do JS ghi vào `document.documentElement` và gỡ khi `<site-header>` bị gỡ. JS chỉ nạp khi `sticky` bật, nên CSS luôn đọc kèm giá trị dự phòng 56 px. Người dùng khác (PRD-05 mega menu…) muốn đọc chiều cao header cũng phải kèm giá trị dự phòng. Ai đọc hiện nay: chỉ chính file này (Grep).
-**`scroll-padding-top` dùng hằng.** `:root:has(site-header[data-sticky])` dùng cố định `var(--stf-size-56)`, không dùng `--stf-sh-height`. Lý do (người dùng "ok" mặc định, Biên bản 2026-11-30 C2): `--stf-sh-height` do JS đặt trên `html` và JS chỉ nạp khi sticky; hằng luôn đúng vì header cố định 3.5rem. Luật này **vẫn nằm trong section** (Biên bản dự kiến rời cùng FR-SH-1/2, nhưng FR-SH-1/2 chỉ chuyển z-index, wrapper và skip link; Grep 2026-12-01 xác nhận `scroll-padding-top` còn ở `site-header.liquid`).
+| `--stf-sh-height` | **Script nội tuyến** của section (giá trị đầu) và `assets/site-header.js` (khi chiều cao đổi), đều trên `<html>` | lề âm của wrapper khi trong suốt; nhiều section và snippet khác | `var(--stf-size-56)` (tùy nơi đọc) |
+**Hợp đồng `--stf-sh-height`.** Hai nơi ghi vào `document.documentElement`: script nội tuyến (mục 5) và `assets/site-header.js`; JS gỡ biến khi `<site-header>` bị gỡ. Cả hai chỉ có khi `sticky` bật, nên nơi đọc phải kèm giá trị dự phòng. Nơi đọc (Grep 2026-12-28): `sections/` `collection-banner`, `contact-form`, `main-product`, `shop-the-image`, `site-header`; `snippets/` `article-comments`, `header-nav`, `menu-drawer`, `notify-form` (không tính fixture `qa-contact-error`). Dự phòng không giống nhau: ví dụ `collection-banner` dùng `0px`, `header-nav` dùng `var(--stf-size-80)`.
+**`scroll-padding-top` dùng hằng.** `:root:has(site-header[data-sticky])` dùng cố định `var(--stf-size-56)`, không dùng `--stf-sh-height`. Lý do (người dùng "ok" mặc định, Biên bản 2026-11-30 C2): `--stf-sh-height` do script đặt trên `html` và chỉ có khi sticky; hằng luôn đúng vì header cố định 3.5rem. Luật này **vẫn nằm trong section** (Biên bản dự kiến rời cùng FR-SH-1/2, nhưng FR-SH-1/2 chỉ chuyển z-index, wrapper và skip link; Grep 2026-12-01 xác nhận `scroll-padding-top` còn ở `site-header.liquid`).
 
 ### 4.3 Bẫy
 - **`<style>` anh em.** `{% style %}` in một `<style>` sau `<site-header>`; đừng dùng `:nth-child` để đếm.
@@ -247,7 +248,29 @@ Nhà: tầng 4, trong `{% stylesheet %}` (khối `@media (max-width: 47.99em)` c
 | 375 px, giỏ có hàng, nút `<shopify-account>`, focus, CLS | Đạt (2026-12-27, theme dev, Chromium, chữ 200 % giả lập bằng html font-size): trang 320/320 và 375/375, giỏ 10 món; ô nhỏ nhất 44×44; nút tài khoản không dịch ô khác; focus trọn ở cao 600 và 900; axe 0; CLS 0. Firefox và WebKit cũng đạt. Chưa kiểm: `logo_left_menu_right` và giỏ 99 trên trang thật |
 
 ## 5. JavaScript
-Xem [site-header-js.md](site-header-js.md). Menu ngang có JS riêng: [header-nav-js.md](header-nav-js.md). Section chỉ in `<script src defer>` khi `sticky` bật.
+Xem [site-header-js.md](site-header-js.md). Menu ngang có JS riêng: [header-nav-js.md](header-nav-js.md). Section chỉ in hai script khi `sticky` bật: script nội tuyến dưới đây và `<script src defer>`.
+
+### 5.1 Script nội tuyến ghi `--stf-sh-height` sớm (FIX-85)
+**Vấn đề.** `site-header.js` nạp `defer`; nó ghi biến lên `<html>` sau khi cả trang đã dựng, làm trình duyệt tính lại style toàn trang (số đo: [site-header-js.md](site-header-js.md) mục 2.7).
+
+**Giải pháp.**
+```js
+{
+  const header = document.currentScript?.previousElementSibling;
+  if (header?.matches('site-header') && header.offsetHeight) {
+    document.documentElement.style.setProperty('--stf-sh-height', header.offsetHeight + 'px');
+  }
+}
+```
+| Chi tiết | Vì sao |
+|---|---|
+| `previousElementSibling` và `matches('site-header')` | lấy đúng header của section này |
+| `header.offsetHeight` khác 0 | header đang ẩn (cao 0) thì không ghi `0px`, để giá trị dự phòng của CSS còn tác dụng |
+| Khối `{ }` | header thứ hai khai lại `const` không ném lỗi |
+
+**Bẫy: chèn bất cứ phần tử nào giữa `</site-header>` và script thì script im lặng không ghi gì** (không có lỗi). Trang vẫn đúng vì JS ghi sau, nhưng mất phần tối ưu.
+
+**Ưu.** Ghi khi DOM còn nhỏ, áp dụng mọi trang. **Nhược.** Thêm script nội tuyến, một lần đọc layout sớm. **Điểm Lighthouse trang thật CHƯA chứng minh được là tăng.**
 
 ## 6. Khả năng truy cập
 | Hạng mục | Kết quả | Nguồn |
@@ -266,7 +289,7 @@ Ngoài theme: banner cookie Shopify chiếm 4 lần Tab đầu trên storefront;
 | Hạng mục | Ngân sách | Đo | Điều kiện |
 |---|---|---|---|
 | CSS stylesheet | ≤ 3,2 KB min | 3.199 B (T04). FIX-22: 3.302 → 3.318 B min (+16 B) | Đo min; số T04 cũ trước các FIX sau; FIX-22 theo `docs/tasks/fix-header-shadow.md` |
-| JS | không còn trần (bỏ 2026-12-17); ghi nhận | 3.054 B raw, 1.174 B gzip của file raw (2026-12-17); bản min chưa đo | xem [site-header-js.md](site-header-js.md) |
+| JS | không còn trần (bỏ 2026-12-17); ghi nhận | 3.054 B raw, 1.174 B gzip của file raw (2026-12-17, **trước FIX-85**); FIX-85 vòng 1: +23 B gzip; chưa đo lại, chưa đo byte script nội tuyến | xem [site-header-js.md](site-header-js.md) mục 6 |
 | CLS / chiều cao FIX-22 | 0 / không đổi | CLS 0; header 56 px, `--stf-sh-height` không đổi; axe 0 | Chỉ Chromium, 1440 và 375. **Chưa kiểm:** Firefox, WebKit, theme editor thật, NVDA/VoiceOver |
 | CLS | 0 | 0 ở 1440 và 375: tải, trong suốt↔đặc ×3, ẩn/hiện ×3 | font bị chặn, Chromium, theme dev |
 | Lighthouse `/` mobile (trung vị 10 lần) | không hồi quy | 89 (86–93) so baseline 85,5 | LH 13.6.0 giả lập mobile; Mann–Whitney p = 0,040 theo chiều tốt lên |
@@ -305,7 +328,7 @@ Chi tiết ở [impact-map.md](impact-map.md).
 2. Upload theme dev: `sections/site-header.liquid` HTTP 200/302; log không có "Failed" (nhất là `header-group.json` sau khi đổi nhánh; xem [header-group-json.md](header-group-json.md) mục 3).
 3. `/` ở 1440: `.site-header__bar` cao 56 px; icon 44×44; có đúng 1 `<header>` trong `<site-header>`.
 4. Mặc định: `<style>` của section KHÔNG được in (mọi setting bằng default). Đổi `logo_width` thành 100 → có `--stf-sh-logo-width: 6.25rem`.
-5. Tắt sticky: không có request `site-header.js`; `getComputedStyle(wrapper).position` = `relative`.
+5. Tắt sticky: không có script ghi `--stf-sh-height`, không có request `site-header.js`; `getComputedStyle(wrapper).position` = `relative`.
 6. Bật sticky + hide: cuộn xuống quá chiều cao (header + section phía trên) → wrapper `translateY(-100%)`; cuộn lên → hiện; Tab vào Menu khi đang ẩn → hiện.
 7. Fixture có `data-transparent-header-ready`: đầu trang nền trong suốt, `margin-bottom` wrapper = `-56px`; cuộn qua vị trí gốc → `data-stuck`, nền đặc theo scheme; cuộn ngược về → trong suốt lại (FIX-24; tên cũ `data-solid` đã bỏ).
 8. Tab đầu tiên là "Skip to content", Enter đưa focus vào `#MainContent`.
@@ -323,8 +346,9 @@ Chi tiết ở [impact-map.md](impact-map.md).
 20. Menu `menu` rỗng + `desktop_layout = logo_left_inline`: 0 `header-nav` trong DOM, nút Menu hiện ở 1440 (về Drawer).
 21. Dropdown mở trên header trong suốt: `<site-header>` có nền scheme (computed `background-color` không trong suốt). Hành vi dropdown: [header-nav-js.md](header-nav-js.md) mục 6.
 22. FIX-75: đặt `html { font-size: 200% }` ở 375 và 320 px, thử cả `logo_center` và `logo_left_menu_right`, giỏ trống và giỏ 99 → `scrollWidth` = `clientWidth`; mọi ô bấm trong header ≥ 44×44, không đè nhau, không đè logo. Trả chữ về 100 %: ở 320 px ô rộng đúng 44 px. Kịch bản: `node tools/qa/header-text-zoom.cjs`; `logo_center` đạt 2026-12-27 (Chromium).
+23. FIX-85: header sticky, tải trang: `<html>` có `--stf-sh-height` bằng `offsetHeight` của header (± 0,5 px) kể cả khi chặn request `site-header.js`; 0 lỗi console.
 
-Cập nhật tài liệu này khi: đổi `--stf-local-s-site-header-box-width` hoặc `--stf-size-44`, đổi `.site-header__menu-label` hoặc nguồn `--stf-tt-menu`, đổi setting hoặc default, thêm block, thêm bộ chọn ngôn ngữ (PRD-06), FIX-HOVER xong, FR-SH-3 / FR-SH-5 được áp, PRD-07 đổi `data-cart-drawer-trigger`/`data-cart-count`, hoặc `base.css` đổi `--stf-z-header`/`--stf-z-skip`.
+Cập nhật tài liệu này khi: đổi script nội tuyến hoặc chèn phần tử giữa `</site-header>` và nó, đổi `--stf-local-s-site-header-box-width` hoặc `--stf-size-44`, đổi `.site-header__menu-label` hoặc nguồn `--stf-tt-menu`, đổi setting hoặc default, thêm block, thêm bộ chọn ngôn ngữ (PRD-06), FIX-HOVER xong, FR-SH-3 / FR-SH-5 được áp, PRD-07 đổi `data-cart-drawer-trigger`/`data-cart-count`, hoặc `base.css` đổi `--stf-z-header`/`--stf-z-skip`.
 
 ## Câu hỏi mở
 Đã được người dùng trả lời (Biên bản 2026-11-30 C2): hằng 56px của `scroll-padding-top`, bỏ sentinel, `mobile_layout`/`desktop_layout` một option, FR-SH-3 (không lệch). FR-SH-1/2 đã áp (mục 0.1). Còn mở: ~~`.site-header__menu` chữ "Menu" in hoa chưa theo setting~~ (đã nối `--stf-tt-menu` ở FIX-06; `--stf-fw-menu`/`--stf-ls-menu` còn chưa nối); icon Menu lệch tỉ lệ so ảnh (FR-SH-5, cần designer xác nhận Q-A2: bản vẽ icon nào); hàng 3.5rem so ảnh (Q-A1); mobile có icon + chữ như desktop hay chỉ icon (Q-A5); hover header (FIX-HOVER đã làm ở `60f76d3`, mục 4.3; chờ designer xác nhận kiểu gạch dưới); trạng thái nút Menu vắng ở desktop chưa kiểm bằng ảnh. Còn mở khác: 13 câu thiết kế của spec §12 (mặc định tạm đang dùng), giá trị `max-height` logo 44px (cần designer xác nhận), số đo bù ở mốc template (mục 7).
