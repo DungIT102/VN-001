@@ -898,6 +898,10 @@ export function attach(el, signal, scope = DRAWER) {
     reportLine,
   };
   bindTools(el, signal, api);
+  // Suggestions of the empty drawer, in their own module (the /cart page prints no element). Safe to ignore a failure:
+  // the message and button stay.
+  const more = el.querySelector('cart-drawer-empty');
+  if (more) import(new URL(more.dataset.src, location.href)).catch(() => {});
   // The page is left before the queue reached the note: send it beside the request in flight (keepalive). It stays
   // queued: if the page comes back (bfcache), the queue sends the newest note once more and redraws from a new request.
   window.addEventListener(

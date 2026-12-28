@@ -47,6 +47,14 @@
         assign after_add = 'drawer'
       endif
   endcase
+
+  # Suggestions for the empty drawer. The cart page shows its own rows; the editor previews the drawer there too.
+  assign has_empty_suggestions = false
+  if settings.cart_empty_collections.size > 0 or settings.cart_empty_products.size > 0
+    if request.page_type != 'cart' or request.design_mode
+      assign has_empty_suggestions = true
+    endif
+  endif
 -%}
 
 <cart-drawer id="CartDrawer" class="cart-drawer" data-section-id="{{ section.id }}" data-update-src="{{ 'cart-drawer-update.js' | asset_url }}" data-error-network="{{ 'cart_drawer.error_network' | t | escape }}"{% if settings.cart_note %} data-error-note="{{ 'cart_drawer.note_error' | t }}"{% endif %} data-after-add="{{ after_add }}"{% if after_add_url != blank %} data-after-add-url="{{ after_add_url | escape }}"{% endif %}>
@@ -71,13 +79,16 @@
           </ul>
         {%- endform -%}
       {%- else -%}
-        <div class="cart-drawer__empty">
+        <div class="cart-drawer__empty"{% if has_empty_suggestions %} data-cart-empty{% endif %}>
           <p class="cart-drawer__empty-message heading-5xl">{{ empty_message | escape }}</p>
           {%- render 'button', tag: 'a', href: empty_link, label: empty_label -%}
         </div>
       {%- endif -%}
     </div>
     {%- content_for 'block', type: '_cart-apps', id: 'cart-apps' -%}
+    {%- if has_empty_suggestions -%}
+      <cart-drawer-empty class="cart-drawer__more" data-src="{{ 'cart-drawer-empty.js' | asset_url }}" data-url="{{ routes.root_url }}?section_id=cart-drawer-empty"></cart-drawer-empty>
+    {%- endif -%}
   {%- endcapture -%}
 
   {%- capture drawer_footer -%}
@@ -136,6 +147,9 @@
   CSS notes (kept out of the shipped stylesheet):
   - .cart-drawer__content: Body/footer padding, scroll, sticky footer and close button come from overlay-dialog; only content here.
   - .cart-drawer__content:has(+ [data-cart-apps]): with an app area the content must not fill the body, or the area would sit below the fold
+  - .cart-drawer__content:has(+ [data-cart-apps], [data-cart-empty]): with suggestions the message and button also start at the top, before anything is loaded, so inserting the block moves neither
+  - .cart-drawer__content:has(.cart-drawer__items) ~ .cart-drawer__more: a filled cart hides the loaded suggestions; ~ because the app area can sit in between
+  - .cart-drawer .overlay-dialog__body: the scroller belongs to overlay-dialog, which has no knob for it; without a reserved gutter the classic scrollbar that comes with the suggestions shifts the centred message sideways
   - .cart-drawer__content[aria-busy='true']: Cart update in flight (set by cart-drawer-update.js): keep size and pointer events so rapid clicks still work.
   - .cart-drawer__content[aria-busy='true'] .cart-line-item__media: Dim product images only (decorative, no text contrast impact); text stays full opacity for axe.
   - .cart-drawer__items: ul[role=list] in base.css resets padding, so use margin
@@ -158,8 +172,16 @@
     min-height: 100%;
   }
 
-  .cart-drawer__content:has(+ [data-cart-apps]) {
+  .cart-drawer__content:has(+ [data-cart-apps], [data-cart-empty]) {
     min-height: 0;
+  }
+
+  .cart-drawer__content:has(.cart-drawer__items) ~ .cart-drawer__more {
+    display: none;
+  }
+
+  .cart-drawer .overlay-dialog__body:has([data-cart-empty]) {
+    scrollbar-gutter: stable;
   }
 
   .cart-drawer__content[aria-busy='true'] {
