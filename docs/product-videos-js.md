@@ -63,8 +63,9 @@ video.remove();
 Phím mũi tên dùng để tua video (task T03a, LƯU Ý 5). Đổi video bằng nút trước/sau và ảnh nhỏ.
 Mất: khách bàn phím phải Tab tới nút.
 
-### 3.4 Tắt tiếng, tự phát, tôn trọng reduced motion
-- `video.muted = true`, rồi `play()` khi không có `prefers-reduced-motion: reduce` (task 3.7: theo video tham khảo).
+### 3.4 Tiếng theo setting, tự phát, tôn trọng reduced motion
+- `video.muted = video.defaultMuted`, rồi `play()` khi không có `prefers-reduced-motion: reduce` (tự phát: task 3.7, theo video tham khảo). `defaultMuted` là giá trị của thuộc tính `muted` mà Liquid in theo Theme setting `video_sound` (mặc định tắt, tức là video tắt tiếng). Phải gán lại vì bản nhân từ `<template>` có thể bỏ qua thuộc tính (chú thích trong code).
+- Setting bật: video phát có tiếng. Trình duyệt từ chối phát có tiếng thì khách dùng thanh điều khiển gốc. **CHƯA KIỂM** trên cửa hàng khi BẬT.
 - Có reduced motion: video đứng ở ảnh chờ.
 - `play()` bị từ chối: im lặng, khách dùng thanh điều khiển gốc.
 
@@ -80,8 +81,8 @@ Mất: khách bàn phím phải Tab tới nút.
 ## 5. Dung lượng
 | Đo | Giá trị |
 |---|---|
-| raw (`wc -c`) | 4.329 B |
-| gzip của bản raw (`gzip -c \| wc -c`) | 1.609 B |
+| raw (`wc -c`) | 4.547 B (2026-12-28) |
+| gzip của bản raw (`gzip -c \| wc -c`) | 1.678 B |
 | minified + gzip | chưa đo |
 
 File được `<script type="module">` trong block nạp, chỉ khi có ít nhất 1 video.
@@ -91,7 +92,7 @@ Chỉ `blocks/_product-videos.liquid` nạp file này (Grep `product-videos`). �
 
 ## 7. Tự kiểm tra khi sửa
 Trang thử có 5 video, 1440px.
-1. Bấm hình 3: đúng 1 `<video>`, nguồn là video 3, `muted`, `currentTime` tăng trong 5 s (máy thiếu codec thì ghi CHƯA KIỂM).
+1. Bấm hình 3: đúng 1 `<video>`, nguồn là video 3, `video.muted` là `true` khi `video_sound` tắt (`false` khi bật, **CHƯA KIỂM**), `currentTime` tăng trong 5 s (máy thiếu codec thì ghi CHƯA KIỂM). Script: `prd19d-action.cjs dialog`; `tools/qa/video-sound.cjs` không mở hộp thoại này.
 2. Next 3 lần: lần lượt 4, 5, 1. Prev: 5. Bấm ảnh nhỏ 2: 2. Mỗi lần status ghi "Video i of 5".
 3. Đóng bằng Esc và bằng X: 0 `<video>`, focus về đúng hình đã bấm.
 4. Bật reduced motion: video đứng yên.
@@ -100,5 +101,5 @@ Trang thử có 5 video, 1440px.
 Cập nhật tài liệu này khi: đổi `data-*`, đổi sự kiện của `overlay-dialog`, thêm phương thức công khai, hoặc đổi cách tự phát.
 
 ## Câu hỏi mở
-- Lý do chọn đúng "tự phát, tắt tiếng" chỉ ghi là theo video tham khảo (task 3.7). Chủ dự án có muốn khác không?
+- Lý do chọn "tự phát" chỉ ghi là theo video tham khảo (task 3.7). Tiếng nay do người dùng quyết (`home-feedback-4`).
 - T03a-N1, T03a-P1: `prd19d-action.cjs dialog`, `network` FAIL=0 (chạy lại 2026-12-23 trên 5191d8d, Chromium). T03a-A1 (bàn phím) đã qua cổng lúc commit d414aee nhưng số đo không được lưu.

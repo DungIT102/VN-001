@@ -120,7 +120,7 @@ Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carous
 
 ## 11. Tự kiểm tra khi sửa
 1. Carousel 3 slide: bấm Next ba lần → quay về slide 1; chấm có `aria-current="true"` đúng slide.
-2. `end` (mọi viewport): ↓ chuyển slide, ← không làm gì. `bottom`: ← → chuyển.
+2. `end` từ 48em: ↓ chuyển slide, ← không làm gì. `end` dưới 48em và `bottom`: ← → chuyển (track ngang, từ `home-feedback-4`).
 3. Autoplay: đổi slide sau 5 s (`data-interval="5000"`); rê chuột vào → dừng; ra → chạy.
 4. Bấm Pause → `data-paused` có, nhãn nút `Play`, track `aria-live="polite"`, slide không tự đổi trong 15 s.
 5. Reduced-motion bật → không tự chạy, `go()` dùng `instant`.

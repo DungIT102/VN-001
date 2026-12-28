@@ -12,7 +12,7 @@ Block riêng tư cho một slide video của `slideshow`. Viết tay. Nó chọn
 | Nơi dùng | `sections/slideshow.liquid` (`"blocks"`); chưa có trong `templates/index.json` (chỉ `_slide-image`, Grep) |
 | Mã PRD | PRD-11 (A1 2026-12-04 thêm video; tách 2026-12-05) |
 | JS | `assets/slide-video.js` (xem [slide-video-js.md](slide-video-js.md)), nạp bằng `<script src defer>` trong block khi có video |
-| CSS riêng | 1.080 B min (R02): `.slide__video`, `.slide__video-element`, `.slide__video-toggle` |
+| CSS riêng | 1.717 B min / 607 B gzip (`tools/qa/css-size.cjs`, 2026-12-28, sau `home-feedback-4`; R02: 1.080 B min): `.slide__video`, `.slide__video-element`, `.slide__video-toggle`, luật dưới 48em cho slide video |
 | Ngân sách | Tổng CSS slideshow ≤ 3.920 B; 0 byte video lúc tải (`preload="none"`) |
 
 ## 0b. Trước khi sửa tay
@@ -76,13 +76,29 @@ Khi hai URL giống nhau, bỏ `<source media>`. **Giới hạn nền tảng:** 
 **Bẫy:**
 - Chuyển luật video ra khỏi snippet (R02) nghĩa là: **block nào khác render `slide-frame` với `media` video phải tự có CSS video.** Hiện chỉ `_slide-video`.
 - Icon: snippet `icon` đặt `display` bằng `:where` (độ đặc hiệu 0) nên luật `.icon:last-child {display:none}` thắng, rồi `[data-paused] .icon:last-child` phải đặt lại `inline-flex`.
-- Nút video và nút carousel không chồng: hero điều khiển ở giữa đáy (bottom và mobile) hoặc cột dọc giữa cạnh (end/start ≥ 48em); nút video ở góc dưới cuối. Ở mobile nút 36 px, lề 8 để không chạm Next ở 305 px.
+- Từ 48em nút video (góc dưới cuối) không gặp điều khiển: hàng ở giữa đáy hoặc cột dọc giữa cạnh. Dưới 48em hàng dấu nằm ở đáy (cả Right), và chữ phóng to làm hàng đó chạm góc.
+
+**Dưới 48em khi chữ phóng to (`home-feedback-4`, Task.05).**
+- **Vấn đề:** nút video đè nút dừng của slideshow ở 320 và 375 px, chữ 200 %.
+- **Giải pháp:** ba luật, dùng hai biến riêng (`local`, không phải nút chỉnh công khai).
+
+| Biến hoặc luật | Ở đâu | Giá trị |
+|---|---|---|
+| `--stf-local-b-slide-video-size` | `.slide:has(.slide__video-toggle)` | `min(var(--stf-size-36), max(var(--stf-container-xs) * 0.1125, 12cqi))`: ở chữ thường là 36px; chữ to thì chặn theo khung thay vì gấp đôi |
+| `--stf-local-b-slide-video-lift` | `.slide[aria-roledescription]` (chỉ in khi từ 2 slide, tức khi có hàng điều khiển) | `max(8px, min(16px + cỡ nút + 8px, (1rem - 16px) * 999))`: cỡ chữ 16px thì tích bằng 0, nút ở góc (cách đáy `--stf-space-8`); chữ lớn hơn thì nút lên trên hàng dấu |
+| `.slide__content` `padding-block-end` | như trên | `max(--stf-space-64, lift + cỡ nút + --stf-space-8)`: chữ thường 8 + 36 + 8 < 64 nên không đổi |
+
+(Các số 8px, 16px trong bảng là `--stf-space-8`, `--stf-space-16` viết gọn.)
+
+- **Được:** không đè nhau; cỡ chữ thường như trước; zoom cả trang giữ `1rem` = 16px nên không bật.
+- **Mất:** chữ phóng to thì nút video nằm trên hàng dấu và không to theo chữ.
+- **Bẫy:** công thức cỡ nút có ba bản (hai trong `snippets/carousel.liquid`, một ở đây, [carousel-liquid.md](carousel-liquid.md) mục 5.12). Đổi một chỗ phải đổi cả ba.
 
 ## 6. JavaScript
 Xem [slide-video-js.md](slide-video-js.md). Block chỉ cung cấp cấu trúc DOM và `data-label-*`; JS đổi `aria-label` và `data-paused` trên nút.
 
 ## 7. Khả năng truy cập
-- Nút play/pause có tên qua khóa `slideshow.pause_video` / `slideshow.play_video`; vùng chạm 36 (mobile) / 44 px (≥ 48em), đạt ≥ 24 px, dưới khuyến nghị 44 ở mobile (P2).
+- Nút play/pause có tên qua khóa `slideshow.pause_video` / `slideshow.play_video`; vùng chạm 36 (mobile) / 44 px (≥ 48em), đạt ≥ 24 px, dưới khuyến nghị 44 ở mobile (P2). Chữ phóng to trên mobile thì cỡ theo trần ở mục 5, không nhỏ hơn 36px theo công thức. Kiểm a11y vòng 4 (A1, Chromium, 2026-12-29): nút dùng được bằng Enter và Space, tên khớp trạng thái, không bị che ở chữ 200 %: ĐẠT.
 - Vòng focus ≥ 5,74:1 trên nền trắng/đen/xám; forced-colors dùng `Highlight` (R02-A1). axe 0.
 - `prefers-reduced-motion`: video không tự phát (poster đứng yên); bấm nút để phát (Biên bản T03).
 
@@ -115,8 +131,9 @@ Xem [slide-video-js.md](slide-video-js.md). Block chỉ cung cấp cấu trúc D
 5. Bấm nút bằng chuột, Enter, Space: nhãn đổi "Pause video" ↔ "Play video".
 6. Trang chỉ slide ảnh: bundle CSS không chứa `.slide__video-toggle`.
 7. reduced-motion bật: video không tự phát.
+8. `QA_BASE=<theme dev> node tools/qa/slide-video-controls.cjs <chromium|firefox|webkit>`: FAIL=0 (320, 375, 767, 1440, chữ 100 và 200 %; nút ≥ 24px, không đè hàng dấu hay chữ, không cuộn ngang). `node tools/qa/home-feedback-4.cjs <engine> 375`: FAIL=0.
 
-Cập nhật tài liệu này khi: đổi id setting, logic poster, ngưỡng 720/1080, hoặc chuyển CSS video.
+Cập nhật tài liệu này khi: đổi id setting, logic poster, ngưỡng 720/1080, công thức cỡ nút video, hoặc chuyển CSS video.
 
 ## Câu hỏi mở
 - Nhánh `<source media>` mobile chọn 720p cần video thật 720p: nghiệm thu ghi poster ĐẠT; việc xác nhận nguồn mp4 mobile thực tế chưa thấy trong báo cáo cuối (chỉ có Biên bản T02 "CHƯA KIỂM đến khi có video 720p"). Hỏi lead.

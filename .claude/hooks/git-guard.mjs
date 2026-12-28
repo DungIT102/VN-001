@@ -179,6 +179,24 @@ for (const s of segments) {
   // sed -i / perl -i ghi file tạm (sedXXXX) vào thư mục theme: theme dev upload file rác → mọi trang 500 (lỗi lặp 3 lần, người dùng duyệt chặn 2026-12-12).
   if ((name === 'sed' || name === 'perl') && s.slice(j + 1).some((a) => a === '--in-place' || a.startsWith('--in-place=') || /^-i/.test(a) || hasShortFlag(a, 'i')))
     block(`${name} -i (sửa file tại chỗ) không được phép: dùng công cụ Edit/Write. File tạm của ${name} lọt vào theme làm theme dev trả 500.`);
+  // node -e / -p có lệnh ghi file: đi vòng luật "không ghi file bằng shell" (lead lặp 2 lần, người dùng duyệt chặn 2026-12-28).
+  // Chỉ xét mã viết ngay trong lệnh; file script chạy bằng `node x.cjs` không bị xét.
+  if (name === 'node') {
+    const args = s.slice(j + 1);
+    const inline = args.some((a) => /^-[a-z]*[ep][a-z]*$/.test(a) || /^--(eval|print)(=|$)/.test(a));
+    if (inline && args.some((a) => /\b(writeFile|appendFile|createWriteStream|copyFile|cpSync|rename|truncate|writeSync)/.test(a)))
+      block('node -e có lệnh ghi file không được phép: dùng công cụ Edit/Write để sửa file.');
+  }
+  // python -c, hoặc python đọc mã từ pipe, có lệnh ghi file (người dùng duyệt chặn 2026-12-28). Heredoc đã bị chặn ở phần chuyển hướng.
+  // Không có tên file script: mã nằm ở đoạn khác của lệnh nên xét cả lệnh.
+  if (/^(python[\d.]*|py)$/i.test(name)) {
+    const args = s.slice(j + 1);
+    const inline = args.some((a) => /^-[A-Za-z]*c/.test(a));
+    const piped = !args.some((a) => !a.startsWith('-')) && !args.some((a) => /^(-V+|-h|--version|--help)$/.test(a));
+    const code = inline ? args.join(' ') : piped ? cmd : '';
+    if (/\bopen\s*\((?:[^()]|\([^()]*\))*,\s*(?:mode\s*=\s*)?\\?['"][rbt]*[wax+][bt+]*\\?['"]|\.write_(?:text|bytes)\b|\bshutil\.(?:copy|move)|\bos\.(?:rename|replace|truncate)\b/.test(code))
+      block('python có lệnh ghi file không được phép: dùng công cụ Edit/Write để sửa file.');
+  }
   if (mode === 'strict' && !STRICT_CMDS.has(name)) block(`lệnh "${name}" không được phép: Bash của git-branch-manager chỉ dành cho git và vài lệnh đọc (ls, pwd, wc, echo, stat).`);
 }
 process.exit(0);

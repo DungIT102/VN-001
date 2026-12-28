@@ -72,13 +72,27 @@ Khung vuông, ảnh bìa ngang: `object-fit: cover` phải lấp chiều cao và
 | `mobile_video` · video | video dưới 48em | **trống** (dùng video chính; chỉ có ô này thì nó làm video chính) |
 | `image` · image_picker | ảnh bìa mọi cỡ | **trống** (ảnh xem trước của video từng cỡ) |
 | `description` · text | tên video cho trình đọc màn hình | **trống** (dùng alt của video) |
-| `playback` · select, nhãn "Autoplay" | tự phát hay không | **`click`** ("Off: plays with sound when clicked"), `auto` ("On: plays without sound, in a loop") |
+| `playback` · select, nhãn "Autoplay" | tự phát hay không | **`click`** ("Off: plays when clicked"), `auto` ("On: plays without sound, in a loop") |
 | `width` · select | rộng | **full**, page |
 | `shape` · select | dáng khung | original, **wide** (5:2 từ 48em, 1:1 dưới), square |
 | `play_hover_color` · color, nhãn "Play button color on hover" | màu đĩa khi rê chuột vào video | **`#ff0000`** |
 | `color_scheme` | màu section và chữ (đĩa không còn theo scheme) | **scheme-1** |
 
 `playback` giữ nguyên `id` và giá trị cũ, PRD-37 chỉ đổi nhãn và thêm `info`. Tiêu đề: block `heading`, preset để trống nên không in.
+
+**Tiếng (`home-feedback-4`).** Không phải setting của section. Nó là Theme setting `video_sound` (nhóm Videos, mặc định **tắt**, xem [settings-schema-json.md](settings-schema-json.md) mục 3g). Liquid in:
+```liquid
+{%- if playback == 'auto' or settings.video_sound != true %} muted{% endif %}
+{%- if playback == 'auto' %} loop{% endif %}
+```
+| `playback` | `video_sound` tắt hoặc chưa lưu | bật |
+|---|---|---|
+| `click` | `muted` | không `muted`: bấm là có tiếng |
+| `auto` | `muted loop` | `muted loop` |
+
+- `auto` luôn tắt tiếng vì video tự chạy.
+- **Bẫy:** khi tắt, chế độ `click` không còn cách nào bật tiếng: section chỉ có một nút phát/dừng (thanh gốc bị JS bỏ). Muốn có tiếng thì bật setting.
+- `info` của `playback` nay ghi: muốn có tiếng khi bấm, xem Videos trong Theme settings.
 
 ### Cho chủ shop
 - **Điện thoại:** tải thêm bản 720p vào **Video for phones**. Shopify chỉ cấp mp4 đúng cỡ bạn tải lên, theme không tạo được bản nhỏ.
@@ -92,7 +106,7 @@ div.s-video.color-<scheme>[--page][--square|--original]
   [div.s-video__heading > header-text]
   video-player.s-video__player[data-mode="click|auto"]
     [picture.s-video__picture > source + img.s-video__image[alt=""]]
-    video.s-video__media[controls playsinline preload="none" aria-label] > source…   (auto: thêm muted loop)
+    video.s-video__media[controls playsinline preload="none" aria-label] > source…   (muted: auto, hoặc video_sound tắt; loop: chỉ auto)
     button.s-video__toggle[data-video-toggle][hidden][aria-label]
       span.s-video__icon > svg.s-video__toggle-pause + svg.s-video__toggle-play
     span.visually-hidden[role="status"][data-video-status]
@@ -165,6 +179,7 @@ Gọi `icon` (`play`, `pause`), `image-loading`, `video-source`, block `header-t
 2. Chuột, 1440: chỉ một nút giữa khung; đang phát đĩa ẩn, rê vào hiện pause; 0 bộ điều khiển gốc.
 3. Tải trang, không chạm, chế độ `click`: 0 request mp4; CLS section ≤ 0,01.
 4. Chế độ `auto` ở 375 cảm ứng: đang phát vẫn thấy icon pause. Chế độ `click` ở 1440: đang phát, rê chuột vẫn không thấy đĩa; dừng thì đĩa hiện lại.
+4a. Tiếng: `video_sound` tắt thì cả hai chế độ có `muted` (`video.muted === true`, kể cả sau khi bấm phát); bật thì chỉ `auto` còn `muted`. `QA_BASE=<theme dev> node tools/qa/video-sound.cjs off` rồi `on` (trước `on` tự bật setting, xem [settings-schema-json.md](settings-schema-json.md) mục 3g): `FAIL=0` (cần trang `/?view=qa-hf4` có một section `click` và một `auto`).
 4b. Chưa phát, rê vào khung: đĩa đỏ `#ff0000`, biểu tượng trắng; đổi `play_hover_color` sang màu rất sáng thì biểu tượng đen.
 5. Chặn `video-player.js` hoặc tắt JS: thấy ảnh bìa (không phải khối xám) và bộ điều khiển gốc (`tools/qa/home10-nojs.cjs`).
 6. Firefox 1440×900, Tab và Shift+Tab: luôn thấy vòng focus quanh khung.

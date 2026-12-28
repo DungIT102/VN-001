@@ -3,7 +3,7 @@
 File: `blocks/_gallery-image.liquid`
 Liên quan: [shoppable-gallery-liquid.md](shoppable-gallery-liquid.md) · [shoppable-gallery-js.md](shoppable-gallery-js.md) · [look-view-js.md](look-view-js.md) · [look-product-liquid.md](look-product-liquid.md) · [video-player-js.md](video-player-js.md) · [media-tokens-liquid.md](media-tokens-liquid.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/home-h3.md`, `docs/plans/home-upgrade-10.md` · task `docs/tasks/home-feedback-2.md`, `docs/tasks/home-feedback-3.md`
 
-Một "bộ" của section `shoppable-gallery`, in thành một `li`. Nó là ảnh, video, hoặc cả hai. Một sản phẩm thì cả ảnh là link thường; từ hai sản phẩm thì có ô "icon móc áo + số" và mở hộp xem bộ. Viết tay. Tên file bắt đầu bằng `_` nên đây là block riêng tư, hiện chỉ có `sections/shoppable-gallery.liquid` dùng.
+Một "bộ" của section `shoppable-gallery`, in thành một `li`. Nó là ảnh, video, hoặc cả hai. Một sản phẩm và không có video thì cả ảnh là link thường; một sản phẩm có video, hoặc từ hai sản phẩm, thì bấm mở hộp xem bộ (ô "icon móc áo + số" chỉ có từ hai sản phẩm). Viết tay. Tên file bắt đầu bằng `_` nên đây là block riêng tư, hiện chỉ có `sections/shoppable-gallery.liquid` dùng.
 
 **Trách nhiệm duy nhất:** nội dung của một bộ: ô trên lưới, và `<template>` chứa ảnh lớn hoặc video cùng các nút ảnh nhỏ cho hộp xem bộ. Hộp do section in, phần chọn và mua do `look-view.js` đổ vào, `loading` và `sizes` của ảnh lưới do section lo.
 
@@ -20,16 +20,28 @@ Một "bộ" của section `shoppable-gallery`, in thành một `li`. Nó là �
 
 ## 1. Quyết định
 
-### 1.1 Dạng in theo ảnh và số sản phẩm
-| Có hình để hiện? | Số sản phẩm | In ra |
-|---|---|---|
-| Không | bất kỳ | Không in; trong editor là câu gợi ý |
-| Có | 0 | Chỉ ảnh |
-| Có | 1 | Link thường tới sản phẩm. **Không** ô số, không `data-look-open`, không `<template>` |
-| Có | Từ 2 | Link có `data-look-open`, ô số, `<noscript>` link từng sản phẩm, `<template>` có ảnh nhỏ |
+### 1.1 Dạng in theo ảnh, số sản phẩm và video
+| Có hình để hiện? | Số sản phẩm | Video | In ra |
+|---|---|---|---|
+| Không | bất kỳ | bất kỳ | Không in; trong editor là câu gợi ý |
+| Có | 0 | bất kỳ | Chỉ ảnh |
+| Có | 1 | không | Link thường tới sản phẩm. **Không** ô số, không `data-look-open`, không `<template>` |
+| Có | 1 | có | Link có `data-look-open`, `<template>` (chỉ phần media). **Không** ô số, không ảnh nhỏ, không `<noscript>` |
+| Có | Từ 2 | bất kỳ | Link có `data-look-open`, ô số, `<noscript>` link từng sản phẩm, `<template>` có ảnh nhỏ |
 
-- **Vấn đề (dòng "1 sản phẩm"):** người dùng muốn bộ sưu tập chỉ dành cho bộ từ 2 sản phẩm.
-- **Được:** bộ một món đi thẳng tới sản phẩm, không tính trong nút lên/xuống của hộp. **Mất:** video của bộ một món chỉ còn xem bằng rê chuột trên lưới; không có hộp để phát bằng phím hay cảm ứng (suy từ code, chưa thử).
+Block tính một biến `opens_window`, dùng cho cả `data-look-open` lẫn `<template>`:
+```liquid
+if product_count > 1
+  assign opens_window = true
+elsif product_count == 1 and video_url != blank
+  assign opens_window = true
+endif
+```
+
+- **Vấn đề (bộ một món có video):** hộp là nơi duy nhất xem và dừng được video bằng phím hay cảm ứng (chú thích trong code). Người dùng chọn: bộ có video luôn mở cửa sổ, kể cả một sản phẩm (`home-feedback-4`).
+- **Được:** khách cảm ứng và bàn phím xem được video; bộ một món không video vẫn đi thẳng tới sản phẩm.
+- **Mất:** khi có JS, bộ một món có video không còn link sang trang sản phẩm: bấm là mở cửa sổ, và cột sản phẩm trong cửa sổ đã bỏ "View details" ([shoppable-gallery-liquid.md](shoppable-gallery-liquid.md) mục 1.8). Tắt JS thì link vẫn tới sản phẩm. Bộ này cũng được tính trong "Look x of n" và nút lên/xuống (vì có `<template>`).
+- **Cách khác:** giữ link thẳng như trước (A): mất đường xem video cho cảm ứng và bàn phím. Người dùng chọn B.
 
 "Hình để hiện" (`cover`) chọn theo thứ tự:
 1. Setting `image`.
@@ -54,18 +66,19 @@ Một "bộ" của section `shoppable-gallery`, in thành một `li`. Nó là �
 - **Vấn đề:** nhiều video cùng tải và chạy thì nặng trang.
 - **Giải pháp:** `muted loop playsinline preload="none"`, `aria-hidden`, `tabindex="-1"`, đè lên ảnh và trong suốt. Rê chuột thì phát, JS đặt `data-playing`. Cảm ứng chỉ thấy ảnh bìa. Reduced motion thì không phát.
 - Biểu tượng play (đĩa đen 50 %) đánh dấu bộ có video, ẩn khi đang phát.
-- **Cái mất:** khách cảm ứng và bàn phím chỉ xem video trong hộp (mà bộ một món không có hộp).
+- **Cái mất:** khách cảm ứng và bàn phím chỉ xem video trong hộp (bộ có video và có sản phẩm nay đều có hộp, mục 1.1).
+- Video lưới và video trong hộp tự chạy nên **luôn tắt tiếng**, kể cả khi Theme setting `video_sound` bật.
 - `poster` là một GIF trong suốt, để khung video không che ảnh bìa.
 - Nguồn video do snippet `video-source` chọn: cạnh ngắn tối đa 720 cho lưới.
 
-### 1.5 `<template>` cho hộp xem bộ (từ 2 sản phẩm)
+### 1.5 `<template>` cho hộp xem bộ (từ 2 sản phẩm, hoặc 1 sản phẩm có video)
 - **Vấn đề:** ảnh lớn và video của hộp không được tải khi trang tải.
 - **Giải pháp:** in trong `<template data-look-template>` (trình duyệt không tải gì bên trong):
 
 | Phần | Nội dung |
 |---|---|
 | `[data-look-media]` | Có video mp4: `<video-player data-mode="auto">`. Không: ảnh lớn. Không cả hai: hình giữ chỗ |
-| `[data-look-thumbs]` | `role="group"`, mỗi món một `button[data-look-product][data-product-url]`, món đầu `aria-current="true"` |
+| `[data-look-thumbs]` | `role="group"`, mỗi món một `button[data-look-product][data-product-url]`, món đầu `aria-current="true"`. Chỉ in từ 2 sản phẩm |
 
 - Ảnh trong `<template>` ghi thẳng `sizes` và `loading: 'eager'`. **Đừng dùng token ở đây:** `media-tokens` không được đụng ảnh này.
 - Video trong hộp: cạnh ngắn tối đa 1080; thêm nguồn 720 cho dưới 48em nếu hai URL khác nhau. Giữ `controls` trong HTML, `video-player.js` mới thay bằng một nút play/pause.
@@ -112,15 +125,15 @@ li.b-gallery-image[data-look?][shopify_attributes]
   chưa có hình (chỉ editor):  p.b-gallery-image__hint
   0 món:                      img.b-gallery-image__image
   ≥ 1 món:
-    a.b-gallery-image__link[href=sản phẩm đầu][data-look-open nếu ≥ 2]
+    a.b-gallery-image__link[href=sản phẩm đầu][data-look-open nếu ≥ 2, hoặc 1 có video]
       img[alt=""]
       [video.b-gallery-image__video[data-look-video] + icon play.b-gallery-image__play]
       [span.b-gallery-image__badge[aria-hidden] > icon cloth-hanger + .b-gallery-image__count]   ≥ 2
       span.visually-hidden  ("Shop N products: …")
     [noscript > ul.b-gallery-image__products > li > a.b-gallery-image__product]   ≥ 2
-    [template[data-look-template]]                                                 ≥ 2
+    [template[data-look-template]]                                                 ≥ 2, hoặc 1 có video
       div.b-gallery-image__look-media[data-look-media] > video-player | img
-      div.b-gallery-image__thumbs[data-look-thumbs] > button.b-gallery-image__thumb
+      div.b-gallery-image__thumbs[data-look-thumbs] > button.b-gallery-image__thumb   ≥ 2
 ```
 - `data-look` có khi bộ có hình **và** có sản phẩm, kể cả một món. `look-view.js` chỉ đếm "Look x of n" trên các bộ có `<template>`.
 - `alt` lấy từ ảnh, thiếu thì chuỗi rỗng. Truyền `nil` thì `image_tag` bỏ luôn thuộc tính và axe báo lỗi.
@@ -163,7 +176,8 @@ Nguồn ảnh lưới tối đa 1800 px, 9 cỡ trong `widths`. Khung có `aspec
 | Không ảnh, không video | Không in, kể cả đã chọn sản phẩm | "Choose an image to show it here." |
 | Video chưa có ảnh xem trước, có sản phẩm | Ảnh bìa lấy từ sản phẩm đầu | Như trang khách |
 | Video có ảnh xem trước, 0 sản phẩm | Chỉ ảnh bìa, không phát | Như trang khách |
-| Đúng 1 sản phẩm | Link thường, không hộp | Như trang khách |
+| Đúng 1 sản phẩm, không video | Link thường, không hộp | Như trang khách |
+| Đúng 1 sản phẩm, có video | Mở hộp: video, không ảnh nhỏ | Như trang khách |
 | Mọi sản phẩm nháp hoặc ẩn, có ảnh | Chỉ ảnh (đọc code, chưa thử) | Như trang khách |
 | Video trong hộp hỏng | Câu "This video can't be played." đầu khung | Như trang khách |
 | Tên sản phẩm có `<` hoặc `&` | `escape`; tên ẩn qua filter `t` | Như trang khách |
@@ -174,7 +188,8 @@ Chỉ section `shoppable-gallery`. Đổi `video-source`, `icon`, `video-player.
 ## 10. Tự kiểm tra khi sửa file này
 Fixture: `/?view=qa-home-h3-gallery` (**chưa có** block video; phần video kiểm ở trang chủ bản demo).
 1. `node tools/qa/naming.cjs check blocks/_gallery-image.liquid`: `FAIL=0`.
-2. Bộ một sản phẩm: link thường, 0 ô số, 0 `<template>`, bấm vào tới trang sản phẩm.
+2. Bộ một sản phẩm không video: link thường, 0 ô số, 0 `<template>`, bấm vào tới trang sản phẩm.
+2b. Bộ một sản phẩm có video: bấm mở hộp; video tắt tiếng có một nút phát/dừng, 0 ảnh nhỏ, 0 ô số; Esc đóng và focus về link. `QA_BASE=<theme dev> node tools/qa/home-feedback-4.cjs chromium 1440` (ca "one" cần `templates/index.qa-hf4.json`): `FAIL=0`.
 3. Bộ từ 2 sản phẩm: ô số đúng; bấm thì hộp mở, số ảnh nhỏ bằng số sản phẩm.
 4. Ảnh 4:5, bản vuông thì rộng bằng cao (±1 px).
 5. Dưới 48em: ảnh nhỏ rộng 48 px, khe 4 px; Tab qua từng ảnh, không ảnh nào bị cắt, kể cả chữ 200 %.
@@ -182,9 +197,8 @@ Fixture: `/?view=qa-home-h3-gallery` (**chưa có** block video; phần video ki
 7. `node tools/qa/gallery-cart.cjs chromium 1440 ids`: 0 `id` trùng.
 8. Theme editor: thêm, sửa, xóa ảnh và video, 0 khóa dịch thô. Đang là nợ **E27** (`docs/tasks/editor-debts.md`).
 
-Cập nhật tài liệu này khi: đổi setting, `data-look-*`, ngưỡng 2 sản phẩm, token ảnh, nút chỉnh công khai, cách đặt tên link; thêm video vào fixture; hoặc trả xong nợ E27.
+Cập nhật tài liệu này khi: đổi setting, `data-look-*`, điều kiện `opens_window`, token ảnh, nút chỉnh công khai, cách đặt tên link; thêm video vào fixture; hoặc trả xong nợ E27.
 
 ## Câu hỏi mở
 - Vì sao tối đa 6 sản phẩm mỗi bộ? Kế hoạch chỉ ghi con số. Cần lead xác nhận.
 - Các cỡ trong `widths` và giới hạn video 720, 1080 chọn theo căn cứ nào? Cần hỏi lead.
-- Bộ một sản phẩm có video: khách cảm ứng và bàn phím không xem được video. Người dùng có chấp nhận không?

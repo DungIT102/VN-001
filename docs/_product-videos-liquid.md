@@ -29,8 +29,9 @@ metafield custom.action_videos ─► _product-videos.liquid ─┬─► scroll
 **Vấn đề.** Thẻ `<video>` in thẳng vào trang có thể khiến trình duyệt tải video hoặc ảnh chờ dù khách chưa bấm. AC yêu cầu "0 byte trước khi bấm".
 **Giải pháp.** Mỗi video một `<template data-video-index="i">`. Nội dung `<template>` là trơ: trình duyệt không tải gì. JS chép bản sao vào `[data-video-stage]` khi bấm.
 ```liquid
-{{- video | video_tag: image_size: '1200x', controls: true, autoplay: false, preload: 'none', playsinline: true, class: 'product-videos__video' | replace: '<img ', '<img alt="" ' -}}
+{{- video | video_tag: image_size: '1200x', controls: true, autoplay: false, muted: video_muted, preload: 'none', playsinline: true, class: 'product-videos__video' | replace: '<img ', '<img alt="" ' -}}
 ```
+`video_muted` là `true`, trừ khi Theme setting `video_sound` bật ([settings-schema-json.md](settings-schema-json.md) mục 3g). Thuộc tính `muted` này là nguồn mà [product-videos.js](product-videos-js.md) đọc khi phát.
 **Ưu.** Video không tải lúc vào trang.
 **Nhược.** Không JS thì không phát được, nên `@media (scripting: none)` ẩn cả block. HTML trang nặng thêm theo số video.
 - `video_tag` mặc định `preload="metadata"` và ảnh chờ cỡ `small`: phải đặt lại cả hai.
@@ -65,6 +66,8 @@ Mặc định nay là `See it in action @stylist` (trước đây `See it in act
 | Setting · id | Chỉnh gì | Mặc định | Ảnh hưởng ở đâu | Hiệu lực |
 |---|---|---|---|---|
 | `heading` (`inline_richtext`) | tiêu đề hàng | **See it in action @stylist** | `<h2>` của `scroll-row`; dạng chữ thuần làm tên nút mũi tên | Ngay |
+
+Ngoài setting của block, block đọc Theme setting `video_sound` (mặc định tắt, hiệu lực Ngay).
 
 Trước khi truyền vào `scroll-row`, `heading` được lọc bằng `safe-rich-text` (`inline: true`) qua `capture`, vì `scroll-row` coi `heading` là đã an toàn. Xem [safe-rich-text-liquid.md](safe-rich-text-liquid.md).
 
@@ -138,6 +141,7 @@ Chỉ `main-product` khai block. File dùng chung nó gọi: `scroll-row`, `over
 4. Sản phẩm 1 video: 0 `[data-video-next]`, 0 `[data-video-thumb]`. Sản phẩm không metafield: 0 `product-videos`.
 5. Xóa `heading`: 0 `h2` trong block, tên mũi tên "Next: Videos".
 6. axe ở 375 và 1440, hộp thoại mở: 0 vi phạm.
+7. Tiếng: `video_sound` tắt thì cả 5 `<video>` trong `<template>` có `muted` (`prd19d-action.cjs dialog` FAIL=0, đã đo); bật thì không có `muted`. **Hộp thoại khi BẬT: CHƯA KIỂM.** `tools/qa/video-sound.cjs` không mở hộp thoại này.
 
 Cập nhật tài liệu này khi: đổi `data-*`, đổi metafield hoặc setting, sửa lỗi 1200 → 1264px, hay thêm phụ đề.
 

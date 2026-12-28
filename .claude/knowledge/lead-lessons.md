@@ -19,7 +19,7 @@
 - **Giao code-reviewer:** diff đủ điều kiện ở mục "Chế độ RÀ NHỎ" của file agent thì ghi "Chế độ: RÀ NHỎ". Mốc so: T03 PRD-21a rà đủ hết ~132.000 token cho diff 4 dòng; ghi số token vài lượt đầu, không giảm rõ hoặc để sót P0/P1 thì đề xuất gỡ.
 - **Giao git-branch-manager:** đưa đủ dữ kiện để nó không tự đoán: trạng thái từng AC (ĐẠT/CHỜ NGƯỜI), đường dẫn Biên bản để chép lý do, có/không locale khác. KHÔNG yêu cầu trailer model cụ thể; trailer theo phiên của nó.
 - **task-planner:** có Edit; yêu cầu nó sửa tại chỗ file `docs/tasks/<id>.md`, không trả nội dung về để lead dán.
-- **Ngân sách CSS:** ước tính theo `workflow.md` mục 14; vượt ≤ 25 % có lý do thì lead tự chốt, hơn thì hỏi người dùng.
+- **Byte CSS:** không có trần từng file (người dùng 2026-12-28); vẫn đo và ghi, xem `workflow.md` mục 14.
 - **Fixture:** yêu cầu liquid-builder tạo `templates/index.qa-<id>.json` riêng cho block mới; người kiểm dùng `?view=qa-<id>`.
 - **Người kiểm:** nhắc dùng `tools/qa/` trước khi viết script mới (`rules/test.md` mục 14).
 - **Gom kiểm chứng:** khi một lượt sửa nhỏ không đổi HTML (chỉ chú thích, thứ tự option), lead tự xác minh bằng `git diff` thay vì gọi lại agent kiểm.

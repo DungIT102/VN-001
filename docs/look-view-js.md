@@ -65,7 +65,8 @@ Người gọi: `shoppable-gallery.js`.
 - **Giải pháp:** `showLook()` chép `template` của bộ (ảnh, video, ảnh nhỏ) rồi gọi `showModal()`. Cột sản phẩm được tải sau; vùng status nói "đang tải".
 - **Ưu điểm:** hộp hiện ngay; trước khi bấm không tải `look-view.js`, video hay ảnh của hộp.
 - **Nhược điểm:** cột sản phẩm trống một lúc; CSS của section phải chừa sẵn chiều cao.
-- Danh sách bộ để lên/xuống chỉ gồm `[data-look]` **có** `[data-look-template]`: bộ một sản phẩm là link thường, không tính vào "Look x of n".
+- Danh sách bộ để lên/xuống chỉ gồm `[data-look]` **có** `[data-look-template]`, tức bộ mở cửa sổ: từ 2 sản phẩm, hoặc đúng 1 sản phẩm **có video** (`home-feedback-4`). Cả hai đều tính vào "Look x of n". Bộ 1 sản phẩm không video là link thường, không tính.
+- Bộ 1 sản phẩm có video không có ảnh nhỏ sản phẩm: `showLook()` lấy sản phẩm từ `href` của `[data-look-open]`. Lý do mở cửa sổ (quyết định người dùng 28-12, phương án B): cửa sổ là chỗ duy nhất khách xem và dừng được video. **Mất:** bấm vào bộ đó không đi thẳng tới trang sản phẩm nữa.
 
 ### 2.2 Cột sản phẩm: hai section theo bề rộng
 - **Vấn đề:** hộp cần chọn biến thể, giá, thêm giỏ. Trên điện thoại, góp ý vòng 3 yêu cầu chỉ hiện thông tin gọn như hình mẫu.
@@ -160,6 +161,7 @@ Mỗi lần `showProduct()` tạo `AbortController` mới, hủy cái cũ (bỏ 
 6. Từ 48em: cột không có ô số lượng, "Buy it now", "View details"; form có đúng một input `quantity` giá trị 1.
 7. Bấm 5 ảnh nhỏ liên tiếp trên mạng chậm: chỉ sản phẩm cuối được hiện.
 8. Đóng hộp khi video đang chạy: video dừng, focus về ảnh đã bấm.
+9. `node tools/qa/home-feedback-4.cjs <engine> 375` (theme dev, ca "one" cần `templates/index.qa-hf4.json`): bộ 1 sản phẩm có video mở hộp, video tắt tiếng và có nút, không ảnh nhỏ, Esc trả focus; FAIL=0. Thiếu template thì script in CHƯA KIỂM.
 
 Cập nhật tài liệu này khi: đổi markup hộp hoặc `template`, cấu trúc `quick-view.liquid` hoặc `look-product.liquid`, export của `product-form.js`, mốc 48em, hoặc trả xong nợ ở mục 2.6, 2.9.
 

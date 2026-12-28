@@ -98,10 +98,18 @@ const stop = () => { if (child && child.exitCode === null) child.kill(); };
 process.on('exit', stop);
 ['SIGINT', 'SIGTERM'].forEach((signal) => process.on(signal, () => process.exit(0)));
 
+// STORE_PASSWORD (Windows user variable) is enough: the CLI reads its own name for it
+const password = process.env.SHOPIFY_FLAG_STORE_PASSWORD || process.env.STORE_PASSWORD;
+if (!password) {
+  console.error('Thiếu biến môi trường STORE_PASSWORD (mật khẩu cửa hàng): đặt trong Windows rồi mở lại terminal.');
+  process.exit(2);
+}
+const ENV = { ...process.env, SHOPIFY_FLAG_STORE_PASSWORD: password };
+
 function start(ignored) {
   const flags = [...ALWAYS_IGNORED, ...ignored].flatMap((file) => ['--ignore', file]);
   child = spawn(process.execPath, [CLI, 'theme', 'dev', '--path', source, '--store', store, '--theme', theme, '--port', String(port),
-    ...(source === ROOT ? ['--theme-editor-sync', '--reconciliation-strategy=keep-local'] : []), ...flags], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    ...(source === ROOT ? ['--theme-editor-sync', '--reconciliation-strategy=keep-local'] : []), ...flags], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: ENV });
   const log = fs.createWriteStream(LOG, { flags: 'a' });
   child.stdout.on('data', (chunk) => log.write(chunk));
   child.stderr.on('data', (chunk) => log.write(chunk));

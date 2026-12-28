@@ -2,6 +2,7 @@
   Player of one product video: an uploaded video (video element) or a YouTube / Vimeo video (iframe).
   Prints nothing for any other media type. The player never starts by itself and is named by Shopify after the media
   alt text, or the product title when the alt is empty (aria-label on the video element, title on the iframe).
+  Videos start muted unless the theme setting video_sound is on. The player's own controls change the sound.
   It has no styles of its own: the caller sizes it through the class it passes, so the box is reserved before it loads.
 
   @param {media} media - Required. A product media whose media_type is 'video' or 'external_video'
@@ -14,10 +15,21 @@
 
 {%- liquid
   assign video_loading = loading | default: 'lazy'
+  assign video_muted = true
+  assign muted_flag = '1'
+  if settings.video_sound
+    assign video_muted = false
+    assign muted_flag = '0'
+  endif
   if media.media_type == 'video'
     # Shopify prints a fallback <img> without alt inside <video>
-    echo media | video_tag: image_size: '1200x', controls: true, autoplay: false, preload: 'metadata', loading: video_loading, class: class | replace: '<img ', '<img alt="" '
+    echo media | video_tag: image_size: '1200x', controls: true, autoplay: false, muted: video_muted, preload: 'metadata', loading: video_loading, class: class | replace: '<img ', '<img alt="" '
   elsif media.media_type == 'external_video'
-    echo media | external_video_tag: class: class, loading: video_loading
+    if media.host == 'vimeo'
+      echo media | external_video_url: muted: muted_flag | external_video_tag: class: class, loading: video_loading
+    else
+      # YouTube calls the parameter mute; external_video_url passes it through to the player
+      echo media | external_video_url: mute: muted_flag | external_video_tag: class: class, loading: video_loading
+    endif
   endif
 -%}

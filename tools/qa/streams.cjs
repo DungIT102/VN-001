@@ -1,15 +1,18 @@
 // streams.cjs: sổ đăng ký luồng của theme-lead. Từ chối luồng trùng file, và chỉ cho MỘT luồng gửi request lên Shopify.
 // Chạy (từ gốc repo), TRƯỚC mỗi lần giao agent:
 //   node tools/qa/streams.cjs claim <tên> --dir main|draft|none [--size S|S+|M|L] [--files a.liquid,locales/] [--reads b.js] [--shopify] [--browser|--measure]
-//   node tools/qa/streams.cjs release <tên>     khi agent trả về
+//   node tools/qa/streams.cjs release <tên> [--done]   khi agent trả về; --done: việc đã XONG, xóa luôn hàng của nó khỏi Hàng đợi
+//                                               (không có --done thì hàng còn nguyên và next đưa lại việc đó)
 //   node tools/qa/streams.cjs pause <tên>       nhường lượt trang thật (đang sửa code, phân tích), vẫn giữ file
 //   node tools/qa/streams.cjs turn <tên>        xin lượt trang thật; thoát 1 = người khác đang dùng
 //   node tools/qa/streams.cjs list
 //   node tools/qa/streams.cjs next              việc trong Hàng đợi giao được NGAY, và lý do việc chưa giao được. release tự chạy lệnh này.
-// Trần MAX_STREAMS luồng cùng lúc, tính cả luồng đang pause (người dùng 2026-12-27: tạm nâng 3 lên 8 khi nhiều việc; hết việc thì hỏi để hạ lại).
-// Hàng đợi: bảng có tiêu đề "| Việc | Cỡ | Sửa | Đọc | Trang thật | Chờ việc | Chờ người dùng |" trong docs/progress.md, thứ tự là ưu tiên.
+// Trần MAX_STREAMS luồng cùng lúc, tính cả luồng đang pause (người dùng nâng lên 5 tối 2026-12-27, trước đó 3).
+// Hàng đợi: bảng có tiêu đề "| Việc | Cỡ | Sửa | Đọc | Trang thật | Chờ việc | Chờ người dùng |" trong docs/queue.md, thứ tự là ưu tiên.
 //   Việc: tên trong dấu backtick, dùng đúng tên đó khi claim. Trang thật: không, có, đo. "-" là không có. Chưa biết sửa file nào thì ghi "chưa tra".
 //   Việc được chờ coi là xong khi tên đó không còn trong bảng và không còn đang chạy.
+// Dở dang: bảng "| Xong code, chưa thử cửa hàng | Còn thiếu |" cùng file, mỗi việc một hàng. next in số việc; từ MAX_UNTESTED việc
+//   thì không giao việc code MỚI (người dùng "Đồng ý" 2026-12-28); sửa lỗi của chính các việc đó, rà, đo, ghép, tài liệu vẫn chạy.
 // --git: commit hoặc merge, mỗi lúc một luồng.
 // --files: file được sửa (thư mục thì kết thúc bằng "/"). --reads: file phải đứng yên trong lúc đọc hoặc rà.
 // So theo đường dẫn, KHÔNG phân biệt thư mục chính hay nháp: sửa hai bản của một file cũng là xung đột khi ghép.
@@ -30,9 +33,11 @@ const THEME_FILE = /^(assets|blocks|config|layout|locales|sections|snippets|temp
 // Same list as workflow.md 12.5 item 1b, without locales/
 const SHARED_FILES = ['layout/theme.liquid', 'config/settings_schema.json', 'assets/base.css', ...['css-variables', 'text-style-presets', 'icon', 'overlay-dialog', 'button', 'safe-rich-text', 'product-card', 'carousel'].map((name) => `snippets/${name}.liquid`)];
 const SIZES = ['S', 'S+', 'M', 'L'];
-const MAX_STREAMS = 8;
-const QUEUE = process.env.STREAMS_QUEUE || path.join(__dirname, '../../docs/progress.md');
+const MAX_STREAMS = 5;
+const QUEUE = process.env.STREAMS_QUEUE || path.join(__dirname, '../../docs/queue.md');
 const QUEUE_HEADER = '| Việc | Cỡ | Sửa | Đọc | Trang thật | Chờ việc | Chờ người dùng |';
+const UNTESTED_HEADER = '| Xong code, chưa thử cửa hàng | Còn thiếu |';
+const MAX_UNTESTED = 3;
 const LOCK_WAIT_MS = 5000;
 const LOCK_STALE_MS = 30000;
 
@@ -136,6 +141,27 @@ function parseQueue(content) {
   return rows;
 }
 
+// null = the task has no row
+function removeRow(content, name) {
+  const lines = content.split('\n');
+  const start = lines.findIndex((line) => line.trim() === QUEUE_HEADER);
+  if (start < 0) return null;
+  for (let i = start + 2; i < lines.length && lines[i].startsWith('|'); i += 1) {
+    if ((lines[i].split('|')[1].match(/`([^`]+)`/) || [])[1] === name) return lines.toSpliced(i, 1).join('\n');
+  }
+  return null;
+}
+
+// null = no such table
+function countUntested(content) {
+  const lines = content.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim() === UNTESTED_HEADER);
+  if (start < 0) return null;
+  const rows = lines.slice(start + 2);
+  const end = rows.findIndex((line) => !line.startsWith('|'));
+  return end < 0 ? rows.length : end;
+}
+
 // Picked tasks count as running, so the list never offers two that clash
 function planNext(rows, streams) {
   const taken = { ...streams };
@@ -159,13 +185,17 @@ function planNext(rows, streams) {
 }
 
 function printNext(streams) {
-  const rows = fs.existsSync(QUEUE) ? parseQueue(fs.readFileSync(QUEUE, 'utf8')) : null;
+  const content = fs.existsSync(QUEUE) ? fs.readFileSync(QUEUE, 'utf8') : '';
+  const rows = parseQueue(content);
   if (!rows) { console.log(`KHÔNG đọc được Hàng đợi: thiếu bảng "${QUEUE_HEADER}"`); return; }
   const { ready, waiting } = planNext(rows, streams);
   console.log(`GIAO ĐƯỢC NGAY (${ready.length}), đang chạy ${Object.keys(streams).length}/${MAX_STREAMS}:`);
   for (const row of ready) console.log(`  ${row.name}${label(row)} cỡ ${row.size}, sửa: ${row.files.join(', ') || '-'}`);
   console.log(`CHƯA (${waiting.length}):`);
   for (const { row, reasons } of waiting) console.log(`  ${row.name}: ${reasons.join('; ')}`);
+  const untested = countUntested(content);
+  if (untested === null) console.log(`KHÔNG đọc được việc dở dang: thiếu bảng "${UNTESTED_HEADER}"`);
+  else console.log(`DỞ DANG ${untested}/${MAX_UNTESTED}${untested >= MAX_UNTESTED ? ': KHÔNG giao việc code mới; ghép và thử trên cửa hàng trước' : ''}`);
 }
 
 const label = (s) => `${s.shopify ? ' SHOPIFY' : ''}${s.browser === 'measure' ? ' ĐANG-ĐO' : s.browser ? ' TRÌNH-DUYỆT' : ''}`;
@@ -206,6 +236,10 @@ function selftest() {
     'bảng: đọc đủ cột': JSON.stringify(table('| `a` ghi chú | S | `x.md`, y.md | - | đo | b | - |')[0]) === JSON.stringify({ name: 'a', size: 'S', user: '', after: ['b'], files: ['x.md', 'y.md'], reads: [], problem: '', shopify: true, browser: 'measure', git: false }),
     'bảng: thiếu cột thì báo sai khuôn': table('| `a` | S | x | không |')[0].problem !== '',
     'bảng: chưa tra file thì không giao': offered(table('| `a` | S | chưa tra | - | không | - | - |')) === '',
+    '--done: xóa đúng hàng, việc chờ nó mở ra': offered(parseQueue(removeRow([QUEUE_HEADER, '|---|', '| `a` | S | x | - | không | - | - |', '| `b` | S | y | - | không | a | - |', ''].join('\n'), 'a'))) === 'b',
+    '--done: tên chỉ có ở cột khác thì không xóa': removeRow([QUEUE_HEADER, '|---|', '| `b` | S | y | - | không | `a` | - |', ''].join('\n'), 'a') === null,
+    'dở dang: đếm đúng số hàng': countUntested(['x', UNTESTED_HEADER, '|---|---|', '| A | b |', '| C | d |', '', '| ngoài | bảng |'].join('\n')) === 2,
+    'dở dang: thiếu bảng thì trả null': countUntested('x') === null,
     'không có bảng thì trả null': parseQueue('| khác |') === null,
     'chỉ docs thì không cần cỡ': sizeProblem({ size: '', files: ['docs/a.md'] }) === '',
   };
@@ -234,9 +268,15 @@ if (command === 'list') {
   if (!next.browser) console.log('  Có mở trình duyệt thì trả rồi đăng ký lại kèm --browser; có đo Lighthouse, LCP, CLS thì --measure.');
 } else if (command === 'release' && name) {
   if (!streams[name]) fail(1, `Không có luồng "${name}"`);
+  if (rest.some((flag) => flag !== '--done')) fail(2, 'release chỉ nhận --done');
   delete streams[name];
   save(streams);
   console.log(`ĐÃ TRẢ "${name}"`);
+  if (rest.includes('--done')) {
+    const left = fs.existsSync(QUEUE) ? removeRow(fs.readFileSync(QUEUE, 'utf8'), name) : null;
+    if (left === null) console.log(`  Không thấy hàng "${name}" trong Hàng đợi: không xóa gì`);
+    else fs.writeFileSync(QUEUE, left);
+  }
   printNext(streams);
 } else if (command === 'next') {
   printNext(streams);
@@ -251,4 +291,4 @@ if (command === 'list') {
   streams[name].turnChanged = new Date().toLocaleString('sv-SE');
   save(streams);
   console.log(command === 'turn' ? `TỚI LƯỢT "${name}"` : `ĐÃ NHƯỜNG "${name}"`);
-} else fail(2, 'Lệnh: claim <tên> … | release <tên> | pause <tên> | turn <tên> | list | next');
+} else fail(2, 'Lệnh: claim <tên> … | release <tên> [--done] | pause <tên> | turn <tên> | list | next');

@@ -7,7 +7,7 @@ Custom element `<video-player>` bọc một `<video>` và một nút phát/dừn
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file này + `docs/tasks/home-upgrade-10.md` Task.06.
-- Byte (đo 2026-12-28): 11.099 B raw, 3.627 B `gzip -c` (còn chú thích). Sau minify: 5.112 B, 1.699 B gzip (`tools/qa/js-size.cjs`).
+- Byte (đo 2026-12-28, sau `home-feedback-4` chỉ sửa chú thích): 11.590 B raw, 3.721 B `gzip -c` (còn chú thích). Sau minify: 5.112 B, 1.699 B gzip (`tools/qa/js-size.cjs`, đo trước khi sửa chú thích; code không đổi).
 - **Bẫy:** toàn bộ nằm trong `if (!customElements.get('video-player'))`: nhiều section có thể in nhiều thẻ script, và còn có `import()`.
 - **Bẫy:** đây là file dùng chung (section video và hộp xem bộ). Sửa thì kiểm cả hai.
 
@@ -28,7 +28,8 @@ Custom element `<video-player>` bọc một `<video>` và một nút phát/dừn
 | `[data-video-status]`, `data-label-loading`, `data-label-error` | Liquid; JS ghi/xóa chữ | JS, trình đọc màn hình |
 | `controls` trên `<video>` | Liquid in sẵn; JS tắt | trình duyệt |
 | `tabIndex = -1` trên `<video>` | JS, cả hai chế độ | trình duyệt |
-| `muted loop` | Liquid (chế độ `auto`); JS đặt thêm `muted = true` | trình duyệt |
+| `muted` | Liquid: chế độ `auto` luôn có; section video chế độ `click` có khi Theme setting `video_sound` tắt; hộp xem bộ luôn có. JS chỉ đặt `muted = true` ở `auto`, chế độ `click` không ghi | trình duyệt |
+| `loop` | Liquid (chế độ `auto`) | trình duyệt |
 
 `data-video-status` là tùy chọn: không có thì `say()` không làm gì. `<video>` và nút là bắt buộc.
 
@@ -57,7 +58,8 @@ Tên nút luôn khớp biểu tượng: chỉ ở `playing` mới đọc `data-l
 | Đoạn | Lý do | Đổi thì |
 |---|---|---|
 | `takeOverControls()`: tắt `controls`, `tabIndex = -1`, hiện nút; video đang có focus thì chuyển focus sang nút | chỉ còn một điều khiển; Firefox giữ `<video>` không `controls` trong thứ tự Tab dù phím không làm gì | có điểm Tab thừa hoặc mất focus |
-| `play()` gọi ngay trong lượt bấm, không `await` trước | Safari chỉ cho phát có tiếng trong chính lượt bấm | Safari từ chối phát |
+| `play()` gọi ngay trong lượt bấm, không `await` trước | sau `await` hay hẹn giờ, trình duyệt có thể từ chối video có tiếng; iOS ở Low Power Mode từ chối cả video tắt tiếng (chú thích trong code) | bị từ chối phát |
+| Chế độ `click` không ghi `video.muted` | tiếng theo đúng HTML server in ra, và giữ điều khách đã chỉnh bằng thanh gốc trước khi JS chạy. Một dòng "phòng hờ" đặt lại `muted` đã bị loại vì phá ca khách tự bật tiếng trước; lỗi mất `muted` khi chèn lại không tái hiện được (task `home-feedback-4`, Task.03) | khách bật tiếng rồi bị tắt lại |
 | `pressClick()` xét `video.paused` chứ không xét `data-state` | đang tải mà bấm lại phải hủy được: lần phát đầu về `idle`, phát tiếp dở dang về `paused` | bấm lúc đang tải không hủy |
 | `reselectSource()` khi bấm phát chỉ gọi nếu `state === 'idle'` | `load()` làm mất vị trí đang dừng | xoay màn hình lúc dừng rồi phát tiếp thì về 0 |
 | `reselectSource()` chỉ `load()` ngay trước khi phát, không lúc đổi cỡ | Chromium tải mp4 ngay sau `load()` dù `preload="none"` | đổi cỡ cửa sổ là tải video |
@@ -88,7 +90,7 @@ Bắt đầu phát khi thấy ≥ 25% (`SEEN_RATIO`), dừng khi khuất hẳn; 
 - Nợ: bfcache thật, iPhone Safari, theme editor, NVDA/VoiceOver.
 
 ## 7. Tự kiểm tra khi sửa
-1. Bấm nút: trước đó 0 request mp4; sau bấm focus ở nút, `muted` false; bấm video thứ hai thì video thứ nhất dừng.
+1. Bấm nút: trước đó 0 request mp4; sau bấm focus ở nút; bấm video thứ hai thì video thứ nhất dừng. Tiếng ở chế độ `click`: `video.muted` bằng đúng việc HTML có thuộc tính `muted` (section video: `true` khi `video_sound` tắt, `false` khi bật; `tools/qa/video-sound.cjs off` và `on`: `FAIL=0`). Phát thật trên Safari/iOS: CHƯA KIỂM.
 2. Bấm lúc đang tải (`loading`): về `idle`.
 3. Dừng giữa chừng, đổi bề ngang qua mốc 48em, phát lại: tiếp từ chỗ cũ.
 4. mp4 404: nút còn, đúng một câu lỗi, `data-error` có trên `<video-player>`.

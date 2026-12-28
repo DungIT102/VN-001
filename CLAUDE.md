@@ -31,6 +31,7 @@ Quyết định, quyền, điểm dừng, lỗi lặp phải ghi vào file NGAY,
 | Lighthouse Accessibility | = 100 (từ 2026-12-06; block đơn lẻ: 0 vi phạm axe mọi mức) | ≥ 90 (trung bình ba trang, cả hai thiết bị) |
 | WCAG | 2.2 mức AA cho mọi component | — |
 | JS | KHÔNG có trần byte (người dùng bỏ 2026-12-17; mọi trần JS trong kế hoạch, task, sổ cũ hết hiệu lực). Cổng là kết quả: Perf > 90, A11y = 100. Vẫn đo byte gzip và ghi báo cáo để lần ra nguyên nhân khi điểm tụt; "HTML/CSS trước, JS khi cần" (§7) và hiệu ứng CSS trước (§6) vẫn giữ | — |
+| CSS | KHÔNG có trần byte từng file (người dùng bỏ 2026-12-28; mọi trần CSS trong kế hoạch, task, sổ cũ hết hiệu lực). Cổng là kết quả: Perf, LCP, CLS của trang. Vẫn đo bằng `tools/qa/css-size.cjs` và ghi báo cáo | — |
 | Resource hint mỗi template | ≤ 2 (best practice) | — |
 | CLS / LCP (lab, mỗi trang, mobile và desktop) | ≤ 0.1 / **mong muốn < 2.0 s, chấp nhận ≤ 2.5 s** (người dùng 2026-12-22) | — |
 

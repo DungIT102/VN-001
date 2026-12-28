@@ -37,7 +37,7 @@ Mã tiêu chuẩn bắt đầu bằng Q. Mã không có Q trong ngoặc (J5, C14
 | QC4 | Focus | thấy rõ ở mọi điều khiển, không bị header, thanh dính, câu báo nổi che; còn thấy ở `forced-colors`. Hộp thoại và lớp nổi: MỌI điều khiển, cửa sổ cao 600 và 900, chữ 100 % và 200 % | Tab thật + ảnh |
 | QC5 | Vùng chạm | ≥ 24×24, mục tiêu 44×44 | đo hộp |
 | QC6 | Chuyển động | chỉ `transform`, `opacity`; `prefers-reduced-motion` tắt được; không `transition: all` | (đọc) + giả lập |
-| QC7 | Byte CSS | trong trần của kế hoạch; mọi trang đều chịu số byte này vì preview đo được bundle KHÔNG lọc theo trang | `node tools/qa/css-size.cjs` |
+| QC7 | Byte CSS | không ngưỡng (bỏ trần 2026-12-28): ghi min và gzip trước, sau; mọi trang đều chịu số byte này vì preview đo được bundle KHÔNG lọc theo trang | `node tools/qa/css-size.cjs` |
 | QC8 | LCP | không `opacity: 0`, hiệu ứng hiện dần hay `content-visibility` trên phần tử có thể là LCP; không ảnh nội dung bằng `background-image` | (đọc) |
 
 ## 4. Việc JavaScript (js-builder): độ mượt (TBT, INP) và focus

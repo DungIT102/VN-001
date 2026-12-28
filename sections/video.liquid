@@ -131,7 +131,8 @@
           playsinline
           preload="none"
           poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-          {%- if playback == 'auto' %} muted loop{% endif %}
+          {%- if playback == 'auto' or settings.video_sound != true %} muted{% endif %}
+          {%- if playback == 'auto' %} loop{% endif %}
           aria-label="{% if media_description != blank %}{{ media_description | escape }}{% else %}{{ 'video.label' | t }}{% endif %}"
         >
           {%- if phone_source_url != source_url -%}

@@ -64,7 +64,8 @@ class ProductVideos extends HTMLElement {
     const content = document.importNode(template.content, true);
     const video = content.querySelector('video');
     if (!video) return;
-    video.muted = true;
+    // The attribute comes from the theme setting; a clone can ignore it, so copy it to the property
+    video.muted = video.defaultMuted;
     stage.append(content);
     // With reduced motion the video waits on its poster; a refused play() leaves the native controls to the customer
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {});

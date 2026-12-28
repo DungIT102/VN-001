@@ -3,6 +3,8 @@ Commit khảo sát: 05e9c559 · Ngày: 2026-12-26 · Chế độ: CẬP NHẬT (
 
 Mô tả trạng thái ĐÃ COMMIT ở 05e9c559. Chưa commit (đo 2026-12-26): assets/cart-drawer-update.js, config/settings_data.json, sections/{footer,header,overlay}-group.json, sections/site-header.liquid, snippets/header-nav.liquid, templates/{cart,collection,index,list-collections,search}.json. sections/slideshow.liquid là bản trong cây của FIX-68 (sắp commit). Fixture `*qa*` không khảo sát.
 
+**Phần lọc của trang collection mới hơn commit trên:** các dòng về `main-collection`, `facet-buttons`, `facet-dialogs`, `facet-filters`, `facet-sort` ghi theo cây làm việc 2026-12-27 (PRD-35 Task.01a, chưa commit lúc ghi). Các tổng (số file, byte thư mục, số snippet) vẫn là của 05e9c559.
+
 ## 0. Tóm tắt
 - **Có:** header, product (PRD-30: `main-product` ghép block vendor/badges/title/price/stock/picker/buy/description; share, pickup, perks, videos, style-with, 3D/AR), collection, cart, search, slideshow + carousel, video, FAQ, rich text, press, outfits, shoppable gallery, recently viewed.
 - **Đổi từ 957e8cc:** 67 file mới (A), 63 sửa (M), 1 xóa (`blocks/_product-info.liquid`).
@@ -66,7 +68,7 @@ Mô tả trạng thái ĐÃ COMMIT ở 05e9c559. Chưa commit (đo 2026-12-26): 
 | cart-sheet | 6,289 | có | sheet công cụ giỏ | 3 |
 | cart-summary | 2,736 | có | dòng tiền giỏ | 3 |
 | cart-tools | 1,279 | có | hàng công cụ drawer | 2 |
-| facet-sort | 3,831 | có | liên kết sắp xếp | 2 |
+| facet-sort | 4,115 | có | liên kết sắp xếp; gọi từ `facet-dialogs.liquid:146` | 2 |
 | media-caption | 3,426 | có | phụ đề, tiêu đề media | 4 |
 | media-tokens | 1,886 | – | token loading/sizes | 5 |
 | policy-styles | 2,794 | có | style trang chính sách | 2 |
@@ -86,7 +88,13 @@ Mô tả trạng thái ĐÃ COMMIT ở 05e9c559. Chưa commit (đo 2026-12-26): 
 | reveal-on-scroll | 2,647 | có | in thuộc tính cho `<main>`, hiệu ứng trượt khi cuộn, chỉ CSS; gọi từ `layout/theme.liquid` | 2 |
 | sale-label | 1,110 | – | chữ giảm giá, nơi duy nhất tính phần giảm; gọi từ product-badges, product-card, product-price | 4 |
 
-**Cũ (35):** button 8,218 (19) · carousel 38,219 (9) · cart-line-item 14,264 (3) · facet-filters 20,186 (3) · header-nav 11,830 (2) · icon 1,213 (62) · image-loading 906 (7) · localization-form 23,555 (7) · media-for-color 2,521 (5) · menu-drawer 24,439 (2) · newsletter-form 7,115 (3) · notify-form 7,989 (2) · overlay-dialog 11,108 (20) · pagination 4,089 (3) · payment-icons 1,930 (3) · product-badges 3,094 (2) · product-card 55,801 (19; 1,171 dòng) · product-card-sizes 8,745 (3) · product-fit 3,065 (2) · product-form 18,851 (3) · product-price 2,251 (5) · product-stock 3,918 (2) · quantity-input 4,784 (4) · quick-view-dialog 2,128 (4) · scroll-row 7,721 (11) · search-result-card 1,411 (4) · size-chart 2,943 (2) · slide-frame 13,274 (3) · social-icons 1,941 (2) · social-meta 2,008 (2) · sticky-buy 12,697 (2) · text-link 3,418 (6) · text-style-presets 8,580 (1) · variant-options 12,169 (5) · css-variables 17,550 (1). Không SS: css-variables, image-loading, media-for-color, quick-view-dialog, search-result-card, social-meta, text-style-presets.
+**Tách từ `main-collection` (2, 2026-12-27, PRD-35; chưa tính vào các tổng; cột Gọi đếm cả ví dụ trong `{% doc %}`, không tính qa; `/search` cũng gọi nhưng đang ở nháp PRD-35):**
+| Tên | Byte | SS | Mục đích | Gọi |
+|---|---|---|---|---|
+| facet-buttons | 4,477 | có | nút Filter, nút sắp xếp; gọi từ `main-collection.liquid:112` | 2 |
+| facet-dialogs | 11,216 | có | bảng lọc (chip, form, nút Show), menu sắp xếp, CSS vùng kết quả; gọi từ `main-collection.liquid:218` | 2 |
+
+**Cũ (35):** button 8,218 (19) · carousel 38,219 (9) · cart-line-item 14,264 (3) · facet-filters 21,198 (3; gọi từ `facet-dialogs.liquid:115`) · header-nav 11,830 (2) · icon 1,213 (62) · image-loading 906 (7) · localization-form 23,555 (7) · media-for-color 2,521 (5) · menu-drawer 24,439 (2) · newsletter-form 7,115 (3) · notify-form 7,989 (2) · overlay-dialog 11,108 (20) · pagination 4,089 (3) · payment-icons 1,930 (3) · product-badges 3,094 (2) · product-card 55,801 (19; 1,171 dòng) · product-card-sizes 8,745 (3) · product-fit 3,065 (2) · product-form 18,851 (3) · product-price 2,251 (5) · product-stock 3,918 (2) · quantity-input 4,784 (4) · quick-view-dialog 2,128 (4) · scroll-row 7,721 (11) · search-result-card 1,411 (4) · size-chart 2,943 (2) · slide-frame 13,274 (3) · social-icons 1,941 (2) · social-meta 2,008 (2) · sticky-buy 12,697 (2) · text-link 3,418 (6) · text-style-presets 8,580 (1) · variant-options 12,169 (5) · css-variables 17,550 (1). Không SS: css-variables, image-loading, media-for-color, quick-view-dialog, search-result-card, social-meta, text-style-presets.
 - Không snippet nào thiếu nơi gọi; không có 2 `{% stylesheet %}`; không có Liquid trong `{% stylesheet %}`.
 
 ## 7. Assets JS và ngân sách
@@ -97,7 +105,7 @@ Mô tả trạng thái ĐÃ COMMIT ở 05e9c559. Chưa commit (đo 2026-12-26): 
 - **Custom element:** 23 file có `customElements.define` (`grep -l customElements.define assets/*.js`).
 
 ## 8. Sections, blocks, templates
-- **Sections (40):** 34 có `{% stylesheet %}`; 3 group json. Lớn: site-header 845 dòng/32,099 B · main-collection 787/31,082 · site-footer 488/16,413 · video 482/16,556 · shop-the-image 441/16,417 · main-cart 421/17,681.
+- **Sections (40):** 34 có `{% stylesheet %}`; 3 group json. Lớn: site-header 845 dòng/32,099 B · main-collection 507/18,797 (787/31,082 trước khi tách) · site-footer 488/16,413 · video 482/16,556 · shop-the-image 441/16,417 · main-cart 421/17,681.
 - **Section mới (18):** apps, cart-line-edit, collection-tab-cards, collection-tabs, contact-form, custom-liquid, faq, featured-collections, image-with-text, main-page, media-columns, outfits, press-quotes, recently-viewed, rich-text, shop-the-image, shoppable-gallery, video.
 - **Block mới (15):** `_cart-apps`, `_collection-tab`, `_faq-item`, `_gallery-image`, `_image-text-row`, `_media-column`, `_outfit`, `_press-quote`, `_product-badges`, `_product-description`, `_product-price`, `_product-stock`, `_product-title`, `_product-vendor`, custom-liquid.
 - **Block xóa:** `_product-info` (D); còn tham chiếu chỉ ở fixture `templates/product.qa-product-info*.json`.
@@ -114,7 +122,7 @@ P1 chặn merge · P2 nên sửa hoặc ghi nợ.
 
 **Mới:**
 1. N90 **P1** `templates/index.json:207–210`: section `qa_product_card_hover_CJA9zr` (type `qa-product-card-hover`) trong template trang chủ; chưa commit, 957e8cc không có. Fixture chỉ ở `qa-*`.
-2. N91 **P2** Liquid > 300 dòng: product-card 1,171 · site-header 845 · main-collection 787 · carousel 694 · menu-drawer 546 · facet-filters 516 · product-set 515 · site-footer 488 · localization-form 477 · video 482 · _product-media 451 (luật 1, 5).
+2. N91 **P2** Liquid > 300 dòng: product-card 1,171 · site-header 845 · main-collection 507 · carousel 694 · menu-drawer 546 · facet-filters 540 · product-set 515 · site-footer 488 · localization-form 477 · video 482 · _product-media 451 (luật 1, 5).
 3. N92 **P2** `{% style %}` ở 14 file: 10 section, `_collection-card`, snippets css-variables:194, localization-form:228, slide-frame:91. Chưa đối chiếu CLAUDE §3.
 4. N93 **P2** 6/143 setting id không code nào đọc (đổi trong theme editor không có tác dụng): badge_preorder_show, cart_installments, cart_shipping_calculator, cart_gift_wrapping, animations_style, animations_page_transition. Người dùng giữ lại tạm thời (2026-12-26). Kiểm từng id: `grep -rnw "<id>" layout sections blocks snippets assets` (bỏ `qa-*`) ra 0 dòng. 14 id đã nối, bỏ khỏi danh sách 2026-12-26. Tên của 23 id khác không xuất hiện nguyên văn nhưng CÓ được đọc động: type_* (14, `css-variables.liquid:275-283`), social_*_link (9, `social-icons.liquid:16`). Lead soát 2026-12-26.
 5. N94 **P2** Thiếu `{% doc %}`: 49/52 snippet.

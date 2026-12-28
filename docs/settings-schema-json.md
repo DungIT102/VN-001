@@ -104,4 +104,41 @@ Mục THÊM. Một setting mới, còn lại là nối setting có sẵn.
 
 `theme-settings.csv` còn ghi "Chưa nối" cho các dòng này; chủ dự án cập nhật. `cart_shipping_calculator` vẫn **Chưa nối** (ước tính vận chuyển chờ người dùng quyết, `docs/tasks/cart-tools-c.md` mục 7).
 
-**PRD-20c (2026-12-24), schema ĐỔI:** đã gỡ checkbox `cart_discounts` (mặc định cũ: bật) vì ô nhập mã giảm giá bị Theme Store cấm; người dùng cho phép sửa vùng nền tảng riêng cho việc này (`docs/plans/remove-cart-discount.md`). Giá trị đã lưu trong `settings_data.json` không bị sửa và không còn file theme nào đọc. `cart_note` giữ nguyên id và mặc định (bật); nay quyết nút và bảng ghi chú ở ngăn giỏ, block `_cart-note` ở `/cart`: **Ngay**.
+**PRD-20c (2026-12-24), schema ĐỔI** (nhóm Videos ở mục 3g bên dưới)**:** đã gỡ checkbox `cart_discounts` (mặc định cũ: bật) vì ô nhập mã giảm giá bị Theme Store cấm; người dùng cho phép sửa vùng nền tảng riêng cho việc này (`docs/plans/remove-cart-discount.md`). Giá trị đã lưu trong `settings_data.json` không bị sửa và không còn file theme nào đọc. `cart_note` giữ nguyên id và mặc định (bật); nay quyết nút và bảng ghi chú ở ngăn giỏ, block `_cart-note` ở `/cart`: **Ngay**.
+
+## 3g. `home-feedback-4` (PRD-37, 2026-12-28): nhóm Videos, `video_sound`
+
+Mục THÊM. Người dùng cho phép sửa `config/settings_schema.json` đúng cho việc này (FR-HF4-1, task `docs/tasks/home-feedback-4.md` Task.04). Nhóm "Videos" (`t:names.videos`) nằm sau "Animations", trước "Overlays".
+
+| Setting · id | Kiểu | Mặc định | Nhãn, `info` | Hiệu lực |
+|---|---|---|---|---|
+| `video_sound` | `checkbox` | **`false`** (tắt) | `t:settings.play_videos_with_sound` ("Play videos with sound"), `t:info.play_videos_with_sound` | **Ngay** |
+
+**Vấn đề.** Người dùng muốn mọi video bắt đầu tắt tiếng, và bật hay tắt nằm trong setting.
+
+**Nơi đọc (Grep `video_sound`):** `sections/video.liquid`, `snippets/product-media-video.liquid`, `blocks/_product-videos.liquid`. `assets/product-videos.js` đọc gián tiếp qua thuộc tính `muted` mà block in.
+
+**Bốn nơi chịu tác dụng** (tắt: bắt đầu tắt tiếng; bật: không tắt tiếng):
+| Nơi | Cách | Đã kiểm |
+|---|---|---|
+| Section Video, chế độ `click` | có hay không `muted` trên `<video>` | tắt và bật: `video-sound.cjs` FAIL=0 |
+| Video sản phẩm tải lên (trang sản phẩm, xem nhanh) | `muted:` của `video_tag` | tắt và bật: FAIL=0 |
+| Video ngoài: YouTube `mute`, Vimeo `muted` | `external_video_url` | YouTube thật: cả hai FAIL=0. **Vimeo CHƯA KIỂM** |
+| Hộp thoại video sản phẩm ("See it in action") | `muted:` trong `<template>`, JS chép theo | tắt: `prd19d-action.cjs dialog` FAIL=0. **Bật CHƯA KIỂM** |
+
+**Nơi luôn tắt tiếng, không theo setting:** section Video chế độ `auto`, video nền slideshow (`_slide-video`), video trong cửa sổ bộ đồ, video rê chuột trên lưới bộ đồ. **Lý do:** các video này tự chạy, khách không bấm để phát (câu `info` và Task.04 T04-N3).
+
+**Phương án (người dùng "Chọn A", 2026-12-28):**
+| Lựa chọn | Được | Mất | Hợp dự án? |
+|---|---|---|---|
+| **A. Một checkbox ở Theme settings (chọn)** | một nơi cho cả bốn chỗ | không bật riêng từng video | Có |
+| B. Checkbox riêng ở section Video | bật riêng cho từng section Video | video sản phẩm không theo checkbox đó | Không chọn |
+
+Cái được và mất của B suy từ phạm vi của một setting cấp section; lý do người dùng chọn A chưa được ghi.
+
+**Tự kiểm:**
+1. Grep `video_sound` trong `config/settings_schema.json`: 1 lần, `default` `false`.
+2. Editor: nhóm Videos có checkbox "Play videos with sound" và `info`, không khóa thô (CHƯA kiểm editor thật).
+3. `QA_BASE=<theme dev> node tools/qa/video-sound.cjs off` rồi `on`: `FAIL=0`. Script không tự bật setting: trước bản `on` bạn đổi tạm `default` thành `true` trong schema, chạy xong trả lại `false` và xem lại `git diff`.
+
+**Chủ dự án:** đối chiếu `docs/design-system/theme-settings.csv` và thêm dòng cho `video_sound` (agent không sửa CSV).
