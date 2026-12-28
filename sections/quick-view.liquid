@@ -120,6 +120,7 @@
         count: media_count,
         variant: 'hero',
         controls_position: 'bottom',
+        controls_style: 'minimal',
         autoplay: false,
         landmark: false,
         class: carousel_class
@@ -176,7 +177,8 @@
   - [data-media-type='model'] .quick-view__image: the 3D cover is shown whole, as on the product page; same box, so nothing moves when the viewer opens
   - .quick-view__video: same box as the images, reserved before the player loads; display block because an iframe is inline (gap under it)
   - .quick-view__video:focus-visible: the track clips an outer ring, and a ring drawn on a dark player would vanish: the padding opens a strip of the media background under the ring
-  - .carousel.quick-view__carousel--video: class passed to the carousel snippet when the gallery holds a video; two classes, so it beats the .carousel--hero rules whatever the order. The player owns the bottom of the frame (play, timeline). Below 48em the carousel controls sit under the frame, where wrapped rows cannot cover the player; from 48em they float 136px above the bottom (120 + margin 16), clear of the 72px native bar and of the YouTube full screen button (its top is 128px above the bottom). Same place on every slide, so the buttons never move under the pointer
+  - .carousel.quick-view__carousel--video: class passed to the carousel snippet when the gallery holds a video; two classes, so it beats the .carousel--hero rules whatever the order. The player owns the bottom of the frame (play, timeline). Below 48em the carousel controls sit under the frame, where wrapped rows cannot cover the player; from 48em they float 136px above the bottom (120 + margin 16), clear of the 72px native bar and of the YouTube full screen button (its top is 128px above the bottom). Same place on every slide, so the buttons never move under the pointer. Below 48em the controls sit on the scheme background, so this case keeps a scrim behind them and takes back the white glyphs: a filter outlines the whole disc, not the glyph inside it, so dark glyphs would sit on the dark scrim (public variables of snippets/carousel.liquid)
+  - .quick-view__media: --stf-carousel-fg and -ring = dark arrows and dots with a white outline, readable on any photo (FIX-81 H2)
   - [data-quick-view-content][aria-busy='true'] .quick-view__media: Variant switch in flight: same size, only the images dim (text keeps full contrast)
   - .quick-view-dialog [data-quick-view-status]:is([data-state='error'], [data-state='failed']): error: thicker edge besides the words
 {% endcomment %}
@@ -209,6 +211,8 @@
 
   .quick-view__media {
     --stf-sn-product-model-controls-top: calc(var(--stf-space-16) + var(--stf-size-36) + var(--stf-space-4));
+    --stf-carousel-fg: var(--stf-color-overlay);
+    --stf-carousel-ring: var(--stf-color-on-media);
     min-width: 0;
     background-color: var(--stf-scheme-bg-secondary);
   }
@@ -245,6 +249,14 @@
       @media (width < 48em) {
         position: static;
       }
+    }
+  }
+
+  @media (width < 48em) {
+    .carousel.quick-view__carousel--video {
+      --stf-carousel-dim: var(--stf-color-scrim);
+      --stf-carousel-fg: initial;
+      --stf-carousel-ring: initial;
     }
   }
 

@@ -89,8 +89,10 @@
   assign odd_remainder = media_count | modulo: 2
   assign gallery_has_dots = true
   assign thumbnail_list = blank
+  assign gallery_controls_style = 'minimal'
   if is_grid
     assign gallery_has_dots = false
+    assign gallery_controls_style = 'default'
   elsif block.settings.show_thumbnails
     assign thumbnail_list = ordered_media
   endif
@@ -173,6 +175,7 @@
         slides: main_slides,
         count: media_count,
         controls_position: 'bottom',
+        controls_style: gallery_controls_style,
         thumbnails: thumbnail_list,
         show_dots: gallery_has_dots,
         static_wide: is_grid,
@@ -242,6 +245,7 @@
   .product-media__frame: --stf-product-media-zoom-size and -inset stop the zoom button from doubling with text at 200%, where it covered the 3D button and the 3D error text. Size: 17.7cqi = 44px in a 249px frame, the narrowest one (320px screen with a scrollbar), so 44 always wins at the normal text size. Inset: 24 as soon as the frame is 24 wider than 15rem (2 x 120), as on phones at the normal text size; 4 in a frame of 15rem or less, that is with enlarged text, where the error layout of snippets/product-model.liquid needs the height (same 15rem there; change both together)
   .product-media__frame > * (from 48em, frame of 18rem or more): the zoom button sits in the bottom right corner, so the dots or thumbnails keep its room free, and the viewer buttons go back to their default place. From 48em a frame narrower than 18rem means enlarged text (rem follows it): the row and the button do not fit side by side there, so the button stays in the top right corner as on phones
   .overlay-dialog--modal.product-media__dialog: carousel variables give the zoom prev/next 48px light-grey buttons with dark arrows (P06); 32 = nearest token to the design 30px edge
+  .product-media__frame:not(.product-media__frame--grid): --stf-carousel-fg and -ring = dark arrows and dots with a white outline (FIX-81 H2, snippets/carousel.liquid); the grid keeps its scrim controls
   .product-media__image: height 100% overrides height:auto of base.css img: the track has a fixed height (100cqb) and object-fit: contain needs the image box to fill it
   .product-media__zoom-image: width 100% below 48em, 55% from 48em = design 711 of 1303 (P06); narrower than the frame so left/right keys belong to the carousel and up/down scroll the body
   .product-media__zoom: top right below 48em, bottom right from 48em; below 48em the thumbnail row (up to 12 dots, 288px) spans the frame bottom and the controls-end gap only applies from 48em, so a bottom right button would cover the dots (WCAG 2.5.8); no mobile design yet
@@ -263,6 +267,11 @@
     aspect-ratio: 5 / 6;
     overflow: hidden;
     background-color: var(--stf-scheme-bg-secondary);
+  }
+
+  .product-media__frame:not(.product-media__frame--grid) {
+    --stf-carousel-fg: var(--stf-color-overlay);
+    --stf-carousel-ring: var(--stf-color-on-media);
   }
 
   .product-media__frame--empty {
