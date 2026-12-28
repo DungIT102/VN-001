@@ -6,7 +6,7 @@
   @param {string} id_prefix - Required. Prefix of the radio ids: "<id_prefix>-<option position>-<value index>". Must be unique on the page: include the section id or product id.
   @param {string} [name_prefix] - Prefix of the radio names: "<name_prefix><option position>"; defaults to 'option-'.
   @param {string} [variant] - Pass 'pdp' on the product page: the selected value is wrapped in its own span inside the legend so it can be styled apart from the option name, and a sold-out value stays selectable while a variant exists for it with the current selection. Omit for quick view (every sold-out value is disabled).
-  @param {string} [size_action] - HTML (use capture) printed right after the legend of the option named "Size", any letter case. Omit or pass blank to leave the markup unchanged.
+  @param {string} [size_action] - HTML (use capture) printed once, right after the legend of the first size option (name with the word "size"; rule in the doc of product-card). Omit or pass blank to leave the markup unchanged.
 
   @example
   {% render 'variant-options', product: product, form_id: 'ProductForm-123', id_prefix: 'Product-123' %}
@@ -25,6 +25,7 @@
   endif
 -%}
 
+{%- assign is_size_action_printed = false -%}
 {%- for option in options_to_print -%}
     <fieldset class="{{ option_class }}">
       {%- if variant == 'pdp' -%}
@@ -32,10 +33,11 @@
       {%- else -%}
         <legend class="variant-options__legend body-xs">{{ 'products.product.option_label' | t: name: option.name, value: option.selected_value }}</legend>
       {%- endif -%}
-      {%- if size_action != blank -%}
-        {%- assign option_key = option.name | downcase -%}
-        {%- if option_key == 'size' -%}
+      {%- if size_action != blank and is_size_action_printed == false -%}
+        {%- assign option_key = option.name | handleize | prepend: '-' | append: '-' -%}
+        {%- if option_key contains '-size-' -%}
           {{- size_action -}}
+          {%- assign is_size_action_printed = true -%}
         {%- endif -%}
       {%- endif -%}
       {%- for value in option.values -%}
