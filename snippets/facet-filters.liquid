@@ -4,8 +4,9 @@
   Group kinds: list (checkbox), swatch (color or image tile with a text label), availability (switch, "In stock" only),
   price range (two sliders, hidden until scripted, plus two number inputs).
   The form has no script; submit it with a button elsewhere on the page that uses form="<form_id>".
+  With the search object the form goes to the search page and keeps the search itself (terms, types, prefix) in hidden inputs.
 
-  @param {collection} results - Required. Collection (or search results) whose filters are shown.
+  @param {object} results - Required. The collection object, or the search object after a search, whose filters are shown.
   @param {string} form_id - Required. Unique id of the form on the page, e.g. 'FacetForm-main'; also the prefix of every input id.
   @param {boolean} [show_count] - Print the product count after each filter value
   @param {boolean} [open_default] - Open every group by default; a group with an active filter is always open
@@ -17,9 +18,32 @@
 
 {%- liquid
   assign ff_swatch_size = swatch_size | default: 'small'
+
+  assign ff_action = results.url
+  assign ff_sort_unset = false
+  if results.sort_by == blank
+    assign ff_sort_unset = true
+  endif
+  comment
+    The search object has no url, and its sort_by is the default one, never blank, when the URL has none.
+  endcomment
+  if results.performed
+    assign ff_action = routes.search_url
+    if results.sort_by == results.default_sort_by
+      assign ff_sort_unset = true
+    endif
+  endif
 -%}
 
-<form id="{{ form_id }}" class="facet-filters body-md" method="get" action="{{ results.url }}" autocomplete="off" data-facets-form>
+<form id="{{ form_id }}" class="facet-filters body-md" method="get" action="{{ ff_action }}" autocomplete="off" data-facets-form>
+  {%- if results.performed -%}
+    <input type="hidden" name="q" value="{{ results.terms | escape }}">
+    {%- comment -%} All three types is what a search without "type" uses. {%- endcomment -%}
+    {%- if results.types.size < 3 -%}
+      <input type="hidden" name="type" value="{{ results.types | join: ',' | escape }}">
+    {%- endif -%}
+    <input type="hidden" name="options[prefix]" value="last">
+  {%- endif -%}
   {%- if template.suffix != blank -%}
     <input type="hidden" name="view" value="{{ template.suffix | escape }}">
   {%- endif -%}
@@ -28,7 +52,7 @@
     name="sort_by"
     value="{{ results.sort_by | escape }}"
     data-facets-sort-input
-    {% if results.sort_by == blank %}
+    {% if ff_sort_unset %}
       disabled
     {% endif %}
   >
@@ -230,6 +254,7 @@
   - .facet-filters__range-input: background: none overrides the input fill of base.css, which would hide the track behind it
   - .facet-filters__range-input:focus-visible: the ring moves to the handle, both inputs have the same box
   - .facet-filters__range-input::-webkit-slider-thumb: box-sizing is not covered by the base.css reset on this pseudo-element; the two vendor rules cannot be grouped
+  - .facet-filters__price: two columns, one when large text leaves no room for them (WCAG 1.4.4); the minimum is in rem, so it grows with the text size
 {% endcomment %}
 {%- stylesheet -%}
   .facet-filters__price-input {
@@ -460,7 +485,7 @@
 
   .facet-filters__price {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--stf-size-100)), 1fr));
     gap: var(--stf-space-12);
   }
 

@@ -1,10 +1,11 @@
 {%- doc -%}
-  Renders the list of sort links for a collection. Each link keeps the active filters and the
+  Renders the list of sort links for a collection or for search results. Each link keeps the active filters and the
   template view and only changes sort_by, so sorting works without script. The page number is dropped on purpose.
   Meant to sit inside a dialog: the current link has autofocus, so opening the dialog focuses the sort in effect.
 
-  @param {collection} results - Required. Collection whose sort options and filters are used.
+  @param {object} results - Required. The collection object, or the search object, whose sort options and filters are used.
   @param {string} current - Required. Value of the sort option in effect; its link gets aria-current="true".
+  @param {string} [base_url] - Start of every link when results has no url (the search object), e.g. '/search?q=shirt'; every value in it url_encoded. Defaults to results.url
 
   @example
   {%- render 'facet-sort', results: collection, current: collection.default_sort_by -%}
@@ -36,11 +37,12 @@
     assign fs_value = template.suffix | url_encode
     assign fs_query = fs_query | append: 'view=' | append: fs_value | append: '&'
   endif
+  assign fs_base_url = base_url | default: results.url
   assign fs_separator = '?'
-  if results.url contains '?'
+  if fs_base_url contains '?'
     assign fs_separator = '&'
   endif
-  assign fs_base = results.url | append: fs_separator | append: fs_query | append: 'sort_by='
+  assign fs_base = fs_base_url | append: fs_separator | append: fs_query | append: 'sort_by='
 -%}
 
 <ul class="sn-facet-sort body-md" role="list" data-facets-sort>
@@ -68,17 +70,19 @@
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
   - .sn-facet-sort__link: overrides base.css a colour and the UA underline: these are menu rows
+  - .sn-facet-sort__link: flex-wrap moves the icon under a label too wide to share the line, so the label gets the whole row
+  - .sn-facet-sort__link: the side padding gives way first at large text: 7.5em keeps the longest English word, "Alphabetically,", whole
   - .sn-facet-sort__link:focus-visible: drawn inside, the dialog body scrolls and would clip an outward ring
   - .sn-facet-sort__icon: always printed, shown on the current row only, so no text moves
 {% endcomment %}
 {%- stylesheet -%}
   .sn-facet-sort__link {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--stf-space-16);
+    column-gap: var(--stf-space-16);
     min-height: var(--stf-size-44);
-    padding-inline: var(--stf-space-20);
+    padding-inline: min(var(--stf-space-20), (100% - 7.5em) / 2);
     color: inherit;
     text-decoration: none;
   }
@@ -95,6 +99,7 @@
     width: var(--stf-size-16);
     height: var(--stf-size-16);
     flex-shrink: 0;
+    margin-inline-start: auto;
     visibility: hidden;
   }
 

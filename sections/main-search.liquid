@@ -3,6 +3,59 @@
   assign suggestions = settings.search_empty_collection
   # Real column widths of .main-search__results: 148-228px from a 348px viewport, one full-width column below it
   assign suggestion_sizes = '(min-width: 768px) 170px, (min-width: 508px) 190px, (min-width: 348px) 45vw, 100vw'
+
+  assign has_filters = false
+  if section.settings.show_filters and search.filters.size > 0
+    assign has_filters = true
+  endif
+  comment
+    Number of removable chips: each active value, plus one for a price bound.
+  endcomment
+  assign active_count = 0
+  if has_filters
+    for filter in search.filters
+      if filter.type == 'price_range'
+        if filter.min_value.value != blank or filter.max_value.value != blank
+          assign active_count = active_count | plus: 1
+        endif
+      else
+        assign active_count = active_count | plus: filter.active_values.size
+      endif
+    endfor
+  endif
+
+  assign has_sort = false
+  if section.settings.show_sort and search.sort_options.size > 0
+    assign has_sort = true
+  endif
+  assign sort_value = search.sort_by | default: search.default_sort_by
+  assign sort_option = search.sort_options | where: 'value', sort_value | first
+  if sort_option == nil
+    assign sort_option = search.sort_options | first
+  endif
+
+  comment
+    URL of this search without filters; the search object has none. search.terms comes HTML-escaped, so url_encode alone
+    would send "&amp;" for "&": the entities go back to characters first, "&amp;" last or a typed "&lt;" would change.
+  endcomment
+  assign raw_terms = terms | replace: '&lt;', '<' | replace: '&gt;', '>' | replace: '&quot;', '"' | replace: '&#39;', "'" | replace: '&amp;', '&'
+  assign encoded_terms = raw_terms | url_encode
+  assign base_url = routes.search_url | append: '?q=' | append: encoded_terms
+  if search.types.size < 3
+    assign encoded_types = search.types | join: ',' | url_encode
+    assign base_url = base_url | append: '&type=' | append: encoded_types
+  endif
+  assign base_url = base_url | append: '&options%5Bprefix%5D=last'
+
+  assign clear_url = base_url
+  if template.suffix != blank
+    assign encoded_view = template.suffix | url_encode
+    assign clear_url = clear_url | append: '&view=' | append: encoded_view
+  endif
+  if sort_option.value != search.default_sort_by
+    assign encoded_sort = sort_option.value | url_encode
+    assign clear_url = clear_url | append: '&sort_by=' | append: encoded_sort
+  endif
 -%}
 
 <div class="main-search" id="MainSearch-{{ section.id }}">
@@ -26,52 +79,164 @@
 
   {%- if search.performed -%}
     {%- paginate search.results by 12 -%}
-      <p class="main-search__count body-md" role="status">
+      {%- liquid
+        comment
+          Only products can be filtered or sorted: articles and pages alone get no toolbar. It stays when the filters
+          leave nothing, so they can be removed. A page of the results may hold no product while others do, hence the
+          filters are asked before the items.
+        endcomment
+        assign has_products = false
+        if active_count > 0
+          assign has_products = true
+        elsif search.results_count > 0 and search.filters.size > 0
+          assign has_products = true
+        else
+          for item in search.results
+            if item.object_type == 'product'
+              assign has_products = true
+              break
+            endif
+          endfor
+        endif
+
+        assign has_toolbar = false
+        if has_products
+          if has_filters or has_sort
+            assign has_toolbar = true
+          endif
+        endif
+
+        if search.results_count > 0 or active_count > 0
+          assign count_text = 'main_search.results_count' | t: count: search.results_count, terms: terms
+        else
+          assign count_text = 'search.no_results' | t: terms: terms
+        endif
+
+        comment
+          The first product with an image is the likely LCP: articles and products without media can come before it.
+          Cards after it stay lazy. The test is the one both cards use to print their image.
+        endcomment
+        assign card_loading = 'eager'
+        assign card_fetchpriority = 'high'
+      -%}
+
+      {%- capture results_content -%}
         {%- if search.results_count > 0 -%}
-          {{ 'main_search.results_count' | t: count: search.results_count, terms: terms }}
-        {%- else -%}
-          {{ 'search.no_results' | t: terms: terms }}
-        {%- endif -%}
-      </p>
+          <ul class="main-search__results" role="list">
+            {%- for item in search.results -%}
+              {%- if item.object_type == 'product' -%}
+                {%- render 'search-result-card', product: item, loading: card_loading, fetchpriority: card_fetchpriority -%}
+              {%- else -%}
+                <li class="main-search__link-item"><a class="main-search__link body-md" href="{{ item.url }}">{{ item.title | escape }}</a></li>
+              {%- endif -%}
+              {%- liquid
+                assign item_image = item.featured_image | default: item.featured_media.preview_image
+                if item.object_type == 'product' and item_image != blank
+                  assign card_loading = 'lazy'
+                  assign card_fetchpriority = nil
+                endif
+              -%}
+            {%- endfor -%}
+          </ul>
 
-      {%- if search.results_count > 0 -%}
-        <ul class="main-search__results" role="list">
-          {%- for item in search.results -%}
-            {%- if item.object_type == 'product' -%}
-              {%- render 'search-result-card', product: item -%}
-            {%- else -%}
-              <li class="main-search__link-item"><a class="main-search__link body-md" href="{{ item.url }}">{{ item.title | escape }}</a></li>
-            {%- endif -%}
-          {%- endfor -%}
-        </ul>
-
-        {%- if paginate.pages > 1 -%}
-          <nav class="main-search__pagination" aria-label="{{ 'main_search.pagination_label' | t | escape }}">
-            {%- if paginate.previous -%}
-              <a class="main-search__page-link body-md" href="{{ paginate.previous.url }}">{{ 'main_search.previous' | t }}</a>
-            {%- endif -%}
-            <span class="main-search__page-status body-md">{{ 'main_search.page_status' | t: current: paginate.current_page, total: paginate.pages }}</span>
-            {%- if paginate.next -%}
-              <a class="main-search__page-link body-md" href="{{ paginate.next.url }}">{{ 'main_search.next' | t }}</a>
-            {%- endif -%}
-          </nav>
+          {%- if paginate.pages > 1 -%}
+            <nav class="main-search__pagination" aria-label="{{ 'main_search.pagination_label' | t | escape }}">
+              {%- if paginate.previous -%}
+                <a class="main-search__page-link body-md" href="{{ paginate.previous.url }}">{{ 'main_search.previous' | t }}</a>
+              {%- endif -%}
+              <span class="main-search__page-status body-md">{{ 'main_search.page_status' | t: current: paginate.current_page, total: paginate.pages }}</span>
+              {%- if paginate.next -%}
+                <a class="main-search__page-link body-md" href="{{ paginate.next.url }}">{{ 'main_search.next' | t }}</a>
+              {%- endif -%}
+            </nav>
+          {%- endif -%}
+        {%- elsif active_count > 0 -%}
+          <div class="main-search__empty">
+            <p class="main-search__empty-text body-md">{{ 'main_collection.empty_filtered' | t }}</p>
+            <a class="main-search__empty-clear body-md" href="{{ clear_url | escape }}" data-facets-clear>{{ 'facets.clear_all' | t }}</a>
+          </div>
+        {%- elsif suggestions != blank and suggestions.products_count > 0 -%}
+          <h2 class="heading-xl">{{ 'search.suggestions_heading' | t }}</h2>
+          <ul class="main-search__results" role="list">
+            {%- for product in suggestions.products limit: 4 -%}
+              <li>{%- render 'product-card', product: product, id_prefix: section.id, sizes: suggestion_sizes, loading: card_loading, fetchpriority: card_fetchpriority -%}</li>
+              {%- liquid
+                assign item_image = product.featured_image | default: product.featured_media.preview_image
+                if item_image != blank
+                  assign card_loading = 'lazy'
+                  assign card_fetchpriority = nil
+                endif
+              -%}
+            {%- endfor -%}
+          </ul>
         {%- endif -%}
-      {%- elsif suggestions != blank and suggestions.products_count > 0 -%}
-        <h2 class="heading-xl">{{ 'search.suggestions_heading' | t }}</h2>
-        <ul class="main-search__results" role="list">
-          {%- liquid
-            # The first card is the likely LCP image when nothing was found; the rest stay lazy
-            assign card_loading = 'eager'
-            assign card_fetchpriority = 'high'
-          -%}
-          {%- for product in suggestions.products limit: 4 -%}
-            <li>{%- render 'product-card', product: product, id_prefix: section.id, sizes: suggestion_sizes, loading: card_loading, fetchpriority: card_fetchpriority -%}</li>
-            {%- liquid
-              assign card_loading = 'lazy'
-              assign card_fetchpriority = nil
+      {%- endcapture -%}
+
+      {%- if has_toolbar -%}
+        {%- liquid
+          comment
+            A blank id tells facet-buttons and facet-dialogs to leave that control out.
+          endcomment
+          assign panel_id = ''
+          assign sort_id = ''
+          if has_filters
+            assign panel_id = 'FacetDrawer-' | append: section.id
+          endif
+          if has_sort
+            assign sort_id = 'FacetSort-' | append: section.id
+          endif
+          assign form_id = 'FacetForm-' | append: section.id
+          assign apply_label = 'main_search.show_results' | t: count: search.results_count
+        -%}
+        <script src="{{ 'collection-facets.js' | asset_url }}" defer></script>
+
+        <collection-facets
+          id="SearchFacets-{{ section.id }}"
+          class="main-search__facets"
+          data-section-id="{{ section.id }}"
+          data-update-src="{{ 'collection-facets-update.js' | asset_url }}"
+        >
+          <p class="visually-hidden" role="status" data-facets-status="page"></p>
+
+          <div class="main-search__toolbar">
+            {%- render 'facet-buttons',
+              panel_id: panel_id,
+              active_count: active_count,
+              sort_id: sort_id,
+              sort_label: sort_option.name
             -%}
-          {%- endfor -%}
-        </ul>
+            {%- comment -%} No role="status" here: the script announces the new count in the live region above. {%- endcomment -%}
+            <p class="main-search__count body-md" data-facets-count>{{ count_text }}</p>
+          </div>
+
+          <div class="main-search__results-area main-collection__results" data-facets-results>
+            {{- results_content -}}
+          </div>
+
+          {%- render 'facet-dialogs',
+            results: search,
+            panel_id: panel_id,
+            sort_id: sort_id,
+            form_id: form_id,
+            active_count: active_count,
+            clear_url: clear_url,
+            sort_value: sort_option.value,
+            base_url: base_url,
+            apply_label: apply_label,
+            show_count: true
+          -%}
+        </collection-facets>
+
+        {%- if has_sort -%}
+          {%- style -%}
+            #SearchFacets-{{ section.id }} {
+              --stf-od-anchor: --SearchSort-{{ section.id }};
+            }
+          {%- endstyle -%}
+        {%- endif -%}
+      {%- else -%}
+        <p class="main-search__count body-md" role="status">{{ count_text }}</p>
+        {{- results_content -}}
       {%- endif -%}
     {%- endpaginate -%}
   {%- endif -%}
@@ -86,7 +251,9 @@
   - .main-search__link: touch target >= 44
   - .main-search__link: overrides base.css a accent color
   - .main-search__link: design requires uppercase; overrides preset tt-body
-  - .main-search__page-link: overrides base.css a accent color
+  - .main-search__page-link, .main-search__empty-clear: overrides base.css a accent color; touch target >= 44 (the short label of __empty-clear also needs side padding)
+  - .main-search__facets, .main-search__results-area: same 24px rhythm as .main-search, which spaces the same content when there is no toolbar. A flex column, not a grid: while results load the area keeps its old height, and grid rows would stretch to fill it
+  - .main-search__toolbar .main-search__count: a line of its own below 48em, the rest of the row from 48em. Its width never depends on its text, so a new count or a long search term cannot push the buttons. min-width: 0 because base.css p breaks long words but still counts them in the minimum width
 {% endcomment %}
 {%- stylesheet -%}
   .main-search {
@@ -111,6 +278,25 @@
     border: var(--stf-border-thin) solid var(--stf-input-border);
   }
 
+  .main-search__facets,
+  .main-search__results-area {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-space-24);
+  }
+
+  .main-search__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--stf-space-8) var(--stf-space-16);
+
+    .main-search__count {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+  }
+
   .main-search__results {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--stf-size-148)), 1fr));
@@ -133,17 +319,51 @@
     gap: var(--stf-space-24);
   }
 
-  .main-search__page-link {
+  .main-search__page-link,
+  .main-search__empty-clear {
     display: inline-flex;
     align-items: center;
     min-height: var(--stf-size-44);
     color: var(--stf-scheme-text);
+  }
+
+  .main-search__empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--stf-space-16);
+    padding-block: var(--stf-space-64);
+    text-align: center;
+  }
+
+  .main-search__empty-clear {
+    padding-inline: var(--stf-space-8);
+  }
+
+  @media (min-width: 48em) {
+    .main-search__toolbar .main-search__count {
+      flex-basis: 0;
+      text-align: end;
+    }
   }
 {%- endstylesheet -%}
 
 {% schema %}
 {
   "name": "t:main_search.name",
-  "settings": []
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_filters",
+      "label": "t:main_search.settings.show_filters.label",
+      "info": "t:main_search.settings.show_filters.info",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_sort",
+      "label": "t:main_search.settings.show_sort.label",
+      "default": true
+    }
+  ]
 }
 {% endschema %}

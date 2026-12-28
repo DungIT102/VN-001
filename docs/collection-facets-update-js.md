@@ -1,12 +1,12 @@
 # collection-facets-update.js — lý do, giải pháp, ưu nhược điểm
 
 File: `assets/collection-facets-update.js`
-Liên quan: [collection-facets-js.md](collection-facets-js.md) · [main-collection-liquid.md](main-collection-liquid.md) · [facet-filters-liquid.md](facet-filters-liquid.md) · [quick-view-js.md](quick-view-js.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [impact-map.md](impact-map.md) · `docs/tasks/collection-facets-live.md`
+Liên quan: [collection-facets-js.md](collection-facets-js.md) · [main-collection-liquid.md](main-collection-liquid.md) · [facet-buttons-liquid.md](facet-buttons-liquid.md) · [facet-dialogs-liquid.md](facet-dialogs-liquid.md) · [facet-filters-liquid.md](facet-filters-liquid.md) · [quick-view-js.md](quick-view-js.md) · [overlay-dialog-js.md](overlay-dialog-js.md) · [impact-map.md](impact-map.md) · `docs/tasks/collection-facets-live.md`
 
-ES module do loader `collection-facets.js` nạp. Nó xin server HTML của section ở URL mới rồi chép vào trang. Viết tay. Mọi markup đến từ server; module không dựng chuỗi HTML. Giao diện công khai: `export const attach(host, signal)`, trả đối tượng có `commit(sort, keep)`, `restore()`, `sizes()`.
+ES module do loader `collection-facets.js` nạp. Nó xin server HTML của section ở URL mới rồi chép vào trang. Nơi dùng: `main-collection.liquid:65` (`data-update-src`); `/search` đang ở nháp PRD-35. Viết tay. Mọi markup đến từ server; module không dựng chuỗi HTML. Giao diện công khai: `export const attach(host, signal)`, trả đối tượng có `commit(sort, keep)`, `restore()`, `sizes()`.
 
 ## 0. Trước khi sửa tay
-- Nguồn sự thật: file thật. `REQUIRED` liệt kê các vùng `data-facets-*` phải có trong phản hồi; thiếu vùng nào thì tải lại cả trang.
+- Nguồn sự thật: file thật. `REQUIRED` liệt kê các vùng `data-facets-*` phải có trong phản hồi; thiếu vùng nào thì tải lại cả trang. Các vùng này do section và bốn snippet `facet-*` in ra (bảng ở [main-collection-liquid.md](main-collection-liquid.md) mục 3).
 - Module dựa vào hành vi của file KHÁC (mục 6). Đổi các file đó không báo lỗi ở đây.
 
 ## 1. Lấy và thay kết quả
@@ -28,8 +28,8 @@ render(): kiểm REQUIRED ─► số, nhãn, menu sắp xếp, form (tại ch�
 ## 2. Trạng thái đang tải
 | Cơ chế | Chi tiết |
 |---|---|
-| `aria-busy="true"` | Trên `[data-facets-results]` từ lúc xin tới khi vẽ xong hoặc hủy. CSS của section vẽ **thanh chạy 2 px** ở mép trên vùng kết quả ([main-collection-liquid.md](main-collection-liquid.md) mục 4) |
-| `--stf-main-collection-results-hold` | Giữ chiều cao cũ để phần dưới không bị kéo lên (CLS). Bảng lọc đang mở thì đo cả vùng; không thì đo theo nội dung. Lưới đang là dòng rỗng thì giữ ít nhất một màn hình. Nhả khi đóng bảng hoặc đổi cỡ lưới, không nhả trong lúc còn `aria-busy` |
+| `aria-busy="true"` | Trên `[data-facets-results]` từ lúc xin tới khi vẽ xong hoặc hủy. CSS ở `facet-dialogs.liquid:179-192` vẽ **thanh chạy 2 px** ở mép trên vùng kết quả ([facet-dialogs-liquid.md](facet-dialogs-liquid.md) mục 4) |
+| `--stf-main-collection-results-hold` | CSS đọc biến ở `facet-dialogs.liquid:170-177`. Giữ chiều cao cũ để phần dưới không bị kéo lên (CLS). Bảng lọc đang mở thì đo cả vùng; không thì đo theo nội dung. Lưới đang là dòng rỗng thì giữ ít nhất một màn hình. Nhả khi đóng bảng hoặc đổi cỡ lưới, không nhả trong lúc còn `aria-busy` |
 | Link phân trang | Trong lúc chờ, trỏ về **trang 1** của bộ lọc mới |
 
 - **Giữ chiều cao.** Được: CLS đạt ở các ca thường. Mất: còn khoảng trống tạm dưới lưới, tối đa một màn hình khi không có dialog mở.
@@ -85,9 +85,10 @@ Có hai vùng `role="status"`: `data-facets-status="page"` (ngoài trang) và `"
 ## 7. Byte, vòng đời
 | Số đo | Giá trị | Điều kiện |
 |---|---|---|
-| Raw | 20.602 B | `wc -c`, sau commit `f6ea05c` |
-| Minified + gzip | 3.301 B | số của lead. Tự đo esbuild `--minify` + `gzip -9`: 3.314 B (khác công cụ nén) |
-| Loader `collection-facets.js`, minified + gzip | 3.297 B | số của lead |
+| Raw | 21.028 B | cây làm việc 2026-12-27, file xuống dòng CRLF |
+| Gzip nguyên file | 6.900 B | node `zlib.gzipSync` mức 9, không minify, 2026-12-27 |
+| Minified + gzip | 3.301 B | số cũ (đo trước bản file hiện tại, CHƯA đo lại); số của lead. Tự đo esbuild `--minify` + `gzip -9`: 3.314 B (khác công cụ nén) |
+| Loader `collection-facets.js`, minified + gzip | 3.297 B | số cũ của lead, CHƯA đo lại |
 
 `signal` abort: hủy request, hủy timer đọc, bỏ `aria-busy`, mọi listener gỡ theo `signal`.
 

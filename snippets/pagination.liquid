@@ -4,6 +4,7 @@
   Previous and Next are icon-only links with a translated accessible name; the Next icon is the Previous icon flipped by CSS (class pagination__icon--next).
 
   @param {object} paginate - Required. The paginate object from the surrounding {% paginate %} block.
+  @param {string} [anchor] - Element id added as a #fragment to every page link, so the next page opens at that element.
 
   @example
   {%- paginate collections by 12 -%}
@@ -15,12 +16,16 @@
   {%- liquid
     assign pagination_label = 'pagination.label' | t
     assign pagination_page_word = 'pagination.page' | t
+    assign anchor_fragment = ''
+    if anchor != blank
+      assign anchor_fragment = anchor | escape | prepend: '#'
+    endif
   -%}
   <nav class="pagination" aria-label="{{ pagination_label | escape }}">
     <ul class="pagination__list" role="list">
       {%- if paginate.previous -%}
         <li class="pagination__item">
-          <a class="pagination__link pagination__link--previous" href="{{ paginate.previous.url }}" aria-label="{{ 'pagination.previous' | t | escape }}">
+          <a class="pagination__link pagination__link--previous" href="{{ paginate.previous.url }}{{ anchor_fragment }}" aria-label="{{ 'pagination.previous' | t | escape }}">
             {%- render 'icon', name: 'chevron-left', class: 'pagination__icon' -%}
           </a>
         </li>
@@ -28,7 +33,7 @@
       {%- for part in paginate.parts -%}
         <li class="pagination__item">
           {%- if part.is_link -%}
-            <a class="pagination__link body-sm" href="{{ part.url }}"><span class="visually-hidden">{{ pagination_page_word }} </span>{{ part.title }}</a>
+            <a class="pagination__link body-sm" href="{{ part.url }}{{ anchor_fragment }}"><span class="visually-hidden">{{ pagination_page_word }} </span>{{ part.title }}</a>
           {%- elsif part.title == paginate.current_page -%}
             <span class="pagination__link pagination__link--current body-sm" aria-current="page"><span class="visually-hidden">{{ pagination_page_word }} </span>{{ part.title }}</span>
           {%- else -%}
@@ -38,7 +43,7 @@
       {%- endfor -%}
       {%- if paginate.next -%}
         <li class="pagination__item">
-          <a class="pagination__link pagination__link--next" href="{{ paginate.next.url }}" aria-label="{{ 'pagination.next' | t | escape }}">
+          <a class="pagination__link pagination__link--next" href="{{ paginate.next.url }}{{ anchor_fragment }}" aria-label="{{ 'pagination.next' | t | escape }}">
             {%- render 'icon', name: 'chevron-left', class: 'pagination__icon pagination__icon--next' -%}
           </a>
         </li>

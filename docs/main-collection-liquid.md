@@ -1,31 +1,32 @@
 # main-collection.liquid — lý do, giải pháp, ưu nhược điểm
 
 File: `sections/main-collection.liquid`
-Liên quan: [facet-filters-liquid.md](facet-filters-liquid.md) · [facet-sort-liquid.md](facet-sort-liquid.md) · [collection-facets-js.md](collection-facets-js.md) · [collection-facets-update-js.md](collection-facets-update-js.md) · [product-card-liquid.md](product-card-liquid.md) · [pagination-liquid.md](pagination-liquid.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [collection-banner-liquid.md](collection-banner-liquid.md) · [collection-json.md](collection-json.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md)
+Liên quan: [facet-buttons-liquid.md](facet-buttons-liquid.md) · [facet-dialogs-liquid.md](facet-dialogs-liquid.md) · [facet-filters-liquid.md](facet-filters-liquid.md) · [facet-sort-liquid.md](facet-sort-liquid.md) · [collection-facets-js.md](collection-facets-js.md) · [collection-facets-update-js.md](collection-facets-update-js.md) · [product-card-liquid.md](product-card-liquid.md) · [pagination-liquid.md](pagination-liquid.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [collection-banner-liquid.md](collection-banner-liquid.md) · [collection-json.md](collection-json.md) · [en-default-json.md](en-default-json.md) · [en-default-schema-json.md](en-default-schema-json.md) · [impact-map.md](impact-map.md)
 
-Section lưới sản phẩm của trang `/collections/<handle>` (PRD-16, sửa lớn ở PRD-22): thanh công cụ (Filter, sắp xếp, cỡ lưới, số sản phẩm), lưới thẻ, phân trang, bảng lọc và menu sắp xếp. Viết tay, nằm trong `templates/collection.json` sau `collection-banner`. Từ PRD-22 lọc và sắp xếp không tải lại trang; form GET và link sắp xếp vẫn là đường lui khi không có JS.
+Section lưới sản phẩm của trang `/collections/<handle>` (PRD-16, sửa lớn ở PRD-22): thanh công cụ, lưới thẻ, phân trang. Từ PRD-35 (2026-12-27), hai nút Filter và sắp xếp nằm ở `facet-buttons`, bảng lọc và menu sắp xếp nằm ở `facet-dialogs`; section tính dữ liệu rồi gọi hai snippet đó. Viết tay, nằm trong `templates/collection.json` sau `collection-banner`. Từ PRD-22 lọc và sắp xếp không tải lại trang; form GET và link sắp xếp vẫn là đường lui khi không có JS.
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file này. Không có generator nào ghi đè nó.
-- Kế hoạch đã chốt: `docs/plans/main-collection.md` (PRD-16) và `docs/plans/collection-facets-live.md` (PRD-22). Chỗ khác nhau thì PRD-22 mới hơn.
+- Kế hoạch đã chốt: `docs/plans/main-collection.md` (PRD-16) và `docs/plans/collection-facets-live.md` (PRD-22). Chỗ khác nhau thì PRD-22 mới hơn. Phần tách snippet: `docs/tasks/search-facets.md` Task.01a (PRD-35).
+- **Sửa chip, nút Show, hai nút mở hay CSS của chúng thì mở snippet, không mở file này:** [facet-buttons-liquid.md](facet-buttons-liquid.md), [facet-dialogs-liquid.md](facet-dialogs-liquid.md). Số dòng trong tài liệu này là của bản 2026-12-27.
 - **JS chọn phần tử bằng `data-facets-*`.** Đổi tên thuộc tính là gãy lọc tại chỗ mà không báo lỗi (bảng ở mục 3).
-- "Clear all" giữ cả `sort_by` lẫn `view`.
+- "Clear all" giữ cả `sort_by` lẫn `view`. URL đó do section dựng (`main-collection.liquid:33-43`), dùng cho link ở dòng rỗng (`:207`) và truyền cho `facet-dialogs` (`:224`).
 
 ## 0b. Tóm tắt
 | Mục | Giá trị |
 |---|---|
 | Đơn vị kiến trúc | Section, gốc là custom element `<collection-facets>`; không block, không preset |
 | Nơi dùng | `templates/collection.json` |
-| Mã PRD | PRD-16, PRD-22 |
+| Mã PRD | PRD-16, PRD-22, PRD-35 (tách snippet) |
 | JS | `collection-facets.js` (`defer`) và `collection-facets-update.js` (nạp lười) |
-| Snippet dùng | `facet-filters`, `facet-sort`, `overlay-dialog` (2 lần), `product-card`, `pagination`, `quick-view-dialog`, `icon` |
-| CSS | PRD-22: trần thêm +5,5 KB min (lead 12-24) cho 4 file; sổ task ghi 16.203 B min sau FX2, chưa gồm thanh chạy của Task.04 |
+| Snippet gọi thẳng | `facet-buttons` (`:112`), `facet-dialogs` (`:218`), `product-card`, `pagination`, `quick-view-dialog`, `icon`. `facet-filters`, `facet-sort`, `overlay-dialog` nay do `facet-dialogs` gọi |
+| CSS | Riêng file này 2.471 B min, 735 B gzip (`css-size.cjs`, 2026-12-27); cộng hai snippet mới là 5.938 B min. Lịch sử PRD-22, trước khi tách: trần thêm +5,5 KB min (lead 12-24) cho 4 file; sổ task ghi 16.203 B min sau FX2, chưa gồm thanh chạy của Task.04 |
 | DOM | PRD-22: trần tăng ≤ 120 node so với mốc; số đo cuối chưa ghi |
 
 ## 1. Vì sao form GET phía server, và lọc tại chỗ đặt trên nó
 **Vấn đề.** Khách lọc và sắp xếp nhiều lần; mỗi lần tải lại trang làm mất bảng lọc đang mở. PRD-16 chọn form GET không JS để tiết kiệm JS; PRD-22 (người dùng "ok" 2026-12-23, phương án A) thêm lớp lọc tại chỗ.
 
-**Giải pháp.** Giữ form GET (`facet-filters`) và link sắp xếp (`facet-sort`). `collection-facets.js` chặn thao tác, module xin HTML section ở URL mới và thay vùng kết quả ([collection-facets-js.md](collection-facets-js.md)).
+**Giải pháp.** Giữ form GET (`facet-filters`) và link sắp xếp (`facet-sort`), cả hai in qua `facet-dialogs`. `collection-facets.js` chặn thao tác, module xin HTML section ở URL mới và thay vùng kết quả ([collection-facets-js.md](collection-facets-js.md)).
 
 | Phương án (Biên bản 12-23) | Được | Mất | Hợp bối cảnh? |
 |---|---|---|---|
@@ -46,12 +47,12 @@ Mọi setting là cấp section, đọc trong file này nên hiệu lực là **
 | `columns_desktop` | Số cột từ 48em | range 2–5, **4** | `--stf-main-collection-cols-desktop` (chỉ phát khi ≠ 4); `sizes` của ảnh | Ngay |
 | `columns_mobile` | Số cột dưới 48em | select `1` / **`2`** (chuỗi) | `--stf-main-collection-cols-mobile` (chỉ phát khi ≠ `'2'`); `sizes` | Ngay |
 | `show_card_size_selector` | Hiện bộ chọn Large/Small | checkbox, **true** | `.main-collection__size` (chỉ thấy ≥ 48em) | Ngay |
-| `show_filters` | In các nhóm lọc trong ngăn kéo | checkbox, **true** | `mc_has_facets`: nút Filter và bảng lọc | Ngay |
-| `show_sort` | In nút và menu sắp xếp | checkbox, **true** | `mc_show_sort`: nút sắp xếp và dialog chứa `facet-sort` | Ngay |
-| `show_filter_count` | In "(n)" sau mỗi giá trị lọc | checkbox, **true** | tham số `show_count` của snippet | Ngay |
-| `show_filter_group_name` | Chip ghi "Color: Red" thay vì "Red" | checkbox, **false** | chip lọc đang bật | Ngay |
-| `filters_open_default` | Mở sẵn mọi nhóm lọc | checkbox, **false** | tham số `open_default` của snippet | Ngay |
-| `filter_swatch_size` | Cỡ ô màu | select **`small`** / `large` | tham số `swatch_size` của snippet | Ngay |
+| `show_filters` | In các nhóm lọc trong ngăn kéo | checkbox, **true** | `mc_has_facets`: có thì section đặt `mc_drawer_id`; trống thì hai snippet không in nút Filter và bảng lọc (`:70-77`) | Ngay |
+| `show_sort` | In nút và menu sắp xếp | checkbox, **true** | `mc_show_sort`: có thì section đặt `mc_sort_id`; trống thì không có nút và menu sắp xếp (`:78-80`) | Ngay |
+| `show_filter_count` | In "(n)" sau mỗi giá trị lọc | checkbox, **true** | tham số `show_count` của `facet-dialogs` (`:227`) | Ngay |
+| `show_filter_group_name` | Chip ghi "Color: Red" thay vì "Red" | checkbox, **false** | tham số `show_group_name` của `facet-dialogs` (`:228`) | Ngay |
+| `filters_open_default` | Mở sẵn mọi nhóm lọc | checkbox, **false** | tham số `open_default` của `facet-dialogs` (`:229`) | Ngay |
+| `filter_swatch_size` | Cỡ ô màu | select **`small`** / `large` | tham số `swatch_size` của `facet-dialogs` (`:230`) | Ngay |
 
 Có hai `header` nhóm: "Product grid" và "Filter and sort" (`main_collection.settings.header_grid`, `header_filters`). Chuỗi nhãn ở [en-default-schema-json.md](en-default-schema-json.md) mục 1j.
 
@@ -70,62 +71,51 @@ collection-facets#MainCollection-<id>[data-section-id][data-update-src]
    ├─ [có sản phẩm trong collection]
    │  ├─ p.visually-hidden[role=status][data-facets-status=page]
    │  ├─ div.main-collection__toolbar
-   │  │  ├─ button Filter (số đang chọn: [data-facets-selected])
-   │  │  ├─ button sắp xếp ([data-facets-sort-label])
+   │  │  ├─ render facet-buttons     nút Filter, nút sắp xếp
    │  │  ├─ fieldset.main-collection__size (radio [data-columns])
    │  │  └─ p[data-facets-count]
-   │  ├─ div[data-facets-results][data-sizes-large][data-sizes-small]  (lưới + phân trang, hoặc dòng rỗng)
-   │  ├─ quick-view-dialog   (ngoài vùng thay: sống qua các lần cập nhật, có cả khi 0 kết quả)
-   │  ├─ overlay-dialog drawer-start: status[drawer], [data-facets-active] (chip), facet-filters; footer nút [data-facets-apply]
-   │  └─ overlay-dialog dropdown: facet-sort
+   │  ├─ div.main-collection__results[data-facets-results][data-sizes-large][data-sizes-small]  (lưới + phân trang, hoặc dòng rỗng)
+   │  ├─ render quick-view-dialog    (ngoài vùng thay: sống qua các lần cập nhật, có cả khi 0 kết quả)
+   │  └─ render facet-dialogs        bảng lọc, menu sắp xếp (cũng ngoài vùng thay)
    └─ [collection rỗng thật] dòng "empty"
 ```
-| `data-*` | Vai trò |
-|---|---|
-| `data-facets-results`, `-count`, `-selected`, `-sort-label`, `-apply-label` | Vùng module thay chữ hoặc nội dung |
-| `data-facets-active` | Khối chip; `role="group"`, `tabindex="-1"` để nhận focus khi hết chip |
-| `data-facets-chip`, `data-facets-clear` | Link gỡ lọc, link "Clear all" |
-| `data-facets-status="page\|drawer"` | Hai vùng live |
-| `data-facets-apply` | Nút đáy bảng, `form="FacetForm-<id>"` |
-| `data-sizes-large`, `data-sizes-small` | Hai chuỗi `sizes` JS gán cho ảnh khi đổi cỡ lưới |
+HTML bên trong hai snippet: [facet-buttons-liquid.md](facet-buttons-liquid.md) mục 3, [facet-dialogs-liquid.md](facet-dialogs-liquid.md) mục 3.
+
+**Section phải làm gì cho hai snippet.** Truyền cùng `mc_drawer_id` và `mc_sort_id` cho cả hai (`:113`, `:115`, `:220-221`), đặt `--stf-od-anchor` (`:258`), đặt class `main-collection__results` lên vùng kết quả (`:161`). Thiếu một việc thì không có lỗi nào báo ra.
+
+| `data-*` | Vai trò | In ở |
+|---|---|---|
+| `data-facets-results`, `-count` | Vùng module thay nội dung, chữ | file này `:162`, `:155` |
+| `data-facets-selected`, `-sort-label` | Số đang lọc, tên kiểu sắp xếp | `facet-buttons.liquid:25`, `:43` |
+| `data-facets-apply`, `-apply-label` | Nút đáy bảng và nhãn của nó | `facet-dialogs.liquid:125`, `:127` |
+| `data-facets-active`, `data-facets-chip` | Khối chip, link gỡ lọc | `facet-dialogs.liquid:102`, `:84` |
+| `data-facets-clear` | Link "Clear all" | file này `:207` (dòng rỗng); `facet-dialogs.liquid:107` |
+| `data-facets-status="page\|drawer"` | Hai vùng live | `page`: file này `:109`; `drawer`: `facet-dialogs.liquid:95` |
+| `data-facets-form`, `data-facets-sort` | Form lọc, danh sách link sắp xếp | `facet-filters.liquid:38`, `facet-sort.liquid:48` |
+| `data-sizes-large`, `data-sizes-small` | Hai chuỗi `sizes` JS gán cho ảnh khi đổi cỡ lưới | file này `:164-165` |
 
 Module đòi các vùng `results, count, active, form, selected, sort-label, sort, apply-label` phải có trong phản hồi (nếu trang đang có). Thiếu thì tải lại trang.
 
-**Bẫy: `view=`.** Trên template phụ (`template.suffix`), "Clear all", URL gỡ chip, link sắp xếp và form đều phải mang `view=`.
+**Bẫy: `view=`.** Trên template phụ (`template.suffix`), "Clear all", URL gỡ chip, link sắp xếp và form đều phải mang `view=`. Mỗi thứ thêm ở một nơi: "Clear all" ở file này (`:40-43`), chip ở `facet-dialogs.liquid:67-74`, link sắp xếp ở `facet-sort.liquid:36-39`, form ở `facet-filters.liquid:48`.
 
 ## 4. CSS
 | Tầng | Nhà | Nội dung |
 |---|---|---|
 | 1 | `assets/base.css` | reset, `visually-hidden`, token, class chữ |
 | 2a | `snippets/css-variables.liquid` | khoảng cách lưới, lề trang, màu scheme |
-| 3 | `facet-filters`, `facet-sort`, `overlay-dialog` | xem tài liệu từng snippet |
-| 4 | `{% stylesheet %}` của file này | gốc `display: block`, thanh công cụ, cỡ lưới `:has()`, chip, lưới, trạng thái đang tải, nút Show |
+| 3 | `facet-buttons`, `facet-dialogs`, `facet-filters`, `facet-sort`, `overlay-dialog` | xem tài liệu từng snippet |
+| 4 | `{% stylesheet %}` của file này | gốc `display: block`, thanh công cụ, số sản phẩm, cỡ lưới `:has()`, lưới, dòng rỗng (`:278-406`) |
 | 5 | `{% style %}` | `--stf-main-collection-cols-desktop`, `--stf-main-collection-cols-mobile`, `--stf-od-anchor` (khi có sắp xếp) |
+
+CSS của hai nút mở: [facet-buttons-liquid.md](facet-buttons-liquid.md) mục 4. CSS của chip, nút Show và vùng kết quả (thanh chạy khi đang tải, giữ chiều cao, biến `--stf-main-collection-results-hold`): [facet-dialogs-liquid.md](facet-dialogs-liquid.md) mục 4. Vì sao không làm mờ kết quả: [collection-facets-update-js.md](collection-facets-update-js.md) mục 2.
 
 | Biến | Ai đặt | Tác dụng |
 |---|---|---|
-| `--stf-main-collection-results-hold` | JS (inline trên vùng kết quả) | Chiều cao giữ lại trong lúc thay lưới |
-| `--stf-od-anchor` | `{% style %}`, giá trị `--MainCollectionSort-<id>` | Neo menu sắp xếp dưới nút |
+| `--stf-od-anchor` | `{% style %}` của file này (`:258`), giá trị `--MainCollectionSort-<id>` | Neo menu sắp xếp dưới nút |
 
-**Đang tải.** `.main-collection__results[aria-busy='true']::after` vẽ một thanh chạy ở mép trên vùng kết quả:
-
-```css
-border-top: var(--stf-size-2) solid var(--stf-scheme-text);
-transform-origin: left;
-animation: main-collection-loading calc(var(--stf-duration-base) * 4) var(--stf-ease-out) calc(var(--stf-duration-base) / 2) infinite backwards;
-```
-
-| Chi tiết | Vì sao |
-|---|---|
-| `::after` | Vẽ trên các thẻ, không thêm node |
-| Trễ nửa `--stf-duration-base`, `backwards` | Phản hồi nhanh không nhấp nháy; trong lúc trễ thanh ở `scaleX(0)` |
-| Dùng viền, không dùng nền | Forced colors vẫn giữ viền |
-| Chỉ animate `transform` | Chạy trên compositor |
-| Reduced motion | `base.css` kết thúc lượt chạy ngay, thanh đứng ở bề rộng đầy đủ |
-
-Kết quả **không bị làm mờ**: thẻ vẫn bấm được, chữ phụ ở scheme nâu chỉ 4,63:1, nên `opacity` dưới 0,977 là trượt tương phản. Được: chữ giữ nguyên. Mất: khách đã cuộn quá mép trên lưới không thấy thanh.
-
-**Giữ chiều cao.** `min-height` của vùng kết quả đọc `--stf-main-collection-results-hold`. Không có dialog mở thì chặn ở `100svh`; có dialog mở (`.main-collection:has(dialog[open])`) thì lấy đủ.
+**Class dùng chéo file.** Tên `main-collection__*` không còn nghĩa là CSS nằm ở đây. Hai chỗ phụ thuộc nhau:
+- File này ẩn số sản phẩm dưới 48em khi có nút Filter, dựa vào class của `facet-buttons` (`:364-368`).
+- Vạch ngăn trước nút cỡ lưới của file này lại nằm ở `facet-buttons.liquid:100-105`.
 
 **Bẫy.** `sizes` không đọc được `var()`: px lề trang viết tay (20/24/32). Đổi token lề thì sửa cả chuỗi.
 
@@ -136,7 +126,7 @@ Kết quả **không bị làm mờ**: thẻ vẫn bấm được, chữ phụ �
 | 2–4 | `eager` | (rỗng) |
 | ≥ 5 | `lazy` | (rỗng) |
 
-`sizes` lấy theo cỡ **Large** (số cột nhỏ hơn → ảnh lớn hơn) để khi chuyển Small ảnh không bị mờ. Ba nhánh: `(min-width: 75em)`, `(min-width: 48em)`, mặc định (mobile). Quyết định bằng chỉ số vòng lặp trong section, không dùng `section.index` (CLAUDE.md §7).
+`sizes` máy chủ in (`mc_sizes`) tính theo **số cột mặc định** N (`columns_desktop`), vì trang mở ở N. Ba nhánh: `(min-width: 75em)` là `calc((100vw - 64px) / N)`, `(min-width: 48em)` là `calc((100vw - 48px) / N)`, còn lại `calc((100vw - 40px) / <columns_mobile>)`. Ví dụ mặc định (4 và 2): chia 4, 4, 2. Khi khách đổi cỡ lưới, JS gán `data-sizes-large` hoặc `data-sizes-small` cho ảnh. Quyết định bằng chỉ số vòng lặp trong section, không dùng `section.index` (CLAUDE.md §7).
 
 ## 5b. Quick view (PRD-14; chỗ in vỏ đổi ở PRD-22)
 Section làm hai việc, cả hai theo MỘT setting toàn cục `card_quick_view_show` (Ngay):
@@ -162,8 +152,8 @@ Chi tiết: [collection-facets-js.md](collection-facets-js.md), [collection-face
 | Khóa | Giá trị (en) | Dùng ở |
 |---|---|---|
 | `main_collection.products_count` (`one`/`other`) | `{{ count }} product(s)` | dòng đếm, truyền `count: collection.products_count` |
-| `facets.filter`, `facets.selected_count` | `Filter`, `{{ count }} selected` | nút Filter, đầu bảng |
-| `facets.show_products` (`one`/`other`) | `Show {{ count }} product(s)` | nút đáy khi có JS |
+| `facets.filter`, `facets.selected_count` | `Filter`, `{{ count }} selected` | nút Filter (`facet-buttons`), đầu bảng (`facet-dialogs`) |
+| `facets.show_products` (`one`/`other`) | `Show {{ count }} product(s)` | nút đáy khi có JS; section dịch (`:82`) rồi truyền cho `facet-dialogs` |
 | `facets.price_slider_min` / `_max` | `Minimum price` / `Maximum price` | nhãn hai tay thanh giá (trong snippet) |
 | `main_collection.empty` | `There are no products in this collection yet.` | collection rỗng thật |
 | `main_collection.empty_filtered` | `No products match your filters.` | 0 kết quả sau lọc |
@@ -171,14 +161,16 @@ Chi tiết: [collection-facets-js.md](collection-facets-js.md), [collection-face
 | `facets.title` | `Filters` | tên bảng lọc |
 | `facets.sort_by` | `Sort by` | tên menu sắp xếp, chữ ẩn trong nút |
 | `facets.show_results` | `Show results` | nút đáy khi chưa có JS |
-| `facets.clear_all` | `Clear all` | nút Clear, chip Clear, link ở trạng thái rỗng |
+| `facets.clear_all` | `Clear all` | link trong bảng lọc (`facet-dialogs`), link ở dòng rỗng (file này) |
 | `facets.active_filters` | `Active filters` | `aria-label` của danh sách chip |
 | `facets.remove_filter` | `Remove filter: {{ filter }}: {{ value }}` | `aria-label` chip |
 | `facets.price_chip` | `{{ min }} - {{ max }}` | chữ chip giá |
 
+Trong bảng trên, section chỉ tự dùng `main_collection.*`, `facets.show_products` và `facets.clear_all` (dòng rỗng). Các khóa `facets.*` còn lại do snippet dùng.
+
 Khóa `facets.price_from`, `price_to`, `price_highest` do snippet dùng. Danh sách đầy đủ: [en-default-json.md](en-default-json.md) mục 1o.
 
-**Bẫy.** Chip nối chuỗi "nhãn: giá trị" bằng dấu `:` ngay trong markup, không qua khóa dịch (báo cáo, rủi ro P2, chỉ ảnh hưởng khi thêm ngôn ngữ khác). `t` đã escape giá trị nội suy: không thêm `| escape` sau `t` (CLAUDE.md §13).
+**Bẫy.** Chip nối chuỗi "nhãn: giá trị" bằng dấu `:` ngay trong `facet-dialogs.liquid:63-65`, không qua khóa dịch (báo cáo, rủi ro P2, chỉ ảnh hưởng khi thêm ngôn ngữ khác). `t` đã escape giá trị nội suy: không thêm `| escape` sau `t` (CLAUDE.md §13).
 
 ## 8. Khả năng truy cập
 Số đo PRD-22 (a11y-auditor, 2026-12-24): chữ thấp nhất 5,92:1; viền ô 3,32:1; focus 18,88:1; link sắp xếp và chip cao 44 px; 320 px không cuộn ngang; forced-colors sáng và tối đạt. Thanh giá đạt ở 1440, 375, 320, forced-colors, axe 0.
@@ -219,7 +211,8 @@ Số Lighthouse cũ (PRD-16, proxy `preview_theme_id`, trung vị 3 lần): best
 | Đụng tới | Cần kiểm lại |
 |---|---|
 | `templates/collection.json` (mọi `/collections/*`) | banner vẫn là section đầu, skip link, footer |
-| `facet-filters`, `facet-sort` | form, link sắp xếp, lọc tại chỗ |
+| `facet-buttons`, `facet-dialogs` | nút mở đúng hộp thoại, chip, "Clear all", nút Show; `/search` (`main-search`) cũng dùng; PRD-35 chưa commit, chưa vào `dev` |
+| `facet-filters`, `facet-sort` (gọi qua `facet-dialogs`) | form, link sắp xếp, lọc tại chỗ |
 | `overlay-dialog` (biến thể `--compact`, `dropdown`) | bảng lọc, menu sắp xếp, mọi dialog khác |
 | `product-card`, `quick-view-dialog` | lưới sau cập nhật: xem nhanh, thêm nhanh, swatch |
 | `collection-facets*.js` | toàn bộ lọc, sắp xếp, Back |
@@ -248,7 +241,7 @@ Hai section lọc trên một trang **không được hỗ trợ**. Xem [impact-
 
 Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (mục 1 F1, mục 3 F5b, dòng "ok phương án B"); báo cáo `docs/reports/settings-audit-fixes.md`. Mục này THÊM, không đổi số mục cũ.
 
-**Thay đổi (3 việc, đều trong file này):**
+**Thay đổi (3 việc, lúc làm đều trong file này; từ PRD-35 luật của `.main-collection__filter-button` ở `facet-buttons.liquid:65-67`):**
 | Việc | Cách làm (tên thật trong code) |
 |---|---|
 | Viền ngăn thẻ | Liquid gán class `main-collection__grid--bordered` lên `<ul class="main-collection__grid">` CHỈ khi `settings.listing_column_gap == 'none'`. CSS: `.main-collection__grid--bordered > .main-collection__item` có `border-inline-end` + `border-block-end` 1px `var(--stf-border-thin)` màu `--stf-scheme-border`; `clip-path: inset(...)` trên `<ul>` cắt vệt viền ở mép phải và mép dưới |
@@ -272,7 +265,7 @@ Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (mục 1 F1
 | Viền ở MỌI giá trị gap | Đồng nhất | Trái csv (chỉ none) | Không: lý do ngoài csv chưa được ghi nhận |
 | Chỉ none (chọn) | Đúng csv, 0 chi phí ở gap khác | Phải có class điều kiện | Có |
 
-**Sau PRD-22:** phần viền lưới giữ nguyên. Chữ in hoa cố định nay áp cho `.main-collection__count`, `.main-collection__filter-button`, `.main-collection__chip` và `.main-collection__active-clear`; nút sắp xếp không in hoa (theo ảnh mẫu 05).
+**Sau PRD-22:** phần viền lưới giữ nguyên. Chữ in hoa cố định nay áp cho `.main-collection__count`, `.main-collection__filter-button`, `.main-collection__chip` và `.main-collection__active-clear`. Luật của `__count` ở file này (`:292-295`), của `__filter-button` ở `facet-buttons.liquid:65-67`, của hai class còn lại ở `facet-dialogs.liquid:234-242`. Nút sắp xếp không in hoa (theo ảnh mẫu 05).
 
 **Lưu ý lệch code/báo cáo:** báo cáo FIX-33 ghi "`--stf-product-grid-border-width` nay được đọc ở main-collection", nhưng Grep `var(--stf-product-grid-border-width` trong `sections snippets blocks assets` KHÔNG thấy; CSS dùng thẳng `var(--stf-border-thin)` (chú thích trong file: "Same condition as --stf-product-grid-border-width"). Biến chỉ được in ở `css-variables.liquid`. Tin code.
 
@@ -280,4 +273,4 @@ Nguồn: Biên bản chốt `docs/plans/settings-audit-fixes.md` §0 (mục 1 F1
 
 **Kiểm:** đặt `listing_column_gap` = none, mở `/collections/all` ở 1440: giữa hai thẻ kề đúng 1px, cột cuối không có viền phải. Đổi sang xs: computed `border-inline-end-width` = 0px, `clip-path` = none.
 
-Cập nhật tài liệu này khi: đổi id setting hoặc khóa `main_collection.*`/`facets.*`, đổi `data-facets-*`, đổi luật đang tải hoặc giữ chiều cao, đổi chỗ in vỏ quick view (mục 5b), đổi tham số gọi `facet-filters`/`product-card`/`pagination`/`overlay-dialog`, đổi token lề trang (ảnh hưởng `sizes`), hoặc có số đo mốc template mới.
+Cập nhật tài liệu này khi: đổi id setting hoặc khóa `main_collection.*`/`facets.*`, đổi `data-facets-*`, đổi chỗ in vỏ quick view (mục 5b), đổi tham số gọi `facet-buttons`/`facet-dialogs`/`product-card`/`pagination`, đổi token lề trang (ảnh hưởng `sizes`), hoặc có số đo mốc template mới.
