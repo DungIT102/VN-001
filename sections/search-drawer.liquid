@@ -73,49 +73,8 @@
   -%}
 </search-drawer>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .search-drawer__form: Header padding, close button, body scroll and padding (32 side margin on desktop) come from overlay-dialog.
-  - .search-drawer__icon: design icon ~17, icon snippet default 20
-  - .search-drawer__input: overrides base.css input background: design field has no fill
-  - .search-drawer__input: design requires uppercase (spec Q7); overrides preset tt-body
-  - .search-drawer__input: UA paints searchfield style with its own radius; the design has none
-  - .search-drawer__input::-webkit-search-cancel-button, .search-drawer__input::-webkit-search-decoration: UA draws its own clear button; hidden because the form has its own (data-search-clear)
-  - .search-drawer__empty: the explicit minmax(0, 1fr) column stops one long unbroken search term ("no results" line) from widening the track and the drawer
-  - .search-drawer__heading: design requires uppercase; overrides preset tt-body
-  - .search-drawer: --stf-od-scroll-pad is the room of the sticky tab row (top, 68px at 100% text) and "View all" (bottom); knob of overlay-dialog
-  - .search-drawer__form: min-height 44 keeps the header the same height when Clear appears (no shift)
-  - .search-drawer__icon: dropped when the form is under 12rem (large text, narrow window) so the field keeps room; rem so it follows the text size
-  - .search-drawer__clear: capped padding, same reason
-  - .search-drawer__link, .predictive-search__link, .predictive-search__suggestion: touch target >= 44
-  - .search-drawer__link, .predictive-search__link, .predictive-search__suggestion: overrides base.css a accent color
-  - .search-drawer__link, .predictive-search__link: design requires uppercase; overrides preset tt-body
-  - .search-drawer__grid, .predictive-search__grid: cards keep their own height. Empty and no-results grids 2 then 4 columns, result grid 1 then 3; the img sizes in the Liquid follow these
-  - .predictive-search__suggestions-list: below 48em one swipe row; focus ring drawn inside because the row clips it
-  - .predictive-search__suggestion .highlight: matched text set by the Liquid highlight filter (already bold)
-  - .predictive-search__tabs: sticks to the top of the body scroller; .predictive-search__view-all sticks to the bottom
-  - .predictive-search__tab, .predictive-search__view-all: negative scroll-margin cancels the body scroll padding for the sticky parts themselves, so focusing them does not scroll
-  - .predictive-search__view-all: transparent border shows in forced-colors
-  - .predictive-search__view-all: in a short window (max-height 40em) it ends the list instead of sticking, so it never
-    covers a card; the scroll padding and margin that made room for it go with it
-  - .search-drawer__stack: Status line (loading / error) shares one grid cell with the results and paints over their top row (same spot as the
-      "no results" line), so toggling [hidden] or a multi-line message never moves anything (CLS 0, independent of overlay-dialog padding).
-  - .search-drawer__loading, .search-drawer__message: sticky, so the line is seen when the results are scrolled; one level above the sticky tabs
-  - .search-drawer__loading, .search-drawer__message: covers the whole stale tab row
-  - .search-drawer__loading, .search-drawer__message: hides the stale tab row underneath while loading
-  - .predictive-search__tabs: Predictive-search CSS lives here: the fragment from /search/suggest has no stylesheet of its own (checked 2026-12-03) and this section is on every page.
-  - .predictive-search__tabs: one row that swipes sideways when it does not fit (large text): wrapped rows left no room for results. Focus ring drawn inside because the row clips it
-  - .predictive-search__tabs: the dvh caps keep the two sticky parts small in a short window; a tab stays 44px or more from 367px of height
-  - .predictive-search__tabs: a shade at the right edge says more tabs follow (at 200% text the third can start past the row). The "local" cover scrolls with the tabs and hides the shade at the end and when the row fits
-  - .predictive-search__tab: design requires uppercase; overrides preset tt-body
-  - .predictive-search__tab[aria-selected='true']: underline via text-decoration: no layout shift, visible in forced-colors
-  - .search-result-card__link: search-result-card CSS lives here (not in the snippet): the bundle is subset by render tree and the card may be absent on a page or in the /search/suggest fragment.
-  - .search-result-card__link: overrides base.css a accent color
-  - .search-result-card__image: overrides base.css img height:auto: fills the 4:5 box
-  - .search-result-card__body: FR-SD-1: design card body #ECEBE9 has no token; nearest is scheme-bg-secondary
-  - .search-result-card__title, .search-result-card__price: design requires uppercase; overrides preset tt-body
-  - .search-result-card__price > *: the flex row of product-price would sit at the start of the centred card body when it wraps
-{% endcomment %}
+{% comment %} Search drawer and all predictive search and result card CSS, kept here because the /search/suggest fragment has no stylesheet and this is on every page.
+  Status line overlays the results (CLS 0); sticky tabs and View all must not cover focused or small-window content; targets are 44px. {% endcomment %}
 {%- stylesheet -%}
   .search-drawer {
     --stf-od-scroll-pad: calc(var(--stf-size-64) + var(--stf-size-4)) var(--stf-size-80);

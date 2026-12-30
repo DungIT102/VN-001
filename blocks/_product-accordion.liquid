@@ -1,12 +1,6 @@
 {%- doc -%}
-  One collapsible section of product information, for example care or shipping.
-  The content source setting picks the text typed in the block (which can be connected to a metafield) or data stored on the product.
-  Shipping and returns falls back to the typed text when the product has none.
-  Nothing is printed without a heading or when there is no text to show.
-  Needs closest.product from the caller (falls back to the global product).
-
-  @example
-  {%- content_for 'blocks', closest.product: product -%}
+  One collapsible product info section from typed text (metafield connectable) or product data; shipping and returns falls back to typed text.
+  Nothing prints without a heading and text; needs closest.product (falls back to the global product).
 {%- enddoc -%}
 
 {%- liquid
@@ -64,17 +58,8 @@
   </details>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .product-accordion + .product-accordion: the space above belongs to the group only, so two sections share one divider
-  - .product-accordion__summary: the plus and minus are two borders (they stay visible in forced colors); the upright one turns flat when open; display flex drops the marker, the ::-webkit rule covers Safari
-  - .product-accordion__content li:has(a): short links in neighbouring list items need their centres 24px apart (WCAG 2.5.8); items without links keep their rhythm
-  - .product-accordion__content > :first-child:has(a): a short link on the first line sits too close to the summary above, which is a target too
-  - .product-accordion__title: an h2 for the outline, styled as a small label, so the heading preset is replaced
-  - .product-accordion__content: merchant rich text; base.css removes all margins, so paragraphs and lists get their rhythm back here; headings typed there must not outsize the section title
-  - .product-accordion__content > div: rich text read from a metafield sits in a wrapper div, so its children get the same rhythm and first link spacing as typed text
-  - @media .product-accordion: looser rhythm from the two column layout up
-{% endcomment %}
+{% comment %} Plus and minus are borders (visible in forced colors); rich text, typed or in a metafield wrapper div, gets its spacing back.
+  Short links keep 24px spacing from neighbours and the summary (WCAG 2.5.8). {% endcomment %}
 {%- stylesheet -%}
   .product-accordion {
     margin-block-start: var(--stf-space-16);

@@ -1,7 +1,5 @@
-/* sticky-buy: state of the sticky buy bar of the product page; CSS owns its look and motion.
-   data-visible on the host once the buy region of its [data-main-product] has scrolled wholly above the bottom edge of the
-   sticky header. With several bars, only the one whose region was passed last (lowest in the page) carries it.
-   The options button and "Notify me" lead back to the picker and to the request form. */
+/* sticky-buy: state of the product page sticky buy bar (data-visible once the buy region scrolled above the header); CSS owns look and motion.
+   With several bars only the one whose region was passed last shows; the options button and Notify me lead back to the picker and request form. */
 const ROOT = '[data-main-product]';
 const BUY_REGION = '[data-product-region="buy"]';
 const PICKER_INPUT = '[data-product-region="picker"] input[data-option-input]';

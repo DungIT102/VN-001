@@ -1,5 +1,6 @@
 {%- doc -%}
-  Prints the buying form of one variant: hidden variant id, optional quantity control, "Add to cart", optional "Buy it now" and optional installments banner. An unavailable variant gets a disabled "Sold out" button and a disabled variant id, which is never sent; a missing variant gets the same button and no variant id. The form posts to the cart without script.
+  Buying form of one variant: hidden id, optional quantity, Add to cart, optional Buy it now and installments; posts to the cart without script.
+  Unavailable variants get a disabled Sold out button and a disabled id that is never sent; a missing variant gets no id.
 
   @param {product} product - Required. Product being bought.
   @param {variant} [variant] - Variant to buy; defaults to product.selected_or_first_available_variant.
@@ -13,9 +14,6 @@
   @param {boolean} [show_payment_terms] - Prints Shopify's Shop Pay Installments banner under the buttons of an available variant. Shopify writes the text, and prints nothing when the store or the price is not eligible. Only the product page sets it. Default false.
   @param {string} form_id - Required. Id of the form; the option radios point to it with the form attribute. Must be unique on the page: include the section id or product id.
   @param {string} id_prefix - Required. Prefix of the quantity input id and of the variant select id. Must be unique on the page: include the section id or product id.
-
-  @example
-  {% render 'product-form', product: product, variant: product.selected_or_first_available_variant, show_quantity: true, show_dynamic: true, use_payment_button: true, form_id: 'ProductForm-123', id_prefix: 'Product' %}
 {%- enddoc -%}
 
 {%- liquid
@@ -43,14 +41,8 @@
   endif
 -%}
 
-{% comment %}
-  keeps_stepper keys on use_payment_button (only the product page sets it) so quick view keeps its baseline Sold out markup without a new parameter; the block already passes it, so no change there.
-  Recipient fields are not required: HTML cannot make them required only while the checkbox is on, and Shopify ignores them when the box is off.
-  Recipient email and name use autocomplete="off": they describe the recipient, not the buyer, so browser autofill would send the gift to the wrong person (WCAG 1.3.5 covers only the user's own data).
-  send_on_max is 90 days (7776000 s) from now, the limit Shopify documents for Send on.
-  Sold out: the variant id is printed because subscription apps look for it once, when the page loads; without it they stay on the first variant after the customer picks an available one. It is disabled so a sold-out variant is never posted.
-  payment_terms sits in this form, not in a second product form next to the price: that form would come first in the page, and subscription apps that look for the first product form could bind to it.
-{% endcomment %}
+{% comment %} Sold out ids are printed disabled so subscription apps find them at load; payment_terms stays in this form so apps do not bind to a second one.
+  Recipient fields are not required and use autocomplete off, so autofill cannot send a gift to the buyer. {% endcomment %}
 
 {%- comment -%} Also printed under "Sold out", or alone (note_only) when the caller hides the form: a rejected add must stay readable after a switch to a sold-out variant. {%- endcomment -%}
 {%- capture added_note -%}
@@ -194,29 +186,8 @@
 {%- endform -%}
 {%- endif -%}
 
-{% comment %}
-  .product-form: flex, not grid: with enlarged text the quantity control fills the line and a grid column beside it shrinks to nothing (WCAG 1.4.4). Wrapping compares the real width of the control with the room left; a container query would need a fixed number for it and would make the form a size container around the wallet and installments markup
-  .product-form .quantity-input: two classes to beat quantity-input's own height/width whatever the bundle order; --stf-product-form-quantity-height / --stf-product-form-quantity-button-width let a context ask for another size
-  .product-form .quantity-input: no width set; 40 + 40 + 40 + 2 border = 122 vs spec 120 (within 2 px, and keeps the quick view rects of baseline 17r)
-  .product-form .quantity-input: min-width 0 lets the - and + buttons give up width when the whole control is wider than the form (quick view, 320, text 200%); they never get narrower than their icon
-  .product-form__actions: buttons join the form's flex lines
-  .product-form__added: the outcome line (added or the error), own full row under "Add to cart" (outside the form with note_only); no display is set, so [hidden] keeps working
-  :where([hidden]) + .product-form__added: only the note_only line, which follows the caller's hidden form wrapper; it gets the same space above as the form's gap. :where keeps it at one class
-  .product-form__submit, .product-form__buy: height --stf-bh (spec 4, button_input_height setting); the focus ring comes from base.css :focus-visible (2 px, offset 2)
-  .product-form__submit[data-loading]: Adding: dimmed + progress cursor + status text (not color alone); size unchanged, focus kept
-  .product-form noscript: display contents only when scripting is off, so the fallback block is the flex item and fills the row; with scripting on the noscript body is raw text and display contents would print it as an item (measured in the former grid: 312 px wide, squeezed ADD to 34 px)
-  .product-form__payment: --shopify-accelerated-checkout-* are the only handles into the wallet shadow DOM; min-block-size reserves the row before the wallet script renders (CLS)
-  .shopify-payment-button__button--unbranded: Shopify default white on #1990c6 is 3.59:1 (axe color-contrast); two classes + :not([disabled]) mirror Shopify's own hover selector so the scheme colors win
-  .product-form .quantity-input ~ .product-form__actions .product-form__submit: with a stepper Add to cart and Sold out start from the same basis, not from their label, so the button keeps its place when the variant changes, unless the longest word of a label is wider than that room. 80 (5rem, follows the text size): under it the button drops to its own full row; it has to stay below 95, the room left in quick view at 320 with normal text. Without a stepper (setting off, or sold out in quick view) the button takes the full row
-  .product-form__recipient: fieldset border/padding/min-width are reset by base.css; fields are hidden (no Tab) only while the checkbox is off AND scripting is on: without script a hidden field holding a bad value would block the submit with nothing to see; without :has or scripting media support all fields show (safe)
-  .product-form__recipient-error-slot: keeps one body-sm line (the slot carries the same .body-sm preset as the message) so the email error does not move what is below; the message is padded, not margined, so nothing collapses out of the slot
-  .product-form__recipient-input[aria-invalid='true']: a thicker border in the input text color, not --stf-status-danger (1.57:1 in scheme 3); the width survives forced colors, and the padding gives back one thin width (bold is two thin in base.css) so the field keeps its size
-  .product-form__recipient-checkbox: 24 px box meets the 24 x 24 target size (2.5.8); focus ring from base.css
-  .product-form__recipient-input: text size and line height come from the base.css input rule and presets, not redefined here
-  .product-form__terms: Shopify prints no shopify-payment-terms tag when the store or price is not eligible, so the empty block leaves the form and takes no gap; without :has support only that gap stays
-  .product-form__terms:has(shopify-payment-terms): two inherited text lines are kept before Shopify's script fills the tag (CLS); no overflow clipping, its details dialog opens over the page
-  .product-form__payment: under prefers-reduced-motion the skeleton pulse start = end, so it holds still
-{% endcomment %}
+{% comment %} Flex, not grid, so the quantity control and buttons wrap at large text; two-class rules beat quantity-input regardless of bundle order.
+  Wallet and terms space is reserved against CLS; recipient fields hide only with scripting and :has, or a hidden bad value blocks submit. {% endcomment %}
 {%- stylesheet -%}
   .product-form {
     display: flex;

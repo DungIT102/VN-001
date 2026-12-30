@@ -1,15 +1,9 @@
 {%- doc -%}
-  Renders numbered pagination with Previous and Next links for a {% paginate %} block.
-  Renders nothing when there is only one page. CSS lives in this file (added in the style task).
-  Previous and Next are icon-only links with a translated accessible name; the Next icon is the Previous icon flipped by CSS (class pagination__icon--next).
+  Numbered pagination with icon-only Previous and Next links (translated names) for a paginate block; nothing when there is one page.
+  The Next icon is the Previous icon flipped by CSS (pagination__icon--next).
 
   @param {object} paginate - Required. The paginate object from the surrounding {% paginate %} block.
   @param {string} [anchor] - Element id added as a #fragment to every page link, so the next page opens at that element.
-
-  @example
-  {%- paginate collections by 12 -%}
-    {%- render 'pagination', paginate: paginate -%}
-  {%- endpaginate -%}
 {%- enddoc -%}
 
 {%- if paginate.pages > 1 -%}
@@ -52,12 +46,7 @@
   </nav>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .pagination__link: smaller chevron, inherited by the icon
-  - .pagination__link: overrides base.css a color
-  - .pagination__icon--next, :dir(rtl) .pagination__icon: only chevron-left exists: flip for Next (LTR) and Previous (RTL)
-{% endcomment %}
+{% comment %} Only chevron-left exists: it is flipped for Next (LTR) and Previous (RTL). {% endcomment %}
 {%- stylesheet -%}
   .pagination {
     display: flex;

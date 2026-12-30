@@ -1,19 +1,54 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "type": "custom.overlay",
   "name": "t:overlay_group.name",
   "sections": {
     "cart-drawer": {
       "type": "cart-drawer",
+      "blocks": {
+        "cart-apps": {
+          "type": "_cart-apps",
+          "static": true,
+          "settings": {},
+          "blocks": {}
+        }
+      },
       "settings": {}
     },
     "search-drawer": {
       "type": "search-drawer",
-      "settings": {}
+      "settings": {
+        "popular_searches_title": "Popular searches",
+        "popular_searches_menu": "",
+        "featured_products_title": "Featured products",
+        "featured_products": []
+      }
     },
     "newsletter-popup": {
       "type": "newsletter-popup",
-      "settings": {}
+      "settings": {
+        "delay": 5,
+        "home_only": true,
+        "hide_for_customers": true,
+        "show_once": true,
+        "heading": "Signup for our newsletter",
+        "text": "<p>Describe what your customers will receive when subscribing to your newsletter.</p>",
+        "button_label": "Subscribe",
+        "secondary_text": "<p>By entering your address, you confirm that you have read our privacy policy.</p>"
+      }
     }
   },
-  "order": ["cart-drawer", "search-drawer", "newsletter-popup"]
+  "order": [
+    "cart-drawer",
+    "search-drawer",
+    "newsletter-popup"
+  ]
 }

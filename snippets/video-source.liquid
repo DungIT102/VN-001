@@ -1,14 +1,9 @@
 {%- doc -%}
-  Prints one mp4 URL of a Shopify-hosted video: the largest rendition whose short side fits the limit,
-  or the smallest one when none fits. Prints nothing when the video is missing or has no mp4.
+  One mp4 URL of a Shopify video: the largest rendition whose short side fits the limit, else the smallest; nothing without mp4.
   Callers capture the output and strip it.
 
   @param {object} [video] - Video from a `video` setting; empty prints nothing.
   @param {number} max_short_side - Largest allowed short side in pixels (the smaller of width and height).
-
-  @example
-  {%- capture source_url -%}{%- render 'video-source', video: section.settings.video, max_short_side: 720 -%}{%- endcapture -%}
-  {%- assign source_url = source_url | strip -%}
 {%- enddoc -%}
 {%- liquid
   assign best_url = ''

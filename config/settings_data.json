@@ -9,25 +9,51 @@
  */
 {
   "current": {
-    "type_menu_uppercase": true,
     "icon_thickness": "regular",
     "radius_buttons": "rounded",
+    "radius_inputs": "square",
+    "radius_blocks": "square",
+    "radius_product_cards": "square",
+    "radius_product_badges": "square",
+    "sections_color_scheme": "scheme-1",
+    "header_color_scheme": "scheme-1",
+    "announcement_color_scheme": "scheme-3",
+    "countdown_color_scheme": "scheme-2",
+    "slideshow_color_scheme": "scheme-2",
+    "footer_color_scheme": "scheme-2",
     "type_heading_font": "abril_fatface_n4",
     "type_heading_highlight_font": "instrument_sans_n5",
     "type_body_font": "dm_sans_n4",
     "type_subheading_font_source": "other",
     "type_subheading_font": "azeret_mono_n4",
     "type_card_title_font": "body",
-    "card_swatch_position": "image_top_right",
-    "card_image_ratio": "portrait_4_5",
+    "type_menu_uppercase": true,
     "button_input_height": "lg",
+    "card_image_ratio": "portrait_4_5",
+    "card_image_hover": "zones",
+    "card_content_alignment": "left",
+    "card_title_max_lines": 2,
+    "card_swatch_position": "image_top_right",
+    "card_swatch_shape": "square",
+    "card_swatch_rounded": true,
+    "card_quick_add_icon": "header",
+    "card_quick_view_icon": "magnifier",
+    "cart_empty_collections": [
+      "all-dresses",
+      "bags"
+    ],
+    "cart_empty_products": [
+      "strappy-back-midi-dress",
+      "fitted-lace-midi-dress",
+      "beaded-shoulder-bag",
+      "platform-heel-sandals"
+    ],
+    "cart_free_shipping_product": "embellished-raffia-basket-handbag",
+    "cart_free_shipping_product_international": "free-shipping-threshold-international",
     "theme_style": "1",
+    "card_secondary_image_hover": true,
+    "card_image_hover_zones": false,
     "content_for_index": [],
-    "header_color_scheme": "scheme-1",
-    "announcement_color_scheme": "scheme-3",
-    "countdown_color_scheme": "scheme-2",
-    "slideshow_color_scheme": "scheme-2",
-    "footer_color_scheme": "scheme-2",
     "color_schemes": {
       "scheme-1": {
         "settings": {
@@ -39,6 +65,7 @@
           "background_secondary": "#f9f9f9",
           "border": "#1111111a",
           "shadow": "#1c1c1c",
+          "video_play": "#ff0000",
           "button_primary_text": "#ffffff",
           "button_primary_text_hover": "#ffffff",
           "button_primary_bg": "#111111",
@@ -52,6 +79,7 @@
           "rating": "#111111",
           "price": "#111111",
           "sale_accent": "#641723",
+          "product_photo_background": "#f0f0f0",
           "status_success": "#218358",
           "status_warning": "#cc4e00",
           "status_error": "#ce2c31",
@@ -69,6 +97,7 @@
           "background_secondary": "#202020",
           "border": "#ffffff1a",
           "shadow": "#ffffff",
+          "video_play": "#ff0000",
           "button_primary_text": "#111111",
           "button_primary_text_hover": "#111111",
           "button_primary_bg": "#ffffff",
@@ -82,6 +111,7 @@
           "rating": "#ffffff",
           "price": "#ffffff",
           "sale_accent": "#e5484d",
+          "product_photo_background": "#202020",
           "status_success": "#30a46c",
           "status_warning": "#ef5f00",
           "status_error": "#e5484d",
@@ -99,6 +129,7 @@
           "background_secondary": "#202020",
           "border": "#ffffff1a",
           "shadow": "#ffffff",
+          "video_play": "#ff0000",
           "button_primary_text": "#111111",
           "button_primary_text_hover": "#111111",
           "button_primary_bg": "#ffffff",
@@ -112,6 +143,7 @@
           "rating": "#ffffff",
           "price": "#ffffff",
           "sale_accent": "#e5484d",
+          "product_photo_background": "#202020",
           "status_success": "#30a46c",
           "status_warning": "#ef5f00",
           "status_error": "#e5484d",
@@ -129,6 +161,7 @@
           "background_secondary": "#202020",
           "border": "#ffffff1a",
           "shadow": "#ffffff",
+          "video_play": "#ff0000",
           "button_primary_text": "#111111",
           "button_primary_text_hover": "#111111",
           "button_primary_bg": "#ffffff",
@@ -142,6 +175,7 @@
           "rating": "#ffffff",
           "price": "#ffffff",
           "sale_accent": "#e5484d",
+          "product_photo_background": "#202020",
           "status_success": "#30a46c",
           "status_warning": "#ef5f00",
           "status_error": "#e5484d",
@@ -187,7 +221,9 @@
             "status_warning": "#cc4e00",
             "status_error": "#ce2c31",
             "status_processing": "#0d74ce",
-            "status_info": "#0d74ce"
+            "status_info": "#0d74ce",
+            "product_photo_background": "#f0f0f0",
+            "video_play": "#ff0000"
           }
         },
         "scheme-2": {
@@ -217,7 +253,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         },
         "scheme-3": {
@@ -247,7 +285,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         },
         "scheme-4": {
@@ -277,7 +317,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         }
       }
@@ -317,7 +359,9 @@
             "status_warning": "#CC4E00",
             "status_error": "#CE2C31",
             "status_processing": "#0D74CE",
-            "status_info": "#0D74CE"
+            "status_info": "#0D74CE",
+            "product_photo_background": "#f0f0f0",
+            "video_play": "#ff0000"
           }
         },
         "scheme-2": {
@@ -347,7 +391,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         },
         "scheme-3": {
@@ -377,7 +423,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         },
         "scheme-4": {
@@ -407,7 +455,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         }
       }
@@ -447,7 +497,9 @@
             "status_warning": "#CC4E00",
             "status_error": "#CE2C31",
             "status_processing": "#0D74CE",
-            "status_info": "#0D74CE"
+            "status_info": "#0D74CE",
+            "product_photo_background": "#f0f0f0",
+            "video_play": "#ff0000"
           }
         },
         "scheme-2": {
@@ -477,7 +529,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         },
         "scheme-3": {
@@ -507,7 +561,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         },
         "scheme-4": {
@@ -537,7 +593,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         }
       }
@@ -577,7 +635,9 @@
             "status_warning": "#CC4E00",
             "status_error": "#CE2C31",
             "status_processing": "#0D74CE",
-            "status_info": "#0D74CE"
+            "status_info": "#0D74CE",
+            "product_photo_background": "#f0f0f0",
+            "video_play": "#ff0000"
           }
         },
         "scheme-2": {
@@ -607,7 +667,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         },
         "scheme-3": {
@@ -637,7 +699,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         },
         "scheme-4": {
@@ -667,7 +731,9 @@
             "status_warning": "#EF5F00",
             "status_error": "#E5484D",
             "status_processing": "#0090FF",
-            "status_info": "#0090FF"
+            "status_info": "#0090FF",
+            "product_photo_background": "#202020",
+            "video_play": "#ff0000"
           }
         }
       }

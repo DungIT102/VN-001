@@ -1,16 +1,11 @@
 {%- doc -%}
-  Renders one compact product card (image 4:5, title, price) as a list item. Place it inside a <ul role="list">.
+  One compact product card (4:5 image, title, price) as a list item; place inside a <ul role="list">.
 
   @param {product} product - Required. The product to show.
   @param {string} [loading] - 'lazy' (default) or 'eager'
   @param {string} [fetchpriority] - 'high' for the likely LCP image; any other value prints nothing.
   @param {string} [sizes] - Value of the img sizes attribute for cards larger than the default; also adds larger image widths.
   @param {boolean} [show_sale] - True prints the price with product-price (on sale: struck compare-at price and discount). Default off.
-
-  @example
-  <ul role="list">
-    {%- render 'search-result-card', product: product -%}
-  </ul>
 {%- enddoc -%}
 
 {%- liquid

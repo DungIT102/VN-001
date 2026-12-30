@@ -1,14 +1,11 @@
 {%- doc -%}
-  Prints the price of one variant: the current price and, on sale, the struck compare-at price with hidden labels for screen readers. Prints nothing without a variant.
+  Price of one variant: current price and, on sale, struck compare-at price with hidden screen reader labels; nothing without a variant.
 
   @param {product} product - Required. Product the variant belongs to.
   @param {variant} [variant] - Variant to price; defaults to product.selected_or_first_available_variant.
   @param {string} [text_class] - Text preset class of the price. Default 'body-2xl'.
   @param {string} [compare_class] - Text preset class of the compare-at price. Default 'body-md'.
   @param {boolean} [show_saving] - True prints the discount after the compare-at price (setting badge_sale_in_price). Default off.
-
-  @example
-  {% render 'product-price', product: product, variant: product.selected_or_first_available_variant %}
 {%- enddoc -%}
 
 {%- liquid

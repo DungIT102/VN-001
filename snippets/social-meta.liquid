@@ -1,18 +1,6 @@
 {% doc %}
-  Meta description, Open Graph and Twitter card tags for the current page. Rendered once, inside <head>.
-
-  og:image and the canonical link are intentionally left out: Shopify already adds both through
-  content_for_header, so printing them here would duplicate them.
-
-  Reads global objects only, so it takes no parameters. Every value goes through escape_once, which
-  escapes raw text and leaves entities that are already encoded untouched.
-
-  Titles and descriptions first turn "&amp;" back into "&": page_title and page_description can
-  arrive with their entities escaped a second time ("&amp;amp;"), which escape_once would keep.
-  The <title> tag in layout/theme.liquid does the same.
-
-  @example
-  {% render 'social-meta' %}
+  Meta description, Open Graph and Twitter tags, rendered once in <head>; og:image and canonical come from content_for_header, do not add them.
+  "&amp;" is turned back into "&" before escape_once, since titles can arrive double escaped (as in layout/theme.liquid).
 {% enddoc %}
 
 {%- liquid

@@ -1,30 +1,5 @@
-/* main-product-loader: tiny early script of the product page; the behaviour lives in main-product.js (lazy host).
-   Waits for the first sign of intent inside the option picker or the buy region (pointerdown, focusin, change, a press on +/-,
-   a submit), then import()s the host from [data-main-product][data-src]. The host binds every [data-main-product] and loads
-   product-card.js (the quick add) while it evaluates, so when import() resolves the form is live. As it binds, the host reads
-   from the DOM what was chosen, typed or ticked before, in every root, also before this file ran (then the import starts at
-   once). Until then the "-" button keeps the state the server printed, and an unticked gift card recipient box disables its
-   hidden fields here, as the host does later.
-   Only the LAST stepper (+/-) click made while loading is replayed: several presses on a slow load count as one step. A number
-   typed in that field afterwards replaces the press.
-   Held submit: only the LAST press of Add to cart (or its twin in the sticky bar) made while loading is kept, shown as an add
-   that is running, and pressed again once the host is there; product-form.js then waits for the variant if one is on its way.
-   A press in another root replaces it, and the root that loses says data-failed. Another option, an edit of the gift card
-   recipient, or leaving the page (it may come back from BFCache) drops it.
-   Wallet buttons send the id in the form without a submit event: inert here and in product-form.js while that id is not the
-   variant on screen.
-   A failed import is tried again once with ?retry=<n>; the host passes it on to its own imports. If that fails too, the options
-   stay as chosen and the status says data-error. Then a held submit is a normal POST when the form has the variant on screen,
-   else the product page opens with option_values, so that the server prints that variant (never on an option change: arrow
-   keys would leave the page). A waiting +/- press is not replayed: its root says data-error too. The loader stays armed: the
-   next intent tries once more (no retry loop).
-   Until the host is there, a failure said here also shows by the buttons ([data-product-form-added]); the next press clears
-   it, and so does going back to the option the server printed, status included. The host taking over clears the lines too,
-   except a rejected add (data-failed): that line stays until another option is chosen or the host says something in its
-   root (the next Add, a variant change).
-   3D models: a press on [data-model-open] marks its product-model data-state="loading" and import()s product-model.js, which
-   opens every element so marked; the AR button script comes after the page load. Neither uses "listeners": it ends when the
-   host has taken over. */
+/* main-product-loader: tiny product page script that import()s main-product.js on first intent and keeps the last stepper press and Add made while loading.
+   A failed import retries once, then submit falls back only when the form has the variant on screen (else the product page); arrow keys must never leave. */
 const ROOT = '[data-main-product]';
 const REGIONS = '[data-product-region="picker"],[data-product-region="buy"]';
 const OPTION_INPUT = 'input[data-option-input]';

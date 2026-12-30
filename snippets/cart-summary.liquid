@@ -2,9 +2,6 @@
   Money rows of the current cart: subtotal, one row per cart level discount, total and the tax sentence. No buttons.
 
   @param {string} [class] - extra CSS classes
-
-  @example
-  {% render 'cart-summary' %}
 {%- enddoc -%}
 
 {%- liquid
@@ -37,12 +34,8 @@
   <p class="sn-cart-summary__taxes body-sm">{{ taxes_key | t }}</p>
 </div>
 
-{% comment %}
-  Public knobs: --stf-sn-cart-summary-gap (space between rows), --stf-sn-cart-summary-taxes-align.
-  .sn-cart-summary__row, .sn-cart-summary__taxes: design shows capitals; set on the elements because the body-* presets declare text-transform on them.
-  .sn-cart-summary__row: a long amount drops under its label instead of squeezing it; overflow-wrap anywhere is for long discount titles.
-  .sn-cart-summary__amount: overflow-wrap normal, a number never breaks between digits.
-{% endcomment %}
+{% comment %} Public knobs: --stf-sn-cart-summary-gap, --stf-sn-cart-summary-taxes-align. Capitals are set on elements because body presets declare text-transform.
+  Long amounts drop under the label; a number never breaks between digits. {% endcomment %}
 {%- stylesheet -%}
   .sn-cart-summary,
   .sn-cart-summary__discounts {

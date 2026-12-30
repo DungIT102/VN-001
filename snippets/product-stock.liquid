@@ -1,12 +1,9 @@
 {%- doc -%}
-  Prints the stock status of one variant: a line of text and, when the quantity is tracked and above zero, a bar showing how full the stock is.
-  The quantity is printed only when it is tracked and below full_at. Prints nothing without a variant.
+  Stock status of one variant: a text line and a fill bar when quantity is tracked and above zero; nothing without a variant.
+  The quantity is printed only when tracked and below full_at.
 
   @param {variant} [variant] - Variant to describe.
   @param {number} full_at - Required. Quantity from which the bar is full and no number is shown.
-
-  @example
-  {% render 'product-stock', variant: product.selected_or_first_available_variant, full_at: 20 %}
 {%- enddoc -%}
 
 {%- liquid
@@ -44,13 +41,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  .product-stock__text::before: dot drawn with a border so it survives forced-colors
-  .product-stock__text:only-child: no bar (out, untracked, backorder): keeps the bar height so nothing below moves on a variant change
-  .product-stock__bar::after: fill drawn with a border so it survives forced-colors
-  .product-stock__bar (forced-colors): the track background is dropped, an outline keeps the full width visible
-{% endcomment %}
+{% comment %} Dot and fill are drawn as borders to survive forced colors, where the track keeps its width by an outline.
+  Without a bar its height is kept, so nothing moves on a variant change. {% endcomment %}
 {%- stylesheet -%}
   .product-stock {
     --stf-product-stock-color: var(--stf-status-success);

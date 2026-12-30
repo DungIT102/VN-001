@@ -1,3 +1,12 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "type": "header",
   "name": "t:announcement_bar.group_name",
@@ -6,23 +15,87 @@
       "type": "countdown-timer",
       "disabled": true,
       "settings": {
-        "expiration_date": "2030-07-03 12:00"
+        "heading": "End of season soon",
+        "layout": "split",
+        "expiration_date": "2030-07-03 12:00",
+        "expiry_behavior": "leave_zero",
+        "show_inline_timer": true,
+        "button_label": "Last chance",
+        "button_link": "",
+        "button_style": "link",
+        "connect_with_heading": true
       }
     },
     "announcement-bar": {
       "type": "announcement-bar",
-      "settings": {},
       "blocks": {
+        "announcement_QWKjTa": {
+          "type": "announcement",
+          "settings": {
+            "heading": "New season dresses, bags and sandals",
+            "text": "",
+            "link": "",
+            "link_label": ""
+          }
+        },
+        "announcement_cHnYRd": {
+          "type": "announcement",
+          "disabled": true,
+          "settings": {
+            "heading": "Sales Up 90%",
+            "text": "30-day postage paid returns",
+            "link": "",
+            "link_label": ""
+          }
+        },
         "announcement-1": {
-          "type": "announcement"
+          "type": "announcement",
+          "settings": {
+            "heading": "Hassle-free returns",
+            "text": "30-day postage paid returns",
+            "link": "",
+            "link_label": ""
+          }
         }
       },
-      "block_order": ["announcement-1"]
+      "block_order": [
+        "announcement_QWKjTa",
+        "announcement_cHnYRd",
+        "announcement-1"
+      ],
+      "settings": {
+        "autoplay": true,
+        "interval": 5
+      }
     },
     "site-header": {
       "type": "site-header",
-      "settings": {}
+      "settings": {
+        "sticky": true,
+        "hide_on_scroll": false,
+        "mobile_layout": "logo_center",
+        "desktop_layout": "logo_left_inline",
+        "menu": "main-menu",
+        "drawer_menu": "",
+        "secondary_menu": "",
+        "customer_account_menu": "",
+        "show_nested_arrow": true,
+        "drawer_style": "below",
+        "dropdown_open_on": "hover",
+        "logo_width": 85,
+        "logo_width_mobile": 70,
+        "icon_size": 16,
+        "show_country_selector": true,
+        "show_country_name": false,
+        "show_country_flag": true,
+        "show_language_selector": true,
+        "transparent_overlay": 0
+      }
     }
   },
-  "order": ["countdown-timer", "announcement-bar", "site-header"]
+  "order": [
+    "countdown-timer",
+    "announcement-bar",
+    "site-header"
+  ]
 }

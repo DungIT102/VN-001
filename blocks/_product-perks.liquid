@@ -1,9 +1,6 @@
 {%- doc -%}
-  Up to four short selling points, each with an optional icon. A point without text is skipped; with no text at all nothing is printed.
-  Added by the merchant in the block area of the main-product section, below the buy buttons.
-
-  @example
-  {%- content_for 'blocks', closest.product: product -%}
+  Up to four selling points with optional icons, added below the buy buttons of main-product.
+  A point without text is skipped; with no text at all nothing prints.
 {%- enddoc -%}
 
 {%- capture perk_items -%}
@@ -31,12 +28,8 @@
   </ul>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .product-perks[role='list']: the attribute outranks the list reset in base.css, which would drop the padding
-  - .product-perks__text: long merchant words wrap inside the half column
-  - @media .product-perks: looser rhythm from the two column layout up
-{% endcomment %}
+{% comment %} The role attribute on the list selector outranks the base.css list reset, which would drop the padding.
+  Long merchant words wrap inside the half column; rhythm loosens in the two column layout. {% endcomment %}
 {%- stylesheet -%}
   .product-perks[role='list'] {
     display: grid;

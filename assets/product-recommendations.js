@@ -1,7 +1,5 @@
-/* Lazy-loads related products into every [data-product-recommendations] root. One module run serves all instances,
-   including sections the theme editor adds or reloads. The root is hidden again on any failure or empty answer.
-   With "recently viewed" on, it also records the product and turns the heading into two tabs: history lives in
-   recently-viewed.js, tab behaviour in product-tabs.js; both are imported only after window load. */
+/* Lazy-loads related products into every data-product-recommendations root (one module for all), hiding the root on failure or an empty answer.
+   With recently viewed on, it adds history tabs; recently-viewed.js and product-tabs.js are imported only after window load. */
 const ROOT_SELECTOR = '[data-product-recommendations]';
 const WRAPPER_SELECTOR = '.shopify-section';
 const GRID_SELECTOR = '.product-recommendations__grid';

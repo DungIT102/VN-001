@@ -1,10 +1,6 @@
 {%- doc -%}
-  One row of the image with text section: an image beside its caption. Outside the theme editor a row
-  without image, subheading, heading, text and link prints nothing, and a missing image prints no frame.
-  The loading and sizes values are tokens: only the section knows the position and the layout.
-
-  @example
-  {%- content_for 'blocks' -%}
+  One image-with-text row; without any content it prints nothing outside the editor, and a missing image prints no frame.
+  loading and sizes are tokens filled by the section, which alone knows position and layout.
 {%- enddoc -%}
 
 {%- liquid
@@ -55,13 +51,8 @@
   </li>
 {%- endif -%}
 
-{% comment %}
-  .b-image-text-row: the positioned box the caption link stretches over; public knobs: --stf-b-image-text-row-media-column (1 or 2), -media-position, -media-room, -media-max
-  .b-image-text-row__content: grid-column takes the track the image leaves, also when the row has no image; min-height centers short text on the image itself, not on the image plus its scroll room; the explicit column lets a long word wrap
-  .b-image-text-row__media::after: the scroll distance of a sticky image, zero high otherwise
-  .b-image-text-row__frame: top clears one header bar; overflow clip, hidden would make a scroll container
-  .b-image-text-row__image: the zoom only answers a hover on a row that has a link
-{% endcomment %}
+{% comment %} Row is the positioned box the caption link stretches over; public knobs are --stf-b-image-text-row-media-column, -position, -room and -max.
+  Content spans the track the image leaves, centred on the image not its scroll room; overflow clip, since hidden would make a scroll container. {% endcomment %}
 {%- stylesheet -%}
   .b-image-text-row {
     position: relative;

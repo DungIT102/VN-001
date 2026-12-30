@@ -1,14 +1,11 @@
 {%- doc -%}
-  Renders the floating "back to top" link. CSS only: the link scrolls to "#top", so the caller must give <html> that id.
-  Render it once, inside <footer> (the stylesheet relies on that position), only when the setting is on.
+  Floating "back to top" link, CSS only: it targets "#top", so the caller must give <html> that id (on <body>, Firefox skips the skip link).
+  Render once, inside <footer> (the stylesheet relies on that position), only when the setting is on.
 
   @param {string} scheme - Color scheme id applied to the link
   @param {string} [position] - 'left' or 'right' (default); logical side, so it mirrors in RTL
   @param {number} [show_after] - Scroll distance in px before the link enters the screen (default: 400)
   @param {boolean} [show_mobile] - false hides the link below 768px (default: true)
-
-  @example
-  {%- render 'back-to-top', scheme: settings.back_to_top_color_scheme.id, position: 'right', show_after: 400, show_mobile: true -%}
 {%- enddoc -%}
 
 <div
@@ -21,29 +18,8 @@
   </a>
 </div>
 
-{% comment %}
-  body:has(> footer > .sn-back-to-top): the frame is positioned against <body>, so it ends where the page ends.
-  .sn-back-to-top inset-block: starts one small viewport plus the "show after" distance down the page, so the sticky link
-    enters the screen only after that scroll. min(100%, …) keeps the frame inside <body>: a short page never grows.
-  .sn-back-to-top container-type: size, lets the @container rule below read the frame height without JS.
-  .sn-back-to-top z-index: header - 2, one step under the sticky buy bar (header - 1).
-  .sn-back-to-top pointer-events: the tall empty frame must not swallow clicks; only the link takes them.
-  @container (height < 3rem): on a short page the frame is too small for the largest button (3rem, --stf-size-48), so the
-    link leaves the layout and the tab order. rem on purpose: it follows the text size chosen by the visitor (WCAG 1.4.4).
-  .sn-back-to-top__link inset-block-end: adds the sticky buy bar space whenever the page has the bar, not only while it
-    shows, so the link does not jump during scrolling.
-  .sn-back-to-top__link:focus-visible outline-offset: negative, so the focus ring (scheme text color) is drawn on the
-    scheme background, not on the page behind the button.
-  body:has(:focus-visible…) .sn-back-to-top__link: opacity 0 while keyboard focus is elsewhere, so the floating link never
-    fully covers the focused control (WCAG 2.4.11). Tabbing to the link shows it again. Text fields (:read-write) and
-    select are left out because they can match :focus-visible after a mouse click too. Number fields still hide the link:
-    a quantity field (40px wide) is smaller than the link, which could cover all of it. So do radios, checkboxes, ranges
-    and buttons.
-  body:has(dialog[open]:not(:modal)) .sn-back-to-top__link: a non-modal dialog (newsletter popup without JS) has no top
-    layer, so hide the link instead of painting it over the dialog. Own rule: a browser without :modal drops only this one.
-  id="top" on <html> (layout/theme.liquid): makes Tab start again from the top of the document after following "#top".
-    On <body> instead, Firefox skips the first link (the skip link) on the next Tab.
-{% endcomment %}
+{% comment %} Positioned against <body> in a tall click-through frame, so the sticky link appears only after scrolling; short pages get no link and no extra height.
+  The link turns transparent while keyboard focus is elsewhere so it never fully covers the focused control (WCAG 2.4.11). {% endcomment %}
 {%- stylesheet -%}
   body:has(> footer > .sn-back-to-top) {
     position: relative;

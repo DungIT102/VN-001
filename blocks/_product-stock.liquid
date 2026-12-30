@@ -1,11 +1,6 @@
 {%- doc -%}
-  Stock status of the selected variant on the product page.
-  The root is always printed, empty when the chosen option combination has no variant: the product page script pairs the elements marked data-product-region="info" by their order, so their number must be the same for every variant.
-
-  Needs closest.product from the caller (falls back to the global product).
-
-  @example
-  {%- content_for 'blocks', closest.product: product -%}
+  Stock status of the selected variant; needs closest.product (falls back to the global product).
+  The root always prints, empty with no variant: the script pairs data-product-region="info" elements by order.
 {%- enddoc -%}
 
 {%- liquid

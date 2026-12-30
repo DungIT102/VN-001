@@ -1,19 +1,12 @@
 {%- doc -%}
-  Subheading, title, text and the single link of one media item. Prints nothing without content.
-  With a link and no label the title becomes the link; with neither, a fallback label is used.
-  The caller sets position relative on its item so the link can cover the whole of it.
-
-  The title is always printed as h2 and followed by a marker comment; the calling section may turn it into h3.
-  Data attributes carry quotes or an opening bracket so escaped merchant text can never match them.
+  Subheading, title, text and the single link of one media item; the caller positions its item relative so the link covers it.
+  The title is always h2 plus a marker comment the section may turn into h3; data attributes must hold a quote or bracket so merchant text cannot match.
 
   @param {string} [subheading] - plain text above the title
   @param {string} [heading] - plain text title
   @param {string} [text] - plain text, line breaks are kept
   @param {string} [link_label] - visible link text, ignored without a link
   @param {string} [link] - destination url
-
-  @example
-  {% render 'media-caption', heading: heading, text: text, link_label: link_label, link: link %}
 {%- enddoc -%}
 
 {%- liquid
@@ -51,11 +44,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  .sn-media-caption: items stay stretched so the break-word rule of base.css can wrap long strings
-  .sn-media-caption__link: one link per item; its ::after covers the positioned item of the caller, so the link itself must stay unpositioned
-  .sn-media-caption__link: color inherit because the title link would otherwise take the accent color of base.css
-{% endcomment %}
+{% comment %} One link per item: its ::after covers the caller's positioned item, so the link itself must stay unpositioned.
+  Items stay stretched so long strings can wrap. {% endcomment %}
 {%- stylesheet -%}
   .sn-media-caption {
     display: flex;

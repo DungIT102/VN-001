@@ -1,5 +1,5 @@
 {%- doc -%}
-  Render an inline text link with optional underline
+  Renders an inline text link with optional underline.
 
   @param {string} [href] - url
   @param {string} [new_tab] - open link in a new tab
@@ -8,10 +8,6 @@
   @param {string} [underline_thickness] - thin (default) | bold
   @param {string} [attributes] - extra trusted attributes string
   @param {string} [class] - extra CSS classes
-
-  @example
-  {% render 'text-link', href: '/collections/all', label: 'Shop all', size: '14' %}
-  {% render 'text-link', href: '/pages/about', label: 'About', class: 'my-instance-class' %}
 {%- enddoc -%}
 
 {%- liquid

@@ -242,19 +242,8 @@
   {%- endif -%}
 </div>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .main-search: implicit auto track grows to min-content of long words
-  - .main-search: inherited by title, count, links, card title and price
-  - .main-search__results: cards keep their own height
-  - .main-search__link: Links keep the UA underline on purpose: /search has no design yet and in-content links should not rely on color alone.
-  - .main-search__link: touch target >= 44
-  - .main-search__link: overrides base.css a accent color
-  - .main-search__link: design requires uppercase; overrides preset tt-body
-  - .main-search__page-link, .main-search__empty-clear: overrides base.css a accent color; touch target >= 44 (the short label of __empty-clear also needs side padding)
-  - .main-search__facets, .main-search__results-area: same 24px rhythm as .main-search, which spaces the same content when there is no toolbar. A flex column, not a grid: while results load the area keeps its old height, and grid rows would stretch to fill it
-  - .main-search__toolbar .main-search__count: a line of its own below 48em, the rest of the row from 48em. Its width never depends on its text, so a new count or a long search term cannot push the buttons. min-width: 0 because base.css p breaks long words but still counts them in the minimum width
-{% endcomment %}
+{% comment %} Search results page; links keep the UA underline (no design yet, not color alone) and have 44px targets; uppercase is the design.
+  Results area is flex, not grid, as it keeps its old height while loading; the count's width never depends on its text, so buttons do not move. {% endcomment %}
 {%- stylesheet -%}
   .main-search {
     display: grid;

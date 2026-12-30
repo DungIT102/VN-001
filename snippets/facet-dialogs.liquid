@@ -1,8 +1,6 @@
 {%- doc -%}
-  Renders the filter panel (active filter chips, filter form, submit button) and the sort menu. Both are dialogs opened
-  by the buttons of facet-buttons. Place it inside <collection-facets>, outside [data-facets-results].
-  Also holds the CSS of .main-collection__results: put that class on the [data-facets-results] element, so its height
-  is kept and a loading bar shows while results are replaced.
+  Filter panel and sort menu dialogs opened by facet-buttons; place inside <collection-facets>, outside [data-facets-results].
+  Put class main-collection__results on the results element: it keeps the height and shows the loading bar.
 
   @param {object} results - Required. The collection object, or the search object after a search
   @param {string} [panel_id] - Id of the filter panel; blank prints no panel
@@ -17,9 +15,6 @@
   @param {boolean} [show_group_name] - Print the filter name before the value in each chip
   @param {boolean} [open_default] - Open every filter group by default
   @param {string} [swatch_size] - 'small' (default) or 'large'
-
-  @example
-  {%- render 'facet-dialogs', results: collection, panel_id: 'FacetDrawer-main', form_id: 'FacetForm-main', active_count: 0, clear_url: collection.url, apply_label: 'Show 12 products' -%}
 {%- enddoc -%}
 
 {%- if panel_id != blank -%}
@@ -157,15 +152,8 @@
   -%}
 {%- endif -%}
 
-{%- comment -%}
-  CSS notes (kept out of the shipped stylesheet):
-  - class names: main-collection__* is kept from the section this markup came from, so its HTML did not change (PRD-35); rename in the refactor
-  - .main-collection__results: --stf-main-collection-results-hold is set inline by collection-facets JS (height to keep while results are swapped, CLS). With a dialog open the full value holds; with none, at most one screen, so closing early leaves no long blank
-  - .main-collection__results[aria-busy='true']::after: loading bar over the top edge (::after paints above the cards). The results are not dimmed: the cards stay clickable and secondary text on the brown scheme is 4.63:1, so any opacity below 0.977 fails contrast. It starts after half the base duration, so fast responses do not flicker. A border, not a background, so forced colours keep it. scaleX(0) during the delay (fill backwards); with reduced motion base.css ends the single run at once and the bar stays full width
-  - .main-collection__chip: overrides base.css a colour and the UA link underline; the transparent border shows in forced colours
-  - .main-collection__active-clear: overrides base.css a colour; underline stays from the UA link style
-  - .main-collection__apply-count, .main-collection__apply-fallback: the label with a count only once the element is defined (scripted)
-{%- endcomment -%}
+{%- comment -%} Results are not dimmed while loading (any opacity below 0.977 fails contrast); a border bar shows instead and survives forced colors.
+  --stf-main-collection-results-hold is set by collection-facets JS to limit CLS; the main-collection__* names are kept (PRD-35). {%- endcomment -%}
 {%- stylesheet -%}
   .main-collection__results {
     position: relative;

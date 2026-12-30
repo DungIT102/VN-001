@@ -12,139 +12,164 @@
     "slideshow": {
       "type": "slideshow",
       "blocks": {
+        "slide_image_wWQEtJ": {
+          "type": "_slide-image",
+          "name": "t:slide.image_name",
+          "settings": {
+            "image": "shopify://shop_images/hero-background_01.jpg",
+            "mobile_image": "shopify://shop_images/product-17-02-03-Gathered_knot_midi_dress-Black.jpg",
+            "link": "",
+            "content_width": "md",
+            "content_position_desktop": "middle_center",
+            "content_position_mobile": "middle_center",
+            "overlay_opacity": 60
+          },
+          "blocks": {
+            "header_text_kad3YP": {
+              "type": "header-text",
+              "settings": {
+                "alignment": "inherit",
+                "spacing": "md",
+                "subheading": "",
+                "heading": "New season dresses",
+                "heading_tag": "h2",
+                "description": "<p>Midi and mini styles for warm days.</p>"
+              },
+              "blocks": {}
+            },
+            "header_button_6PQnQJ": {
+              "type": "header-button",
+              "settings": {
+                "alignment": "inherit",
+                "gap": "md",
+                "equal_width": false
+              },
+              "blocks": {
+                "button_kHrcN3": {
+                  "type": "button",
+                  "settings": {
+                    "style": "solid",
+                    "link": "shopify://collections/midi-dresses",
+                    "open_in_new_tab": false,
+                    "show_text": true,
+                    "label": "Shop dresses",
+                    "show_icon": false,
+                    "icon": "arrow-right",
+                    "icon_position": "right",
+                    "accessible_label": ""
+                  },
+                  "blocks": {}
+                }
+              },
+              "block_order": [
+                "button_kHrcN3"
+              ]
+            }
+          },
+          "block_order": [
+            "header_text_kad3YP",
+            "header_button_6PQnQJ"
+          ]
+        },
+        "slide_image_96tD7R": {
+          "type": "_slide-image",
+          "name": "t:slide.image_name",
+          "settings": {
+            "image": "shopify://shop_images/hero-background_02.jpg",
+            "mobile_image": "shopify://shop_images/product-33-04-Embellishedshoulderbag.jpg",
+            "link": "",
+            "content_width": "md",
+            "content_position_desktop": "middle_center",
+            "content_position_mobile": "middle_center",
+            "overlay_opacity": 60
+          },
+          "blocks": {
+            "header_text_cMb3fr": {
+              "type": "header-text",
+              "settings": {
+                "alignment": "inherit",
+                "spacing": "md",
+                "subheading": "",
+                "heading": "Bags to notice",
+                "heading_tag": "h2",
+                "description": "<p>Beads, raffia and shells.</p>"
+              },
+              "blocks": {}
+            },
+            "header_button_pwprgK": {
+              "type": "header-button",
+              "settings": {
+                "alignment": "inherit",
+                "gap": "md",
+                "equal_width": false
+              },
+              "blocks": {
+                "button_bMzfhz": {
+                  "type": "button",
+                  "settings": {
+                    "style": "solid",
+                    "link": "shopify://collections/bags",
+                    "open_in_new_tab": false,
+                    "show_text": true,
+                    "label": "Shop bags",
+                    "show_icon": false,
+                    "icon": "arrow-right",
+                    "icon_position": "right",
+                    "accessible_label": ""
+                  },
+                  "blocks": {}
+                }
+              },
+              "block_order": [
+                "button_bMzfhz"
+              ]
+            }
+          },
+          "block_order": [
+            "header_text_cMb3fr",
+            "header_button_pwprgK"
+          ]
+        },
         "slide_1": {
           "type": "_slide-image",
-          "settings": {},
+          "settings": {
+            "image": "shopify://shop_images/hero-background_03.jpg",
+            "mobile_image": "shopify://shop_images/product-02-01-03-Paneled_strappy_dress.jpg",
+            "link": "",
+            "content_width": "md",
+            "content_position_desktop": "middle_center",
+            "content_position_mobile": "middle_center",
+            "overlay_opacity": 60
+          },
           "blocks": {
             "text": {
               "type": "header-text",
               "settings": {
+                "alignment": "inherit",
+                "spacing": "md",
                 "subheading": "",
                 "heading": "Welcome to our store",
                 "heading_tag": "h1",
                 "description": "<p>Discover the latest arrivals and everyday favourites.</p>"
-              }
-            },
-            "buttons": {
-              "type": "header-button",
-              "settings": {},
-              "blocks": {
-                "button": {
-                  "type": "button",
-                  "settings": {
-                    "link": "shopify://collections/all",
-                    "label": "Shop all"
-                  }
-                }
-              },
-              "block_order": [
-                "button"
-              ]
-            }
-          },
-          "block_order": [
-            "text",
-            "buttons"
-          ]
-        },
-        "slide_2": {
-          "type": "_slide-image",
-          "settings": {},
-          "blocks": {
-            "text": {
-              "type": "header-text",
-              "settings": {
-                "subheading": "",
-                "heading": "New season picks",
-                "description": "<p>Fresh styles, ready to ship.</p>"
-              }
-            },
-            "buttons": {
-              "type": "header-button",
-              "settings": {},
-              "blocks": {
-                "button": {
-                  "type": "button",
-                  "settings": {
-                    "link": "shopify://collections/all",
-                    "label": "Explore"
-                  }
-                }
-              },
-              "block_order": [
-                "button"
-              ]
-            }
-          },
-          "block_order": [
-            "text",
-            "buttons"
-          ]
-        }
-      },
-      "block_order": [
-        "slide_1",
-        "slide_2"
-      ],
-      "settings": {}
-    },
-    "main": {
-      "type": "home",
-      "blocks": {
-        "header_f4Q9Hp": {
-          "type": "header",
-          "name": "t:content.block_header",
-          "settings": {
-            "alignment": "center",
-            "content_width": "xs",
-            "show_buttons": true,
-            "button_spacing": "lg"
-          },
-          "blocks": {
-            "header_text": {
-              "type": "header-text",
-              "static": true,
-              "settings": {
-                "alignment": "inherit",
-                "spacing": "md",
-                "subheading": "Subheading",
-                "heading": "Heading",
-                "heading_tag": "h2",
-                "description": "<p>Short description that supports the heading.</p>"
               },
               "blocks": {}
             },
-            "header_button": {
+            "buttons": {
               "type": "header-button",
-              "static": true,
               "settings": {
                 "alignment": "inherit",
-                "gap": "md"
+                "gap": "md",
+                "equal_width": false
               },
               "blocks": {
-                "button_XrtPeb": {
+                "button": {
                   "type": "button",
                   "settings": {
                     "style": "solid",
-                    "link": "",
+                    "link": "shopify://collections/all",
                     "open_in_new_tab": false,
                     "show_text": true,
-                    "label": "Button",
-                    "show_icon": false,
-                    "icon": "arrow-right",
-                    "icon_position": "right",
-                    "accessible_label": ""
-                  },
-                  "blocks": {}
-                },
-                "button_jzxqb8": {
-                  "type": "button",
-                  "settings": {
-                    "style": "solid",
-                    "link": "",
-                    "open_in_new_tab": false,
-                    "show_text": true,
-                    "label": "Button",
+                    "label": "Shop all",
                     "show_icon": false,
                     "icon": "arrow-right",
                     "icon_position": "right",
@@ -154,52 +179,405 @@
                 }
               },
               "block_order": [
-                "button_XrtPeb",
-                "button_jzxqb8"
+                "button"
               ]
             }
           },
-          "block_order": []
-        },
-        "text_link_6k7JkQ": {
-          "type": "text-link",
-          "name": "t:content.text_link",
+          "block_order": [
+            "text",
+            "buttons"
+          ]
+        }
+      },
+      "block_order": [
+        "slide_image_wWQEtJ",
+        "slide_image_96tD7R",
+        "slide_1"
+      ],
+      "settings": {
+        "accessibility_info": "",
+        "image_size": "fit_screen",
+        "controls_position": "end",
+        "autoplay": true,
+        "interval": 5,
+        "transparent_header": true
+      }
+    },
+    "review_intro": {
+      "type": "rich-text",
+      "blocks": {
+        "header_text": {
+          "type": "header-text",
           "settings": {
-            "label": "Collection",
-            "link": "shopify://collections",
-            "open_in_new_tab": true,
-            "underline": true,
-            "underline_thickness": "bold"
+            "alignment": "inherit",
+            "spacing": "md",
+            "subheading": "",
+            "heading": "Dresses, bags and sandals <em>for warm days</em>",
+            "heading_tag": "h2",
+            "description": ""
           },
           "blocks": {}
         },
-        "button_mGUmX7": {
-          "type": "button",
-          "name": "t:content.button",
+        "header_button": {
+          "type": "header-button",
           "settings": {
-            "style": "solid",
-            "link": "shopify://collections/all",
-            "open_in_new_tab": true,
-            "show_text": true,
-            "label": "Products",
-            "show_icon": true,
-            "icon": "arrow-right",
-            "icon_position": "right",
-            "accessible_label": ""
+            "alignment": "inherit",
+            "gap": "md",
+            "equal_width": false
+          },
+          "blocks": {
+            "button": {
+              "type": "button",
+              "settings": {
+                "style": "solid",
+                "link": "shopify://collections/midi-dresses",
+                "open_in_new_tab": false,
+                "show_text": true,
+                "label": "Shop midi dresses",
+                "show_icon": false,
+                "icon": "arrow-right",
+                "icon_position": "right",
+                "accessible_label": ""
+              },
+              "blocks": {}
+            }
+          },
+          "block_order": [
+            "button"
+          ]
+        }
+      },
+      "block_order": [
+        "header_text",
+        "header_button"
+      ],
+      "settings": {
+        "text_width": "medium",
+        "spacing": "medium",
+        "highlight": "none"
+      }
+    },
+    "review_tabs": {
+      "type": "collection-tabs",
+      "blocks": {
+        "tab_1": {
+          "type": "_collection-tab",
+          "settings": {
+            "collection": "mini-dresses",
+            "label": ""
+          },
+          "blocks": {}
+        },
+        "tab_2": {
+          "type": "_collection-tab",
+          "settings": {
+            "collection": "midi-dresses",
+            "label": ""
+          },
+          "blocks": {}
+        },
+        "tab_3": {
+          "type": "_collection-tab",
+          "settings": {
+            "collection": "sandals",
+            "label": ""
+          },
+          "blocks": {}
+        },
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "alignment": "inherit",
+            "spacing": "md",
+            "subheading": "",
+            "heading": "New in",
+            "heading_tag": "h2",
+            "description": ""
           },
           "blocks": {}
         }
       },
       "block_order": [
-        "header_f4Q9Hp",
-        "text_link_6k7JkQ",
-        "button_mGUmX7"
+        "tab_1",
+        "tab_2",
+        "tab_3"
+      ],
+      "settings": {
+        "products_per_tab": 8,
+        "layout": "carousel",
+        "columns_desktop": "4",
+        "show_view_all": false
+      }
+    },
+    "review_columns": {
+      "type": "media-columns",
+      "blocks": {
+        "column_1": {
+          "type": "_media-column",
+          "settings": {
+            "image": "shopify://shop_images/product-22-03-Haltermididress.jpg",
+            "heading": "By the sea",
+            "text": "Light midi dresses for long evenings.",
+            "link_label": "Shop midi dresses",
+            "link": "shopify://collections/midi-dresses"
+          },
+          "blocks": {}
+        },
+        "column_2": {
+          "type": "_media-column",
+          "settings": {
+            "image": "shopify://shop_images/product-28-03-Embellishedraffiabaskethandbag.jpg",
+            "heading": "Carry the season",
+            "text": "Raffia, beads and shells.",
+            "link_label": "Shop bags",
+            "link": "shopify://collections/bags"
+          },
+          "blocks": {}
+        },
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "alignment": "inherit",
+            "spacing": "md",
+            "subheading": "",
+            "heading": "Ways to wear it",
+            "heading_tag": "h2",
+            "description": ""
+          },
+          "blocks": {}
+        }
+      },
+      "block_order": [
+        "column_1",
+        "column_2"
+      ],
+      "settings": {
+        "image_ratio": "portrait",
+        "mobile_layout": "swipe",
+        "gap": false
+      }
+    },
+    "review_shop_image": {
+      "type": "shop-the-image",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "alignment": "inherit",
+            "spacing": "md",
+            "subheading": "",
+            "heading": "Shop the bags",
+            "heading_tag": "h2",
+            "description": ""
+          },
+          "blocks": {}
+        }
+      },
+      "settings": {
+        "image": "shopify://shop_images/product-30-03-Beadedhandbag.jpg",
+        "title": "Made to be noticed",
+        "text": "Shoulder bags, baskets and clutches.",
+        "link": "shopify://collections/bags",
+        "link_label": "",
+        "products": [
+          "beaded-handbag",
+          "seashell-clutch-bag",
+          "embellished-raffia-basket-handbag",
+          "beaded-shoulder-bag",
+          "square-handbag",
+          "polka-dot-shoulder-bag"
+        ],
+        "collection": "",
+        "image_side": "right",
+        "products_layout": "grid"
+      }
+    },
+    "review_outfits": {
+      "type": "outfits",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "alignment": "inherit",
+            "spacing": "md",
+            "subheading": "",
+            "heading": "Complete the outfit",
+            "heading_tag": "h2",
+            "description": ""
+          },
+          "blocks": {}
+        },
+        "outfit_1": {
+          "type": "_outfit",
+          "settings": {
+            "collection": "city-evening"
+          }
+        },
+        "outfit_2": {
+          "type": "_outfit",
+          "settings": {
+            "collection": "beach-day"
+          }
+        },
+        "outfit_3": {
+          "type": "_outfit",
+          "settings": {
+            "collection": "summer-party"
+          }
+        }
+      },
+      "block_order": [
+        "outfit_1",
+        "outfit_2",
+        "outfit_3"
       ],
       "settings": {}
+    },
+    "review_video": {
+      "type": "video",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "alignment": "inherit",
+            "spacing": "md",
+            "subheading": "",
+            "heading": "",
+            "heading_tag": "h2",
+            "description": ""
+          },
+          "blocks": {}
+        }
+      },
+      "settings": {
+        "video": "shopify://files/videos/demo-home.mp4",
+        "mobile_video": "shopify://files/videos/Facebook__outfit__01.mp4",
+        "description": "A model walks through a studio wearing pieces from the collection.",
+        "autoplay": true,
+        "width": "full",
+        "shape": "wide"
+      }
+    },
+    "review_collections": {
+      "type": "featured-collections",
+      "blocks": {
+        "collection-card": {
+          "type": "_collection-card",
+          "static": true,
+          "settings": {
+            "heading_size": "5xl",
+            "overlay_opacity": 45
+          },
+          "blocks": {}
+        }
+      },
+      "settings": {
+        "heading": "Shop by category",
+        "collections": [
+          "mini-dresses",
+          "midi-dresses",
+          "bags",
+          "sandals"
+        ],
+        "heading_position": "above",
+        "text": "",
+        "link_label": "",
+        "link": ""
+      }
+    },
+    "review_gallery": {
+      "type": "shoppable-gallery",
+      "blocks": {
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "alignment": "inherit",
+            "spacing": "md",
+            "subheading": "",
+            "heading": "Shop our favorite looks",
+            "heading_tag": "h2",
+            "description": ""
+          },
+          "blocks": {}
+        }
+      },
+      "settings": {
+        "default_looks": [
+          "long-satin-dress",
+          "satin-midi-dress",
+          "satin-open-back-midi-dress",
+          "mock-neck-midi-dress"
+        ]
+      }
+    },
+    "review_faq": {
+      "type": "faq",
+      "blocks": {
+        "question_1": {
+          "type": "_faq-item",
+          "settings": {
+            "question": "How do I choose a size?",
+            "answer": "<p>Open a product and pick a size from the list. Sizes that are out of stock are crossed out.</p>"
+          },
+          "blocks": {}
+        },
+        "question_2": {
+          "type": "_faq-item",
+          "settings": {
+            "question": "Can I change an item after adding it to the cart?",
+            "answer": "<p>Yes. In the cart, change the quantity, remove the item, or edit its options.</p>"
+          },
+          "blocks": {}
+        },
+        "question_3": {
+          "type": "_faq-item",
+          "settings": {
+            "question": "How do I find a product quickly?",
+            "answer": "<p>Use the search in the header, then narrow the results with the filters.</p>"
+          },
+          "blocks": {}
+        },
+        "heading": {
+          "type": "header-text",
+          "static": true,
+          "settings": {
+            "alignment": "inherit",
+            "spacing": "md",
+            "subheading": "",
+            "heading": "Good to know",
+            "heading_tag": "h2",
+            "description": ""
+          },
+          "blocks": {}
+        }
+      },
+      "block_order": [
+        "question_1",
+        "question_2",
+        "question_3"
+      ],
+      "settings": {
+        "layout": "centered",
+        "open_first": false
+      }
     }
   },
   "order": [
     "slideshow",
-    "main"
+    "review_intro",
+    "review_tabs",
+    "review_columns",
+    "review_shop_image",
+    "review_outfits",
+    "review_video",
+    "review_collections",
+    "review_gallery",
+    "review_faq"
   ]
 }

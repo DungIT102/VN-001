@@ -1,18 +1,11 @@
 {%- doc -%}
-  Fills in the loading and sizes tokens that media item blocks print, because a theme block knows neither
-  the position of its section nor the column layout. Only the first image of the section may load early,
-  following the image-loading rule; every other image is lazy. Items without an image print no token.
-
-  The blocks pass 'media-sizes' (or 'media-sizes-landscape' for a landscape image, ratio above 1.1) and
-  'media-loading' to image_tag. Tokens are matched with their quotes, which escaped merchant text cannot contain.
+  Fills the loading and sizes tokens of media item blocks, which know neither section position nor columns; only the first image may load early.
+  Tokens are matched with their quotes, which escaped merchant text cannot contain.
 
   @param {string} html - captured output of the section blocks
   @param {string} sizes - value of the sizes attribute
   @param {string} [sizes_landscape] - value for landscape images that the frame crops; same as sizes when omitted
   @param {number} [index] - pass `section.index`; nil means unknown
-
-  @example
-  {% render 'media-tokens', html: list_html, sizes: '(min-width: 48em) 50vw, 75vw', index: section.index %}
 {%- enddoc -%}
 
 {%- capture loading_rank -%}

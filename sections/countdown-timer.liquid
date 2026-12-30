@@ -127,26 +127,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .countdown-timer: Mobile first: 2 hàng căn giữa (heading + nút / timer). Màu nền, chữ do class color-scheme-* trên root.
-  - .countdown-timer: ~42px thiết kế: token gần nhất (lệch P2); nút cao hơn thì thanh cao theo
-  - .countdown-timer__start: ~26px thiết kế → space-24 (lệch P2)
-  - .countdown-timer__button :is(.text-link__label, .button__label): Nhãn nút in hoa: đặt trên label vì .text-link/.button tự đặt text-transform trên thẻ gốc
-  - .countdown-timer__button.text-link: only the text link; touch target of at least 24px (.text-link has only 4px of block padding). Not for .button: its min-height is the theme button size
-  - .countdown-timer__button.text-link--underline: Gạch chân sát chữ: bỏ đệm dọc + min-height của hộp (border ở đáy hộp); vùng chạm mở bằng ::before, 4px mỗi phía để không phủ phần tử kề (gap hàng 4px)
-  - .countdown-timer__clock: 1 dòng khi đủ chỗ; nhãn dài (de/fr) thì xuống dòng thay vì tràn (WCAG 1.4.10)
-  - .countdown-timer__clock: ~10px quanh dấu ":" ở desktop, co lại ở 320
-  - .countdown-timer__item: cặp số + nhãn không tách đôi
-  - .countdown-timer__value: đổi số không đổi bề rộng ô: CLS 0
-  - @media (hover: hover): Nút dừng: hover = viền mảnh currentColor (không opacity); .text-link/.button đã có hover riêng nên không lặp
-  - .countdown-timer__toggle:hover: base.css reset button không đặt radius
-  - @media (forced-colors: active): Forced-colors: viền hệ thống để thấy vùng nút (box-shadow bị bỏ); icon stroke/fill currentColor -> ButtonText
-  - countdown-timer:not(:defined) .countdown-timer__toggle: Giữ chỗ nút dừng trước khi JS nâng cấp element: visibility, không display/hidden (tránh xê dịch)
-  - .countdown-timer: khoảng giữa start và end (trước 4px, dính chữ)
-  - .countdown-timer: lề ~27/30px thiết kế → space-28 (lệch P2)
-  - .countdown-timer__end: Timer xuống hàng dưới khi tắt inline
-{% endcomment %}
+{% comment %} Mobile first: two centred rows (heading + button, timer); long labels wrap (WCAG 1.4.10) and fixed value width keeps CLS 0.
+  Before the element is defined the pause button is hidden with visibility, not display, so nothing shifts. {% endcomment %}
 {%- stylesheet -%}
   .countdown-timer {
     display: flex;

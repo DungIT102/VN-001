@@ -1,16 +1,6 @@
 {%- doc -%}
-  Country/region, currency (3-letter code only) and language selector (Shopify Markets). Renders in two parts that share one dialog:
-  'toggle' = the button that opens the dialog (header desktop, drawer footer); 'dialog' = ONE modal dialog with the
-  Shopify localization form, rendered once per page outside <site-header> and the drawer dialog.
-  Outputs nothing (0 nodes) when the selector is off, or when there is a single country and a single language.
-  Each toggle is a native Invoker Command button (command="show-modal"), so no JS is needed.
-  From 48em the dialog is a dropdown anchored to the toggle; below 48em it stays a right-hand drawer.
-  The dialog title is visually hidden (still its accessible name).
-  The dialog also holds a search box wrapped in <localization-search> (it always has at least 2 choices). The box is
-  hidden by default and needs JS to appear and filter; without JS the option buttons still work. The list is printed once.
-  <localization-search> must stay a direct child of the dialog scroll area (.overlay-dialog__body): localization-search.js
-  reads parentElement.scrollTop and is what reveals the search box. The script tag is printed after the dialog.
-  The dialog part sets one custom property, --stf-localization-anchor (the anchor name shared by toggle and dialog).
+  Country, currency and language selector in two parts, 'toggle' and one 'dialog' per page outside <site-header> and the drawer; no JS needed to open.
+  <localization-search> must stay a direct child of .overlay-dialog__body: localization-search.js reads its parentElement.
 
   @param {string} part - Required. 'toggle' or 'dialog'.
   @param {string} section_id - Required. Section id; the dialog id is "Localization-<section_id>".
@@ -20,10 +10,6 @@
   @param {boolean} [show_country_name] - Show the country name in the toggle
   @param {boolean} [show_country_flag] - Show the country flag
   @param {boolean} [show_language_selector] - Show the language selector
-
-  @example
-  {%- render 'localization-form', part: 'toggle', location: 'header', section_id: section.id, show_country_selector: true, show_country_name: false, show_country_flag: true, show_language_selector: true -%}
-  {%- render 'localization-form', part: 'dialog', section_id: section.id, show_country_selector: true, show_country_flag: true, show_language_selector: true -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -212,46 +198,8 @@
   {%- endif -%}
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .localization-form__trigger: color is set here, not inherited: the transparent header rebinds --stf-scheme-text after body computed its color
-  - .localization-form__flag: 20x15, box kept before the image loads
-  - .localization-form__trigger--header: header: desktop only; mobile gets the drawer footer toggle
-  - .localization-form__trigger--always: header without a drawer: visible at every width (same specificity, placed after the rule above)
-  - .localization-form__trigger--header .localization-form__toggle: hit area wider than the 20px flag + text
-  - .localization-form__divider: no opacity token: 30% of the text colour, matches the design rule
-  - .localization-form__trigger--drawer: drawer footer: full-bleed rule (negative margin cancels the body padding)
-  - .localization-form__trigger--drawer: position (panel bottom) and the 32px gap above the rule are set by menu-drawer (flex column + spacer)
-  - .localization-form__trigger--drawer: cancels the drawer body bottom padding (overlay-dialog --stf-od-pad, first value)
-  - .localization-form__trigger--drawer: keeps the 44px toggle off the panel edge
-  - .localization-form__trigger--drawer: stays visible at every width (owner decision: keep the region picker in the desktop menu too)
-  - .localization-form--dialog: dialog
-  - .localization-form__search: sticky on top of the scroll area with a solid background; the dialog body top padding is 0 (see .localization-dialog .overlay-dialog__body) so no text shows above it while scrolling
-  - .localization-form__search-input: border uses the input token; border-radius comes from the base.css input rule (input radius factor); the start padding leaves room for the icon
-  - .localization-form__search-icon: decorative, lets the click reach the input
-  - .localization-form__option: gap and padding-inline capped in % so 200% text in a 320px window does not break names letter by letter
-  - .localization-dialog .overlay-dialog__body: scroll-padding = input height + the 2 paddings of .localization-form__search; keeps the focused row out from under the sticky box (WCAG 2.4.11)
-  - .localization-dialog .overlay-dialog__body: body top padding 0 at every width (also the mobile drawer), the search box carries its own padding
-  - .localization-form__option[aria-current='true']: secondary background like hover, plus the underline on the name, because the background alone is too faint
-  - @media (min-width: 48em) + @supports: dropdown only when anchor positioning exists; otherwise the drawer stays (also from 48em, the header toggle then still opens the drawer)
-  - .localization-form__toggle (header, drawer): anchor-name on the button, not the wrapper (header wrapper also holds the divider, which would shift the right edge); header and drawer toggles share one name on purpose: the browser takes the last element that has a box, so menu open = the drawer button (later in the DOM), menu closed = the header button
-  - .localization-form__option: padding-inline keeps the inside focus ring (offset -2px) off the flag and the currency code
-  - .overlay-dialog.localization-dialog: two classes beat .overlay-dialog--drawer-end (height 100%, max-height none, margin auto-left, width) without !important; bundle order is not guaranteed
-  - .overlay-dialog.localization-dialog: --stf-od-from none: shown with opacity only, because the flip direction is unknown
-  - .overlay-dialog.localization-dialog: width is a fixed token, height uses 50dvh minus 32px: percentages here resolve against the anchor area (a 46px-wide area at the footer, and a box that always "fits" would never flip). Fixed width is also what lets flip-inline work for the footer button at the left edge
-  - .overlay-dialog.localization-dialog: margin-block 8px = gap between button and box; position-area block-end span-inline-start = box under the button, right edges aligned; fallbacks flip-block, flip-inline, both (footer button touches left and bottom)
-  - .overlay-dialog.localization-dialog: no padding and no header line, so the header (hidden title, hidden close button) takes no room and the search box is at the top
-  - .overlay-dialog.localization-dialog: --stf-localization-height is written by localization-search.js while the customer types, so filtering does not shrink a box that opened upwards; unset = height follows the content; max-height keeps it under the cap when the window shrinks
-  - .localization-dialog .overlay-dialog__close: laid over the end of the search box, seen only on keyboard focus (same pattern as overlay-dialog --dropdown); z-index because the sticky search box comes later in the DOM and would paint over it
-  - .overlay-dialog.localization-dialog: border thin scheme-border, because a white box on a white page shows no edge; two classes beat .overlay-dialog border 0 and the forced-colors CanvasText rule (forced colors still recolours it)
-  - .overlay-dialog.localization-dialog::backdrop: no dim and no blur for the dropdown; the backdrop still receives clicks, so click-outside closes
-  - [hidden] (search box, rows, groups): base.css `[hidden]:not([hidden='until-found'])` uses !important, so a display set here never un-hides them
-  - .localization-form__option:focus-visible: outline-offset is negative (inside the row) because the scroll area (.overlay-dialog__body, overflow) clips a 2px outline plus 2px offset on rows touching its top/bottom edge (WCAG 2.4.7); same fix as .overlay-dialog__body:focus-visible
-  - .localization-form__status: size comes from the body-sm class (same as the rows); padding only when it has text, so the empty live region stays 0 high but keeps a box (display not none)
-  - .localization-form__option[aria-current='true'] .localization-form__option-name: the current item is the only row with an underline (2px); hovering a row changes its background only, so the two differ by shape, not colour (WCAG 1.4.1; also in forced-colors)
-  - @media (hover: hover): the open button underlines its text (fixed offset like site-header); a row only changes background; no opacity, no size change
-  - @media (forced-colors: active): forced colors: a background is dropped, so the divider takes a system colour; the toggle gets a frame
-{% endcomment %}
+{% comment %} Dropdown from 48em only with anchor positioning, else a drawer; two-class selectors beat overlay-dialog drawer rules without relying on bundle order.
+  Header and drawer toggles share one anchor name on purpose; never set display on [hidden] parts; inside focus rings avoid clipping. {% endcomment %}
 {%- stylesheet -%}
   .localization-form__trigger {
     color: var(--stf-scheme-text);

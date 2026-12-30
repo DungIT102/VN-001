@@ -7,9 +7,8 @@
   assign pr_cols_desktop = section.settings.columns_desktop
   assign pr_cols_mobile = section.settings.columns_mobile
 
-  # Card image sizes, same breakpoints as main-collection (48em grid, 75em desktop; page padding 20/24/32px).
+  # Card sizes use the same breakpoints as main-collection; below 48em part of the next card shows (extra .2 in the divisor).
   # sizes cannot read var(): keep these px in step with the page padding tokens.
-  # Below 48em part of the next card shows, hence the extra .2 of a card in the divisor.
   assign pr_sizes = '(min-width: 75em) calc((100vw - 64px) / ' | append: pr_cols_desktop | append: '), '
   assign pr_sizes = pr_sizes | append: '(min-width: 48em) calc((100vw - 48px) / ' | append: pr_cols_desktop | append: '), '
   assign pr_sizes = pr_sizes | append: 'calc((100vw - 40px) / ' | append: pr_cols_mobile | append: '.2)'
@@ -108,20 +107,8 @@
 </section>
 <script type="module" src="{{ 'product-recommendations.js' | asset_url }}"></script>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .product-recommendations: padding-inline = page padding token, keeps the card sizes formula above in step; padding-block = same section spacing as main-collection
-  - .product-recommendations: no display set, the root is visible from first paint; JS sets [hidden] only when the API returns empty or errors. overflow: clip keeps the section from ever widening the page
-  - .product-recommendations: --stf-pr-card = width of one card: columns_* cards in view from 48em; below, the same plus --stf-pr-peek of the next card
-  - .product-recommendations:not(:has(ul))::after: placeholder before the fetch, one row = header line + --stf-space-44 gap + one card (image by ratio token + card info = 2 x space-12 padding, 2 x space-4 gap, title and price lines). 0 DOM nodes, content "" (no text, no focus). Card ratio "adapt": the section prints --stf-pr-media-ratio, which the placeholder and the arrow layer use instead of the "auto" token
-  - .product-recommendations__panel[data-busy]::after: same card placeholder while the recently viewed cards load (the script sets data-busy); the header line is the tab row, so only the gap stays
-  - .product-recommendations__panel > scroll-row:not(:has(li)): an empty row (loading, error, no result) leaves no arrows. Its specificity (0,1,2) beats .scroll-row--over display in any bundle order
-  - .product-recommendations__panel[data-busy] > .product-recommendations__status: the loading text lies over the placeholder and adds no height (CLS)
-  - .product-recommendations__tabs: min-height of a tab = heading line, so tabs replace the heading without a shift; auto margins on the first and last tab centre a short row and become 0 once it overflows. Not "safe center": older Safari keeps centring an overflowing row, and the first tabs cannot be scrolled to; 4px padding with the same negative margin keeps the focus ring inside the scroll box. A name longer than the whole row wraps (max-width), so the first tab is seen whole at 320px
-  - .product-recommendations__grid: hook on the scroll-row root; margin-block-start = P09 heading-to-row gap. Two classes beat .scroll-row margin
-  - .product-recommendations__grid--bordered: gap "none" only: one line between cards. No row inset, or 4px of the next card would show. The hairline clip on both sides (so RTL works too) hides the line of the first card in view once the row is scrolled (snap puts it on the outer edge)
-  - @media (scripting: none): no JS = no fetch, hide the placeholder root instead of leaving a gap (FIX-01 Q5 = D)
-{% endcomment %}
+{% comment %} Root is visible from first paint; placeholder and overlaid status prevent CLS. Keep padding in step with card sizes; no-script hides the root (FIX-01).
+  Auto margins centre tabs, not "safe center": older Safari keeps the first tabs of an overflowing row unreachable. {% endcomment %}
 {%- stylesheet -%}
   .product-recommendations {
     --stf-pr-cols: var(--stf-pr-cols-mobile, 1);

@@ -1,14 +1,5 @@
-/* cart-drawer-empty: suggestions of the empty cart drawer. ES module, import()ed by cart-drawer-update.js, so it can
-   connect after the drawer is already open. The section in data-url is requested only while the drawer dialog is open and
-   its content holds [data-cart-empty], then kept: CSS hides it while the cart has lines.
-   data-state: none (not loaded, or a failure: the next open or cart redraw tries again), "loading", "ready".
-   Adding from here fills the cart, which hides this element with the control just used: focus then goes to the cart
-   lines (after a quick view, once it has closed). With data-after-add "none" the drawer is also asked to say "added".
-   Only the cards inside this element report results here: an app block in the drawer may use the same attributes.
-   this.live sits on <cart-drawer>, outside its dialog: it says, with the texts of the card, the result of an add that
-   ends after the drawer closed: a failure with every action, "added" only when the page stays (with "drawer" the drawer
-   says it, and nothing does when the add leaves the page). A failure that
-   ends in an open drawer whose card is hidden by then is said by the live region of the drawer. */
+/* cart-drawer-empty: suggestions of the empty cart drawer, fetched only while the drawer is open and empty; import()ed, so it may connect after it opens.
+   An add hides this element with the control used, so focus moves to the cart lines; this.live sits outside the dialog to report adds ending after it closes. */
 if (!customElements.get('cart-drawer-empty')) {
   const TIMEOUT_MS = 15000;
   const ANNOUNCE_DELAY_MS = 50;
@@ -95,9 +86,8 @@ if (!customElements.get('cart-drawer-empty')) {
       if (this.contains(active) || (wasUsed && isNowhere)) lines.focus();
     }
 
-    // The drawer opened or closed, or product-card.js marked the end of an add in a card here (data-error, data-success).
-    // Both forget the press, so that a later redraw does not move the focus for it; a result keeps it while another card
-    // is still adding (product-card.js removes data-loading before it marks the result).
+    // Drawer open or close, or the end of an add in a card here (data-error, data-success), forgets the press so a later redraw does not move focus for it.
+    // A result keeps it while another card is still adding: product-card.js removes data-loading before it marks the result.
     noteChange({ attributeName, target }) {
       if (attributeName === 'open') {
         this.clearLive();

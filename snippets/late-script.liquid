@@ -1,14 +1,9 @@
 {%- doc -%}
-  Prints a script tag, or holds the script back on the home page: from the third template section on, and in every
-  section group. A held tag has type="text/late", so the browser does not run it; assets/late-scripts.js does, later.
-  Everywhere else, in the theme editor and in the Section Rendering API (section.index is nil) the tag passed in is
-  printed unchanged.
+  Prints a script tag, or holds it as type="text/late" on the home page (3rd section on and section groups) for assets/late-scripts.js to run.
+  Elsewhere, in the theme editor and in Section Rendering (section.index nil) the tag is printed unchanged.
 
   @param {string} tag - Required. The whole script tag as the caller would print it: src="…" plus type="module" or defer.
   @param {string} [keep] - Any non-blank value prints the tag unchanged (the script is needed at once).
-
-  @example
-  {% capture late_tag %}<script src="{{ 'scroll-row.js' | asset_url }}" type="module"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
 {%- enddoc -%}
 
 {%- liquid

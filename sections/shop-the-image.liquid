@@ -1,9 +1,5 @@
-{%- comment -%}
-  One image with its caption beside up to 8 products: the hand-picked ones, or else those of a collection.
-  The image block always comes first in the source so phones show it first; image_side only moves it.
-  The caption link stretches over the closest positioned box, which must be the image block, never the cards; so the
-  caption's own wrapper is never positioned.
-{%- endcomment -%}
+{%- comment -%} One captioned image beside up to 8 products (hand-picked, else from a collection); the image comes first in the source for phones.
+  The caption link stretches over the closest positioned box, which must be the image block, so never position the caption wrapper. {%- endcomment -%}
 {%- liquid
   assign scheme = settings.sections_color_scheme.id
 
@@ -197,27 +193,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  Public knob (printed per section below): --stf-s-shop-the-image-media-ratio (image ratio for the arrow layer and the focus scroll margin when the card ratio is "adapt", where the global token is "auto").
-  .s-shop-the-image: --stf-parent-align is the contract header blocks read
-  .s-shop-the-image (--stf-local-s-shop-the-image-columns): cards per row, 4 when the section has one block only
-  .s-shop-the-image__columns: auto-fit with a 34% minimum gives two equal columns, and one full column when a block is missing
-  .s-shop-the-image--image-right: order moves the image on large screens only; the source keeps it first for phones
-  .s-shop-the-image__media: the positioned box the caption link stretches over; overflow clip keeps the hover zoom inside, the caption padding leaves room for its focus ring. A one cell grid, so a caption taller than the image grows the box instead of being clipped
-  .s-shop-the-image__image ~ .s-shop-the-image__caption: the text lies on the foot of the image; only with an image. The scrim eases in over the top padding and from the first line of text holds 80% of the scrim token (black 56%), about 4.9:1 for white text on a white photo. z-index keeps it above the zoomed image without positioning it, so the link still covers the whole block
-  .s-shop-the-image__image ~ .s-shop-the-image__caption [data-media-link]: white like the rest, over the colour of text-link; the focus ring is drawn on the stretched ::after, inset and two-tone as on the gallery, so overflow clip cannot cut it on a photo
-  .s-shop-the-image__image ~ .s-shop-the-image__caption [data-media-title]: upper case on a photo (design). A linked title is underlined only on hover or keyboard focus; the link covers the image, so pointing at the image shows it
-  .s-shop-the-image__grid, .s-shop-the-image--framed .s-shop-the-image__products: no scrollbar (design); wheel, touch and focus still scroll. No block padding on the framed scroller, so it is exactly as tall as the image
-  .s-shop-the-image__media:hover: the zoom only answers a hover when there is a link
-  .s-shop-the-image__grid > :only-child: one product sits centred under or beside the image instead of leaving an empty half
-  .s-shop-the-image__grid (width < 48em): swipe row, one card plus 0.2 of the next, a lone card takes the whole row; 4px padding with the same negative margin keeps focus rings inside the scroll box
-  .s-shop-the-image__row: margin 0 undoes .scroll-row (two classes beat it); below 48em one card plus 0.2 of the next
-  .s-shop-the-image__row--bordered, .s-shop-the-image__grid--bordered: listing gap "none" only, one line between cards, outer line clipped
-  .s-shop-the-image--framed: only on screens at least 36em tall, a shorter one keeps the plain grid and the page scrolls. The image block alone sets the row height. contain size keeps the products from adding to it, so they scroll inside; at their end the page scrolls on (default scroll chaining). Fewer products sit centred (auto margin turns into 0 once they overflow)
-  .s-shop-the-image--framed .s-shop-the-image__item a: a focused link scrolls with its whole card (image above it, price below), so the focus ring drawn around the card is not cut, inside the frame or on a short screen where the page scrolls; cqi is the card width
-  .s-shop-the-image--framed .s-shop-the-image__media: the image stays within the screen below the header (--stf-sh-height, first written by the inline script of site-header.liquid, kept up to date by site-header.js)
-  MOVE→base.css: .s-shop-the-image__grid--bordered (shared bordered grid, FIX-33)
-{% endcomment %}
+{% comment %} Public knob --stf-s-shop-the-image-media-ratio serves "adapt" cards; the scrim keeps white caption text about 4.9:1 on a white photo.
+  The framed layout needs 36em height and scrolls products inside; a focused link scrolls its whole card. MOVE→base.css: bordered grid (FIX-33). {% endcomment %}
 {%- stylesheet -%}
   .s-shop-the-image {
     --stf-parent-align: center;

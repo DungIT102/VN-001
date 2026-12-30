@@ -1,5 +1,5 @@
 {%- doc -%}
-  Prints one fieldset of radio buttons per product option (text or swatch). The radios belong to the buying form through the form attribute, so the fieldsets can sit outside it. Prints nothing for a product with a single variant.
+  One fieldset of radios per product option, tied to the buying form via the form attribute; nothing for a single variant.
 
   @param {product} product - Required. Product whose options are printed.
   @param {string} form_id - Required. Id of the form the radios belong to (form attribute). Must be unique on the page: include the section id or product id.
@@ -7,10 +7,6 @@
   @param {string} [name_prefix] - Prefix of the radio names: "<name_prefix><option position>"; defaults to 'option-'.
   @param {string} [variant] - Pass 'pdp' on the product page: the selected value is wrapped in its own span inside the legend so it can be styled apart from the option name, and a sold-out value stays selectable while a variant exists for it with the current selection. Omit for quick view (every sold-out value is disabled).
   @param {string} [size_action] - HTML (use capture) printed once, right after the legend of the first size option (name with the word "size"; rule in the doc of product-card). Omit or pass blank to leave the markup unchanged.
-
-  @example
-  {% render 'variant-options', product: product, form_id: 'ProductForm-123', id_prefix: 'Product-123' %}
-  {% render 'variant-options', product: product, form_id: 'ProductForm-123', id_prefix: 'Product-123', variant: 'pdp' %}
 {%- enddoc -%}
 
 {%- liquid
@@ -94,22 +90,8 @@
     </fieldset>
   {%- endfor -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .variant-options__option: anchors the size_action button; 20 + the 8 gap of the buying form below = 28 between rows (token 28 used directly)
-  - .variant-options__option > button: the size_action button sits at the end of the legend row; positioned boxes in a fieldset start below the legend, so it is lifted from the bottom edge
-  - .variant-options__option:has(> button) > .variant-options__legend: a long option name wraps before it reaches the button, which leaves the gap out of its own share
-  - .variant-options__choice: keeps the visually hidden radio on its own label, so focus scrolls to the ring (WCAG 2.4.7); min-width 0 lets a long value shrink and wrap
-  - .variant-options__radio: overrides the 1px of visually-hidden (base.css), whose clip-path still hides it and lets clicks reach the label; width and height 100% make the browser scroll the whole label into view on focus, not one pixel of it (WCAG 2.4.7; WebKit still skips a label that is already partly visible); scroll-margin 8 leaves room for the focus ring (2 offset + 2 outline)
-  - .variant-options__radio:checked + .variant-options__label: selected: ring, same size
-  - .variant-options__label--swatch: swatch: painted by inline --stf-variant-options-swatch(-image); light swatches need an edge
-  - .variant-options__label--swatch.variant-options__label--sold-out: sold out: diagonal bar over the swatch
-  - .variant-options__legend: fieldset reset (base.css:442) does not cover legend; the UA adds inline padding
-  - .variant-options__option--pdp: product page only (quick view keeps the base look); legend name stays secondary, legend-value and the chosen label use the main text color; swatch is already 64x24 (min sizes above), radius follows --stf-card-swatch-radius
-  - .variant-options__option--pdp .variant-options__label--sold-out: on the product page an enabled sold-out value is a working control, so it gets the border and cursor of a normal one (no disabled contrast exemption); :where keeps the specificity below the checked rule; the swatch keeps its own darker edge; disabled values keep the faint look
-  - .variant-options__label--swatch (forced-colors): forced-color-adjust none keeps the swatch color visible
-  - :checked:focus-visible + .variant-options__label (forced-colors): the checked rule above pulls the outline inside the label and beats the general focus rule, so a focused choice looked like an unfocused one; the outline moves back outside on focus (WCAG 2.4.7) and the Highlight border still marks the choice
-{% endcomment %}
+{% comment %} The hidden radio covers its label with scroll-margin so focus scrolls the whole choice and its ring into view (WCAG 2.4.7).
+  On the product page enabled sold-out values look like working controls; forced colors move the outline out on checked focus. {% endcomment %}
 {%- stylesheet -%}
   .variant-options__option {
     position: relative;

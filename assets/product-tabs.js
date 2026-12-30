@@ -1,7 +1,5 @@
-/* product-tabs: the ARIA tabs pattern with automatic activation, for a [role="tablist"] whose tabs name their panel in
-   aria-controls. Public: connectTabs(tablist, { signal }); aborting the signal removes every listener.
-   Event: "product-tabs:select" (bubbles from the tablist, detail { name: data-pr-tab }) on every activation, including a
-   press on the tab already selected. */
+/* product-tabs: ARIA tabs with automatic activation; connectTabs(tablist, { signal }) and aborting the signal removes every listener.
+   Fires product-tabs:select (bubbles, detail name from data-pr-tab) on every activation, even a press on the already selected tab. */
 const TAB_SELECTOR = '[role="tab"]';
 const ARROW_STEPS = { ArrowLeft: -1, ArrowRight: 1 };
 

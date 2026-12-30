@@ -1,19 +1,12 @@
 {%- doc -%}
-  Renders the size grid of a product card: form[data-product-card-form] posting to /cart/add, with a fieldset (legend + one
-  button[name=id] per size). A sold out size is a disabled button with its own label for screen readers. Prints nothing when
-  the map holds fewer than 2 sizes. Used by product-card for the current color and for each swatch color (inside a template).
-  Size names in the map are url-encoded (so ~ ^ | @ in a name cannot break the map); they are decoded here.
-  Colors: the cells read --stf-scheme-text and --stf-scheme-bg from the nearest ancestor with a color-* class; the caller
-  must place the grid inside one (product-card uses .product-card__action). Without it the cells have no colors.
+  Size grid of a product card: add-to-cart form with one button per size; nothing when fewer than 2 sizes. Size names in the map are url-encoded.
+  Place it inside an ancestor with a color-* class (.product-card__action), or the cells have no colors.
 
   @param {product} product - Required. The product the sizes belong to.
   @param {string} form_id - Required. Id of the form. Must differ for each grid of the page, including the grids that wait in a template.
   @param {string} size_map - Required. Entries "<token><url-encoded size name>^<variant id>^<available true|false>", one per size, back to back.
   @param {string} map_token - Required. The token that starts each entry of the wanted color, for example "~#main=" or "~red=". Entries of other colors are skipped.
   @param {string} option_name - Required. Name of the size option (legend and button labels), for example "Size".
-
-  @example
-  {%- render 'product-card-sizes', product: product, form_id: size_grid_form_id, size_map: size_grid_map, map_token: '~#main=', option_name: size_option.name -%}
 {%- enddoc -%}
 
 {%- assign size_pieces = size_map | split: map_token -%}
@@ -34,29 +27,8 @@
   {%- endform -%}
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .product-card__sizes-set: At most 5 cells per row (width = 1/5 of the row minus the 4 gaps): 10 sizes make 2 rows. A cell starts no narrower than size-56 (rem), which holds an 8 character size name plus the two 1px borders (uppercase at 100% text: "XX-Small" 53.8px, "XX-Large" 53.4px; wider words such as "Standard", 54.8px, are clipped by about 1px on the narrowest cells), so a narrow card or enlarged text puts fewer cells per row. Cells never grow, so a short row keeps the same cell width and is aligned by the global content alignment (--stf-card-content-align, left or center)
-  - .product-card__sizes: hidden under 48em (cells are too small to tap on a phone card). Hidden by the grid's own class, so the copy product-card.js clones from the swatch <template> is hidden too
-  - .product-card__size: flex-shrink only acts on a row narrower than one cell (enlarged text), so the cell never leaves the card
-  - .product-card__sizes-set: a grid too tall for the image is hidden by product-card.liquid (@container rules); their thresholds use size-56, size-32, space-4 and the legend + buttons order of this fieldset
-  - .product-card__size: Colors come from the .color-* class of the ancestor (.product-card__action).
-      Resting edge: transparent border (keeps the 1px width) + shadow-sm, no white halo; the filled cell reads on any image
-  - .product-card__size: focus ring above the next cell
-  - .product-card__size: beats .body-xs text-transform (same specificity, bundle loads after base.css)
-  - .product-card__size: long names ("One size"): the full name is in aria-label
-  - .product-card__size:focus-visible: Wide halo: the 2px focus outline of base.css stays readable on any image (in step with .product-card__icon)
-  - .product-card__size--sold-out: text mixed to 40% of the scheme text over the cell bg, line-through kept; the disabled state is also named in aria-label, not by color alone
-  - @media (forced-colors: active): a transparent border is repainted by the system: set explicitly (ButtonText, GrayText when sold out) so the edge shows
-  - .product-card__size[data-loading]: Adding (data-loading set by product-card.js): dark cell, size text hidden, 3 dots; the cell keeps its size.
-      ::before = outer dots (box-shadow clone), ::after = middle dot, out of phase: only transform moves
-  - .product-card__size[data-loading]: one bounce cycle = 3 base durations
-  - .product-card__size[data-loading]::after: half a cycle out of phase
-  - .product-card__size[data-loading]::before, .product-card__size[data-loading]::after: dots stand still
-  - .product-card__size[data-loading]: same as the fill: the size text disappears
-  - @media (forced-colors: active) .product-card__size[data-loading]: the system would repaint the transparent size text over the dots, so the cell opts out (forced-color-adjust: none) and every color it shows is a system color: fill, border, outline, and the three dots. Opting out also brings back the theme-colored box-shadow (resting shadow-sm and the focus-visible halo), so it is removed here (same specificity as :focus-visible, later in the file); a focused cell gets the halo back in system colors (next note)
-  - @media (forced-colors: active) .product-card__size:focus-visible: forced colors drop box-shadow and the 2px outline alone is lost on a dark or light image, so the focused cell (adding or not) opts out and rebuilds the halo in Canvas around a CanvasText outline; must stay after the [data-loading] rule. :not([data-loading]) sets system text and fill (and beats the :hover color rule); a cell both focused and hovered keeps the Highlight outline
-{% endcomment %}
+{% comment %} At most 5 cells per row, hidden under 48em; product-card.liquid hides too-tall grids with thresholds built from these sizes and the DOM order.
+  In forced colors, loading and focused cells opt out and rebuild fill, dots and focus ring with system colors; keep the rule order. {% endcomment %}
 {%- stylesheet -%}
   .product-card__sizes-set {
     display: flex;

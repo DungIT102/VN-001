@@ -67,9 +67,10 @@
           "type": "_product-accordion",
           "name": "t:product_accordion.name",
           "settings": {
-            "heading": "News",
-            "content": "<ul><li>Add details about this product here.</li><li><strong>Hello</strong></li><li><em>hi</em></li><li><a href=\"/collections/bags\" title=\"Bags\"><em>google</em></a></li><li><a href=\"/collections/best-sellers\" target=\"_blank\" title=\"Best sellers\">bye</a></li></ul><p><br/><span style=\"text-decoration:underline\">Hello World</span></p><p><span style=\"text-decoration:underline\"><strong>Xin chào</strong></span></p><p><span style=\"text-decoration:underline\"><em><strong>Nghiên</strong></em></span></p><p><span style=\"text-decoration:underline\"><em><strong>link</strong></em></span></p>",
-            "open_by_default": true
+            "heading": "Shipping & returns",
+            "content": "<p>Shipping is calculated at checkout.</p>",
+            "open_by_default": false,
+            "content_source": "shipping_returns"
           },
           "blocks": {}
         },
@@ -81,7 +82,8 @@
             "content": "<p>Add details about this product here.{{ closest.product.metafields.custom.model_info.value }}</p>",
             "open_by_default": false
           },
-          "blocks": {}
+          "blocks": {},
+          "disabled": true
         },
         "media": {
           "type": "_product-media",
@@ -89,6 +91,36 @@
           "settings": {
             "show_thumbnails": true,
             "enable_zoom": true
+          },
+          "blocks": {}
+        },
+        "designer_note": {
+          "type": "_product-accordion",
+          "name": "t:product_accordion.name",
+          "settings": {
+            "heading": "Designer note",
+            "content_source": "designer_note",
+            "open_by_default": false
+          },
+          "blocks": {}
+        },
+        "care": {
+          "type": "_product-accordion",
+          "name": "t:product_accordion.name",
+          "settings": {
+            "heading": "Care instructions",
+            "content_source": "care",
+            "open_by_default": false
+          },
+          "blocks": {}
+        },
+        "size_fit": {
+          "type": "_product-accordion",
+          "name": "t:product_accordion.name",
+          "settings": {
+            "heading": "Size & fit guide",
+            "content_source": "size_fit",
+            "open_by_default": false
           },
           "blocks": {}
         }
@@ -102,11 +134,13 @@
         "picker",
         "buy_buttons",
         "description",
+        "designer_note",
+        "care",
         "product_accordion_Jqj9d6",
+        "size_fit",
         "product_accordion_rHDxbD"
       ],
       "settings": {
-        "color_scheme": "",
         "media_layout": "carousel"
       }
     },
@@ -151,7 +185,6 @@
         }
       },
       "settings": {
-        "color_scheme": "",
         "products_to_show": 4,
         "columns_desktop": 4,
         "columns_mobile": "1",

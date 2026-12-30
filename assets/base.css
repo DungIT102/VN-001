@@ -1,15 +1,5 @@
-/**  
-* base.css: không có các variable ở trong phần theme setting. Tập trung vào các css tĩnh để được cache trên CDN.
-* Mục lục:
-*   1. Token gốc (size, letter-spacing, font weight/style)
-*   2. Token theme (space, grid, section spacing, button height, radius, border, icon, shadow)
-*   3. Type scale Mobile -> Desktop
-*   4. Font Family cố định (Quote, Code)
-*   5. Màu toàn cục cố định (badge Best seller / Trending / Vintage, Info)
-*   6. Color scheme (chỉ áp mã màu hex)
-*   7. Reset
-*   8. Kiểu chữ: body, h1-h6, display, heading, body, b/strong, code , blockquote
-*/
+/* base.css: CSS tĩnh, được cache trên CDN; không chứa biến lấy từ theme setting.
+   Thứ tự: token gốc, token theme, type scale, font family, màu cố định, color scheme, reset, kiểu chữ. */
 
 /* 1. TOKEN GỐC */
 :root {
@@ -204,10 +194,8 @@
 
 /* 3. TYPE SCALE - clamp() từ 768px (Mobile) đến 1200px (Desktop)*/
 :root {
-  /* Tiến độ t = quãng đã đi qua mốc 48rem (768px), tối đa 27rem (432px, tới 75rem = 1200px).
-     Không chia trong clamp: t là độ dài thật nên Firefox không làm tròn sai nó.
-     d = phần đã đi = t ÷ 27 (0 → 1rem); m = trọn 1 phần trừ phần đã đi = 1rem − t ÷ 27 (1rem → 0).
-     Cả hai đã nhân Base size của đầu tương ứng. */
+  /* Tiến độ t = quãng đã qua mốc 48rem, tối đa 27rem (tới 75rem); d = t ÷ 27, m = 1rem − d, cả hai đã nhân Base size của đầu tương ứng.
+     Không chia trong clamp: t là độ dài thật nên Firefox không làm tròn sai. */
   --stf-type-t: clamp(0rem, 100vw - 48rem, 27rem);
   --stf-type-m: calc(var(--stf-scale-m, 1) * (1rem - var(--stf-type-t) / 27));
   --stf-type-d: calc(var(--stf-scale-d, 1) * var(--stf-type-t) / 27);

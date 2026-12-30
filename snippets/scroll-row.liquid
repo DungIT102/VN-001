@@ -1,22 +1,14 @@
 {%- doc -%}
-  Renders a horizontally scrolling row: heading, previous and next buttons, and a list of items.
-  Behavior (arrow scrolling) belongs to the <scroll-row> custom element; without it the list still scrolls by itself.
-  The caller styles the items; each one must be an <li class="scroll-row__item">.
+  Horizontal scrolling row: heading, prev/next buttons and items (each an <li class="scroll-row__item">) styled by the caller.
+  Arrows belong to the <scroll-row> element; without it the list still scrolls by itself.
 
   @param {string} id - Required. Unique id of the row on the page.
   @param {string} label - Required. Plain text (no HTML, not escaped) naming the row in the arrow buttons.
   @param {string} items - Required. The <li> elements of the row (use capture).
   @param {string} [heading] - Heading HTML, already safe to print (escape plain text first); blank prints no heading.
   @param {string} [class] - Extra CSS classes on the root.
-  @param {boolean} [dots] - True prints an empty group after the list for the position marks, which scroll-row.js fills
-    (data-row-dots; data-text-dot holds the name of one mark with "[index]" and "[count]"). Blank prints nothing.
-  @param {string} [arrows] - 'over' adds scroll-row--over (arrows lie over the row); blank keeps them in the header.
-    With 'over' the caller must set --stf-scroll-row-item (item width) and --stf-scroll-row-media-ratio (image ratio) on the root;
-    optional: --stf-scroll-row-inset, --stf-scroll-row-align, --stf-scroll-row-clip.
-
-  @example
-  {%- capture row_items -%}<li class="scroll-row__item">One</li>{%- endcapture -%}
-  {%- render 'scroll-row', id: 'Row-1', heading: 'Looks', label: 'Looks', items: row_items -%}
+  @param {boolean} [dots] - True prints an empty group after the list for the position marks, which scroll-row.js fills (data-row-dots; data-text-dot holds the name of one mark with "[index]" and "[count]"). Blank prints nothing.
+  @param {string} [arrows] - 'over' adds scroll-row--over (arrows lie over the row); blank keeps them in the header. With 'over' the caller must set --stf-scroll-row-item (item width) and --stf-scroll-row-media-ratio (image ratio) on the root; optional: --stf-scroll-row-inset, --stf-scroll-row-align, --stf-scroll-row-clip.
 {%- enddoc -%}
 
 <scroll-row class="scroll-row{% if arrows == 'over' %} scroll-row--over{% endif %}{% if class != blank %} {{ class | escape }}{% endif %}" id="{{ id | escape }}">
@@ -42,32 +34,8 @@
 </scroll-row>
 {% capture late_tag %}<script src="{{ 'scroll-row.js' | asset_url }}" type="module"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .scroll-row[data-static]: STATE for the script: set data-static on <scroll-row> when every item is in view; both arrows hide, the header keeps its height. The end of the row is aria-disabled="true" on the arrow (not disabled: focus stays)
-  - .scroll-row__heading: same type as .product-accordion__title (design); it overrides the h2 preset of base.css
-  - .scroll-row:is(:not(:defined), ...): no script yet: the arrows would be dead; visibility keeps their place (CLS 0)
-  - .scroll-row__arrow: a solid disc of 14 % text colour in the scheme background, in the header and over the row; hover (hover: hover) swaps text and background colour. --stf-local-scroll-row-arrow-bg is internal
-  - .scroll-row__arrow[aria-disabled='true'] (forced-colors: none): faded to 40 % by mixing the colours, not with opacity, which would also fade the focus ring of the arrow (below 3:1) while it keeps focus at the end of the row. No opacity token for 40 %. In forced colors the opacity-50 rule above applies
-  - .scroll-row .scroll-row__list: two classes beat ul[role='list'] { padding: 0 } of base.css; 4px padding with the same negative margin keeps the focus ring (2px + offset 2px) inside the scroll box
-  - .scroll-row[data-dragging]: STATE for the script: set from the moment a mouse drag passes the threshold until the row has come to rest. Snap and smooth scrolling are off so the list follows the pointer; links and buttons show the closed hand too
-  - .scroll-row:where(:defined:not([data-static])) .scroll-row__list: open hand for a mouse only; :where keeps it weaker than the dragging rule; links and buttons keep their own cursor
-  - .scroll-row__controls (width < 48em, hover: none): swiping replaces the arrows; a narrow window with a mouse keeps them
-  - .scroll-row__header:has(> .scroll-row__controls:first-child): without a heading the header would stay as an empty box with a margin once the arrows are gone
-  - .scroll-row__list (scroll-behavior): the script calls scrollBy without a behavior; with reduced motion the jump is instant
-  - --stf-scroll-row-gap: set on the root by the caller; default space-8
-  - @media (scripting: none): no arrows and no marks, so the native scrollbar comes back
-  - .scroll-row__dots: printed only with the dots parameter; one row of min-height size-24 is kept before the script fills it (CLS 0). Optional --stf-scroll-row-dots-bleed (set by the caller to its inline padding) lets 12 marks of 24px and the long bar fit at 320px
-  - .scroll-row__dot: the 24px box is the target, both marks are pseudo-elements. The current one hides the round ::before and shows the long ::after; marks after it move aside by --stf-local-scroll-row-travel (kept free at the end of the group). Only translate, transform and opacity change; 5vw keeps it 16px at 320px, so 12 marks of 24px fit even beside a 15px window scrollbar, also with 200% text
-  - .scroll-row:not(.scroll-row--over) .scroll-row__arrow (forced-colors): the header arrows stay bare as before; Firefox would paint the disc as a ButtonFace circle
-  - .scroll-row__dot (forced-colors): system colors, the author backgrounds are replaced there
-  - .scroll-row--over: the caller sets --stf-scroll-row-item (width of one item) and --stf-scroll-row-media-ratio (ratio of its image) on the root; optional --stf-scroll-row-inset (focus ring room, default space-4), --stf-scroll-row-align (auto centres a row with fewer items than fit) and --stf-scroll-row-clip (clip-path of the list; unset = none). flow-root keeps the list's negative margin inside, so the root top is the image top
-  - .scroll-row--over .scroll-row__item:first-child, :last-child: auto margins on the two ends centre a short row and become 0 once it overflows. Not justify-content with "safe": older Safari keeps centring an overflowing row, and its first items cannot be scrolled to
-  - .scroll-row--over .scroll-row__header: lies over the row and takes no space; ::before is as tall as one image, so the arrows sit at half its height. pointer-events: the layer never blocks a card
-  - .scroll-row--over .scroll-row__controls: margin-inline-start: 0 undoes the auto margin of the header layout, so the arrows reach both edges
-  - .scroll-row--over .scroll-row__arrow: transparent border shows in forced-colors, where the disc is replaced by a system colour
-  - .scroll-row--over .scroll-row__arrow:focus-visible: halo of the page background, the ring lies over a photo
-{% endcomment %}
+{% comment %} data-static and data-dragging are states set by the script; the end arrow is aria-disabled, not disabled, and faded by color so its focus ring stays 3:1.
+  Arrows keep their place before the script (CLS 0); --over uses auto margins because older Safari cannot justify safely. {% endcomment %}
 {%- stylesheet -%}
   .scroll-row {
     display: block;

@@ -191,21 +191,8 @@
   {% endstyle %}
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet). --stf-s-video-ratio and --stf-s-video-phone-ratio are set per section by the style tag above.
-  .s-video: --stf-parent-align is the existing contract read by header blocks
-  .s-video--page: the only variant with its own spacing and page width; full width without a heading touches the edges
-  .s-video__heading: the header block prints an empty box in the editor, so the block padding sits only on a box with content
-  .s-video__player: width 100% keeps the frame full width when max-height applies; video-player is inline by default
-  .s-video__media: the transparent poster in the markup lets the cover image below show through; without it Chromium paints an opaque grey box until playback
-  .s-video__toggle: covers the whole frame; the video script shows it, so without JS the native controls stay clickable
-  .s-video__player:has(> … :focus-visible)::after: two-colour ring above the picture around the whole frame, a single outline can vanish into a picture; the disc can be off screen (Firefox does not scroll a partly visible element on focus). It replaces the button outline
-  .s-video__icon: dim disc and white glyph whatever the scheme (60% black keeps the glyph 5.7:1 on a white picture); hover on the frame fills it with the scheme's video play colour and colours the glyph black or white to suit it (css-variables prints both per scheme)
-  .s-video__player[data-state='playing'] .s-video__icon: the disc fades out while playing and returns on keyboard focus. Only the autoplay pause button also returns on hover
-  .s-video__player[data-mode='auto'][data-state='playing'] … > .s-video__icon (touch screens): the pause button shows for --stf-local-s-video-linger, then fades; a tap on the frame still pauses (the user's choice, knowing the WCAG 2.2.2 cost). An animation, not a transition delay, so it also lingers when the button first appears already playing, and keeps its delay under reduced motion. 3s is this behaviour's own time, no duration token is that long
-  .s-video__player[data-error] > [data-video-status]: video-player.js sets data-error when playback fails; the line it wrote leaves visually-hidden for the bottom of the frame, below the disc, and presses go through it to the button. Until then it is transparent as well, so Chromium does not count its move as a layout shift
-  .s-video__player[data-state] .s-video__icon::after: loading arc; base.css reduced motion stops it, the gap still marks loading
-{% endcomment %}
+{% comment %} Ratios are set per section by the style tag; the transparent poster stops Chromium painting a grey box over the cover before playback.
+  Two-colour focus ring shows on any picture; touch screens fade the pause button (chosen despite WCAG 2.2.2 cost); the error line must add no CLS. {% endcomment %}
 {%- stylesheet -%}
   .s-video {
     --stf-parent-align: center;

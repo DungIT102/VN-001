@@ -1,12 +1,5 @@
-/* product-model: opens the Shopify 3D viewer in place of the cover image. Imported on the first press of [data-model-open]
-   (main-product-loader.js); an element that connects with data-state="loading" was pressed before that and opens itself.
-   data-state (none | loading | open | error) is all the styles read: the cover stays until the model has loaded and the
-   viewer has dropped its own poster, because only then do the arrow keys turn the model.
-   Order matters: putting <model-viewer> in the page makes Shopify load its script, so the viewer library comes first and the
-   tag is cloned out of the <template> only once the element is defined. ModelViewerUI (zoom, full screen) is optional: without
-   it the model still opens. The styles find the viewer by [data-model-viewer], set on what sits directly in this element.
-   Closes on the close button, Escape, and when its slide leaves the carousel; the first two give focus back
-   to the open button, the last hands focus it held to the track. */
+/* product-model: opens the Shopify 3D viewer over the cover on a press; data-state drives the styles; Close and Escape return focus to the open button.
+   Order matters: load the viewer library first and clone model-viewer from the template only once defined, as inserting it makes Shopify load its script. */
 const VIEWER = 'model-viewer';
 const VIEWER_UI = 'model-viewer-ui';
 const VIEWER_UI_VERSION = '1.0';
@@ -228,9 +221,8 @@ if (!customElements.get('product-model')) {
       viewer.addEventListener('poster-dismissed', () => this.finishSlideChange(viewer), { once: true });
     }
 
-    // Dropping its poster, the viewer moves the focus from its tag to its inner control, without preventScroll. That stops a
-    // slide change begun while the model was loading: the carousel names the next slide, the track stays here.
-    // The event comes right after that focus. Instant: a second smooth scroll would let the carousel take this slide as shown
+    // Dropping its poster, the viewer moves focus to its inner control without preventScroll, which stops a slide change begun while loading.
+    // The event follows that focus; scroll instantly, as a second smooth scroll would let the carousel take this slide as shown.
     finishSlideChange(viewer) {
       if (document.activeElement !== viewer) return;
       // Also when this slide is the one on its way in: stopped half way, Safari snaps to the neighbour and the model closes

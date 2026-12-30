@@ -1,12 +1,6 @@
 {%- doc -%}
-  "See it in action": one round button per video of the product (metafield custom.action_videos), opening a modal dialog.
-  The players wait in <template> elements, so no video is requested on load. With no usable video nothing is printed.
-  Added by the merchant in the block area of the main-product section.
-
-  Needs closest.product from the caller (falls back to the global product).
-
-  @example
-  {%- content_for 'blocks', closest.product: product -%}
+  "See it in action": round buttons for custom.action_videos opening a modal; needs closest.product (falls back to global).
+  Players wait in template elements so no video loads on page load; with no usable video nothing prints.
 {%- enddoc -%}
 
 {%- liquid
@@ -112,19 +106,8 @@
   </product-videos>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .product-videos__item: 96px circles below 48em (three whole and part of the fourth at 375); from 48em five share the column, 128px at most, 56px at least
-  - .product-videos__row .scroll-row__list (mask): phone-only edge fade while there is more to the end; off at the end (next aria-disabled), when the row is static and while an item holds focus so the ring is not faded. A browser without :has drops the whole rule, so no fade there
-  - html:has(.product-videos__dialog[open]): base.css keeps a stable scrollbar gutter, which a dialog cannot cover (classic scrollbars: a light strip beside the black screen). Dropped only while this full-screen dialog is open; the page behind is hidden by it
-  - .overlay-dialog.product-videos__dialog: two classes beat the .overlay-dialog--modal size whatever the bundle order; only this dialog is full screen and dark
-  - .product-videos__dialog :focus-visible: base.css rings use the scheme text color, invisible on black
-  - .product-videos__video: auto width and height with inset 0 keep the video's own ratio inside the stage (base.css already gives max-width 100%)
-  - .product-videos__player: below 48em the two buttons sit under the video; from 48em beside it, never on top
-  - .product-videos__dialog .product-videos__thumbs: two classes beat ul[role='list'] { padding: 0 }; auto margins on the first and last thumbnail centre a short row and become 0 once it overflows. Not "safe center": older Safari keeps centring an overflowing row, and the first thumbnails cannot be scrolled to
-  - .product-videos__thumb-button[aria-current='true']: STATE written by the script; forced-colors would paint the transparent border of the others
-  - @media (scripting: none): the buttons open nothing that plays without script
-{% endcomment %}
+{% comment %} Video circles with a phone-only edge fade (off while focused so rings show) and a full-screen dark dialog with its own white-on-black needs.
+  Auto margins, not "safe center", keep first thumbnails reachable in older Safari; scrollbar gutter is dropped only while the dialog is open. {% endcomment %}
 {%- stylesheet -%}
   .product-videos {
     display: block;

@@ -1,9 +1,5 @@
-{%- comment -%}
-  Suggestions for the empty cart drawer. No preset and no template uses it: cart-drawer-empty.js requests it with
-  ?section_id=cart-drawer-empty when the empty drawer opens, so no other page carries this markup.
-  A collection without an image shows the one of its first product (featured_image); with neither, the media box
-  stays empty, so every row has the same shape.
-{%- endcomment -%}
+{%- comment -%} Suggestions for the empty cart drawer: no preset or template; cart-drawer-empty.js fetches it when the drawer opens, so other pages never carry the markup.
+  A collection without image uses its first product's featured_image; with neither, the media box stays empty so all rows keep one shape. {%- endcomment -%}
 
 {%- capture collection_items -%}
   {%- for suggested_collection in settings.cart_empty_collections -%}
@@ -58,13 +54,8 @@
   {%- render 'quick-view-dialog', scheme: settings.card_quick_view_color_scheme.id -%}
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .s-cart-drawer-empty: inserted under the message, so it only adds space above itself. Long unbroken names wrap through the overflow-wrap inherited from the dialog body
-  - .s-cart-drawer-empty__collection: the transparent border is the row boundary in forced colors
-  - .s-cart-drawer-empty__title: with enlarged text the basis (rem) no longer fits beside the picture, which then drops to its own line at the end of the row, so the name keeps the full width
-  - .s-cart-drawer-empty__media: a fixed square, kept when there is no image; > img because image_tag prints no class here
-{% endcomment %}
+{% comment %} Inserted under the empty message, so it only adds space above itself; a transparent row border gives the boundary in forced colors.
+  With large text the picture drops to its own line so the name keeps full width; the media square is kept when there is no image. {% endcomment %}
 {%- stylesheet -%}
   .s-cart-drawer-empty,
   .s-cart-drawer-empty__collections {

@@ -1,16 +1,63 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "sections": {
     "main": {
       "type": "main-cart",
       "blocks": {
-        "totals": { "type": "_cart-totals" },
-        "note": { "type": "_cart-note" },
-        "checkout": { "type": "_cart-checkout-button" },
-        "payment": { "type": "_cart-payment-icons" }
+        "totals": {
+          "type": "_cart-totals",
+          "settings": {},
+          "blocks": {}
+        },
+        "note": {
+          "type": "_cart-note",
+          "settings": {},
+          "blocks": {}
+        },
+        "checkout": {
+          "type": "_cart-checkout-button",
+          "settings": {},
+          "blocks": {}
+        },
+        "payment": {
+          "type": "_cart-payment-icons",
+          "settings": {},
+          "blocks": {}
+        },
+        "collection-card": {
+          "type": "_collection-card",
+          "static": true,
+          "settings": {
+            "heading_size": "5xl",
+            "overlay_opacity": 45
+          },
+          "blocks": {}
+        },
+        "cart-apps": {
+          "type": "_cart-apps",
+          "static": true,
+          "settings": {},
+          "blocks": {}
+        }
       },
-      "block_order": ["totals", "note", "checkout", "payment"],
+      "block_order": [
+        "totals",
+        "note",
+        "checkout",
+        "payment"
+      ],
       "settings": {}
     }
   },
-  "order": ["main"]
+  "order": [
+    "main"
+  ]
 }

@@ -1,27 +1,5 @@
-/* main-product: lazy host of a product buying form (product page, featured product), loaded by main-product-loader.js on
-   first intent in the picker.
-   Binds every [data-main-product] (module evaluation, then shopify:section:load) with bindProductForm from product-form.js,
-   imported from the same asset_url (data-product-form-src) so one module instance serves the page.
-   Scope = the info column ([data-product-info], or .main-product__info): the gallery is never aria-busy. Render swaps only [data-product-region="info"|"picker"|
-   "buy"|"pickup"|"sticky"]. Only "picker" is required, as every swap starts there; the others are blocks the merchant can
-   move, hide or remove (the wallet is upgraded by importNode). There can be several "info" (vendor, badges, title, price,
-   stock) and "pickup": the n-th on the page takes the n-th of the response, so the server prints them for every variant. One
-   absent from the response is left as it is, except a "pickup", which is emptied (tag and attributes kept). When a variant
-   change ends on a sold-out "buy" region (data-sold-out), [data-status] says data-soldout.
-   Buying form: apps (subscriptions, bundles) bind to the <form> of the first load and add hidden fields to it, so that element
-   is kept for the life of the page: a swap gives it the content of the server's new form and puts the app's fields back
-   (appFields); its attributes stay, they never depend on the variant and an app may have marked them. The
-   server prints the form for a sold-out variant too (in a hidden wrapper when "Notify me" replaces it), so it is there from
-   the first load. Once a swap is over (quantity, focus and URL included), "change" is fired on its variant id field, the
-   signal apps wait for; no theme listener reacts to that field.
-   Gallery: the server filters the media by colour and lists the ids shown in data-media-key on .product-media. Another key =
-   the whole block is replaced in the same task as the regions (the new carousel-slider sets itself up, the old one cleans up
-   on disconnect); same key (another size) = not touched; no block here or in the response = skipped.
-   Before binding, the host imports product-card.js (data-product-card-src, same URL as the card script so one module
-   instance) when window.productCardQuickAdd is missing; it is tried twice, then Add is a normal submit. When this file was
-   itself imported with ?retry=<n> its imports carry it too: a browser may keep the failed one that broke the first try.
-   After a swap: URL gets ?variant=<id> (replaceState, other params kept), unless the root has data-keep-url: its product is
-   not the one the address is about. */
+/* main-product: lazy host of the buying form; a variant change swaps only data-product-region blocks, and the gallery only when data-media-key changes.
+   Keep the first-load form element for the page life (apps bind to it and add hidden fields); fire change on the variant id only after the swap is over. */
 const ROOT = '[data-main-product]';
 const SCOPE = '[data-product-info], .main-product__info';
 const REGIONS = ['info', 'picker', 'buy', 'pickup', 'sticky'];

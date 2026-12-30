@@ -1,14 +1,9 @@
 {%- doc -%}
-  Free shipping progress for the current cart. The threshold is the price of the first variant of the threshold product.
-  Without a parameter the product comes from the theme settings: the international one when the selected country
-  differs from the store's country and that setting is filled, otherwise the general one.
-  Prints nothing when the bar is turned off, without a product, with a zero price, an empty cart or a cart that needs no shipping.
+  Free shipping progress for the cart; the threshold is the first variant price of the threshold product (international one for other countries if set).
+  Prints nothing when the bar is off, without a product, with a zero price, an empty cart or a cart needing no shipping.
 
   @param {product} [threshold_product] - overrides the theme settings; the bar then shows even when the setting that turns it off is unchecked
   @param {boolean} [text_only] - print only the message, without markup (for live region strings)
-
-  @example
-  {% render 'cart-free-shipping' %}
 {%- enddoc -%}
 
 {%- liquid
@@ -51,12 +46,8 @@
   {%- endif -%}
 {%- endif -%}
 
-{% comment %}
-  .sn-cart-free-shipping__message: balance keeps a centred two-line sentence from leaving one word behind.
-  .sn-cart-free-shipping__bar: native progress restyled. The fill uses the scheme text colour (3:1 or more on every scheme); the track is decorative because the sentence states the amount.
-  ::-webkit-progress-bar, ::-webkit-progress-value, ::-moz-progress-bar: one rule per engine, a shared selector list would be dropped as a whole.
-  forced-colors: author backgrounds are replaced, so the track gets an edge and the fill a system colour.
-{% endcomment %}
+{% comment %} Native progress restyled: the fill uses the scheme text colour (3:1 or more); forced colors give the track an edge and the fill a system colour.
+  Keep one rule per engine pseudo-element: a shared selector list would be dropped as a whole. {% endcomment %}
 {%- stylesheet -%}
   .sn-cart-free-shipping {
     display: grid;

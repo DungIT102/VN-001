@@ -1,14 +1,9 @@
 {%- doc -%}
-  Merchant-written HTML (a product description, later a page or an article) made readable and kept inside its frame:
-  images and iframes load lazily, an iframe without a title gets a numbered one, each table sits in its own named scroll area
-  (tables stay unwrapped when opening and closing tags do not match, so the page structure is not broken).
-  Nothing is printed when the content has no text, image, iframe or video.
+  Makes merchant HTML readable and contained: lazy images and iframes, titled iframes, tables in named scroll areas.
+  Tables stay unwrapped when tags do not match; nothing is printed without text, image, iframe or video.
 
   @param {string} content - Required. HTML written by the merchant; printed as is.
   @param {string} [class] - Optional. Extra class for the root element; sn-rich-text--large gives page-sized text instead of the small default.
-
-  @example
-  {% render 'rich-text', content: product.description %}
 {%- enddoc -%}
 
 {%- liquid
@@ -105,18 +100,8 @@
   <div class="sn-rich-text{% if class != blank %} {{ class | escape }}{% endif %}">{{ rich_html }}</div>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  .sn-rich-text: merchant HTML has no classes, so tags are matched inside :where() to keep one class of specificity; links keep the browser underline and base.css already fits images and videos to the width
-  .sn-rich-text (font-size): same small body size as the accordion content, so the information column reads as one
-  .sn-rich-text :where(* + *): base.css removes all margins; inline elements ignore block margins, so only blocks are spaced, also inside pasted wrappers
-  .sn-rich-text :where(h1, h2): same size as the block heading above, typed headings must not outsize it; lower levels switch to the body font, because one pixel alone does not show the difference
-  .sn-rich-text :where(li:has(a)): short links in neighbouring list items need their centres 24px apart (WCAG 2.5.8); this rule must stay after the li + li rule
-  .sn-rich-text :where(iframe): CSS wins over the width and height attributes of pasted embeds
-  .sn-rich-text--large: takes the size and line height of the text around the snippet (the body text of base.css); typed h1 and h2 go up to xl to stay larger. Must stay after the .sn-rich-text rules, which have the same specificity
-  .sn-rich-text__table: scroll area; the focus ring of base.css is drawn outside its own box, so it is not clipped
-  .sn-rich-text :where(th, td): the root breaks long words anywhere, which would squeeze columns instead of scrolling; the min width keeps ranges such as 82-86 on one line
-{% endcomment %}
+{% comment %} Merchant HTML has no classes, so tags are matched in :where() at one class of specificity; rule order matters for li spacing and --large.
+  Short links in lists need centres 24px apart (WCAG 2.5.8); tables scroll rather than squeeze columns. {% endcomment %}
 {%- stylesheet -%}
   .sn-rich-text {
     font-size: var(--stf-fs-md);

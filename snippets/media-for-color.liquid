@@ -1,22 +1,9 @@
 {%- doc -%}
-  Ids of the product media that belong to the color of a variant, printed as `,id,id,` in the product's media order.
-  Prints nothing when the product has no color option, when the color name has no letter or digit left after handleize,
-  or when no media matches.
-
-  The color option is the first option with a swatch on any of its values. A media matches when the color name appears,
-  as whole words, in the alt text or the file name of its preview image (so videos and 3D models follow the same rule).
-  An alt equal to the product title is ignored, because it may stand in for an empty alt.
-
+  Ids of product media matching a variant's color (",id,id,"), found by whole-word color name in alt or file name among the first 50 media.
   Same rule as the card swatch images in snippets/product-card.liquid; change both together.
-  Only the first 50 media are checked: a Liquid `for` stops there without pagination.
 
   @param {product} product - the product that owns the media
   @param {variant} variant - the variant whose color is looked for
-
-  @example
-  {%- capture matched_media_ids -%}
-    {%- render 'media-for-color', product: product, variant: product.selected_or_first_available_variant -%}
-  {%- endcapture -%}
 {%- enddoc -%}
 
 {%- liquid

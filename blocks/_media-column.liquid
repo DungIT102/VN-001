@@ -1,10 +1,6 @@
 {%- doc -%}
-  One column of the media columns section: an image with its caption. Outside the theme editor an item
-  without image, heading, text and link prints nothing, and a missing image prints no frame.
-  The loading and sizes values are tokens: only the section knows the position and the column count.
-
-  @example
-  {%- content_for 'blocks' -%}
+  One media column with caption; without any content it prints nothing outside the editor, and a missing image prints no frame.
+  loading and sizes are tokens filled by the section, which alone knows position and column count.
 {%- enddoc -%}
 
 {%- liquid
@@ -50,12 +46,8 @@
   </li>
 {%- endif -%}
 
-{% comment %}
-  .b-media-column: the positioned box the caption link stretches over
-  .b-media-column__media: min-height 0 keeps the shape when the image ratio differs from the frame
-  .b-media-column__media from 48em: one or two wide columns would be taller than the screen, the image crops instead; without width 100% the ratio would narrow the frame
-  .b-media-column__image: the zoom only answers a hover on an item that has a link
-{% endcomment %}
+{% comment %} The column is the positioned box the caption link stretches over; min-height 0 keeps the frame shape for other image ratios.
+  From 48em tall images crop instead; keep width 100% or the ratio narrows the frame. Zoom only with a link. {% endcomment %}
 {%- stylesheet -%}
   .b-media-column {
     position: relative;

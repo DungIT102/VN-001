@@ -23,14 +23,8 @@
   {%- content_for 'blocks' -%}
 </div>
 
-{% comment %}
-  .header-buttons.header-buttons--auto-width > *: basis 4rem, so three equal buttons and two 20px gaps, the widest
-    gap, fit the narrowest slide at 320 (232px of the 272px of slide content). In rem, so enlarged
-    text still wraps them
-  .header-buttons.header-buttons--auto-width > *: small side padding, or the theme padding leaves too little room and
-    breaks a short label such as "Shop" letter by letter
-  .header-buttons.header-buttons--auto-width > *: two classes so the padding beats .button in any bundle order
-{% endcomment %}
+{% comment %} Auto-width buttons use a 4rem basis and small side padding so three fit the narrowest slide at 320 and short labels do not break.
+  Two classes make the padding beat .button in any bundle order. {% endcomment %}
 {%- stylesheet -%}
   .header-buttons {
     display: flex;

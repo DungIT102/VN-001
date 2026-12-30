@@ -1,8 +1,6 @@
 {%- doc -%}
-  Renders the navigation drawer (modal dialog opened by the header Menu button).
-  Main menu items with children become <details> accordions (up to 3 levels). The <menu-drawer> element
-  wraps the content; menu-drawer.js (loaded by a deferred script tag after the element) upgrades the accordions to drill-down panels.
-  Open it with a button: command="show-modal" commandfor="MenuDrawer-<section_id>" aria-haspopup="dialog".
+  Navigation drawer (modal dialog opened by the header Menu button); child links become <details> accordions up to 3 levels.
+  menu-drawer.js upgrades them to drill-down panels; open with command="show-modal" commandfor="MenuDrawer-<section_id>".
 
   @param {string} section_id - Required. Section id; the dialog id is "MenuDrawer-<section_id>".
   @param {object} menu - Required. Main menu (linklist) shown as the main navigation.
@@ -17,9 +15,6 @@
   @param {boolean} [show_country_name] - Passed to 'localization-form'
   @param {boolean} [show_country_flag] - Passed to 'localization-form'
   @param {boolean} [show_language_selector] - Passed to 'localization-form'
-
-  @example
-  {%- render 'menu-drawer', section_id: section.id, menu: linklists['main-menu'], show_arrow: true, drawer_style: 'sidebar' -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -186,54 +181,8 @@
   content: drawer_content
 -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .menu-drawer.overlay-dialog: drawer width 480 in both styles (plan 0.2); overrides overlay-dialog drawer-start 600 from 48em
-  - .menu-drawer__content: custom element is inline by default
-  - .menu-drawer__content:has(> .localization-form__trigger--drawer): only with the localization footer: flex column filling the scrolling body, so the footer sits at the panel bottom when the menu is
-      short and follows the last item in the scroll flow when it is long (sticky would cover a nav item). Without it, block as before.
-  - .menu-drawer__content:has(> .localization-form__trigger--drawer)::after: spacer: grows to push the footer down, never below 32px; order keeps the footer after the drill-down panels menu-drawer.js appends
-  - .menu-drawer .menu-drawer__link, .menu-drawer .menu-drawer__summary: menu font setting replaces the preset font (heading-6xl uses --stf-ff-heading)
-  - .menu-drawer__content--menu-weight :is(...), .menu-drawer__content--menu-spacing :is(...): the modifier classes exist only when the menu weight/tracking settings differ from default (same condition as css-variables.liquid emitting --stf-fw-menu/--stf-ls-menu), so default CSS is unchanged; two classes (0,2,0) beat the single-class text presets without !important; placed last so they also win the equal-specificity panel-title rules; the list = elements inside the drawer content that read --stf-ff-menu/--stf-tt-menu (panel-title is appended by menu-drawer.js inside the content); the overlay-dialog title sits outside the content and is not covered
-  - .menu-drawer__link, .menu-drawer__summary: base.css a { accent color }
-  - .menu-drawer__link, .menu-drawer__summary: fixed offset for current/hover underline: an em offset on large text is not painted in forced-colors
-  - .menu-drawer__nav > .menu-drawer__list > .menu-drawer__item > :is(.menu-drawer__link, .menu-drawer__open, .menu-drawer__details > .menu-drawer__summary): level 1 of the main nav follows the menu uppercase setting (Below + Sidebar); secondary/account keep their own case
-  - .menu-drawer__open: a button is fit-content, a summary is block
-  - .menu-drawer__sublist: margin, not padding: ul[role=list]{padding:0} (base.css, 0,1,1) beats a one-class padding
-  - .menu-drawer__details[open] > .menu-drawer__summary .menu-drawer__arrow: ">" keeps an open parent from rotating the arrows of its child levels
-  - .menu-drawer__link[aria-current='page']: current page: underline, not colour only (WCAG 1.4.1)
-  - .menu-drawer__back-text: fixed offset, see above
-  - .menu-drawer__link:hover, .menu-drawer__summary:hover .menu-drawer__summary-text, .menu-drawer__back:hover .menu-drawer__back-text: underline on hover, colour kept: opacity 50% drops text below 4.5:1
-  - @keyframes menu-drawer-enter: view change: the entered view fades and slides in (compositor props only). Exit is instant: display:none cannot be animated without JS.
-      Reduced motion is forced to 0.01 ms by base.css
-  - .menu-drawer .overlay-dialog__body: the slide-in shift must not flash a horizontal scrollbar
-  - @media (forced-colors: active): back pill loses its background in forced colors: outline keeps its shape
-  - .menu-drawer__panel: drill-down panels exist only when menu-drawer.js set data-enhanced; the visible view is the one without [hidden] (base.css)
-  - .menu-drawer__panel > .menu-drawer__sublist: no accordion indent inside a panel
-  - .menu-drawer--below .overlay-dialog__header: ===== Below: bar "X MENU" as tall as the header, drawn over the Menu button =====
-  - .menu-drawer--below .overlay-dialog__header: = site-header__menu gap icon -> label; overrides overlay-dialog gap
-  - .menu-drawer--below .overlay-dialog__close: bare X replaces the header hamburger: glyph = header icon size, at the box start (x = layout padding), 36x36 hit area kept
-      (border stays off: forced-colors border in overlay-dialog)
-  - .menu-drawer--below .overlay-dialog__close: overrides overlay-dialog flex-start
-  - .menu-drawer--below .overlay-dialog__close: overrides overlay-dialog place-items:center: glyph at box start like the header icon
-  - .menu-drawer--below .overlay-dialog__close: box overlaps the gap: glyph -> title = header gap; overrides margin-inline-start:auto
-  - .menu-drawer--below .overlay-dialog__close: overrides overlay-dialog round background
-  - @media (forced-colors: active): forced-colors: overlay-dialog draws a border on the 36px box; drop the negative margin so the title clears it
-  - .menu-drawer--below .overlay-dialog__title: title "MENU": h2 would use heading-5xl; the design shows body-sm size (G2a exception)
-  - .menu-drawer--below .overlay-dialog__title: follows the menu uppercase setting; overrides the heading transform of base.css h2
-  - .menu-drawer--below: panel starts where the header starts, backdrop where it ends; menu-drawer.js writes both px values on open (fallback 0 = whole frame)
-  - .overlay-dialog.menu-drawer--below: two classes: overrides overlay-dialog drawer height:100%, whose rule can load after this bundle part
-  - .menu-drawer--below .menu-drawer__panel :is(.menu-drawer__link, .menu-drawer__open): panel items: small caps, 28 line step; size/weight/tracking come from the body-sm class (letter-spacing = --stf-ls-text-body-sm)
-  - .menu-drawer--below .menu-drawer__panel-title: exception: JS copies the summary preset (heading-6xl) onto the panel title; the design shows small text, uppercase per the menu setting
-  - .menu-drawer--sidebar .overlay-dialog__header: ===== Sidebar: logo row with the round X (overlay-dialog default) on the right =====
-  - .menu-drawer--sidebar .overlay-dialog__header: out of the grid flow so the logo in the body shares its row
-  - .menu-drawer--sidebar .overlay-dialog__body: header left the grid flow: keeps the 1fr (scrolling) row
-  - .menu-drawer__logo: clear of the X
-  - .menu-drawer--sidebar [data-enhanced] .menu-drawer__arrow: chevron-left drawn as ">" on items that open a panel
-  - .menu-drawer--sidebar .menu-drawer__secondary, .menu-drawer--sidebar .menu-drawer__panel > .menu-drawer__sublist: full-bleed rule: negative margin cancels the body padding, padding gives it back to the text
-  - .menu-drawer--sidebar .menu-drawer__panel: 1fr alone has min-width:auto: a long title widens the panel
-  - .menu-drawer--sidebar .menu-drawer__panel-title: exception: JS copies the summary preset (heading-3xl) onto the panel title; the design shows lg
-{% endcomment %}
+{% comment %} Two-class rules override overlay-dialog and base.css regardless of load order; underlines (not opacity or colour only) keep hover and current readable.
+  Panels exist only after menu-drawer.js runs, which also sets the Below style offsets; the footer spacer is ordered after those panels. {% endcomment %}
 {%- stylesheet -%}
   .menu-drawer.overlay-dialog {
     width: min(var(--stf-size-480), 100%);

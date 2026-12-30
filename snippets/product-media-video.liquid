@@ -1,16 +1,10 @@
 {%- doc -%}
-  Player of one product video: an uploaded video (video element) or a YouTube / Vimeo video (iframe).
-  Prints nothing for any other media type. The player never starts by itself and is named by Shopify after the media
-  alt text, or the product title when the alt is empty (aria-label on the video element, title on the iframe).
-  Videos start muted unless the theme setting video_sound is on. The player's own controls change the sound.
-  It has no styles of its own: the caller sizes it through the class it passes, so the box is reserved before it loads.
+  Player of one product video (uploaded, YouTube or Vimeo); never autoplays, muted unless setting video_sound is on.
+  No styles of its own: the caller sizes it through the passed class so the box is reserved before load.
 
   @param {media} media - Required. A product media whose media_type is 'video' or 'external_video'
   @param {string} class - Required. Class of the caller put on the player
   @param {string} [loading] - 'lazy' (default) or 'eager', for the player on screen when the gallery appears
-
-  @example
-  {%- render 'product-media-video', media: media, class: 'product-media__video', loading: 'lazy' -%}
 {%- enddoc -%}
 
 {%- liquid

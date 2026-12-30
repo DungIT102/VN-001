@@ -1,13 +1,5 @@
-/* look-view: the look window of one <shoppable-gallery>, imported on the first press of a look (shoppable-gallery.js).
-   createLookView(root) -> { open(link, detail), destroy() }.
-   The window shows the media of the look and its set (outfit-set, sent by product-set.js), both from the <template> of
-   the look: nothing is fetched as HTML. Within one opening each look keeps its set, so the variants chosen are still
-   there on the way back. A set still sending is never thrown away: next and previous wait for its answer, and one that
-   another look takes the place of after closing is kept in [data-look-parked], outside the dialog, where product-set.js
-   holds its result until the window is closed.
-   The link of the look opened last carries data-dialog-opener, for product-set.js to give the focus back to it.
-   The root gives the looks of the window, templateLooks(), and the media of one, takeMedia(look). The files are imported
-   through its importAsset(src), which tries a failed one again. */
+/* look-view: look window of one shoppable-gallery, imported on first press; media and set come from the look's template, no HTML is fetched.
+   Never discard a set still sending: next and previous wait, and a replaced one is parked in data-look-parked so product-set.js can finish. */
 const SET = '[data-product-set]';
 const SENDING_SET = SET + '[data-loading]';
 const POSITION_MS = 3000; // the status is a visible box while it has text

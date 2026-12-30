@@ -1,7 +1,5 @@
-/* site-header: data-stuck (sticky and scrolled past the sections above), data-hidden (hide_on_scroll only), --stf-sh-height.
-   The first value of --stf-sh-height comes from an inline script in sections/site-header.liquid; this file keeps it up to date.
-   The transparent look is pure CSS: the first section carries [data-transparent-header-ready] and the header has no data-stuck.
-   All motion is CSS; this file only writes state. */
+/* site-header: writes data-stuck, data-hidden and --stf-sh-height; all motion and the transparent look are pure CSS.
+   The first --stf-sh-height comes from an inline script in sections/site-header.liquid; this file only keeps it up to date. */
 /* The constant lives inside the guard: with two headers the script tag prints twice and a top-level const would throw on the second run. */
 if (!customElements.get('site-header')) {
   const DIRECTION_CHANGE_THRESHOLD = 8; // px of travel against the current direction before hide/show flips

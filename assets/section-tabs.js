@@ -1,11 +1,5 @@
-/* section-tabs: upgrades a row of links to panels of the same section into ARIA tabs (tab behaviour: product-tabs.js).
-   Markup: <section-tabs data-tabs-src> with [data-section-tabs] holding <a id href="#panel-id">, and the panels as
-   [data-section-tab-panel]. Without a row (a single panel) it does nothing. Until it upgrades, and when product-tabs.js
-   cannot load, the links and :target show the panels.
-   Links elsewhere on the page to a panel (href="#panel-id") open its tab, also when the URL already ends with that id.
-   State: data-upgraded on the root, aria-selected on the tabs, hidden on the panels. Changing tab never changes the URL.
-   Image ahead: once the images of the open panel are in (a scroll row says so with "scroll-row:preloaded"), the first
-   image of the next panel is asked for. Only panels with a scroll row or an <outfit-set>; never with data saver. */
+/* section-tabs: upgrades a row of panel links into ARIA tabs and preloads the next panel's first image once the open panel's are in (not with data saver).
+   Until upgraded, or if product-tabs.js cannot load, the links and :target must still show the panels; the URL never changes. */
 const tabOf = (event) => event.target.closest('[data-section-tabs] a');
 const panelOf = (tab) => document.getElementById(tab.hash.slice(1));
 const hasModifier = (event) => event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
@@ -165,9 +159,8 @@ class SectionTabs extends HTMLElement {
     }, { signal });
   }
 
-  // A link elsewhere on the page to a panel. hashchange is not enough: pressing the same link twice changes no URL.
-  // The panel is shown before the browser follows the link, so the browser itself scrolls to it.
-  // Presses on the row never get past the checks: listen() has prevented or stopped them.
+  // A link elsewhere to a panel: hashchange is not enough, as pressing the same link twice changes no URL.
+  // Show the panel before the browser follows the link so it scrolls there; presses on the row never pass, listen() already prevented or stopped them.
   openLinkedTab(event) {
     if (event.defaultPrevented || hasModifier(event)) return;
     const link = event.target.closest?.('a[href]');

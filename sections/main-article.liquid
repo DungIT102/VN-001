@@ -138,11 +138,8 @@
     {%- render 'article-comments', article: article, blog: blog, section_id: section.id -%}
   </div>
 
-  {%- comment -%}
-    Not the structured_data filter: it reports the creation date as datePublished, wrong for scheduled or backdated
-    posts. Required keys come last, so a missing optional key leaves no trailing comma. The replace keeps a
-    "</script>" typed in a title from closing the script.
-  {%- endcomment %}
+  {%- comment -%} Not the structured_data filter: it reports the creation date as datePublished, wrong for scheduled or backdated posts.
+    Required keys come last so a missing optional one leaves no trailing comma; the replace stops a typed "</script>" closing the script. {%- endcomment %}
 
   <script type="application/ld+json">
     {%- capture json_ld -%}
@@ -180,18 +177,8 @@
   </script>
 </div>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  .s-main-article__header, .s-main-article__column: the padding is added to the max width, so the text keeps the full container width
-  .s-main-article__image: full bleed and never cropped (sizes is 100vw); the width and height attributes reserve its place
-  .s-main-article__avatar: img or icon span
-  .s-main-article__nav: fixed three columns, so the grid link stays in the middle and Next on the right when one side is missing; a side column is never narrower than its Prev or Next word
-  .s-main-article__nav, __nav-link: the vw caps only act when large text on a narrow phone would push the row off screen; 15vw stays above a 44px target from 320px up
-  .s-main-article__nav-direction: Prev and Next are single short words and must not be split
-  .s-main-article__nav-link: overrides base.css a color
-  .s-main-article__nav-title: on phones hidden like visually-hidden, so the link keeps the post title as its name; a max-width query avoids undoing all of it on wider screens
-  .s-main-article__date, .s-main-article__author-name, __nav-direction, __nav-title: fixed uppercase, as in the reference and the blog cards; set on the elements because the text preset classes set text-transform themselves
-{% endcomment %}
+{% comment %} Padding is added to max width so text keeps the full container; the image is full bleed, uncropped, and reserves its place.
+  Nav keeps three fixed columns; on phones the post title is hidden visually only, so the link keeps it as its name. {% endcomment %}
 {%- stylesheet -%}
   .s-main-article {
     padding-block: var(--stf-space-48) var(--stf-space-64);

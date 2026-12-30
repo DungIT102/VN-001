@@ -1,9 +1,6 @@
 {%- doc -%}
-  Tools row of the cart drawer: the button that opens the order note sheet, and the line for a failed save.
-  Prints nothing when the cart note theme setting is off. Needs the dialog CartDrawer-NoteSheet on the page.
-
-  @example
-  {% render 'cart-tools' %}
+  Cart drawer tools row: the order note button and the failed-save line.
+  Prints nothing when the cart note theme setting is off; needs the dialog CartDrawer-NoteSheet on the page.
 {%- enddoc -%}
 
 {%- if settings.cart_note -%}

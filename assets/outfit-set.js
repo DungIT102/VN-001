@@ -1,12 +1,5 @@
-/* outfit-set: upgrades the thumbnail links of one outfit (snippets/outfit-set.liquid) to vertical ARIA tabs over its
-   product cards (tab behaviour: product-tabs.js). Adding and prices are product-set.js.
-   Markup: <outfit-set data-tabs-src> with [data-outfit-tabs] holding <a id data-panel href="product">, and the cards as
-   [data-set-item] with those ids. A set of one product has no row, so it gets no tabs, only the quick view shell below. Until a row upgrades, and
-   when product-tabs.js cannot load, its links lead to the product pages.
-   The quick view shell of the zoom links comes in a <template> of the section (several sections may print one): the
-   first set of the page puts one copy at the end of body, sets of one product included.
-   State: data-upgraded on the root, aria-selected on the tabs, inert (never hidden) on the cards not chosen, so every card
-   keeps its size in the shared cell and the form still sends it. */
+/* outfit-set: upgrades one outfit's thumbnail links to vertical ARIA tabs over its product cards; adding and prices live in product-set.js.
+   Unchosen cards are inert, never hidden, so each keeps its size and the form still sends it; until upgraded the links lead to product pages. */
 const VERTICAL_STEPS = { ArrowUp: -1, ArrowDown: 1 };
 
 const tabOf = (event) => event.target.closest('[data-outfit-tabs] a');

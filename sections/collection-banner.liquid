@@ -89,17 +89,8 @@
   </div>
 </div>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .collection-banner: aspect-ratio + content min height would otherwise widen the box past the viewport at 320px
-  - .collection-banner[data-transparent-header-ready]: header floats over the banner: keep top content clear of it; applies to all positions: header overlays the top of short banners
-  - .collection-banner--background_image: definite width stops max-height from shrinking the width through aspect-ratio
-  - .collection-banner--background_image: banner never taller than one screen; aspect-ratio height is known before the image loads, so no CLS
-  - MOVE→base.css: .collection-banner__overlay — --stf-opacity-60 (FR-CB-1)
-  - .collection-banner__heading: beats base.css break-word: long words must not widen the shrink-to-fit column at 320px
-  - MOVE→base.css: .collection-banner__description — --stf-measure-narrow (FR-CB-1)
-  - .collection-banner__description a, .collection-banner__link: beats base.css a accent: contrast is measured against scheme text
-{% endcomment %}
+{% comment %} Banner is never taller than one screen and its ratio reserves height (no CLS); definite width and wrapping rules stop overflow at 320px.
+  Top content clears a floating transparent header; link colors beat base.css so contrast is measured against scheme text. {% endcomment %}
 {% stylesheet %}
   .collection-banner {
     display: grid;

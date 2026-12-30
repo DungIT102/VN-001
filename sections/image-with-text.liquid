@@ -32,12 +32,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  .s-image-with-text: images run edge to edge on phones, rows sit inside the page width from 48em
-  .s-image-with-text--*: sets only the public --stf-b-image-text-row-media-* knobs of the row block
-  .s-image-with-text--alternate: every second printed row swaps sides
-  .s-image-with-text--sticky from 48em: room is the extra scroll under the image; max keeps the whole image below the header while it is stuck
-{% endcomment %}
+{% comment %} Images run edge to edge on phones, rows sit inside the page width from 48em; layout classes set only the public row block knobs.
+  Sticky room is the extra scroll under the image; max keeps the whole image below the header while stuck. {% endcomment %}
 {%- stylesheet -%}
   .s-image-with-text--right,
   .s-image-with-text--alternate .s-image-with-text__list > :nth-child(even) {

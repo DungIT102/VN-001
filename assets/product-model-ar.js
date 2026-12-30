@@ -1,9 +1,5 @@
-/* product-model-ar: "View in your space" button. Imported after the page load by main-product-loader.js.
-   Shopify's AR library is requested only where it can work: iOS (rel="ar") or Android. The button is printed hidden and shows
-   once the library says AR is enabled, so any failure simply leaves it hidden.
-   A press opens the model being looked at (current slide; in the static grid, the one on screen), else the first one shown.
-   Contract with <carousel-slider> (carousel-slider.js): reads its public "isStatic" (every slide shown at once, no current one),
-   "slides" and "index". Renaming one of them breaks the choice of model here. */
+/* product-model-ar: View in your space button; the AR library is requested only on iOS or Android and the button stays hidden on any failure.
+   It reads carousel-slider's public isStatic, slides and index: renaming one breaks the choice of model here. */
 const XR_FEATURE = { name: 'shopify-xr', version: '1.0' };
 const XR_READY = 'shopify_xr_initialized';
 

@@ -1,17 +1,5 @@
-/* video-player: <video-player data-mode="click|auto"> around a Shopify-hosted <video> and one
-   button[data-video-toggle]. The server output works without this file (cover image, native
-   controls); JS takes the controls away, shows the button, writes data-state (idle, loading,
-   playing, paused), keeps the button name matched to it and writes the status live region.
-   click: plays on a press, with the sound the <video> already has (its muted attribute, or what the
-   customer set; this mode never writes it), and a press during a start that has not played yet
-   cancels it; "video-player:play" (bubbles) pauses the other click players. auto: always muted,
-   a loop that plays only while seen, until the customer pauses it.
-   A file that cannot play leaves the button, which tries again; data-error is on the element
-   while the error message is current, so CSS can show it.
-   A click player also fetches the metadata ahead once it is near (whenNear); a failure of that
-   fetch alone is silent, and the press loads the file again.
-   Anything the customer did with the native controls before this file ran is kept.
-   Loaded by a classic <script> or by import(). */
+/* video-player: click or auto player around a Shopify video; JS replaces native controls with a toggle, writes data-state and announces status.
+   Output must work without this file; keep what the customer did with native controls, and click mode never writes muted (auto is always muted). */
 if (!customElements.get('video-player')) {
   const PLAY_EVENT = 'video-player:play';
   const SEEN_RATIO = 0.25;
@@ -19,9 +7,8 @@ if (!customElements.get('video-player')) {
   // A faster start than this is not announced: the message would only talk over the video.
   const LOADING_NOTICE_DELAY = 500;
 
-  /* Calls run() once: after "load" and the first scroll, when the element is one screen away or nearer. Never with
-     data saver. The signal takes every listener and the observer away. The same gate is in collection-tabs.js and
-     shoppable-gallery.js; only shoppable-gallery.js leaves data saver to run(). */
+  /* Calls run() once, after load and the first scroll, when the element is one screen away or nearer; never with data saver.
+     The signal removes every listener and the observer; keep in step with the same gate in collection-tabs.js and shoppable-gallery.js. */
   const whenNear = (element, signal, run) => {
     if (navigator.connection?.saveData) return;
     const gate = new AbortController();

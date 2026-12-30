@@ -1,11 +1,5 @@
-/* late-scripts: inlined in <head> on the home page. Runs the <script type="text/late" data-late="module|classic" src>
-   tags (snippets/late-script.liquid) in HTML order, after "load" or after the frame that answers the first held press.
-   A press that needs a file which is not ready is held and sent again once: when it is ready, when the file fails, or
-   after 5 s; with nothing listening then, the browser submits the form or follows the link.
-   An add is never sent for another color than the chosen one: it goes to that color's product page instead.
-   Known limit: when held adds of two products fall back (file failed, or 5 s), only the later one reaches the cart.
-   Classic script, nothing global; its listeners and timers are gone when there is nothing left to wait for, except
-   when product-card.js failed on a page with swatches (the colors stay watched). */
+/* late-scripts: inlined in head on the home page; runs late script tags in order after load or the first held press, and resends a press once (or falls back).
+   An add is never sent for another color than the chosen one (goes to that product page); of held adds for two products, a fallback adds only the later. */
 (() => {
   const LATE_TAG = 'script[type="text/late"][data-late]';
   const HOLD_LIMIT_MS = 5000;
@@ -191,9 +185,8 @@
 
   /* ---- add to cart ---- */
 
-  /* A color chosen before product-card.js ran replaces the size grid when sent: the same size of the new grid is
-     pressed. None there (sold out, no such grid), or the color cannot be drawn: nothing is added, the customer goes to
-     that color's product page. */
+  /* A color chosen before product-card.js ran replaces the size grid when sent, so the same size of the new grid is pressed.
+     If that size is missing or the color cannot be drawn, nothing is added and the customer goes to that color's product page. */
   const submitAgain = (form, button, card) => {
     const color = card?.querySelector(CHOSEN);
     if (color && held.has(color) && window.productCardQuickAdd) send(color); // chosen after this add: drawn first

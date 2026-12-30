@@ -1,7 +1,6 @@
 {%- doc -%}
   Renders one blog post card: image, title, date and author, short summary and a "Read more" cue.
-  The card has ONE link, on the title; CSS stretches it over the whole card. "Read more" is visual only.
-  A post without an image prints no image box. CSS lives in this file.
+  The card has ONE link, on the title, stretched over the card by CSS; "Read more" is visual only.
 
   @param {article} article - Required. The blog post.
   @param {string} [heading_tag] - 'h2' (default) or 'h3'.
@@ -10,9 +9,6 @@
   @param {boolean} [show_date] - Prints the publish date.
   @param {boolean} [show_author] - Prints the author name.
   @param {boolean} [show_excerpt] - Prints the first 30 words of the excerpt, or of the content when there is no excerpt.
-
-  @example
-  {%- render 'article-card', article: article, loading: 'lazy', show_date: true -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -51,8 +47,7 @@
   endif
 
   # excerpt_or_content is the whole post when there is no excerpt: keep text only, then cut.
-  # The space before the closing tags keeps the words of two blocks apart; split and join
-  # then leave one space between words, however many tags closed there.
+  # The space before closing tags keeps words of two blocks apart; split and join then leave single spaces.
   assign summary = ''
   if show_excerpt
     assign summary = article.excerpt_or_content | replace: '</p>', ' </p>' | replace: '</h', ' </h' | replace: '</li>', ' </li>' | replace: '</div>', ' </div>' | replace: '</td>', ' </td>' | replace: '</th>', ' </th>' | replace: '</blockquote>', ' </blockquote>' | replace: '<br', ' <br' | strip_html | strip | split: ' ' | join: ' ' | truncatewords: 30 | escape_once
@@ -93,13 +88,8 @@
   </div>
 </article>
 
-{% comment %}
-  .sn-article-card, .sn-article-card__link::after: the one link on the title covers the whole card; the focus ring of base.css stays on the title text
-  .sn-article-card--featured: image beside the text from 48em; a post without an image gets one full-width column (auto columns)
-  .sn-article-card__image: the server already crops; ratio and cover only protect a source image smaller than the box
-  .sn-article-card__meta, .sn-article-card__more: fixed uppercase, as in the reference; __meta stays inline text so a long author name can wrap
-  .sn-article-card__link: overrides base.css a color; underline only on hover and keyboard focus
-{% endcomment %}
+{% comment %} The title link's ::after covers the whole card; the base.css focus ring stays on the title text.
+  __meta stays inline text so a long author name can wrap. {% endcomment %}
 {%- stylesheet -%}
   .sn-article-card,
   .sn-article-card__body {

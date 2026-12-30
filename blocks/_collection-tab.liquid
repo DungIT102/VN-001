@@ -1,10 +1,6 @@
 {%- doc -%}
-  One tab of the collection tabs section: a link to its collection, so it still works without script.
+  One collection tab: a link to its collection, so it works without script; without a collection it prints in the theme editor only.
   The section reads data-tab-handle and data-view-all from this output to print the first tab's products.
-  A tab without a collection is printed in the theme editor only.
-
-  @example
-  {%- content_for 'blocks' -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -35,13 +31,8 @@
   </span>
 {%- endif -%}
 
-{% comment %}
-  .b-collection-tab: color inherit undoes the accent colour base.css gives every link; max-width wraps a very long name and keeps part of the next tab in view
-  .b-collection-tab (min-height): 44px touch target, the underline marks the selected tab (not colour alone)
-  .b-collection-tab (text-decoration-thickness): a separate longhand because older Safari drops the shorthand with a thickness
-  .b-collection-tab--empty: theme editor only, a tab that has no collection yet
-  .b-collection-tab[data-busy]: set by collection-tabs.js while the tab loads; dashed (also seen in forced colors, and without motion), blinking; base.css stops the blink with reduced motion
-{% endcomment %}
+{% comment %} 44px target; the underline marks the selected tab (not color alone); the thickness is a separate longhand for older Safari.
+  data-busy, set by collection-tabs.js while loading, blinks a dashed line that stays visible without motion or in forced colors. {% endcomment %}
 {%- stylesheet -%}
   .b-collection-tab {
     display: flex;

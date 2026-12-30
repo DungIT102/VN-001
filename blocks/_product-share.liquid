@@ -1,11 +1,6 @@
 {%- doc -%}
-  Share button of the product page: the script opens the device share sheet or copies the link of the selected variant, then writes the result into the status line.
-  Added by the merchant in the block area of the main-product section, below the buy buttons.
-
+  Share button below the buy buttons: opens the share sheet or copies the selected variant link and writes a status line.
   Needs closest.product from the caller (falls back to the global product).
-
-  @example
-  {%- content_for 'blocks', closest.product: product -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -34,13 +29,8 @@
   <script src="{{ 'product-share.js' | asset_url }}" type="module"></script>
 </product-share>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .product-share__button: the line under icon and label is the button border (base.css already resets the rest); ::before widens the hit area to 48 without moving the line
-  - .product-share__button: text-transform because the UA resets it on buttons
-  - .product-share__status: stays in the tree while empty (live region), takes space only with a message
-  - @media (scripting: none) .product-share: the button does nothing without JS
-{% endcomment %}
+{% comment %} The line under icon and label is the button border; ::before widens the hit area to 48 without moving it.
+  The empty status stays in the tree as a live region; without script the button does nothing, hence the scripting: none rule. {% endcomment %}
 {%- stylesheet -%}
   .product-share {
     display: block;

@@ -1,40 +1,5 @@
-/* product-form: shared buying-form behaviour, bound by the host that owns the markup (no custom element, no globals).
-   bindProductForm(scope, { signal, sectionUrl(optionValues), render(html), say(key, text), opener, onAdded }):
-   - option change: re-fetch the section with option_values, host render() swaps the markup; only the last response is applied.
-     Focus stays on the control the customer is on by then; it goes to the changed option only when it would be lost
-   - an option chosen before this call (a radio that is not the one the server checked) is fetched at once
-   - a submit while a variant is fetched is held (the last one only, shown as an add that is running) and sent once the variant
-     is in the form. Another option, an edit of the gift card recipient, leaving the page (it may come back from BFCache), a
-     failed request, a variant that cannot be bought and the end of "signal" drop it
-   - a submit while a POST is running, no variant being fetched, is ignored when it would post the same data (the same add
-     pressed twice); other data (variant, quantity, properties) is held and sent after it. A rejected POST drops the held one,
-     so that its message is not overwritten, also not by the variant that arrives afterwards (a failed variant request, or
-     something the customer does next, replaces it)
-   - wallet buttons are inert while the id in the form is not the variant on screen: they send that id without a submit event
-   - quantity stepper ("-" mirrors value <= min in aria-disabled ONLY if the markup already carries that attribute), submit (Add goes through window.productCardQuickAdd; Buy it now or no cart-drawer: normal submit)
-   - say(key, text) keys (key omitted = clear the status):
-       loading: variant request running
-       adding: Add to cart POST running, or a submit held until the variant is there
-       added: line added and the page stays
-       failed: Add to cart rejected; text is the server message (may be empty)
-       error: variant request failed, previous content kept
-     The host status region MUST carry data-<key> (loading, adding, added, failed, error) holding the localized
-     message; a key without its data-<key> leaves the status empty, so add the attribute with any new key. The same key twice
-     in a row is said once.
-   - every [data-product-form-added] in scope is a visible copy of added, failed and error (same text as said; with no server
-     message the line's own data-<key>). A line MUST carry data-failed and data-error; one without data-added shows the two
-     failures only (the sticky bar). Any other key or a clear hides it; a swap that keeps the "failed" status writes it again
-     on the new lines
-   - gift card recipient fields ([data-recipient-fields], when printed): disabled while the box is unticked (not sent, not
-     validated), kept through a swap, and a rejected add is shown at the field it names. Focus goes to the first of those
-     unless the customer has moved it meanwhile, or a variant on its way is about to replace the fields (then say('failed')
-     tells them instead)
-     Markup contract: [data-recipient-field="<key>"] on each input, [data-recipient-error="<key>"] on its error line (with an
-     id), data-fallback on that line: the text shown when the response names the field without a detail
-   - emits product-form:variant-change (bubbles from scope, detail { variantId }) after a successful swap
-   Listeners and the pending request die with `signal`.
-   Also shared by the hosts that fetch their own section (quick-view.js, cart-line-edit.js): fetchHtml, productSectionUrl,
-   installStyle. */
+/* product-form: shared buying-form behaviour bound by the host via bindProductForm(scope, options); swaps by option_values, only the last response applies.
+   Keep focus, hold or ignore repeat submits, keep wallets inert off-screen variant; every say() key needs its data-<key> text on the status region. */
 const OPTION_INPUTS = 'input[data-option-input]';
 const QUANTITY_FIELD = '[data-quantity-field]';
 const FORM = '[data-product-form]';
@@ -73,16 +38,14 @@ export const installStyle = (root, doc) => {
   else root.prepend(style);
 };
 
-// Call before a swap of the markup in scope; the function returned puts focus back after it.
-// The same control is found by its id (positional, so equal in the new markup), else by tag, first class and position,
-// if the new markup has as many of those as the old one (else the position may be another control's).
+// Call before swapping markup in scope; the returned function restores focus afterwards.
+// Match by id, else by tag, first class and position only if the count is unchanged, as that position may otherwise be another control's.
 const keepFocus = (scope, radio) => {
   const active = document.activeElement;
   const byId = (id) => scope.querySelector('#' + CSS.escape(id));
   const focusRadio = () => byId(radio.id)?.focus();
-  // on a control outside scope: left alone (a close button, the header) unless the host's render() replaced it too (the
-  // product gallery). An ancestor of scope is no control: WebKit does not focus a clicked radio and leaves focus on body
-  // or the dialog
+  // Focus on a control outside scope is left alone unless render() replaced it too (the product gallery).
+  // An ancestor of scope is no control: WebKit does not focus a clicked radio and leaves focus on body or the dialog.
   if (active && !active.contains(scope) && !scope.contains(active)) return () => active.isConnected || focusRadio();
   const [firstClass] = active?.classList || [];
   const selector = active && active.localName + (firstClass ? '.' + CSS.escape(firstClass) : '');

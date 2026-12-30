@@ -1,22 +1,5 @@
-/* cart-drawer: opens the overlay-dialog from the header cart link and restores focus on close (Esc, backdrop: overlay-dialog.js).
-   The cart-update logic lives in cart-drawer-update.js (ES module), imported once on first open or first cart:refresh
-   from data-update-src; attach(el, signal) returns { refresh, commit, … }. A failed import is swallowed (no retry): the drawer still opens/closes.
-   Until the module is attached (or after a failed import), this loader does the +/- buttons itself (only the number in
-   the field changes), stops Enter in a quantity field and notes a number typed there; each touched field is handed to
-   commit() once attached. A note typed meanwhile is saved by this loader (cart/update.js, keepalive) on change, on
-   closing its dialog; on pagehide the edited note that still has focus gets a change event, for this loader or the
-   attached module. The module attaches once that write has answered, or after 5 s.
-   After a failed import and a failed save the loader says it is not saved (the text stays and goes with Checkout).
-   Closing the drawer closes an open tool dialog.
-   A press on [data-line-edit] writes the line's key and URL on the dialog it opens (data-edit-key, data-edit-url).
-   Tool dialogs are children of this element AFTER the drawer dialog, never inside it (WebKit: Tab leaves a nested modal
-   dialog), so the drawer dialog must stay the first dialog in the element.
-   The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
-   On the cart page (<cart-page> in the DOM, upgraded or not) the header link stays a plain link: nothing is added to
-   it or intercepted.
-   Theme editor: the drawer is open while its section, or a block in it, is selected, on the cart page too. The editor
-   selects again after each re-render, so the new element opens by itself.
-   One instance per page (overlay-group). Listeners are removed with one AbortController on disconnect. */
+/* cart-drawer: opens the drawer from the header cart link; cart-drawer-update.js is imported once (full URL); until then or on failure this loader covers edits.
+   Tool dialogs must come after the drawer dialog, never inside it (WebKit: Tab leaves a nested modal), so the drawer dialog stays the element's first dialog. */
 if (!customElements.get('cart-drawer')) {
   const triggerSelector = '[data-cart-drawer-trigger]';
   const NOTE = '#CartDrawer-Note';
@@ -37,9 +20,8 @@ if (!customElements.get('cart-drawer')) {
       this.sentNote = null; // the newest note this loader sent; null: none, or it failed
       this.noteSave = null; // settles when the writes of the note have answered
       this.addEventListener('change', (event) => this.keepNote(event.target), { signal });
-      // left while still typing: Chrome and Safari send no change event then, so it is sent here, to this loader or the
-      // attached module, whichever saves the note. Only the focused field: any other text there may be one the browser
-      // restored, older than the cart's
+      // Chrome and Safari send no change event for a field left while still typing, so it is sent here to whichever saves the note.
+      // Only the focused field: any other text may be one the browser restored, older than the cart's.
       window.addEventListener('pagehide', () => {
         const field = document.activeElement;
         if (!field?.matches(NOTE) || !this.contains(field) || (this.api && field.value === field.defaultValue)) return;
@@ -91,11 +73,8 @@ if (!customElements.get('cart-drawer')) {
         this.keepNote(this.querySelector(NOTE));
         this.warnUnsavedNote();
       }, { signal });
-      // Only the Checkout button may send the drawer form. Enter in a quantity field submits with that same button
-      // as submitter, so it cannot be told apart here: it is stopped on keydown (holdEnter, then the module).
-      // The module listens on this same element but is attached later, so no click, keydown or change is handled twice.
-      // Forms inside the app area belong to the apps and must submit normally (the target is the form, not the button).
-      // So do the quick add forms of the empty-cart suggestions: product-card.js skips a submit already prevented.
+      // Only Checkout may send the drawer form; Enter in a quantity field submits with that same button as submitter, so it is stopped on keydown instead.
+      // App forms and quick add forms in the drawer must be left alone (the target is the form; product-card.js skips a submit already prevented).
       this.addEventListener('submit', (event) => {
         if (event.target.closest('[data-cart-apps], cart-drawer-empty')) return;
         if (!event.submitter || event.submitter.name !== 'checkout') event.preventDefault();

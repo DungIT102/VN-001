@@ -1,13 +1,6 @@
 {%- doc -%}
-  Buying area of the product page: quantity control, "Add to cart", Shopify's accelerated checkout buttons (wallets) and its installments banner. When the block setting is on, a sold-out variant shows the "Notify me" form instead (the buying form stays in the page, hidden), and the result of a posted request shows above the buying controls of any variant. With the sticky bar setting on, the bar (snippets/sticky-buy.liquid) follows the region. The region carries data-sold-out when the variant is sold out or does not exist.
-  In a section with a product setting (featured-product) neither the sticky bar nor the installments banner is printed: both are for the product of the page.
-  The product page script replaces the element marked data-product-region="buy" when the variant changes.
-  The ids and the form are made for one buying area per section, so sections/main-product.liquid and snippets/product-info.liquid keep the first visible one only (with its sticky bar), using the main-product:buy comments around it, which it then removes. A second block is an empty wrapper, with a hint in the theme editor.
-
-  Needs closest.product from the caller (falls back to the global product). The form id matches the one the variant picker points to.
-
-  @example
-  {%- content_for 'blocks', closest.product: product -%}
+  Buy area (quantity, add to cart, wallets, installments, Notify me, sticky bar); script swaps data-product-region="buy" on variant change.
+  One per section via main-product:buy comments; ids match the variant picker; no sticky bar or installments when a section has a product setting.
 {%- enddoc -%}
 
 {%- liquid

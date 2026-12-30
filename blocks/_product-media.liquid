@@ -1,21 +1,8 @@
 {%- doc -%}
-  Product gallery: a carousel of the product media (images, videos, 3D models) with optional thumbnails,
-  and an optional zoom button that opens a full-screen dialog holding a second carousel with the images only.
-  Only the media matching the selected variant's color are shown (see snippets/media-for-color.liquid); all of them
-  when none matches, and all the 3D models when no model matches. The media of the selected variant comes first.
-  The first media shown is the likely LCP: it loads eagerly with high priority. The root carries data-media-key, the ids of the media shown, in order.
-  In the grid layout the same markup is a two-column grid on wide screens and a swipeable carousel on phones:
-  no thumbnails or dots, a "1/N" counter, and one zoom button per image slide.
-  A 3D model shows its cover image and opens on demand (see snippets/product-model.liquid); a product with a model also
-  gets the "View in your space" button under the frame (see snippets/product-model-ar.liquid).
-  Rendered as the static block "media" of the main-product section.
-
-  Needs closest.product from the caller (falls back to the global product).
+  Static "media" block of main-product: carousel of media filtered by variant color (snippets/media-for-color), optional zoom, 3D and AR; grid layout.
+  The first media shown is the likely LCP (eager, high priority); root data-media-key lists shown media ids in order.
 
   @param {string} [media_layout] - 'grid' for the grid layout; anything else (default) is the slideshow
-
-  @example
-  {%- content_for 'block', type: '_product-media', id: 'media', closest.product: product, media_layout: section.settings.media_layout -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -234,29 +221,8 @@
   {%- endif -%}
 </div>
 
-{% comment %}
-  .product-media__frame: ratio 5/6 = design 580x695 (P01); container-type size lets the track take the frame height (100cqb) so mixed image ratios never shift the layout (CLS 0); contain keeps the whole image, the grey frame shows as letterbox like the design
-  .product-media__zoom: button background = frame background (CM2) so it is invisible on grey yet keeps the icon at 3:1 over any photo
-  .product-media__zoom-label: always laid out at its final box (absolute, left of the button, button rect unchanged) and only opacity flips 0 to 1 on hover/focus-visible, so no layout shift (CLS 0); opacity keeps the text in the accessibility tree as the button name (visibility/display would drop it, WCAG 2.5.3); pointer-events none so the hidden chip neither blocks the image nor triggers the button :hover; no transition (byte budget; also 0 motion under reduced motion); text color inherits from the button; font, size and line-height come from the body-sm class on the span. Left side, bg-secondary chip, uppercase, 12 padding, 4 gap: own choice, designer needs to confirm (P05 shows the label right of the plus, which would leave the frame at 24 inset)
-  .product-media__frame:has([aria-current='true'][data-media-type]:not([data-media-type='image'])) .product-media__zoom: hides the zoom button (visibility, so no Tab stop, no layout shift) while the selected thumb is video/external_video/model; limit: plain dots (show_thumbnails off) carry no data-media-type, so the button stays visible there
-  .overlay-dialog--modal.product-media__dialog: two classes beat .overlay-dialog--modal (width) and .overlay-dialog (max-height) whatever the bundle order, no !important; --stf-od-inset 0 lets the dialog fill the viewport; 0px keeps a unit because overlay-dialog subtracts it inside calc()
-  .product-media__dialog .overlay-dialog__header: close button floats over the image like P06, so the panel keeps one row (body)
-  .product-media__dialog .carousel: position static makes the sides controls center on the dialog, not on the tall scrolling content (sticky buttons); the body still scrolls the image
-  .product-media__frame: --stf-product-media-zoom-room = the room of the zoom button (its inset + its size + 8 gap)
-  .product-media__frame: --stf-product-media-zoom-size and -inset stop the zoom button from doubling with text at 200%, where it covered the 3D button and the 3D error text. Size: 17.7cqi = 44px in a 249px frame, the narrowest one (320px screen with a scrollbar), so 44 always wins at the normal text size. Inset: 24 as soon as the frame is 24 wider than 15rem (2 x 120), as on phones at the normal text size; 4 in a frame of 15rem or less, that is with enlarged text, where the error layout of snippets/product-model.liquid needs the height (same 15rem there; change both together)
-  .product-media__frame > * (from 48em, frame of 18rem or more): the zoom button sits in the bottom right corner, so the dots or thumbnails keep its room free, and the viewer buttons go back to their default place. From 48em a frame narrower than 18rem means enlarged text (rem follows it): the row and the button do not fit side by side there, so the button stays in the top right corner as on phones
-  .overlay-dialog--modal.product-media__dialog: carousel variables give the zoom prev/next 48px light-grey buttons with dark arrows (P06); 32 = nearest token to the design 30px edge
-  .product-media__frame:not(.product-media__frame--grid): --stf-carousel-fg and -ring = dark arrows and dots with a white outline (FIX-81 H2, snippets/carousel.liquid); the grid keeps its scrim controls
-  .product-media__image: height 100% overrides height:auto of base.css img: the track has a fixed height (100cqb) and object-fit: contain needs the image box to fill it
-  .product-media__zoom-image: width 100% below 48em, 55% from 48em = design 711 of 1303 (P06); narrower than the frame so left/right keys belong to the carousel and up/down scroll the body
-  .product-media__zoom: top right below 48em, bottom right from 48em; below 48em the thumbnail row (up to 12 dots, 288px) spans the frame bottom and the controls-end gap only applies from 48em, so a bottom right button would cover the dots (WCAG 2.5.8); no mobile design yet
-  .product-media__frame--grid: a Liquid class rather than a relational selector, so Safari < 15.4 does not clip the grid; grid layout tile ratio 4/5 (video 535x667), on phones too. From 48em the frame stops clipping (no size container, no fixed ratio, visible overflow) so the grid can grow; no grey so the 2px gutter shows the page
-  .carousel--static-wide .product-media__slide: position relative holds the zoom button; images fill the tile (cover), video and 3D keep contain on the grey tile. From 48em each tile is 4/5; min-height 0 stops the image ratio from stretching it
-  .carousel--static-wide [data-media-type='model'] .product-media__image: the cover of a 3D model keeps its whole shape, like the viewer that replaces it
-  .product-media__frame:has(> .product-media__zoom):not(:has(.carousel__dot--thumb)): with plain dots the zoom button can sit in the top right corner (phones, enlarged text), so the viewer buttons go one row below it (the reserve is the same 24 + 44 + 8)
-  .product-media__open: covers the image; width/height needed because a button does not stretch from inset alone; reset of background/border/padding comes from base.css; cursor overrides base.css button
-  .product-media__open:focus-visible: ring drawn inward (the tile can touch the viewport edge): light outline plus solid dark inset shadow, so one of the two reaches 3:1 on any photo; forced-colors keeps the outline
-{% endcomment %}
+{% comment %} Fixed-ratio frame keeps CLS 0; zoom label stays in the a11y tree (opacity only) and zoom button must not cover dots, 3D button or error at 200% text.
+  Keep the 15rem threshold in step with snippets/product-model; the grid layout uses a Liquid class so Safari < 15.4 does not clip it. {% endcomment %}
 {%- stylesheet -%}
   .product-media__frame {
     --stf-carousel-height: 100cqb;

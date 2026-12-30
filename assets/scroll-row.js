@@ -1,12 +1,5 @@
-/* scroll-row: the arrow buttons, the mouse drag and the position dots of a horizontal list; CSS owns the scrolling,
-   snapping and smoothness. An IntersectionObserver on the items (no layout read while scrolling) marks the ends
-   (aria-disabled on the arrow, not disabled: focus stays; data-static on the root when both are in view) and, in a row
-   with [data-row-dots], the current position (aria-current). Without dots only the first and last item are watched.
-   Images ahead (RowPreload): once the page has loaded, the visitor has scrolled and the row is one screen away or
-   nearer, the images of the items in view load first, then those of the next item (of the next two when more than one
-   item fits). An item counts as reached as soon as any of it shows. A row hidden while it waits (another tab, a closed
-   dialog) drops that wave and starts a new one once it shows again. Never with data saver.
-   Public: data-preloaded on the root and the bubbling event "scroll-row:preloaded", both once a wave has finished. */
+/* scroll-row: arrows, drag and dots of a horizontal list (CSS scrolls); end arrows use aria-disabled so focus stays, and images are preloaded ahead.
+   RowPreload runs after load and scroll when near, never with data saver; it sets data-preloaded and fires scroll-row:preloaded. */
 const PAGE_SHARE = 0.9; // of the visible width, so the item cut off at the edge stays in view after a step
 const FULLY_SEEN = 0.99; // sub-pixel widths keep a whole item just under 1
 const DRAG_THRESHOLD = 5; // px of horizontal travel; up to it the press is still a click
@@ -159,9 +152,8 @@ class RowPreload {
   }
 }
 
-/* Mouse drag (touch and pen keep the native swipe). Dropped, the row goes to the next item edge the way it was dragged,
-   or to the nearest one after a short drag. data-dragging lasts from the threshold until the row has come to rest there:
-   CSS turns snapping off meanwhile, and removing it earlier makes the row jump. */
+/* Mouse drag only (touch and pen keep native swipe); on drop the row goes to the next item edge that way, or the nearest after a short drag.
+   data-dragging stays until the row rests so CSS keeps snapping off; removing it earlier makes the row jump. */
 class RowDrag {
   constructor(row, list, signal) {
     this.row = row;

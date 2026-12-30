@@ -1,39 +1,5 @@
-/* carousel-slider: prev/next/dots/keys over a scroll-snap track, loops around.
-   Axis comes from the computed scroll-snap-type (CSS decides), read on connect and when 48em flips (a carousel may change axis per viewport).
-   Layout is read on a step, wheel, touch move, key press and when the autoplay timer fires; IntersectionObserver callbacks
-   read none. Autoplay stops, shown like the Pause button, once the visitor scrolls a slide taller than the frame by hand
-   (touch, wheel, keys), until the slide changes or Play is pressed.
-   Current slide: SHOWN_SHARE of the slide, or of the frame, in view (a slide may be taller than the frame), see SHOWN_STEPS.
-   Glide: data-glide on the root = every step slides exactly one frame (CSS keyframes, JS only writes state). go() sets
-   data-sliding on the root (CSS turns snap off), jumps the track to the target, then puts data-slide-move plus
-   --stf-carousel-move-from/-to (full translate values) on the leaving and arriving slide. A vertical track moves both by the
-   same px distance, edge to edge, as a slide may be taller than the frame. endSlide() removes all of it;
-   it runs on animationend/animationcancel of the arriving slide, any user input, a new step, instant moves,
-   axis change, reduced motion and disconnect. Reduced motion, 'instant' and gallery (no data-glide) keep plain scrolling.
-   Progress (data-progress, every viewport): the current dot bar shows time to the next slide. JS writes --stf-carousel-interval
-   and data-running (CSS animates / holds). Pauses keep the time left (this.remaining) and resume from it; any slide change
-   or Play restarts the full interval. Mouse focus does not pause here (a click leaves focus on the button, the bar would
-   stand still for good); only :focus-visible does. Without data-progress the timer restarts in full on every sync, as before.
-   Wheel: on a vertical track (CSS decides) the wheel listener is not passive and one gesture moves one slide; at the first
-   and last slide the event is left alone (once that slide is read, see below), so the page scrolls on. CSS alone is not enough:
-   Chromium snaps a 100px notch back, so the visitor is stuck and the page does not move either. See onWheel(). Other tracks
-   keep a passive listener.
-   Reading (vertical track): a slide that cannot be seen at once (taller than the frame, or the frame taller than the window,
-   see isReadInParts()) is scrolled through by the wheel and the arrow keys on the track before they change slides, see
-   scrollThroughSlide(); a step back lands on its end. What the sticky header covers (the root's scroll-padding-top) does not
-   count as seen. Autoplay is held only for a slide taller than the frame. On the track, PageUp/PageDown/Space at its
-   first/last position scroll the page. Keys on the dots and buttons only step.
-   Hooks for state code (autoplay): this.go(index, behavior), this.index, this.slides, this.signal.
-   Follow: data-carousel-follow inside a <dialog> jumps on overlay:open to the slide (data-media-id) holding the clicked
-   [commandfor=dialog.id] opener; an opener outside any slide: the slide shown by the carousel next to it, read via its
-   public index/slides; no match = slide 0.
-   Static: data-static-wide from 48em = a plain list laid out by CSS. No observer, go() and keys do nothing, the track
-   is not a Tab stop and nothing is announced as a carousel or slide; below 48em it is a carousel again.
-   Players and 3D models: a slide holding an iframe, a <video controls> or a <product-model> is inert while it is not the current
-   one, so Tab never lands on a control out of view (the browser would scroll to it and change the slide). Leaving such a slide
-   hands the focus it held to the track and pauses its player in place (the visitor presses play to go on); an open model closes
-   itself once out of view (product-model.js). Background videos (no controls, slide-video.js) are left alone.
-   Images ahead: data-preload-ahead on the root, see SlidePreload. */
+/* carousel-slider: prev/next/dots/keys over a looping scroll-snap track; CSS decides the axis, and data-glide makes JS only write state for CSS keyframes.
+   On a vertical track the wheel listener is not passive: CSS alone leaves the visitor stuck (Chromium snaps a 100px notch back), see onWheel(). */
 if (!customElements.get('carousel-slider')) {
   const PLAYER = 'iframe, video[controls]';
   const MODEL = 'product-model';
@@ -75,9 +41,8 @@ if (!customElements.get('carousel-slider')) {
     return Promise.race([image.decode().catch(() => {}), late]).finally(() => clearTimeout(timer));
   };
 
-  /* Asks for the images of the slides around the current one before they are swiped to: after "load", while the carousel
-     is one screen away or nearer (never in a closed dialog), one slide after another; a new slide shown starts a new wave,
-     which takes over. Only <img>: no video or model file. Not for a static list, and never with data saver. */
+  /* Preloads images of slides around the current one, one slide at a time, after load while the carousel is near; a new slide starts a new wave.
+     Only img elements (no video or model files); never in a closed dialog, for a static list or with data saver. */
   class SlidePreload {
     constructor(carousel, signal) {
       this.carousel = carousel;
@@ -423,9 +388,8 @@ if (!customElements.get('carousel-slider')) {
       EMBED_PAUSE_COMMANDS.forEach((command) => player.contentWindow?.postMessage(command, '*'));
     }
 
-    // In a static list any player can be in use, not only the one of this.index: a phone turned upright keeps it on screen.
-    // Several can play at once: the one holding focus wins. Accepted limit: a YouTube or Vimeo iframe that lost focus is not
-    // recognized as playing, since its state is not readable from here
+    // In a static list any player can be in use, not only this.index; of several playing at once, the one holding focus wins.
+    // Accepted limit: a YouTube or Vimeo iframe that lost focus is not recognized as playing, as its state is not readable from here.
     usedPlayerIndex() {
       if (!this.hasAttribute('data-static-wide')) return null;
       const findPlayer = (isUsed) => this.slides.findIndex((slide) => {

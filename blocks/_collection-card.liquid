@@ -1,7 +1,6 @@
 {%- doc -%}
-  Collection card for the collection list page and the featured collections section: one link wrapping the collection image and its name.
-  Rendered as a static block inside a loop; every card shares this block's id and settings, so no HTML id is derived from block.id.
-  Needs closest.collection from the caller.
+  Collection card (one link with image and name), rendered in a loop as a static block; needs closest.collection from the caller.
+  All cards share one block id, so no HTML id is derived from block.id.
 
   @param {number} index - Required. 1-based position of the card on the page.
   @param {number} eager_count - Required. Cards with index up to this value load their image eagerly (first row).
@@ -10,9 +9,6 @@
   @param {number} columns_desktop - Required. Columns on large screens, used for the image sizes attribute.
   @param {number} columns_mobile - Required. Columns on small screens (1 or 2).
   @param {string} [sizes] - Image sizes attribute for a caller whose cards are not a column grid; replaces the one built from the columns.
-
-  @example
-  {%- content_for 'block', type: '_collection-card', id: 'collection-card', closest.collection: collection, index: 1, eager_count: 3, position: 'outside', ratio: 'portrait_3_4', columns_desktop: 3, columns_mobile: 1 -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -84,12 +80,7 @@
   {%- endstyle -%}
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .collection-card: overrides base.css a color
-  - .collection-card: a: base.css has no link reset
-  - .collection-card__image: overrides base.css img { height: auto } to fill the ratio box
-{% endcomment %}
+{% comment %} Undoes base.css link color (no link reset there) and img height auto so the image fills the ratio box. {% endcomment %}
 {%- stylesheet -%}
   .collection-card {
     display: block;

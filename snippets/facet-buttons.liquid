@@ -1,15 +1,11 @@
 {%- doc -%}
-  Renders the button that opens the filter panel and the button that opens the sort menu (the two dialogs of
-  facet-dialogs). Place it first in a toolbar inside <collection-facets>, which updates the number of active filters
-  and the sort label. With a sort button the host must set --stf-od-anchor to a dashed ident unique to the instance.
+  Buttons that open the filter panel and sort menu of facet-dialogs; place first in a toolbar inside <collection-facets>.
+  With a sort button the host must set --stf-od-anchor to a dashed ident unique to the instance.
 
   @param {string} [panel_id] - Id of the filter panel; blank prints no Filter button
   @param {number} [active_count] - Number of removable filters in effect; printed next to "Filter" when above 0
   @param {string} [sort_id] - Id of the sort menu; blank prints no sort button
   @param {string} [sort_label] - Name of the sort option in effect, not escaped
-
-  @example
-  {%- render 'facet-buttons', panel_id: 'FacetDrawer-main', active_count: 2, sort_id: 'FacetSort-main', sort_label: 'Featured' -%}
 {%- enddoc -%}
 
 {%- if panel_id != blank -%}
@@ -45,13 +41,8 @@
   </button>
 {%- endif -%}
 
-{%- comment -%}
-  CSS notes (kept out of the shipped stylesheet):
-  - class names: main-collection__* is kept from the section this markup came from, so its HTML did not change (PRD-35); rename in the refactor
-  - .main-collection__filter-button: uppercase is fixed on purpose (the look measured before FIX-33); it no longer follows the menu text settings, which belong to the menu
-  - .main-collection__sort-button: pushed to the end below 48em when a Filter button exists; anchor of the sort menu (--stf-od-anchor is set per instance in the style tag of the host)
-  - .main-collection__sort-button, .main-collection__size: 16px divider (border image, so the 44px target keeps its height) before each control that follows another, from 48em. The grid size control of main-collection is listed here because it only takes the divider when it follows one of these buttons
-{%- endcomment -%}
+{%- comment -%} The main-collection__* class names are kept so the HTML stays unchanged (PRD-35).
+  The sort button is the sort menu anchor; the filter button's uppercase is fixed on purpose, not tied to menu settings. {%- endcomment -%}
 {%- stylesheet -%}
   .main-collection__filter-button,
   .main-collection__sort-button {

@@ -1,39 +1,5 @@
-/* cart-drawer-update: lazy ES module loaded by cart-drawer.js (data-update-src) on first open or first cart:refresh.
-   attach(el, signal, scope = DRAWER) wires the cart updates (Cart AJAX API: /cart/change.js with bundled section HTML, /cart/update.js for the note)
-   and returns { refresh, announce, enqueue, say, commit, currentKey, reportLine } (announce('added') reads the "added" live string of the
-   last refresh; empty after a failed or aborted refresh, so it stays silent). Every listener and request is tied to
-   `signal` (aborted in disconnectedCallback). commit(field, kind) sends the number of a quantity field as if it had
-   just been entered; kind ('field' | 'increase' | 'decrease') says which control gets focus back. Only the drawer
-   loader calls it, for what was pressed before this module was attached.
-   enqueue(job, key?), say(text) and reportLine(key, text) are for the lazy tool modules: a tool is a [data-cart-tool]
-   dialog (or details) whose [data-cart-tool-src] module is import()ed when it opens, then attach(el, api, signal) returns { submit(controlId) }.
-   job({ post, readCart, lineKey, sectionId }) resolves { isChanged, html, staleText? } and runs while no other cart write is
-   in flight; enqueue settles after the cart is redrawn, and rejects when the job failed or the old cart is still on
-   screen. readCart(change?) resolves the lines of /cart.js or rejects; lineKey() is the
-   server's key of the line enqueued with (key: as printed), moved along by each response, falsy when that line is lost.
-   post(path, body, heir) with cart/change.js: heir is the key of the line that takes the place of a line set to 0, so that
-   focus and data-edit-key move on to it; readCart({ key, quantity: 0, heir }) does the same when that answer never came.
-   Until the redraw the numbers printed on those two lines mean nothing: a press there is not sent, but said, and redrawn.
-   A saved job whose redraw fails twice is reported on its line, because the old cart is still on screen: with staleText,
-   the tool's own sentence for that, else the network error.
-   reportLine writes a failure on its line after the last redraw (said instead when the line is gone).
-   A redraw keeps open tools, typed text and focus, and fires cart-tools:swap on el.
-   The drawer's tools are dialogs (dialog[data-cart-tool]) after the drawer dialog, not inside it, so outside the redrawn
-   regions, opened by a command="show-modal" button that may be redrawn: closing one saves the note and gives focus back
-   (not when the drawer around the button is closed); one whose button is gone is closed. A dialog opened from a cart line
-   carries data-edit-key, written by the loader on the press: the key printed on that line, moved along by each redraw
-   (empty: the line is gone). Its button is the one of that line only. currentKey(key) gives the server's key of a printed one.
-   A note that could not be saved stays typed, is shown on every scope.noteError match and said once. An open tool dialog
-   locks scope.live: the latest sentence (and line refusals) is held and written when the dialog closes.
-   scope maps roles to CSS selectors inside el (content, live, items, empty, note, noteError?, count?, title?, footer?) plus errorPrefix
-   (id prefix of the per-line error node, searched inside el). Optional keys switch their step off when absent, so the
-   cart page can reuse the module. Without content attach is a no-op.
-   Fires cart:updated on document ({ detail: { source: el.id } }) once per chain with >= 1 successful change/update
-   (a tool job that fails after a write counts); never from refresh() alone. aria-busy="true" on scope.content while a request runs.
-   Every request gives up after REQUEST_LIMIT_MS, its answer included, and takes the failure path of its caller. On pagehide a
-   note still waiting in the queue is sent at once.
-   Line keys are not stable (an automatic discount gives a line a new key after a change), so every key held here is
-   moved to the new one after each response; a line that cannot be told apart is dropped and the cart redrawn. */
+/* cart-drawer-update: lazy module with the cart writes of drawer and cart page; returns refresh, enqueue and say APIs; all listeners and requests die with signal.
+   Line keys are unstable and tool dialogs must stay outside the redrawn regions: move every held key on after each response, and keep focus and typed text. */
 const DRAWER = {
   content: '#CartDrawer-Content',
   live: '#CartDrawer-Live',
@@ -80,11 +46,8 @@ const byId = (el, id) => el.querySelector('#' + CSS.escape(id));
 const variantOf = (key) => key.split(':')[0];
 const REMOVED = ''; // a line the customer removed: gone like a lost one (null), but nothing to report
 
-// Old key -> new key after a cart write, for lines [{ key, quantity }] in cart order. A re-keyed line is matched by
-// position (same count, variant and quantity; for the changed line the quantity just sent), else only when it is the
-// single re-keyed line of its variant on both sides. null: it cannot be told apart, so it must not be written to.
-// Position relies on the server keeping the line order: measured 2026-12-23 with 2 and 3 discounted lines of one
-// variant, 23 writes (quantity up / down / equal, discount code applied / removed), 0 reorders.
+// Old key to new key after a cart write; null means the line cannot be told apart, so it must not be written to.
+// Matching by position relies on the server keeping line order (measured 2026-12-23: 23 writes on 2 and 3 discounted lines of one variant, 0 reorders).
 function matchKeys(before, after, change) {
   const oldKeys = new Set(before.map((line) => line.key));
   const newKeys = new Set(after.map((line) => line.key));
@@ -342,8 +305,7 @@ export function attach(el, signal, scope = DRAWER) {
     serverLines = after;
   };
 
-  // Clear, then write on a later tick so an identical repeated string is still announced.
-  // A tool dialog locks the live region: nothing is written while one is open, and overlay:close calls again.
+  // Clear, then write on a later tick so an identical repeated string is still announced; nothing is written while a tool dialog is open (overlay:close retries).
   // The note failure joins at write time, so it counts as said only once it is in the region.
   const say = (text) => {
     if (text) pending = text;

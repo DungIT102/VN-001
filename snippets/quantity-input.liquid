@@ -1,5 +1,5 @@
 {%- doc -%}
-  Renders the quantity control of a cart line: a number input named "updates[]" (submitted with the surrounding cart form) and, optionally, minus/plus buttons that need script to work.
+  Quantity control of a cart line: number input "updates[]" (submitted with the cart form) and optional minus/plus buttons that need script.
 
   @param {number} quantity - Required. Current quantity of the line.
   @param {string} product_title - Required. Product title; it is part of the accessible names.
@@ -10,9 +10,6 @@
   @param {string} [name] - Name of the number input; defaults to 'updates[]' (cart line update). Use 'quantity' for an add-to-cart form.
   @param {boolean} [mark_min] - With stepper: when quantity is at or below min, the minus button gets aria-disabled="true" (not the disabled attribute, so keyboard focus is kept). Script keeps it in sync afterwards. Default false: markup unchanged.
   @param {string} [error_id] - Id of the line error paragraph; linked with aria-describedby.
-
-  @example
-  {% render 'quantity-input', quantity: item.quantity, product_title: item.product.title, key: item.key, stepper: true %}
 {%- enddoc -%}
 
 {%- liquid
@@ -58,14 +55,8 @@
   {%- endif -%}
 </div>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .quantity-input: FR-CD-2: design 105 x 32; 32 + 40 + 32 + 2 border = 106
-  - .quantity-input__field: base.css gives input an opaque bg
-  - .quantity-input__field width: 4.5ch fits 4 digits at the 16px iOS size, up to 2px letter spacing; size-40 still wins at 12px.
-  - .quantity-input__button, .quantity-input__field: 2.4.7: keep the focus ring uncropped when the overlay-dialog body scrolls the target into view.
-  - .quantity-input__button[aria-disabled='true']: spec 4 minus at minimum is #B9BBBF (unmapped, CM12); --stf-opacity-50 on the glyph is the nearest token and follows the scheme. A disabled control is exempt from 1.4.11 contrast; state is also exposed by aria-disabled and the not-allowed cursor, and the focus ring from base.css stays.
-{% endcomment %}
+{% comment %} The field fits 4 digits at the 16px iOS size; scroll margins keep focus rings uncropped in the dialog body (2.4.7).
+  The disabled minus is faded but stays focusable, with aria-disabled and a not-allowed cursor. {% endcomment %}
 {%- stylesheet -%}
   .quantity-input {
     display: inline-flex;

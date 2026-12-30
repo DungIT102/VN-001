@@ -1,17 +1,11 @@
 {% doc %}
-  Newsletter sign-up form (Shopify `customer` form) with its success and error states.
-  Shared by the newsletter popup and the footer. After a successful post it renders only the success message
-  (`<p id="<id_prefix>-Success">`, no `<form>`); otherwise it renders the form, with the error message after a failed post.
-  The caller can detect the state from the captured output: it contains `id="<id_prefix>-Success"` after success
-  and `aria-invalid="true"` after an error.
+  Newsletter sign-up form shared by the popup and footer; after a successful post only the success message renders, without a form.
+  Callers detect state from the output: id="<id_prefix>-Success" for success, aria-invalid="true" for an error.
 
   @param {string} id_prefix - Prefix for element ids: `<id_prefix>-Form`, `-Email`, `-Error`, `-Success`
   @param {string} [variant] - `popup` (default) or `inline`. After an error, only `popup` puts `autofocus` on the email input; `inline` (footer) keeps `aria-invalid` and `aria-describedby` but does not steal focus
   @param {string} button_label - Visible label of the submit button (already translated)
   @param {string} [class_prefix] - Extra BEM prefix for legacy classes, e.g. `newsletter-popup` gives `newsletter-popup__form`
-
-  @example
-  {% render 'newsletter-form', id_prefix: 'NewsletterPopup', variant: 'popup', button_label: label, class_prefix: 'newsletter-popup' %}
 {% enddoc %}
 
 {%- liquid
@@ -90,29 +84,8 @@
   {{- nf_markup -}}
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .newsletter-form--popup > div, .newsletter-form--inline > div: not ours. Shopify appends an empty-looking div (hCaptcha, 0px tall) to the
-      form once the email field is used, and as a grid or flex item it added one more gap (12px). Out of flow, not hidden: hCaptcha must
-      keep running. By tag, so it does not depend on a third-party class. The theme must not add a direct child div to this form
-  - .newsletter-form--inline: One row, field:button = 2:1. The button drops below, both full width, when the two minimum widths
-      no longer fit (enlarged text, long label, WCAG 1.4.4). Flex, not a container query: the break depends on the label length
-  - .newsletter-form--inline .newsletter-form__input: 99999 takes all the free space of a shared row, so the button stays at its third.
-      At least 8rem, capped at 100%: at 200% text 8rem is wider than a 320 screen allows
-  - .newsletter-form--inline .newsletter-form__submit: basis = a third of the row without the gap; grow 1 fills the row when it is alone.
-      A plain 2:1 grow would be off, padding counts before the space is shared. fit-content = one-line label, capped at the row, so a longer label wraps.
-      max-content would run off the screen
-  - .newsletter-form--inline .newsletter-form__error: DOM order is field, error, button; order 1 keeps field + button together and puts
-      the error on its own row last. anywhere, not break-word: a long unbroken string must not widen the auto grid column of the footer block.
-  - .newsletter-form__input: FR-NP-1
-  - .newsletter-form__input: typed text stays as entered; .body-sm uppercase applies only to the placeholder
-  - .newsletter-form__submit: same height as the input; button.liquid reads var(--stf-bh)
-  - .newsletter-form--inline .newsletter-form__input: Inline (footer) is inverted: field uses scheme text as background, so its edge is field vs footer (FR-NP-1).
-      Beats base.css input / ::placeholder colours by specificity (0,2,0 vs 0,0,1; ::placeholder 0,2,1), not by load order
-  - .newsletter-form--inline .newsletter-form__input::placeholder: base.css placeholder is text-secondary: too faint on the inverted field
-  - .newsletter-form__input[aria-invalid='true']: Error cue beyond colour (1.4.1): thicker border + message text. Fixed height, so no layout shift.
-      Border stays visible in forced-colors (system colours); the 2px vs 1px width still tells error from default there.
-{% endcomment %}
+{% comment %} Shopify appends an hCaptcha div to the form: it is taken out of flow, not hidden, and the theme must not add a direct child div to the form.
+  Inline layout wraps by flex when labels or text grow (WCAG 1.4.4); errors show a thicker border and text, not colour alone. {% endcomment %}
 {% stylesheet %}
   .newsletter-form--popup {
     display: grid;

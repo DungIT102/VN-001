@@ -1,11 +1,5 @@
-/* collection-facets: loader of the collection filters and sorting; the update logic is collection-facets-update.js,
-   import()ed on the first intent on a filter or sort control. This file owns every listener and turns each action into
-   the state of the filter form, so nothing is lost while the module loads: actions are queued and replayed in order.
-   The two price sliders (0-100) have no name: they only drive the two price fields, which are what is sent.
-   isPriceDirty = a price was edited and not sent yet; the module then leaves the price fields alone.
-   api: undefined = not ready, null = import failed (the form is submitted and links are followed natively).
-   renderedUrl = the URL the markup on screen was made from; targetUrl = the URL last asked for. The module updates both.
-   The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL. */
+/* collection-facets: loader of filters and sorting; it owns every listener, queues actions and replays them once collection-facets-update.js is imported.
+   api undefined = not ready, null = import failed (native submit and links); isPriceDirty tells the module to leave the price fields alone. */
 if (!customElements.get('collection-facets')) {
   const FORM = '[data-facets-form]';
   const SIZE = '[data-columns]';

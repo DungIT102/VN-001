@@ -1,11 +1,7 @@
 {%- doc -%}
-  App area of the cart page and the cart drawer (static block). Takes app blocks and Custom Liquid and prints nothing
-  while they output nothing.
+  App area of the cart page and drawer (static block): takes app blocks and Custom Liquid and prints nothing while they output nothing.
 
   @param {string} [placement] - 'page' on the cart page; leave out in the cart drawer.
-
-  @example
-  {% content_for 'block', type: '_cart-apps', id: 'cart-apps', placement: 'page' %}
 {%- enddoc -%}
 
 {%- capture area_content -%}

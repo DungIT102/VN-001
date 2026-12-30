@@ -1,17 +1,10 @@
 {%- doc -%}
-  The "Notify me" request of a product: a contact form that sends the customer's email, with the product details, to the store. Nothing is sent to the customer automatically.
-  Shopify returns to the page without the variant after posting, so call it for every variant and let it decide what to print:
-  - posted: a confirmation, for any variant;
-  - invalid, sold-out variant: the open disclosure, with the typed email and the error;
-  - invalid, available or missing variant: a notice that the request was not sent;
-  - otherwise: the closed disclosure for a sold-out variant, nothing for the others.
+  "Notify me" contact form sending the customer's email and product details to the store; nothing goes to the customer automatically.
+  Shopify returns without the variant after posting, so call it for every variant and let it decide what to print.
 
   @param {product} product - Required. Product the request is about.
   @param {variant} [variant] - Variant the page shows. Nil when the chosen combination does not exist.
   @param {string} form_id - Required. Id of the form, also the URL fragment Shopify returns to; the result notice takes it over when it replaces the form. Must be unique on the page: include the section id.
-
-  @example
-  {% render 'notify-form', product: product, variant: product.selected_or_first_available_variant, form_id: 'NotifyForm-123' %}
 {%- enddoc -%}
 
 {%- liquid
@@ -93,18 +86,8 @@
   </details>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .notify-form__form, __success, __failure: targets of the URL fragment after posting; the margin keeps them clear of the sticky header
-  - .notify-form__form > div: not ours. Shopify appends a 0px tall div (hCaptcha) once the email field is used, and as a grid item it added
-      one more gap (8px). Out of flow, not hidden: hCaptcha must keep running. The theme must not add a direct child div to this form
-  - .notify-form__toggle: same height, radius and type as the "Add to cart" button it replaces, outlined; the ::-webkit-details-marker rule removes the Safari triangle
-  - .notify-form__submit: filled primary button; width because a flex button still shrinks to its text
-  - .notify-form__success / __failure: focus lands here on page load, the base.css focus ring applies
-  - .notify-form__input[aria-invalid]: thicker edge in the input text color, in addition to the message text; the shared error color drops to 1.57:1 on some schemes
-  - .notify-form__intro, __label, __error, __success, __failure: same size as the pickup line and accordion content around them
-  - .notify-form__error, __failure: text keeps the scheme color; the shared error color drops to 1.57:1 on some schemes. The wording marks the error
-{% endcomment %}
+{% comment %} Shopify appends an hCaptcha div: it is taken out of flow, not hidden, and the theme must not add a direct child div to this form.
+  Errors are marked by wording and a thicker edge, not the shared error color (1.57:1 on some schemes). {% endcomment %}
 {%- stylesheet -%}
   .notify-form__form,
   .notify-form__success,

@@ -1,12 +1,5 @@
-{%- comment -%}
-  A full-width grid of up to 4 looks (look-card), one for each dress or top that has a "Style it with" product: first
-  from the best sellers collection, in its order (its first 50 products), then from the default looks. A press on a look
-  opens the one look window of this section.
-  The images print media tokens, filled here because the position of the section and the columns are known here.
-  shoppable-gallery.js runs on load and imports from the asset URLs in its data-* attributes, so each module runs once
-  per page: look-view.js, the files of the set in the window (product-card.js, product-set.js, outfit-set.js,
-  product-tabs.js) and video-player.js.
-{%- endcomment -%}
+{%- comment -%} Grid of up to 4 looks, one per dress or top with a "Style it with" product: best sellers first (first 50), then default looks; a press opens the window.
+  Image tokens are filled here; scripts import from data-* asset URLs so each module runs once per page. {%- endcomment -%}
 {%- liquid
   assign scheme = settings.sections_color_scheme.id
 
@@ -144,34 +137,8 @@
   {%- endif -%}
 {%- endif -%}
 
-{% comment %}
-  .s-shoppable-gallery: a custom element, so it needs a box; --stf-parent-align is the contract header blocks read.
-  .s-shoppable-gallery__grid: edge to edge with no gap. Below 48em a swipe row whose 80 percent cards show the next look.
-  .s-shoppable-gallery__dialog: two classes beat .overlay-dialog--modal whatever the order of the bundle. Full screen below
-  48em. From 48em the 72vw limit keeps the image column (7 of 12) near 4 by 5 on narrow windows; sizes relies on it.
-  .s-shoppable-gallery__dialog .overlay-dialog__*: overlay-dialog has no knobs for these (same pattern as quick-view). The
-  header only holds the close button (44) and floats over the content, so that button never scrolls away.
-  .s-shoppable-gallery__dialog .overlay-dialog__body: the scroll padding keeps a focused control from under that button. It
-  is the button's band plus one control (44): Firefox does not scroll to a control that is partly inside the padded area,
-  so anything the button covers has to lie wholly outside it.
-  From 48em, grid with a minmax(0, 1fr) row gives the two columns the visible height, so only the product column scrolls.
-  .s-shoppable-gallery__media-slot: out of flow, so the frame has its size before any media arrives (CLS 0).
-  .s-shoppable-gallery__steps: the vw and svh caps keep the gap 16px on small screens, else enlarged text pushes the pair
-  under the close button. Below 48em the pair sits midway up the media; the second term of min() lowers it as far as
-  needed to stay under the close button (44 and its padding), and max() keeps it at the foot when there is no room.
-  .s-shoppable-gallery__look-media: below 48em the media gives up height on a short phone, so that the set under it starts
-  on the first screen and its add button is less than one screen of scroll away; never under 20rem, so enlarged text keeps
-  room for the buttons on the media.
-  .s-shoppable-gallery__look-info: holds the set (outfit-set). It has no photo beside it, so the set's card area has no
-  floor. From 48em its top padding clears the close button.
-  .s-shoppable-gallery__step-icon: the left and right arrows turned into up and down, as on the slideshow.
-  .s-shoppable-gallery__step: black on white whatever the photo and the scheme; the focus ring lies inside the button.
-  .s-shoppable-gallery__status: a live region, so it stays rendered while empty; out of flow (CLS 0). Below 48em it stops
-  just before the close button and its side padding is capped, so it stays on screen at 320px with enlarged text.
-  .s-shoppable-gallery__status: black on white like the step buttons; the radius makes one line a pill and two lines a
-  rounded box; the transparent border shows in forced-colors, where background and shadow are dropped.
-  @container shoppable-look: rem, so enlarged text goes back to one scrolling column.
-{% endcomment %}
+{% comment %} Look grid and window; scroll padding keeps focused controls from under the close button (Firefox skips partly covered ones), 72vw cap matches sizes.
+  Phone and large text caps keep step buttons, status and media clear of the close button; the status is a live region kept rendered (CLS 0). {% endcomment %}
 {%- stylesheet -%}
   .s-shoppable-gallery {
     --stf-parent-align: center;

@@ -1,16 +1,9 @@
 {%- doc -%}
-  Prints the unit price of a variant or cart line on its own row, with a hidden "Unit price" label for screen readers.
-  Prints nothing when there is no unit price measurement. Uses only spans, so it is valid inside a <p> or a link.
-  Pass one of item or product (item wins). With product only, the variant matching the card price is used:
-  the selected or first available one, or the cheapest one when their prices differ.
-  Also prints nothing when no variant with the displayed price is found (the variant list is capped at 250).
+  Unit price of a variant or cart line with a hidden "Unit price" label; spans only, so valid inside a <p> or link.
+  Pass item or product (item wins); with product, the variant matching the card price is used, nothing if none (250 cap).
 
   @param {object} [item] - A variant or a line_item. Required when product is not passed.
   @param {product} [product] - A product, for cards. Required when item is not passed.
-
-  @example
-  {% render 'unit-price', item: product.selected_or_first_available_variant %}
-  {% render 'unit-price', product: product %}
 {%- enddoc -%}
 
 {%- liquid

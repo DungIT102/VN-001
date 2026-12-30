@@ -1,20 +1,9 @@
 {%- doc -%}
-  One look of the shoppable-gallery section, as a list item: the lead product (a dress or a top) with the products of its
-  metafield custom.style_with, 6 products at most. It is a link to the lead product that the section script turns into a
-  button opening the look window, filled from the <template> printed here: the media and the set of the products
-  (outfit-set, without its quick view links: no dialog opens inside the window). The link also shows their number.
-  Prints nothing when the list has no visible product other than the lead one.
-  The picture is custom.lifestyle_avatar, else the first product image, else a placeholder. The video is the first file of
-  custom.action_videos; below 48em the first file of custom.see_it_in_action_videos_mobile plays instead, and each of the
-  two serves every screen when the other is missing. The grid image prints the media tokens that the section replaces.
-  The images of the media in the template keep their own sizes and loading, except the cover under a video, which prints
-  the sizes token so that the browser picks the file the grid already loaded.
+  One shoppable-gallery look: a link to the lead product (up to 6 with custom.style_with) that the section script turns into a window button.
+  The window is filled from the printed <template> (no quick view links); the cover reuses the sizes token so the grid's file is picked.
 
   @param {object} lead_product - Required. The dress or top of the look; its title names the set.
   @param {string} id_prefix - Required. Unique on the page; passed to outfit-set.
-
-  @example
-  {% render 'look-card', lead_product: dress, id_prefix: prefix %}
 {%- enddoc -%}
 
 {%- liquid
@@ -209,23 +198,8 @@
   </li>
 {%- endif -%}
 
-{% comment %}
-  .sn-look-card__link::after: the focus ring lies on the photo (no gap around it, and the swipe row clips an outer one):
-  white between two dark bands reads on any picture; the outline stays in forced colors.
-  .sn-look-card__link[aria-busy='true']: set by shoppable-gallery.js from the press until the window has its files. A still
-  white bar with a dark edge along the foot of the photo, above the video; a border, which forced colors keep.
-  .sn-look-card__video: shown only while it plays; shoppable-gallery.js sets data-playing on [data-look].
-  .sn-look-card__play: marks a look with a video until it plays; the half black disc keeps the white icon at 3:1 on a
-  white photo, the transparent border draws its edge in forced colors.
-  .sn-look-card__badge: black on white whatever the photo, inverted on hover.
-  .sn-look-card__look-media: fills the media column of the look window of the section.
-  .sn-look-card__look-cover: the cover under the video, seen until the video has a picture; without it iPhone shows
-  white.
-  .sn-look-card__toggle: video-player.js writes data-state and removes hidden.
-  .sn-look-card__player [data-video-status]: visually hidden until the file fails (data-error), then shown at the
-  top of the frame, clear of the toggle below and of the 44px column of the close and step buttons of the window at the
-  end side; opacity 0 before that, so showing it is not counted as a layout shift.
-{% endcomment %}
+{% comment %} States come from scripts: aria-busy and data-playing (shoppable-gallery.js), data-state and hidden on the toggle (video-player.js).
+  The focus ring is drawn on the photo (the swipe row clips an outer one); the video cover avoids a white frame on iPhone. {% endcomment %}
 {%- stylesheet -%}
   .sn-look-card__link {
     position: relative;

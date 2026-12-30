@@ -130,17 +130,8 @@
   </div>
 </div>
 
-{% comment %}
-  .s-main-blog__inner: page width and padding are what the image sizes of article-card assume, with the 32px column gap
-  @media (scripting: enabled): without script the buttons would do nothing, so the page looks like a blog without a filter: no row, no hairline, no line kept for the error
-  .s-main-blog__featured + blog-filter: hairline only when a featured post sits above the filter row
-  .s-main-blog__filter-error: one line is always kept, so the list does not move when the message comes or goes
-  blog-filter:not(:defined) .s-main-blog__filter: no component yet: the buttons cannot be seen or focused, the row keeps its place
-  .s-main-blog__filter-button: the filter in use is underlined as well as darker (still visible in forced colours); 44px target
-  blog-filter .s-main-blog__filter-more: the element name is there to win over the display of .button whatever the order of the bundle; the top margin is the one of the pagination it replaces
-  [data-blog-filter-results]: blog-filter.js sets the hold, so that a shorter list does not pull the page up. While it is not set, min-height is auto
-  [data-blog-filter-results][aria-busy='true']::after, .s-main-blog__filter-more[aria-disabled='true']::after: loading bar on the top edge of what is waiting; at View more the top of the list is off screen. Nothing is dimmed: secondary text on the brown scheme is 4.63:1. It starts late, so fast responses do not flicker. A border in the text colour stays visible on the hover background and in forced colours. With reduced motion base.css ends the animation and the bar stays full width
-{% endcomment %}
+{% comment %} Width, padding and 32px gap match article-card image sizes; without script, or before blog-filter is defined, the filter cannot be used or focused.
+  Error line and result height are held so the list does not jump; loading dims nothing (brown scheme text is 4.63:1). {% endcomment %}
 {%- stylesheet -%}
   .s-main-blog__inner {
     max-width: var(--stf-page-width);

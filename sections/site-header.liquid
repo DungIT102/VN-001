@@ -244,47 +244,8 @@
   <script src="{{ 'site-header.js' | asset_url }}" defer></script>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .site-header__menu, .site-header__icon: overrides base.css a accent (menu is a button: no-op)
-  - .site-header__icon: hover indicator slot, box stays equal
-  - .site-header__menu: icon + label; flex/centering already from the shared rule above
-  - .site-header__menu: overrides .body-sm font per type_menu_font setting (css-variables:208)
-  - .site-header__menu-label: type_menu_uppercase setting
-  - .site-header__menu-label: hidden below 48em (owner decision): mobile shows the icon only, the button name is in its aria-label; display: none also removes the text from the accessibility tree, so the label must not be the only name
-  - .site-header__bar (--stf-local-s-site-header-box-width): FIX-75. Width of every header tap box, side column and search offset: 2.75rem doubles at 200% text and four boxes overflow a 320-375px screen; 13.75vw is exactly 44px at 320px, so 100% text is unchanged. Heights stay in rem. The icon size is capped by it (icon_size 24 is 48px at 200%). Internal to this file.
-  - .site-header__bar (padding-inline): 6.25vw is 20px at 320px, the mobile layout padding, so it only bites with enlarged text; keeps the logo link at least 44px wide.
-  - .site-header__logo-image (below 48em): may shrink in every mobile layout so it never sits under the icons; base.css img already gives max-width 100%.
-  - .site-header__logo: overrides base.css a accent; transparent state rebinds the var
-  - .site-header__logo-text: store-name fallback follows the menu uppercase setting, like the header row
-  - .site-header__logo-image: Fallback = schema default 70px (mobile) / 85px (desktop); keep in sync
-  - .site-header__logo-image: keeps the row at 56px; matches logo tap area
-  - .site-header__logo-image--transparent: default hide; Task.04 shows it in the transparent state
-  - .site-header__logo-image: = schema default 85px; keep in sync
-  - @media (prefers-reduced-motion: no-preference): Hidden on scroll down: wrapper slides away (compositor only)
-  - body:has(main > .shopify-section:first-child [data-transparent-header-ready]): Transparent over the first section. Fixed negative margin keeps the box identical to solid (CLS 0). The extra 1px makes the first section overlap the bar above, so a section laid out 1px low leaves no light line under that bar: seen on iOS 16, cause not confirmed.
-  - @media (forced-colors: none): forced-colors: system colors take over, keep the scrim and logo swap out of it
-  - .site-header:not([data-stuck], :has(~ .menu-drawer--below[open])): FIX-28: the Below dialog is a later sibling of site-header in the same section; while it is open the header is solid again (scheme background, text and logo), the negative margin stays so the box does not move.
-  - .site-header__bar--mobile-*, .site-header__bar--desktop-*: PRD-04c layouts. DOM order already matches the visual order (no order property). Below 48em the mobile modifier rules; 48em-74.99em every desktop layout looks like drawer (grid, extra search and end Menu hidden); from 75em the desktop modifier rules and the Menu button is hidden except for drawer. display none removes hidden copies from the Tab order.
-  - .site-header__bar--mobile-logo-center: Side padding is 8px (icon 16px in a 44px box, so the glyph still sits about 22px from the edge); side columns are at least two icon boxes, the logo column shrinks (long shop name gets an ellipsis, logo image shrinks), so logo and icons never overlap down to 320px. Menu and the start search share grid cell 1 (the search is shifted by the Menu width), logo is column 2, icons column 3; the search copy inside the icons cluster is hidden. Side columns are equal so the logo stays centred whatever the right side holds.
-  - .site-header__bar--desktop-*: columns are minmax(0, ...) or minmax(max-content, 1fr) so the nav column can shrink and its list wraps (the old max-content column made the menu overflow); logo-left-center sets --stf-header-nav-justify for the nav list and logo-center-inline sets --stf-header-nav-panel-end (start anchoring, its menu sits at the start of the bar); header-nav.liquid reads both.
-  - .site-header:not([data-stuck], :has(~ .menu-drawer--below[open]), :has(header-nav details[open])): PRD-04c: an open dropdown makes the header solid like the Below dialog does (the panel text would be white on white otherwise).
-  - .site-header[data-stuck]:not([data-hidden]) .site-header__bar: Shadow replaces the old bottom border (FIX-22). data-stuck = sticky and scrolled past the sections above (site-header.js); it also marks the solid state. Hidden state excluded: the wrapper slides away and the edge would show.
-  - .site-header:not([data-stuck]): Transparent only at rest (FIX-24): no data-stuck means no shadow either, so no box-shadow reset is needed. Sticky off never sets data-stuck, so the header stays transparent over the hero. Sits in the forced-colors: none block.
-  - .site-header, .site-header__bar, .site-header__menu, .site-header__icon, .site-header__logo: background-color, box-shadow and color fade between transparent and solid (FIX-24). --stf-scheme-text is an unregistered custom property and does not interpolate, so the transition sits on the properties that read it. Scrim and logo swap switch instantly. Not on the sticky section wrapper: it would replace the transform transition used to hide and show.
-  - .site-header a, .site-header button: the scroll-padding-top above also applies to controls inside the sticky header, so Tab scrolled the page up about 450 px; a negative scroll-margin-top of the same size cancels it for them only (FIX-24).
-  - .site-header__bar: scrim lives on the bar (no pseudo-element, no stacking context); 0% paints nothing
-  - @media (hover: hover): Hover indicator without opacity (keeps contrast): underline on text, bottom border on icons
-  - .site-header__menu:hover .site-header__menu-label: fixed px: em fails at forced-colors on large text
-  - .site-header__account: <shopify-account> mirrors .site-header__icon (box, colour, transition). Pre-init it already takes the shared box (44x44 at 100% text) with the slotted icon so nothing shifts when the component starts (PRD-04b). The 1px transparent bottom border sits on the host until the component is defined, then on the button part (the only part Shopify publishes), so the icon keeps the same centre in both states.
-  - .site-header__account > span: display flex removes the inline line box, which pushed the icon 3.5px down.
-  - .site-header__account (custom properties): panel colours come from --stf-input-bg/--stf-input-text and the primary button pair, never --stf-scheme-text: the transparent block rebinds that to white on the same element, which would paint white text on a white panel. Fonts and radii follow theme tokens. Avatar size is the shared box width (44px at 100% text), so the box equals the other icons.
-  - .site-header__account::part(signed-out-avatar): shadow DOM does not see base.css, so the focus ring and scroll-margin-top (the .site-header button rule cannot reach it) are repeated here. Colour is inherited from the host, so it fades with the other icons.
-  - .site-header__account[hidden]: author display would override the hidden attribute; account-loader mounts the component hidden until its button is ready.
-  - @media (scripting: none) .site-header__account: signed-in visitors get the component, which is a dead icon without JS; the markup adds a <noscript> account link after it and this rule hides the component so only the link shows.
-  - .site-header__account-loader: display contents keeps the link a direct flex item of the icons row, so the 44x44 box and spacing equal the other icons.
-  - @media (forced-colors: active): Transparent border would paint as a system color here: add it only on hover (border-box + min-height keep the box)
-{% endcomment %}
+{% comment %} Header layouts, transparent and sticky states (CLS 0); vw caps keep tap boxes on 320px screens with large text, and DOM order matches visual order.
+  Solid while a menu is open; labels hidden below 48em, so the aria-label names the button; the account shadow part repeats focus and scroll margin. {% endcomment %}
 {% stylesheet %}
   .site-header {
     display: block;

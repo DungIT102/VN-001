@@ -158,18 +158,8 @@
   {% capture late_tag %}<script src="{{ 'footer-accordion.js' | asset_url }}" defer></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .site-footer__block--newsletter: 448: form width in the design (field 2fr : button 1fr)
-  - .site-footer__list: Links
-  - .site-footer__link: 2.5.8 target size (line box is 20px)
-  - .site-footer__summary: base.css does not cover summary
-  - .site-footer__summary::after: currentcolor border: visible in forced-colors; no transition (reduced-motion safe, saves bytes)
-  - @media (hover: hover): Hover: thicker underline (shape, not colour: keeps contrast and works when links are already underlined)
-  - .site-footer__bottom: Bottom row: mobile = stack; the rule spans the full width (padding sits inside the bordered box)
-  - .site-footer__payment: gap 16 via --stf-payment-icons-gap; icon size rules live in snippets/payment-icons
-  - .site-footer__summary: Links always open from 48em, even when <details> is closed (footer-accordion keeps [open] too)
-{% endcomment %}
+{% comment %} Footer links have 24px targets (WCAG 2.5.8); hover thickens the underline so contrast is kept, and the summary arrow shows in forced colors.
+  From 48em links stay open even when details is closed; payment icon sizes live in snippets/payment-icons. {% endcomment %}
 {%- stylesheet -%}
   .site-footer__blocks {
     display: grid;

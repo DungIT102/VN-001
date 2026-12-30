@@ -1,30 +1,6 @@
 {%- doc -%}
-  Renders one product card: image, hover image (setting card_image_hover: none, the second image, or hover zones for 2 to 5
-  images), badges, color swatches, vendor, title link, price, rating, a quick view icon and a quick add icon (both icons follow settings.card_quick_view_icon / card_quick_add_icon).
-  Reads the global product card settings (settings.card_*, settings.badge_*); it has no settings of its own.
-  Place it inside a list item: <li>{% render 'product-card', product: product %}</li>.
-  The title link covers the whole card (CSS pseudo-element); the card has no heading, the caller owns the page outline.
-  Zones: a.product-card__zone per image (at most 5, decorative: aria-hidden, tabindex -1). Zone 1 holds the first image; zones 2..n keep
-  their <img> inside <template> in .product-card__zone-image, so those images are not requested on load.
-  Color on load: the images belong to the color whose swatch is checked, when the product has images of that color. The card then
-  prints the state product-card.js sets on a swatch click (data-swatch-selected, .product-card__image--swatch) next to its own
-  images, hidden and not requested, which come back for a color without images. One image of the color: no hover image.
-  Icons: a[data-quick-view] (needs the quick_view parameter and settings.card_quick_view_show; the swatch "+N" link,
-  a.product-card__swatch-more, carries data-quick-view under the same condition; under 48em, or without it, it is a plain link to the product page) and, for a product with one available
-  variant and settings.card_quick_add_show, a quick add submit button (icon from settings.card_quick_add_icon) in a product form, form[data-product-card-form] (works without JS: posts to /cart/add).
-  Size grid: the grid offers the one option left once the color option (the first option with swatches) is set aside, whatever
-  its name: stores name it per product type. It needs exactly one such option, of 2 to 10 values, and a product that is not a
-  gift card; a color option without swatches counts as an ordinary option. No value name may be longer than 8 characters:
-  the narrowest grid cell holds that many in full, and a cut name is not a choice a shopper can read. One longer name
-  drops the whole grid, leaving the quick view icon. The card then shows form.product-card__sizes
-  (data-product-card-form) instead of the "+": a fieldset of button[name=id] per value, sold out ones disabled. Each swatch
-  color also ships its own grid in <template data-swatch-sizes="<radio id>"> (not when the product has more than 250 variants).
-  Under 48em the quick view icon and the size grid are hidden; from 48em both show as described above.
-  Size chart button (not this card): variant-options and _product-variant-picker find the size option by the word "size" in its
-  name, any letter case ("Size", "Shoe size", "Size (US)", "EU-size"; not "Oversized", "Sizing", "Resize"): a substring match
-  would take unrelated options. The test is "-size-" in the handleized name wrapped in "-".
-  Behavior: product-card.js (the script tag is printed when the card has an icon, hover zones or color swatches).
-  Styles live in the stylesheet tag at the end of this file.
+  One product card (image, hover, badges, swatches, price, quick view and quick add) from settings.card_* and badge_*; place inside an <li>.
+  Size grid only with one non-color option of 2-10 values, names of 8 characters or less; needs product-card.js; the caller owns headings.
 
   @param {product} product - Required. The product to show.
   @param {string} [id_prefix] - Prefix for element ids (for example section.id); a "-" and the product id follow. Needed, and different for each card, when the same product can appear twice on the page: swatch, quick add and size grid form ids are built from it.
@@ -32,13 +8,6 @@
   @param {string} [loading] - 'lazy' (default) or 'eager'. Applies to the first image shown on load only; the other images are always lazy.
   @param {boolean} [quick_view] - True when the page prints the Quick view shell (quick-view-dialog); the quick view icon (data-quick-view) is then printed; under 48em it is hidden and "+N" goes to the product page. Blank prints no icon.
   @param {string} [fetchpriority] - 'high' for the likely LCP image; any other value prints nothing.
-
-  @example
-  <ul role="list">
-    {%- for product in collection.products -%}
-      <li>{%- render 'product-card', product: product, id_prefix: section.id, loading: 'lazy' -%}</li>
-    {%- endfor -%}
-  </ul>
 {%- enddoc -%}
 
 {%- liquid
@@ -94,10 +63,8 @@
     assign min_price_money = product.price_min | money
   endif
 
-  # Actions: quick add (one available variant) and the quick view icon (only when the page prints the quick view shell)
-  # Icon names come from settings.card_quick_add_icon / card_quick_view_icon by string filters (no case/if: LiquidComplexity stays put),
-  # so an unknown value falls through unchanged. NO-SVG DEBT (waiting for the designer): "eye" prints zoom-in, "tote-bag-minimal" prints cart.
-  # ASSUMED mapping (designer to confirm): basket-minimal = basket.svg, basket-classic = basket-modern.svg.
+  # Quick add and quick view icons; names come from settings by string filters (no case/if, to keep LiquidComplexity down).
+  # Missing SVGs: eye prints zoom-in, tote-bag-minimal prints cart; basket-minimal = basket.svg, basket-classic = basket-modern.svg (assumed).
   assign can_add_to_cart = false
   if settings.card_quick_add_show and is_available and product.requires_selling_plan == false
     assign can_add_to_cart = true
@@ -151,9 +118,8 @@
     assign swatch_option = color_option
   endif
 
-  # Size grid (replaces the "+" icon): rule in the doc; any other shape keeps only the quick view icon. "size_*" is the option
-  # the grid offers (mostly a size). size_grid_map holds "~<color handle>=<size>^<variant id>^<available>" entries:
-  # first the current color (token ~#main=), then (swatch templates) every variant, from product.variants (cut at 250).
+  # Size grid replaces the "+" icon (rule in the doc); size_grid_map holds "~<color handle>=<size>^<variant id>^<available>" entries.
+  # Current color first (~#main=), then every variant for the swatch templates (product.variants is cut at 250).
   assign size_option = false
   for option in product.options_with_values
     if option.position != color_option.position
@@ -212,12 +178,8 @@
   endif
 -%}
 
-{%- comment -%}
-  Swatches: a fieldset of radios (on load, with 2+ colors, the default variant's color is checked; with 1 color or when that color is hidden behind "+n", none). Per color: the URL of one variant (data-swatch-url) and, in the media box,
-  a <template data-swatch-images="<radio id>"> with product images (at most 5 when the card has hover zones, else at most 2) whose alt text or file name contains the color name
-  as a whole word (handleize, wrapped in "-"). An alt equal to the product title is ignored (it may be returned when alt is empty).
-  color_positions / color_images: positions in product.images ("2-3-") and <img> tags of the checked color; blank without a checked swatch.
-{%- endcomment -%}
+{%- comment -%} Swatch radios; each color carries a variant URL and a <template> of product images whose alt or file name has the color name as a whole word.
+  An alt equal to the product title is ignored, since it may stand in for an empty alt. {%- endcomment -%}
 {%- assign swatch_templates = '' -%}
 {%- assign color_positions = '' -%}
 {%- capture card_swatches -%}
@@ -337,11 +299,8 @@
   {%- endif -%}
 {%- endcapture -%}
 
-{%- comment -%}
-  Size grids: one form per job, same markup for the current color (target "main", printed in the action area) and for each
-  swatch color (a <template data-swatch-sizes="<radio id>">, printed in the media box). Job: "<target>||<map token>@@".
-  Size names are url-encoded in the map, so ~ ^ | @ in a name cannot break it (decoded in product-card-sizes).
-{%- endcomment -%}
+{%- comment -%} One size-grid form per job, same markup for the current color and each swatch color (in a <template>). Job: "<target>||<map token>@@".
+  Size names are url-encoded so ~ ^ | @ cannot break the map. {%- endcomment -%}
 {%- liquid
   assign size_grid_main_html = ''
   assign size_grid_templates = ''
@@ -377,12 +336,8 @@
   {%- render 'product-badges', product: product, item: product, is_card: true -%}
 {%- endcapture -%}
 
-{%- comment -%}
-  Images shown on load. When the checked color has images and they are not already the card's own ones, the card starts in the state
-  of a click on that swatch: the first image of the color takes loading and fetchpriority, the card's own images turn lazy and are hidden
-  by the data-swatch-selected rules (no box, no request). In zones 2..n the color image waits in a <template> like the own one;
-  the class on that <template> tells the :has() rules that the zone is in use, and lets product-card.js remove it.
-{%- endcomment -%}
+{%- comment -%} When the checked color has its own images the card loads as if that swatch was clicked: they take loading and fetchpriority.
+  The card's own images turn lazy and hidden, so they are not requested. {%- endcomment -%}
 {%- liquid
   assign first_image = card_image
   assign color_first_image = ''
@@ -584,87 +539,8 @@
   {%- endif -%}
 </div>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .product-card: z-index of controls and action stays inside the card, above the title link overlay
-  - .product-card: info row grows: cards in one grid row get the same height
-  - .product-card__image: overrides img { height: auto } of base.css
-  - .product-card__badges: Badges
-  - .product-card__badges: above the hover zones
-  - .product-card__badges: the pointer passes to the zones below
-  - .product-card__badge: shows as a system color in forced-colors
-  - .product-card__swatches: Swatches: radios. Unchecked: no border, one faint 1px ring (30% scrim); checked: white border + dark ring keeps 3:1 on any image or scheme
-  - .product-card__swatches: anchors the hidden radios
-  - .product-card__swatches: above the title link overlay, so a click reaches the label
-  - .product-card__swatches: step (size + gap) >= 24px for cells under 24px (WCAG 2.5.8); also leaves room for the rings
-  - .product-card .product-card__swatches--image-top-right: 2 classes: beats the content-align group below
-  - .product-card .product-card__swatches--image-top-right: overrides relative above
-  - .product-card__swatch-input: Hidden but focusable (no display:none); not .visually-hidden because that class is for text and clips differently
-  - .product-card__swatch: keeps the real color; the transparent 2px border keeps the size (the fill paints under it) and turns on-media when checked
-  - .product-card__swatch::before: Hit area: at least 24 x 24 around the center
-  - .product-card__swatch-input:focus-visible + .product-card__swatch: ring over the next swatch
-  - .product-card__swatch-input:focus-visible + .product-card__swatch::after: Focus ring overlay, outside the checked rings; only created while focused
-  - @media (forced-colors: active): forced-color-adjust: none on the swatch is inherited by ::after, so system colors are set explicitly here;
-      the swatch fill keeps its real color. Unchecked cells get no outline.
-  - @media (forced-colors: active) .product-card__swatch-input:focus-visible + .product-card__swatch::after: the Canvas ring outside the CanvasText outline keeps the focus visible on any image (the themed ring would follow the color scheme, not the system colors)
-  - .product-card__swatch-more::before: Hit area (WCAG 2.5.8): the 16px "+N" sits under the title overlay's 24px circle, so a transparent box 4px taller on each side (16 + 2 x 4 = 24, width unchanged: the link is 27px wide) keeps the target; the swatch row height does not change (absolute); position: relative anchors it; no paint, so nothing shows in forced-colors
-  - .product-card__swatch-more: a link to quick view (or the product): no underline; hover swaps the two media colors, focus-visible shares the wide bg halo of .product-card__icon over the base outline (forced colors too, in system colors)
-  - .product-card__icon--quick-view: hidden under 48em (a phone card keeps only the quick add); same specificity as .product-card__icon, so this rule must stay after its display: grid
-  - .product-card__action[data-success] .product-card__status: under 48em there is no icon above the "+", so the "Added" line sits one gap above the button
-  - .product-card__error: the visible error line, inserted by product-card.js as the first child of .product-card__info, under the image (in flow: the card grows, nothing clips it). Body text color and a thick border in that color, not --stf-status-danger (1.57:1 in scheme 3); the border survives forced colors
-  - .product-card__error (from 48em): the 24px side padding of the info block grows with the text (48px at 200%) and leaves a 120px card 24px of width; under 88px of content the line takes up to 16px back from each side
-  - .product-card__info: Info; the 10% cap gives enlarged text (WCAG 1.4.4) the room that a rem padding would take (below 48em only: the 24px side padding replaces it above)
-  - .product-card__title: WCAG 2.5.8: keeps the link box >= 24px; it is a flex item of .product-card__info, so min-height applies
-  - .product-card__title: a { color: accent } of base.css
-  - .product-card__title-text: long unbroken words (translations, SKUs) must wrap, not widen the card
-  - .product-card__title::after: The link covers the whole card; controls and action sit above it with z-index
-  - .product-card__title:focus-visible::before: Ring around the whole card (not the text): two tones for any background, inset so nothing
-      clips it. A second overlay because the hover zones cover ::after, and raising ::after would take the pointer from the zones and controls:
-      ::before is raised (later than the zones at the same z-index) and takes no pointer. forced-colors: the outline becomes a system color
-  - .product-card__price: a price is one unbreakable word: at 200% text on phones it ran past the card and was clipped (WCAG 1.4.4). anywhere (not break-word) also shrinks the flex items' min-content; it breaks only when a whole price cannot fit a line of its own
-  - .product-card__swatches, .product-card__price, .product-card__rating: Stars: outline glyphs, a filled copy clipped to the rating width
-  - .product-card__zones: Zones (2 to 5 images): decorative strips over the media. z-index lifts them above the title link overlay so the pointer reaches them
-  - .product-card__zones: share of text color in the resting bar (spec 2.2)
-  - .product-card__zone: Bar under each zone: an in-flow ::after pushed to the bottom by flex, lifted with position + z-index above the
-      absolute images. The zone itself stays static so the image keeps filling the whole media, not 1/n of it
-  - .product-card__zone-image: Image of the zone fills the whole media (the zones box), not just its strip; the strip alone takes the pointer
-  - .product-card__icons: Icons: bottom end corner, hidden with opacity + transform only so Tab still reaches them
-  - .product-card__icons: the column may span the media (size grid): only its children take the pointer, so the zones below keep theirs
-  - .product-card__icons: always shown without hover, and under 48em with a mouse too (a narrow window, the phone preview of the theme editor): a phone card keeps only the quick add, so a multi-variant card shows nothing there (quick view and size grid are display: none under 48em)
-  - .product-card:is(:hover, :has(:focus-visible)) .product-card__icons, .product-card__icons:has([data-loading], [data-error], [data-success]): stays while adding, after an error or after an add that keeps the page
-  - .product-card:has(:focus-visible): keyboard focus keeps the icons and the second image; not :focus-within, which a mouse click on a swatch or size also sets, so the card stayed open after the pointer left
-  - .product-card__icons:has(.product-card__sizes): Size grid: the column spans the media width minus the same 12px inset on both sides (end inset from the base rule), so the grid edge lines up with the lens icon edge
-  - .product-card__icons:has(.product-card__sizes) (from 48em): the column also reaches the top of the media, so it is a size container with the room left above the bottom inset; justify-content keeps the children at the bottom
-  - .product-card__icons:has(> :first-child legend): no quick view icon (the grid wrapper is the first child): the container reaches size-44 (lens size-36 + gap space-8) above the image, so the @container heights below, which count the lens, apply to the grid alone. The added part takes no pointer
-  - @container (width < 6.75rem): one cell per row and 6 or more values is taller than the 13.75rem step, so it is hidden at any height (without the lens a tall card at 200% text would otherwise push it out of the image)
-  - @container (width < 7.25rem) .product-card__sizes: two size-56 cells and the gap need 7.25rem; a 5 column card at 768px has 6.9rem, so the grid bleeds space-4 into each inset and keeps 2 cells per row
-  - @container (height) and (width): hides the grid (with its wrapper, so no gap stays under the lens) when grid + gap + lens would not fit in the image. Width bounds are the exact steps of the cells per row (a cell is size-56, the gap space-4): 1 below 6.75rem (7.25rem less the bleed of .product-card__sizes), at most 2 below 11rem, at most 3 below 14.75rem; from there every grid that can be that wide fits, down to 3:2 images. Height bounds are rows x size-32 + gaps + gap + size-36 lens: 1 row 4.75rem, 2 rows 7, 3 rows 9.25, 4 rows 11.5, 5 rows 13.75. legend ~ :nth-child(k) matches k - 1 values or more. rem follows the text size. Some steps are shared, so a few grids that would just fit are hidden too (quick view stays)
-  - .product-card__action: anchor of the status line (.product-card__status)
-  - .product-card__action: its color-scheme class (base.css paints the scheme bg) only passes the scheme variables to the size cells and "+"; it must not tint the image
-  - .product-card__action: the size grid fills the column; the lone "+" form stays at the end through align-items
-  - .product-card__icon: Colors come from the scheme class on the element (quick view) or on its .product-card__action ancestor (quick add).
-      Resting edge: transparent border (keeps the 1px width) + shadow-sm, no white halo
-  - .product-card__icon: forced-colors: the transparent border is repainted by the system; ButtonText is set explicitly
-  - .product-card__icon: a { color: accent } of base.css; a button only inherits color from its parent, not from its own scheme class
-  - .product-card__icon:focus-visible: Wide halo: the 2px focus outline of base.css stays readable on any image
-  - @media (forced-colors: active) .product-card__icon:focus-visible, .product-card__swatch-more:focus-visible: forced colors drop box-shadow, so the focused control opts out (forced-color-adjust: none), rebuilds the halo in Canvas around a CanvasText outline and shows system colors only. :not(:disabled) adds the specificity needed to beat the :hover rules above; the block must stay after them
-  - .product-card__status: Status text (adding / added / error). Normally for screen readers only. Own rule instead of .visually-hidden:
-      the added state below undoes the hiding on the same element (an error keeps it hidden: .product-card__error shows it), and the markup carries no second class. Out of flow, so it never moves the icons
-  - .product-card__action[data-success] .product-card__status: Added: one small line laid over the media, above the lens icon that sits over the size grid / "+" (scheme bg + text, never bare on the image)
-  - .product-card__action[data-success] .product-card__status: fits the 156 px card next to the 12 px end inset of the lone "+"
-  - .product-card__image--secondary: Second image on hover (zones off)
-  - .product-card[data-swatch-selected] .product-card__image:not(.product-card__image--swatch): Color selected (flag printed on load when the checked color has other images, then set by product-card.js): the swatch images, first in the media, replace the product images
-  - .product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch)), .product-card[data-swatch-selected] .product-card__zones:not(:has(.product-card__zone:nth-child(2) .product-card__image--swatch)) .product-card__zone::after: A color with k images (k < zones): zones without a swatch image leave the grid, so the k left share the width; one left = no bar.
-      Swatch images fill the zones in order, so k = 1 exactly when zone 2 holds none
-  - .product-card:hover .product-card__image--secondary, .product-card__zone:hover .product-card__zone-image: only with a real pointer: touch :hover sticks after a tap
-  - .product-card .product-card__image--secondary: touch cannot hover, so image 1 stays (a tap leaves hover and focus on the card); display none rather
-      than opacity 0 gives the lazy image no box, so it is never downloaded
-  - .product-card__zone:not(:first-child): image 1 only, no zones
-  - .product-card__badge: a long word (24 character custom badge) must wrap inside the media, which clips; --new and --custom colors live in product-badges.liquid
-  - .product-card__badges--top-left:has(two badges or a custom one), with .product-card__swatches--image-top-right: they share the top edge. Swatches keep room for 2 per row (never more than half), badges get the rest up to size-120, swatches get what is left on wide cards. A card with one Sale / Sold out / New badge keeps the swatches as they were
-  - .product-card:has(.product-card__badge + .product-card__badge), @container product-card (width < 8rem): the query rem follows the root text size, so it matches enlarged text (about 150% and up on phones), never a card of 128px or more at 100%. Badges then take a smaller inset and gap (the vw caps), no block padding and, for the medium size, the small line height, so two of them end above the "+" button (WCAG 1.4.4). The container is the card root, named so a card with one badge never matches an ancestor container: it is already isolated, and its width never comes from its content
-  - .product-card__media (inside @container product-card): the "+" button grows with the text but the image height follows the card width, so at 200% on 320 to 360px the button covered the second badge (WCAG 1.4.4). The rem floor makes the image taller there; at 100% it is 120px, so it only acts where the ratio gives less: landscape under 128px, square under 120px, 4:5 under 96px. width: 100% is needed: aspect-ratio would otherwise widen the media past the card to match the floor
-{% endcomment %}
+{% comment %} The title link covers the card, controls sit above it by z-index; size grid thresholds depend on cell, gap and lens sizes and DOM order.
+  Keep state rules after hover rules; use :has(:focus-visible), not :focus-within, or a mouse click leaves the card open. {% endcomment %}
 {%- stylesheet -%}
   .product-card {
     --stf-product-card-inset: var(--stf-space-8);

@@ -97,11 +97,8 @@
   {% capture late_tag %}<script src="{{ 'newsletter-popup.js' | asset_url }}" defer></script>{% endcapture %}{% render 'late-script', tag: late_tag, keep: popup_posted %}
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .newsletter-popup: uppercase via preset variables: read by h2, .body-* and .button without a specificity race
-  - .newsletter-popup__secondary: Form field/button rules moved to snippets/newsletter-form.liquid. FR-CD-6: add error colour once a token exists
-{% endcomment %}
+{% comment %} Uppercase is set through preset variables to avoid a specificity race.
+  Form field and button rules live in snippets/newsletter-form.liquid; FR-CD-6: add an error colour once a token exists. {% endcomment %}
 {% stylesheet %}
   .newsletter-popup {
     --stf-tt-heading: uppercase;

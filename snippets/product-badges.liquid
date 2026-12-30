@@ -1,18 +1,10 @@
 {%- doc -%}
-  Prints the badges of a product card or of the product page, in this order: "Sold out", sale, up to 2 custom badges, then "New".
-  A card prints 2 badges at most, all kinds counted; the product page has no total limit, but custom badges are still 2 at most.
-  A card drops the sale badge when the product is sold out; the product page shows both. Sold out items get no "New".
-  Without an item only the custom badges can show. Prints nothing when no badge applies.
-  Custom badges come from tags starting with settings.badge_custom_tag_prefix (the badge is the rest of the tag) or from the
-  metafield custom.badge (single line text or list of them).
-  Reads the global settings badge_*.
+  Badges of a card or product page: Sold out, sale, up to 2 custom (tag prefix or metafield custom.badge), then New; reads settings badge_*.
+  A card shows 2 badges at most and drops sale when sold out; the page has no total limit. Sold out items get no New.
 
   @param {product} product - Required. Product the badges describe (publish date, tags, metafield).
   @param {object} [item] - Product or selected variant whose availability and prices are shown.
   @param {boolean} [is_card] - True prints the product card markup (position, direction and size from the card settings).
-
-  @example
-  {% render 'product-badges', product: product, item: product.selected_or_first_available_variant %}
 {%- enddoc -%}
 
 {%- liquid
@@ -127,13 +119,8 @@
   {%- endif -%}
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  .product-badges__badge: same badge tokens and small size as .product-card__badge (product-card.liquid), so both places match; MOVE→base.css: .product-badges__badge (one shared badge rule with the card)
-  .product-badges__badge: the transparent border shows as a system color in forced-colors
-  .product-badges__badge: a long word (24 character custom badge) must wrap inside the column, also at 200% text
-  .product-card__badge--new, .product-card__badge--custom: card colors live here because this snippet prints those classes and one rule serves card and product page
-{% endcomment %}
+{% comment %} Badge tokens match .product-card__badge; --new and --custom colors live here so one rule serves card and product page.
+  Long custom badges wrap; the transparent border shows in forced colors. {% endcomment %}
 {%- stylesheet -%}
   .product-badges {
     display: flex;

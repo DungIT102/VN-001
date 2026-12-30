@@ -1,8 +1,5 @@
-{%- comment -%}
-  Options of one cart line. Not placed in templates: fetched by script as <line url>&section_id=cart-line-edit, then with
-  option_values=<ids> instead of variant after a change, and inserted into the dialog of snippets/cart-line-edit-dialog.liquid.
-  The form has no action: it only works with script, and Shopify refuses a hand-written cart form that has one.
-{%- endcomment -%}
+{%- comment -%} Options of one cart line, fetched by script into the cart line edit dialog (option_values replaces variant after a change); not placed in templates.
+  The form has no action and only works with script: Shopify refuses a hand-written cart form that has one. {%- endcomment -%}
 
 {%- liquid
   assign current_variant = product.selected_or_first_available_variant
@@ -68,12 +65,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .s-cart-line-edit__form: auto margin keeps Save at the bottom of the reserved height for a product with one option
-  - .s-cart-line-edit__save: 44 px touch target whatever the button height setting
-  - .s-cart-line-edit .s-cart-line-edit__save:disabled: the label says "Sold out", so it must stay readable: no half opacity as in snippets/button.liquid. One class more than .button:disabled, so bundle order does not matter; in forced colors the browser paints it as a disabled button
-{% endcomment %}
+{% comment %} Save stays at the bottom of the reserved height with a 44px target.
+  Disabled Save says "Sold out", so no half opacity; one class more than .button:disabled makes bundle order irrelevant. {% endcomment %}
 {%- stylesheet -%}
   .s-cart-line-edit {
     display: flex;

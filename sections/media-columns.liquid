@@ -93,15 +93,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  .s-media-columns: --stf-parent-align is the existing contract read by header blocks; no inline padding, images run edge to edge
-  .s-media-columns__heading: the header block prints an empty box in the editor, so the block padding sits only on a box with content
-  .s-media-columns--*: --stf-b-media-column-ratio is the public knob of the column block, portrait is its default
-  .s-media-columns--swipe: 1.2 columns per screen leaves a part of the next one in view
-  .s-media-columns__scroller: a negative outline offset keeps the focus ring inside the screen edges; while focused the list is layered under it, otherwise the positioned items paint over the ring
-  .s-media-columns__list from 48em: 22% allows at most four tracks, auto-fit lets one to three items share the row
-  .s-media-columns__scroller from 48em: it no longer scrolls; visibility hidden takes its tabindex out of the tab order while the visible list stays in the accessibility tree
-{% endcomment %}
+{% comment %} Images run edge to edge (no inline padding); layout classes set the --stf-b-media-column-ratio knob of the column block.
+  From 48em the scroller stops scrolling and visibility hidden drops its tabindex from tab order, while the visible list stays in the accessibility tree. {% endcomment %}
 {%- stylesheet -%}
   .s-media-columns {
     --stf-parent-align: center;

@@ -1,3 +1,12 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "type": "footer",
   "name": "t:footer_group.name",
@@ -6,18 +15,31 @@
       "type": "trust-icons",
       "blocks": {
         "item-1": {
-          "type": "item"
+          "type": "item",
+          "settings": {
+            "icon": "shipping",
+            "icon_width": 30,
+            "icon_width_mobile": 20,
+            "heading": "Worldwide delivery",
+            "content": "See delivery options for your country at checkout."
+          }
         },
         "item-2": {
           "type": "item",
           "settings": {
+            "icon": "gift-box",
+            "icon_width": 30,
+            "icon_width_mobile": 20,
             "heading": "Fast shipping",
-            "content": "Super fast shipping in 48 hours."
+            "content": "Orders are packed with care and sent as soon as possible."
           }
         },
         "item-3": {
           "type": "item",
           "settings": {
+            "icon": "store",
+            "icon_width": 30,
+            "icon_width_mobile": 20,
             "heading": "Customer service",
             "content": "We are available from Monday to Friday to answer your questions."
           }
@@ -25,30 +47,72 @@
         "item-4": {
           "type": "item",
           "settings": {
+            "icon": "payment",
+            "icon_width": 30,
+            "icon_width_mobile": 20,
             "heading": "Secure payment",
             "content": "Your payment information is processed securely."
           }
         }
       },
-      "block_order": ["item-1", "item-2", "item-3", "item-4"],
-      "settings": {}
+      "block_order": [
+        "item-1",
+        "item-2",
+        "item-3",
+        "item-4"
+      ],
+      "settings": {
+        "heading_style": "subheading"
+      }
     },
     "site-footer": {
       "type": "site-footer",
       "blocks": {
         "newsletter": {
-          "type": "newsletter"
+          "type": "newsletter",
+          "settings": {
+            "heading": "Newsletter",
+            "text": "<p>Sign up to our newsletter to receive exclusive offers.</p>",
+            "button_label": "Subscribe",
+            "secondary_text": "<p>By signing up to our newsletter, you agree with our privacy policy.</p>"
+          }
         },
         "links": {
-          "type": "links"
+          "type": "links",
+          "settings": {
+            "menu": "footer",
+            "collapse_on_mobile": true,
+            "show_menu_title": true,
+            "title": ""
+          }
         },
         "text": {
-          "type": "text"
+          "type": "text",
+          "settings": {
+            "heading": "About",
+            "content": "<p>We choose dresses, bags and sandals for warm days and long evenings. Easy shapes, natural textures and small details that make an outfit feel like yours. Wear them by the sea, in the city and season after season.</p>",
+            "show_follow_on_shop": true
+          }
         }
       },
-      "block_order": ["newsletter", "links", "text"],
-      "settings": {}
+      "block_order": [
+        "newsletter",
+        "links",
+        "text"
+      ],
+      "settings": {
+        "show_social": true,
+        "show_payment_icons": true,
+        "show_powered_by": true,
+        "show_country_selector": true,
+        "show_country_name": true,
+        "show_country_flag": true,
+        "show_language_selector": true
+      }
     }
   },
-  "order": ["trust-icons", "site-footer"]
+  "order": [
+    "trust-icons",
+    "site-footer"
+  ]
 }

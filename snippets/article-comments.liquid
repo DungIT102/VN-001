@@ -1,13 +1,10 @@
 {%- doc -%}
-  Comments of a blog post: the published list (10 per page), and the form with its error and success states.
-  Prints nothing when comments are turned off for the blog. Works without JavaScript. CSS lives in this file.
+  Comments of a blog post: published list (10 per page) and the form with its error and success states.
+  Prints nothing when comments are off for the blog. Works without JavaScript.
 
   @param {article} article - Required. The blog post.
   @param {blog} blog - Required. Its blog; decides whether comments wait for approval.
   @param {string} section_id - Required. Id of the calling section, used to keep element ids unique.
-
-  @example
-  {%- render 'article-comments', article: article, blog: blog, section_id: section.id -%}
 {%- enddoc -%}
 
 {%- if article.comments_enabled? -%}
@@ -174,15 +171,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  .sn-article-comments, __form, __status: targets of the page links, the form action and autofocus; the offset keeps them below the sticky header
-  .sn-article-comments__author, __content: written by a stranger, a long unbroken string must wrap
-  .sn-article-comments__content :where(* + *): base.css removes all margins
-  .sn-article-comments__input: text-secondary, not --stf-input-border, which is below 3:1 against the page in color schemes 3 and 4 (WCAG 1.4.11)
-  .sn-article-comments__input[aria-invalid='true'], __status[data-state='error']: a thicker border in the text color, not --stf-status-danger (1.57:1 in scheme 3); the width survives forced colors
-  .sn-article-comments__submit: public knob of the button snippet, 44px touch target
-{% endcomment %}
+{% comment %} Input and error borders avoid --stf-input-border and --stf-status-danger: both lack contrast on some color schemes (WCAG 1.4.11).
+  Text written by strangers must wrap; the error border width also survives forced colors. {% endcomment %}
 {%- stylesheet -%}
   .sn-article-comments,
   .sn-article-comments__form,

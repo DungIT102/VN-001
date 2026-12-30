@@ -1,7 +1,5 @@
-/* blog-filter (ES module): Newest and Oldest show only the posts published after, or before, data-cutoff.
-   Shopify lists a blog newest first, so new posts are read from page 1 on and old ones from the last page back, until the
-   first post of the other kind. Pages come from the Section Rendering API and are kept; cards are copies of server markup.
-   The filter in use is kept in history.state, so that Back shows it again; the URL never changes. */
+/* blog-filter (ES module): Newest and Oldest show only posts published after, or before, data-cutoff.
+   Shopify lists newest first, so old posts are read from the last page back; history.state keeps the filter for Back and the URL never changes. */
 
 const PAGE_SIZE = 6; // same as the paginate tag of the section
 const MAX_REQUESTS = 2; // pages with posts per click; pages past the end are not counted

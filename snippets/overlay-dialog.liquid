@@ -1,8 +1,6 @@
 {%- doc -%}
-  Renders a modal <dialog> (header with title and close button, scrollable body, optional footer).
-  Open it with a button: command="show-modal" commandfor="<id>" aria-haspopup="dialog".
-  The body has tabindex="0" so it can be scrolled with the keyboard when content overflows.
-  A 'popup' below 48em scrolls as one block when it is taller than the window: header and footer move with the body.
+  Modal <dialog> with header, scrollable body (tabindex="0" for keyboard scrolling) and optional footer.
+  Open with command="show-modal" commandfor="<id>"; a tall 'popup' below 48em scrolls as one block.
 
   @param {string} id - Required. Unique dialog id on the page; the title id is "<id>-title".
   @param {string} title - Required. Already translated dialog title; it is the dialog accessible name, so never leave it blank.
@@ -13,10 +11,6 @@
   @param {string} [header] - Extra header HTML (use capture), printed as is between the title and the close button; blank leaves the markup unchanged
   @param {string} [scheme] - Color scheme id, e.g. 'scheme-2'; defaults to the drawer or modal scheme of theme settings
   @param {string} [class] - Extra CSS classes on the dialog; 'overlay-dialog--compact' gives a small uppercase title, no line under the header and a backdrop without blur
-
-  @example
-  {%- capture dialog_body -%}<p>Body</p>{%- endcapture -%}
-  {%- render 'overlay-dialog', id: 'cart-dialog', title: 'Cart', content: dialog_body -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -57,31 +51,8 @@
   </div>
 </dialog>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .overlay-dialog: UA: width fit-content, padding 1em, border, max-size 100% - 2em - 6px
-  - .overlay-dialog--drawer-end: margin on drawer and popup overrides base.css dialog margin:auto to pin the panel to an edge/corner
-  - .overlay-dialog--drawer-top: full width from the top, height follows the content up to the window less one 64 step; the inline padding keeps header and body on the xl container. The body has no block padding so that sticky parts of its content reach both edges; the content brings its own spacing. The min() caps keep header padding and close button (44px or more from 320 wide) from doubling with 200% text in a narrow or short window
-  - .overlay-dialog__body: --stf-od-scroll-pad (public, scroll-padding-block) is the room a caller's sticky parts take
-  - .overlay-dialog--popup: overrides base.css margin:auto: bottom sheet on mobile, corner popup from 48em
-  - .overlay-dialog--popup .overlay-dialog__header: header and body both pad 48: avoid a doubled 96 gap between them
-  - .overlay-dialog--popup .overlay-dialog__body: title to description gap 24 (design ~30), not 48
-  - .overlay-dialog--compact: public variant, passed in the class parameter. Its two-part selectors outrank the h2 preset of base.css; the title reads the body-lg tokens because the markup keeps a plain h2
-  - .overlay-dialog--dropdown: --stf-od-pad in the bottom sheet fallback: title lines up with the menu rows (space-20)
-  - .overlay-dialog--dropdown: full height below the opener, else flips above; only the --stf-od-fit options shrink it and scroll. Chrome tries five fallbacks at most, so the list stays at five. Width leaves 3x the page padding so one inline side still holds it at 320px with a classic scrollbar. A max-height on the base state would stop the browser from ever flipping
-  - .overlay-dialog__panel: the minmax(0, 1fr) column keeps the panel as wide as the dialog; an auto column grows with a wide header or footer (search field at 200% text) and pushes the close button off screen
-  - .overlay-dialog--popup below 48em: a popup taller than the window scrolls as a whole, not only its body, at any text size: at 200% text the title alone can fill a short window and leave no room for the form. From 48em only the body scrolls and the header stays in place. The scroller is the dialog, not the panel: Chrome gives a scrolling panel the first focus instead of the close button. Cost below 48em: close and footer scroll with the content when it overflows (Esc still closes)
-  - .overlay-dialog--popup below 48em: scroll padding of one field height: Firefox does not scroll to a focused field that is already partly visible, so the field stayed cut at the lower edge
-  - .overlay-dialog--popup .overlay-dialog__panel below 48em: no shrinking, so the panel keeps its content height and the dialog has something to scroll
-  - .overlay-dialog--popup .overlay-dialog__body below 48em: overscroll-behavior auto, because contain on a body that no longer scrolls up and down can stop the wheel from reaching the dialog. The body keeps overflow auto so wide content (a table) still scrolls sideways inside it
-  - .overlay-dialog__close: stays at the top edge when the title wraps to several lines
-  - .overlay-dialog__close: keeps the button at the end when the title is visually hidden
-  - .overlay-dialog__body:focus-visible: body fills the dialog, so the global outward ring (base.css offset 2px) is clipped; draw it inside
-  - html:has(dialog[data-overlay-dialog]:modal): scroll lock without JS; the stable gutter lives on html in base.css (FR-NP-2), so the page does not shift by the scrollbar width
-  - .overlay-dialog--dropdown: menu under its opener; --stf-od-anchor (public) is the anchor-name of the opener. Without anchor positioning it stays a bottom sheet with title and close button
-  - .overlay-dialog--dropdown .overlay-dialog__title: anchored: hidden from sight, still the dialog name
-  - .overlay-dialog--dropdown .overlay-dialog__close: anchored: laid over the corner so nothing moves when it appears on keyboard focus
-{% endcomment %}
+{% comment %} Below 48em a tall popup scrolls on the dialog, not the panel (Chrome would give a scrolling panel first focus instead of the close button).
+  No max-height on the dropdown base state, or the browser never flips it; scroll lock is CSS only via html:has(:modal). {% endcomment %}
 {%- stylesheet -%}
   .overlay-dialog {
     --stf-od-motion: var(--stf-duration-base) var(--stf-ease-out);

@@ -29,15 +29,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  .s-rich-text: --stf-parent-align is the existing contract read by header blocks whose alignment is "inherit"
-  .s-rich-text--narrow, --wide: only change the local max width read by __inner
-  .s-rich-text__inner lists: inline-block, so a list follows the alignment of its text block as one piece while its own lines start on one edge and bullets stay in a column; nested lists keep the browser layout
-  .s-rich-text__inner > :where(a): a text link is stretched by the grid and its underline would run across the whole column
-  .s-rich-text--highlight-* em: the em is typed by the merchant inside a heading, it cannot carry a class
-  .s-rich-text--highlight-* em: the font comes from the theme setting "Highlighted heading"; only its upright face is loaded, so normal avoids a synthetic slant
-  .s-rich-text--highlight-background em: box-decoration-break repeats the padding on every wrapped line; links inside take the em color, the accent color is not checked against the inverted background
-{% endcomment %}
+{% comment %} Narrow and wide only change the local max width; lists are inline-block so they follow the text alignment as one piece.
+  Highlighted em comes from merchant text (no class); only the upright font face loads, and links inside keep the em color. {% endcomment %}
 {%- stylesheet -%}
   .s-rich-text {
     --stf-parent-align: center;

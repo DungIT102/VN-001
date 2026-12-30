@@ -1,6 +1,5 @@
-/* product-share: Share button of the product page. A click opens the device share sheet; without one (or when it fails) the
-   link is copied and [data-share-status] shows data-copied or data-failed. The variant comes from the page address
-   (?variant=, written by main-product.js), which is right for a sold-out variant too; other parameters are never shared. */
+/* product-share: opens the device share sheet, else (or on failure) copies the link and reports it in data-share-status.
+   Only the variant param of the page address is shared (right even when sold out), never other parameters. */
 const ANNOUNCE_DELAY_MS = 100; // the live region has to be seen empty first, or a repeated message is not read again
 
 class ProductShare extends HTMLElement {

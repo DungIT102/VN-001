@@ -1,8 +1,5 @@
-/* search-drawer: opens the overlay-dialog from the header search link (Esc/backdrop: overlay-dialog.js); restores focus to the link on close.
-   search-drawer-results.js (ES module, data-results-src) is imported once on first open; failure is swallowed (no retry).
-   The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
-   Theme editor: the drawer is open while its section is selected (it takes no blocks). The editor selects again after
-   each re-render, so the new element opens by itself. */
+/* search-drawer: opens from the header search link and restores focus on close; imports search-drawer-results.js once on first open (no retry).
+   The import needs a full URL (the theme editor serves assets from another origin); in the editor the drawer is open while its section is selected. */
 if (!customElements.get('search-drawer')) {
   const sel = '[data-search-drawer-trigger]';
 

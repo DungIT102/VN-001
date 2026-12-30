@@ -1,9 +1,5 @@
-{%- comment -%}
-  Quotes from the press, one panel per block, with a row of logos as tabs from two quotes up.
-  Every panel is in the HTML; the tabs are links to the panel ids, so they work without script.
-  A section cannot read the settings of its blocks, so names, ids and logos are taken from the blocks' captured output.
-  Each mark starts with a "<" and a theme class: safe-rich-text and escape never let merchant text print one.
-{%- endcomment -%}
+{%- comment -%} Press quotes, one panel per block with logo tabs from two up; all are in the HTML and tab links work without script.
+  Names, ids and logos come from captured block output; each mark starts with "<" plus a theme class, which merchant text can never print. {%- endcomment -%}
 {%- liquid
   assign scheme = settings.sections_color_scheme.id
 
@@ -78,20 +74,8 @@
   {%- endif -%}
 {%- endif -%}
 
-{%- comment -%}
-  .s-press-quotes: display block because a custom element is inline.
-  .s-press-quotes__tabs: wraps, so no logo is off screen and no focus ring is clipped.
-  .s-press-quotes__tab::after: the mark of the open quote, drawn as a border so that forced colors keep it. Its width is
-  --stf-local-s-press-quotes-mark: 0 on the other tabs. Logos are never dimmed.
-  .s-press-quotes__panels: without :has() the quotes stay one below the other, because hiding them needs it.
-  [data-section-tab-panel]: with :has(), all quotes share one grid cell, which is as high as the longest one, so changing
-  quote never moves the page. visibility takes the others away from the Tab key and from screen readers.
-  scroll-margin leaves the tabs in view above a targeted quote; scroll-padding-top on html covers the sticky header.
-  [data-section-tab-panel][hidden]: the !important is needed to beat display: none !important of [hidden] in base.css;
-  with that value a closed quote would leave the cell and the page would move.
-  :not([data-upgraded]): without script the first quote shows, or the one in the URL fragment. The mark follows it, up to
-  max_blocks (6). The script removes aria-current when it upgrades.
-{%- endcomment -%}
+{%- comment -%} With :has(), quotes share one grid cell as tall as the longest, so changing quote never moves the page; hidden ones use visibility.
+  The !important on [hidden] must beat base.css display none, else the page moves; without :has() or script the content still shows. {%- endcomment -%}
 {%- stylesheet -%}
   .s-press-quotes {
     display: block;

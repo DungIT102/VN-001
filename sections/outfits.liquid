@@ -1,9 +1,5 @@
-{%- comment -%}
-  Outfits to buy together, one panel (a lifestyle) per block, with a row of tabs from two panels up.
-  Every panel is in the HTML; the tabs are links to the panel ids, so they work without script.
-  A section cannot read the settings of its blocks, so names and ids are read from the blocks' captured
-  output. The split marks keep their quote, which escaped merchant text cannot contain.
-{%- endcomment -%}
+{%- comment -%} Outfits to buy together, one lifestyle panel per block with tabs from two up; all panels are in the HTML and tab links work without script.
+  Block settings are unreadable here, so names and ids come from captured block output; split marks keep a quote escaped text cannot contain. {%- endcomment -%}
 {%- liquid
   assign scheme = settings.sections_color_scheme.id
 -%}
@@ -54,9 +50,7 @@
 {%- endfor -%}
 
 {%- liquid
-  # sizes cannot read var(): from 48em the image is one of two columns of a row that keeps 44px for an arrow on each side,
-  # so (page - 88 - 32 column gap) / 2 on a wide screen and 45vw below it. A lone outfit is at most 7% wider; the next
-  # candidate width covers it. Phones use 75vw on purpose.
+  # sizes cannot read var(): from 48em the image is half a row that keeps 44px arrow gutters and a 32px gap; phones use 75vw on purpose.
   # The frame is 4 by 5, so a 3 by 2 image needs 1.875 times its width.
   assign page_width = settings.page_width
   assign column_width = page_width | minus: 120 | divided_by: 2
@@ -120,17 +114,8 @@
   {%- endif -%}
 {%- endif -%}
 
-{% comment %}
-  .s-outfits: display block because a custom element is inline; --stf-parent-align is the contract header blocks read.
-  .s-outfits__tabs: wraps, so no name is off screen and no focus ring is clipped.
-  .s-outfits [data-section-tab-panel]: under .s-outfits because other sections share the hook. scroll-margin leaves two rows of
-  tabs in view above a targeted outfit; the sticky header is already covered by its scroll-padding-top on html.
-  :not([data-upgraded]): without script the first outfit shows, or the one in the URL fragment; :has rules are apart
-  so that a browser without :has keeps the others. The underline follows the target, up to max_blocks (3).
-  [data-upgraded]: the script owns hidden and aria-selected.
-  .s-outfits__notice:not(:empty): above the panels, so that a result is seen from the tabs. Empty, the notice takes no space
-  but stays rendered, because it is a live region.
-{% endcomment %}
+{% comment %} Without script the first outfit or the URL fragment one shows; :has rules stay separate, and script owns hidden and aria-selected once upgraded.
+  The notice is a live region, so it stays rendered when empty; the underline follows the target up to max_blocks (3). {% endcomment %}
 {%- stylesheet -%}
   .s-outfits {
     --stf-parent-align: center;

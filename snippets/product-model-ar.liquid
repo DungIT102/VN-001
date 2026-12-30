@@ -1,14 +1,9 @@
 {%- doc -%}
-  "View in your space" button of a product with 3D models, placed under the gallery frame.
-  Printed hidden: the script shows it only on a device that can place a model in the room, so it stays hidden without
-  JavaScript. data-models holds every model as JSON for the Shopify AR library; data-src is the script to import.
-  Prints nothing when there is no model.
+  "View in your space" button for products with 3D models; printed hidden and shown by script only on capable devices.
+  data-models holds the models as JSON for the Shopify AR library, data-src the script to import.
 
   @param {object} models - Required. Array of ALL the model media of the product, not filtered by color
   @param {string} title - Required. Product title, unescaped, shown by the AR viewer of the device
-
-  @example
-  {%- render 'product-model-ar', models: product_models, title: product.title -%}
 {%- enddoc -%}
 
 {%- if models.size > 0 -%}

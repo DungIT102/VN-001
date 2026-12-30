@@ -1,10 +1,5 @@
-/* collection-tabs: upgrades the collection links of the collection tabs section into ARIA tabs (tab behaviour: product-tabs.js)
-   and fills each panel on demand with the collection-tab-cards section of its collection. Until it upgrades, and when
-   product-tabs.js cannot load, the tabs stay plain links. Once the section is near (whenNear), and again after every
-   change of tab, the cards of one tab not yet loaded are fetched ahead: the one after the selected one (nothing when
-   those are already asked for), else, with no such one, the first tab neither loaded nor asked for.
-   State: data-upgraded on the root, data-busy on the loading tab, aria-busy on the panel box, data-state on a panel
-   ('ready' | 'empty' | 'error'; none = not loaded). */
+/* collection-tabs: upgrades collection links into ARIA tabs, fills panels on demand and, once near and after each tab change, fetches one more tab ahead.
+   Until upgraded, or if product-tabs.js cannot load, the tabs must stay plain links. */
 const CARDS_SECTION = 'collection-tab-cards';
 const ID_PLACEHOLDER = 'tab-cards-scope';
 const NAME_PLACEHOLDER = 'tab-row-name';
@@ -71,9 +66,8 @@ function revealTab(list, tab) {
   else if (own.right > row.right - inset) list.scrollBy({ left: own.right - row.right + inset });
 }
 
-/* Calls run() once: after "load" and the first scroll, when the element is one screen away or nearer. Never with
-   data saver. The signal takes every listener and the observer away. The same gate is in video-player.js and
-   shoppable-gallery.js; only shoppable-gallery.js leaves data saver to run(). */
+/* Calls run() once, after load and the first scroll, when the element is one screen away or nearer; never with data saver.
+   The signal removes every listener and the observer; keep in step with the same gate in video-player.js and shoppable-gallery.js. */
 function whenNear(element, signal, run) {
   if (navigator.connection?.saveData) return;
   const gate = new AbortController();
@@ -407,9 +401,8 @@ class CollectionTabs extends HTMLElement {
     this.cancelPending();
   }
 
-  // Back from the page cache, or moved in the DOM: the selected tab may still wait for its cards, or show the failure
-  // of the request that the browser stopped when the page was left (Safari and Firefox do that before pagehide).
-  // What the panel shows stays until the answer: emptying it would drop the focus on its link to the body.
+  // Back from the page cache or moved in the DOM, the selected tab may still await cards or show the failure of a request the browser stopped on leaving.
+  // Keep what the panel shows until the answer: emptying it would drop focus on its link to the body.
   recover() {
     const tab = this.selectedTab();
     const { state } = this.panelOf(tab).dataset;

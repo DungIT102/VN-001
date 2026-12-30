@@ -1,13 +1,6 @@
 {%- doc -%}
-  One quote of the press-quotes section: logo, quote, author, publication name and a link to the article.
-  From two quotes up, the section moves the logo into its row of tabs. It finds the root and the logo
-  frame by their exact opening tags, and the name through data-press-name: change them in both files.
-  The text size of the quote is a setting of the section, read here.
-  The logo is decorative (alt=""), because the name is always printed as text next to it.
-  A quote without text is printed in the theme editor only, even when it has a logo.
-
-  @example
-  {%- content_for 'blocks' -%}
+  One press quote; without text it prints in the editor only. Text size is a section setting; the logo is decorative as the name is printed.
+  The section moves the logo into tabs by exact opening tags and data-press-name: change them in both files.
 {%- enddoc -%}
 
 {%- liquid
@@ -71,12 +64,8 @@
   </div>
 {%- endif -%}
 
-{%- comment -%}
-  .b-press-quote: must stay display block, the value the section gives back to a closed quote.
-  .b-press-quote__logo-image: styled on the image itself, because the section moves it out of its frame into a tab.
-  The height is the 40 of logo_height above; width auto beats the width attribute of the image; contain keeps the shape of a logo wider than the screen.
-  .b-press-quote__quote :is(ul, ol): merchant text has no classes; markers stay next to the centered lines.
-{%- endcomment -%}
+{%- comment -%} Keep .b-press-quote display block, the value the section restores on a closed quote.
+  Style the logo image itself (the section moves it into a tab), at the logo_height of 40 with contain. {%- endcomment -%}
 {%- stylesheet -%}
   .b-press-quote {
     text-align: center;

@@ -1,26 +1,5 @@
-/* cart-page: tiny loader of the /cart page; the update logic lives in cart-drawer-update.js (shared with the drawer).
-   The module is import()ed once, on the first intent inside [data-cart-items], on opening a [data-cart-tool] or on a
-   cart:updated from another source. Until it is attached (api === undefined) this loader changes the number of a line itself
-   (+, -, 0 for Remove) and holds the last action of each line and tool form: +, - and Enter go to commit(), which puts focus
-   back; typed numbers, Remove and submits are replayed. While Checkout is posting the numbers nothing is sent on top of it; if
-   another script blocked it, or the shopper goes on using the page, the held actions are sent after all.
-   If import() fails (api === null) the loader stops blocking: submits and the remove link run natively, + and - still change
-   the number, which Checkout posts, and data-error-network is written on the line (role="alert"): the totals are old.
-   Firefox and Safari cancel the import as soon as the shopper leaves (a link, Checkout, another form). That is not a broken
-   module: it is imported once more, a moment later (the page may stay: mailto:, a download, "Stay on page"), and if that
-   fails too the loader does not navigate or reload by itself.
-   The import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL.
-   A press on [data-line-edit] writes the line's key and URL on the dialog it opens (data-edit-key, data-edit-url).
-   A note typed while the module is not attached is saved by this loader (cart/update.js, keepalive) on change; nothing
-   is said if that fails (Checkout posts the field). On pagehide the edited note that still has focus gets a change event,
-   for this loader or the attached module. The module attaches
-   once that write has answered, so it does not send the note again, or after 5 s without an answer.
-   cart:updated from this page -> cart:refresh (drawer and header bubble); from elsewhere -> refresh() of this page.
-   Quick add forms of product cards (form[data-product-card-form]) are left to product-card.js. After an add that kept the
-   page (detail.outcome 'stay'): if the cart could not be redrawn (import or section request failed) the page is reloaded;
-   else, a card inside this element staying silent, the add is announced here when detail.opener is one of its buttons.
-   When the refresh replaced that card, focus goes to [data-cart-items] once no dialog is open, and again if a later
-   refresh replaces that list; a cart change made on this page ends this. */
+/* cart-page: tiny loader of /cart that import()s cart-drawer-update.js on first intent, holds or replays early actions, and syncs cart:updated and cart:refresh.
+   If the import fails it must stop blocking so native submit and remove work; Firefox and Safari also cancel imports on leaving, so it is retried once. */
 if (!customElements.get('cart-page')) {
   const ITEMS = '[data-cart-items]';
   const FIELD = '[data-quantity-field]';
@@ -57,9 +36,8 @@ if (!customElements.get('cart-page')) {
       this.sentNote = null; // the newest note this loader sent; null: none, or it failed
       this.noteSave = null; // settles when the writes of the note have answered
       this.addEventListener('change', (event) => this.keepNote(event.target), options);
-      // left while still typing: Chrome and Safari send no change event then, so it is sent here, to this loader or the
-      // attached module, whichever saves the note. Only the focused field: any other text there may be one the browser
-      // restored, older than the cart's
+      // Chrome and Safari send no change event for a field left while still typing, so it is sent here to whichever saves the note.
+      // Only the focused field: any other text may be one the browser restored, older than the cart's.
       window.addEventListener('pagehide', () => {
         const field = document.activeElement;
         if (!field?.matches(NOTE) || !this.contains(field) || (this.api && field.value === field.defaultValue)) return;

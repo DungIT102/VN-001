@@ -1,7 +1,5 @@
-/* menu-drawer: upgrades the <details> accordions to drill-down panels (up to 3 levels).
-   Flat panels (.menu-drawer__panel) are siblings under the element; one view is visible at a time.
-   Hooks for CSS: [data-enhanced], [data-level="0..2"] and [data-direction="forward|back"] on the element,
-   [hidden] on the inactive views (root navs + panels). Without JS or after an error the accordion stays. */
+/* menu-drawer: upgrades the details accordions to drill-down panels, up to 3 levels, one view visible at a time.
+   Without JS or after an error the accordion must stay. */
 customElements.get('menu-drawer') || customElements.define('menu-drawer', class extends HTMLElement {
   connectedCallback() {
     const { signal } = (this.a = new AbortController());

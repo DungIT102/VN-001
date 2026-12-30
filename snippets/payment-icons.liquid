@@ -1,15 +1,10 @@
 {% doc %}
-  Row of payment method logos for the shop's enabled payment types.
-  Renders nothing when the shop has no enabled payment types.
+  Row of payment method logos for the shop's enabled payment types; nothing when there are none.
 
   @param {string} label - Accessible name of the list (already translated)
   @param {string} [class] - Extra class(es) for the list element
   @param {string} [icon_class] - Class for each SVG (kept for callers whose markup must not change)
-
   @param {string} [id_suffix] - Makes SVG ids unique (pi-visa becomes pi-<suffix>-visa) when the snippet renders more than once on a page
-
-  @example
-  {% render 'payment-icons', label: 'site_footer.payment_methods' | t, class: 'site-footer__payment' %}
 {% enddoc %}
 
 {%- liquid

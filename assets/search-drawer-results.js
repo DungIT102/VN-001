@@ -1,7 +1,5 @@
-/* search-drawer-results: predictive search for <search-drawer> (imported once on first open).
-   el.dataset.state = empty | busy | results | error drives `hidden` on Empty/Loading/Message, aria-busy on Results
-   and the polite live region. [data-search-clear] shows while the input has text. New content and a tab change
-   start at the top of the dialog body. A result reached by keyboard is scrolled fully into view. Strings come from the DOM (data-error-text, [data-live-text]), none live here. */
+/* search-drawer-results: predictive search; data-state (empty, busy, results, error) drives hidden, aria-busy and the polite live region.
+   Strings come from the DOM, none live here; a result reached by keyboard is scrolled fully into view. */
 export function attach(el, signal) {
   const input = el.querySelector('#SearchDrawer-Input');
   const results = el.querySelector('#SearchDrawer-Results');

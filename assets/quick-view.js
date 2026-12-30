@@ -1,13 +1,5 @@
-/* quick-view (Task.03a/03b): loaded on demand by product-card.js (import of [data-quick-view-root][data-quick-view-src]).
-   prefetch(link): cache the product HTML by URL. open(link, detail): fetch -> render into [data-quick-view-content] -> showModal().
-   While open, product-form.js (bindProductForm, once per opening) handles option change, quantity stepper and submit; this file
-   supplies the section URL, render and status. Failure to open falls back to following the link.
-   product-form.js is imported by the URL in [data-quick-view-root][data-product-form-src] (asset_url, with ?v=): a bare
-   './product-form.js' resolves to another URL, so a page that also has the product form would run two copies of the module.
-   Videos: closing the dialog unloads them (a closed dialog keeps playing); every opening renders fresh markup from the cache,
-   so sources and embeds are back. Changing slide pauses the video left behind, see carousel-slider.js.
-   3D models: product-model.js is imported on the first press of [data-model-open]; closing the dialog puts each cover image
-   in place of its model, which ends its viewer (product-model.js closes one by itself when its slide leaves the carousel). */
+/* quick-view: loaded on demand by product-card.js; fetches product HTML into a dialog, binds product-form.js per opening, and falls back to the link.
+   Import product-form.js by its asset_url (with ?v=), not a bare path, or a page with a product form runs two copies of the module. */
 
 const SECTION_ID = 'quick-view';
 const cache = new Map();

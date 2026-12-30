@@ -1,11 +1,5 @@
-{%- comment -%}
-  Product cards of the current collection for a tab of collection-tabs. Fetched by script only, through
-  <collection url>?section_id=collection-tab-cards; it has no preset, so merchants cannot add it.
-  A static request cannot read the parent section's settings: it prints up to 12 cards (the top of the
-  products per tab range), and the script cuts them down, copies the image sizes and replaces the
-  "tab-cards-scope" id prefix with the id of the tab, so ids stay unique on the page.
-  No paginate: a ?page= parameter must not change the products.
-{%- endcomment -%}
+{%- comment -%} Product cards for a collection-tabs tab, fetched by script only (no preset); no paginate, so a ?page= parameter cannot change the products.
+  Prints up to 12 cards; the script trims them, copies image sizes and replaces the "tab-cards-scope" id prefix so ids stay unique. {%- endcomment -%}
 {%- # The script moves these items into the row printed by collection-tabs, which owns the class. %}
 {%- # theme-check-disable ValidScopedCSSClass %}
 <ul data-collection-tab-cards>

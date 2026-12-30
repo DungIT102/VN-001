@@ -1,12 +1,7 @@
 {%- doc -%}
-  List of links to the store's social media accounts, from the theme settings `social_*_link`.
-  Each link is an icon-only anchor named after the network (the network name is the accessible name).
-  Prints nothing (0 nodes) when no social link is filled in.
+  Icon-only links to the social_*_link accounts, each named after its network; 0 nodes when none is filled in.
 
   @param {string} [class] - Extra CSS classes on the list
-
-  @example
-  {%- render 'social-icons', class: 'site-footer__social' -%}
 {%- enddoc -%}
 
 {%- assign si_networks = 'facebook,instagram,youtube,tiktok,twitter,pinterest,snapchat,tumblr,vimeo' | split: ',' -%}

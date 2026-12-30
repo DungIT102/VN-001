@@ -1,11 +1,6 @@
 {%- doc -%}
-  Store pickup line of the selected variant, from the real store availability data. Only locations with local pickup turned on are counted.
-  The root element is always printed, empty when there is nothing to say, so the product page script can replace it (data-product-region="pickup") when the variant changes.
-
-  Needs closest.product from the caller (falls back to the global product).
-
-  @example
-  {%- content_for 'blocks', closest.product: product -%}
+  Store pickup line of the selected variant from real availability (pickup-enabled locations only); needs closest.product (falls back to global).
+  The root always prints, even empty, so the script can replace data-product-region="pickup" on variant change.
 {%- enddoc -%}
 
 {%- liquid

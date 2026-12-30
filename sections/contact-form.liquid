@@ -129,23 +129,11 @@
   </div>
 </div>
 
-{% comment %}
-  - ContactForm-<section id>: Shopify returns to this fragment after posting, so it sits on the form, the element that takes focus
-  - autofocus on the status: only acts when the page comes back without the fragment; with one, the browser ignores it
-  - data-state: "success" or "error". Every contact form on the page gets the same result from Shopify, so the styles use :target to show it only in the form that was sent; that is why the fields are still printed after success
-  - pattern on the email: type="email" accepts a@b, but Shopify refuses it and returns only the message, so the name, email and phone would be lost; the browser adds the title to its own warning
-{% endcomment %}
+{% comment %} ContactForm-<section id> sits on the form as Shopify returns there; data-state plus :target shows the result only in the sent form, so fields still print.
+  Email has a pattern because Shopify refuses a@b, which type="email" accepts, and would lose name, email and phone. {% endcomment %}
 
-{% comment %}
-  .s-contact-form: --stf-parent-align is the existing contract read by header blocks whose alignment is "inherit"
-  .s-contact-form__form: target of the URL fragment after posting; the margin keeps it clear of the sticky header
-  .s-contact-form__status, .s-contact-form__error: text keeps the scheme color; the shared error color drops to 1.57:1 on some schemes
-  .s-contact-form__input[aria-invalid='true']: the thicker border and the message mark the error, not a color; the border takes the text color of the field
-  .s-contact-form__fields: items align to the top, so an error under one field does not stretch its neighbor
-  .s-contact-form__submit: 44px touch target also when the button size of the theme is 40px
-  .s-contact-form__terms: full width, so a long pasted address wraps instead of widening the centered row
-  body:has(...): another contact form on the page was the one sent, so this one goes back to its untouched look; its own rule, because a browser without :has() drops it whole and must keep the rules above
-{% endcomment %}
+{% comment %} Errors keep the scheme text color (the shared error color drops to 1.57:1 on some schemes); invalid fields are marked by border width and message.
+  The body:has() reset for a form that was not sent stays its own rule: browsers without :has() drop the whole rule. {% endcomment %}
 {%- stylesheet -%}
   .s-contact-form {
     --stf-parent-align: center;

@@ -1,11 +1,5 @@
-/* shoppable-gallery: what a look grid needs on load. Without it every look is a plain link to its first product.
-   The links become buttons of the look window (look-view.js, imported on the first press); a mouse over a look plays its
-   video, marked with data-playing on [data-look] for the stylesheet. A pressed link carries aria-busy until the window
-   has its files.
-   Ahead of a press, once the section is near (whenNear): the window's files, and for the most exposed look the first
-   photos of its set and, when it has one, its video (a detached element that look-view.js takes over, takeMedia). A
-   mouse over a look asks for its photos too. Data saver leaves only look-view.js, video-player.js and what a press asks
-   for; reduced motion leaves no video. */
+/* shoppable-gallery: makes look links open the look window (aria-busy while loading) and, once near, preloads files, set photos and a video.
+   Without it every look stays a plain link; data saver leaves only the files and what a press asks for, reduced motion leaves no video. */
 const TAG = 'shoppable-gallery';
 const WIDE_QUERY = '(min-width: 48em)'; // as for the video <source> in the template
 const AHEAD_PRELOAD = 'metadata';
@@ -28,9 +22,8 @@ const importAsset = (src, isSecondTry) => {
   });
 };
 
-/* Calls run() once: after "load" and the first scroll, when the element is one screen away or nearer. The signal takes
-   every listener and the observer away. The same gate is in video-player.js and collection-tabs.js; here data saver is
-   left to run(), which still loads two files with it. */
+/* Calls run() once, after load and the first scroll, when the element is one screen away or nearer; the signal removes every listener and the observer.
+   Same gate as video-player.js and collection-tabs.js, but data saver is left to run(), which still loads two files. */
 const whenNear = (element, signal, run) => {
   const gate = new AbortController();
   const options = { passive: true, signal: gate.signal };

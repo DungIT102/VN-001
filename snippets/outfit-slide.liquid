@@ -1,14 +1,9 @@
 {%- doc -%}
-  One outfit of the outfits section: a picture of the lead product (a dress or a top) and the set made of it and the
-  products of its metafield custom.style_with. The picture is custom.lifestyle_avatar, else the first product image,
-  else a placeholder; it prints the media tokens that the section replaces. Prints nothing when the list has no visible
-  product other than the lead one.
+  One outfit of the outfits section: a lead product picture and the set with its custom.style_with products.
+  Picture: custom.lifestyle_avatar, else first image, else placeholder; nothing without a visible product besides the lead.
 
   @param {object} lead_product - Required. The dress or top of the outfit; its title names the set.
   @param {string} id_prefix - Required. Unique on the page; passed to outfit-set.
-
-  @example
-  {% render 'outfit-slide', lead_product: dress, id_prefix: prefix %}
 {%- enddoc -%}
 
 {%- liquid

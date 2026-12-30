@@ -1,9 +1,6 @@
 {%- doc -%}
-  The product description written in the admin, under an optional heading, always visible or collapsed.
-  A collapsed description always has a heading, so it can be opened. Nothing is printed when the description has no content.
-
-  @example
-  {%- content_for 'blocks', closest.product: product -%}
+  The admin product description under an optional heading, open or collapsed; nothing prints without content.
+  A collapsed description always has a heading so it can be opened.
 {%- enddoc -%}
 
 {%- liquid
@@ -42,13 +39,8 @@
   {%- endif -%}
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  .b-product-description: same space above as the share row that follows; no divider in the always visible style
-  .b-product-description__heading: an h2 for the outline, styled as the accordion titles, so the heading preset is replaced
-  .b-product-description--collapsed: looks like one accordion section (spacing and divider), looser from the two column layout up
-  .b-product-description__summary: the plus and minus are two borders as in the accordion (they stay visible in forced colors); display flex drops the marker, the ::-webkit rule covers Safari; min-width on the heading lets a long word wrap; base.css turns the transition off for reduced motion
-{% endcomment %}
+{% comment %} Spacing matches share row and accordion; the collapsed style looks like one accordion section.
+  Plus and minus are borders (visible in forced colors), and the h2 is styled as accordion titles. {% endcomment %}
 {%- stylesheet -%}
   .b-product-description {
     margin-block-start: var(--stf-space-24);

@@ -1,12 +1,8 @@
 {%- doc -%}
-  Fit guide: a five step scale with the chosen step marked and the labels Small, True to size, Large under it.
-  The visible parts are hidden from screen readers, which get one sentence naming the level instead.
+  Fit guide: a five step scale with the chosen step marked and Small, True to size, Large labels; screen readers get one sentence instead.
   Prints nothing when the value is blank or outside 1 to 5.
 
   @param {number} [value] - 1 small, 2 slightly small, 3 true to size, 4 slightly large, 5 large.
-
-  @example
-  {% render 'product-fit', value: product.metafields.custom.fit_guide.value %}
 {%- enddoc -%}
 
 {%- liquid
@@ -42,11 +38,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  .product-fit__step: drawn as a border, not a background, so the scale survives forced-colors; the chosen step is also thicker
-  .product-fit__legend: equal side columns keep the middle label under the third step
-{% endcomment %}
+{% comment %} Steps are drawn as borders so the scale survives forced colors; the chosen step is also thicker.
+  Equal side columns keep the middle label under the third step. {% endcomment %}
 {%- stylesheet -%}
   .product-fit__label {
     margin-block-end: var(--stf-space-8);

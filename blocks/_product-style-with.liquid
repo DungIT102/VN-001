@@ -1,13 +1,6 @@
 {%- doc -%}
-  "Style it with": a row of product cards for the products listed in the metafield custom.style_with of the product.
-  When that list has no product to show, the row shows up to 10 complementary products instead, picked in the
-  Shopify Search & Discovery app and kept in its order. With neither, nothing is printed.
-  Added by the merchant in the block area of the main-product section.
-
-  Needs closest.product from the caller (falls back to the global product).
-
-  @example
-  {%- content_for 'blocks', closest.product: product -%}
+  "Style it with" card row from metafield custom.style_with, else up to 10 complementary products (Search & Discovery order).
+  Nothing prints without either; needs closest.product (falls back to the global product).
 {%- enddoc -%}
 
 {%- liquid
@@ -61,11 +54,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .product-style-with__row: cards almost touch, as in the reference
-  - .product-style-with__item: 78% of the column below 48em, 44% from 48em; matches card_sizes above
-{% endcomment %}
+{% comment %} Cards almost touch, as in the reference.
+  Item width 78% below 48em and 44% from 48em must match card_sizes above. {% endcomment %}
 {%- stylesheet -%}
   .product-style-with__row {
     --stf-scroll-row-gap: var(--stf-size-2);

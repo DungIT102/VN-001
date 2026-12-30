@@ -1,6 +1,5 @@
-/* product-videos: the player of the "See it in action" dialog. A click copies the <template> of one video into the stage
-   (nothing is requested before that); switching or closing unloads it. Opening, closing and focus belong to overlay-dialog.
-   No arrow keys here: they seek inside the video. */
+/* product-videos: player of the See it in action dialog; a click copies one video template into the stage, so nothing is requested before that.
+   No arrow keys here as they seek inside the video; open, close and focus belong to overlay-dialog. */
 class ProductVideos extends HTMLElement {
   connectedCallback() {
     this.controller = new AbortController();

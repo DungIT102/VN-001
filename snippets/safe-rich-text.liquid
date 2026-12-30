@@ -1,15 +1,9 @@
 {%- doc -%}
-  Prints a rich text value so that only plain formatting tags stay markup; any other "<" is printed as "&lt;".
-  A dynamic source can put raw metafield HTML into a rich text setting, and Liquid cannot tell it apart from typed text.
-  The "BEGIN setting" and "END setting" comments of the theme editor are kept as comments.
-  The only style kept is the underline of the theme editor: style="text-decoration:underline" on a span, exactly.
-  The result is safe in element content only: never print it into an attribute, a <script> or a <style>.
+  Keeps only plain formatting tags of a rich text value (raw metafield HTML may arrive via dynamic sources), escaping any other "<".
+  Safe in element content only: never print the result into an attribute, a <script> or a <style>.
 
   @param {string} content - Required. Value of a richtext or inline_richtext setting.
   @param {boolean} [inline] - Optional. True when the value sits inside a heading or paragraph, so block tags are not kept.
-
-  @example
-  <h2>{% render 'safe-rich-text', content: section.settings.heading, inline: true %}</h2>
 {%- enddoc -%}
 
 {%- liquid

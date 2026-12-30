@@ -1,18 +1,12 @@
 {%- doc -%}
-  Modal sheet of one cart tool, shown over the cart drawer; render it next to the drawer dialog, not inside it (header with title and close button, body).
-  Open it with a button: command="show-modal" commandfor="<id>" aria-haspopup="dialog".
-  overlay-dialog.js drives it through data-overlay-dialog; the overlay-dialog classes are not used.
+  Modal sheet of one cart tool, shown over the cart drawer; render it next to the drawer dialog, not inside it.
+  Open with command="show-modal"; overlay-dialog.js drives it through data-overlay-dialog, without the overlay-dialog classes.
 
   @param {string} id - Required. Unique dialog id on the page; the title id is "<id>-title".
   @param {string} title - Required. Already translated title; it is the dialog accessible name, so never leave it blank.
   @param {string} tool - Required. Tool name printed in data-cart-tool, e.g. 'note'.
   @param {string} content - Required. Body HTML (use capture).
   @param {boolean} [is_page] - The sheet opens over a page instead of the cart drawer: adds the class sn-cart-sheet--page (backdrop over the whole page). Default false.
-
-  @example
-  {%- capture sheet_body -%}<p>Body</p>{%- endcapture -%}
-  {%- assign sheet_title = 'cart_drawer.note_label' | t -%}
-  {%- render 'cart-sheet', id: 'CartDrawer-NoteSheet', title: sheet_title, tool: 'note', content: sheet_body -%}
 {%- enddoc -%}
 
 <dialog
@@ -39,18 +33,8 @@
   </div>
 </dialog>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .sn-cart-sheet: same place and width as the drawer (overlay-dialog--drawer-end), physical margins so it stays right in RTL. Overrides base.css dialog margin:auto and the UA modal max sizes, padding and border; the panel fills it so only the backdrop closes it
-  - .sn-cart-sheet overflow-wrap: long words wrap as they do in the drawer body; the sheet sits outside it
-  - .sn-cart-sheet: position fixed + inset 0 hold it in place while it fades out in browsers without the overlay transition
-  - .sn-cart-sheet::backdrop: covers the viewport (click anywhere closes) but paints only the drawer below its header: the taller of the close button (36) and one title line, + 2 x space-16 + hairline. font-size and line-height mirror the h2 preset so 1lh is the title line; a title that wraps is not covered
-  - .sn-cart-sheet::backdrop (reduced motion): the base.css reset does not reach ::backdrop
-  - .sn-cart-sheet--page::backdrop: over a page there is no drawer header to leave clear, so the whole page is dimmed like behind the other overlays
-  - .sn-cart-sheet--page (48em up): centered, because the page has no drawer edge to line up with; below 48em it stays a bottom sheet
-  - .sn-cart-sheet__close: stays at the top edge when the title wraps
-  - .sn-cart-sheet__body: the top padding keeps the focus ring of the first field unclipped
-{% endcomment %}
+{% comment %} Sits where the drawer sits (physical margins for RTL); only the backdrop closes it and it leaves the drawer header undimmed.
+  The backdrop mirrors the h2 line height and needs its own reduced-motion rule, since the base.css reset does not reach it. {% endcomment %}
 {%- stylesheet -%}
   .sn-cart-sheet {
     --stf-local-sn-cart-sheet-width: 100%;

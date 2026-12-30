@@ -1,35 +1,13 @@
 {%- doc -%}
-  The products of one outfit: one large card at a time, a column of thumbnails that picks the card, and one button
-  that adds every product of the set. The form posts to the cart and every card is in the HTML, so it works without
-  script. Sold out products keep their card and are named above the button; products with more than 50 variants or
-  that need a selling plan link to their page instead. A set of one product has no thumbnail column. Prints nothing
-  when there is no visible product. At most 6 cards: lead_product first, then products.
-
-  Only a product with two or more variants has a select. When any card of the set has one, every other card prints an
-  empty field slot (sn-outfit-set__field--empty, holding its "Sold out" or "Choose options") so that nothing moves
-  between cards.
-
-  Each select option carries the formatted data-price, data-compare-price and data-unit-price of its variant.
-
-  Behavior: product-set.js (adding, prices, messages) and outfit-set.js (thumbnails as tabs, through product-tabs.js).
-  The section that renders this snippet loads product-card.js, product-set.js and outfit-set.js, and prints one
-  p[role=status][data-product-set-notice] for results that land while the set is hidden.
-  With the theme setting "quick view" on, each card with a photo has a quick view link after the photo, a child of
-  the card so that it can be placed against the card's edge; the section provides the shell.
-
-  Public knob --stf-sn-outfit-set-stage-min-height: the floor of the card area from 48em (default: as tall as the 4 by 5
-  photo of outfit-slide beside it). A caller with no photo beside the set sets 0.
+  One outfit's products (at most 6, lead first): one card at a time, thumbnails and one button adding the set; works without script.
+  The section loads its 3 scripts and prints the notice; a caller with no photo beside the set sets --stf-sn-outfit-set-stage-min-height to 0.
 
   @param {object} products - Products of the set, for example a product_list setting.
   @param {object} [lead_product] - Printed ahead of products; the same product in products is left out.
   @param {string} id_prefix - Unique on the page; used in every id the snippet prints.
   @param {string} [set_name] - Name of the set, printed as data-set-name on the form.
   @param {boolean} [hide_quick_view] - No quick view links, for a set inside a dialog.
-  @param {string} [image_sizes] - How wide the large photo frame is where the caller differs from half a page: three
-    numbers "px from the page width up,vw from 48em,vw below", each widened here for a photo the frame crops.
-
-  @example
-  {% render 'outfit-set', lead_product: dress, products: style_products, id_prefix: prefix, set_name: dress.title %}
+  @param {string} [image_sizes] - How wide the large photo frame is where the caller differs from half a page: three numbers "px from the page width up,vw from 48em,vw below", each widened here for a photo the frame crops.
 {%- enddoc -%}
 
 {%- liquid
@@ -85,11 +63,8 @@
   endfor
 -%}
 
-{%- comment -%}
-  The product loop stays in this file: render cannot hand may_compare and may_have_unit back from the option loop.
-  Prices do not use the product-price and unit-price snippets: every part a change of variant can show has to be
-  printed even while hidden, with the data-set-price-* hooks product-set.js writes into.
-{%- endcomment -%}
+{%- comment -%} The product loop stays here because render cannot return may_compare and may_have_unit.
+  Every price part a variant change can show is printed, even hidden, with data-set-price-* hooks for product-set.js. {%- endcomment -%}
 {%- for source in (1..2) -%}
   {%- assign source_products = products -%}
   {%- if source == 1 -%}
@@ -336,12 +311,8 @@
     assign text_failed = 'product_card.add_error' | t | escape_once
     assign text_partial = 'product_set.partly_added' | t | escape_once
   -%}
-  {%- comment -%}
-    The form tag prints the action: a hand-written action was rejected on upload, 2026-12-24.
-    The tag demands one product although the set sends several, so the first one sent is passed. Its hidden
-    product-id input is taken out: it names one item only, and an app reading it would take the set for that item.
-    The string removed is the input exactly as Shopify prints it; if that changes, the input stays and the form works.
-  {%- endcomment -%}
+  {%- comment -%} The form tag prints the action (a hand-written one was rejected on upload); it demands one product, so the first one sent is passed.
+    Its hidden product-id input is removed so apps do not take the set for one item; if Shopify changes that markup the input just stays. {%- endcomment -%}
   {%- capture form_html -%}
     {%- form 'product', form_product, id: form_id, class: 'sn-outfit-set__form', data-product-set: '', data-set-name: form_set_name, data-text-adding: text_adding, data-text-added: text_added, data-text-failed: text_failed, data-text-partial: text_partial -%}
       <div class="sn-outfit-set__stage">
@@ -372,61 +343,8 @@
   </outfit-set>
 {%- endif -%}
 
-{% comment %}
-  .sn-outfit-set: a size container; cqi below is the width of the column the set sits in.
-  .sn-outfit-set__form: flex with wrap, not grid: a grid item cannot stick outside its own area, and the status has to.
-  .sn-outfit-set__stage: from 48em as tall as the 4 by 5 photo beside it, less the button and its gap (60px).
-  .sn-outfit-set__panel: stacked is the fallback; with scripting every card takes the same cell, so switching moves
-  nothing. outfit-set.js puts inert on the cards not chosen; before data-upgraded only the first card shows.
-  .sn-outfit-set[data-upgraded] .sn-outfit-set__panel: the same cell without the media query, for browsers that have
-  inert but not the scripting media feature (Safari 16, Chrome before 120): stacked, the hidden cards leave a gap.
-  .sn-outfit-set__media: 64cqi, which the sizes attribute is computed for; a thumbnail is narrower, so it fills its tab.
-  .sn-outfit-set__panel, __tab, __select: the product photo ground of the colour scheme (css-variables), which they share
-  so that photos on that ground show no edge; everything drawn on it takes the text colour made for it: text, icons,
-  focus rings and the underline of the chosen thumbnail.
-  .sn-outfit-set__quick-view: under 48em quick view does not open, so the lens is not shown (as on the product card). It
-  keeps its place in the tab order while transparent; touch screens cannot hover, so there it always shows. It sits at the
-  end edge of the card, level with the foot of the photo: without subgrid pulled up by its own height and the card's gap, so
-  the card is no taller. The soft disc has the ground's colour, unseen on the ground, and keeps the glyph readable where a narrow
-  column lays it over the photo. The transparent border shows in forced colors.
-  .sn-outfit-set__select: no frame by design; the chevron lets presses through to the select, the end padding keeps
-  long names clear of it; the cqi caps shrink that padding, and the card sides, in a narrow column. field-sizing keeps the
-  chevron next to the chosen value where supported. Forced colors get a border back.
-  @container (width < 14em): em of the set's own text, so it matches when enlarged text leaves the card too narrow for
-  its values, not at normal text on a 320px phone. The card then takes the whole row and the thumbnails wrap in a row
-  under it (2.75rem, or 19cqi when that is smaller, so that four stay in one row). No side padding but that of the
-  chevron, smaller here (4cqi and 1cqi), so that "Metallic Gold / 5.5 US" fits, also in Safari, whose text is wider.
-  .sn-outfit-set__panel (below 48em): from the top, not centred, where there is no subgrid. The stage is only as tall as
-  the tallest card there, and a card whose "Choose options" wraps at 200% text on 320 would otherwise lift its photo and
-  name.
-  .sn-outfit-set__stage (@supports subgrid): the cards share six rows of the stage: top padding, photo and lens, name,
-  price, field, bottom padding. Each row is as tall as its tallest card, so a longer name or a struck price moves nothing.
-  The two 1fr rows centre the set from 48em; below, only the last one takes spare height. The stage gap is 0 because it
-  would also fall between the rows; the spacing is a margin on each part, so an empty row takes no room.
-  .sn-outfit-set__quick-view (@supports subgrid): in the photo's row at its foot, so it needs no negative margin.
-  .sn-outfit-set__panel > :is(...) (@supports subgrid): only a note that is itself a row of the card; one inside the empty
-  field must not take a row number there.
-  .sn-outfit-set__panel ~ .sn-outfit-set__panel (scripting: none): the space between stacked cards, in place of the gap.
-  .sn-outfit-set__field: a grid, so that no line box adds room under the select. --empty holds the place of the select on a
-  card without one, so that switching moves nothing; the tight line height keeps a wrapped "Choose options" within that
-  height at 200% text.
-  .sn-outfit-set__tabs: 80px, 17% of a narrow column, so six of them stay about as tall as the card; never under 44px
-  while beside the card (under it: see @container).
-  .sn-outfit-set__tab: the padding gives way to the 2px underline, so choosing one moves nothing. min-height keeps a
-  product without a photo pickable.
-  .sn-outfit-set__title: the padding makes the link 24px high or more (WCAG 2.5.8); the negative margin gives the room
-  back, so nothing moves. The scroll-margin of the controls and tabs keeps room for the status and the buy bar under it
-  (WCAG 2.4.11).
-  .sn-outfit-set__tab: scrollIntoView nearest sets a tab flush with the top edge; the 4px above keeps its focus ring whole.
-  .sn-outfit-set__submit[data-loading]: set by product-set.js while adding. The one button of the set is the pressed
-  one, so nothing else dims. A still bar, drawn as a border, which forced colors keep. The form carries data-loading
-  too and gets no bar, which would grow it.
-  .sn-outfit-set__submit: two classes beat .button; 44px also when the theme's button size is 40px.
-  .sn-outfit-set__status: "Adding" and the empty state take no room but stay rendered, because it is a live region.
-  .sn-outfit-set__status (transition-property: none): product-set.js measures it and scrolls it into view as soon as a
-  result is written. Reduced motion (base.css) gives every change a 0.01ms transition, so it would measure the 1px box.
-  A result sticks above the bottom of the screen and the buy bar (--stf-sticky-buy-space, sticky-buy.liquid).
-{% endcomment %}
+{% comment %} Stacked cards are the fallback; with scripting all share one cell and rows (subgrid), and the photo ground uses the scheme's matching text color.
+  Keep the status rendered (live region) with no transition: product-set.js measures it and reduced motion would give the 1px box. {% endcomment %}
 {%- stylesheet -%}
   .sn-outfit-set {
     container-type: inline-size;

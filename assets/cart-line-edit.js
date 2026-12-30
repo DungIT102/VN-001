@@ -1,25 +1,5 @@
-/* cart-line-edit: tool module of the "Edit options" dialog of a cart line (snippets/cart-line-edit-dialog.liquid).
-   cart-drawer-update.js imports it the first time the dialog opens; attach(el, api, signal) returns { submit(controlId) }.
-   Opening: the loader (cart-drawer.js, cart-page.js) has written the line on the dialog, as data-edit-url (read anew at
-   each opening) and data-edit-key. The options come from the section cart-line-edit with that URL, the line itself from
-   /cart.js, after any cart change still on its way. The options are shown without waiting for the line; a save waits.
-   product-form.js handles the option changes.
-   Saving is one job in the queue of cart-drawer-update.js: add the new variant (same quantity, all properties, the
-   selling plan if the variant has it), have the server confirm it, then set the old line to 0. /cart.js decides what was
-   added, not the status code of add.js.
-   Why confirm: add.js answers 200 for a sold out variant, or for more than is in stock, and /cart.js lists it until the
-   next change.js cuts it (measured 2026-12-25). Removing the old line at once could lose both. So the new line is first
-   sent to change.js with the quantity it has; a 422 there puts the cart back as it was.
-   A save goes on when the dialog is closed; its failure is then written on the cart line.
-   When a write got no usable answer and the cart cannot be read either, nobody knows what the cart holds ("unknown"):
-   no second try from this opening, and the next one redraws the cart before it shows the options.
-   State, on the [data-cart-tool-src] root: data-state="loading" (also while saving) | "error" | "both" | "unknown"
-   (none: loaded), with its text in [data-line-edit-status] or [data-cart-tool-error]. While no request runs, the status
-   tells what the chosen option means for a save: why Save is locked, or that the subscription is lost.
-   aria-busy, while a request runs, is on [data-line-edit-content] only: the two message lines are outside it, because
-   screen readers may hold back live regions inside a busy element.
-   Closing cancels the option requests and empties the content: on the cart page two of these dialogs share the ids of
-   the section. */
+/* cart-line-edit: tool module of the Edit options dialog of a cart line; saving adds the new variant, confirms it through change.js, then removes the old line.
+   Confirm first: add.js answers 200 for sold out stock until the next change.js cuts it (measured 2026-12-25); /cart.js, not the status, decides what was added. */
 const SECTION_ID = 'cart-line-edit';
 const SHEET = 'dialog[data-cart-tool="line-edit"]';
 const PRODUCT = '[data-line-edit-product]';

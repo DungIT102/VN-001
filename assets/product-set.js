@@ -1,15 +1,5 @@
-/* product-set: adds the products of a form[data-product-set] (snippets/product-set.liquid) to the cart without leaving the
-   page, all of them or one row, and keeps the price of each row in step with its select. Every listener is on document,
-   so forms added later work too; this is a module, which the browser runs once however many sections load it.
-   Adds go through window.productCardQuickAdd.add() (product-card.js), which also does the "after add" theme setting.
-   Without it, or without a usable <cart-drawer>, the form submits normally.
-   State on the form: data-ready (the "Add" button of a row works), data-loading, data-error, data-success; on the pressed
-   button: data-loading; on every button of a busy form: aria-disabled.
-   Events sent on document when the cart may have changed without an answer that says so: cart:refresh, cart:updated.
-   Event heard on document: cart:updated with outcome 'leave' (product-card.js).
-   A result is scrolled into view, up or down only, while the pressed button or the message is still on screen. A set
-   swiped out of its row says its result in the notice of its section instead. A script that opens a dialog with its own controls sets
-   data-dialog-opener="<dialog id>" on the control that gets the focus back when the cart drawer closes. */
+/* product-set: adds a whole product set or one row to the cart without leaving the page, via document listeners and window.productCardQuickAdd.
+   A dialog opener with its own controls must set data-dialog-opener on the control that gets focus back when the cart drawer closes. */
 const FORM = '[data-product-set]';
 const ADD_ONE = '[data-set-add-one]';
 const REFUSED = 422;
@@ -88,9 +78,8 @@ function reveal(status, pressed) {
   status.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
-/* state: 'data-error', 'data-success' or none (progress, or nothing to say). A result that lands while its form is hidden
-   (another tab, a closed dialog) or swiped out of its row is also written, with the name of the set, to the notice of the
-   section. */
+/* state is data-error, data-success or none (progress, or nothing to say).
+   A result landing while its form is hidden or swiped out of its row is also written, with the set name, to the section notice. */
 function report(form, message, state) {
   form.toggleAttribute('data-error', state === 'data-error');
   form.toggleAttribute('data-success', state === 'data-success');

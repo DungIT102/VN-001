@@ -1,12 +1,6 @@
 {%- doc -%}
-  One lifestyle tab of the outfits section: an outfit (outfit-slide) for each of the first three products of the chosen
-  collection that have a visible "Style it with" product, in a swipe row from two outfits up. Products keep the
-  collection's order, only the first 50 are read, and a product without an outfit is skipped.
-  The section builds its tabs from data-outfit-label (the collection title) and the id. A block with no outfit is printed
-  in the theme editor only, with one line saying what to do.
-
-  @example
-  {%- content_for 'blocks' -%}
+  One lifestyle tab: an outfit for each of the first 3 products with a visible "Style it with" product, in collection order (first 50 only).
+  The section builds tabs from data-outfit-label and the id; an empty block prints in the editor only, with a hint.
 {%- enddoc -%}
 
 {%- liquid
@@ -69,19 +63,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  .b-outfit__row: one outfit per view; the gap between two outfits is the gap between the columns of one.
-  .b-outfit__row (--stf-scroll-row-media-ratio): scroll-row centres its arrows on a box as wide as the root and of this
-  ratio. Below 48em that is the 4 by 5 photo itself. From 48em the root also holds the 44px arrow gutters and the photo is
-  half of what is left, so the ratio that gives the photo's height is 1.6 x (row + 88px) / (row - column gap): about 15/8
-  at 768 and 7/4 at 1440, within 12px of the photo's middle in between.
-  .b-outfit__item: positioned so that the visually hidden texts of an outfit off screen stay inside the list's scroll box
-  and do not widen the page.
-  .scroll-row.b-outfit__row: two classes beat the margin of .scroll-row whatever the order of the bundle; a row starts at
-  the same height as a single outfit.
-  .b-outfit__row .scroll-row__controls: below 48em no arrows on any device, a mouse included; swiping and the marks stay.
-  .b-outfit__hint: theme editor only; a block with no outfit.
-{% endcomment %}
+{% comment %} One outfit per view; the row ratio is tuned to centre scroll-row arrows on the photo, and there are no arrows below 48em.
+  Items are positioned so visually hidden text of off-screen outfits stays in the scroll box and does not widen the page. {% endcomment %}
 {%- stylesheet -%}
   .b-outfit__row {
     --stf-scroll-row-item: 100%;

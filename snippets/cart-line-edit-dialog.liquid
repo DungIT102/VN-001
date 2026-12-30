@@ -1,12 +1,9 @@
 {%- doc -%}
-  Empty dialog for changing the options of a cart line. The script fills it with the section cart-line-edit when a pencil of cart-line-item opens it.
-  Render it once per cart, even when the cart is empty, outside the cart form and outside the regions a cart redraw replaces.
+  Empty dialog for changing a cart line's options; the script fills it with section cart-line-edit when a pencil of cart-line-item opens it.
+  Render once per cart, even when empty, outside the cart form and outside the regions a cart redraw replaces.
 
   @param {string} id_prefix - Required. 'CartDrawer' or 'CartPage'; the dialog id is "<id_prefix>-LineEdit".
   @param {boolean} [is_page] - Pass true on the cart page: the backdrop covers the whole page. Default false.
-
-  @example
-  {% render 'cart-line-edit-dialog', id_prefix: 'CartDrawer' %}
 {%- enddoc -%}
 
 {%- liquid
@@ -39,17 +36,8 @@
 
 {%- render 'cart-sheet', id: dialog_id, title: dialog_title, tool: 'line-edit', content: dialog_body, is_page: is_page -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - States are written by script on .sn-cart-line-edit-dialog: data-state="loading" | "error" | "both" | "unknown"; no data-state = loaded. aria-busy is on __content only, so the status and error lines are never inside a busy element
-  - .sn-cart-line-edit-dialog: flex, not grid: a sticky grid item cannot leave its own row
-  - .sn-cart-line-edit-dialog__status: last and one line high even when empty, so a message moves neither the options nor Save
-  - .sn-cart-line-edit-dialog__error:not(:empty): stays in view while a tall dialog is scrolled; z-index because the option fieldsets are positioned; the offset covers the top padding of .sn-cart-sheet__body
-  - .sn-cart-line-edit-dialog__content: min-height is about a product with two options, so the dialog does not jump when the section arrives; display grid stretches the section to it
-  - [data-state='loading']::before: moving line instead of fading the options: secondary text of scheme 3 is too close to 4.5:1 to be faded. A border, so it shows in forced colors; with reduced motion base.css stops it at full width
-  - .sn-cart-line-edit-dialog__content:empty: placeholder while the options load; replaced by the message in the error state
-  - [data-state='error'] __content:empty, [data-state='both'] and [data-state='unknown'] __content: only the message is left
-{% endcomment %}
+{% comment %} The script writes data-state (loading, error, both, unknown; none = loaded); aria-busy is on __content only, never around the status or error lines.
+  The status line keeps its height when empty and the content has a min-height, so messages and loading do not move Save. {% endcomment %}
 {%- stylesheet -%}
   .sn-cart-line-edit-dialog {
     position: relative;

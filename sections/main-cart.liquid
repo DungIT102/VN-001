@@ -36,9 +36,8 @@
   assign empty_collections = settings.cart_empty_collections
   assign empty_products = settings.cart_empty_products
 
-  # Suggestion images: only the first card of the first row may load early (it can be the LCP).
-  # section.index is nil in section renders; a comparison with nil is false, so that case stays eager without priority.
-  # _collection-card gives fetchpriority="high" to index 1, so only a top section counts from 1; the others count from 2.
+  # Only the first card of the first suggestion row may load early (LCP); section.index is nil in section renders, which stays eager without priority.
+  # _collection-card gives index 1 fetchpriority high, so only a top section counts from 1; the others count from 2.
   assign collection_index_offset = 1
   assign collection_eager_count = 2
   assign product_first_loading = 'eager'
@@ -185,27 +184,8 @@
   {%- endif -%}
 {%- endif -%}
 
-{% comment %}
-  .main-cart__head: no image column (--stf-cli-media exists only on .cart-line-item), its first column equals image + gap + name of a line.
-  .main-cart: padding-top 80 (padding, so it is not collapsed out of the section box) and title margin-bottom 56 give the design's 89 / 70 px measured to the glyphs (line-height 56 adds about 10 px each side). min-block-size 100svh: removing the last line swaps the content for the short empty state (cart-drawer-update.js), the page shrinks and the footer jumps up (CLS 0.108 at 1440, 0.284 at 375); a viewport-high floor keeps the footer below the fold so it does not move. No token has a viewport unit (same precedent as slideshow.liquid), svh so the mobile address bar does not resize it.
-  @container 37.5rem (600px): image 88 + name 140 + quantity col 200 + total col 100 + 3 gaps of 24. The quantity col holds the stepper 106 + edit 32 + remove 32 + 2 gaps of 8 = 186 on one row.
-  .main-cart .cart-line-item__actions, .main-cart__head: no centring in the quantity col. Lines with and without the edit button have different widths, so the stepper starts at the column edge on every line, under the "Quantity" heading.
-  .main-cart__lines: container, so the 3-column line follows the table width, not the viewport (the table is only ~276px wide at 768 beside the summary).
-  .main-cart .cart-line-item: two classes to beat the snippet (bundle order is not guaranteed); it restates the narrow layout because the snippet switches to its own 3 columns at 48em.
-  .main-cart .cart-line-item__info: display contents hands name, variant and actions to the line grid so Quantity and Total line up per column.
-  .main-cart__form: one minmax(0) column below 48em, so the summary's min-content cannot widen the page when text is enlarged. 48em = 768px (token breakpoint); summary 35% clamped to 384-480 (design 416, spec 13 items 1-2). The 55% and 9% caps only act on enlarged text, where the rem sizes would leave no room for the lines.
-  .main-cart .cart-line-item columns: same as cart-line-item, the image gives way before the text column.
-  .main-cart__summary: padding 24 on mobile, 40 from 48em (design 40). The 10% cap only acts on enlarged text, so Checkout stays inside the border.
-  .main-cart .quantity-input__button: without script the buttons do nothing, so hide them (the number field still works).
-  .main-cart .main-cart__update: with script the stepper updates the cart, Update is only for no-script.
-  .main-cart__content[aria-busy='true']: same rule as cart-drawer.liquid:111-118, proposal: merge into cart-line-item (backlog). Only the image dims, text keeps opacity 1 (contrast), no pointer-events none so quick repeated clicks work; reduced motion is handled by base.css.
-  .cart-line-item__error: no rule here, the snippet already spans all columns (grid-column 1 / -1) and the media spans two rows, so the message auto-places on its own row below at every width.
-  [tabindex='-1'] on .main-cart__empty-message: base.css already removes the outline for programmatic focus on non-interactive elements and keeps :focus-visible, nothing to add.
-  .main-cart__shipping: capped so the sentence and its bar read as one unit under the centred title instead of spanning the page.
-  .main-cart:has(.main-cart__suggestions): an empty cart with suggestions tightens the top spacing so the first row shows without scrolling; without suggestions the empty state is unchanged.
-  .main-cart .main-cart__suggestions: two classes beat the .scroll-row margin.
-  .main-cart .main-cart__collection, .main-cart .main-cart__product: 2 cards per row (products 4 from 48em), gap = the scroll-row default space-8; keep in step with collection_sizes and product_sizes.
-{% endcomment %}
+{% comment %} Cart page layout; 100svh floor stops the footer jumping when the last line goes (CLS), and the lines follow their container width, not the viewport.
+  Two classes beat snippet rules as bundle order varies; keep suggestion card counts and gap in step with collection_sizes and product_sizes. {% endcomment %}
 {%- stylesheet -%}
   .main-cart {
     --stf-main-cart-qty-col: var(--stf-size-200);

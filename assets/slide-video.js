@@ -1,10 +1,5 @@
-/* slide-video: plays the slide's muted video only while it is really seen: slide shown in the
-   carousel track AND section in viewport AND tab visible AND carousel not [data-paused] AND no
-   reduced motion. Otherwise pauses (poster stays). The toggle button (sibling in .slide__media)
-   sets this.pref: 'pause' = held paused; 'play' = auto logic but ignoring reduced motion and carousel [data-paused]
-   (manual play); null = auto. Button state: [data-paused] + aria-label "Play video" when held paused
-   (pref 'pause', or reduced motion / carousel [data-paused] without manual play), else "Pause video". preload="none": the browser picks the <source>
-   and fetches the mp4 on the first play(). Reads no layout. */
+/* slide-video: plays the muted video only while seen (slide shown, in viewport, tab visible, not paused, no reduced motion); reads no layout.
+   The toggle's pref 'play' overrides reduced motion and carousel pause, 'pause' holds it; the button label must match the state. */
 if (!customElements.get('slide-video')) {
   customElements.define('slide-video', class SlideVideo extends HTMLElement {
     connectedCallback() {

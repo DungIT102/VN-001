@@ -258,20 +258,8 @@
   {%- endstyle -%}
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet). The Filter and sort buttons, and the divider before the size control,
-  are styled in facet-buttons; the panel, the menu and .main-collection__results in facet-dialogs:
-  - .main-collection__toolbar: block 16 + 44 button = 76 (design ~73); inline 16 = design inset (26) minus grid margin (10): unmapped #5
-  - .main-collection__size: Small only changes columns from 48em: below it the control would do nothing, so it is hidden
-  - .main-collection__size-icon path: not selected = outline glyph in secondary text colour; selected = solid glyph (shape change, not colour alone)
-  - .main-collection__size-input: radio stays native and covers the label (click, focus ring); transparent so the icon shows through
-  - .main-collection__count: hidden below 48em only when the Filter button exists (it carries the number there)
-  - .main-collection__size-input[data-columns]: columns of the checked size; 2 to 5 is every value Liquid can print
-  - .main-collection__empty-clear: overrides base.css a colour; underline stays from the UA link style
-  - .main-collection__count: uppercase is fixed on purpose (the look measured before FIX-33); it no longer follows the menu text settings, which belong to the menu
-  MOVE→base.css: .main-collection__grid--bordered, .product-recommendations__grid--bordered (khối viền lưới dùng chung, docs/foundation-requests.md FIX-33)
-  - .main-collection__grid--bordered: class set by Liquid only when listing gap is "none" (--stf-border-thin used directly, the rule never runs otherwise): each cell draws only its end and bottom line, so two cells share ONE line; clip-path crops the last column and last row line at the grid edge (outer frame stays off); top and start insets are negative so nothing else is cut
-{% endcomment %}
+{% comment %} Toolbar, size control, count and grid; Filter and sort buttons are styled in facet-buttons, panel, menu and results in facet-dialogs.
+  Bordered grid only for listing gap "none": end and bottom lines per cell, clip-path crops the outer ones. MOVE→base.css: shared with recommendations (FIX-33). {% endcomment %}
 {%- stylesheet -%}
   .main-collection {
     display: block;

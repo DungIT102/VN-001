@@ -1,7 +1,5 @@
-/* recently-viewed: the product ids this browser has opened (localStorage only, newest first) and their cards.
-   Once the customer privacy API refuses preferences, storage is not read or written and the old history is removed;
-   blocked or broken storage reads as empty.
-   Public: recordView(id), viewedBefore(currentId), fetchCards(searchUrl, ids, signal). */
+/* recently-viewed: product ids this browser opened (localStorage only, newest first) and their cards.
+   If the privacy API refuses preferences, storage is not read or written and old history is removed; broken storage reads as empty. */
 const STORAGE_KEY = 'recently-viewed';
 const MAX_SHOWN = 10;
 const MAX_STORED = MAX_SHOWN + 1; // the product on screen is stored too, but never shown

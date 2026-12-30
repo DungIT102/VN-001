@@ -30,11 +30,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  .s-main-page--narrow, --wide: only change the local max width read by __inner; same three widths as the rich-text section
-  Page content text: sn-rich-text--large of the rich-text snippet, so it reads at the body size of base.css
-  Tables, images and iframes of the page content are fitted by the rich-text snippet and base.css
-{% endcomment %}
+{% comment %} Narrow and wide only change the local max width of __inner, the same three widths as rich-text.
+  Page content uses sn-rich-text--large; its tables, images and iframes are fitted by the rich-text snippet and base.css. {% endcomment %}
 {%- stylesheet -%}
   .s-main-page {
     padding: var(--stf-space-64) var(--stf-layout-padding);

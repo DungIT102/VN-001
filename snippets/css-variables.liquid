@@ -1,10 +1,5 @@
-{%- comment -%}
-  Mục tiêu là chuyển theme setting (config/settings_schema.json) -> biến css mà base.css dùng
-  Dùng thẻ {% style %} không phải <style> để theme Editor cập nhật màu/font xem trước ngày khi merchant kéo chỉnh, không cần tải lại trang.
-  Quy tắc scheme:
-    - Mọi biến màu phụ thuộc scheme khai báo trong khối .color-{{ scheme.id }} bên dưới và mọi scheme phải có đủ cùng một bộ biến.
-    - Không ghép var(--stf-scheme-*) vào biến khai báo ở :root - giá trị sẽ bị chốt them scheme - 1
-{%- endcomment -%}
+{%- comment -%} Chuyển theme setting (config/settings_schema.json) thành biến CSS mà base.css dùng; thẻ style của Liquid giúp Theme Editor cập nhật xem trước ngay.
+  Mọi scheme khai báo đủ cùng một bộ biến màu trong khối .color-<id>; không ghép var(--stf-scheme-*) vào biến ở :root vì giá trị sẽ bị chốt. {%- endcomment -%}
 
 {%- liquid
   # Font --------------------

@@ -1,8 +1,5 @@
-/* collection-facets-update (ES module, loaded by collection-facets.js): asks the server for the section at the URL of the
-   form state and copies the answer into the page. The filter form is updated in place (the same nodes keep focus, scroll
-   and open groups); results and chips are replaced; all markup comes from the server. Any failure ends in a full load of
-   the same URL, so the customer still gets the right page.
-   While an answer is awaited the results carry aria-busy, and --stf-main-collection-results-hold keeps their height. */
+/* collection-facets-update: fetches the section for the filter form state and copies it in; the form is updated in place so focus, scroll and open groups stay.
+   Any failure ends in a full load of the same URL; while waiting, results carry aria-busy and a height hold. */
 
 const part = (root, name) => root.querySelector(`[data-facets-${name}]`);
 const REQUIRED = ['results', 'count', 'active', 'form', 'selected', 'sort-label', 'sort', 'apply-label'];
@@ -240,9 +237,8 @@ class Updater {
     return Boolean(part(this.host, 'form')?.closest('dialog')?.open);
   }
 
-  // a shorter answer must not pull up what follows (CLS). With the panel open the region is measured, so the hold never
-  // shrinks before the panel closes; without it the content is, so an earlier hold ends with this action.
-  // All reads come before the write
+  // Hold the height so a shorter answer does not pull up what follows (CLS); measure the region with the panel open, else the content so an earlier hold ends.
+  // All layout reads come before the write.
   holdHeight(results) {
     const last = results.lastElementChild;
     if (!last) return;

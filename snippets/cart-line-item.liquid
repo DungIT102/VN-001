@@ -1,7 +1,6 @@
 {%- doc -%}
-  Renders one cart line as a list item: image, product link, details (named options, selling plan, line item properties, line discounts, price of one item), line price with the original price struck through when discounted, quantity control, edit button (products with several variants), remove link and an empty alert paragraph for line errors.
-  Render it inside a <ul role="list"> that sits inside the cart <form>.
-  Image: the variant's own image, else the first product media of the variant's color (media-for-color), else the image of the line.
+  One cart line as a list item: image, link, details, prices, quantity, edit and remove controls, and an empty alert paragraph for line errors.
+  Render inside a <ul role="list"> within the cart <form>; image falls back from the variant to the variant color's media to the line image.
 
   @param {object} item - Required. A line_item from cart.items.
   @param {number} index - Required. 1-based position of the line (forloop.index).
@@ -9,11 +8,6 @@
   @param {boolean} [stepper] - Print minus/plus buttons in the quantity control. Default false.
   @param {string} [edit_dialog_id] - Id of the dialog the edit button opens (snippets/cart-line-edit-dialog.liquid). Omit to print no edit button.
   @param {string} [image_loading] - 'lazy' (default) or 'eager'; pass 'eager' for a line that can be the LCP image.
-
-  @example
-  {% for item in cart.items %}
-    {% render 'cart-line-item', item: item, index: forloop.index, stepper: true %}
-  {% endfor %}
 {%- enddoc -%}
 
 {%- liquid
@@ -188,27 +182,8 @@
   <p class="cart-line-item__error body-sm" id="{{ error_id | escape }}" role="alert"></p>
 </li>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .cart-line-item: Narrow: price under the name. FR-CD-2: media 88 = 80 + 8 (no token). Empty error row has 0 height because there is no row-gap.
-  - .cart-line-item columns: the text column never gets narrower than its content (quantity control), so the image column (up to --stf-cli-media) gives way when text is enlarged. main-cart's own grid uses the same columns.
-  - .cart-line-item__tools: one flex item, so the edit button and the remove link always wrap below the quantity control together
-  - @media (scripting: none) .cart-line-item__edit: the dialog is filled by script, without it the button does nothing
-  - .cart-line-item__actions: the remove link wraps below the quantity control when the column is narrow.
-  - .cart-line-item__name, .cart-line-item__variant, .cart-line-item__variant p: Long unbroken strings must wrap; base.css sets break-word on p, which would override the inherited value. The price is left out so an amount never breaks between digits.
-  - .cart-line-item__name: anchors the touch-target ::after
-  - .cart-line-item__name: base.css a color is accent
-  - .cart-line-item__name: design requires uppercase; overrides preset tt-body
-  - .cart-line-item__name::after: AC-T02-A2: the name box is one text line (18), so the 24px target is extended by an out-of-flow pseudo-element (no layout impact). It overlaps the variant line (not interactive): accepted.
-  - .cart-line-item__variant: design requires uppercase; overrides preset tt-body
-  - .cart-line-item__property: customer text and file names keep their typed case.
-  - .cart-line-item__price-compare: own line, so both prices fit the narrow price column of main-cart and leave room for the name in the drawer.
-  - .cart-line-item__remove: base.css a color is accent
-  - .cart-line-item__name, .cart-line-item__edit, .cart-line-item__remove: 2.4.7: keep the focus ring (2px + 2px offset) uncropped when the overlay-dialog body scrolls the target into view.
-  - .cart-line-item__error: Empty <p role="alert"> has no box height (no row-gap, no margin); the gap below is added only once JS writes a message.
-  - .cart-line-item__error: FR-CD-6: color omitted (inherits scheme text, same as the name); set --stf-status-danger when it passes contrast on all schemes
-  - .cart-line-item__info, .cart-line-item__price: text block is vertically centered on the image; a long name grows the row
-{% endcomment %}
+{% comment %} The image column yields to the text column at large text (main-cart uses the same columns); scroll margins keep focus rings uncropped (2.4.7).
+  The name's ::after extends its touch target to 24px; the empty error row has no height until JS writes a message. {% endcomment %}
 {%- stylesheet -%}
   .cart-line-item {
     --stf-cli-media: calc(var(--stf-size-80) + var(--stf-size-8));

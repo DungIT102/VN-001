@@ -1,15 +1,5 @@
-/* product-card: quick add. One delegated submit listener for every form[data-product-card-form].
-   No cart-drawer on the page: the form submits normally (to /cart). Otherwise POST to form.action + '.js', then do what
-   <cart-drawer data-after-add data-after-add-url> asks: open the drawer, keep the page, or leave for the URL.
-   On the cart page the drawer never opens: where it would, the page is kept and redraws itself, or is reloaded when
-   cart-page.js has not run (slow or failed request).
-   State contract for CSS (Task.04): the pressed button gets data-loading + aria-disabled="true" while adding (repeat presses
-   ignored, other buttons untouched); .product-card__action gets data-error after a failure and data-success after an add that
-   keeps the page (never on a card inside <cart-page>), both removed on the next add and on swatch change. While data-error is
-   set, the same text is shown in p.product-card__error (aria-hidden), first child of the card's .product-card__info. One
-   error per page: an add on any card, or a newer failure, removes data-error, that line and the status text from the other
-   cards; texts come from data-adding / data-added / data-failed on .product-card__status (role=status, Liquid `t`).
-   The quick view import gets a full URL: the theme editor serves assets from another origin, where a classic script has no base URL. */
+/* product-card: quick add via one delegated submit listener; without a cart drawer the form submits normally, and on the cart page the drawer never opens.
+   State contract for CSS: data-loading, data-error, data-success; only one error per page, and the status text comes from Liquid data attributes. */
 if (!window.productCardQuickAdd) {
   const LEAVING_ACTIONS = ['page', 'checkout', 'custom'];
   const LEAVE_TIMEOUT_MS = 8000; // the button unlocks if the navigation never happens
@@ -95,15 +85,8 @@ if (!window.productCardQuickAdd) {
     return url ? leave(() => location.assign(url)) : openDrawer(drawer, opener, beforeOpen);
   };
 
-  /* Shared with quick-view.js and product-form.js: drawer() = the usable cart-drawer or null; add(url, body, opener, beforeOpen)
-     POSTs the line and rejects with the cart error payload only when that POST fails. It resolves the outcome:
-     'drawer': drawer refreshed, beforeOpen() run, drawer opened from `opener` (Esc restores focus there), api.announce('added')
-       (the drawer writes the live message only when the refresh applied new HTML; errors of beforeOpen/open are swallowed).
-     'stay': drawer refreshed but not opened; beforeOpen is not called, the caller reports the add.
-     'leave': the page is going to data-after-add-url, or reloading a cart page that cannot redraw itself; resolves late
-       (BFCache restore or timeout) so the button stays busy.
-     Fires cart:updated on document ({ detail: { source: 'product-card', outcome, opener } }; opener with 'stay' only) once
-     per added line ('leave': only if the page is still here, after a BFCache restore or the timeout, with cart:refresh). */
+  /* Shared with quick-view.js and product-form.js: drawer() and add(), which rejects only when the POST fails and resolves 'drawer', 'stay' or 'leave'.
+     'leave' resolves late (BFCache or timeout) so the button stays busy; cart:updated fires once per added line. */
   const quickAdd = (window.productCardQuickAdd = {
     drawer: () => {
       const drawer = document.querySelector('cart-drawer');
@@ -157,11 +140,8 @@ if (!window.productCardQuickAdd) {
     radio.focus({ preventScroll: true, focusVisible: true });
   };
 
-  /* Color swatch radios (delegated). Links follow the radio's variant URL; the images and the size grid come from the
-     color's templates. Every color with 2+ sizes ships its own grid template, so the main grid is simply replaced (no restore
-     needed); otherwise the old size grid is hidden (a lone "+" form is never hidden). No images template: images fall back
-     to the card's own. A later color with a template replaces the hidden grid. A swatch change also clears the result of a
-     previous add. */
+  /* Color swatch radios (delegated): links follow the variant URL, images and size grid come from the color's templates; a change clears the last add result.
+     Every color with 2+ sizes ships its own grid, so the main grid is just replaced; without one the old grid is hidden, never a lone + form. */
   document.addEventListener('change', (event) => {
     const radio = event.target;
     if (!radio.hasAttribute?.('data-swatch-url')) return;
@@ -180,9 +160,8 @@ if (!window.productCardQuickAdd) {
     action.querySelector('.product-card__status')?.replaceChildren();
   });
 
-  /* Quick view loader (no shell on the page: links behave normally). Intent (hover/focus) prefetches; click opens.
-     Below 48em there is no quick view, so links go to the product page and quick-view.js is never requested. The query is read
-     per event, not once at load, because rotating or resizing the device crosses the breakpoint. */
+  /* Quick view loader: hover or focus prefetches, click opens; with no shell on the page, links behave normally.
+     Below 48em links go to the product page; the query is read per event because rotating or resizing crosses the breakpoint. */
   const qv = (e) => {
     const go = e.type === 'click';
     const link = e.target.closest?.('a[data-quick-view]');

@@ -1,14 +1,10 @@
 {%- doc -%}
-  Renders the list of sort links for a collection or for search results. Each link keeps the active filters and the
-  template view and only changes sort_by, so sorting works without script. The page number is dropped on purpose.
-  Meant to sit inside a dialog: the current link has autofocus, so opening the dialog focuses the sort in effect.
+  Sort links that keep active filters and template view, change only sort_by and drop the page number; they work without script.
+  Meant for a dialog: the current link has autofocus, so opening focuses the sort in effect.
 
   @param {object} results - Required. The collection object, or the search object, whose sort options and filters are used.
   @param {string} current - Required. Value of the sort option in effect; its link gets aria-current="true".
   @param {string} [base_url] - Start of every link when results has no url (the search object), e.g. '/search?q=shirt'; every value in it url_encoded. Defaults to results.url
-
-  @example
-  {%- render 'facet-sort', results: collection, current: collection.default_sort_by -%}
 {%- enddoc -%}
 
 {%- liquid
@@ -67,14 +63,8 @@
   {%- endfor -%}
 </ul>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .sn-facet-sort__link: overrides base.css a colour and the UA underline: these are menu rows
-  - .sn-facet-sort__link: flex-wrap moves the icon under a label too wide to share the line, so the label gets the whole row
-  - .sn-facet-sort__link: the side padding gives way first at large text: 7.5em keeps the longest English word, "Alphabetically,", whole
-  - .sn-facet-sort__link:focus-visible: drawn inside, the dialog body scrolls and would clip an outward ring
-  - .sn-facet-sort__icon: always printed, shown on the current row only, so no text moves
-{% endcomment %}
+{% comment %} Menu-row links: long labels wrap without breaking words, the focus ring is inside because the dialog body would clip it.
+  The icon is always printed and shown only on the current row, so no text moves. {% endcomment %}
 {%- stylesheet -%}
   .sn-facet-sort__link {
     display: flex;

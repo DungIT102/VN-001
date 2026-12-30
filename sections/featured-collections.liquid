@@ -21,8 +21,7 @@
     endif
   endif
 
-  # Same breakpoints and page padding as product-recommendations: 3 cards from 48em, 1 card and part of the next below.
-  # Beside: from 75em the row takes 3 of the 4 columns.
+  # Same breakpoints and page padding as product-recommendations; from 75em Beside gives the row 3 of 4 columns.
   # sizes cannot read var(): keep these px in step with the page padding tokens.
   assign fc_sizes_wide = '(min-width: 75em) calc((100vw - 64px) / 3)'
   if fc_beside
@@ -30,10 +29,8 @@
   endif
   assign fc_sizes = fc_sizes_wide | append: ', (min-width: 48em) calc((100vw - 48px) / 3), calc((100vw - 40px) / 1.2)'
 
-  # Only an image that can be the LCP is eager: the first card at most (on phones only it is fully in view).
-  # The card gives fetchpriority="high" to index 1, so only the first section counts from 1; the others count from 2.
-  # None below section 3, nor below the main product image: 3 eager cards there cost mobile LCP 2.57s -> 3.48s, score 95 -> 89.
-  # section.index is nil in the editor and static renders.
+  # Only the first card may be eager (LCP); none below section 3 or below the main product image (3 eager cards there cost mobile LCP 2.57s to 3.48s).
+  # The card gives index 1 fetchpriority high, so only the first section counts from 1, others from 2; section.index is nil in editor and static renders.
   assign fc_index_offset = 1
   assign fc_eager_count = 2
   if section.index == 1
@@ -92,14 +89,8 @@
   </section>
 {%- endif -%}
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .featured-collections: same section spacing as product-recommendations; padding-inline = page padding token, keeps the sizes formula above in step
-  - .featured-collections .featured-collections__row: 3 cards in view from 48em, 1 card and --stf-fc-peek of the next below; fewer cards than a row are centred. Ratio = the ratio passed to the card (portrait_3_4). Two classes beat .scroll-row margin; no heading = no gap above the row
-  - .featured-collections__intro: heading, text and link of Beside; minmax(0, 1fr) lets long words wrap inside the column; the link keeps its own width (justify-self) so its underline stays under the label
-  - .featured-collections--beside: from 75em one column of intro and three of row (3 cards in view, matches the sizes above); the script tag after the row is display: none and takes no cell
-  - .featured-collections__intro + .featured-collections__row: stacked, same gap as under the Above heading; beside, one or two cards start next to the text instead of being centred away from it
-{% endcomment %}
+{% comment %} 3 cards in view from 48em, 1 and a peek below; from 75em Beside uses 1 intro + 3 row columns. Keep in step with the sizes formula and card ratio.
+  Two classes beat the .scroll-row margin; the intro column lets long words wrap. {% endcomment %}
 {%- stylesheet -%}
   .featured-collections {
     padding: var(--stf-space-64) var(--stf-layout-padding);

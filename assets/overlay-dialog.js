@@ -1,6 +1,5 @@
-/* overlay-dialog: fallback for Invoker Commands, backdrop click, overlay:open / overlay:close events,
-   touch scroll lock while a modal dialog is open. Delegated on document: no per-instance state,
-   survives section reloads. Lock limit: touches inside an iframe never reach this document. */
+/* overlay-dialog: Invoker Commands fallback, backdrop click, overlay:open/close events and touch scroll lock, delegated on document (survives reloads).
+   Lock limit: touches inside an iframe never reach this document. */
 (() => {
   const doc = document;
   const hasCommand = 'command' in HTMLButtonElement.prototype;

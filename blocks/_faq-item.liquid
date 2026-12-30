@@ -1,10 +1,6 @@
 {%- doc -%}
-  One question and its answer. Outside the theme editor nothing is printed unless both have text.
-  The data-faq-item attribute comes before any merchant text: the faq section opens the first item through it.
-  The question is always printed as h2 and followed by a marker comment; the faq section may turn it into h3.
-
-  @example
-  {%- content_for 'blocks' -%}
+  One question and answer, printed only when both have text (except in the theme editor).
+  The faq section relies on data-faq-item before any merchant text, and on the h2 plus marker comment it may turn into h3.
 {%- enddoc -%}
 
 {%- liquid
@@ -26,12 +22,8 @@
   </div>
 {%- endif -%}
 
-{% comment %}
-  .b-faq-item__summary: the plus and minus are two borders (they stay visible in forced colors); the upright one turns flat when open; display flex drops the marker, the ::-webkit rule covers Safari
-  .b-faq-item__question, __answer: anywhere (base.css has break-word) lets a long unbroken string shrink inside the grid
-  .b-faq-item__answer: merchant rich text; base.css removes all margins, so paragraphs and lists get their rhythm back here; the top padding keeps the focus ring of a first line link inside the clipped box
-  @media .b-faq-item::details-content: browsers without it, or without interpolate-size, open at once; only the block axis is clipped so focus rings are not cut at the sides
-{% endcomment %}
+{% comment %} Plus and minus are borders (visible in forced colors); anywhere wraps long strings; merchant rich text gets its spacing back.
+  Browsers lacking ::details-content or interpolate-size open at once; only the block axis is clipped so side focus rings survive. {% endcomment %}
 {%- stylesheet -%}
   .b-faq-item {
     border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);

@@ -59,20 +59,8 @@
 <script src="{{ 'main-product-loader.js' | asset_url }}" type="module"></script>
 <script type="application/ld+json">{{ product | structured_data }}</script>
 
-{% comment %}
-  .main-product: 47% media column from 48em must equal the sizes hint in blocks/_product-media.liquid (47vw); change both together
-  .main-product: gap 64 = nearest token to the design 90 (CM17, no token)
-  .main-product__info > :where(…) ~ [data-product-region='info']: smallest space between info blocks, for orders such as price above title. The default order keeps its own 8, 12 and 16 because margins collapse. :empty keeps blocks without content out; :where lets the 24 of the next rule win
-  .main-product__info > .shopify-app-block: app blocks get the common spacing wherever they are placed. Kept apart from the next rule on purpose: a browser without :has() drops a whole selector list that contains it, and app blocks would lose their spacing
-  .main-product__info > :not(…) + :is(…): the picker, the buy buttons and the info blocks have no space above of their own, so they get it after any other block. Not after an info block (the line brings 32) nor after the picker (its options or fit guide end with 24 to 28; more would move the buy buttons). Margins only, so an empty block takes no room
-  .main-product__info > [data-product-region='info']:has(+ …): the line under each run of info blocks sits on the last one, even an empty one, and only when something follows; 24 above + 32 below = spec 30..40 and 31..36 (nearest tokens, CM17)
-  .main-product__info > [data-status]:first-child + *: whatever block comes first starts at the top of the column; :first-child makes it outrank .product-perks[role='list'] whatever the bundle order
-  .main-product__info (--stf-b-custom-liquid-margin-top): Custom Liquid gets the same spacing as app blocks
-  .main-product__info: min-width 0 lets the grid item shrink so wrapping option rows stay inside the column
-  .main-product--grid: grid layout (PRD-19a). Full-bleed section, images flush under the header, the info column carries its own padding. Columns 55% from 48em and 70% from 75em (70% at 768 leaves about 180px for the form) must equal grid_half_sizes / grid_full_sizes in blocks/_product-media.liquid; change both together
-  .main-product--grid .main-product__info: sticky by the bottom edge with align-self end: a short column is as tall as the viewport minus the header (--stf-sh-height written by the sticky header, fallback --stf-size-56) so it holds under the header; a tall column scrolls with the page until its end is visible (a fixed top would hide the end)
-  .main-product--grid .main-product__info (z-index): sticky makes a stacking context, so the sections after the product would paint over the fixed buy bar (PRD-19d) that lives inside this column; one above raised, because a later slideshow raises its controls to that level
-{% endcomment %}
+{% comment %} Keep the 47% media column and the 55%/70% grid columns in step with the sizes hints in blocks/_product-media.liquid.
+  Margins, so empty blocks take no room; app block rule stays separate for browsers without :has; sticky info needs z-index or later sections cover the buy bar. {% endcomment %}
 {%- stylesheet -%}
   .main-product {
     max-width: var(--stf-page-width, var(--stf-container-xl));

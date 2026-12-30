@@ -1,16 +1,12 @@
 {%- doc -%}
-  Sticky buy bar of the product page: image, title and price, a button that leads back to the option picker, and one buy button for the selected variant (add to cart, notify me, or a disabled sold out).
-  The product page script replaces the inner element marked data-product-region="sticky" when the variant changes; the <sticky-buy> host stays.
-  The bar holds a hidden line where the buying form script shows a rejected add or a variant that failed to load, never a success. Visual only (aria-hidden): the section's status region announces it.
+  Sticky buy bar of the product page; the page script replaces only data-product-region="sticky", the <sticky-buy> host stays.
+  Its error line is visual only (aria-hidden) and never shows success: the section's status region announces.
 
   @param {product} product - Required. Product being bought.
   @param {variant} [variant] - Selected variant. Nil when the chosen combination does not exist.
   @param {boolean} [show_notify] - A sold-out variant gets "Notify me" instead of "Sold out". Default false.
   @param {string} form_id - Required. Id of the buying form the "Add to cart" button submits.
   @param {string} notify_form_id - Required. Id of the "Notify me" form or of its result notice.
-
-  @example
-  {% render 'sticky-buy', product: product, variant: product.selected_or_first_available_variant, show_notify: true, form_id: 'ProductForm-123', notify_form_id: 'NotifyForm-123' %}
 {%- enddoc -%}
 
 {%- liquid
@@ -92,28 +88,8 @@
   <script src="{{ 'sticky-buy.js' | asset_url }}" type="module"></script>
 </sticky-buy>
 
-{% comment %}
-  CSS notes (kept out of the shipped stylesheet):
-  - .sticky-buy: STATE: sticky-buy[data-visible] shows the bar (the script only toggles it). Hidden = off screen and visibility hidden, so no Tab; transform only, no layout shift; base.css shortens the transition under reduced motion
-  - .sticky-buy:is([data-visible], :has(:focus-visible)): also shown while it holds keyboard focus; :is() is forgiving, so a browser without :has keeps the data-visible half
-  - .sticky-buy (z-index): one below the header, so header dropdowns cover the bar; still above the page content
-  - .sticky-buy__bar (overflow-wrap): inherited by the info and options texts, so long strings cannot widen the bar at 320px
-  - .sticky-buy__title: one line with an ellipsis, so a long name cannot make the bar taller than --stf-sticky-buy-space; the full name is at the top of the page and in the DOM
-  - :root:has(.sticky-buy) --stf-sticky-buy-space: bar height = 64 image + 8 + bottom padding + 1 border; fixed end-of-page room (not tied to data-visible, so nothing moves), scroll-padding while the bar shows (2.4.11) and, negated, so Tab inside the bar does not scroll the page
-  - .sticky-buy__bar, __media, __button (vw caps): each cap is the share the token takes of a 320px screen (48 = 15vw, 64 = 20vw, 20 = 6.25vw, 12 = 3.75vw), so nothing changes at the normal text size; with text at 200% the image, button and gaps stop growing and leave the width to the text, which used to break letter by letter and make the bar taller than its room
-  - .sticky-buy (container-type) and @container (width < 15rem) .sticky-buy__media: 15rem is 240px at the normal text size, narrower than any phone, so it only acts on enlarged text (480px at 200%). There the image, which is decorative, gives its width to the options, whose text was cut next to "Sold out". A container query because rem in a media query ignores a root font size set by the page. The bar is fixed with both sides set, so inline containment does not change its width; its height still follows the content
-  - @container (width < 15rem) .sticky-buy__button: the button never shrinks, so a long translated label ("Nicht mehr verfügbar") squeezed the options button below 24px and pushed past the screen; with enlarged text the label wraps instead. 65% of the bar leaves the options room to stay usable; with the narrower side padding it is wide enough for that label, also in capitals, to stay within the bar's height at 320px. It follows the base button rule so its padding wins
-  - .sticky-buy__options-value: at most 3 lines (54px at the normal text size, under the 64px of the room), so many or long options cannot make the bar taller than --stf-sticky-buy-space; the full text stays in the DOM and in the option picker
-  - [data-main-product]:not(:has(picker region)) .sticky-buy__options: the merchant can leave the option picker out, and the button would lead nowhere. Looked up per product section, as the script does. A rule of its own: a browser without :has() drops only this one and keeps the button
-  - .sticky-buy__error: the rejected-add line sits just above the bar, so the bar and its buttons never move or wrap; padding, border and background are the bar's own
-  - :root:has(.sticky-buy__error) --stf-local-sticky-buy-error: room for that line (end of page, scroll-padding, back-to-top, product set); a rem token, so it follows enlarged text; 148 covers 120 characters at 320px with 200% text
-  - body:has(.sticky-buy) padding-block-end: the bar's own room only, so the error part is taken back out. No transition here: body is styled before the bar is parsed, so a delayed one held the padding at 0 and the bar covered the end of the page (2.4.11)
-  - body:has(.sticky-buy)::after: room for the error line. It grows at once and the delayed transition keeps it after the line goes, so the scroll position cannot jump. A new box has no earlier style, so nothing is held at load
-  - .sticky-buy__bar: content capped at container-md on wide screens; safe area for the iPhone home bar
-  - .sticky-buy__info: phones show the options instead of title and price (as in the reference); with no options, or no option picker in the section, they stay
-  - .sticky-buy__button:has(.icon) .sticky-buy__label: phones: icon button, the text stays as its name (visually hidden, not display none); "Sold out" has no icon and keeps the text. From 48em text only
-  - .sticky-buy__button: same button tokens as .product-form__submit, copied because that class belongs to snippets/product-form.liquid (debt recorded)
-{% endcomment %}
+{% comment %} The bar must stay within --stf-sticky-buy-space (line clamps, vw and rem caps) so it never covers focused content or the page end (2.4.11).
+  Keep :has() rules separate, and no transition on the body padding: it held at 0 on load and the bar covered the page end. {% endcomment %}
 {%- stylesheet -%}
   :root:has(.sticky-buy) {
     --stf-sticky-buy-space: calc(var(--stf-size-64) + var(--stf-space-8) + max(var(--stf-space-8), env(safe-area-inset-bottom)) + var(--stf-border-thin) + var(--stf-local-sticky-buy-error, 0rem));
