@@ -1,0 +1,312 @@
+{%- liquid
+  assign scheme = section.settings.color_scheme.id
+  if scheme == blank
+    assign scheme = 'scheme-1'
+  endif
+
+  assign show_date = section.settings.show_date
+  assign show_author = section.settings.show_author
+  assign show_excerpt = section.settings.show_excerpt
+
+  # Read before the paginate tag, which cuts the list to one page: from page 2 on, the newest post is only known here.
+  assign reference_article = blogs[blog.handle].articles.first
+
+  # A post published at or after the cutoff is new. The script reads the same number from data-cutoff.
+  assign new_post_seconds = section.settings.new_post_days | times: 86400
+  assign cutoff = 'now' | date: '%s' | minus: new_post_seconds
+-%}
+
+{%- capture hero_loading -%}{%- render 'image-loading', index: section.index -%}{%- endcapture -%}
+{%- assign hero_loading = hero_loading | strip -%}
+
+<div class="s-main-blog color-{{ scheme }}">
+  <div class="s-main-blog__inner">
+    <h1 class="s-main-blog__title heading-5xl">{{ blog.title | escape }}</h1>
+
+    {%- paginate blog.articles by 6 -%}
+      {%- liquid
+        # Page 1 starts with the newest post of the list on screen, which a tag may have narrowed to old posts.
+        if paginate.current_page == 1
+          assign reference_article = blog.articles.first
+        endif
+        assign reference_time = reference_article.published_at | date: '%s' | plus: 0
+
+        # Without a new post the two buttons would split nothing.
+        assign has_filter = false
+        if paginate.items > 1 and reference_time >= cutoff
+          assign has_filter = true
+        endif
+
+        # Featured post: page 1 of the blog without a tag. A hidden or deleted choice reads as empty.
+        # Shopify always lists the newest post first.
+        assign featured_article = nil
+        if section.settings.show_featured and paginate.current_page == 1 and current_tags == blank and paginate.items > 0
+          assign featured_article = section.settings.featured_article
+          # An article handle is "blog-handle/article-handle": a choice from another blog is not featured here.
+          assign featured_blog_handle = featured_article.handle | split: '/' | first
+          if featured_article.title == blank or featured_blog_handle != blog.handle
+            assign featured_article = blog.articles.first
+          endif
+        endif
+
+        # One image of the page takes `high`: the featured one, else the first image of the first row.
+        assign row_loading = hero_loading
+        if featured_article.image != blank
+          assign row_loading = 'lazy'
+        endif
+      -%}
+
+      {%- if featured_article != blank -%}
+        <div class="s-main-blog__featured">
+          {%- render 'article-card', article: featured_article, layout: 'featured', heading_tag: 'h2', loading: hero_loading, show_date: show_date, show_author: show_author, show_excerpt: show_excerpt -%}
+        </div>
+      {%- endif -%}
+
+      {%- capture grid_items -%}
+        {%- assign grid_position = 0 -%}
+        {%- for entry in blog.articles -%}
+          {%- liquid
+            # The featured post stays in the list, hidden, so that the list holds every post of the page.
+            assign is_featured_copy = false
+            if entry.id == featured_article.id
+              assign is_featured_copy = true
+            else
+              assign grid_position = grid_position | plus: 1
+            endif
+
+            assign card_loading = 'lazy'
+            if is_featured_copy == false and grid_position <= 3 and entry.image != blank
+              assign card_loading = row_loading
+              if row_loading == 'high'
+                assign row_loading = 'eager'
+              endif
+            endif
+          -%}
+          <li class="s-main-blog__item" data-article-id="{{ entry.id }}" data-published-at="{{ entry.published_at | date: '%s' }}"{% if is_featured_copy %} hidden{% endif %}>
+            {%- render 'article-card', article: entry, loading: card_loading, show_date: show_date, show_author: show_author, show_excerpt: show_excerpt -%}
+          </li>
+        {%- endfor -%}
+      {%- endcapture -%}
+
+      {%- if paginate.items == 0 -%}
+        <p class="s-main-blog__empty body-md">{{ 'main_blog.empty' | t }}</p>
+      {%- else -%}
+        {%- if has_filter -%}
+          {%- assign view_more_label = 'main_blog.view_more' | t -%}
+          <blog-filter
+            data-section-id="{{ section.id }}"
+            data-page="{{ paginate.current_page }}"
+            data-pages="{{ paginate.pages }}"
+            data-cutoff="{{ cutoff }}"
+          >
+            <div class="s-main-blog__filter" role="group" aria-label="{{ 'main_blog.filter_label' | t }}">
+              <button class="s-main-blog__filter-button body-sm" type="button" aria-pressed="false" data-blog-filter-button="newest">{{ 'main_blog.newest' | t }}</button>
+              <button class="s-main-blog__filter-button body-sm" type="button" aria-pressed="false" data-blog-filter-button="oldest">{{ 'main_blog.oldest' | t }}</button>
+            </div>
+            <p class="s-main-blog__filter-error body-sm" data-blog-filter-error></p>
+            <p
+              class="visually-hidden"
+              role="status"
+              data-blog-filter-status
+              data-label-newest="{{ 'main_blog.filtered_newest' | t }}"
+              data-label-oldest="{{ 'main_blog.filtered_oldest' | t }}"
+              data-label-all="{{ 'main_blog.filtered_all' | t }}"
+              data-label-error="{{ 'main_blog.filter_error' | t }}"
+            ></p>
+            <div data-blog-filter-results>
+              <ul class="s-main-blog__grid" role="list" data-blog-filter-server>{{ grid_items }}</ul>
+              <ul class="s-main-blog__grid" role="list" data-blog-filter-list hidden></ul>
+              <p class="s-main-blog__empty body-md" data-blog-filter-empty hidden>{{ 'main_blog.filter_empty' | t }}</p>
+              <div data-blog-filter-pagination>
+                {%- render 'pagination', paginate: paginate -%}
+              </div>
+              {%- render 'button', tag: 'button', type: 'button', style: 'outline', label: view_more_label, class: 's-main-blog__filter-more', attributes: 'data-blog-filter-more hidden' -%}
+            </div>
+          </blog-filter>
+          <script src="{{ 'blog-filter.js' | asset_url }}" type="module"></script>
+        {%- else -%}
+          <ul class="s-main-blog__grid" role="list">{{ grid_items }}</ul>
+          {%- render 'pagination', paginate: paginate -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endpaginate -%}
+  </div>
+</div>
+
+{% comment %}
+  .s-main-blog__inner: page width and padding are what the image sizes of article-card assume, with the 32px column gap
+  @media (scripting: enabled): without script the buttons would do nothing, so the page looks like a blog without a filter: no row, no hairline, no line kept for the error
+  .s-main-blog__featured + blog-filter: hairline only when a featured post sits above the filter row
+  .s-main-blog__filter-error: one line is always kept, so the list does not move when the message comes or goes
+  blog-filter:not(:defined) .s-main-blog__filter: no component yet: the buttons cannot be seen or focused, the row keeps its place
+  .s-main-blog__filter-button: the filter in use is underlined as well as darker (still visible in forced colours); 44px target
+  blog-filter .s-main-blog__filter-more: the element name is there to win over the display of .button whatever the order of the bundle; the top margin is the one of the pagination it replaces
+  [data-blog-filter-results]: blog-filter.js sets the hold, so that a shorter list does not pull the page up. While it is not set, min-height is auto
+  [data-blog-filter-results][aria-busy='true']::after, .s-main-blog__filter-more[aria-disabled='true']::after: loading bar on the top edge of what is waiting; at View more the top of the list is off screen. Nothing is dimmed: secondary text on the brown scheme is 4.63:1. It starts late, so fast responses do not flicker. A border in the text colour stays visible on the hover background and in forced colours. With reduced motion base.css ends the animation and the bar stays full width
+{% endcomment %}
+{%- stylesheet -%}
+  .s-main-blog__inner {
+    max-width: var(--stf-page-width);
+    margin-inline: auto;
+    padding: var(--stf-space-64) var(--stf-layout-padding);
+  }
+
+  .s-main-blog__title,
+  .s-main-blog__empty {
+    text-align: center;
+  }
+
+  .s-main-blog__title {
+    margin-block-end: var(--stf-space-32);
+  }
+
+  .s-main-blog__featured {
+    margin-block-end: var(--stf-space-48);
+  }
+
+  blog-filter {
+    display: block;
+  }
+
+  .s-main-blog__filter {
+    display: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    column-gap: var(--stf-space-16);
+  }
+
+  @media (scripting: enabled) {
+    .s-main-blog__featured + blog-filter {
+      padding-block-start: var(--stf-space-16);
+      border-top: var(--stf-border-thin) solid var(--stf-scheme-border);
+    }
+
+    .s-main-blog__filter {
+      display: flex;
+    }
+
+    .s-main-blog__filter-error {
+      min-height: 1lh;
+      margin-block-end: var(--stf-space-8);
+      text-align: end;
+    }
+  }
+
+  blog-filter:not(:defined) .s-main-blog__filter {
+    visibility: hidden;
+  }
+
+  .s-main-blog__filter-button {
+    min-width: var(--stf-size-44);
+    min-height: var(--stf-size-44);
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase;
+    text-underline-offset: var(--stf-space-4);
+  }
+
+  .s-main-blog__filter-button[aria-pressed='true'] {
+    color: var(--stf-scheme-text);
+    text-decoration: underline;
+  }
+
+  blog-filter .s-main-blog__filter-more {
+    --stf-sn-button-min-height: var(--stf-size-44);
+    display: flex;
+    width: fit-content;
+    margin: var(--stf-space-56) auto 0;
+  }
+
+  [data-blog-filter-results] {
+    min-height: var(--stf-local-s-main-blog-results-hold);
+  }
+
+  [data-blog-filter-results][aria-busy='true'] {
+    position: relative;
+  }
+
+  [data-blog-filter-results][aria-busy='true']::after,
+  .s-main-blog__filter-more[aria-disabled='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    border-top: var(--stf-size-2) solid;
+    transform-origin: left;
+    animation: s-main-blog-loading calc(var(--stf-duration-base) * 4) var(--stf-ease-out) calc(var(--stf-duration-base) / 2) infinite backwards;
+  }
+
+  @keyframes s-main-blog-loading {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  .s-main-blog__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--stf-space-48) var(--stf-space-32);
+  }
+
+  @media (min-width: 48em) {
+    .s-main-blog__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:main_blog.name",
+  "enabled_on": {
+    "templates": ["blog"]
+  },
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_featured",
+      "label": "t:main_blog.settings.show_featured.label",
+      "default": true
+    },
+    {
+      "type": "article",
+      "id": "featured_article",
+      "label": "t:main_blog.settings.featured_article.label",
+      "info": "t:main_blog.settings.featured_article.info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_date",
+      "label": "t:main_blog.settings.show_date.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_author",
+      "label": "t:main_blog.settings.show_author.label",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "show_excerpt",
+      "label": "t:main_blog.settings.show_excerpt.label",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "new_post_days",
+      "label": "t:main_blog.settings.new_post_days.label",
+      "info": "t:main_blog.settings.new_post_days.info",
+      "min": 5,
+      "max": 365,
+      "step": 5,
+      "default": 30
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    }
+  ],
+  "presets": [{ "name": "t:main_blog.name" }]
+}
+{% endschema %}

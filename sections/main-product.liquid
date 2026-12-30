@@ -60,6 +60,7 @@
   </div>
 </div>
 <script src="{{ 'main-product-loader.js' | asset_url }}" type="module"></script>
+<script type="application/ld+json">{{ product | structured_data }}</script>
 
 {% comment %}
   .main-product: 47% media column from 48em must equal the sizes hint in blocks/_product-media.liquid (47vw); change both together
