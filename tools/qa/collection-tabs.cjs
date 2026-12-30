@@ -2,7 +2,7 @@
 // Run from tools/: QA_BASE=http://127.0.0.1:9239 STORE_PASSWORD=... QA_NO_POPUP=1 node qa/collection-tabs.cjs <case...> [--browser firefox|webkit] [--width 375] [--break <name>]
 // Cases: switch modified slow error fallback ids editor keyboard focus cross cls reattach
 // --break serves a deliberately broken copy of the JS (the theme file is not touched) to prove a case can fail:
-//   no-modifier no-restore no-abort no-hold no-rescue no-idprefix no-signal no-tabindex no-reattach
+//   no-modifier no-restore no-abort no-hold no-rescue no-idprefix no-signal no-tabindex no-reattach no-viewall
 // Every page.route prints how many times it matched. Exit 0 all PASS, 1 a FAIL, 2 not measured (error or a route that matched nothing).
 const fs = require('fs');
 const path = require('path');
@@ -16,6 +16,7 @@ const flag = (name, fallback) => {
 const BROWSER = flag('browser', 'chromium');
 const WIDTH = Number(flag('width', 1440));
 const BREAK = flag('break', '');
+// The fixture's first section needs show_view_all: true, off by default (sections/collection-tabs.liquid:146,362).
 const PATH = '/?view=qa-home-h2-tabs';
 const CARDS = /section_id=collection-tab-cards/;
 const BREAKS = {
@@ -31,6 +32,7 @@ const BREAKS = {
   ],
   'no-tabindex': ['this.list.tabIndex = -1;', ''],
   'no-reattach': ['this.recover(); // moved', '// moved'],
+  'no-viewall': ['this.updateViewAll(tab);', ''],
 };
 
 let failed = 0;

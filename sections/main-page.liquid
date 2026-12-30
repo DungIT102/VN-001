@@ -1,8 +1,5 @@
 {%- liquid
-  assign scheme = section.settings.color_scheme.id
-  if scheme == blank
-    assign scheme = 'scheme-1'
-  endif
+  assign scheme = settings.sections_color_scheme.id
 
   assign modifiers = ''
   assign text_width = section.settings.text_width
@@ -88,12 +85,6 @@
         { "value": "wide", "label": "t:main_page.settings.text_width.options.wide" }
       ],
       "default": "medium"
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:settings.color_scheme",
-      "default": "scheme-1"
     }
   ],
   "presets": [{ "name": "t:main_page.name" }]

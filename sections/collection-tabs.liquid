@@ -5,10 +5,7 @@
   blocks' captured output. The match keeps its quote, which escaped merchant text cannot contain.
 {%- endcomment -%}
 {%- liquid
-  assign scheme = section.settings.color_scheme.id
-  if scheme == blank
-    assign scheme = 'scheme-1'
-  endif
+  assign scheme = settings.sections_color_scheme.id
 
   assign is_grid = false
   assign columns_mobile = '1.2'
@@ -165,7 +162,7 @@
       </div>
     </template>
   </collection-tabs>
-  <script type="module" src="{{ 'collection-tabs.js' | asset_url }}"></script>
+  {% capture late_tag %}<script type="module" src="{{ 'collection-tabs.js' | asset_url }}"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
 {%- endif -%}
 
 {% comment %}
@@ -173,7 +170,7 @@
   --stf-s-collection-tabs-media-ratio (image ratio for the arrow layer when the card ratio is "adapt").
   .s-collection-tabs: display block because a custom element is inline; --stf-parent-align is the contract header blocks read
   .s-collection-tabs__row (--stf-scroll-row-item): below 48em one card plus 0.2 of the next; the grid has 2 columns there
-  .s-collection-tabs__tabs: "safe" keeps the first tab reachable on overflow; padding with the same negative inline margin keeps the focus ring inside the scroll box
+  .s-collection-tabs__tabs: auto margins on the first and last tab centre a short row and become 0 once it overflows. Not "safe center": older Safari keeps centring an overflowing row, and the first tabs cannot be scrolled to; padding with the same negative inline margin keeps the focus ring inside the scroll box
   .s-collection-tabs__panels: the script holds the tallest height seen, so the page does not jump between tabs
   .s-collection-tabs__row: margin 0 undoes .scroll-row, the panels own the spacing (two classes beat it). --stf-scroll-row-dots-bleed: the position marks may use the section padding, 12 of them need it at 320px
   .s-collection-tabs__row--bordered, .s-collection-tabs__grid--bordered: listing gap "none" only, one line between cards; the clip hides the outer line (the card focus ring is inset, so it is not cut)
@@ -195,7 +192,6 @@
 
   .s-collection-tabs__tabs {
     display: flex;
-    justify-content: safe center;
     gap: var(--stf-space-32);
     margin-inline: calc(var(--stf-space-4) * -1);
     padding: var(--stf-space-4);
@@ -203,6 +199,14 @@
     overscroll-behavior-x: contain;
     scroll-padding-inline: var(--stf-space-4);
     scrollbar-width: none;
+  }
+
+  .s-collection-tabs__tabs > :first-child {
+    margin-inline-start: auto;
+  }
+
+  .s-collection-tabs__tabs > :last-child {
+    margin-inline-end: auto;
   }
 
   .s-collection-tabs__panels {
@@ -214,7 +218,7 @@
     --stf-scroll-row-item: calc((100% - var(--stf-product-grid-gap)) / 1.2);
     --stf-scroll-row-media-ratio: var(--stf-s-collection-tabs-media-ratio, var(--stf-card-image-aspect-ratio));
     --stf-scroll-row-gap: var(--stf-product-grid-gap);
-    --stf-scroll-row-justify: safe center;
+    --stf-scroll-row-align: auto;
     --stf-scroll-row-dots-bleed: var(--stf-layout-padding);
     margin-block-start: 0;
   }
@@ -362,12 +366,6 @@
       "id": "show_view_all",
       "label": "t:collection_tabs.settings.show_view_all.label",
       "default": false
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:settings.color_scheme",
-      "default": "scheme-1"
     }
   ],
   "disabled_on": {

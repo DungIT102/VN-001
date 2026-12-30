@@ -1,8 +1,5 @@
 {%- liquid
-  assign scheme = section.settings.color_scheme.id
-  if scheme == blank
-    assign scheme = 'scheme-1'
-  endif
+  assign scheme = settings.sections_color_scheme.id
 
   assign modifiers = ''
   if section.settings.width == 'page'
@@ -42,9 +39,12 @@
   endif
   assign heading_text = heading_html | strip
 
-  assign playback = 'click'
-  if section.settings.playback == 'auto'
-    assign playback = 'auto'
+  # Browsers block autoplay with sound, so autoplay overrides the mute setting.
+  assign mode = 'click'
+  assign is_muted = section.settings.mute_sound
+  if section.settings.autoplay
+    assign mode = 'auto'
+    assign is_muted = true
   endif
 
   assign media_description = section.settings.description | strip
@@ -96,7 +96,7 @@
       </div>
     {%- endif -%}
     {%- if source_url != blank -%}
-      <video-player class="s-video__player" data-mode="{{ playback }}">
+      <video-player class="s-video__player" data-mode="{{ mode }}">
         {%- if cover_image != blank -%}
           <picture class="s-video__picture">
             {%- if phone_cover_image != blank -%}
@@ -131,8 +131,8 @@
           playsinline
           preload="none"
           poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-          {%- if playback == 'auto' or settings.video_sound != true %} muted{% endif %}
-          {%- if playback == 'auto' %} loop{% endif %}
+          {%- if is_muted %} muted{% endif %}
+          {%- if mode == 'auto' %} loop{% endif %}
           aria-label="{% if media_description != blank %}{{ media_description | escape }}{% else %}{{ 'video.label' | t }}{% endif %}"
         >
           {%- if phone_source_url != source_url -%}
@@ -172,7 +172,7 @@
           data-label-error="{{ 'video.error' | t }}"
         ></span>
       </video-player>
-      <script src="{{ 'video-player.js' | asset_url }}" defer></script>
+      {% capture late_tag %}<script src="{{ 'video-player.js' | asset_url }}" defer></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
     {%- else -%}
       <div class="s-video__player s-video__player--empty">
         {{- 'image' | placeholder_svg_tag: 's-video__placeholder' -}}
@@ -191,25 +191,6 @@
   {% endstyle %}
 {%- endif -%}
 
-{%- if section.settings.play_hover_color != blank -%}
-  {%- liquid
-    # Opaque, so that the picture behind cannot change the contrast of the glyph on the disc.
-    assign play_hover_color = section.settings.play_hover_color | color_modify: 'alpha', 1
-    assign white_contrast = play_hover_color | color_contrast: '#ffffff'
-    assign play_hover_icon = '#000000'
-    # Above 3, not from 3: the filter rounds, so 3.0 can stand for a ratio just under it. Black is safe there.
-    if white_contrast > 3
-      assign play_hover_icon = '#ffffff'
-    endif
-  -%}
-  {% style %}
-    #shopify-section-{{ section.id }} {
-      --stf-s-video-play-hover: {{ play_hover_color }};
-      --stf-s-video-play-hover-icon: {{ play_hover_icon }};
-    }
-  {% endstyle %}
-{%- endif -%}
-
 {% comment %}
   CSS notes (kept out of the shipped stylesheet). --stf-s-video-ratio and --stf-s-video-phone-ratio are set per section by the style tag above.
   .s-video: --stf-parent-align is the existing contract read by header blocks
@@ -219,8 +200,9 @@
   .s-video__media: the transparent poster in the markup lets the cover image below show through; without it Chromium paints an opaque grey box until playback
   .s-video__toggle: covers the whole frame; the video script shows it, so without JS the native controls stay clickable
   .s-video__player:has(> … :focus-visible)::after: two-colour ring above the picture around the whole frame, a single outline can vanish into a picture; the disc can be off screen (Firefox does not scroll a partly visible element on focus). It replaces the button outline
-  .s-video__icon: dim disc and white glyph whatever the scheme (60% black keeps the glyph 5.7:1 on a white picture); hover on the frame fills it with --stf-s-video-play-hover and colours the glyph with --stf-s-video-play-hover-icon (both printed per section when the setting has a value; without them the disc keeps its resting colours)
-  .s-video__player[data-state='playing'] .s-video__icon: the disc fades out while playing and returns on keyboard focus. Only the autoplay pause button also returns on hover and stays on touch screens (WCAG 2.2.2)
+  .s-video__icon: dim disc and white glyph whatever the scheme (60% black keeps the glyph 5.7:1 on a white picture); hover on the frame fills it with the scheme's video play colour and colours the glyph black or white to suit it (css-variables prints both per scheme)
+  .s-video__player[data-state='playing'] .s-video__icon: the disc fades out while playing and returns on keyboard focus. Only the autoplay pause button also returns on hover
+  .s-video__player[data-mode='auto'][data-state='playing'] … > .s-video__icon (touch screens): the pause button shows for --stf-local-s-video-linger, then fades; a tap on the frame still pauses (the user's choice, knowing the WCAG 2.2.2 cost). An animation, not a transition delay, so it also lingers when the button first appears already playing, and keeps its delay under reduced motion. 3s is this behaviour's own time, no duration token is that long
   .s-video__player[data-error] > [data-video-status]: video-player.js sets data-error when playback fails; the line it wrote leaves visually-hidden for the bottom of the frame, below the disc, and presses go through it to the button. Until then it is transparent as well, so Chromium does not count its move as a layout shift
   .s-video__player[data-state] .s-video__icon::after: loading arc; base.css reduced motion stops it, the gap still marks loading
 {% endcomment %}
@@ -336,8 +318,8 @@
 
   @media (hover: hover) {
     .s-video__toggle:hover > .s-video__icon {
-      color: var(--stf-s-video-play-hover-icon, var(--stf-color-on-media));
-      background-color: var(--stf-s-video-play-hover, var(--stf-local-s-video-disc));
+      color: var(--stf-scheme-video-play-icon);
+      background-color: var(--stf-scheme-video-play);
     }
 
     .s-video__player[data-mode='auto'] .s-video__toggle:hover > .s-video__icon {
@@ -349,6 +331,11 @@
     .s-video__player[data-mode='auto'] .s-video__icon {
       opacity: 1;
     }
+
+    .s-video__player[data-mode='auto'][data-state='playing'] .s-video__toggle:not(:focus-visible) > .s-video__icon {
+      --stf-local-s-video-linger: 3s;
+      animation: s-video-fade var(--stf-duration-base) var(--stf-ease-out) var(--stf-local-s-video-linger) forwards;
+    }
   }
 
   .s-video__player[data-state='loading'] .s-video__icon::after {
@@ -359,6 +346,12 @@
     border-block-start-color: transparent;
     border-radius: var(--stf-radius-full);
     animation: s-video-spin calc(var(--stf-duration-base) * 3) linear infinite;
+  }
+
+  @keyframes s-video-fade {
+    to {
+      opacity: 0;
+    }
   }
 
   @keyframes s-video-spin {
@@ -461,15 +454,19 @@
       "info": "t:video.settings.description.info"
     },
     {
-      "type": "select",
-      "id": "playback",
-      "label": "t:video.settings.playback.label",
-      "info": "t:video.settings.playback.info",
-      "options": [
-        { "value": "click", "label": "t:video.settings.playback.options.click" },
-        { "value": "auto", "label": "t:video.settings.playback.options.auto" }
-      ],
-      "default": "click"
+      "type": "checkbox",
+      "id": "autoplay",
+      "label": "t:video.settings.autoplay.label",
+      "info": "t:video.settings.autoplay.info",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "mute_sound",
+      "label": "t:video.settings.mute_sound.label",
+      "info": "t:video.settings.mute_sound.info",
+      "default": true,
+      "visible_if": "{{ section.settings.autoplay == false }}"
     },
     {
       "type": "select",
@@ -492,19 +489,6 @@
         { "value": "square", "label": "t:video.settings.shape.options.square" }
       ],
       "default": "wide"
-    },
-    {
-      "type": "color",
-      "id": "play_hover_color",
-      "label": "t:video.settings.play_hover_color.label",
-      "info": "t:video.settings.play_hover_color.info",
-      "default": "#ff0000"
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:settings.color_scheme",
-      "default": "scheme-1"
     }
   ],
   "disabled_on": {

@@ -1,19 +1,11 @@
 {%- comment -%}
-  Outfits to buy together, one panel per block, with a row of tabs from two outfits up.
+  Outfits to buy together, one panel (a lifestyle) per block, with a row of tabs from two panels up.
   Every panel is in the HTML; the tabs are links to the panel ids, so they work without script.
   A section cannot read the settings of its blocks, so names and ids are read from the blocks' captured
   output. The split marks keep their quote, which escaped merchant text cannot contain.
 {%- endcomment -%}
 {%- liquid
-  assign scheme = section.settings.color_scheme.id
-  if scheme == blank
-    assign scheme = 'scheme-1'
-  endif
-
-  assign modifiers = ''
-  if section.settings.image_side == 'right'
-    assign modifiers = ' s-outfits--image-right'
-  endif
+  assign scheme = settings.sections_color_scheme.id
 -%}
 
 {%- capture heading_html -%}
@@ -41,17 +33,17 @@
 
     # Only the image of the first outfit may load early; without one, no later image takes its place.
     if forloop.first
-      unless panel_html contains 'loading="media-loading"'
+      assign panel_slides = panel_html | split: 'class="sn-outfit-slide"'
+      unless panel_slides[1] contains 'loading="media-loading"'
         assign media_index = 4
       endunless
     endif
 
     assign panels_html = panels_html | append: 'data-outfit-label="'
+    # A panel without a name has no outfit: it is printed in the theme editor only.
     if tab_name == blank
       assign tab_name = 'outfits.default_name' | t: number: forloop.index
       assign panels_html = panels_html | append: tab_name
-      assign set_name_attribute = 'data-set-name="' | append: tab_name | append: '"'
-      assign panel_html = panel_html | replace: 'data-set-name=""', set_name_attribute
     endif
     assign panels_html = panels_html | append: panel_html
   -%}
@@ -62,13 +54,15 @@
 {%- endfor -%}
 
 {%- liquid
-  # sizes cannot read var(): from 48em the image takes half of the page. Phones use 75vw on purpose.
+  # sizes cannot read var(): from 48em the image is one of two columns of a row that keeps 44px for an arrow on each side,
+  # so (page - 88 - 32 column gap) / 2 on a wide screen and 45vw below it. A lone outfit is at most 7% wider; the next
+  # candidate width covers it. Phones use 75vw on purpose.
   # The frame is 4 by 5, so a 3 by 2 image needs 1.875 times its width.
   assign page_width = settings.page_width
-  assign column_width = page_width | divided_by: 2
+  assign column_width = page_width | minus: 120 | divided_by: 2
   assign landscape_width = column_width | times: 15 | divided_by: 8
-  assign image_sizes = '(min-width: ' | append: page_width | append: 'px) ' | append: column_width | append: 'px, (min-width: 48em) 50vw, 75vw'
-  assign landscape_sizes = '(min-width: ' | append: page_width | append: 'px) ' | append: landscape_width | append: 'px, (min-width: 48em) 94vw, 140vw'
+  assign image_sizes = '(min-width: ' | append: page_width | append: 'px) ' | append: column_width | append: 'px, (min-width: 48em) 45vw, 75vw'
+  assign landscape_sizes = '(min-width: ' | append: page_width | append: 'px) ' | append: landscape_width | append: 'px, (min-width: 48em) 84vw, 140vw'
 
   assign has_product_set = false
   if panels_html contains 'data-product-set'
@@ -78,7 +72,7 @@
 
 {%- if outfit_count > 0 or request.design_mode -%}
   <section-tabs
-    class="s-outfits color-{{ scheme }}{{ modifiers }}"
+    class="s-outfits color-{{ scheme }}"
     data-tabs-src="{{ 'product-tabs.js' | asset_url }}"
   >
     {%- if heading_text != blank -%}
@@ -108,12 +102,12 @@
   </section-tabs>
 
   {%- if outfit_count > 1 -%}
-    <script type="module" src="{{ 'section-tabs.js' | asset_url }}"></script>
+    {% capture late_tag %}<script type="module" src="{{ 'section-tabs.js' | asset_url }}"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
   {%- endif -%}
   {%- if has_product_set -%}
-    <script src="{{ 'product-card.js' | asset_url }}" defer></script>
-    <script type="module" src="{{ 'product-set.js' | asset_url }}"></script>
-    <script type="module" src="{{ 'outfit-set.js' | asset_url }}"></script>
+    {% capture late_tag %}<script src="{{ 'product-card.js' | asset_url }}" defer></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
+    {% capture late_tag %}<script type="module" src="{{ 'product-set.js' | asset_url }}"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
+    {% capture late_tag %}<script type="module" src="{{ 'outfit-set.js' | asset_url }}"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
     {%- if settings.card_quick_view_show -%}
       {%- comment -%}
         A section cannot know whether another one already printed the quick view shell, and its ids are fixed. Inside a
@@ -126,42 +120,16 @@
   {%- endif -%}
 {%- endif -%}
 
-{%- if section.settings.product_background != blank -%}
-  {%- liquid
-    # Text on the chosen colour cannot follow the scheme. A see-through colour is mixed into the scheme background and printed
-    # solid: the select paints the ground again inside the card, and two see-through layers would not match the text colour.
-    assign ground = section.settings.product_background
-    if ground.alpha < 1
-      assign ground_percent = ground.alpha | times: 100
-      assign ground = ground | color_modify: 'alpha', 1 | color_mix: section.settings.color_scheme.settings.background, ground_percent
-    endif
-    # Pure black, not an off-black: only black and white together reach 4.5:1 on every solid colour.
-    assign white_contrast = ground | color_contrast: '#ffffff'
-    assign black_contrast = ground | color_contrast: '#000000'
-    assign ground_text = '#000000'
-    if white_contrast > black_contrast
-      assign ground_text = '#ffffff'
-    endif
-  -%}
-  {% style %}
-    #shopify-section-{{ section.id }} {
-      --stf-sn-outfit-set-media-background: {{ ground }};
-      --stf-sn-outfit-set-media-color: {{ ground_text }};
-    }
-  {% endstyle %}
-{%- endif -%}
-
 {% comment %}
   .s-outfits: display block because a custom element is inline; --stf-parent-align is the contract header blocks read.
   .s-outfits__tabs: wraps, so no name is off screen and no focus ring is clipped.
   .s-outfits [data-section-tab-panel]: under .s-outfits because other sections share the hook. scroll-margin leaves two rows of
   tabs in view above a targeted outfit; the sticky header is already covered by its scroll-padding-top on html.
   :not([data-upgraded]): without script the first outfit shows, or the one in the URL fragment; :has rules are apart
-  so that a browser without :has keeps the others. The underline follows the target, up to max_blocks (6).
+  so that a browser without :has keeps the others. The underline follows the target, up to max_blocks (3).
   [data-upgraded]: the script owns hidden and aria-selected.
   .s-outfits__notice:not(:empty): above the panels, so that a result is seen from the tabs. Empty, the notice takes no space
   but stays rendered, because it is a live region.
-  .s-outfits--image-right: sets the knob of the _outfit block.
 {% endcomment %}
 {%- stylesheet -%}
   .s-outfits {
@@ -198,7 +166,8 @@
 
   .s-outfits:not([data-upgraded]) .s-outfits__tab[aria-current],
   .s-outfits__tab[aria-selected='true'] {
-    text-decoration: underline var(--stf-border-thin);
+    text-decoration: underline;
+    text-decoration-thickness: var(--stf-border-thin);
     text-underline-offset: var(--stf-space-8);
   }
 
@@ -240,11 +209,9 @@
 
   .s-outfits:not([data-upgraded]) {
     &:has(:target:nth-child(2)) .s-outfits__tab:nth-child(2),
-    &:has(:target:nth-child(3)) .s-outfits__tab:nth-child(3),
-    &:has(:target:nth-child(4)) .s-outfits__tab:nth-child(4),
-    &:has(:target:nth-child(5)) .s-outfits__tab:nth-child(5),
-    &:has(:target:nth-child(6)) .s-outfits__tab:nth-child(6) {
-      text-decoration: underline var(--stf-border-thin);
+    &:has(:target:nth-child(3)) .s-outfits__tab:nth-child(3) {
+      text-decoration: underline;
+      text-decoration-thickness: var(--stf-border-thin);
       text-underline-offset: var(--stf-space-8);
     }
   }
@@ -256,44 +223,13 @@
       opacity: 0;
     }
   }
-
-  @media (min-width: 48em) {
-    .s-outfits--image-right {
-      --stf-b-outfit-media-order: 1;
-    }
-  }
 {%- endstylesheet -%}
 
 {% schema %}
 {
   "name": "t:outfits.name",
   "blocks": [{ "type": "_outfit" }],
-  "max_blocks": 6,
-  "settings": [
-    {
-      "type": "select",
-      "id": "image_side",
-      "label": "t:outfits.settings.image_side.label",
-      "info": "t:outfits.settings.image_side.info",
-      "options": [
-        { "value": "left", "label": "t:outfits.settings.image_side.options.left" },
-        { "value": "right", "label": "t:outfits.settings.image_side.options.right" }
-      ],
-      "default": "left"
-    },
-    {
-      "type": "color",
-      "id": "product_background",
-      "label": "t:outfits.settings.product_background.label",
-      "info": "t:outfits.settings.product_background.info"
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:settings.color_scheme",
-      "default": "scheme-1"
-    }
-  ],
+  "max_blocks": 3,
   "disabled_on": {
     "groups": ["header", "footer", "custom.overlay"]
   },

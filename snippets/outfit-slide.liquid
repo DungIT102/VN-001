@@ -1,0 +1,74 @@
+{%- doc -%}
+  One outfit of the outfits section: a picture of the lead product (a dress or a top) and the set made of it and the
+  products of its metafield custom.style_with. The picture is custom.lifestyle_avatar, else the first product image,
+  else a placeholder; it prints the media tokens that the section replaces. Prints nothing when the list has no visible
+  product other than the lead one.
+
+  @param {object} lead_product - Required. The dress or top of the outfit; its title names the set.
+  @param {string} id_prefix - Required. Unique on the page; passed to outfit-set.
+
+  @example
+  {% render 'outfit-slide', lead_product: dress, id_prefix: prefix %}
+{%- enddoc -%}
+
+{%- liquid
+  assign style_products = lead_product.metafields.custom.style_with.value
+  # A draft or hidden product stays in the list as an empty drop.
+  assign has_style_product = false
+  for style_product in style_products
+    if style_product.handle != blank and style_product.handle != lead_product.handle
+      assign has_style_product = true
+      break
+    endif
+  endfor
+-%}
+
+{%- if has_style_product -%}
+  {%- liquid
+    assign image = lead_product.metafields.custom.lifestyle_avatar.value | default: lead_product.featured_image | default: lead_product.featured_media.preview_image
+    # image_tag drops the attribute when it gets nil, and an image without alt fails axe.
+    assign image_alt = image.alt | default: lead_product.title
+    assign image_sizes_token = 'media-sizes'
+    # The frame is 4 by 5 (0.8): from about square up, cropping needs more source width than the column is wide.
+    if image.aspect_ratio > 0.9
+      assign image_sizes_token = 'media-sizes-landscape'
+    endif
+  -%}
+  <div class="sn-outfit-slide">
+    <div class="sn-outfit-slide__media">
+      {%- if image != blank -%}
+        {{- image | image_url: width: 2200 | image_tag: class: 'sn-outfit-slide__image', alt: image_alt, widths: '360, 550, 750, 900, 1100, 1500, 1800, 2200', sizes: image_sizes_token, loading: 'media-loading' -}}
+      {%- else -%}
+        {{- 'product-1' | placeholder_svg_tag: 'sn-outfit-slide__image' -}}
+      {%- endif -%}
+    </div>
+    <div class="sn-outfit-slide__products">
+      {%- render 'outfit-set', lead_product: lead_product, products: style_products, id_prefix: id_prefix, set_name: lead_product.title -%}
+    </div>
+  </div>
+{%- endif -%}
+
+{% comment %}
+  .sn-outfit-slide: picture above the set, two equal columns from 48em.
+  .sn-outfit-slide__image: the sizes attribute is computed for this 4 by 5 frame; no max-height.
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-outfit-slide {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--stf-space-20) var(--stf-layout-gutter);
+  }
+
+  .sn-outfit-slide__image {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+
+  @media (min-width: 48em) {
+    .sn-outfit-slide {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+{%- endstylesheet -%}

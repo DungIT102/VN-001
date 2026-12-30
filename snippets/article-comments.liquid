@@ -1,0 +1,287 @@
+{%- doc -%}
+  Comments of a blog post: the published list (10 per page), and the form with its error and success states.
+  Prints nothing when comments are turned off for the blog. Works without JavaScript. CSS lives in this file.
+
+  @param {article} article - Required. The blog post.
+  @param {blog} blog - Required. Its blog; decides whether comments wait for approval.
+  @param {string} section_id - Required. Id of the calling section, used to keep element ids unique.
+
+  @example
+  {%- render 'article-comments', article: article, blog: blog, section_id: section.id -%}
+{%- enddoc -%}
+
+{%- if article.comments_enabled? -%}
+  {%- liquid
+    assign region_id = 'ArticleComments-' | append: section_id
+    assign form_id = 'CommentForm-' | append: section_id
+    assign form_heading_id = form_id | append: '-heading'
+    assign status_id = form_id | append: '-status'
+    assign name_id = form_id | append: '-name'
+    assign name_error_id = name_id | append: '-error'
+    assign email_id = form_id | append: '-email'
+    assign email_error_id = email_id | append: '-error'
+    assign body_id = form_id | append: '-body'
+    assign body_error_id = body_id | append: '-error'
+  -%}
+  <div class="sn-article-comments" id="{{ region_id }}">
+    {%- if article.comments_count > 0 -%}
+      <h2 class="sn-article-comments__heading heading-xl">{{ 'article_comments.heading' | t: count: article.comments_count }}</h2>
+      {%- paginate article.comments by 10 -%}
+        <ul class="sn-article-comments__list" role="list">
+          {%- for comment in article.comments -%}
+            {%- liquid
+              # Written by a stranger. The tag filter walks every "<", so past 200 of them only the text is printed.
+              # The end mark keeps a final "<" in the count: split drops trailing empty pieces.
+              assign angle_count = comment.content | append: '~' | split: '<' | size | minus: 1
+            -%}
+            <li class="sn-article-comments__item">
+              <p class="sn-article-comments__meta body-sm">
+                <span class="sn-article-comments__author">{{ comment.author | escape }}</span>
+                <span class="sn-article-comments__date">{{ comment.created_at | time_tag: format: 'date' }}</span>
+              </p>
+              <div class="sn-article-comments__content body-md">
+                {%- if angle_count > 200 -%}
+                  {{- comment.content | strip_html | escape_once -}}
+                {%- else -%}
+                  {%- comment -%} A typed heading would break the outline of the page, so it stays text. {%- endcomment -%}
+                  {%- assign comment_markup = comment.content | replace: '<h', '&lt;h' | replace: '<H', '&lt;H' | replace: '</h', '&lt;/h' | replace: '</H', '&lt;/H' -%}
+                  {%- capture comment_html -%}
+                    {%- render 'safe-rich-text', content: comment_markup -%}
+                  {%- endcapture -%}
+                  {%- comment -%}
+                    safe-rich-text keeps a link only as "<a " or "<a>", and every other "<" of the value is already
+                    "&lt;". The first rel of a tag wins, so this one overrides a rel typed by the stranger.
+                  {%- endcomment -%}
+                  {{- comment_html | replace: '<a ', '<a rel="nofollow ugc noopener" ' | replace: '<a>', '<a rel="nofollow ugc noopener">' -}}
+                {%- endif -%}
+              </div>
+            </li>
+          {%- endfor -%}
+        </ul>
+        {%- render 'pagination', paginate: paginate, anchor: region_id -%}
+      {%- endpaginate -%}
+    {%- else -%}
+      <p class="sn-article-comments__empty body-md">{{ 'article_comments.none' | t }}</p>
+    {%- endif -%}
+
+    <h2 class="sn-article-comments__form-heading heading-xl" id="{{ form_heading_id }}">{{ 'article_comments.form_heading' | t }}</h2>
+
+    {%- form 'new_comment', article, id: form_id, class: 'sn-article-comments__form', tabindex: '-1', aria-labelledby: form_heading_id, aria-describedby: status_id -%}
+      {%- liquid
+        assign state = ''
+        assign status_message = ''
+        assign name_error = ''
+        assign email_error = ''
+        assign body_error = ''
+        if form.posted_successfully?
+          assign state = 'success'
+          assign status_message = 'article_comments.success' | t
+          if blog.moderated?
+            assign status_message = 'article_comments.success_moderated' | t
+          endif
+        elsif form.errors
+          assign state = 'error'
+          assign status_message = 'article_comments.error' | t
+          if form.errors contains 'author'
+            assign name_error = 'article_comments.name' | t | append: ' ' | append: form.errors.messages['author']
+          endif
+          if form.errors contains 'email'
+            assign email_error = 'article_comments.email' | t | append: ' ' | append: form.errors.messages['email']
+          endif
+          if form.errors contains 'body'
+            assign body_error = 'article_comments.message' | t | append: ' ' | append: form.errors.messages['body']
+          endif
+        endif
+
+        # After an error, keep exactly what was sent; otherwise start from the signed-in customer.
+        assign body_value = ''
+        if state == 'error'
+          assign name_value = form.author
+          assign email_value = form.email
+          assign body_value = form.body
+        else
+          assign name_value = customer.name
+          assign email_value = customer.email
+        endif
+      -%}
+      <div class="sn-article-comments__status body-md" id="{{ status_id }}" {% if state != '' %}data-state="{{ state }}" tabindex="-1" autofocus{% else %}hidden{% endif %}>
+        {%- if state != '' -%}
+          <p class="sn-article-comments__status-text">{{ status_message }}</p>
+          {%- for field in form.errors -%}
+            {%- unless field == 'author' or field == 'email' or field == 'body' -%}
+              <p class="sn-article-comments__status-text">{{ form.errors.messages[field] | escape_once }}</p>
+            {%- endunless -%}
+          {%- endfor -%}
+        {%- endif -%}
+      </div>
+
+      {%- if blog.moderated? -%}
+        <p class="sn-article-comments__note body-sm">{{ 'article_comments.moderated_note' | t }}</p>
+      {%- endif -%}
+
+      <div class="sn-article-comments__field">
+        <label class="sn-article-comments__label body-md" for="{{ name_id }}">{{ 'article_comments.name' | t }}</label>
+        <input
+          class="sn-article-comments__input"
+          type="text"
+          id="{{ name_id }}"
+          name="comment[author]"
+          value="{{ name_value | escape }}"
+          autocomplete="name"
+          required
+          {% if name_error != '' %}aria-invalid="true" aria-describedby="{{ name_error_id }}"{% endif %}
+        >
+        {%- if name_error != '' -%}
+          <p class="sn-article-comments__error body-sm" id="{{ name_error_id }}">{{ name_error | escape_once }}</p>
+        {%- endif -%}
+      </div>
+
+      <div class="sn-article-comments__field">
+        <label class="sn-article-comments__label body-md" for="{{ email_id }}">{{ 'article_comments.email' | t }}</label>
+        <input
+          class="sn-article-comments__input"
+          type="email"
+          id="{{ email_id }}"
+          name="comment[email]"
+          value="{{ email_value | escape }}"
+          autocomplete="email"
+          required
+          {% if email_error != '' %}aria-invalid="true" aria-describedby="{{ email_error_id }}"{% endif %}
+        >
+        {%- if email_error != '' -%}
+          <p class="sn-article-comments__error body-sm" id="{{ email_error_id }}">{{ email_error | escape_once }}</p>
+        {%- endif -%}
+      </div>
+
+      <div class="sn-article-comments__field sn-article-comments__field--full">
+        <label class="sn-article-comments__label body-md" for="{{ body_id }}">{{ 'article_comments.message' | t }}</label>
+        <textarea
+          class="sn-article-comments__input sn-article-comments__input--message"
+          id="{{ body_id }}"
+          name="comment[body]"
+          rows="6"
+          required
+          {% if body_error != '' %}aria-invalid="true" aria-describedby="{{ body_error_id }}"{% endif %}
+        >{{ body_value | escape }}</textarea>
+        {%- if body_error != '' -%}
+          <p class="sn-article-comments__error body-sm" id="{{ body_error_id }}">{{ body_error | escape_once }}</p>
+        {%- endif -%}
+      </div>
+
+      {%- assign submit_label = 'article_comments.submit' | t -%}
+      {%- render 'button', tag: 'button', type: 'submit', label: submit_label, class: 'sn-article-comments__submit' -%}
+    {%- endform -%}
+  </div>
+{%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  .sn-article-comments, __form, __status: targets of the page links, the form action and autofocus; the offset keeps them below the sticky header
+  .sn-article-comments__author, __content: written by a stranger, a long unbroken string must wrap
+  .sn-article-comments__content :where(* + *): base.css removes all margins
+  .sn-article-comments__input: text-secondary, not --stf-input-border, which is below 3:1 against the page in color schemes 3 and 4 (WCAG 1.4.11)
+  .sn-article-comments__input[aria-invalid='true'], __status[data-state='error']: a thicker border in the text color, not --stf-status-danger (1.57:1 in scheme 3); the width survives forced colors
+  .sn-article-comments__submit: public knob of the button snippet, 44px touch target
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-article-comments,
+  .sn-article-comments__form,
+  .sn-article-comments__status {
+    scroll-margin-block-start: var(--stf-sh-height, var(--stf-size-56));
+  }
+
+  .sn-article-comments__heading,
+  .sn-article-comments__form-heading {
+    margin-block-end: var(--stf-space-24);
+  }
+
+  .sn-article-comments__list,
+  .sn-article-comments__form,
+  .sn-article-comments__field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--stf-space-16);
+  }
+
+  .sn-article-comments__list {
+    gap: var(--stf-space-24);
+  }
+
+  .sn-article-comments__item {
+    padding-block-end: var(--stf-space-24);
+    border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .sn-article-comments__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--stf-space-4) var(--stf-space-12);
+    margin-block-end: var(--stf-space-8);
+  }
+
+  .sn-article-comments__author {
+    min-width: 0;
+    font-weight: var(--stf-fw-bold);
+  }
+
+  .sn-article-comments__author,
+  .sn-article-comments__content {
+    overflow-wrap: anywhere;
+  }
+
+  .sn-article-comments__content :where(* + *) {
+    margin-block-start: var(--stf-space-12);
+  }
+
+  .sn-article-comments__date {
+    color: var(--stf-scheme-text-secondary);
+  }
+
+  .sn-article-comments__form-heading {
+    margin-block-start: var(--stf-space-48);
+  }
+
+  .sn-article-comments__field {
+    gap: var(--stf-space-8);
+  }
+
+  .sn-article-comments__status,
+  .sn-article-comments__note,
+  .sn-article-comments__field--full,
+  .sn-article-comments__submit {
+    grid-column: 1 / -1;
+  }
+
+  .sn-article-comments__status {
+    padding: var(--stf-space-16);
+    border: var(--stf-border-thin) solid;
+    text-align: center;
+  }
+
+  .sn-article-comments__status[data-state='error'] {
+    border-width: var(--stf-border-bold);
+  }
+
+  .sn-article-comments__input {
+    width: 100%;
+    min-height: var(--stf-bh);
+    padding: var(--stf-space-8) var(--stf-space-12);
+    border: var(--stf-border-thin) solid var(--stf-scheme-text-secondary);
+  }
+
+  .sn-article-comments__input[aria-invalid='true'] {
+    border: var(--stf-border-bold) solid;
+  }
+
+  .sn-article-comments__submit {
+    --stf-sn-button-min-height: var(--stf-size-44);
+    justify-self: center;
+  }
+
+  @media (min-width: 48em) {
+    .sn-article-comments__form {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+{%- endstylesheet -%}

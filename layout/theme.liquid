@@ -14,6 +14,9 @@
     {{ 'base.css' | asset_url | stylesheet_tag }}
     {% render 'css-variables' %}
     {{ content_for_header }}
+    {%- if template.name == 'index' and request.design_mode != true %}
+      <script>{{ 'late-scripts.js' | inline_asset_content }}</script>
+    {%- endif %}
   </head>
 
   <body>

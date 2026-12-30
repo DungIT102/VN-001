@@ -43,5 +43,15 @@ Một theme MỚI, tên `VN-003 Review 2026-12-28`, chưa publish. Lệnh phải
 **Kết quả 2026-12-28 13:4x, theme 193390805288:** RV-1 đạt trên theme review: năm trang ở 375 và 1440, ngăn giỏ 375 (`review/shots/`); giỏ có hàng và ngăn giỏ 1440 chỉ kiểm trên theme dev (429). RV-2 đạt trên theme dev (Chromium 1440, 375; WebKit 1440). RV-3 trang chủ, Lighthouse 3 lượt, trung vị: mobile Perf 79, A11y 100, LCP 2,61 s, TBT 494 ms, CLS 0; desktop Perf 95, A11y 100, LCP 1,28 s, CLS 0,001. **Mobile dưới mục tiêu 91 vì TBT: việc đầu tiên sau khi gửi sếp là tách từng section xem cái nào nặng.** RV-4: theme check 0 lỗi.
 Tải trang trực tiếp trên cửa hàng: tối đa một trang mỗi 75 đến 90 giây, nếu không bị 429 (`local_rate_limited`).
 
+**Tải lại bản mới (theme 193390805288, đã có vòng 4 từ 29-12):** `node tools/qa/.state/review-copy.cjs <thư mục mới>` rồi `shopify theme push --theme 193390805288 --nodelete`. Trước đó kéo về so xem có ai chỉnh trong editor không; file mới chưa commit phải thêm vào `NEW_FILES`.
+**Dữ liệu demo là file CHƯA commit của người dùng:** `templates/index.json`, `sections/footer-group.json`, `sections/header-group.json` (thanh thông báo, khối "Sales Up 90%" tạm ẩn), `config/settings_data.json` (`magnifier`).
+
+## 4b. Phạm vi và thứ tự (người dùng 2026-12-28)
+- **Ưu tiên (09:57):** hoàn thiện (1) trang chủ, bộ sưu tập, sản phẩm, giỏ hàng, (2) tìm kiếm có bộ lọc TRƯỚC. Đã ghép `ghep-80` đến `ghep-36` và PRD-37. Còn: nợ kiểm và ca theme editor của năm trang → Task.06 đo Lighthouse năm trang, mobile và desktop.
+- **Tạm dừng tới khi xong:** PRD-32 (blog), phần trang riêng của PRD-33 (mật khẩu, thẻ quà), PRD-34; không commit, không xóa phần dở.
+- **Mục tiêu gần:** bản để SẾP REVIEW các phần trên. Sau review mới làm tiếp phần còn lại → refactor → nộp Theme Store.
+- LCP mobile > 2,5 s ở bộ sưu tập, sản phẩm, tìm kiếm: người dùng "không sao", để đợt refactor; vẫn đo, ghi số, không làm chậm thêm.
+- Sau ưu tiên trên: blog → ghép PRD-33, 34 → bảng AC do máy kiểm, bảng thao tác × khoảng chờ → tối đa 3 đề xuất từ `docs/plans/agent-watch.md`.
+
 ## 5. Gửi người dùng
 Link xem trước, ảnh năm trang, danh sách đã xong và chưa xong, hạn chế đã biết (LCP mobile, dữ liệu QA ở trang tất cả sản phẩm và tìm kiếm).

@@ -205,7 +205,7 @@
       class: 'localization-dialog',
       content: dialog_body
     -%}
-    <script src="{{ 'localization-search.js' | asset_url }}" type="module"></script>
+    {% capture late_tag %}<script src="{{ 'localization-search.js' | asset_url }}" type="module"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
     {%- style -%}
       #shopify-section-{{ section_id }} { --stf-localization-anchor: --localization-{{ section_id }}; }
     {%- endstyle -%}

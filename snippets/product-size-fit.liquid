@@ -1,0 +1,140 @@
+{%- doc -%}
+  Size and fit details of one product: the fit note, the size table and the "How to measure" text.
+  Data: product.metafields.custom.fit_note and product.metafields.custom.size_guide (entry with title, size_table, how_to_measure).
+  size_table holds one row per line with cells separated by "|"; the first line names the columns and sets their number.
+  Shorter rows get empty cells and extra cells are dropped. A table with no row below the column names is not printed.
+  Prints nothing at all when the product has none of these, so the caller can hide its frame.
+
+  @param {product} product - Required. Product whose metafields are read.
+
+  @example
+  {% render 'product-size-fit', product: product %}
+{%- enddoc -%}
+
+{%- liquid
+  assign fit_note = product.metafields.custom.fit_note.value | strip
+  assign size_guide = product.metafields.custom.size_guide.value
+  assign measure_field = size_guide.how_to_measure
+  assign header_line = ''
+  assign table_rows = ''
+
+  # a line break written inside a liquid string would depend on the line endings of this file
+  assign lines = size_guide.size_table.value | newline_to_br | split: '<br />'
+  for line in lines
+    assign row = line | strip
+    assign row_text = row | remove: '|' | strip
+    if row_text == blank
+      continue
+    endif
+    if header_line == ''
+      assign header_line = row
+      assign header_cells = row | split: '|'
+      continue
+    endif
+
+    assign cells = row | split: '|'
+    capture row_markup
+      for header_cell in header_cells
+        assign cell = cells[forloop.index0] | strip | escape
+        if forloop.first and cell != ''
+          echo '<th scope="row">' | append: cell | append: '</th>'
+        else
+          echo '<td>' | append: cell | append: '</td>'
+        endif
+      endfor
+    endcapture
+    assign table_rows = table_rows | append: '<tr>' | append: row_markup | append: '</tr>'
+  endfor
+
+  assign measure_markup = ''
+  if measure_field.value != blank
+    assign measure_source = measure_field | metafield_tag
+    capture measure_markup
+      render 'safe-rich-text', content: measure_source
+    endcapture
+  endif
+  assign measure_text = measure_markup | strip_html | strip
+-%}
+
+{%- if fit_note != blank -%}
+  <p class="sn-product-size-fit__note">{{ fit_note | escape | newline_to_br }}</p>
+{%- endif -%}
+
+{%- if table_rows != '' -%}
+  {%- liquid
+    assign table_title = size_guide.title.value | strip
+    if table_title == blank
+      assign table_name = 'products.product.size_chart' | t
+    else
+      assign table_name = table_title | escape
+    endif
+  -%}
+  <div class="sn-product-size-fit__scroll" role="region" aria-label="{{ table_name }}" tabindex="0">
+    <table class="sn-product-size-fit__table">
+      <caption>{{ table_name }}</caption>
+      <thead>
+        <tr>
+          {%- for header_cell in header_cells -%}
+            {%- assign cell = header_cell | strip | escape -%}
+            {%- if cell == '' -%}
+              <td></td>
+            {%- else -%}
+              <th scope="col">{{ cell }}</th>
+            {%- endif -%}
+          {%- endfor -%}
+        </tr>
+      </thead>
+      <tbody>{{ table_rows }}</tbody>
+    </table>
+  </div>
+{%- endif -%}
+
+{%- if measure_text != blank -%}
+  <h3 class="sn-product-size-fit__heading">{{ 'products.product.how_to_measure' | t }}</h3>
+  {{- measure_markup -}}
+{%- endif -%}
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  .sn-product-size-fit__scroll: only this region scrolls sideways when the columns do not fit; its focus ring comes from base.css, and the scroll margin keeps that ring (outline plus offset) clear of the sticky header and buy bar when focus scrolls the page
+  .sn-product-size-fit__heading: an h3 for the outline, set like the other bold labels in the accordion (body font, text size of the content, not the heading preset)
+  .sn-product-size-fit__table: same look as the size chart drawer table
+  .sn-product-size-fit__table :is(th, td): the accordion content sets overflow-wrap anywhere, which would break words inside cells; the cell min width keeps ranges such as 74-77 on one line while long notes still wrap
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-product-size-fit__scroll {
+    overflow-x: auto;
+    scroll-margin-block: var(--stf-space-4);
+  }
+
+  .sn-product-size-fit__heading {
+    font: inherit;
+    font-weight: var(--stf-fw-bold);
+    letter-spacing: inherit;
+    text-transform: inherit;
+  }
+
+  .sn-product-size-fit__table {
+    width: 100%;
+    font-size: var(--stf-fs-xs);
+    line-height: var(--stf-lh-xs);
+
+    & caption {
+      padding-block-end: var(--stf-space-8);
+      font-weight: var(--stf-fw-bold);
+      text-align: start;
+    }
+
+    & :is(th, td) {
+      min-width: var(--stf-size-64);
+      padding: var(--stf-space-12) var(--stf-space-8);
+      border-block-end: var(--stf-border-thin) solid var(--stf-scheme-border);
+      overflow-wrap: normal;
+      text-align: start;
+    }
+
+    & th {
+      background-color: var(--stf-scheme-bg-secondary);
+    }
+  }
+{%- endstylesheet -%}

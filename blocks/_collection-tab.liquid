@@ -38,6 +38,7 @@
 {% comment %}
   .b-collection-tab: color inherit undoes the accent colour base.css gives every link; max-width wraps a very long name and keeps part of the next tab in view
   .b-collection-tab (min-height): 44px touch target, the underline marks the selected tab (not colour alone)
+  .b-collection-tab (text-decoration-thickness): a separate longhand because older Safari drops the shorthand with a thickness
   .b-collection-tab--empty: theme editor only, a tab that has no collection yet
   .b-collection-tab[data-busy]: set by collection-tabs.js while the tab loads; dashed (also seen in forced colors, and without motion), blinking; base.css stops the blink with reduced motion
 {% endcomment %}
@@ -56,7 +57,8 @@
   }
 
   .b-collection-tab:is([aria-current='true'], [aria-selected='true']) {
-    text-decoration: underline var(--stf-border-thin);
+    text-decoration: underline;
+    text-decoration-thickness: var(--stf-border-thin);
     text-underline-offset: var(--stf-space-8);
   }
 

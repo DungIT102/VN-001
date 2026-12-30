@@ -36,17 +36,9 @@
     assign width_key = 'md'
   endunless
 
-  assign overlay_color = block.settings.overlay_color
   assign overlay_opacity = block.settings.overlay_opacity
   assign scheme_id = settings.slideshow_color_scheme.id
 
-  assign has_overlay_color = false
-  if overlay_color != blank
-    assign overlay_hex = overlay_color | color_to_hex
-    if overlay_hex != '#000000'
-      assign has_overlay_color = true
-    endif
-  endif
   assign has_overlay_opacity = false
   if overlay_opacity != 60
     assign has_overlay_opacity = true
@@ -87,16 +79,11 @@
   data-block-id="{{ block.id }}"
   {{ block.shopify_attributes }}
 >
-  {%- if has_overlay_color or has_overlay_opacity or has_ratio -%}
+  {%- if has_overlay_opacity or has_ratio -%}
     {%- style -%}
-      {%- if has_overlay_color or has_overlay_opacity %}
+      {%- if has_overlay_opacity %}
         .slide--{{ block.id }} {
-          {%- if has_overlay_color %}
-            --stf-slide-overlay-color: {{ overlay_hex }};
-          {%- endif %}
-          {%- if has_overlay_opacity %}
-            --stf-slide-overlay-opacity: {{ overlay_opacity }}%;
-          {%- endif %}
+          --stf-slide-overlay-opacity: {{ overlay_opacity }}%;
         }
       {%- endif %}
       {%- if has_ratio %}
@@ -194,6 +181,7 @@
   - .slide__content: container holds non-p/h* text; base.css sets break-word only on h
   - [data-mpos^='top_']: 9 positions = 3 vertical x 3 horizontal values, read from data-mpos (mobile) and data-pos (desktop, inside @media)
   - .slide: inline band clears the vertical controls column (32 + 36)
+  - .slide__content: --stf-slide-px-end (public, set by a caller on an ancestor, e.g. slideshow Right below 48em) widens only the end padding and the width formula; unset = --stf-slide-px, so other callers compute as before
   - @media (forced-colors: active): the overlay is a system-colored fill here and would hide the media; the content gets a system background to stay readable
   - .slide:has(.slide__link:focus-visible) .slide__overlay: only while the link has focus the overlay comes back, transparent, as the carrier of a system-color ring
   - .slide:has(.slide__link:focus-visible) .slide__overlay: the dark scrim halo would sit beside the Highlight ring and cut its contrast
@@ -257,9 +245,9 @@
     gap: var(--stf-space-24);
     align-self: var(--stf-slide-y, center);
     justify-self: var(--stf-slide-x, center);
-    width: min(100%, calc(var(--stf-slide-w, var(--stf-size-576)) + var(--stf-slide-px) * 2));
+    width: min(100%, calc(var(--stf-slide-w, var(--stf-size-576)) + var(--stf-slide-px) + var(--stf-slide-px-end, var(--stf-slide-px))));
     padding-block: var(--stf-space-64);
-    padding-inline: var(--stf-slide-px);
+    padding-inline: var(--stf-slide-px) var(--stf-slide-px-end, var(--stf-slide-px));
     text-align: var(--stf-slide-x, center);
     overflow-wrap: anywhere;
     --stf-parent-align: var(--stf-slide-x, center);

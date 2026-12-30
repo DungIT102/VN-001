@@ -1,13 +1,24 @@
 /* scroll-row: the arrow buttons, the mouse drag and the position dots of a horizontal list; CSS owns the scrolling,
    snapping and smoothness. An IntersectionObserver on the items (no layout read while scrolling) marks the ends
    (aria-disabled on the arrow, not disabled: focus stays; data-static on the root when both are in view) and, in a row
-   with [data-row-dots], the current position (aria-current). Without dots only the first and last item are watched. */
+   with [data-row-dots], the current position (aria-current). Without dots only the first and last item are watched.
+   Images ahead (RowPreload): once the page has loaded, the visitor has scrolled and the row is one screen away or
+   nearer, the images of the items in view load first, then those of the next item (of the next two when more than one
+   item fits). An item counts as reached as soon as any of it shows. A row hidden while it waits (another tab, a closed
+   dialog) drops that wave and starts a new one once it shows again. Never with data saver.
+   Public: data-preloaded on the root and the bubbling event "scroll-row:preloaded", both once a wave has finished. */
 const PAGE_SHARE = 0.9; // of the visible width, so the item cut off at the edge stays in view after a step
 const FULLY_SEEN = 0.99; // sub-pixel widths keep a whole item just under 1
 const DRAG_THRESHOLD = 5; // px of horizontal travel; up to it the press is still a click
 const REST_DELAY = 150; // ms without a scroll event: the row has stopped short of its target
 const DIRECTED_TRAVEL = 50; // px of scrolling by a drag from which the row goes on to an edge that way, however wide the item
 const EDGE_SLACK = 4; // px: a row dropped this little past an edge goes back to it, not a whole item further
+const SHOWN_SHARE = 0.01; // of an item: any part of it in the row counts, two boxes that only touch do not
+const WIDE_SHARE = 0.95; // of the row: an item this wide is the only one in view
+const IMAGE_WAIT = 5000; // ms: an image that never answers holds the next ones back no longer than this
+
+// Shared by the rows on purpose: a row built after the visitor scrolled (another tab) need not wait for a new scroll
+let hasScrolledPage = false;
 
 const isRtl = (list) => getComputedStyle(list).direction === 'rtl';
 
@@ -31,6 +42,122 @@ function itemEdges(list) {
 // Where the row can come to rest: the last items share the end of the scroll
 const stopsOf = (list) => itemEdges(list)
   .filter((edge, index, edges) => !index || Math.abs(edge - edges[index - 1]) > EDGE_SLACK);
+
+// Only an image the browser would load anyway: it has a box and is not hidden. <template> content is never reached
+const isDrawn = (image) => image.getClientRects().length > 0 && getComputedStyle(image).visibility !== 'hidden';
+
+// Resolves when the image has loaded or failed; either way the next ones may start
+function settled(image, signal) {
+  return new Promise((resolve) => {
+    if (image.complete && image.currentSrc) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(done, IMAGE_WAIT);
+    image.addEventListener('load', done, { once: true, signal });
+    image.addEventListener('error', done, { once: true, signal });
+  });
+}
+
+function loadImages(items, signal) {
+  const images = [...items].flatMap((item) => [...item.querySelectorAll('img')]).filter(isDrawn);
+  return Promise.all(images.map((image) => {
+    if (image.loading === 'lazy') image.loading = 'eager';
+    return settled(image, signal);
+  }));
+}
+
+/* Asks for the images of the items just ahead before they are swiped to. CSS cannot: each browser decides for itself
+   when a lazy image of a horizontal row starts. */
+class RowPreload {
+  constructor(row, list, signal) {
+    this.row = row;
+    this.list = list;
+    this.signal = signal;
+    this.items = [...list.children];
+    this.showing = new Set();
+    this.reached = -1; // the furthest item that has shown
+    if (!navigator.connection?.saveData) this.whenNear(() => this.watch());
+  }
+
+  // run() once: after "load" and a scroll (of the page or of this row), when the row is one screen away or nearer
+  whenNear(run) {
+    const gate = new AbortController();
+    const options = { passive: true, signal: gate.signal };
+    let observer = null;
+    const stop = () => {
+      observer?.disconnect();
+      gate.abort();
+    };
+    const arm = () => {
+      // the scroll positions come last: reading one while the page is still loading forces a layout
+      if (observer || document.readyState !== 'complete') return;
+      if (!(hasScrolledPage || scrollY > 0 || Math.abs(this.list.scrollLeft) > EDGE_SLACK)) return;
+      observer = new IntersectionObserver((entries) => {
+        if (!entries.at(-1).isIntersecting) return;
+        stop();
+        run();
+      }, { rootMargin: `${innerHeight}px 0px` });
+      observer.observe(this.row);
+    };
+    window.addEventListener('load', arm, options);
+    window.addEventListener('scroll', () => {
+      hasScrolledPage = true;
+      arm();
+    }, options);
+    this.list.addEventListener('scroll', arm, options);
+    this.signal.addEventListener('abort', stop, { signal: gate.signal });
+    arm();
+  }
+
+  // Against the row, not the window: a row hidden in a tab or in a closed dialog reports nothing until it is shown
+  watch() {
+    this.observer = new IntersectionObserver((entries) => this.see(entries), { root: this.list, threshold: [0, SHOWN_SHARE] });
+    this.items.forEach((item) => this.observer.observe(item));
+  }
+
+  see(entries) {
+    let furthest = this.reached;
+    entries.forEach(({ target, intersectionRatio, boundingClientRect, rootBounds }) => {
+      if (!intersectionRatio) return this.showing.delete(target);
+      this.showing.add(target);
+      furthest = Math.max(furthest, this.items.indexOf(target));
+      this.ahead = boundingClientRect.width >= rootBounds.width * WIDE_SHARE ? 1 : 2;
+    });
+    if (furthest === this.reached) return;
+    this.reached = furthest;
+    this.advance();
+  }
+
+  // In view first, then the ones ahead. A further item reached meanwhile starts a wave of its own, which takes over
+  async advance() {
+    const { reached } = this;
+    if (this.dropIfHidden()) return;
+    await loadImages(this.showing, this.signal);
+    if (this.isStale(reached) || this.dropIfHidden()) return;
+    await loadImages(this.items.slice(0, reached + 1 + this.ahead), this.signal);
+    if (this.isStale(reached) || this.dropIfHidden()) return;
+    this.row.toggleAttribute('data-preloaded', true);
+    this.row.dispatchEvent(new CustomEvent('scroll-row:preloaded', { bubbles: true }));
+  }
+
+  isStale(reached) {
+    return this.signal.aborted || reached !== this.reached;
+  }
+
+  // A hidden row has no image that can be asked for. Forgetting how far it got makes the observer, which reports the
+  // items again when the row shows, start a new wave
+  dropIfHidden() {
+    if (isDrawn(this.list)) return false;
+    this.reached = -1;
+    return true;
+  }
+
+  disconnect() {
+    this.observer?.disconnect();
+  }
+}
 
 /* Mouse drag (touch and pen keep the native swipe). Dropped, the row goes to the next item edge the way it was dragged,
    or to the nearest one after a short drag. data-dragging lasts from the threshold until the row has come to rest there:
@@ -237,6 +364,7 @@ class ScrollRow extends HTMLElement {
     this.list.addEventListener('focusin', (event) => this.reveal(event.target), { signal });
     const box = this.querySelector('[data-row-dots]');
     this.dots = box && new RowDots(this.list, box, this.drag, signal);
+    this.preload = new RowPreload(this, this.list, signal);
 
     const seen = new Map();
     this.observer = new IntersectionObserver((entries) => {
@@ -251,6 +379,7 @@ class ScrollRow extends HTMLElement {
     this.controller?.abort();
     this.observer?.disconnect();
     this.dots?.disconnect();
+    this.preload?.disconnect();
     this.drag?.release();
   }
 

@@ -39,3 +39,18 @@
 - **Script so với bản cũ:** không lấy từ `HEAD`, commit xong là so bản mới với chính nó mà vẫn ghi "bản cũ". Ghim mã commit trước khi sửa, chạy `old` phải ra FAIL. Cách rà: Grep `HEAD:` trong tools/qa.
 - **Lead sửa tài liệu sau khi đã commit** làm merge dừng (git từ chối chuyển nhánh). Trước khi giao merge: `git status --short -- docs` không còn file nào có trong `git diff dev --name-only`.
 - **Đề xuất đổi vẻ ngoài ở chữ thường để sửa một ca P2 hiếm** (FIX-72): không tự chốt kể cả khi được ủy quyền, giữ nháp và hỏi.
+
+## Rút từ góp ý của người dùng ngày 2026-12-30 (`demo-02`; người dùng bảo lead tự học)
+- **Lỗi trên máy đời cũ:** ảnh chụp là số đo. Tính vị trí từ ảnh (mép, tâm, thanh cuộn) để ra giả thuyết, rồi mô phỏng tính năng CSS mà bản cũ thiếu; trình duyệt mới xanh không chứng minh gì. Chưa có máy thật thì ghi CHỜ NGƯỜI.
+- **Người dùng nêu 2 chỗ thì sửa cả kiểu lỗi:** tìm mọi chỗ cùng nguyên nhân trước khi giao (C18: báo 2, có 6), và nói bản nào khác còn dính (`demo-01`).
+- **Góp ý lặp lại là lần trước sửa hẹp:** "ảnh outfit chưa tải kịp" đã nêu 29-12, chỉ sửa cú bấm tab, bỏ sót lúc trượt trong tab. AC về độ trễ phải theo CẢ đường khách đi: tới gần, bấm tab, trượt, trượt nhanh, quay lại.
+- **Màu trong mẫu tham khảo:** đọc từ điểm ảnh, đủ mọi trạng thái, rồi so với NỀN THẬT của mình trước khi chép (nền nút mẫu #f3f3f3 chìm trên ảnh sản phẩm #f0f0f0).
+- **Thêm lớp nền vì tương phản:** chọn mức nhẹ nhất đủ chuẩn (viền mảnh trước, mảng nền sau) và cho xem ảnh so sánh trước; nền tối của dấu slideshow bị người dùng yêu cầu bỏ vì tranh chú ý với ảnh.
+- **Trình phương án về giao diện:** kèm ảnh dựng thử trên trang thật (chèn CSS, không sửa theme); người dùng chốt trong một lượt.
+
+## Thử trước, viết sau: cách đánh giá một ý tối ưu (người dùng yêu cầu ghi 2026-12-29)
+Ca mẫu: `docs/plans/preload-near.md`. Năm ý suy từ code đều có vẻ lợi; đo ra hai ý lợi rõ, một ý chưa chắc, hai ý bỏ, trước khi tốn lượt builder nào.
+1. **Liệt kê hiện trạng trước** (phần nào đã làm rồi, file:dòng). Trang mẫu làm gì thì đo xem họ tải bao nhiêu, không chép cách làm.
+2. **Chèn bản thử bằng trình duyệt** (`addInitScript`, `page.route`), không sửa theme. Đo xen kẽ ≥ 5 lượt mỗi bản, mobile và desktop, hai loại số: từ lúc bấm tới kết quả, và Lighthouse. Script mẫu: đường dẫn ở mục kết quả của `docs/plans/preload-near.md`.
+3. **Bản thử ra số xấu bất ngờ thì nghi bản thử trước** (H4), chưa vội kết luận ý đó dở. Thiếu vòng thì không báo số như kết luận (K6).
+4. **Trình người dùng:** cái được, cái mất bằng số; nói thẳng khi điểm không đổi; ý không lợi rõ thì đề xuất bỏ. Số trên trang ghi lại chỉ để so, phải đo lại sau khi viết thật.

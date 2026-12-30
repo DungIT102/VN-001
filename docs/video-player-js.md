@@ -7,7 +7,7 @@ Custom element `<video-player>` bọc một `<video>` và một nút phát/dừn
 
 ## 0. Trước khi sửa tay
 - Nguồn sự thật: file này + `docs/tasks/home-upgrade-10.md` Task.06.
-- Byte (đo 2026-12-28, sau `home-feedback-4` chỉ sửa chú thích): 11.590 B raw, 3.721 B `gzip -c` (còn chú thích). Sau minify: 5.112 B, 1.699 B gzip (`tools/qa/js-size.cjs`, đo trước khi sửa chú thích; code không đổi).
+- Byte: minified+gzip 2.126 B (29-12, `docs/tasks/preload-near.md`, sau Task.K3; trước đó 1.699 B). Raw và minified của bản này: chưa đo.
 - **Bẫy:** toàn bộ nằm trong `if (!customElements.get('video-player'))`: nhiều section có thể in nhiều thẻ script, và còn có `import()`.
 - **Bẫy:** đây là file dùng chung (section video và hộp xem bộ). Sửa thì kiểm cả hai.
 
@@ -62,7 +62,8 @@ Tên nút luôn khớp biểu tượng: chỉ ở `playing` mới đọc `data-l
 | Chế độ `click` không ghi `video.muted` | tiếng theo đúng HTML server in ra, và giữ điều khách đã chỉnh bằng thanh gốc trước khi JS chạy. Một dòng "phòng hờ" đặt lại `muted` đã bị loại vì phá ca khách tự bật tiếng trước; lỗi mất `muted` khi chèn lại không tái hiện được (task `home-feedback-4`, Task.03) | khách bật tiếng rồi bị tắt lại |
 | `pressClick()` xét `video.paused` chứ không xét `data-state` | đang tải mà bấm lại phải hủy được: lần phát đầu về `idle`, phát tiếp dở dang về `paused` | bấm lúc đang tải không hủy |
 | `reselectSource()` khi bấm phát chỉ gọi nếu `state === 'idle'` | `load()` làm mất vị trí đang dừng | xoay màn hình lúc dừng rồi phát tiếp thì về 0 |
-| `reselectSource()` chỉ `load()` ngay trước khi phát, không lúc đổi cỡ | Chromium tải mp4 ngay sau `load()` dù `preload="none"` | đổi cỡ cửa sổ là tải video |
+| `reselectSource()` chỉ `load()` ngay trước khi phát hoặc khi tải sẵn (mục 3.1), không lúc đổi cỡ | Chromium tải mp4 ngay sau `load()` dù `preload="none"` | đổi cỡ cửa sổ là tải video |
+| `hasOtherWidthSource()` lúc nối (`assets/video-player.js:74`, `:148-153`) | khách có thể đã xoay máy qua mốc trước khi listener `47.99em` tồn tại (file về muộn, phần tử bị dời) | tải và phát bản của bề rộng cũ |
 | Chữ "đang tải" sau 500 ms (`LOADING_NOTICE_DELAY`) | vòng quay chỉ người nhìn mới thấy; phim chạy nhanh hơn thì câu đọc chỉ đè tiếng video | trình đọc đọc thừa |
 | `fail()` chạy một lần (`isBroken`), đặt `data-error`, ghi `data-label-error` | lỗi đến từ sự kiện `error` và từ `play()` bị từ chối; câu chỉ viết một lần | đọc lỗi hai lần |
 | `retry()` bỏ lỗi và đặt `isStale` | video đã hỏng chỉ chọn lại nguồn sau `load()` | bấm lại không thử lại được |
@@ -74,6 +75,37 @@ Tên nút luôn khớp biểu tượng: chỉ ở `playing` mới đọc `data-l
 | `leave()` đổi `playing` thành `idle` trước khi `pause()` (`auto`) | rời trang không phải khách dừng | quay lại thì video đứng yên |
 
 **Mất so với bản trước PRD-37:** không còn bộ điều khiển gốc làm lối thoát khi có lỗi, không còn tua và toàn màn hình; phần xử lý toàn màn hình trong JS cũng đã bỏ.
+
+### 3.1 Tải sẵn `metadata` cho video bấm để phát (Task.K3)
+**Vấn đề:** section video in `preload="none"`, nên chỉ khi bấm trình duyệt mới bắt đầu tải.
+
+**Giải pháp:** chế độ khác `auto` đăng ký `whenNear` một lần (`assets/video-player.js:82`). Qua cổng, `preloadAhead()` (`:85-93`) đặt cờ `isAhead`, gọi `reselectSource()` rồi đặt `preload = 'metadata'`. Cổng (`:25-59`): đã `load`, đã cuộn, phần tử cách tối đa một chiều cao màn hình.
+
+**Bẫy:** cổng có **ba bản chép** (`video-player.js`, `collection-tabs.js`, `shoppable-gallery.js`), **đổi một nơi phải đổi cả ba**. Khác biệt duy nhất về tiết kiệm dữ liệu: bản ở đây và ở `collection-tabs.js` thoát ngay khi `saveData` (`:26`), bản của `shoppable-gallery.js` để hàm `run` tự quyết.
+
+| Không tải sẵn khi | Ở đâu |
+|---|---|
+| Chế độ `auto` | `:82` |
+| `saveData` (giữ `preload` như HTML) | `:26` |
+| Chưa `load`, chưa cuộn, hoặc còn xa | `:49`, `:42` |
+| Video đã bấm, đã phát hoặc đang hỏng | `:88` (vì `load()` làm mất vị trí) |
+
+`prefers-reduced-motion` không được xét ở đây (khác video của `shoppable-gallery`). 429 không có xử lý riêng: đây là request media, không phải `fetch`.
+
+**Khi khách bấm:** `pressClick()` xóa `isAhead` (`:218`) và `play()` trên chính `<video>` đó; trình duyệt dùng phần đã tải. Sự kiện `play` từ menu gốc cũng xóa cờ (`:197`).
+
+**Khi lỗi:** lúc `isAhead`, `fail()` không đặt `data-error`, không đọc câu nào, chỉ đặt `isStale` (`:166-169`) để lần bấm gọi `load()` lại. Sau khi bấm, lỗi được báo như thường.
+
+- **Cái mất đã chấp nhận:** khoảng 0,5 MB cho khách cuộn tới mà không bấm.
+- **Cách khác đã loại:** `preload="auto"` không nhanh hơn rõ `metadata` mà tải 7,3–8,1 MB (desktop), 2,4–2,7 MB (mobile), so với 0,44–0,5 MB (bản thử, 29-12).
+
+| Số đo | Giá trị | Điều kiện |
+|---|---|---|
+| Bấm tới lúc video chạy, **bản thử** do trình duyệt chèn: desktop 1440 | 421 → 114 ms (trung vị) | 29-12, trang chủ, theme dev, Chrome, 20 Mbps, trễ 40 ms, 5 lượt xen kẽ, dừng 2 s |
+| Như trên, mobile 412 px | 716 → 232 ms | 9 Mbps, trễ 80 ms, CPU ×4, chạm |
+| Bản thật (AC-TK3-P2) | **CHƯA ĐO** | |
+
+iPhone thật: CHƯA KIỂM (iOS có thể bỏ qua `preload`).
 
 ## 4. Vòng đời và dọn dẹp
 - `connectedCallback`: tìm con; thiếu `<video>` hoặc `[data-video-toggle]` thì thoát. `click`: trạng thái đầu theo `initialState()` (khách đã phát bằng thanh gốc trước khi JS chạy thì giữ). `auto`: `earlyChoice()` giữ lựa chọn tương tự; `this.choice` còn qua lần gắn lại của cùng phần tử.
@@ -90,14 +122,15 @@ Bắt đầu phát khi thấy ≥ 25% (`SEEN_RATIO`), dừng khi khuất hẳn; 
 - Nợ: bfcache thật, iPhone Safari, theme editor, NVDA/VoiceOver.
 
 ## 7. Tự kiểm tra khi sửa
-1. Bấm nút: trước đó 0 request mp4; sau bấm focus ở nút; bấm video thứ hai thì video thứ nhất dừng. Tiếng ở chế độ `click`: `video.muted` bằng đúng việc HTML có thuộc tính `muted` (section video: `true` khi `video_sound` tắt, `false` khi bật; `tools/qa/video-sound.cjs off` và `on`: `FAIL=0`). Phát thật trên Safari/iOS: CHƯA KIỂM.
+1. Không cuộn, tới `load` + 5 s: 0 request mp4 của video bấm để phát (cuộn tới gần thì có request `metadata`). Bấm nút: focus ở nút; bấm video thứ hai thì video thứ nhất dừng. Tiếng ở chế độ `click`: `video.muted` bằng đúng việc HTML có thuộc tính `muted` (section video: `true` khi `video_sound` tắt, `false` khi bật; `tools/qa/video-sound.cjs off` và `on`: `FAIL=0`). Phát thật trên Safari/iOS: CHƯA KIỂM.
 2. Bấm lúc đang tải (`loading`): về `idle`.
 3. Dừng giữa chừng, đổi bề ngang qua mốc 48em, phát lại: tiếp từ chỗ cũ.
 4. mp4 404: nút còn, đúng một câu lỗi, `data-error` có trên `<video-player>`.
 5. `auto` + reduced motion: không tự phát; dừng tay rồi cuộn đi, về: vẫn dừng.
-6. Trang không có section video và hộp xem bộ chưa mở: 0 request `video-player.js`.
-7. **`tools/qa/video-player.cjs`, `video-player-auto.cjs` viết cho bản trước** (cái đầu tìm `data-video-cover`): sửa rồi mới dùng.
+6. Trang không có section video và không có lưới bộ đồ có video: 0 request `video-player.js`. Lưới có video nạp sẵn file này khi tới gần ([shoppable-gallery-js.md](shoppable-gallery-js.md) mục 2.4).
+7. Hồi quy trên cửa hàng (29-12, Chrome, 1958d50a so bản mới): `tools/qa/video-player.cjs` 38 ok, 1 FAIL giống nhau ở cả hai; `video-player-auto.cjs` (1440, 375) 0 FAIL. CHƯA KIỂM: `n2js-early-click`; `n4-first-loading`, `n6*` chưa chứng minh được là FAIL được.
+8. Tải sẵn: `node tools/qa/preload-near.cjs chromium video-gate,video-break,video-fail,video-life`: FAIL=0.
 
 Đã đạt ở PRD-37 (trang tĩnh, Chromium, Firefox, WebKit): 06-N1, N2, N3, A1; 06-P1 Chromium và Firefox.
 
-Cập nhật tài liệu này khi: đổi thuộc tính `data-*`, trạng thái, sự kiện, ngưỡng 25% / 500 ms, thêm nơi dùng, hoặc gộp logic với `slide-video.js`.
+Cập nhật tài liệu này khi: đổi thuộc tính `data-*`, trạng thái, sự kiện, ngưỡng 25% / 500 ms, cổng "gần", thêm nơi dùng, hoặc gộp logic với `slide-video.js`.

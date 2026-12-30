@@ -37,10 +37,11 @@ FIX-38, FIX-57, FIX-66: JS còn ghi `inert` lên slide khuất chứa `iframe`, 
 
 ## 3. Trục và IntersectionObserver
 - `readAxis()` đọc `getComputedStyle(track).scrollSnapType` (bắt đầu `y` → dọc) và `direction` (rtl) **khi connect và khi media 48em đổi**. CSS quyết định trục, JS đi theo; không lặp breakpoint trong JS.
-- Slide hiện tại: `IntersectionObserver` (root = track, `threshold: 0.6`); callback **không đọc layout**. Slide chiếm ≥ 60% → `show(i, true)` (cập nhật chấm).
+- Slide hiện tại: `IntersectionObserver` (root = track, `threshold: SHOWN_STEPS` = `[0.22, 0.36, 0.6]`); callback **không đọc layout**. `show(i, true)` khi thấy ≥ 60% slide, **hoặc** phần thấy được chiếm ≥ 60% diện tích khung (slide cao hơn khung, mục 18).
 - **Cờ `goal`/`until`:** khi `go()` cuộn mượt, các slide lướt qua dọc đường không được coi là "đang hiện". `go()` đặt `goal` (đích) và `until = now + 1000` (chỉ khi smooth và đích khác chấm hiện tại); observer bỏ qua slide khác `goal` cho tới khi đích hiện hoặc hết 1 s. **Đổi 2026-12-14 (PRD-17a, J1):** cửa sổ chờ `until` nay áp cho MỌI lần chuyển sang slide khác (kể cả `instant`, trước đây chỉ `smooth`) và observer KHÔNG xóa `until` khi tới đích: trong 1 s chỉ slide `goal` được tính, slide khác (kể cả báo cũ trước khi `go()` chạy) bị bỏ. Lý do (chú thích code): observer có thể còn báo slide cũ sau cú nhảy `instant` khi dialog vừa hiện (race IO). Đo: race 0/40 (T03, Chromium và Firefox). `pointerdown/touchstart` trên track, và `wheel` khi track KHÔNG ở chế độ đổi slide bằng con lăn, gọi `yieldToUser()` đặt `until = 0` (người dùng giành lại, theo nơi họ dừng). Cơ chế `until = 0` này xuất hiện sau P1 "chấm kẹt sau vuốt" (hồi quy T04, báo cáo). **FIX-38:** nếu khách ngắt khi cửa sổ còn hiệu lực thì observer được theo dõi lại trước khi đặt `until = 0` (mục 16.2).
 
 ## 4. `go(index, behavior, isAuto)` và phím
+Từ PRD-37 vòng 5 chữ ký là `go(index, behavior, isAuto, isAtEnd)`: `isAtEnd` dừng ở cuối slide cao (mục 18). Mũi tên trên track dọc đọc hết slide cao rồi mới đổi (mục 18).
 - Lặp vòng: `((index % count) + count) % count`.
 - `behavior` mặc định `smooth`, hoặc `instant` khi reduced-motion.
 - Chỉ đọc layout ở đây. **Đổi ở FIX-25 (lead, 2026-12-17):** công thức điểm cuộn mới = chênh lệch rect + cuộn hiện tại: `left = track.scrollLeft + slideBox.left − trackBox.left` (và `top` tương tự với `scrollTop`). Công thức cũ (`offsetLeft` trừ `offsetLeft`, RTL trừ `scrollWidth − clientWidth`) hiện sai slide ở RTL (đo gallery sản phẩm 1440: lệch > 5.000 px; lỗi có sẵn). Công thức mới đúng ở LTR lẫn RTL vì rect đã gồm cả dấu của offset (Chromium báo `offsetLeft` âm ở RTL). LTR cho kết quả như cũ. Áp cho MỌI carousel, không chỉ glide. Sau đó `track.scrollTo({ top|left, behavior })`.
@@ -49,9 +50,10 @@ FIX-38, FIX-57, FIX-66: JS còn ghi `inert` lên slide khuất chứa `iframe`, 
 - Phím trên root (`keydown`): ngang ← →, dọc ↑ ↓; RTL ngang đảo chiều; bỏ qua khi có Alt/Ctrl/Meta. Track dọc, đích nằm trong track và phím là `PageUp`, `PageDown`, `Home`, `End` hoặc Space (`SCROLL_KEYS`, PRD-37): gọi `yieldToUser()` rồi để trình duyệt tự cuộn (kiểm trước Shift vì Shift+Space cũng cuộn). Sau đó bỏ qua khi có Shift hoặc đích là `input, textarea, select, video, [contenteditable]` (`video` thêm ở FIX-57). `preventDefault()` khi khớp phím mũi tên.
 
 ## 5. Autoplay: cờ → trạng thái
-`this.f` gồm 7 cờ; **bất kỳ cờ nào bật = tạm dừng timer**.
+`this.f` gồm 8 cờ; **bất kỳ cờ nào bật = tạm dừng timer**.
 | Cờ | Bật khi | Tắt khi |
 |---|---|---|
+| `read` | Khách tự cuộn trong slide cao hơn khung, track dọc (mục 18) | Đổi slide, **Play xóa**, đổi qua 48em |
 | `user` | Bấm nút Pause | Bấm Play |
 | `still` | Reduced-motion hoặc `Shopify.designMode` (editor) | Đổi media; **Play xóa** |
 | `hover` | `pointerenter` chuột (chỉ `pointerType === 'mouse'`) | `pointerleave` |
@@ -60,7 +62,7 @@ FIX-38, FIX-57, FIX-66: JS còn ghi `inert` lên slide khuất chứa `iframe`, 
 | `hid` | `document.hidden` | `visibilitychange` |
 | `sel` | Chọn block/section trong editor | `deselect` |
 
-Kết quả `sync()`: `shown = user || still`; `isRunning = !(mọi cờ)`.
+Kết quả `sync()`: `shown = user || still || read` (nên `read` hiện như đã bấm Pause); `isRunning = !(mọi cờ)`.
 | Đầu ra | Giá trị |
 |---|---|
 | `data-paused` trên root | Có khi `shown` (hiện icon Play) |
@@ -120,7 +122,7 @@ Kiểm lại: dùng `tools/qa/` (`carousel-behavior`, `carousel-matrix`, `carous
 
 ## 11. Tự kiểm tra khi sửa
 1. Carousel 3 slide: bấm Next ba lần → quay về slide 1; chấm có `aria-current="true"` đúng slide.
-2. `end` từ 48em: ↓ chuyển slide, ← không làm gì. `end` dưới 48em và `bottom`: ← → chuyển (track ngang, từ `home-feedback-4`).
+2. `end` từ 2 slide, mọi bề rộng: ↓ chuyển slide, ← không làm gì (track dọc; CSS chỉ để ngang dưới 48em khi không có `aria-roledescription`, tức một slide). `bottom`: ← → chuyển.
 3. Autoplay: đổi slide sau 5 s (`data-interval="5000"`); rê chuột vào → dừng; ra → chạy.
 4. Bấm Pause → `data-paused` có, nhãn nút `Play`, track `aria-live="polite"`, slide không tự đổi trong 15 s.
 5. Reduced-motion bật → không tự chạy, `go()` dùng `instant`.
@@ -392,7 +394,59 @@ Ví dụ: kéo trackpad một cái, quán tính giảm dần 80, 50, 20: chỉ c
 ### 17.3 Tự kiểm
 3 slide, `end`, chuột trên khung: một nấc = một slide; slide cuối thì nấc kế cuộn trang; Ctrl + lăn vẫn zoom; `bottom` thì lăn dọc cuộn trang. Chuột, trackpad thật: CHỜ NGƯỜI. Script cũ `tools/qa/slideshow-controls-touch.cjs` giả định track dọc không cuộn, task ghi là phải đổi.
 
+## 18. Đọc slide cao theo phần (PRD-37 vòng 5, Task.S03, 2026-12-29)
+Slide dài hơn khung (chữ 200%, màn hình thấp như 320 × 256) phải đọc được hết. **Chỉ áp dụng khi track dọc** (slideshow `end` từ 2 slide). Track ngang không đổi.
+
+### 18.1 Khi nào đọc theo phần
+**Vấn đề.** Một nấc lăn đổi luôn slide nên phần dưới không bao giờ thấy. Đo trên `/` trước khi sửa: 320 × 256 slide 2 mất 276 px; 320 × 600, chữ 200% mất 1.516 px (WCAG 1.4.10, 1.4.4).
+
+**Giải pháp.**
+| Hàm | Đúng khi |
+|---|---|
+| `isTallSlide()` | slide cao hơn khung quá 1 px |
+| `isReadInParts()` | `isTallSlide()` hoặc khung cao hơn cửa sổ quá 1 px |
+
+`scrollThroughSlide(direction, distance)` cuộn track trước, rồi cuộn trang khi mép khung còn ngoài màn hình hoặc nằm dưới header. Mỗi lần không quá phần đang thấy nên không nhảy qua dòng nào. Trả số px còn lại, hoặc `null` khi hết để đọc; lúc đó mới đổi slide. Con lăn truyền độ dài nấc, mũi tên trên track truyền `ARROW_PX` = 40. Phím ở chấm và nút chỉ đổi slide.
+
+Đọc tới mép thì phần còn lại của cùng thao tác bị giữ (`wheelStep.isRead`): chỉ một cú vuốt mới (delta **tăng**) mới đi tiếp.
+
+`stepThrough(goal, direction)` thay cho `go()` ở con lăn và mũi tên: đi lùi thì dừng ở **cuối** slide để đọc ngược lên. Khi khung không vừa dưới header, nó cuộn trang để thấy đầu slide mới (hoặc cuối, khi đi lùi).
+
+**Header dính.** `topInset()` đọc `scroll-padding-top` của `:root`, phần này không tính là "đã thấy". `sections/site-header.liquid` đặt nó khi có `site-header[data-sticky]`. Chú thích trong JS ghi "khi header hiện", nhưng luật CSS không xét header đang ẩn hay hiện.
+
+**Ưu.** Mọi dòng đọc được bằng chuột và mũi tên; slide thường và khung vừa cửa sổ: một nấc một slide như cũ. Đo sau khi sửa trên `/`: các số mất nói trên, và 226 px, 392 px khi khung cao hơn cửa sổ, về 0. **Nhược.** Thêm đọc layout ở con lăn và phím; nhiều nấc hơn mới sang slide.
+
+### 18.2 Quyết định: desktop, `adapt`, nút bên phải
+Với `adapt`, khung từ 48em theo tỉ lệ ảnh. Ví dụ cửa sổ 1366 × 650, khung 768: khung cao hơn cửa sổ nên phải lăn hết phần dư mới sang slide, rồi trang lùi về đầu khung. Lead giữ (2026-12-29); số nấc đo sau và mời người dùng thử ở `dev-test`.
+
+| Lựa chọn | Được | Mất | Hợp bối cảnh? |
+|---|---|---|---|
+| Giữ đọc theo phần | a11y: không mất chữ | thêm nấc lăn, trang lùi | Có, a11y đứng đầu |
+| Chỉ áp dụng khi khung không cao hơn cửa sổ | một nấc một slide như cũ | chữ dưới mép không lăn tới được (226, 392 px đã đo) | Không |
+
+**Đề xuất: giữ**, chấp nhận thêm nấc lăn.
+
+### 18.3 Tự chạy khi khách đang đọc: `holdWhileReading()`
+**Vấn đề.** Khách vuốt đọc giữa slide cao, 5 s sau tự chạy đẩy sang slide khác.
+
+**Giải pháp.** Bật cờ `read` khi: có autoplay, track dọc, `isTallSlide()`, và khách cuộn bằng con lăn (`scrollThroughSlide`), chạm (`touchmove`) hoặc phím cuộn trên track. Timer hết hạn mà trước đó khách đã cuộn tay (`isByHand`) thì gọi lại hàm này, phòng quán tính dừng trên slide cao. Nút hiện "Play". Đổi slide hoặc bấm Play thì chạy lại.
+
+Điều kiện là `isTallSlide()`, không phải `isReadInParts()`: khung cao hơn cửa sổ mà slide vừa khung thì không giữ.
+
+**Ưu.** Không bị đẩy khi đang đọc (AC-TS03-N3). **Nhược.** Tự chạy đứng ở slide đó tới khi khách đổi slide hoặc bấm Play.
+
+### 18.4 Giới hạn đã nhận
+- **PageUp, PageDown, Space** trên track cuộn theo trình duyệt, không qua `scrollThroughSlide`. Khi khung cao hơn cửa sổ có thể nhảy qua phần dưới mép (như bản `1958d50a`); mũi tên đọc được hết. Ghi backlog.
+- **Slide cao hơn 4,5 khung:** ba mốc `SHOWN_STEPS` chỉ phủ tới 4,5 lần. Ghi nợ; slide cao nhất đo được 2,87 lần.
+- Con lăn, trackpad thật, iPhone, NVDA/VoiceOver: **CHƯA KIỂM**.
+
+### 18.5 Tự kiểm
+`THEME_DIR=<thư mục theme> node tools/qa/hf5-slideshow.cjs chromium tall,tall-same,wheel-tall,keys-tall,glide-tall` → FAIL=0. Tay: 320 × 256, slide cao 2 khung: lăn đọc tới nút cuối rồi mới sang slide; tự chạy bật thì nút thành "Play".
+
+Byte sau vòng này (2026-12-29): raw 35.848 B (`wc -c`), gzip của file raw 11.138 B; gzip minified 4.746 B (task, trước đó 3.898).
+
 ## Câu hỏi mở
+- (PRD-37 vòng 5) Chú thích `topInset()` nói về header "đang hiện", CSS đặt `scroll-padding-top` cả khi header ẩn: cần js-builder xác nhận ý định.
 - (PRD-11d) Vuốt ngang ở Bottom trên thiết bị thật (iPhone Safari) và VoiceOver: CHỜ NGƯỜI (AC-T07-A2). Thay đổi nhịp ở F1@767 là có chủ đích theo Lịch sử task; tôi chưa đọc chi tiết, cần hỏi lead.
 - (FIX-52) `announcement-bar-t04.cjs` có 3 ca trượt, giống hệt với file cũ: chưa tìm nguyên nhân.
 - Trùng chuỗi status với tên group slide có gây đọc đôi không — chờ NVDA/VoiceOver.

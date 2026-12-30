@@ -1,95 +1,100 @@
 {%- doc -%}
-  One outfit of the outfits section: an image and the set of products to buy together.
-  The section builds its tabs from data-outfit-label and the id, and fills an empty name (also in
-  data-set-name) with "Look" and the position. The image prints the media tokens that the section replaces.
-  An outfit with neither image nor product is printed in the theme editor only.
+  One lifestyle tab of the outfits section: an outfit (outfit-slide) for each of the first three products of the chosen
+  collection that have a visible "Style it with" product, in a swipe row from two outfits up. Products keep the
+  collection's order, only the first 50 are read, and a product without an outfit is skipped.
+  The section builds its tabs from data-outfit-label (the collection title) and the id. A block with no outfit is printed
+  in the theme editor only, with one line saying what to do.
 
   @example
   {%- content_for 'blocks' -%}
 {%- enddoc -%}
 
 {%- liquid
-  assign outfit_name = block.settings.title | strip
-  assign image = block.settings.image
-  # image_tag drops the attribute when it gets nil, and an image without alt fails axe.
-  assign image_alt = image.alt | default: ''
-  assign image_sizes_token = 'media-sizes'
-  # The frame is 4 by 5 (0.8): from about square up, cropping needs more source width than the column is wide.
-  if image.aspect_ratio > 0.9
-    assign image_sizes_token = 'media-sizes-landscape'
-  endif
   assign set_prefix = section.id | append: '-' | append: block.id
+  assign outfit_collection = block.settings.collection
+  assign tab_name = outfit_collection.title
+  assign outfit_limit = 3
+  assign outfit_total = 0
+  assign items_html = ''
+  assign single_html = ''
 -%}
 
-{%- capture set_html -%}
-  {%- render 'outfit-set', products: block.settings.products, id_prefix: set_prefix, set_name: outfit_name -%}
-{%- endcapture -%}
+{%- for dress in outfit_collection.products -%}
+  {%- # A draft or hidden product is an empty drop. -%}
+  {%- if dress.handle == blank -%}
+    {%- continue -%}
+  {%- endif -%}
 
-{%- liquid
-  assign set_text = set_html | strip
-  assign has_image = false
-  if image != blank
-    assign has_image = true
-  endif
-  assign has_set = false
-  if set_text != blank
-    assign has_set = true
-  endif
-  assign has_content = false
-  if has_image or has_set
-    assign has_content = true
-  endif
-  assign modifier = ''
-  if has_image != has_set
-    assign modifier = ' b-outfit--single'
-  endif
--%}
+  {%- assign outfit_number = outfit_total | plus: 1 -%}
+  {%- assign outfit_prefix = set_prefix | append: '-' | append: outfit_number -%}
+  {%- capture outfit_html -%}
+    {%- render 'outfit-slide', lead_product: dress, id_prefix: outfit_prefix -%}
+  {%- endcapture -%}
 
-{%- if has_content or request.design_mode -%}
+  {%- assign outfit_html = outfit_html | strip -%}
+  {%- if outfit_html == blank -%}
+    {%- continue -%}
+  {%- endif -%}
+
+  {%- assign outfit_total = outfit_number -%}
+  {%- assign single_html = outfit_html -%}
+  {%- capture item_html -%}
+    <li class="scroll-row__item b-outfit__item">{{ outfit_html }}</li>
+  {%- endcapture -%}
+  {%- assign items_html = items_html | append: item_html -%}
+
+  {%- if outfit_total == outfit_limit -%}
+    {%- break -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{%- if outfit_total > 0 or request.design_mode -%}
   <div
-    class="b-outfit{{ modifier }}"
+    class="b-outfit"
     data-section-tab-panel
-    data-outfit-label="{{ outfit_name | escape }}"
+    data-outfit-label="{{ tab_name | escape }}"
     id="Outfit-{{ set_prefix }}"
     {{ block.shopify_attributes }}
   >
-    {%- if has_image -%}
-      <div class="b-outfit__media">
-        {{- image | image_url: width: 2200 | image_tag: class: 'b-outfit__image', alt: image_alt, widths: '360, 550, 750, 900, 1100, 1500, 1800, 2200', sizes: image_sizes_token, loading: 'media-loading' -}}
-      </div>
-    {%- endif -%}
-    {%- if has_set -%}
-      <div class="b-outfit__products">
-        {{- set_html -}}
-      </div>
-    {%- elsif has_content == false -%}
+    {%- if outfit_total > 1 -%}
+      {%- assign row_id = 'OutfitRow-' | append: set_prefix -%}
+      {%- render 'scroll-row', id: row_id, label: tab_name, items: items_html, arrows: 'over', dots: true, class: 'b-outfit__row' -%}
+    {%- elsif outfit_total == 1 -%}
+      {{- single_html -}}
+    {%- elsif tab_name == blank -%}
       <p class="b-outfit__hint body-md">{{ 'outfits.editor_empty_item' | t }}</p>
+    {%- else -%}
+      <p class="b-outfit__hint body-md">{{ 'outfits.editor_no_outfit' | t }}</p>
     {%- endif -%}
   </div>
 {%- endif -%}
 
 {% comment %}
-  .b-outfit: image above the list, two equal columns from 48em.
-  .b-outfit__media: public knob --stf-b-outfit-media-order (default 0); a parent sets 1 to put the image last.
-  .b-outfit__image: the sizes attribute is computed for this 4 by 5 frame; no max-height.
-  .b-outfit--single: image or list alone; declared after the media query so it wins there.
+  .b-outfit__row: one outfit per view; the gap between two outfits is the gap between the columns of one.
+  .b-outfit__row (--stf-scroll-row-media-ratio): scroll-row centres its arrows on a box as wide as the root and of this
+  ratio. Below 48em that is the 4 by 5 photo itself. From 48em the root also holds the 44px arrow gutters and the photo is
+  half of what is left, so the ratio that gives the photo's height is 1.6 x (row + 88px) / (row - column gap): about 15/8
+  at 768 and 7/4 at 1440, within 12px of the photo's middle in between.
+  .b-outfit__item: positioned so that the visually hidden texts of an outfit off screen stay inside the list's scroll box
+  and do not widen the page.
+  .scroll-row.b-outfit__row: two classes beat the margin of .scroll-row whatever the order of the bundle; a row starts at
+  the same height as a single outfit.
+  .b-outfit__row .scroll-row__controls: below 48em no arrows on any device, a mouse included; swiping and the marks stay.
+  .b-outfit__hint: theme editor only; a block with no outfit.
 {% endcomment %}
 {%- stylesheet -%}
-  .b-outfit {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: var(--stf-space-20) var(--stf-layout-gutter);
+  .b-outfit__row {
+    --stf-scroll-row-item: 100%;
+    --stf-scroll-row-media-ratio: 4 / 5;
+    --stf-scroll-row-gap: var(--stf-layout-gutter);
   }
 
-  .b-outfit__media {
-    order: var(--stf-b-outfit-media-order, 0);
+  .scroll-row.b-outfit__row {
+    margin-block-start: 0;
   }
 
-  .b-outfit__image {
-    width: 100%;
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
+  .b-outfit__item {
+    position: relative;
   }
 
   .b-outfit__hint {
@@ -98,17 +103,23 @@
     text-align: center;
   }
 
-  @media (min-width: 48em) {
-    .b-outfit {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  @media (width < 48em) {
+    .b-outfit__row .scroll-row__controls {
+      display: none;
     }
   }
 
-  .b-outfit--single {
-    grid-template-columns: minmax(0, 1fr);
-    width: 100%;
-    max-width: var(--stf-size-560);
-    margin-inline: auto;
+  @media (min-width: 48em) {
+    .b-outfit__row {
+      --stf-scroll-row-media-ratio: 15 / 8;
+      padding-inline: var(--stf-size-44);
+    }
+  }
+
+  @media (min-width: 75em) {
+    .b-outfit__row {
+      --stf-scroll-row-media-ratio: 7 / 4;
+    }
   }
 {%- endstylesheet -%}
 
@@ -118,22 +129,14 @@
   "tag": null,
   "settings": [
     {
-      "type": "text",
-      "id": "title",
-      "label": "t:outfit.settings.title.label",
-      "info": "t:outfit.settings.title.info"
+      "type": "collection",
+      "id": "collection",
+      "label": "t:outfit.settings.collection.label",
+      "info": "t:outfit.settings.collection.info"
     },
     {
-      "type": "image_picker",
-      "id": "image",
-      "label": "t:outfit.settings.image.label"
-    },
-    {
-      "type": "product_list",
-      "id": "products",
-      "label": "t:outfit.settings.products.label",
-      "info": "t:outfit.settings.products.info",
-      "limit": 6
+      "type": "paragraph",
+      "content": "t:outfit.settings.fields_help.content"
     }
   ],
   "presets": [

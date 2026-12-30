@@ -1,5 +1,8 @@
 // qa-blog.mjs: create, inspect or delete the test blog "QA Journal" (7 public articles, comments open) on the dev store.
-// Run from tools/: node qa/qa-blog.mjs plan|create|delete
+// Run from tools/: node qa/qa-blog.mjs plan|create|dates|hide <slugs>|show <slugs>|delete
+// hide, show: unpublish or publish articles, e.g. "hide seven,six". After "show" run "dates": publishing may set today's date.
+// dates: only resets the publish dates, counted back from now. J4 and J5 sit half a day around the 30 day limit of the
+// post filter, so measure within 11 hours of the last "dates" run.
 // Uses the saved "shopify store auth" session (content scope). Only touches the blog handle qa-journal.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -30,14 +33,16 @@ const WIDE = `<table><thead><tr>${Array.from({ length: 8 }, (_, i) => `<th>Colum
 
 // J1 (newest) to J7 (oldest) of docs/tasks/blog-article.md section 2. image = index into the pictures found on the store, null = none
 const ARTICLES = [
-  { slug: 'one', title: 'QA J7: The oldest article', day: 1, image: 0, summary: 'Oldest article of the test blog.' },
-  { slug: 'two', title: 'QA J6: Dressing <simply> & "well"', day: 4, image: 1, summary: 'Special characters in the title.', tags: ['one'] },
-  { slug: 'three', title: 'QA J5: Table, video and a large image', day: 8, image: 2, summary: 'A longer summary. '.repeat(14).trim(), wide: true },
-  { slug: 'four', title: 'QA J4: A very long title that keeps going so the card and the article page can be checked with many lines of text, 120', day: 12, image: 3, summary: 'Long title.' },
-  { slug: 'five', title: 'QA J3: An article without a summary', day: 16, image: 4, summary: null },
-  { slug: 'six', title: 'QA J2: An article without an image', day: 20, image: null, summary: 'This one has no featured image.' },
-  { slug: 'seven', title: 'QA J1: The newest article', day: 24, image: 5, summary: 'Newest article of the test blog.' },
+  { slug: 'one', title: 'QA J7: The oldest article', ageDays: 200, image: 0, summary: 'Oldest article of the test blog.' },
+  { slug: 'two', title: 'QA J6: Dressing <simply> & "well"', ageDays: 100, image: 1, summary: 'Special characters in the title.', tags: ['one'] },
+  { slug: 'three', title: 'QA J5: Table, video and a large image', ageDays: 30.5, image: 2, summary: 'A longer summary. '.repeat(14).trim(), wide: true },
+  { slug: 'four', title: 'QA J4: A very long title that keeps going so the card and the article page can be checked with many lines of text, 120', ageDays: 29.5, image: 3, summary: 'Long title.' },
+  { slug: 'five', title: 'QA J3: An article without a summary', ageDays: 20, image: 4, summary: null },
+  { slug: 'six', title: 'QA J2: An article without an image', ageDays: 8, image: null, summary: 'This one has no featured image.' },
+  { slug: 'seven', title: 'QA J1: The newest article', ageDays: 2, image: 5, summary: 'Newest article of the test blog.' },
 ];
+
+const publishDate = (item) => new Date(Date.now() - item.ageDays * 86400000).toISOString();
 
 function run(label, variables) {
   mkdirSync(WORK, { recursive: true });
@@ -61,8 +66,8 @@ function run(label, variables) {
 }
 
 const mode = process.argv[2];
-if (!['plan', 'create', 'delete'].includes(mode)) {
-  console.error('Usage: node qa/qa-blog.mjs plan|create|delete');
+if (!['plan', 'create', 'dates', 'hide', 'show', 'delete'].includes(mode)) {
+  console.error('Usage: node qa/qa-blog.mjs plan|create|dates|hide <slugs>|show <slugs>|delete');
   process.exit(2);
 }
 const found = run('find');
@@ -79,11 +84,29 @@ if (mode === 'plan') {
     const handle = `qa-article-${item.slug}`;
     const picture = item.image === null ? null : pictures[item.image % pictures.length];
     const large = item.wide ? `${WIDE}<p><img src="${picture}" alt="Large test picture" width="2000" height="2500"></p>` : '';
-    const article = { handle, title: item.title, body: BODY + large, summary: item.summary ? `<p>${item.summary}</p>` : '', tags: ['qa-test', ...(item.tags || [])], publishDate: `2026-11-${String(item.day).padStart(2, '0')}T08:00:00Z` };
+    const article = { handle, title: item.title, body: BODY + large, summary: item.summary ? `<p>${item.summary}</p>` : '', tags: ['qa-test', ...(item.tags || [])], publishDate: publishDate(item) };
     if (picture) article.image = { url: picture, altText: `Test picture ${item.image + 1}` };
     else if (have.has(handle)) article.image = null;
     if (have.has(handle)) console.log('UPDATED', run('updateArticle', { id: have.get(handle), article }).articleUpdate.article.handle);
     else console.log('CREATED', run('createArticle', { article: { ...article, blogId, author: { name: 'QA Author' }, isPublished: true } }).articleCreate.article.handle);
+  }
+} else if (mode === 'dates') {
+  if (!existing) throw new Error('No test blog: run create first');
+  for (const item of ARTICLES) {
+    const node = existing.articles.nodes.find((entry) => entry.handle === 'qa-article-' + item.slug);
+    if (!node) throw new Error('Missing qa-article-' + item.slug);
+    run('updateArticle', { id: node.id, article: { publishDate: publishDate(item) } });
+    console.log('DATED', node.handle, item.ageDays);
+  }
+} else if (mode === 'hide' || mode === 'show') {
+  if (!existing) throw new Error('No test blog: run create first');
+  const slugs = (process.argv[3] || '').split(',').filter(Boolean);
+  if (!slugs.length || slugs.some((slug) => !ARTICLES.some((item) => item.slug === slug))) throw new Error('Slugs: ' + ARTICLES.map((item) => item.slug).join(','));
+  for (const slug of slugs) {
+    const node = existing.articles.nodes.find((entry) => entry.handle === 'qa-article-' + slug);
+    if (!node) throw new Error('Missing qa-article-' + slug);
+    run('updateArticle', { id: node.id, article: { isPublished: mode === 'show' } });
+    console.log(mode === 'show' ? 'SHOWN' : 'HIDDEN', node.handle);
   }
 } else if (existing) {
   if (existing.articles.nodes.some((node) => !node.handle.startsWith('qa-article-'))) throw new Error('Blog holds articles this script did not create; delete stopped');

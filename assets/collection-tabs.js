@@ -1,6 +1,8 @@
 /* collection-tabs: upgrades the collection links of the collection tabs section into ARIA tabs (tab behaviour: product-tabs.js)
    and fills each panel on demand with the collection-tab-cards section of its collection. Until it upgrades, and when
-   product-tabs.js cannot load, the tabs stay plain links.
+   product-tabs.js cannot load, the tabs stay plain links. Once the section is near (whenNear), and again after every
+   change of tab, the cards of one tab not yet loaded are fetched ahead: the one after the selected one (nothing when
+   those are already asked for), else, with no such one, the first tab neither loaded nor asked for.
    State: data-upgraded on the root, data-busy on the loading tab, aria-busy on the panel box, data-state on a panel
    ('ready' | 'empty' | 'error'; none = not loaded). */
 const CARDS_SECTION = 'collection-tab-cards';
@@ -19,9 +21,11 @@ async function fetchCards(tab, { limit, sizes, signal }) {
   url.searchParams.set('section_id', CARDS_SECTION);
   const response = await fetch(url, { signal });
   if (response.status === 429) isThrottled = true;
+  // Read whatever the status: a body left unread holds its connection open, and the page never goes idle.
+  const body = await response.text();
   if (!response.ok) return null;
   // Replaced before parsing: ids, names and label targets of the cards must be unique per tab on the page.
-  const html = (await response.text()).replaceAll(ID_PLACEHOLDER, () => tab.id);
+  const html = body.replaceAll(ID_PLACEHOLDER, () => tab.id);
   const list = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-collection-tab-cards]');
   if (!list) return null;
   const cards = [...list.children].slice(0, limit);
@@ -67,10 +71,51 @@ function revealTab(list, tab) {
   else if (own.right > row.right - inset) list.scrollBy({ left: own.right - row.right + inset });
 }
 
+/* Calls run() once: after "load" and the first scroll, when the element is one screen away or nearer. Never with
+   data saver. The signal takes every listener and the observer away. The same gate is in video-player.js and
+   shoppable-gallery.js; only shoppable-gallery.js leaves data saver to run(). */
+function whenNear(element, signal, run) {
+  if (navigator.connection?.saveData) return;
+  const gate = new AbortController();
+  const options = { passive: true, signal: gate.signal };
+  let observer = null;
+  let margin = 0;
+  let hasScrolled = false;
+  const stop = () => {
+    observer?.disconnect();
+    gate.abort();
+  };
+  // In px of the screen height ("%" would follow the width), so a new height needs a new observer.
+  const watch = () => {
+    if (margin === innerHeight) return;
+    margin = innerHeight;
+    observer?.disconnect();
+    observer = new IntersectionObserver((entries) => {
+      if (!entries.at(-1).isIntersecting) return;
+      stop();
+      run();
+    }, { rootMargin: `${margin}px 0px` });
+    observer.observe(element);
+  };
+  const arm = () => {
+    if (document.readyState === 'complete' && (hasScrolled || scrollY > 0)) watch();
+  };
+  window.addEventListener('load', arm, options);
+  window.addEventListener('scroll', () => {
+    hasScrolled = true;
+    arm();
+  }, options);
+  window.addEventListener('resize', () => observer && watch(), options);
+  signal.addEventListener('abort', stop, { signal: gate.signal });
+  arm();
+}
+
 const tabOf = (event) => event.target.closest?.('[data-collection-tab]');
 const hasModifier = (event) => event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
 
 class CollectionTabs extends HTMLElement {
+  fetched = new Map(); // tab -> request made ahead of its press
+
   connectedCallback() {
     this.list = this.querySelector('[data-collection-tabs-list]');
     this.panels = this.querySelector('[data-collection-tabs-panels]');
@@ -101,6 +146,25 @@ class CollectionTabs extends HTMLElement {
     this.recover(); // moved while loading: the selected tab still has no cards
     this.requestedTab?.click();
     this.requestedTab = null;
+    if (this.isNear) this.prefetchNext();
+    else whenNear(this, signal, () => {
+      this.isNear = true;
+      this.prefetchNext();
+    });
+  }
+
+  // One tab ahead. A request already on its way is waited for, not dropped; one that was dropped ends this attempt,
+  // and so does one started meanwhile (by a change of tab made during the same wait, or by the mouse).
+  async prefetchNext() {
+    const { ahead } = this;
+    await ahead?.result;
+    if (ahead?.controller.signal.aborted || this.controller.signal.aborted || this.pending || this.ahead) return;
+    const tabs = [...this.querySelectorAll('[data-collection-tab]')];
+    const selected = this.selectedTab();
+    const isUnloaded = (tab) => tab && tab !== selected && !this.panelOf(tab).dataset.state;
+    const after = tabs[tabs.indexOf(selected) + 1];
+    const next = isUnloaded(after) ? after : tabs.find((tab) => isUnloaded(tab) && !this.fetched.has(tab));
+    if (next) this.prefetch(next);
   }
 
   // Runs again when the element is moved: panels made earlier are kept, with their cards.
@@ -215,20 +279,31 @@ class CollectionTabs extends HTMLElement {
     this.intentTimer = setTimeout(() => this.prefetch(tab), INTENT_MS);
   }
 
+  // this.fetched keeps what was asked for ahead until its tab is shown; this.ahead is the one still on its way.
   prefetch(tab) {
-    const isKnown = this.panelOf(tab).dataset.state || this.pending?.tab === tab || this.ahead?.tab === tab;
+    const isKnown = this.panelOf(tab).dataset.state || this.pending?.tab === tab || this.fetched.has(tab);
     if (isThrottled || isKnown) return;
-    this.ahead?.controller.abort();
+    this.dropAhead();
     const job = this.request(tab);
     this.ahead = job;
+    this.fetched.set(tab, job);
     // A failed one is forgotten, so that pressing the tab asks again.
     job.result.then((cards) => {
-      if (!cards && this.ahead === job) this.ahead = null;
+      if (this.ahead === job) this.ahead = null;
+      if (!cards && this.fetched.get(tab) === job) this.fetched.delete(tab);
     });
   }
 
+  dropAhead() {
+    if (!this.ahead) return;
+    this.ahead.controller.abort();
+    this.fetched.delete(this.ahead.tab);
+    this.ahead = null;
+  }
+
   async load(tab) {
-    const job = this.ahead?.tab === tab ? this.ahead : this.request(tab);
+    const job = this.fetched.get(tab) ?? this.request(tab);
+    this.fetched.delete(tab);
     if (this.ahead === job) this.ahead = null;
     this.pending = job;
     tab.toggleAttribute('data-busy', true);
@@ -266,7 +341,11 @@ class CollectionTabs extends HTMLElement {
   // The only place that changes what is on screen: reads the height first, then writes.
   show(tab, content) {
     const panel = this.panelOf(tab);
-    if (!content && panel === this.shownPanel) return;
+    // Back on the tab still on screen: nothing to change, but the tab left while it was loading has been dropped
+    if (!content && panel === this.shownPanel) {
+      if (this.isNear) this.prefetchNext();
+      return;
+    }
     const focused = document.activeElement;
     const isInside = this.contains(focused);
     // A carousel keeps the tallest height seen, so that the page below does not jump between tabs.
@@ -277,6 +356,7 @@ class CollectionTabs extends HTMLElement {
     panel.hidden = false;
     this.shownPanel = panel;
     this.keepFocus(isInside ? focused : null, tab);
+    if (this.isNear) this.prefetchNext();
   }
 
   // Focus that was on something now gone or hidden goes to the selected tab, not to the top of the page.
@@ -323,8 +403,7 @@ class CollectionTabs extends HTMLElement {
 
   cancelAll() {
     clearTimeout(this.intentTimer);
-    this.ahead?.controller.abort();
-    this.ahead = null;
+    this.dropAhead();
     this.cancelPending();
   }
 

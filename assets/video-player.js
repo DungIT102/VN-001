@@ -8,6 +8,8 @@
    a loop that plays only while seen, until the customer pauses it.
    A file that cannot play leaves the button, which tries again; data-error is on the element
    while the error message is current, so CSS can show it.
+   A click player also fetches the metadata ahead once it is near (whenNear); a failure of that
+   fetch alone is silent, and the press loads the file again.
    Anything the customer did with the native controls before this file ran is kept.
    Loaded by a classic <script> or by import(). */
 if (!customElements.get('video-player')) {
@@ -16,6 +18,45 @@ if (!customElements.get('video-player')) {
   const RATIO_ROUNDING = 0.001;
   // A faster start than this is not announced: the message would only talk over the video.
   const LOADING_NOTICE_DELAY = 500;
+
+  /* Calls run() once: after "load" and the first scroll, when the element is one screen away or nearer. Never with
+     data saver. The signal takes every listener and the observer away. The same gate is in collection-tabs.js and
+     shoppable-gallery.js; only shoppable-gallery.js leaves data saver to run(). */
+  const whenNear = (element, signal, run) => {
+    if (navigator.connection?.saveData) return;
+    const gate = new AbortController();
+    const options = { passive: true, signal: gate.signal };
+    let observer = null;
+    let margin = 0;
+    let hasScrolled = false;
+    const stop = () => {
+      observer?.disconnect();
+      gate.abort();
+    };
+    // In px of the screen height ("%" would follow the width), so a new height needs a new observer.
+    const watch = () => {
+      if (margin === innerHeight) return;
+      margin = innerHeight;
+      observer?.disconnect();
+      observer = new IntersectionObserver((entries) => {
+        if (!entries.at(-1).isIntersecting) return;
+        stop();
+        run();
+      }, { rootMargin: `${margin}px 0px` });
+      observer.observe(element);
+    };
+    const arm = () => {
+      if (document.readyState === 'complete' && (hasScrolled || scrollY > 0)) watch();
+    };
+    window.addEventListener('load', arm, options);
+    window.addEventListener('scroll', () => {
+      hasScrolled = true;
+      arm();
+    }, options);
+    window.addEventListener('resize', () => observer && watch(), options);
+    signal.addEventListener('abort', stop, { signal: gate.signal });
+    arm();
+  };
 
   customElements.define('video-player', class VideoPlayer extends HTMLElement {
     connectedCallback() {
@@ -29,6 +70,8 @@ if (!customElements.get('video-player')) {
       this.listen(matchMedia('(max-width: 47.99em)'), 'change', () => {
         this.isStale = true;
       });
+      // The width can have been crossed before that listener existed: a file loaded late, a moved element.
+      if (this.hasOtherWidthSource()) this.isStale = true;
       // A missing file reports on the last <source>, a decoding fault on the video; neither bubbles.
       this.listen(this.video.querySelector('source:last-of-type'), 'error', () => this.fail());
       this.listen(this.video, 'error', () => this.fail());
@@ -36,6 +79,17 @@ if (!customElements.get('video-player')) {
       if (this.isAuto) this.startAuto();
       else this.startClick();
       if (this.hasNoSource()) this.fail();
+      if (!this.isAuto && !this.hasPreloaded) whenNear(this, this.abort.signal, () => this.preloadAhead());
+    }
+
+    preloadAhead() {
+      this.hasPreloaded = true;
+      // A video the customer has started is left alone: load() would lose its position.
+      if (this.dataset.state !== 'idle' || this.video.played.length || this.isBroken) return;
+      this.isAhead = true;
+      // load() first, after a change of width: the fetch it queues already reads the new preload.
+      this.reselectSource();
+      this.video.preload = 'metadata';
     }
 
     disconnectedCallback() {
@@ -90,6 +144,14 @@ if (!customElements.get('video-player')) {
       this.video.load();
     }
 
+    // The <source> picked earlier is not the one for this width. currentSrc is empty until the browser has picked.
+    hasOtherWidthSource() {
+      const { currentSrc } = this.video;
+      if (!currentSrc || !this.video.querySelector('source[media]')) return false;
+      const own = [...this.video.querySelectorAll('source')].find((s) => !s.media || matchMedia(s.media).matches);
+      return Boolean(own) && own.src !== currentSrc;
+    }
+
     // Every <source> failed before the listeners above existed. currentSrc tells this apart from a
     // just-inserted video, which also reads NO_SOURCE until the browser has picked one.
     hasNoSource() {
@@ -100,6 +162,11 @@ if (!customElements.get('video-player')) {
     // Reached from the error events and from a rejected play(): the message is written once.
     fail() {
       if (this.isBroken) return;
+      // Nobody asked for this file yet: say nothing, and let the press load it again.
+      if (this.isAhead) {
+        this.isStale = true;
+        return;
+      }
       this.stopNotice();
       this.isBroken = true;
       this.video.pause();
@@ -126,7 +193,10 @@ if (!customElements.get('video-player')) {
     startClick() {
       const video = this.video;
       this.listen(this.toggle, 'click', () => this.pressClick());
-      this.listen(video, 'play', () => this.dispatchEvent(new CustomEvent(PLAY_EVENT, { bubbles: true })));
+      this.listen(video, 'play', () => {
+        this.isAhead = false; // also a start from the browser's own menu
+        this.dispatchEvent(new CustomEvent(PLAY_EVENT, { bubbles: true }));
+      });
       this.listen(video, 'playing', () => this.onPlaying());
       this.listen(video, 'pause', () => this.onPause());
       this.listen(video, 'ended', () => this.render('idle'));
@@ -145,6 +215,7 @@ if (!customElements.get('video-player')) {
 
     pressClick() {
       const state = this.dataset.state;
+      this.isAhead = false; // from here on a failure is the customer's to hear
       // Not paused: playing, or a start or resume still on its way, which this press cancels.
       if (!this.video.paused) {
         this.stopPlayback(state);

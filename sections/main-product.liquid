@@ -1,8 +1,5 @@
 {%- liquid
-  assign mp_scheme = section.settings.color_scheme.id
-  if mp_scheme == blank
-    assign mp_scheme = 'scheme-1'
-  endif
+  assign mp_scheme = settings.sections_color_scheme.id
 -%}
 
 {%- capture info_blocks -%}
@@ -60,6 +57,7 @@
   </div>
 </div>
 <script src="{{ 'main-product-loader.js' | asset_url }}" type="module"></script>
+<script type="application/ld+json">{{ product | structured_data }}</script>
 
 {% comment %}
   .main-product: 47% media column from 48em must equal the sizes hint in blocks/_product-media.liquid (47vw); change both together
@@ -155,12 +153,6 @@
     "templates": ["product"]
   },
   "settings": [
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:main_product.settings.color_scheme.label",
-      "default": "scheme-1"
-    },
     {
       "type": "select",
       "id": "media_layout",

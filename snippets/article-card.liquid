@@ -1,0 +1,167 @@
+{%- doc -%}
+  Renders one blog post card: image, title, date and author, short summary and a "Read more" cue.
+  The card has ONE link, on the title; CSS stretches it over the whole card. "Read more" is visual only.
+  A post without an image prints no image box. CSS lives in this file.
+
+  @param {article} article - Required. The blog post.
+  @param {string} [heading_tag] - 'h2' (default) or 'h3'.
+  @param {string} [layout] - 'grid' (default) or 'featured' (image beside the text from 48em). Sets the crop and the image sizes.
+  @param {string} [loading] - 'lazy' (default), 'eager', or 'high' (eager with fetchpriority high, for the likely LCP image).
+  @param {boolean} [show_date] - Prints the publish date.
+  @param {boolean} [show_author] - Prints the author name.
+  @param {boolean} [show_excerpt] - Prints the first 30 words of the excerpt, or of the content when there is no excerpt.
+
+  @example
+  {%- render 'article-card', article: article, loading: 'lazy', show_date: true -%}
+{%- enddoc -%}
+
+{%- liquid
+  assign title_tag = 'h2'
+  if heading_tag == 'h3'
+    assign title_tag = 'h3'
+  endif
+
+  # The server crops to the shape of the card, so `sizes` is the width of the box itself.
+  # Widths of the box: page width or viewport, minus the page padding (20 / 24 / 32px a side) and the 32px column gaps.
+  if layout == 'featured'
+    assign card_layout = 'featured'
+    assign image_width = 1320
+    assign image_height = 1650
+    assign image_widths = '375, 550, 720, 900, 1100, 1320'
+    assign box_width = settings.page_width | minus: 96 | divided_by: 2
+    assign image_sizes = '(min-width: ' | append: settings.page_width | append: 'px) ' | append: box_width | append: 'px, (min-width: 75em) calc(50vw - 48px), (min-width: 48em) calc(50vw - 40px), calc(100vw - 40px)'
+    assign title_class = 'heading-3xl'
+  else
+    assign card_layout = 'grid'
+    assign image_width = 1080
+    assign image_height = 864
+    assign image_widths = '360, 430, 540, 720, 860, 1080'
+    assign box_width = settings.page_width | minus: 128 | divided_by: 3
+    assign image_sizes = '(min-width: ' | append: settings.page_width | append: 'px) ' | append: box_width | append: 'px, (min-width: 75em) calc(33.3vw - 43px), (min-width: 48em) calc(33.3vw - 37px), calc(100vw - 40px)'
+    assign title_class = 'heading-md'
+  endif
+
+  assign image_loading = 'lazy'
+  assign image_priority = nil
+  if loading == 'eager' or loading == 'high'
+    assign image_loading = 'eager'
+  endif
+  if loading == 'high'
+    assign image_priority = 'high'
+  endif
+
+  # excerpt_or_content is the whole post when there is no excerpt: keep text only, then cut.
+  # The space before the closing tags keeps the words of two blocks apart; split and join
+  # then leave one space between words, however many tags closed there.
+  assign summary = ''
+  if show_excerpt
+    assign summary = article.excerpt_or_content | replace: '</p>', ' </p>' | replace: '</h', ' </h' | replace: '</li>', ' </li>' | replace: '</div>', ' </div>' | replace: '</td>', ' </td>' | replace: '</th>', ' </th>' | replace: '</blockquote>', ' </blockquote>' | replace: '<br', ' <br' | strip_html | strip | split: ' ' | join: ' ' | truncatewords: 30 | escape_once
+  endif
+-%}
+
+<article class="sn-article-card sn-article-card--{{ card_layout }}">
+  {%- if article.image != blank -%}
+    {{-
+      article.image
+      | image_url: width: image_width, height: image_height, crop: 'center'
+      | image_tag:
+        class: 'sn-article-card__image',
+        widths: image_widths,
+        sizes: image_sizes,
+        loading: image_loading,
+        fetchpriority: image_priority
+    -}}
+  {%- endif -%}
+  <div class="sn-article-card__body">
+    <{{ title_tag }} class="sn-article-card__title {{ title_class }}">
+      <a class="sn-article-card__link" href="{{ article.url }}">{{ article.title | escape }}</a>
+    </{{ title_tag }}>
+    {%- if show_date or show_author -%}
+      <p class="sn-article-card__meta body-sm">
+        {%- if show_date -%}
+          <span class="sn-article-card__date">{{ article.published_at | time_tag: format: 'date' }}</span>
+        {%- endif -%}
+        {%- if show_author -%}
+          <span class="sn-article-card__author">{{ article.author | escape }}</span>
+        {%- endif -%}
+      </p>
+    {%- endif -%}
+    {%- if summary != blank -%}
+      <p class="sn-article-card__excerpt body-md">{{ summary }}</p>
+    {%- endif -%}
+    <span class="sn-article-card__more body-sm" aria-hidden="true">{{ 'article_card.read_more' | t }}</span>
+  </div>
+</article>
+
+{% comment %}
+  .sn-article-card, .sn-article-card__link::after: the one link on the title covers the whole card; the focus ring of base.css stays on the title text
+  .sn-article-card--featured: image beside the text from 48em; a post without an image gets one full-width column (auto columns)
+  .sn-article-card__image: the server already crops; ratio and cover only protect a source image smaller than the box
+  .sn-article-card__meta, .sn-article-card__more: fixed uppercase, as in the reference; __meta stays inline text so a long author name can wrap
+  .sn-article-card__link: overrides base.css a color; underline only on hover and keyboard focus
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-article-card,
+  .sn-article-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stf-space-12);
+  }
+
+  .sn-article-card {
+    position: relative;
+    gap: var(--stf-space-16);
+  }
+
+  .sn-article-card--featured {
+    --stf-local-sn-article-card-ratio: 4 / 5;
+  }
+
+  .sn-article-card__image {
+    width: 100%;
+    aspect-ratio: var(--stf-local-sn-article-card-ratio, 5 / 4);
+    object-fit: cover;
+  }
+
+  .sn-article-card__link {
+    color: inherit;
+    text-decoration: none;
+    text-underline-offset: var(--stf-space-4);
+  }
+
+  .sn-article-card__link:hover,
+  .sn-article-card__link:focus-visible {
+    text-decoration: underline;
+  }
+
+  .sn-article-card__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .sn-article-card__meta {
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase;
+  }
+
+  .sn-article-card__date {
+    margin-inline-end: var(--stf-space-12);
+  }
+
+  .sn-article-card__more {
+    text-decoration: underline;
+    text-transform: uppercase;
+    text-underline-offset: var(--stf-space-4);
+  }
+
+  @media (min-width: 48em) {
+    .sn-article-card--featured {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      align-items: center;
+      gap: var(--stf-space-32);
+    }
+  }
+{%- endstylesheet -%}

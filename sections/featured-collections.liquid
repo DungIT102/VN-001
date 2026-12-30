@@ -2,10 +2,7 @@
   assign fc_collections = section.settings.collections
   assign fc_count = fc_collections.size
   assign fc_heading = section.settings.heading
-  assign fc_scheme = section.settings.color_scheme.id
-  if fc_scheme == blank
-    assign fc_scheme = 'scheme-1'
-  endif
+  assign fc_scheme = settings.sections_color_scheme.id
 
   assign fc_label = fc_heading
   if fc_label == blank
@@ -122,7 +119,7 @@
     --stf-scroll-row-gap: var(--stf-space-8);
     --stf-scroll-row-item: calc((100% - var(--stf-scroll-row-gap)) / (1 + var(--stf-fc-peek)));
     --stf-scroll-row-media-ratio: 3 / 4;
-    --stf-scroll-row-justify: safe center;
+    --stf-scroll-row-align: auto;
     margin-block-start: 0;
   }
 
@@ -168,7 +165,7 @@
     }
 
     .featured-collections__intro + .featured-collections__row {
-      --stf-scroll-row-justify: start;
+      --stf-scroll-row-align: 0;
       margin-block-start: 0;
     }
   }
@@ -221,12 +218,6 @@
       "id": "link",
       "label": "t:featured_collections.settings.link.label",
       "visible_if": "{{ section.settings.heading_position == 'beside' }}"
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:featured_collections.settings.color_scheme.label",
-      "default": "scheme-1"
     }
   ],
   "disabled_on": {

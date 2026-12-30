@@ -1,8 +1,5 @@
 {%- liquid
-  assign scheme = section.settings.color_scheme.id
-  if scheme == blank
-    assign scheme = 'scheme-1'
-  endif
+  assign scheme = settings.sections_color_scheme.id
 
   assign form_id = 'ContactForm-' | append: section.id
   assign label_id = form_id | append: '-label'
@@ -264,12 +261,6 @@
       "id": "terms",
       "label": "t:contact_form.settings.terms.label",
       "info": "t:contact_form.settings.terms.info"
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:settings.color_scheme",
-      "default": "scheme-1"
     }
   ],
   "disabled_on": {

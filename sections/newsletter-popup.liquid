@@ -12,7 +12,6 @@
 
 {%- if popup_visible -%}
   {%- liquid
-    assign popup_scheme = section.settings.color_scheme.id
     assign popup_image = section.settings.image
     assign popup_image_alt = popup_image.alt | default: ''
     assign popup_title = section.settings.heading | strip_html | escape_once | strip
@@ -84,7 +83,6 @@
         id: 'NewsletterPopup',
         title: popup_title,
         variant: 'popup',
-        scheme: popup_scheme,
         content: popup_body
       -%}
     {%- endcapture -%}
@@ -96,7 +94,7 @@
       {{ popup_dialog }}
     {%- endif -%}
   </newsletter-popup>
-  <script src="{{ 'newsletter-popup.js' | asset_url }}" defer></script>
+  {% capture late_tag %}<script src="{{ 'newsletter-popup.js' | asset_url }}" defer></script>{% endcapture %}{% render 'late-script', tag: late_tag, keep: popup_posted %}
 {%- endif -%}
 
 {% comment %}
@@ -142,12 +140,6 @@
 {
   "name": "t:newsletter_popup.name",
   "settings": [
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:newsletter_popup.settings.color_scheme.label",
-      "default": "scheme-1"
-    },
     {
       "type": "header",
       "content": "t:newsletter_popup.settings.behavior_header.content"

@@ -432,7 +432,13 @@ const scanC3 = (theme) => eachCss(theme, {
   accept: (css, at) => !/(?<![-\w])max-(?:width|inline-size)\s*:/.test(ruleAround(css, at)),
 }, 'C3');
 
-const SCANS = { J1: scanJ1, J2: scanJ2, J3: scanJ3, L1: scanL1, L2: scanL2, L3: scanL3, L4: scanL4, C2: scanC2, C3: scanC3 };
+/** Safari cũ bỏ qua "safe": khung cuộn canh giữa làm mục đầu nằm ngoài vùng cuộn. */
+const scanC18 = (theme) => eachCss(theme, {
+  pattern: /:[^;{}]*\bsafe\s+(?:center|end|flex-end)\b/g,
+  accept: () => true,
+}, 'C18');
+
+const SCANS = { J1: scanJ1, J2: scanJ2, J3: scanJ3, L1: scanL1, L2: scanL2, L3: scanL3, L4: scanL4, C2: scanC2, C3: scanC3, C18: scanC18 };
 
 // ---------- lessons.md ----------
 
@@ -646,6 +652,9 @@ const SAMPLES = [
   ['C3', scanC3, [css('.a {\n  width: max-content;\n}'), css('.a { inline-size: max-content; .b { max-width: 1px; } }')], [
     css('.a { width: max-content; max-inline-size: 100%; }'), css('.a { height: max-content; min-width: max-content; }'),
     css('.a { grid-template-columns: minmax(max-content, 1fr); }'),
+  ]],
+  ['C18', scanC18, [css('.a { justify-content: safe center; }'), css('.a { --x: safe center; }')], [
+    css('.a { justify-content: center; }'), css('.safe-center { margin-inline: auto; }'),
   ]],
 ];
 

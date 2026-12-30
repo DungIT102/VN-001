@@ -55,7 +55,13 @@ Người dùng nêu 2026-12-26 (nhắn qua agent css-builder): mỗi khi một v
 - 2026-12-27 21:5x: người dùng: "Có thể cho tối đa 5 công việc chạy song song không xung đột". Trần 5 (thay 3), Shopify vẫn MỘT luồng.
 - 2026-12-27 20:03: đủ 3 luồng (`fix80`, `fix82`, `tim-kiem-lcp`), `fix81-lq` phải chờ; ưu tiên `tim-kiem-lcp` vì chặn merge PRD-35 và cửa hàng đang rảnh.
 
-## Nâng cấp đã duyệt 28-12 khuya (người dùng "Đồng ý"; CHƯA làm, đầu phiên sau, thứ tự 1, 3, 2)
+## Nâng cấp đã duyệt 28-12 khuya (người dùng "Đồng ý"; XONG 29-12 sáng, lead làm, chưa commit)
+**Kết quả 29-12:**
+- NT-1 ĐẠT: `tools/qa/shared-fixtures.cjs` (bảng) và `preflight.cjs`. Trên `home-feedback-4`: bản cũ FAIL=0, bản mới nhắc `qa-slideshow-video` và 7 trang khác. selftest 20/20. Giới hạn: chỉ đọc file sửa từ dòng "File:", "File được sửa:", "Sửa: …"; task ghi kiểu khác thì chỉ in NHẮC, hoặc sót nếu một phần task ghi khác khuôn.
+- TT-1 ĐẠT: `ledger-check.cjs` FAIL khi dòng ngoài bảng của `queue.md` quá 220 ký tự (bản cũ 11 FAIL, nay 0). Chi tiết đã chuyển sang `home-feedback-4`, `perf-mobile-home`, `review-build` mục 4 và 4b, `blog-article`, `tools/qa/README.md`.
+- HK-1 ĐẠT: `git-guard-test.cjs` 29/29 (bản cũ FAIL 5 ca cần cho qua). Nhận scratchpad của MỌI phiên Claude trong thư mục tạm, không riêng phiên này. Heredoc (`<<`) vẫn bị chặn.
+- `stream-guard.mjs` đã CHẶN THẬT một lượt giao thiếu tên luồng (29-12, codebase-mapper).
+
 Phạm vi được duyệt: sửa `tools/qa/preflight.cjs`, sửa `.claude/hooks/git-guard.mjs` để cho ghi vào thư mục tạm, gọn cách ghi sổ. Bằng chứng: `docs/plans/agent-watch.md`, dòng 28-12 vòng 4.
 1. **Máy nhắc tình huống.** Bảng "file dùng chung → trang thử `qa-*`"; task sửa file trong bảng thì `preflight.cjs` in các trang thử và FAIL khi file task chưa nêu từng trang hoặc lý do bỏ.
    - NT-1: chạy trên `home-feedback-4` với `snippets/carousel.liquid` phải nhắc `qa-slideshow-video`; bản trước không nhắc (U2). Task nêu đủ: 0 FAIL. Trang thử trong bảng mà không còn file: FAIL.

@@ -163,7 +163,21 @@ Thẻ `<main>`:
 
 **Trạng thái kiểm của 1j và 1k (2026-12-26):** code đã rà, đạt trên trang tĩnh ở ba trình duyệt. Trang thật, axe và Lighthouse đạt; số đo ở [back-to-top-liquid.md](back-to-top-liquid.md) và [reveal-on-scroll-liquid.md](reveal-on-scroll-liquid.md). NVDA/VoiceOver **CHƯA kiểm**.
 
+## 1l. Phần nạp JS hoãn ở trang chủ (PRD-37 vòng 5, 2026-12-29)
+Dòng thêm, cuối `<head>`, ngay sau `content_for_header` và trước `</head>`:
+```liquid
+{%- if template.name == 'index' and request.design_mode != true %}
+  <script>{{ 'late-scripts.js' | inline_asset_content }}</script>
+{%- endif %}
+```
+- **Vấn đề.** JS của các section trang chủ tranh tải với ảnh LCP.
+- **Giải pháp.** Nhúng thẳng [late-scripts-js.md](late-scripts-js.md) vào HTML, nên không thêm request. Thẻ hoãn do [late-script-liquid.md](late-script-liquid.md) in.
+- **Vì sao chỉ trang chủ, không editor.** Trang chủ là phạm vi người dùng chốt. Editor thêm, đổi section lúc đang chạy nên được giữ thẻ thường.
+- **Được.** Trang khác không đổi. **Mất.** HTML trang chủ nặng thêm khoảng 15.000 byte raw (file 14.985 byte); file không được trình duyệt cache riêng; có trần 15.000 byte.
+- **Bẫy.** Điều kiện ở đây phải bao trùm điều kiện hoãn của snippet, nếu không thẻ `text/late` không ai chạy.
+
 ## 2. Tự kiểm tra
+0k. (hoãn JS) `/`: đúng 1 `<script>` nhúng chứa phần nạp, 0 request cho nó. `/collections/all` và theme editor: 0.
 0j. (reveal-on-scroll) Hai setting bật: `#MainContent` có đúng 1 `data-reveal-on-scroll`. Tắt một trong hai: 0 thuộc tính.
 0i. (back-to-top) Bật: `<html>` có `id="top"`, đúng 1 `footer > .sn-back-to-top`. Tắt: `<html>` không có `id`, 0 `.sn-back-to-top`.
 0h. (PRD-31) `/policies/terms-of-service`: `.shopify-policy__container` rộng tối đa 960px, đúng 1 `h1` trong `main`.

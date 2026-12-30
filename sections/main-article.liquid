@@ -1,0 +1,350 @@
+{%- liquid
+  assign scheme = settings.sections_color_scheme.id
+
+  # The account of the writer can be gone: keep the name stored on the post.
+  assign author_name = article.user.name | default: article.author
+  assign author_image = article.user.image
+
+  # Prev is the newer post, Next the older one. Shopify documents blog.previous_article as the newer post, but the
+  # store returns the older one, so the dates decide. Posts of the same second keep the order the store returns.
+  assign previous_article = blog.next_article
+  assign next_article = blog.previous_article
+  assign current_time = article.published_at | date: '%s' | plus: 0
+  assign previous_time = previous_article.published_at | date: '%s' | plus: 0
+  assign next_time = next_article.published_at | date: '%s' | plus: 0
+  assign is_swapped = false
+  if previous_article != blank and previous_time < current_time
+    assign is_swapped = true
+  elsif next_article != blank and next_time > current_time
+    assign is_swapped = true
+  endif
+  if is_swapped
+    assign previous_article = blog.previous_article
+    assign next_article = blog.next_article
+  endif
+
+  # JSON-LD values. A scheduled post was last edited before it goes live: never report that earlier date.
+  assign iso_format = '%Y-%m-%dT%H:%M:%S%:z'
+  assign modified_at = article.published_at
+  assign updated_time = article.updated_at | date: '%s' | plus: 0
+  if updated_time > current_time
+    assign modified_at = article.updated_at
+  endif
+
+  # Typed by the writer in their account: only a web address may reach search engines.
+  assign author_url = article.user.homepage | strip
+  assign http_start = author_url | slice: 0, 7
+  assign https_start = author_url | slice: 0, 8
+  if http_start != 'http://' and https_start != 'https://'
+    assign author_url = ''
+  endif
+
+  # JSON escape of "<". The json filter supplies the backslash, because Liquid parsers differ on "\" inside a string.
+  assign escaped_lt = '"' | json | slice: 1 | append: 'u003c'
+-%}
+
+<div class="s-main-article color-{{ scheme }}">
+  <article class="s-main-article__post">
+    <header class="s-main-article__header">
+      <h1 class="s-main-article__title heading-3xl">{{ article.title | escape }}</h1>
+      {%- if section.settings.show_date -%}
+        <p class="s-main-article__date body-sm">{{ article.published_at | time_tag: format: 'date' }}</p>
+      {%- endif -%}
+    </header>
+
+    {%- if article.image != blank -%}
+      {%- liquid
+        capture hero_loading
+          render 'image-loading', index: section.index
+        endcapture
+        assign hero_loading = hero_loading | strip
+        assign image_loading = 'eager'
+        assign image_priority = nil
+        if hero_loading == 'lazy'
+          assign image_loading = 'lazy'
+        elsif hero_loading == 'high'
+          assign image_priority = 'high'
+        endif
+      -%}
+      {{-
+        article.image
+        | image_url: width: 2880
+        | image_tag:
+          class: 's-main-article__image',
+          widths: '360, 540, 750, 900, 1100, 1500, 1800, 2200, 2880',
+          sizes: '100vw',
+          loading: image_loading,
+          fetchpriority: image_priority
+      -}}
+    {%- endif -%}
+
+    <div class="s-main-article__column">
+      {%- render 'rich-text', content: article.content, class: 'sn-rich-text--large' -%}
+
+      {%- if section.settings.show_author and author_name != blank -%}
+        <p class="s-main-article__author">
+          {%- if author_image != blank -%}
+            {{-
+              author_image
+              | image_url: width: 96, height: 96, crop: 'center'
+              | image_tag:
+                class: 's-main-article__avatar',
+                width: 48,
+                height: 48,
+                widths: '48, 96',
+                sizes: '48px',
+                loading: 'lazy',
+                alt: ''
+            -}}
+          {%- else -%}
+            {%- render 'icon', name: 'account', class: 's-main-article__avatar' -%}
+          {%- endif -%}
+          <span class="s-main-article__author-name body-sm">{{ author_name | escape }}</span>
+        </p>
+      {%- endif -%}
+    </div>
+  </article>
+
+  <div class="s-main-article__column">
+    {%- if section.settings.show_navigation -%}
+      <nav class="s-main-article__nav" aria-label="{{ 'main_article.navigation_label' | t }}">
+        {%- if previous_article != blank -%}
+          <a class="s-main-article__nav-link s-main-article__nav-link--previous" href="{{ previous_article.url }}">
+            <span class="s-main-article__nav-direction body-sm">
+              {%- render 'icon', name: 'arrow-left', class: 's-main-article__nav-icon' -%}
+              {{ 'main_article.previous' | t }}
+            </span>
+            <span class="s-main-article__nav-title body-md">{{ previous_article.title | escape }}</span>
+          </a>
+        {%- endif -%}
+
+        <a class="s-main-article__nav-link s-main-article__nav-link--blog" href="{{ blog.url }}">
+          {%- render 'icon', name: 'grid-4', class: 's-main-article__nav-icon' -%}
+          <span class="visually-hidden">{{ 'main_article.back_to_blog' | t: title: blog.title }}</span>
+        </a>
+
+        {%- if next_article != blank -%}
+          <a class="s-main-article__nav-link s-main-article__nav-link--next" href="{{ next_article.url }}">
+            <span class="s-main-article__nav-direction body-sm">
+              {{ 'main_article.next' | t }}
+              {%- render 'icon', name: 'arrow-right', class: 's-main-article__nav-icon' -%}
+            </span>
+            <span class="s-main-article__nav-title body-md">{{ next_article.title | escape }}</span>
+          </a>
+        {%- endif -%}
+      </nav>
+    {%- endif -%}
+
+    {%- render 'article-comments', article: article, blog: blog, section_id: section.id -%}
+  </div>
+
+  {%- comment -%}
+    Not the structured_data filter: it reports the creation date as datePublished, wrong for scheduled or backdated
+    posts. Required keys come last, so a missing optional key leaves no trailing comma. The replace keeps a
+    "</script>" typed in a title from closing the script.
+  {%- endcomment %}
+
+  <script type="application/ld+json">
+    {%- capture json_ld -%}
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": {{ article.title | json }},
+        {%- if article.published_at != blank -%}
+          "datePublished": {{ article.published_at | date: iso_format | json }},
+          "dateModified": {{ modified_at | date: iso_format | json }},
+        {%- endif -%}
+        {%- if author_name != blank -%}
+          "author": {
+            "@type": "Person",
+            {%- if author_url != blank -%}
+              "url": {{ author_url | json }},
+            {%- endif -%}
+            "name": {{ author_name | json }}
+          },
+        {%- endif -%}
+        {%- if article.image != blank -%}
+          "image": {{ article.image | image_url: width: 1200 | prepend: 'https:' | json }},
+        {%- endif -%}
+        "publisher": {
+          "@type": "Organization",
+          {%- if shop.brand.logo != blank -%}
+            "logo": { "@type": "ImageObject", "url": {{ shop.brand.logo | image_url: width: 600 | prepend: 'https:' | json }} },
+          {%- endif -%}
+          "name": {{ shop.name | json }}
+        },
+        "mainEntityOfPage": { "@type": "WebPage", "@id": {{ canonical_url | split: '?' | first | json }} }
+      }
+    {%- endcapture -%}
+    {{- json_ld | replace: '<', escaped_lt -}}
+  </script>
+</div>
+
+{% comment %}
+  CSS notes (kept out of the shipped stylesheet):
+  .s-main-article__header, .s-main-article__column: the padding is added to the max width, so the text keeps the full container width
+  .s-main-article__image: full bleed and never cropped (sizes is 100vw); the width and height attributes reserve its place
+  .s-main-article__avatar: img or icon span
+  .s-main-article__nav: fixed three columns, so the grid link stays in the middle and Next on the right when one side is missing; a side column is never narrower than its Prev or Next word
+  .s-main-article__nav, __nav-link: the vw caps only act when large text on a narrow phone would push the row off screen; 15vw stays above a 44px target from 320px up
+  .s-main-article__nav-direction: Prev and Next are single short words and must not be split
+  .s-main-article__nav-link: overrides base.css a color
+  .s-main-article__nav-title: on phones hidden like visually-hidden, so the link keeps the post title as its name; a max-width query avoids undoing all of it on wider screens
+  .s-main-article__date, .s-main-article__author-name, __nav-direction, __nav-title: fixed uppercase, as in the reference and the blog cards; set on the elements because the text preset classes set text-transform themselves
+{% endcomment %}
+{%- stylesheet -%}
+  .s-main-article {
+    padding-block: var(--stf-space-48) var(--stf-space-64);
+  }
+
+  .s-main-article__header,
+  .s-main-article__column {
+    max-width: calc(var(--stf-container-sm) + 2 * var(--stf-layout-padding));
+    margin-inline: auto;
+    padding-inline: var(--stf-layout-padding);
+  }
+
+  .s-main-article__header {
+    margin-block-end: var(--stf-space-40);
+    text-align: center;
+  }
+
+  .s-main-article__date {
+    margin-block-start: var(--stf-space-12);
+    color: var(--stf-scheme-text-secondary);
+    text-transform: uppercase;
+  }
+
+  .s-main-article__image {
+    width: 100%;
+    margin-block-end: var(--stf-space-40);
+  }
+
+  .s-main-article__post + .s-main-article__column {
+    margin-block-start: var(--stf-space-32);
+  }
+
+  .s-main-article__author {
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-16);
+    margin-block-start: var(--stf-space-32);
+  }
+
+  .s-main-article__avatar {
+    flex-shrink: 0;
+    width: var(--stf-size-48);
+    height: var(--stf-size-48);
+    border-radius: var(--stf-radius-full);
+  }
+
+  .s-main-article__author-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-transform: uppercase;
+  }
+
+  .s-main-article__nav {
+    display: grid;
+    grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+    align-items: center;
+    gap: min(var(--stf-space-16), 5vw);
+    margin-block-end: var(--stf-space-48);
+    padding-block: var(--stf-space-16);
+    border-block: var(--stf-border-thin) solid var(--stf-scheme-border);
+  }
+
+  .s-main-article__nav-direction,
+  .s-main-article__nav-title {
+    text-transform: uppercase;
+  }
+
+  .s-main-article__nav-link {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--stf-space-12);
+    position: relative;
+    min-width: min(var(--stf-size-44), 15vw);
+    min-height: var(--stf-size-44);
+    color: inherit;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .s-main-article__nav-link--previous {
+    grid-column: 1;
+    align-items: flex-start;
+  }
+
+  .s-main-article__nav-link--blog {
+    grid-column: 2;
+    align-items: center;
+  }
+
+  .s-main-article__nav-link--next {
+    grid-column: 3;
+    align-items: flex-end;
+    text-align: end;
+  }
+
+  .s-main-article__nav-direction {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--stf-space-8);
+    color: var(--stf-scheme-text-secondary);
+    overflow-wrap: normal;
+  }
+
+  .s-main-article__nav-icon {
+    --stf-icon-size: var(--stf-size-16);
+  }
+
+  .s-main-article__nav-link:hover .s-main-article__nav-title,
+  .s-main-article__nav-link:focus-visible .s-main-article__nav-title {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 47.99em) {
+    .s-main-article__nav-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "t:main_article.name",
+  "enabled_on": {
+    "templates": ["article"]
+  },
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_date",
+      "label": "t:main_article.settings.show_date.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_author",
+      "label": "t:main_article.settings.show_author.label",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_navigation",
+      "label": "t:main_article.settings.show_navigation.label",
+      "info": "t:main_article.settings.show_navigation.info",
+      "default": true
+    }
+  ],
+  "presets": [{ "name": "t:main_article.name" }]
+}
+{% endschema %}

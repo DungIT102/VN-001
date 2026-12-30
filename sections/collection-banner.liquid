@@ -9,19 +9,12 @@
     assign cb_layout = 'background_image'
   endif
 
-  assign cb_scheme = section.settings.color_scheme.id
-  if cb_scheme == blank
-    assign cb_scheme = 'scheme-1'
-  endif
+  assign cb_scheme = settings.sections_color_scheme.id
 
   comment
     Scheme text brightness (> 125 = light text, Shopify's own light/dark cut-off): drives the overlay colour and whether the transparent header (white text) is allowed.
   endcomment
-  assign cb_scheme_obj = section.settings.color_scheme
-  if cb_scheme_obj == blank
-    assign cb_scheme_obj = settings.color_schemes['scheme-1']
-  endif
-  assign cb_text_brightness = cb_scheme_obj.settings.text | color_brightness
+  assign cb_text_brightness = settings.sections_color_scheme.settings.text | color_brightness
 
   assign cb_position = section.settings.content_position
   assign cb_heading_class = 'display-7xl'
@@ -316,14 +309,6 @@
         { "value": "bottom_right", "label": "t:slide.positions.bottom_right" }
       ],
       "default": "middle_center"
-    },
-    { "type": "header", "content": "t:collection_banner.settings.overlay_header.content" },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:collection_banner.settings.color_scheme.label",
-      "info": "t:collection_banner.settings.color_scheme.info",
-      "default": "scheme-1"
     },
     { "type": "header", "content": "t:collection_banner.settings.nav_header.content" },
     {

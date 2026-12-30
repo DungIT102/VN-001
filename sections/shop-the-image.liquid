@@ -5,10 +5,7 @@
   caption's own wrapper is never positioned.
 {%- endcomment -%}
 {%- liquid
-  assign scheme = section.settings.color_scheme.id
-  if scheme == blank
-    assign scheme = 'scheme-1'
-  endif
+  assign scheme = settings.sections_color_scheme.id
 
   assign image = section.settings.image
   # image_tag drops the attribute when it gets nil, and an image without alt fails axe.
@@ -321,7 +318,7 @@
     --stf-scroll-row-item: calc((100% - var(--stf-product-grid-gap)) / 1.2);
     --stf-scroll-row-media-ratio: var(--stf-s-shop-the-image-media-ratio, var(--stf-card-image-aspect-ratio));
     --stf-scroll-row-gap: var(--stf-product-grid-gap);
-    --stf-scroll-row-justify: safe center;
+    --stf-scroll-row-align: auto;
     margin-block-start: 0;
   }
 
@@ -512,12 +509,6 @@
         { "value": "carousel", "label": "t:shop_the_image.settings.products_layout.options.carousel" }
       ],
       "default": "grid"
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:settings.color_scheme",
-      "default": "scheme-1"
     }
   ],
   "disabled_on": {

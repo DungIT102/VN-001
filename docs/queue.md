@@ -1,32 +1,27 @@
 # Đang làm và hàng đợi (tách khỏi `docs/progress.md` 2026-12-28)
 
-> Nơi DUY NHẤT ghi điểm dừng, việc dở dang và hàng đợi; `docs/handoff.md` chỉ trỏ tới đây. `tools/qa/streams.cjs` đọc hai bảng dưới: giữ nguyên dòng tiêu đề. Xong một việc: `node tools/qa/streams.cjs release <tên> --done`. Kết quả từng AC ở cuối Lịch sử của file task, không chép vào đây.
+> Điểm dừng, việc dở dang, hàng đợi: chỉ ghi ở đây. Mỗi việc MỘT dòng ≤ 220 ký tự, trỏ tới file giữ chi tiết (`ledger-check.cjs` kiểm).
+> `tools/qa/streams.cjs` đọc hai bảng dưới: giữ nguyên dòng tiêu đề. Xong một việc: `node tools/qa/streams.cjs release <tên> --done`.
 
-**ĐIỂM DỪNG 29-12 ~1:00 (đọc trước tiên).** Vòng 4 (`home-feedback-4`) XONG-NỢ-KIỂM, đã lên theme review: https://dev-somehow.myshopify.com?preview_theme_id=193390805288. Không còn luồng nào chạy. Theme dev và proxy đã tắt: bật lại theo `docs/handoff.md` mục 4.
-- **COMMIT, MERGE VÒNG 4:** đang làm; `git log --oneline -6 dev` cho biết đã merge chưa.
-- **HỎI NGƯỜI DÙNG đầu phiên:** dấu mờ của slideshow từ 48em (máy tính) có sửa giống điện thoại (đĩa tối sau hàng dấu, dấu trắng đặc) không? Được: dấu rõ trên ảnh sáng (điện thoại đo 1,22 → 4,0). Mất: thêm nền tối trên ảnh, khác thiết kế gốc. Đề xuất: sửa.
-- Đêm 29-12 người dùng nhờ làm xong thì tắt máy: chỉ cho lần đó, đã hết hiệu lực, không tự tắt máy ở phiên khác.
-- **ĐẦU PHIÊN SAU, làm trước:** ba nâng cấp cách làm việc người dùng đã "Đồng ý" 28-12 khuya: `docs/plans/stream-dispatch.md`, mục "Nâng cấp đã duyệt 28-12 khuya".
-- **SAU ĐÓ: tối ưu Performance mobile trang chủ** (người dùng 28-12 ~20:00: "Hãy làm tất cả xong đo lại và tối ưu trên mobile để tăng perf lên nhé"; mục tiêu ≥ 91, LCP ≤ 2,5 s, a11y vẫn 100). Kế hoạch, số đo, bước kế: `docs/plans/perf-mobile-home.md`, đợt 2.
-- **Người dùng "Đồng ý" 28-12 ~23:2x:** hook `stream-guard.mjs` tự chặn việc giao agent khi chưa đăng ký luồng: XONG, bật ở `.claude/settings.json`, thử 10/10; chưa thấy nó chạy ở một lượt giao thật. Lời giao phải ghi Luồng `<tên>`.
-- **Theme review 193390805288, unpublished, đã có vòng 4.** Còn một lần thử `home-feedback-3.cjs chromium 1440` ở đó (hai lần trước cửa hàng trả HTML thay JSON của giỏ). Tải lại: `node tools/qa/.state/review-copy.cjs <thư mục mới>` rồi `shopify theme push --theme 193390805288 --nodelete`, trước đó kéo về so xem có ai chỉnh trong editor không; file mới chưa commit phải thêm vào `NEW_FILES`.
-- **Lighthouse trang chủ trên theme review:** trước vòng 2 (trung vị 3 lượt): mobile 85, A11y 100, LCP 2,66 s, TBT 436 ms; desktop 97, 100, 1,22 s. Có FIX-85: mobile 74 (52–83), nhiễu lớn, CHƯA chứng minh được là nhanh hơn. TBT mobile phần lớn là script Shopify (345/392/241 ms trên 436/456/202).
-- **Dữ liệu demo là file CHƯA commit của người dùng:** `templates/index.json`, `sections/footer-group.json`, `sections/header-group.json` (thanh thông báo, khối "Sales Up 90%" tạm ẩn), `config/settings_data.json` (`magnifier`).
-- Luật, sổ, `tools/qa/` đã gom vào `chore/handoff-20261229`; còn chưa commit: phần blog dở và file của người dùng. `docs/codebase-map.md` cũ 67 file: gọi codebase-mapper chế độ cập nhật.
-- **Script QA viết cho giao diện cũ, sửa rồi mới dùng:** `gallery-a11y`, `outfits-a11y`, `outfits-nojs`, `outfits-resilience`, `outfits-errors`, `video-player`, `video-player-auto`, `shop-the-image-focus`, `localization-search-a11y`, `localization-search-fn` (ca N2), `slideshow-controls-touch`.
-- Trước khi ghép nháp blog: `node tools/qa/draft-stale.cjs blog`; trong các file cần ghép chỉ `cart-drawer-update.js` đã đổi ở bên chính, nháp hơn đúng 4 dòng nên chép được; `main-search.liquid` KHÔNG chép.
+**ĐIỂM DỪNG 30-12 chiều.** Blog (PRD-32), vòng 5 (PRD-37), PRD-38, PRD-39 đã commit cục bộ và merge vào `dev`; chưa push. Theme dev ĐÃ DỪNG, chưa bật lại (dòng JSON dưới).
+- **Nhánh nộp `release/demo-02`** (người dùng "Đồng ý" 30-12): từ `dev`, ghi chú ≤ 2 dòng, JSON lấy theo `demo-02`; mở ở `../VN-003-release`. KHÔNG merge ngược về `dev`. Người dùng tự push.
+- **Ghi chú ≤ 2 dòng chỉ cho nhánh nộp;** `dev` và nháp giữ đầy đủ (đã trả lại, khớp từng byte). Cách rút: `tools/qa/comment-lines.cjs apply`, bản đồ câu ngắn ở `tools/qa/.state/comments/map.json`.
+- **CHỜ NGƯỜI DÙNG:** JSON ở bản chính (index, product, header-group, overlay-group, settings_data) còn setting đã bỏ, theme check 35 lỗi; đề xuất lấy theo `demo-02`. Chưa quyết thì KHÔNG bật theme dev.
+- `demo-02` #193458077992 nay LIVE, đẩy phải hỏi. Nợ PRD-38, PRD-39: tài liệu C2, danh sách ở Lịch sử `docs/tasks/home-lifestyle.md`, `docs/tasks/product-info.md`.
+- **Thiếu để nộp Theme Store:** `layout/password.liquid`, `templates/gift_card.liquid` (PRD-33) chưa có trong repo; `demo-02` đang dùng bản trống Shopify tự thêm.
+- PRD-37 vòng 4 XONG-NỢ-KIỂM. Nợ, AC phải đối chiếu trước PR: `docs/tasks/home-feedback-4.md`, đầu Lịch sử. Vòng 5: `docs/tasks/home-feedback-5.md`, `docs/tasks/preload-near.md`.
+- **SAU vòng 5 (người dùng đồng ý 29-12):** gộp bài trùng luật trong `lessons.md` (trần 30.000 ký tự, đang sát). AC: mỗi ID cũ còn tra được, 0 luật bị mất, `agents-lint`, `brief check`, `lessons-check --self-test` đạt.
+- Dấu mờ của slideshow từ 48em: người dùng quyết 29-12 GIỮ KHÁC điện thoại, sẽ góp ý sau; không hỏi lại.
+- Phạm vi và thứ tự người dùng chốt, dữ liệu demo: `docs/plans/review-build.md` mục 4, 4b. Theme `dev-test` và hai theme review cũ không còn trên cửa hàng.
+- `docs/codebase-map.md` mới tới 1958d50a, chưa có PRD-32, 38, 39.
 
 ## Dở dang: từ 3 việc thì không giao việc code mới (người dùng "Đồng ý" 28-12)
 | Xong code, chưa thử cửa hàng | Còn thiếu |
 |---|---|
-| PRD-32 | blog ở thư mục chính, chưa commit: AA, bình luận 01c (blog đang `CLOSED`), Perf |
+| PRD-32 | đã vào `dev`: AA, bình luận 01c (blog đang `CLOSED`), Perf |
 | PRD-33, PRD-34 | ghép, thử cửa hàng |
 
 ## Hàng đợi (thứ tự là ưu tiên)
 | Việc | Cỡ | Sửa | Đọc | Trang thật | Chờ việc | Chờ người dùng |
 |---|---|---|---|---|---|---|
-
-**ƯU TIÊN (người dùng 2026-12-28 09:57):** hoàn thiện (1) trang chủ, bộ sưu tập, sản phẩm, giỏ hàng, (2) tìm kiếm có bộ lọc TRƯỚC. Đã ghép `ghep-80` đến `ghep-36` và PRD-37. Còn: nợ kiểm và ca theme editor của năm trang → Task.06 đo Lighthouse năm trang, mobile và desktop. TẠM DỪNG tới khi xong: PRD-32 (blog), phần trang riêng của PRD-33 (mật khẩu, thẻ quà), PRD-34; không commit, không xóa phần dở.
-**MỤC TIÊU GẦN (người dùng 2026-12-28):** bản để SẾP REVIEW các phần trên. Sau review mới làm tiếp phần còn lại → refactor → nộp Theme Store. LCP mobile > 2,5 s ở bộ sưu tập, sản phẩm, tìm kiếm: người dùng "không sao", để đợt refactor; vẫn đo, ghi số, không làm chậm thêm. Kế hoạch, AC của bản review: `docs/plans/review-build.md`.
-
-Sau ưu tiên trên: blog → ghép PRD-33, 34 → bảng AC do máy kiểm, bảng thao tác × khoảng chờ → tối đa 3 đề xuất từ `docs/plans/agent-watch.md`.
+| `docs-c2-38-39` (tài liệu C2 của PRD-38, PRD-39, impact-map) | M | `docs/` | `docs/tasks/home-lifestyle.md` | không | - | người dùng duyệt `demo-02` |

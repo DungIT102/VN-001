@@ -1,66 +1,81 @@
 {%- comment -%}
-  A full-width grid of looks (image or video); a look with two or more products, or with a video, opens the
-  one look window of this section.
-  The images print media tokens, because a block knows neither the position of its section nor the columns.
-  shoppable-gallery.js runs on load and imports look-view.js (URL in data-look-view-src) on the first press;
-  look-view.js imports product-form.js, product-card.js and video-player.js from their asset URLs, so each module runs
-  once per page.
+  A full-width grid of up to 4 looks (look-card), one for each dress or top that has a "Style it with" product: first
+  from the best sellers collection, in its order (its first 50 products), then from the default looks. A press on a look
+  opens the one look window of this section.
+  The images print media tokens, filled here because the position of the section and the columns are known here.
+  shoppable-gallery.js runs on load and imports from the asset URLs in its data-* attributes, so each module runs once
+  per page: look-view.js, the files of the set in the window (product-card.js, product-set.js, outfit-set.js,
+  product-tabs.js) and video-player.js.
 {%- endcomment -%}
 {%- liquid
-  assign scheme = section.settings.color_scheme.id
-  if scheme == blank
-    assign scheme = 'scheme-1'
-  endif
+  assign scheme = settings.sections_color_scheme.id
 
-  # A 3 by 2 image cropped by the frame needs this many times the column width: 1.5 / 0.8 in 4 by 5, 1.5 in a square.
-  assign modifier = ''
-  assign crop_factor = '1.875'
-  if section.settings.image_shape == 'square'
-    assign modifier = ' s-shoppable-gallery--square'
-    assign crop_factor = '1.5'
-  endif
-
-  # The grid runs edge to edge with no gap: a column is the window divided by the columns, a phone card 80 percent of it.
-  # With 5 columns, screens under 75em show 4, as in collection-tabs.
-  assign columns_desktop = section.settings.columns_desktop
-  assign columns_medium = columns_desktop
-  if columns_desktop == '5'
-    assign columns_medium = '4'
-  endif
-  assign wide_column = '(min-width: 75em) calc(100vw / ' | append: columns_desktop
-  assign medium_column = '(min-width: 48em) calc(100vw / ' | append: columns_medium
-  assign phone_column = 'calc(80vw'
-  assign crop = ' * ' | append: crop_factor | append: '), '
-  assign image_sizes = wide_column | append: '), ' | append: medium_column | append: '), ' | append: phone_column | append: ')'
-  assign landscape_sizes = wide_column | append: crop | append: medium_column | append: crop | append: phone_column | append: ' * ' | append: crop_factor | append: ')'
+  # The grid runs edge to edge with no gap: from 48em a column is a quarter of the window, a phone card 80 percent of it.
+  # A 3 by 2 image cropped by the 4 by 5 frame needs 1.875 times the column width.
+  assign image_sizes = '(min-width: 48em) 25vw, 80vw'
+  assign landscape_sizes = '(min-width: 48em) 47vw, 150vw'
 
   # On a product page the main product image is the one that counts, so nothing here loads early unless it comes first.
   assign media_index = section.index
   if request.page_type == 'product' and section.index != 1
     assign media_index = 4
   endif
+
+  assign best_sellers = section.settings.best_sellers
+  assign look_limit = 4
+  assign look_count = 0
+  # Handles are wrapped in '|' because one handle can be part of another.
+  assign chosen_handles = '|'
+  assign images_html = ''
+  assign notes_html = ''
 -%}
+
+{%- for source in (1..2) -%}
+  {%- assign candidates = best_sellers.products -%}
+  {%- if source == 2 -%}
+    {%- assign candidates = section.settings.default_looks -%}
+  {%- endif -%}
+  {%- for dress in candidates limit: 50 -%}
+    {%- if look_count == look_limit -%}
+      {%- break -%}
+    {%- endif -%}
+    {%- assign handle_mark = dress.handle | append: '|' | prepend: '|' -%}
+    {%- if dress.handle == blank or chosen_handles contains handle_mark -%}
+      {%- continue -%}
+    {%- endif -%}
+    {%- assign look_number = look_count | plus: 1 -%}
+    {%- assign id_prefix = section.id | append: '-look-' | append: look_number -%}
+    {%- capture card_html -%}
+      {%- render 'look-card', lead_product: dress, id_prefix: id_prefix -%}
+    {%- endcapture -%}
+    {%- assign card_html = card_html | strip -%}
+    {%- if card_html != blank -%}
+      {%- assign look_count = look_count | plus: 1 -%}
+      {%- assign chosen_handles = chosen_handles | append: dress.handle | append: '|' -%}
+      {%- assign images_html = images_html | append: card_html -%}
+    {%- elsif source == 2 and request.design_mode -%}
+      {%- capture note_html -%}
+        <p class="s-shoppable-gallery__hint body-sm">{{ 'shoppable_gallery.editor_skipped' | t: product: dress.title }}</p>
+      {%- endcapture -%}
+      {%- assign notes_html = notes_html | append: note_html -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endfor -%}
 
 {%- capture heading_html -%}
   {%- content_for 'block', type: 'header-text', id: 'heading' -%}
 {%- endcapture -%}
-{%- capture blocks_html -%}
-  {%- content_for 'blocks' -%}
-{%- endcapture -%}
 
-{%- liquid
-  assign heading_text = heading_html | strip
-  assign images_html = blocks_html | strip
-  # Each look that opens the window prints one template; escaped merchant text cannot contain this tag.
-  assign look_count = images_html | split: '<template data-look-template>' | size | minus: 1
--%}
+{%- assign heading_text = heading_html | strip -%}
 
 {%- if images_html != blank or request.design_mode -%}
   <shoppable-gallery
-    class="s-shoppable-gallery color-{{ scheme }}{{ modifier }}"
+    class="s-shoppable-gallery color-{{ scheme }}"
     data-look-view-src="{{ 'look-view.js' | asset_url }}"
-    data-product-form-src="{{ 'product-form.js' | asset_url }}"
     data-product-card-src="{{ 'product-card.js' | asset_url }}"
+    data-product-set-src="{{ 'product-set.js' | asset_url }}"
+    data-outfit-set-src="{{ 'outfit-set.js' | asset_url }}"
+    data-product-tabs-src="{{ 'product-tabs.js' | asset_url }}"
     data-video-player-src="{{ 'video-player.js' | asset_url }}"
   >
     {%- if heading_text != blank -%}
@@ -75,6 +90,22 @@
       </ul>
     {%- else -%}
       <p class="s-shoppable-gallery__hint body-md">{{ 'shoppable_gallery.editor_empty' | t }}</p>
+    {%- endif -%}
+
+    {%- if look_count > 0 -%}
+      {%- comment -%}
+        The result of a set that lands once its window is closed (product-set.js fills [set] and [message]), and the place
+        where look-view.js keeps a set that is still sending while the window shows another look.
+      {%- endcomment -%}
+      <p class="s-shoppable-gallery__notice body-sm" role="status" data-product-set-notice data-text-named="{{ 'product_set.named_message' | t: set: '[set]', message: '[message]' }}"></p>
+      <div hidden data-look-parked></div>
+    {%- endif -%}
+
+    {%- if request.design_mode -%}
+      {%- if best_sellers != blank and best_sellers.default_sort_by != 'best-selling' -%}
+        <p class="s-shoppable-gallery__hint body-sm">{{ 'shoppable_gallery.editor_sort' | t }}</p>
+      {%- endif -%}
+      {{- notes_html -}}
     {%- endif -%}
 
     {%- if look_count > 0 -%}
@@ -93,20 +124,12 @@
               </div>
             {%- endif -%}
           </div>
-          <div class="s-shoppable-gallery__look-info">
-            <div class="s-shoppable-gallery__thumbs-slot" data-look-slot="thumbs"></div>
-            <div class="s-shoppable-gallery__product" data-look-product-content></div>
-          </div>
+          <div class="s-shoppable-gallery__look-info" data-look-slot="set"></div>
         </div>
         <p
           class="s-shoppable-gallery__status body-sm"
           role="status"
           data-look-status
-          data-loading="{{ 'quick_view.loading' | t }}"
-          data-error="{{ 'quick_view.error' | t }}"
-          data-adding="{{ 'product_card.adding' | t }}"
-          data-added="{{ 'product_card.added' | t }}"
-          data-failed="{{ 'product_card.add_error' | t }}"
           data-position="{{ 'look_view.position' | t: index: '[index]', count: '[count]' }}"
         ></p>
       {%- endcapture -%}
@@ -117,14 +140,12 @@
   </shoppable-gallery>
 
   {%- if look_count > 0 -%}
-    <script type="module" src="{{ 'shoppable-gallery.js' | asset_url }}"></script>
+    {% capture late_tag %}<script type="module" src="{{ 'shoppable-gallery.js' | asset_url }}"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
   {%- endif -%}
 {%- endif -%}
 
 {% comment %}
-  Public knob --stf-s-shoppable-gallery-columns (images per row from 48em, default 4), printed per section below.
   .s-shoppable-gallery: a custom element, so it needs a box; --stf-parent-align is the contract header blocks read.
-  .s-shoppable-gallery--square: sets the knob of the _gallery-image block.
   .s-shoppable-gallery__grid: edge to edge with no gap. Below 48em a swipe row whose 80 percent cards show the next look.
   .s-shoppable-gallery__dialog: two classes beat .overlay-dialog--modal whatever the order of the bundle. Full screen below
   48em. From 48em the 72vw limit keeps the image column (7 of 12) near 4 by 5 on narrow windows; sizes relies on it.
@@ -133,38 +154,29 @@
   .s-shoppable-gallery__dialog .overlay-dialog__body: the scroll padding keeps a focused control from under that button. It
   is the button's band plus one control (44): Firefox does not scroll to a control that is partly inside the padded area,
   so anything the button covers has to lie wholly outside it.
-  .s-shoppable-gallery__thumbs-slot: the side padding follows that of the product under it (look-product).
   From 48em, grid with a minmax(0, 1fr) row gives the two columns the visible height, so only the product column scrolls.
   .s-shoppable-gallery__media-slot: out of flow, so the frame has its size before any media arrives (CLS 0).
-  .s-shoppable-gallery__product: the column keeps room for the product before it is loaded.
   .s-shoppable-gallery__steps: the vw and svh caps keep the gap 16px on small screens, else enlarged text pushes the pair
   under the close button. Below 48em the pair sits midway up the media; the second term of min() lowers it as far as
   needed to stay under the close button (44 and its padding), and max() keeps it at the foot when there is no room.
-  .s-shoppable-gallery__look-media: below 48em the media gives up height on a short phone so that "Add to cart" stays in
-  view (24rem is the thumbnails and the compact product), never under 20rem, so enlarged text keeps room for the buttons.
-  .s-shoppable-gallery__product: below 48em it keeps the room of the compact product (look-product).
+  .s-shoppable-gallery__look-media: below 48em the media gives up height on a short phone, so that the set under it starts
+  on the first screen and its add button is less than one screen of scroll away; never under 20rem, so enlarged text keeps
+  room for the buttons on the media.
+  .s-shoppable-gallery__look-info: holds the set (outfit-set). It has no photo beside it, so the set's card area has no
+  floor. From 48em its top padding clears the close button.
   .s-shoppable-gallery__step-icon: the left and right arrows turned into up and down, as on the slideshow.
   .s-shoppable-gallery__step: black on white whatever the photo and the scheme; the focus ring lies inside the button.
-  .s-shoppable-gallery__status: a live region, so it stays rendered while empty; out of flow (CLS 0) except in the window under 19rem below. Below 48em it stops
-  just before the close button and its side padding is capped, so an error stays on screen at 320px with enlarged text.
+  .s-shoppable-gallery__status: a live region, so it stays rendered while empty; out of flow (CLS 0). Below 48em it stops
+  just before the close button and its side padding is capped, so it stays on screen at 320px with enlarged text.
   .s-shoppable-gallery__status: black on white like the step buttons; the radius makes one line a pill and two lines a
   rounded box; the transparent border shows in forced-colors, where background and shadow are dropped.
   @container shoppable-look: rem, so enlarged text goes back to one scrolling column.
-  @container shoppable-look (width < 19rem): a phone with enlarged text (a 320px window is 20rem at the normal size, so
-  nothing changes there). Over the media a long message grew down onto the play button, so the status leaves the overlay and sits in the flow between the media and the products (the look gives up
-  its box, and order 1 puts the product column after the status). Sticky under the close button, it stays in sight once
-  the media has scrolled away, and it never lies over a button of the media. The flex items do not shrink, else the media,
-  which has no content in flow, would give up its height.
 {% endcomment %}
 {%- stylesheet -%}
   .s-shoppable-gallery {
     --stf-parent-align: center;
     display: block;
     padding-block: var(--stf-space-64);
-  }
-
-  .s-shoppable-gallery--square {
-    --stf-b-gallery-image-ratio: 1;
   }
 
   .s-shoppable-gallery__heading {
@@ -190,6 +202,12 @@
     padding: var(--stf-space-32) var(--stf-space-16);
     border: var(--stf-border-thin) dashed var(--stf-scheme-border);
     text-align: center;
+  }
+
+  .s-shoppable-gallery__notice:not(:empty) {
+    margin: var(--stf-space-16) var(--stf-layout-padding) 0;
+    padding: var(--stf-space-8) var(--stf-space-16);
+    border: var(--stf-border-thin) solid;
   }
 
   .s-shoppable-gallery__dialog.overlay-dialog--modal {
@@ -267,12 +285,9 @@
     transform: rotate(90deg);
   }
 
-  .s-shoppable-gallery__thumbs-slot {
-    padding: var(--stf-space-16) min(var(--stf-space-24), 8vw) 0;
-  }
-
-  .s-shoppable-gallery__product {
-    min-height: var(--stf-size-360);
+  .s-shoppable-gallery__look-info {
+    --stf-sn-outfit-set-stage-min-height: 0;
+    padding: var(--stf-space-16) min(var(--stf-space-24), 8vw) var(--stf-space-20);
   }
 
   .s-shoppable-gallery__status {
@@ -306,10 +321,6 @@
       );
     }
 
-    .s-shoppable-gallery__product {
-      min-height: calc(var(--stf-size-200) + var(--stf-size-80));
-    }
-
     .s-shoppable-gallery__status {
       max-width: calc(100% - var(--stf-size-44) - var(--stf-space-32));
 
@@ -317,44 +328,12 @@
         padding-inline: min(var(--stf-space-16), 3vw);
       }
     }
-
-    @container shoppable-look (width < 19rem) {
-      .s-shoppable-gallery__dialog .overlay-dialog__body {
-        display: flex;
-        flex-direction: column;
-      }
-
-      .s-shoppable-gallery__look {
-        display: contents;
-      }
-
-      .s-shoppable-gallery__look-media,
-      .s-shoppable-gallery__look-info {
-        flex: none;
-      }
-
-      .s-shoppable-gallery__look-info {
-        order: 1;
-      }
-
-      .s-shoppable-gallery__status {
-        position: sticky;
-        inset: calc(var(--stf-size-44) + 2 * var(--stf-space-8)) auto auto;
-        flex: none;
-        align-self: flex-start;
-        max-width: none;
-
-        &:not(:empty) {
-          margin: var(--stf-space-8) min(var(--stf-space-8), 2.5vw) 0;
-        }
-      }
-    }
   }
 
   @media (min-width: 48em) {
     .s-shoppable-gallery__grid {
       display: grid;
-      grid-template-columns: repeat(var(--stf-s-shoppable-gallery-columns, 4), minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .s-shoppable-gallery__dialog.overlay-dialog--modal {
@@ -395,55 +374,22 @@
   }
 {%- endstylesheet -%}
 
-{%- comment -%} Printed only when the value differs from the stylesheet fallback (keep in step with the schema default). {%- endcomment -%}
-{%- if columns_desktop != '4' -%}
-  {%- style -%}
-    #shopify-section-{{ section.id }} {
-      --stf-s-shoppable-gallery-columns: {{ columns_desktop }};
-    }
-    {%- if columns_desktop == '5' %}
-    @media (min-width: 48em) and (max-width: 74.99em) {
-      #shopify-section-{{ section.id }} {
-        --stf-s-shoppable-gallery-columns: 4;
-      }
-    }
-    {%- endif %}
-  {%- endstyle -%}
-{%- endif -%}
-
 {% schema %}
 {
   "name": "t:shoppable_gallery.name",
-  "blocks": [{ "type": "_gallery-image" }],
-  "max_blocks": 12,
   "settings": [
     {
-      "type": "select",
-      "id": "columns_desktop",
-      "label": "t:shoppable_gallery.settings.columns_desktop.label",
-      "info": "t:shoppable_gallery.settings.columns_desktop.info",
-      "options": [
-        { "value": "3", "label": "t:shoppable_gallery.settings.columns_desktop.options.three" },
-        { "value": "4", "label": "t:shoppable_gallery.settings.columns_desktop.options.four" },
-        { "value": "5", "label": "t:shoppable_gallery.settings.columns_desktop.options.five" }
-      ],
-      "default": "4"
+      "type": "collection",
+      "id": "best_sellers",
+      "label": "t:shoppable_gallery.settings.best_sellers.label",
+      "info": "t:shoppable_gallery.settings.best_sellers.info"
     },
     {
-      "type": "select",
-      "id": "image_shape",
-      "label": "t:shoppable_gallery.settings.image_shape.label",
-      "options": [
-        { "value": "portrait", "label": "t:shoppable_gallery.settings.image_shape.options.portrait" },
-        { "value": "square", "label": "t:shoppable_gallery.settings.image_shape.options.square" }
-      ],
-      "default": "portrait"
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:settings.color_scheme",
-      "default": "scheme-1"
+      "type": "product_list",
+      "id": "default_looks",
+      "label": "t:shoppable_gallery.settings.default_looks.label",
+      "info": "t:shoppable_gallery.settings.default_looks.info",
+      "limit": 4
     }
   ],
   "disabled_on": {
@@ -461,21 +407,8 @@
             "subheading": "",
             "description": ""
           }
-        },
-        "image_1": {
-          "type": "_gallery-image"
-        },
-        "image_2": {
-          "type": "_gallery-image"
-        },
-        "image_3": {
-          "type": "_gallery-image"
-        },
-        "image_4": {
-          "type": "_gallery-image"
         }
-      },
-      "block_order": ["image_1", "image_2", "image_3", "image_4"]
+      }
     }
   ]
 }

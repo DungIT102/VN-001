@@ -141,6 +141,22 @@ if (!window.productCardQuickAdd) {
     images.forEach((image, index) => slots[index]?.append(image.cloneNode(true)));
   };
 
+  // true only while an arrow keydown is handled: the change it causes on a radio fires before the timer does
+  let isArrowKey = false;
+  document.addEventListener('keydown', (event) => {
+    if (!event.key?.startsWith('Arrow')) return;
+    isArrowKey = true;
+    setTimeout(() => { isArrowKey = false; });
+  }, { capture: true, passive: true });
+
+  /* WebKit drops :focus-visible when an arrow key moves to the next radio: the ring goes and the card, held open by it,
+     closes. Focusing again brings it back; focus() on the already focused radio does nothing, hence the blur first. */
+  const restoreFocusRing = (radio) => {
+    if (!isArrowKey || radio !== document.activeElement || radio.matches(':focus-visible')) return;
+    radio.blur();
+    radio.focus({ preventScroll: true, focusVisible: true });
+  };
+
   /* Color swatch radios (delegated). Links follow the radio's variant URL; the images and the size grid come from the
      color's templates. Every color with 2+ sizes ships its own grid template, so the main grid is simply replaced (no restore
      needed); otherwise the old size grid is hidden (a lone "+" form is never hidden). No images template: images fall back
@@ -151,6 +167,7 @@ if (!window.productCardQuickAdd) {
     if (!radio.hasAttribute?.('data-swatch-url')) return;
     const card = radio.closest('[data-product-card]');
     if (!card || !card.querySelector('.product-card__media')) return;
+    restoreFocusRing(radio);
     card.querySelectorAll('.product-card__title, .product-card__zone, a[data-quick-view]').forEach((link) => link.setAttribute('href', radio.dataset.swatchUrl));
     placeSwatchImages(card, card.querySelector('template[data-swatch-images="' + radio.id + '"]'));
     const sizes = card.querySelector('template[data-swatch-sizes="' + radio.id + '"]');

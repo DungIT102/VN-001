@@ -3,13 +3,32 @@
    [data-section-tab-panel]. Without a row (a single panel) it does nothing. Until it upgrades, and when product-tabs.js
    cannot load, the links and :target show the panels.
    Links elsewhere on the page to a panel (href="#panel-id") open its tab, also when the URL already ends with that id.
-   State: data-upgraded on the root, aria-selected on the tabs, hidden on the panels. Changing tab never changes the URL. */
+   State: data-upgraded on the root, aria-selected on the tabs, hidden on the panels. Changing tab never changes the URL.
+   Image ahead: once the images of the open panel are in (a scroll row says so with "scroll-row:preloaded"), the first
+   image of the next panel is asked for. Only panels with a scroll row or an <outfit-set>; never with data saver. */
 const tabOf = (event) => event.target.closest('[data-section-tabs] a');
 const panelOf = (tab) => document.getElementById(tab.hash.slice(1));
 const hasModifier = (event) => event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
 const withoutHash = (url) => url.split('#')[0];
 const opensHere = (link) => withoutHash(link.href) === withoutHash(location.href)
   && (!link.target || link.target === '_self') && !link.hasAttribute('download');
+
+const AHEAD_PANEL = '[data-row-list], outfit-set';
+const IMAGE_WAIT = 5000; // ms: an image that never answers is not waited for longer than this
+
+// Resolves when the image has loaded or failed
+function settled(image, signal) {
+  return new Promise((resolve) => {
+    if (image.complete && image.currentSrc) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(done, IMAGE_WAIT);
+    image.addEventListener('load', done, { once: true, signal });
+    image.addEventListener('error', done, { once: true, signal });
+  });
+}
 
 class SectionTabs extends HTMLElement {
   connectedCallback() {
@@ -35,6 +54,69 @@ class SectionTabs extends HTMLElement {
     tabsModule.connectTabs(this.list, { signal });
     this.listen(signal);
     this.toggleAttribute('data-upgraded', true);
+    this.preloadAhead(signal);
+  }
+
+  preloadAhead(signal) {
+    const panels = this.tabs.map(panelOf).filter((panel) => panel.querySelector(AHEAD_PANEL));
+    if (!panels.length) return;
+    this.addEventListener('scroll-row:preloaded', () => this.preloadNext(signal), { signal });
+    this.list.addEventListener('product-tabs:select', () => this.preloadNext(signal), { signal });
+    // A panel without a row has nobody else to say when it is near
+    if (panels.some((panel) => !panel.querySelector('scroll-row'))) this.watchNear(signal);
+    this.preloadNext(signal);
+  }
+
+  // Once "load" and a scroll have happened, and the section is one screen away or nearer
+  watchNear(signal) {
+    if (navigator.connection?.saveData) return;
+    let hasScrolled = false;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.at(-1).isIntersecting) return;
+      observer.disconnect();
+      this.isNear = true;
+      this.preloadNext(signal);
+    }, { rootMargin: `${innerHeight}px 0px` });
+    const arm = () => {
+      // scrollY last: reading it while the page is still loading forces a layout
+      if (!this.isNear && document.readyState === 'complete' && (hasScrolled || scrollY > 0)) observer.observe(this);
+    };
+    window.addEventListener('load', arm, { signal });
+    window.addEventListener('scroll', () => {
+      hasScrolled = true;
+      arm();
+    }, { passive: true, signal });
+    signal.addEventListener('abort', () => observer.disconnect());
+    arm();
+  }
+
+  // One image: the browser loads nothing of a hidden panel by itself, so the next tab would open on a blank picture
+  async preloadNext(signal) {
+    const tab = this.selectedTab();
+    const next = this.tabs[this.tabs.indexOf(tab) + 1];
+    // the first image of that panel and no other: once it has been asked for, or printed eager, there is nothing to do
+    const image = next && panelOf(next).querySelector('img');
+    if (image?.loading !== 'lazy' || !(await this.isLoaded(panelOf(tab), signal))) return;
+    // another tab may have been picked while the open one was loading
+    if (!signal.aborted && this.selectedTab() === tab) image.loading = 'eager';
+  }
+
+  selectedTab() {
+    return this.tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
+  }
+
+  // A row decides for itself (near, data saver) and says when it is done
+  async isLoaded(panel, signal) {
+    const row = panel.querySelector('scroll-row');
+    if (row) return row.hasAttribute('data-preloaded');
+    if (!this.isNear) return false;
+    const images = [...panel.querySelectorAll('img')]
+      .filter((image) => image.getClientRects().length && getComputedStyle(image).visibility !== 'hidden');
+    await Promise.all(images.map((image) => {
+      image.loading = 'eager';
+      return settled(image, signal);
+    }));
+    return true;
   }
 
   // Read as late as possible: a link pressed while product-tabs.js was loading has changed the URL fragment.
