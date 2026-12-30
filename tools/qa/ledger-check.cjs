@@ -4,7 +4,7 @@
  * Chạy (gốc repo), đầu phiên và sau mỗi merge:  node tools/qa/ledger-check.cjs
  * Tự thử:                                      node tools/qa/ledger-check.cjs selftest
  * FAIL (sửa sổ ngay): ghi "chưa merge" cho commit đã ở trong dev · hash dev hoặc nhánh ở Điểm dừng khác git · hash không có thật ·
- *   sổ vượt 15 KB · thiếu docs/queue.md · docs/handoff.md mục 4 quá 15 dòng.
+ *   sổ vượt 15 KB · thiếu docs/queue.md · dòng ngoài bảng của docs/queue.md quá 220 ký tự · docs/handoff.md mục 4 quá 15 dòng.
  * NHẮC (lead xét): ghi "CHƯA commit" cho file đã commit và không còn sửa · bản đồ codebase cũ hơn 50 file theme.
  * KHÔNG bắt được: việc đã xong mà sổ quên ghi, số đo sai, lý do sai. Những thứ đó phải đọc.
  * Thoát 0 sạch hoặc chỉ có NHẮC · 1 có FAIL · 2 không đọc được.
@@ -18,6 +18,7 @@ const LEDGER = 'docs/progress.md';
 const QUEUE = 'docs/queue.md';
 const HANDOFF = 'docs/handoff.md';
 const MAX_HANDOFF_LINES = 15;
+const MAX_QUEUE_LINE = 220;
 const MAP = 'docs/codebase-map.md';
 const MAX_BYTES = 15 * 1024;
 const MAX_MAP_AGE = 50;
@@ -69,6 +70,12 @@ function checkLedger(text, bytes, source, file = LEDGER) {
   return { fails, notes };
 }
 
+// Outside the tables, a queue entry is one short line that points to the file holding the detail
+function longQueueLines(text) {
+  return text.split(/\r?\n/).flatMap((line, index) => (!/^[|>#]/.test(line) && line.length > MAX_QUEUE_LINE
+    ? [`${QUEUE}:${index + 1} dài ${line.length} ký tự, trần ${MAX_QUEUE_LINE}: chuyển chi tiết sang file task hoặc kế hoạch, để lại một dòng trỏ tới`] : []));
+}
+
 // Section 4 only points to where the state is kept: a copy there goes stale
 function handoffLines(text) {
   const section = text.split(/^## /m).find((part) => part.startsWith('4.')) || '';
@@ -96,6 +103,7 @@ function selftest() {
     'dev và nhánh lệch: 2 FAIL': count('**ĐIỂM DỪNG:** dev = cccc3333. Đứng ở fix/y.') === '2,0',
     'CHƯA commit mà đã commit: NHẮC': count('`docs/done.md`, `docs/open.md`, CHƯA commit') === '0,1',
     'handoff: đếm dòng mục 4, không tính dòng trống': handoffLines('## 3. a\nx\n## 4. b\ny\n\nz\n## 5. c\nt') === 2,
+    'queue: dòng dài FAIL, dòng vừa đủ và hàng bảng thì không': longQueueLines(['x'.repeat(MAX_QUEUE_LINE + 1), 'x'.repeat(MAX_QUEUE_LINE), `|${'x'.repeat(500)}|`].join('\n')).length === 1,
     'quá 15 KB: FAIL': count('x', MAX_BYTES + 1) === '1,0',
   };
   const wrong = Object.values(cases).filter((passed) => !passed).length;
@@ -108,8 +116,9 @@ if (process.argv[2] === 'selftest') selftest();
 try {
   const buffer = fs.readFileSync(path.join(ROOT, LEDGER));
   const { fails, notes } = checkLedger(buffer.toString('utf8'), buffer.length, repo);
-  const queue = checkLedger(fs.readFileSync(path.join(ROOT, QUEUE), 'utf8'), 0, repo, QUEUE);
-  fails.push(...queue.fails);
+  const queueText = fs.readFileSync(path.join(ROOT, QUEUE), 'utf8');
+  const queue = checkLedger(queueText, 0, repo, QUEUE);
+  fails.push(...queue.fails, ...longQueueLines(queueText));
   notes.push(...queue.notes);
   const handoff = handoffLines(fs.readFileSync(path.join(ROOT, HANDOFF), 'utf8'));
   if (handoff > MAX_HANDOFF_LINES) fails.push(`${HANDOFF} mục 4 có ${handoff} dòng, trần ${MAX_HANDOFF_LINES}: trỏ tới nơi giữ trạng thái, không chép lại`);

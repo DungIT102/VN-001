@@ -540,3 +540,9 @@ Quy ước: script mới có giá trị dùng lại thì lưu `qa/<tên>.cjs`, �
 | `single-media-label.cjs` | [single,many,quickview,slideshow]: một media thì slide không mang nhãn "1 of 1", banner một ảnh không là landmark; nhiều media giữ nhãn |
 | `notify-form-error-border.cjs` | [now or old] [engine]: tương phản viền ô lỗi ở 4 scheme, ô không đổi cỡ; old PHẢI FAIL |
 | `notify-form-captcha-gap.cjs` | <notify|contact> [now|old] [engine]: như trên, form báo khi có hàng và form liên hệ |
+| `hf5-slideshow.cjs` | PRD-37 vòng 5, slideshow dọc dưới 48em, slide cao hơn khung: <engine> [axis,swipe,chain,same,resize,cls,overlap,contrast,a11y,tall,tall-same,wheel-tall,glide-tall,keys-tall]; trang tĩnh, `THEME_DIR`, `BASE_REV` |
+| `hf5-look-video.cjs` | PRD-37 V03, K1, cửa sổ bộ đồ shoppable-gallery: tải sẵn, dùng lại video; trang tĩnh ba engine; cửa hàng (chrome): speed, idle, bytes, k1-speed, focus (axe) |
+| `hf5-late-js.cjs` | PRD-37 P03, hoãn JS trang chủ (`late-scripts.js`): giữ lượt bấm sớm, file lỗi, quá giờ; `LOADER=simple` PHẢI FAIL; cửa hàng: network, inp, cls |
+| `preload-near.cjs` | PRD-37 K2, K3, tải sẵn khi gần màn hình: tab bộ sưu tập, section Video; `BREAK=…` PHẢI FAIL; tabs-speed, video-speed đo trên cửa hàng |
+| `look-video-start.cjs` | [số lượt] [warm]: từ lúc chạm bộ đồ tới khung hình video đầu tiên, 412 px, 9 Mbps |
+| `shared-fixtures.cjs` | bảng file dùng chung → trang thử phải nghĩ tới; `preflight.cjs` đọc, không chạy riêng |

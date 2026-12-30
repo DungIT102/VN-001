@@ -15,7 +15,10 @@ Từ hay dùng: axe, focus, cls, rect, contrast, longtask, nojs, webkit, tên bl
 - Mỗi ca có bản phá (`BREAK=…`) để chứng minh máy đo bắt được lỗi; thoát 0 đạt, 1 trượt, 2 không đo được.
 
 ## Script tĩnh, chạy từ gốc repo, không cần storefront
-`naming.cjs check <đường dẫn>` · `stylesheet-comments.cjs` · `lessons-check.cjs for <file> | scan` · `css-size`, `js-size.cjs` (từ `tools/`) · `cross-origin-import.cjs`, `script-redeclare.cjs` · `theme-graph.cjs`
+`naming.cjs check <đường dẫn>` · `comment-lines.cjs check|apply|restore` (rút ghi chú cho bản nộp, trả lại sau khi push) · `stylesheet-comments.cjs` · `lessons-check.cjs for <file> | scan` · `css-size`, `js-size.cjs` (từ `tools/`) · `cross-origin-import.cjs`, `script-redeclare.cjs` · `theme-graph.cjs`
+
+## Script viết cho giao diện cũ: sửa rồi mới dùng (tra 2026-12-28)
+`gallery-a11y`, `outfits-a11y`, `outfits-nojs`, `outfits-resilience`, `outfits-errors`, `video-player`, `video-player-auto`, `shop-the-image-focus`, `localization-search-a11y`, `localization-search-fn` (ca N2), `slideshow-controls-touch`. Sửa xong script nào thì xóa tên ở đây.
 
 ## Thêm script mới
 Lưu `tools/qa/<tên>.cjs`, đầu file ghi cách chạy và tham số. Nối MỘT dòng vào cuối `README-detail.md`, dạng `` - `tên.cjs <tham số>` : PRD-xx, đo gì, kiểu BREAK ``, bằng Edit. Agent kiểm không có Edit: nộp dòng đó trong báo cáo, lead nối. Không dùng Write lên hai file README.

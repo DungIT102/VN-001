@@ -21,7 +21,7 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 | Không chờ Shopify gỡ chặn tải lên: đạt ở local thì commit, merge theo cổng cũ, phần chưa thử ghi `Unverified`; dùng `QA_LOCAL_FILES` của `preview.cjs` | cả dự án, 12-25 |
 | CLI store auth dev-somehow (scope sản phẩm, kho, nội dung, file, shipping, discounts, purchase_options). Đổi dữ liệu store vẫn hỏi từng việc | cả dự án, 12-23 |
 | Làm hết việc còn lại của home, collection, product, cart; chi tiết kỹ thuật lead tự chọn, ghi Biên bản, báo người dùng. KHÔNG gồm: push, refactor, vùng nền tảng §4, xóa thứ của người dùng, đổi id 5 loại khối | bốn trang, 12-25 |
-| Người dùng đi ngủ: cần chọn thì lead lấy theo ĐỀ XUẤT của mình, ghi lại, báo khi họ dậy. Đã gồm: merge chuỗi nhánh vào `dev` ngay sau khi commit 03c (trước PRD-30). KHÔNG gồm: push, refactor, vùng nền tảng §4, xóa thứ của người dùng, nới a11y hoặc perf | tới khi người dùng trở lại, 12-26 |
+| **TẠM GIỮ; được tạo 1 theme mới, `round5-remaining.md` 8.** Đẩy bản vòng 5 (PRD-37, tải sẵn) lên theme LIVE `dev-test` #193171357992, CHỈ sau khi kiểm xong vòng 5; kèm trang chủ mới, GIỮ 5 setting của nó (`card_quick_view_icon`, `cart_free_shipping_product`, `…_international`, `cart_empty_collections`, `cart_empty_products`), `--nodelete`. KHÔNG gồm: bản sau vòng 5, theme khác, xóa file, `git push`. Không tạo "VN-003 Compare" | 12-29 |
 | **Bản cho sếp review:** (1) sửa `templates/index.json`, `templates/cart.json`, `sections/overlay-group.json`: gỡ section `qa-product-card-hover`, hai khối `custom-liquid` thử, xếp các section đã làm vào trang chủ (sao lưu ba file trước); (2) tạo MỘT theme mới CHƯA publish trên dev-somehow và tải bản review lên. KHÔNG gồm: publish, đè theme khác, `git push`, ẩn hay sửa sản phẩm QA (hỏi riêng nếu cần) | 12-28 |
 | Commit tạm (điểm an toàn) trên nhánh nháp `../VN-003-product`, chỉ cục bộ | 12-25 |
 
@@ -30,12 +30,11 @@ Theme dev #193003979048, cổng 9239, bật bằng `tools/qa/theme-dev-start.cjs
 ## Quyết định và trạng thái chung
 - **Phạm vi:** home, collection, product, cart; các trang phụ, blog, tìm kiếm mở lại theo PRD-31 đến PRD-35.
 - **Thứ tự lớn:** làm đủ phần còn thiếu của Theme Store (`docs/plans/theme-store-gaps.md`, 29 mục) → test, sửa → refactor CHỈ khi người dùng ra lệnh (thư mục riêng, hỏi tên và vị trí). Theme SẼ nộp Theme Store: tính năng mới tra quy định trước khi trình.
-- Xong các việc đã chốt: đưa người dùng danh sách trang, thao tác cần thử, link xem thử và phần còn nợ.
+- Xong việc đã chốt: đưa người dùng danh sách trang, thao tác cần thử, link xem thử, phần còn nợ.
 - **10 file của NGƯỜI DÙNG** (bản sao: `tools/qa/.state/backup-20261227-merge8`; 9 JSON và `header-nav.liquid`, chỉ khác cách dàn dòng), `.vscode/`, 7 ảnh `up-places-*.png`: không commit, không hoàn tác.
 - LCP: product 2,46–2,64 s, collection 2,85–3,01 s, home 1,90 s (trước H1–H3) → 2,78 s. Xử lý ở đợt refactor; trước đó chỉ cấm làm chậm thêm.
 - `docs/codebase-map.md` ở @957e8cc, chưa có FIX-37 trở đi. Bản nháp `../VN-003-product`: KHÔNG xóa.
-- Mọi lượt giao kèm gói `brief.cjs` (luật 4 lớp: `docs/plans/rules-layers.md`). Ba mục luật nâng cấp 12-26 chưa commit.
-- Người dùng tự gõ `/compact`. Mô hình: `docs/plans/operating-model.md`.
+- Mọi lượt giao kèm gói `brief.cjs` (luật 4 lớp: `docs/plans/rules-layers.md`).- Người dùng tự `/compact`. Mô hình: `docs/plans/operating-model.md`.
 
 ## Lỗi lặp (từ lần 2; chi tiết và mục đã khắc phục lâu: bản đầy đủ)
 | Dấu hiệu | Luật đang áp dụng, trạng thái |

@@ -16,13 +16,16 @@
  * Giấy tờ, FAIL khi:
  *   - AC so với mốc có tên ("không kém mốc T00-P1") mà task thiếu dòng  Mốc AC-T00-P1: `đường/dẫn`  hoặc đường dẫn đó không có dữ liệu
  *   - AC đặt trần byte cho JS (bỏ 2026-12-17), Performance dưới 91, Accessibility dưới 100, LCP trên 2,5 s, CLS trên 0,1 (CLAUDE.md §1)
- * NHẮC: AC "không kém" mà không nêu tên mốc: phải là phép đo xen kẽ hai bản.
+ *   - task sửa file trong bảng shared-fixtures.cjs mà phần trước "## Lịch sử" không nêu tên một trang thử của file đó
+ *     (nêu để thử, hoặc nêu kèm lý do bỏ), hoặc trang thử trong bảng không còn file. File sửa đọc từ dòng "File:", "File được sửa:", "Sửa: … · Đọc:".
+ * NHẮC: AC "không kém" mà không nêu tên mốc: phải là phép đo xen kẽ hai bản. Không thấy dòng nào ghi file sửa: tự tra bảng trang thử.
  * KHÔNG bắt được: AC thiếu, AC hiểu hai cách, mốc đo sai điều kiện. Những thứ đó phải đọc.
  * Thoát 0 sạch hoặc chỉ NHẮC · 1 có FAIL · 2 gọi sai, không đọc được.
  */
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const SHARED_FIXTURES = require('./shared-fixtures.cjs');
 
 const ROOT = path.resolve(__dirname, '../..');
 const BASE = process.env.QA_BASE || 'http://127.0.0.1:9239';
@@ -61,6 +64,35 @@ function checkPaper(text, hasData) {
   });
   return { fails, notes };
 }
+
+// Files the task says it edits, without the "Đọc:" part of the same line
+function editedFiles(text) {
+  const files = new Set();
+  for (const line of text.split(/\r?\n/)) {
+    const list = (line.match(/^\W*(?:File(?: được sửa)?|Điều phối[^:]*:[*\s`]*Sửa)\s*:(.*)/) || [])[1];
+    if (!list) continue;
+    for (const [file] of list.split(/·\s*Đọc/)[0].matchAll(/\b(?:assets|blocks|layout|sections|snippets)\/[\w.-]+\.\w+/g)) files.add(file);
+  }
+  return [...files];
+}
+
+function checkFixtures(text, table, hasTemplate) {
+  const plan = text.split(/^## Lịch sử/m)[0];
+  const files = editedFiles(plan);
+  const missing = {};
+  const fails = [];
+  for (const file of files) {
+    for (const [template, situation] of Object.entries(table[file] || {})) {
+      const name = template.slice(template.indexOf('.') + 1);
+      if (!hasTemplate(template)) fails.push(`bảng trang thử: ${template}.json của ${file} không còn, sửa shared-fixtures.cjs`);
+      if (!new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(plan)) (missing[`${template} (${situation})`] ||= []).push(file);
+    }
+  }
+  for (const [template, users] of Object.entries(missing)) fails.push(`task chưa nêu trang thử ${template}, cần vì sửa ${users.join(', ')}: ghi ca thử hoặc lý do bỏ`);
+  return { fails, notes: files.length ? [] : ['không thấy dòng ghi file sửa: tự tra tools/qa/shared-fixtures.cjs'] };
+}
+
+const hasTemplate = (template) => fs.existsSync(path.join(ROOT, 'templates', `${template}.json`));
 
 const hasData = (file) => {
   const full = path.join(ROOT, file);
@@ -154,7 +186,16 @@ async function checkLive(args) {
 function selftest() {
   const run = (text, data = () => true) => { const { fails, notes } = checkPaper(text, data); return [fails.length, notes.length].join(); };
   const row = (body) => `|AC-T06-P1|${body}|lệnh|PA|`;
+  const table = { 'snippets/a.liquid': { 'index.qa-video': 'có video' } };
+  const pages = (text, exists = true) => { const { fails, notes } = checkFixtures(text, table, () => exists); return [fails.length, notes.length].join(); };
   const cases = {
+    'trang thử: chưa nêu: FAIL': pages('File: `snippets/a.liquid`.') === '1,0',
+    'trang thử: đã nêu: sạch': pages('**File được sửa:** `snippets/a.liquid`\nThử `qa-video`') === '0,0',
+    'trang thử: chỉ nêu trang tên gần giống: FAIL': pages('File: `snippets/a.liquid`\nThử `qa-video-2`') === '1,0',
+    'trang thử: chỉ nêu trong Lịch sử: FAIL': pages('File: `snippets/a.liquid`\n## Lịch sử\nqa-video') === '1,0',
+    'trang thử: file chỉ đọc thì không xét': pages('**Điều phối (viết):** Sửa: `sections/b.liquid` · Đọc: `snippets/a.liquid`') === '0,0',
+    'trang thử: dòng Điều phối, không còn template: 2 FAIL': pages('**Điều phối:** Sửa: `snippets/a.liquid` · Đọc: -', false) === '2,0',
+    'trang thử: không có dòng ghi file: NHẮC': pages('Sửa gì đó') === '0,1',
     'mốc có tên, thiếu dòng Mốc: FAIL': run(row('LCP không kém mốc T00-P1')) === '1,0',
     'mốc có dòng nhưng thư mục trống: FAIL': run(row('không kém mốc T00-P1') + '\nMốc AC-T00-P1: `docs/perf/x`', () => false) === '1,0',
     'mốc đủ: sạch': run(row('không kém mốc T00-P1') + '\nMốc AC-T00-P1: `docs/perf/x`') === '0,0',
@@ -187,9 +228,11 @@ const usage = (text) => { console.error(text); process.exit(2); };
   if (id !== '-') {
     const file = path.join(ROOT, 'docs/tasks', `${id}.md`);
     if (!fs.existsSync(file)) usage(`Không có docs/tasks/${id}.md`);
-    const paper = checkPaper(fs.readFileSync(file, 'utf8'), hasData);
-    paper.notes.forEach((line) => console.log(`NHẮC ${line}`));
-    fails.push(...paper.fails);
+    const text = fs.readFileSync(file, 'utf8');
+    for (const { fails: found, notes } of [checkPaper(text, hasData), checkFixtures(text, SHARED_FIXTURES, hasTemplate)]) {
+      notes.forEach((line) => console.log(`NHẮC ${line}`));
+      fails.push(...found);
+    }
   }
   const live = mode ? await checkLive(rest) : { fails: [], passes: [] };
   live.passes.forEach((line) => console.log(`ĐỦ   ${line}`));

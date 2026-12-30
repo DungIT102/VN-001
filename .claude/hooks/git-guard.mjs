@@ -8,6 +8,7 @@
 // Cần Node (Shopify CLI đã yêu cầu Node nên máy bạn có sẵn).
 import process from 'node:process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 let raw = '';
@@ -47,7 +48,10 @@ function tokenize(s) {
     if (c === '`') danger = 'command substitution';
     if (c === ' ' || c === '\t' || c === '\r') { flush(); continue; }
     if (c === '\n' || c === ';' || c === '&' || c === '|' || c === '(' || c === ')') { flush(); out.push({ v: c, op: true }); continue; }
-    if (c === '>' || c === '<') { flush(); out.push({ v: c, op: true, redir: true }); continue; }
+    if (c === '>' || c === '<') {
+      if (/^\d+$/.test(cur)) { cur = ''; has = false; } // số hiệu của 2>, không phải tham số
+      flush(); out.push({ v: c, op: true, redir: true }); continue;
+    }
     cur += c; has = true;
   }
   flush();
@@ -56,7 +60,36 @@ function tokenize(s) {
 
 const tokens = tokenize(cleaned);
 if (danger) block(`không dùng ${danger} ($(...) hoặc dấu backtick) trong lệnh. Với commit message, viết chuỗi trong dấu nháy kép, không chứa $( hoặc backtick.`);
-if (tokens.some((t) => t.redir)) block('không dùng chuyển hướng > hoặc < (agent này không được ghi file bằng shell).');
+
+// Ngoại lệ (người dùng "Đồng ý" 2026-12-28): `>` và `>>` được phép khi MỌI đích là file nằm trong <temp>/claude/…/scratchpad/.
+// git-branch-manager vẫn bị chặn hết. Thử: node tools/qa/git-guard-test.cjs
+function inScratchpad(word) {
+  if (/[$*?[\]{}]|^~/.test(word)) return false;
+  const file = word.replace(/\\/g, '/').replace(/^\/([A-Za-z])\//, '$1:/');
+  if (!path.isAbsolute(file) || file.split('/').includes('..')) return false;
+  try {
+    // Đường dẫn thật: TEMP có thể là tên ngắn (LEDUNG~1), và thư mục nối (junction) không được dẫn ra ngoài
+    const tempRoot = fs.realpathSync.native(path.join(os.tmpdir(), 'claude'));
+    let folder = path.dirname(path.resolve(file));
+    while (!fs.existsSync(folder)) folder = path.dirname(folder); // `mkdir -p x && … > x/a`: x chưa có lúc hook chạy
+    const rest = path.relative(folder, path.resolve(file));
+    const parts = path.relative(tempRoot, path.join(fs.realpathSync.native(folder), rest)).split(path.sep);
+    const at = parts.indexOf('scratchpad');
+    return !path.isAbsolute(parts[0]) && parts[0] !== '..' && at > 0 && at < parts.length - 1;
+  } catch { return false; }
+}
+
+// Bỏ phần chuyển hướng hợp lệ khỏi lệnh, để tham số đứng sau nó vẫn được xét cùng lệnh
+for (let i = 0; i < tokens.length; i++) {
+  if (!tokens[i].redir) continue;
+  const width = tokens[i + 1]?.redir ? 2 : 1;
+  const operator = tokens.slice(i, i + width).map((t) => t.v).join('');
+  const target = tokens[i + width];
+  if (mode === 'strict' || !['>', '>>'].includes(operator) || !target || target.op || !inScratchpad(target.v))
+    block('chuyển hướng chỉ được dùng > hoặc >> với đích là đường dẫn đầy đủ trong scratchpad của phiên (không biến, không "..", không <). Ghi file trong repo: dùng Edit/Write.');
+  tokens.splice(i, width + 1);
+  i--;
+}
 
 const segments = []; let seg = [];
 for (const t of tokens) { if (t.op) { if (seg.length) segments.push(seg); seg = []; } else seg.push(t.v); }

@@ -71,7 +71,7 @@ const ctx = await pw.chromium.launchPersistentContext(profile, { args: [`--remot
 const measure = async () => {
   const flags = { port: DEBUG, output: 'json', onlyCategories: ['performance'], logLevel: 'error', blockedUrlPatterns: process.env.BLOCK === 'none' ? ['*theme-hot-reload*'] : PLATFORM };
   const { lhr } = await lighthouse(SELF + page, flags, form === 'desktop' ? desktopConfig : undefined);
-  if (lhr.runtimeError) throw new Error(lhr.runtimeError.code);
+  if (lhr.runtimeError) throw new Error(`${lhr.runtimeError.code}: ${lhr.runtimeError.message}`);
   const v = (id) => lhr.audits[id].numericValue;
   fs.writeFileSync(path.join(outDir, `last-${current}.json`), JSON.stringify(lhr)); // lượt cuối của mỗi biến thể, để soi LCP và mạng
   const work = Object.fromEntries(lhr.audits['mainthread-work-breakdown'].details.items.map((i) => [i.group, Math.round(i.duration)]));
@@ -94,4 +94,8 @@ try {
   const keys = Object.keys(rows[names[0]][0]);
   console.log('gọi upstream khi đo:', live);
   for (const name of names) console.log(name.padEnd(12), keys.map((k) => { const l = rows[name].map((r) => r[k]); return `${k} ${median(l)} [${Math.min(...l)}..${Math.max(...l)}]`; }).join(' · '));
-} finally { await ctx.close(); server.close(); process.exit(0); }
+} catch (error) {
+  // finally thoát ngay: không in ở đây thì thiếu vòng mà vẫn thoát 0, tưởng đã đo xong (29-12)
+  console.error('DỪNG GIỮA CHỪNG, chưa đủ vòng:', error.stack || error);
+  process.exitCode = 1;
+} finally { await ctx.close().catch(() => {}); server.close(); process.exit(); }
