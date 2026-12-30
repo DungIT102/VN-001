@@ -117,7 +117,7 @@
   </shoppable-gallery>
 
   {%- if look_count > 0 -%}
-    <script type="module" src="{{ 'shoppable-gallery.js' | asset_url }}"></script>
+    {% capture late_tag %}<script type="module" src="{{ 'shoppable-gallery.js' | asset_url }}"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
   {%- endif -%}
 {%- endif -%}
 
@@ -143,6 +143,8 @@
   .s-shoppable-gallery__look-media: below 48em the media gives up height on a short phone so that "Add to cart" stays in
   view (24rem is the thumbnails and the compact product), never under 20rem, so enlarged text keeps room for the buttons.
   .s-shoppable-gallery__product: below 48em it keeps the room of the compact product (look-product).
+  .s-shoppable-gallery__product .quick-view__title: from 48em quick-view fills the column, and its h2 size is too large for
+  this window. quick-view has no knob for it, so its class is styled here, in this column only; the heading font stays.
   .s-shoppable-gallery__step-icon: the left and right arrows turned into up and down, as on the slideshow.
   .s-shoppable-gallery__step: black on white whatever the photo and the scheme; the focus ring lies inside the button.
   .s-shoppable-gallery__status: a live region, so it stays rendered while empty; out of flow (CLS 0) except in the window under 19rem below. Below 48em it stops
@@ -360,6 +362,12 @@
     .s-shoppable-gallery__dialog.overlay-dialog--modal {
       width: min(var(--stf-size-1024), 100% - var(--stf-od-inset));
       height: min(var(--stf-size-720), 100% - var(--stf-od-inset), 72vw);
+    }
+
+    .s-shoppable-gallery__product .quick-view__title {
+      font-size: var(--stf-fs-3xl);
+      --stf-lh-text: var(--stf-lh-3xl);
+      --stf-ls-text: var(--stf-ls-text-heading-3xl);
     }
 
     @container shoppable-look (min-width: 37.5rem) {

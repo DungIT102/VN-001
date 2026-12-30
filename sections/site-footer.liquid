@@ -155,7 +155,7 @@
   {%- endif -%}
 </div>
 {%- if sf_has_accordion -%}
-  <script src="{{ 'footer-accordion.js' | asset_url }}" defer></script>
+  {% capture late_tag %}<script src="{{ 'footer-accordion.js' | asset_url }}" defer></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
 {%- endif -%}
 
 {% comment %}

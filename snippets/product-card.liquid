@@ -580,7 +580,7 @@
   </div>
 
   {%- if needs_card_js -%}
-    <script src="{{ 'product-card.js' | asset_url }}" defer></script>
+    {% capture late_tag %}<script src="{{ 'product-card.js' | asset_url }}" defer></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
   {%- endif -%}
 </div>
 

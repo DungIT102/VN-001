@@ -96,7 +96,7 @@
       {{ popup_dialog }}
     {%- endif -%}
   </newsletter-popup>
-  <script src="{{ 'newsletter-popup.js' | asset_url }}" defer></script>
+  {% capture late_tag %}<script src="{{ 'newsletter-popup.js' | asset_url }}" defer></script>{% endcapture %}{% render 'late-script', tag: late_tag, keep: popup_posted %}
 {%- endif -%}
 
 {% comment %}

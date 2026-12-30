@@ -143,14 +143,15 @@
   CSS notes (kept out of the shipped stylesheet):
   - .slide__video-element: overrides base.css img, video { height: auto }
   - .slide__video-toggle: Video play/pause: bottom inline-end corner of the media. From 48em the hero controls sit bottom-centre or in a
-      vertical column centred at the side, so this corner does not meet them; below 48em see the next three notes.
+      vertical column centred at the side, so this corner does not meet them; below 48em see the next three notes (a Right column is centred
+      at the side there too and the frame is at least 384px high, so only a Bottom row needs the lift).
   - .slide:has(.slide__video-toggle) --stf-local-b-slide-video-size (< 48em): 36px with the same frame cap as the carousel buttons
-      (same formula as --stf-carousel-button-fit in snippets/carousel.liquid), so text at 200% does not double it to 72px
-  - .slide[aria-roledescription] --stf-local-b-slide-video-lift (< 48em; the attribute is printed by slide-frame only with two or more
-      slides, so only when there is a control row): with enlarged text the dot row reaches the corner, so the button moves above it
+      (same formula as --stf-carousel-button-fit in snippets/carousel.liquid, copied because a Right carousel with one slide does not set it), so text at 200% does not double it to 72px
+  - .carousel--controls-bottom .slide[aria-roledescription]:has(.slide__video-toggle) --stf-local-b-slide-video-lift (< 48em; the attribute is printed by slide-frame only with two or more
+      slides, so only when there is a control row; the carousel class only scopes it, Right controls are a column): with enlarged text the dot row reaches the corner, so the button moves above it
       (row inset + button + gap). (1rem - 16px) is 0 at the default text size, so it stays in the corner there and after page zoom;
       from about 101% text size the product by 999 passes that height, which then applies
-  - .slide[aria-roledescription] .slide__content (< 48em): the bottom band grows to clear the lifted button; at the default text size
+  - .carousel--controls-bottom .slide[aria-roledescription]:has(.slide__video-toggle) .slide__content (< 48em): the bottom band grows to clear the lifted button; at the default text size
       8 + 36 + 8 is under the 64px of .slide__content, so nothing moves
   - .slide__video-toggle: above the overlay and content
   - .slide__video-toggle[data-paused] .icon:last-child: restores what display:none above removed; the icon snippet sets display with :where (specificity 0)
@@ -201,7 +202,7 @@
       --stf-local-b-slide-video-size: min(var(--stf-size-36), max(var(--stf-container-xs) * 0.1125, 12cqi));
     }
 
-    .slide[aria-roledescription]:has(.slide__video-toggle) {
+    .carousel--controls-bottom .slide[aria-roledescription]:has(.slide__video-toggle) {
       --stf-local-b-slide-video-lift: max(var(--stf-space-8), min(var(--stf-space-16) + var(--stf-local-b-slide-video-size) + var(--stf-space-8), (1rem - 16px) * 999));
 
       & .slide__content {

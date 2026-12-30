@@ -103,6 +103,10 @@ File: `sections/shoppable-gallery.liquid`, `sections/slideshow.liquid`, `snippet
 code-reviewer một lượt mọi AC → lead thử theme dev ba trình duyệt → a11y-auditor (A1) → tải lên theme review → commit, tài liệu.
 
 ## Lịch sử
+- 29-12 5:3x (lead, chuyển từ `docs/queue.md`): `dev` = 1958d50a gồm code 99b8bd76, tài liệu c6e096b5, sổ và công cụ c0f572ae; chưa push. Theme dev CHƯA mở lại sau merge (tắt trước khi merge; code giống hệt bản đã thử).
+  - **Trước khi mở PR phải đối chiếu các AC chưa ghi trạng thái riêng:** T02-N1 đến N5, T02-P1, T04-N1, N5, N6, T05-N2 đến N5.
+  - Còn một lần thử `home-feedback-3.cjs chromium 1440` trên theme review: hai lần trước cửa hàng trả HTML thay JSON của giỏ.
+  - **Câu hỏi cho người dùng, dấu mờ của slideshow từ 48em** (đĩa tối sau hàng dấu, dấu trắng đặc như điện thoại). Được: dấu rõ trên ảnh sáng (điện thoại đo 1,22 → 4,0). Mất: thêm nền tối trên ảnh, khác thiết kế gốc. Đề xuất: sửa.
 - 29-12: snapshot ba nhánh cục bộ xếp chồng `feat/PRD-37-home-feedback-4` → `docs/PRD-37-home-feedback-4` → `chore/handoff-20261229`, rồi merge `dev`. Sao lưu file người dùng: `tools/qa/.state/pre-merge-20261229-feedback-4/`.
 - **29-12 0:4x: XONG-NỢ-KIỂM. Đã lên theme review 193390805288** (kéo về khớp từng file). Trên theme review, Chromium 375 và 1440: `home-feedback-4.cjs` FAIL=0. Trên theme dev sau Task.06: `home-feedback-4.cjs` FAIL=0 Chromium 320, 375, 768, 1440, Firefox và WebKit 375; `slide-video-controls.cjs` FAIL=0 Chromium và WebKit: T06-R1 ĐẠT. `validate_theme` 4/4; theme check 323 file 0 lỗi. code-reviewer Task.06: 0 P0/P1. Nghi vấn P2-1 (ô `sticky` che nút khi Shift+Tab) lead đo: Chromium, 320 và 375, cao 600 và 812, chữ 150 và 200 %, bộ một và nhiều sản phẩm: 0 nút bị che.
   - Lần đầu trên theme review ca vuốt ngang FAIL: do bộ thử, không phải theme. Thanh xem trước của Shopify đè nút dừng, Playwright cuộn trang 386 px để bấm, cú vuốt rơi ra ngoài slideshow. Đã sửa bộ thử.

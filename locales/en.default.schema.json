@@ -477,7 +477,7 @@
       },
       "controls_position": {
         "label": "Controls position",
-        "info": "Phones always show them at the bottom, and shoppers swipe sideways. Right applies to larger screens, where scrolling over the slideshow goes through the slides first.",
+        "info": "Applies to all screen sizes. Right: shoppers swipe up and down, and scrolling goes through the slides before the page moves on. Bottom: shoppers swipe sideways.",
         "options": { "end": "Right", "bottom": "Bottom" }
       },
       "autoplay": {
@@ -934,10 +934,13 @@
         "label": "Video description",
         "info": "Read aloud to shoppers who use a screen reader. Leave empty to use the alt text of the video."
       },
-      "playback": {
+      "autoplay": {
         "label": "Autoplay",
-        "info": "The video has one play and pause button, with no volume, timeline or full screen controls. For sound when clicked, see Videos in the theme settings.",
-        "options": { "click": "Off: plays when clicked", "auto": "On: plays without sound, in a loop" }
+        "info": "Plays in a loop, always without sound: browsers block autoplay with sound."
+      },
+      "mute_sound": {
+        "label": "Mute sound",
+        "info": "Applies when shoppers press play."
       },
       "width": {
         "label": "Width",
@@ -1004,6 +1007,10 @@
         "video": {
           "label": "Video",
           "info": "Optional. Plays without sound when the mouse is over it, and in the window that opens on click. Needs at least one product."
+        },
+        "mobile_video": {
+          "label": "Video for phones",
+          "info": "Upload a 720p version to save data: Shopify sends the file at the size you upload. Leave empty to show the main video on phones too."
         },
         "products": {
           "label": "Products in this image",
@@ -1410,7 +1417,7 @@
     "button_spacing_lg_32px": "LG (32px)"
   },
   "info": {
-    "play_videos_with_sound": "For product videos and the Video section when clicked. Videos that start on their own, including those in the window of a look, are always muted.",
+    "play_videos_with_sound": "For product videos. Videos that start on their own, including those in the window of a look, are always muted.",
     "page_width": "Sets the maximum content width on product pages, the collection list page and the announcement bar.",
     "image_on_hover": "Second image swaps in on hover. Hover zones show up to 5 images as the pointer moves across.",
     "will_be_scaled_down_to_32_x_32px": "Will be scaled down to 32 x 32px",

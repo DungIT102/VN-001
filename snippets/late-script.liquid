@@ -1,0 +1,40 @@
+{%- doc -%}
+  Prints a script tag, or holds the script back on the home page: from the third template section on, and in every
+  section group. A held tag has type="text/late", so the browser does not run it; assets/late-scripts.js does, later.
+  Everywhere else, in the theme editor and in the Section Rendering API (section.index is nil) the tag passed in is
+  printed unchanged.
+
+  @param {string} tag - Required. The whole script tag as the caller would print it: src="…" plus type="module" or defer.
+  @param {string} [keep] - Any non-blank value prints the tag unchanged (the script is needed at once).
+
+  @example
+  {% capture late_tag %}<script src="{{ 'scroll-row.js' | asset_url }}" type="module"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
+{%- enddoc -%}
+
+{%- liquid
+  assign is_late = false
+  if template.name == 'index' and section.index != nil
+    if section.location != 'template' or section.index > 2
+      assign is_late = true
+    endif
+  endif
+  if request.design_mode or keep != blank
+    assign is_late = false
+  endif
+-%}
+
+{%- if is_late -%}
+  {%- liquid
+    assign late_kind = 'classic'
+    if tag contains 'type="module"'
+      assign late_kind = 'module'
+    endif
+    assign late_src = tag | split: 'src="' | last | split: '"' | first
+  -%}
+  {%- # A type the browser does not know is neither fetched nor run, so this tag cannot block the parser. -%}
+  {%- # theme-check-disable ParserBlockingScript -%}
+  <script type="text/late" data-late="{{ late_kind }}" src="{{ late_src }}"></script>
+  {%- # theme-check-enable ParserBlockingScript -%}
+{%- else -%}
+  {{- tag -}}
+{%- endif -%}

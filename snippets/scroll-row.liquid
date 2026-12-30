@@ -40,7 +40,7 @@
   <div class="scroll-row__dots" role="group" aria-label="{{ 'scroll_row.positions' | t: label: label }}" data-row-dots data-text-dot="{{ 'carousel.go_to_slide' | t: index: '[index]', count: '[count]' }}"></div>
   {%- endif %}
 </scroll-row>
-<script src="{{ 'scroll-row.js' | asset_url }}" type="module"></script>
+{% capture late_tag %}<script src="{{ 'scroll-row.js' | asset_url }}" type="module"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
 
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):

@@ -165,7 +165,7 @@
       </div>
     </template>
   </collection-tabs>
-  <script type="module" src="{{ 'collection-tabs.js' | asset_url }}"></script>
+  {% capture late_tag %}<script type="module" src="{{ 'collection-tabs.js' | asset_url }}"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
 {%- endif -%}
 
 {% comment %}

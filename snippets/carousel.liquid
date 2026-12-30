@@ -4,7 +4,7 @@
   Behavior comes from the <carousel-slider> custom element (assets/carousel-slider.js); CSS lives in this file.
   Each slide must be an element like:
   <div class="carousel__slide" role="group" aria-roledescription="slide" aria-label="{{ 'carousel.slide_label' | t: index: forloop.index, count: count }}" data-block-id="{{ block.id }}" {{ block.shopify_attributes }}>...</div>
-  Hero with vertical controls (end, from 48em) needs a height: the caller sets --stf-carousel-height on the carousel-slider element (for example in its own {% style %} on "#<id>").
+  Hero with vertical controls (end) needs a height: the caller sets --stf-carousel-height on the carousel-slider element (for example in its own {% style %} on "#<id>").
   With controls it also renders an empty status region (role="status", data-carousel-status, visually hidden) that the script fills with the slide label; data-label-slide on the root holds the "[i] of N" template.
   The focusable track (tabindex="0") has role="group" and its accessible name is the same label as the carousel root.
   With count <= 1 no controls, no autoplay and no script are rendered; there is nothing to scroll, so the track gets no tabindex and the root no aria-roledescription.
@@ -14,14 +14,14 @@
   @param {string} slides - Required. Slides HTML (use capture).
   @param {number} count - Required. Number of slides, used for dots and labels.
   @param {string} [variant] - 'hero' (default) or 'bar'
-  @param {string} [controls_position] - 'end' (default; any other unknown value also falls back to 'end'; the vertical column exists from 48em only, below it the row and the horizontal track are the base hero ones: the extras of 'bottom', such as its z-index, click-through gaps and --stf-carousel-controls-end, do not apply), 'bottom' or 'sides' (previous/next on both sides, centered on the frame; use with show_dots: false, not together with thumbnails: the thumbnail layout wins); ignored for 'bar'
+  @param {string} [controls_position] - 'end' (default; any other unknown value also falls back to 'end'; a vertical column on the end side at every viewport: the extras of 'bottom', such as its z-index, click-through gaps and --stf-carousel-controls-end, do not apply), 'bottom' or 'sides' (previous/next on both sides, centered on the frame; use with show_dots: false, not together with thumbnails: the thumbnail layout wins); ignored for 'bar'
   @param {object} [thumbnails] - Media in slide order (media.preview_image, media.media_type). When passed, each dot becomes a thumbnail button (carousel__dot--thumb) with a small image and data-media-type; no second set of buttons. The thumbnail of a 3D model also gets a badge (carousel__thumb-badge) and says "3D model" in its name. Use only with controls_position 'bottom': with 'end' the vertical thumbnail column overflows the frame (measured at 1440: controls 400px tall in a 320px frame)
   @param {boolean} [follow] - Adds data-carousel-follow on the root (hook for zoom/scroll-follow behavior); defaults to false
   @param {boolean} [glide] - Seamless glide: when true (and the carousel has controls) the root carries data-glide and every step slides exactly one frame in the direction of travel, including last to first; false keeps the current scrolling; defaults to false
   @param {boolean} [autoplay] - Autoplay with a pause button; defaults to true
   @param {number} [interval] - Seconds between slides; defaults to 5 (blank or <= 0 also gives 5)
   @param {boolean} [show_dots] - Show dots; defaults to true for 'hero', false for 'bar'
-  @param {string} [controls_style] - 'default' (default) or 'minimal'. 'minimal' adds the class carousel--controls-minimal (flat controls, long dot bar) and, with autoplay, data-progress (the current dot shows the time to the next slide). Only applies to variant 'hero' with controls, controls_position 'end' or 'bottom'; with thumbnails only 'bottom' qualifies, and from 48em the thumbnail buttons keep their standard look; otherwise ignored. Applies at every viewport. With 'end' the track is vertical from 48em once the script runs, and from two slides it can be swiped and scrolled vertically; with 'bottom', and with 'end' below 48em, it is swiped horizontally
+  @param {string} [controls_style] - 'default' (default) or 'minimal'. 'minimal' adds the class carousel--controls-minimal (flat controls, long dot bar) and, with autoplay, data-progress (the current dot shows the time to the next slide). Only applies to variant 'hero' with controls, controls_position 'end' or 'bottom'; with thumbnails only 'bottom' qualifies, and from 48em the thumbnail buttons keep their standard look; otherwise ignored. Applies at every viewport. With 'end' the track is vertical at every viewport once the script runs, and from two slides it can be swiped and scrolled vertically; with 'bottom' it is swiped horizontally
   @param {string} [class] - Extra CSS classes on the carousel
   @param {boolean} [landmark] - Root role: true (default) gives role="region"; false gives role="group" (use when many carousels repeat on one page, for example inside product cards, to avoid duplicate landmarks)
   @param {boolean} [static_wide] - Static list on wide screens: from 48em this snippet itself lays the slides out in a two-column grid and hides the controls and counter; on touch devices prev/next are hidden below 48em too. Adds the class carousel--static-wide and data-static-wide on the root (hooks for the caller CSS and the script). Defaults to false
@@ -32,9 +32,11 @@
   --stf-carousel-ring: a color for the focus halo of hero buttons and dots, in every style (default: --stf-carousel-dim, else scrim). With the 'minimal' style, setting it also draws a sharp 1px outline around previous/next and the dots in place of their soft shadow
   --stf-carousel-dim: hero control background disc/pill (default: scrim); with the 'minimal' style, the background of previous/next and the dot row (default: transparent)
   --stf-carousel-button-size: prev/next/pause button size (default: 36px)
+  --stf-carousel-end-inset: with controls_position 'end', below 48em only: distance of the column from the end side (default: space-16; from 48em it is space-32)
   --stf-carousel-sides-inset: padding of the 'sides' controls row (default: space-16)
   --stf-carousel-controls-end: with controls_position 'bottom', from 48em only: space kept free on the right side of the frame (in both text directions) for a button the caller places, such as zoom (default: 0). It narrows the whole controls row: thumbnails end before that space, and a row of dots stays centered until it would enter the space, then moves left. The dots are placed right only when the carousel frame is a size container (container-type) as wide as the carousel
   From 48em the thumbnail row ignores a caller's --stf-carousel-fg and --stf-carousel-ring (both are reset to their defaults there).
+  --stf-carousel-button-fit: READ ONLY, NOT a caller variable. This snippet sets it on the carousel-slider element: with controls_position 'bottom' at every viewport (the 'minimal' style with autoplay: below 48em only), and with controls_position 'end' in the 'minimal' style below 48em. It is not set otherwise ('sides', 'bar', 'end' without the minimal style, which includes one slide, and the minimal cases above from 48em). Value: size-36, capped at 12cqi but never below 0.1125 x container-xs (36px). Read by the prev/next/pause size here (behind --stf-carousel-button-size) and by sections/slideshow.liquid (--stf-slide-px-end, Right below 48em). blocks/_slide-video.liquid copies the formula instead of reading it, because a Right carousel with one slide does not have it
   --stf-carousel-interval: NOT a caller variable. The script writes it on the carousel-slider element (with a unit, for example 5000ms) for the 'minimal' progress bar; CSS reads it. Do not set it from the calling file
 
   @example
@@ -187,15 +189,16 @@
   - .carousel__dot--thumb[aria-current='true']: selected thumb gets a 2px underline in the scheme text color (not currentColor: hero sets the on-media color); the others keep a transparent border so nothing shifts
   - .carousel__dot--thumb[aria-current='true']: box-shadow = 2px scheme-bg line under the underline: the underline sits over the photo and vanished on dark photos (1:1 measured); now it always has a light neighbour (PRD-17a T02, LUU Y 4)
   - .carousel__dot--thumb (forced-colors): transparent border would show as a system color, so idle = Canvas and selected = Highlight
-  - .carousel--controls-end .carousel__controls: from 48em only, controls move to a vertical column 32px from the end side (does not depend on :defined). Below 48em the hero row and the horizontal track take over; only the shared caps of the minimal style apply (see its :is() note)
+  - .carousel--controls-end .carousel__controls: controls move to a vertical column at the end side at every viewport (does not depend on :defined). Inset --stf-carousel-end-inset (16px) below 48em, 32px from 48em (the min-width block right after)
   - .carousel--controls-end :is(.carousel__prev, .carousel__next) .icon: arrow-left / arrow-right turn into up / down
   - .carousel--controls-end .carousel__dot::before / ::after: older Safari forces writing-mode on button back to horizontal, so the vertical-lr of .carousel__dots never reaches the bars; declared on the pseudo-elements themselves
   - .carousel--controls-end:defined .carousel__track: vertical track only once the script runs
+  - .carousel--controls-end:not([aria-roledescription]):defined .carousel__track (below 48em): one slide (no controls) keeps the horizontal track: in a column the slide would not stretch to the minimum height a caller gives the track
   - .carousel--controls-end:defined .carousel__controls ~ .carousel__track: two or more slides only (the class is printed for one slide too). Wheel and swipe step slide by slide, then chain to the page at the first and last one (overscroll-behavior-y stays at its initial auto). Descendant .carousel__slide: theme blocks wrap slides in div.shopify-block
   - .carousel[data-sliding] .carousel__track: glide in progress: snap off (else the browser drags the track mid-effect) and overflow-anchor off (Firefox drifted up to 900px on the vertical slideshow). Specificity 0,3,0 equals the :defined vertical snap rule, so it wins by coming later in the file, no !important
   - .carousel__slide[data-slide-move]: the two slides that move (leaving and arriving); JS sets --stf-carousel-move-from / -to as full translate values and only listens to animationend/animationcancel. 'both' keeps the leaving slide at its end point until JS cleans up (no one-frame flash) and the arriving one at its start. Duration = 2 x base (600ms); base.css reduced-motion rule already shortens animation-duration, so no extra rule here
   - @keyframes carousel-slide-move: only translate (compositor)
-  - .carousel--controls-minimal (every viewport, PRD-11d; must stay AFTER the controls-end block: equal specificity on the dot scale, the later rule wins): flat controls, long dot bar (PRD-11c). Variables --stf-carousel-bar-* are set once on the root and flip per axis: default horizontal LTR, :dir(rtl) mirrors, controls-end from 48em is the vertical column (direction ltr on the dots keeps the physical order; that block must stay after the :dir(rtl) rule, equal specificity)
+  - .carousel--controls-minimal (every viewport, PRD-11d; must stay AFTER the controls-end block: equal specificity on the dot scale, the later rule wins): flat controls, long dot bar (PRD-11c). Variables --stf-carousel-bar-* are set once on the root and flip per axis: default horizontal LTR, :dir(rtl) mirrors, controls-end is the vertical column (direction ltr on the dots keeps the physical order; those rules must stay after the :dir(rtl) rule, equal specificity)
   - .carousel--controls-bottom:not([data-progress]) --stf-carousel-bar-travel (used by the minimal style only): the long bar shrinks in a narrow frame so previous, dots and next stay on one row. 0.775 x container-xs = 248px = two 36px buttons, two 8px gaps and six 24px dots plus the 4px bar end at the normal text size; what is left of the frame (less the room of the caller button) is the travel, from 24px (0.075) to the full 52px. Set on the root because --stf-carousel-bar-shift reads it there; this selector beats the .carousel--controls-minimal default
   - .carousel--controls-minimal .carousel__dot: the 24px box stays the touch target. The bar is a 4px high pseudo-element, travel + 4px long (56px when there is room), clipped by clip-path inset() (4px = idle dot, full = current); no width/height is animated. Dots after the current one shift by the travel with translate, so the gap between neighbours is the same at every moment: clip-path and translate share duration 2 x base and --stf-ease-out and start in the same style change (aria-current and the ~ selector flip together). .carousel__dots reserves the travel at its end with padding so its rect never changes
   - .carousel--controls-minimal .carousel__dot::before / ::after: ::before = dim bar (--stf-carousel-fg 50% mixed with --stf-carousel-ring, or with transparent when no ring is set; in the color, never opacity: the shadow is drawn from the alpha), ::after = bright layer, opacity 0 on idle dots. clip-path and opacity transition on both states, so growing and shrinking use the same rhythm. The shadow is one drop-shadow filter on .carousel__dots (clip-path would cut a box-shadow)
@@ -207,7 +210,7 @@
   - .carousel--controls-minimal (forced-colors): bar = ButtonText, bright layer = Highlight, filter off, Canvas background on prev/next/dots (the minimal variant is transparent, so ButtonText would sit on the image); the buttons keep the ButtonText border of the shared rule
   - .carousel__counter: visual "1/N" at the bottom end, dim pill behind white text (>= 4.5:1 on any photo); pointer-events none so taps reach the slide under it
   - .carousel--static-wide: below 48em prev/next exist only for a mouse (hover and fine pointer); touch swipes
-  - :is(.carousel--controls-end, [data-progress]).carousel--controls-minimal (below 48em): the same frame caps and single row as .carousel--controls-bottom:not([data-progress]) below, for 'end' and for the minimal row with autoplay (the slideshow in both positions). Without them five dots at 200% text left the 320px frame and the pause button wrapped onto the slide text. At the normal text size the tokens win
+  - :is(.carousel--controls-end, [data-progress]).carousel--controls-minimal (below 48em): the same frame caps and single row as .carousel--controls-bottom:not([data-progress]) below, for 'end' and for the minimal row with autoplay (the slideshow in both positions). Without them five dots at 200% text left the 320px frame and the pause button wrapped onto the slide text. At the normal text size the tokens win. The column caps its dot in cqw: its dots are in vertical writing mode, where cqi without a size container is the viewport height (48px dots at 200% text, over the slide text). --stf-carousel-bar-travel keeps cqi: the column uses it on the dots, so there it follows the viewport height, not the frame width (also when the carousel is an inline-size container), and the long bar shortens only on a short screen
   - .carousel--controls-bottom .carousel__controls: slides may hold positioned boxes (zoom button, 3D viewer), which would paint over the controls that precede the track. The row ignores pointer events and its items get them back, so the gap between them stays clickable for the slide. The gap cap 2.5vw is 8px on a 320px screen, so it only acts on enlarged text
   - .carousel--controls-bottom:not([data-progress]): every bottom row except the minimal one with autoplay (data-progress is printed exactly then; that row is capped below 48em only, see the minimal rule above). Dots and buttons are rem, so text at 200% doubled them and six slides took three rows over the middle of a phone frame. The caps follow the frame: 7cqi per dot and 12cqi per button, so six dots and two buttons take 6 x 7 + 2 x 12 = 66% of it and stay on one line with their gaps. cqi is measured on the nearest size container, else the viewport: the frame on the product page, but the whole dialog panel in quick view, where the caps are looser once the image takes half of the panel. The caps never go under 24px (0.075 of 320px, the touch target) and 36px (0.1125); the thumbnail width has the same kind of cap (12cqi, like a button), never under 56px (0.175); at the normal text size the tokens always win, so nothing changes. A --stf-carousel-button-size set by the caller is not capped. The minimal bar is placed from the dot size, so it follows the cap
   - .carousel--controls-bottom .carousel__controls (same scope): nowrap keeps the dots between the two buttons. Wrapped, the buttons took lines of their own and twelve slides covered the 3D button in the middle of a phone frame. max-inline-size keeps one gap on each side of a full row (on the right the space of --stf-carousel-controls-end when it is larger; --stf-carousel-controls-room carries it and is set only from 48em, internal to this file), else the frame would clip the focus ring of the two buttons; it only acts when the dots do not fit on one line
@@ -394,45 +397,49 @@
     justify-self: center;
   }
 
+  .carousel--controls-end .carousel__controls {
+    inset-block: 0;
+    inset-inline: auto var(--stf-carousel-end-inset, var(--stf-space-16));
+    width: auto;
+    height: max-content;
+    margin: auto 0;
+    flex-direction: column;
+  }
+
+  .carousel--controls-end :is(.carousel__prev, .carousel__next) .icon {
+    transform: rotate(90deg);
+  }
+
+  .carousel--controls-end .carousel__dots {
+    writing-mode: vertical-lr;
+  }
+
+  .carousel--controls-end .carousel__dot::before,
+  .carousel--controls-end .carousel__dot::after {
+    writing-mode: vertical-lr;
+  }
+
+  .carousel--controls-end .carousel__dot:not([aria-current='true'])::before {
+    scale: 1 0.2;
+  }
+
+  .carousel--controls-end:defined .carousel__track {
+    flex-direction: column;
+    overflow: hidden;
+    scroll-snap-type: y mandatory;
+  }
+
+  .carousel--controls-end:defined .carousel__controls ~ .carousel__track {
+    overflow: hidden auto;
+
+    .carousel__slide {
+      scroll-snap-stop: always;
+    }
+  }
+
   @media (min-width: 48em) {
     .carousel--controls-end .carousel__controls {
-      inset-block: 0;
-      inset-inline: auto var(--stf-space-32);
-      width: auto;
-      height: max-content;
-      margin: auto 0;
-      flex-direction: column;
-    }
-
-    .carousel--controls-end :is(.carousel__prev, .carousel__next) .icon {
-      transform: rotate(90deg);
-    }
-
-    .carousel--controls-end .carousel__dots {
-      writing-mode: vertical-lr;
-    }
-
-    .carousel--controls-end .carousel__dot::before,
-    .carousel--controls-end .carousel__dot::after {
-      writing-mode: vertical-lr;
-    }
-
-    .carousel--controls-end .carousel__dot:not([aria-current='true'])::before {
-      scale: 1 0.2;
-    }
-
-    .carousel--controls-end:defined .carousel__track {
-      flex-direction: column;
-      overflow: hidden;
-      scroll-snap-type: y mandatory;
-    }
-
-    .carousel--controls-end:defined .carousel__controls ~ .carousel__track {
-      overflow: hidden auto;
-
-      .carousel__slide {
-        scroll-snap-stop: always;
-      }
+      inset-inline-end: var(--stf-space-32);
     }
 
     .carousel--controls-bottom .carousel__controls {
@@ -542,24 +549,32 @@
     --stf-carousel-bar-origin: 100% 50%;
   }
 
-  @media (min-width: 48em) {
-    .carousel--controls-end.carousel--controls-minimal {
-      --stf-carousel-bar-idle: inset(0 0 calc(100% - var(--stf-size-4)) 0 round var(--stf-size-2));
-      --stf-carousel-bar-shift: 0 var(--stf-carousel-bar-travel);
-      --stf-carousel-bar-from: 1 0;
-      --stf-carousel-bar-origin: 50% 0;
-    }
+  .carousel--controls-end.carousel--controls-minimal {
+    --stf-carousel-bar-idle: inset(0 0 calc(100% - var(--stf-size-4)) 0 round var(--stf-size-2));
+    --stf-carousel-bar-shift: 0 var(--stf-carousel-bar-travel);
+    --stf-carousel-bar-from: 1 0;
+    --stf-carousel-bar-origin: 50% 0;
+  }
 
-    .carousel--controls-end.carousel--controls-minimal .carousel__dots {
-      direction: ltr;
-    }
+  .carousel--controls-end.carousel--controls-minimal .carousel__dots {
+    direction: ltr;
   }
 
   @media (width < 48em) {
+    .carousel--controls-end:not([aria-roledescription]):defined .carousel__track {
+      flex-direction: row;
+      overflow: auto hidden;
+      scroll-snap-type: x mandatory;
+    }
+
     :is(.carousel--controls-end, [data-progress]).carousel--controls-minimal {
       --stf-carousel-dot-size: min(var(--stf-size-24), max(var(--stf-container-xs) * 0.075, 7cqi));
       --stf-carousel-button-fit: min(var(--stf-size-36), max(var(--stf-container-xs) * 0.1125, 12cqi));
       --stf-carousel-bar-travel: min(var(--stf-size-56) - var(--stf-size-4), max(var(--stf-container-xs) * 0.075, 100cqi - var(--stf-container-xs) * 0.775));
+    }
+
+    .carousel--controls-end.carousel--controls-minimal {
+      --stf-carousel-dot-size: min(var(--stf-size-24), max(var(--stf-container-xs) * 0.075, 7cqw));
     }
 
     :is(.carousel--controls-end, [data-progress]).carousel--controls-minimal .carousel__controls {

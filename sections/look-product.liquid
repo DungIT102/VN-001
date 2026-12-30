@@ -36,7 +36,7 @@
   </div>
 
   <div class="s-look-product__info">
-    <h2 class="s-look-product__title body-base" id="LookProductTitle-{{ product.id }}">{{ product.title | escape }}</h2>
+    <h2 class="s-look-product__title body-lg" id="LookProductTitle-{{ product.id }}">{{ product.title | escape }}</h2>
 
     <div class="s-look-product__price">
       {%- render 'product-price', product: product, variant: current_variant, text_class: 'body-md', compare_class: 'body-sm' -%}
@@ -99,9 +99,9 @@
   narrow screen it gives width to the column, which keeps 12em beside it; with enlarged text that no longer fits, the
   photo stops at 5rem or more and the column (basis 11.5em, under the reserved 12em so that rounding cannot wrap it)
   drops below.
-  .s-look-product__title: the h2 takes the body-base preset class instead of the h2 size. anywhere, not the break-word
+  .s-look-product__title: the h2 takes the body-lg preset class instead of the h2 size. anywhere, not the break-word
   of headings: a long word would otherwise widen the column past the window. Two classes, so that uppercase beats
-  text-transform of .body-base (base.css) whatever the order the style sheets load in.
+  text-transform of .body-lg (base.css) whatever the order the style sheets load in.
   [aria-busy='true'] .s-look-product__price: while another variant loads (look-view.js marks the column) the price of the
   one before is hidden and keeps its place. The box is this section's own, so the class of product-price is not styled.
   .s-look-product__select: no frame by design, forced colors get one back. It keeps the scheme ground, which the open list

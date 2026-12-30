@@ -1,6 +1,7 @@
 /* collection-tabs: upgrades the collection links of the collection tabs section into ARIA tabs (tab behaviour: product-tabs.js)
    and fills each panel on demand with the collection-tab-cards section of its collection. Until it upgrades, and when
-   product-tabs.js cannot load, the tabs stay plain links.
+   product-tabs.js cannot load, the tabs stay plain links. Once the section is near (whenNear), the cards of the
+   tab after the selected one are fetched ahead.
    State: data-upgraded on the root, data-busy on the loading tab, aria-busy on the panel box, data-state on a panel
    ('ready' | 'empty' | 'error'; none = not loaded). */
 const CARDS_SECTION = 'collection-tab-cards';
@@ -19,9 +20,11 @@ async function fetchCards(tab, { limit, sizes, signal }) {
   url.searchParams.set('section_id', CARDS_SECTION);
   const response = await fetch(url, { signal });
   if (response.status === 429) isThrottled = true;
+  // Read whatever the status: a body left unread holds its connection open, and the page never goes idle.
+  const body = await response.text();
   if (!response.ok) return null;
   // Replaced before parsing: ids, names and label targets of the cards must be unique per tab on the page.
-  const html = (await response.text()).replaceAll(ID_PLACEHOLDER, () => tab.id);
+  const html = body.replaceAll(ID_PLACEHOLDER, () => tab.id);
   const list = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-collection-tab-cards]');
   if (!list) return null;
   const cards = [...list.children].slice(0, limit);
@@ -67,6 +70,45 @@ function revealTab(list, tab) {
   else if (own.right > row.right - inset) list.scrollBy({ left: own.right - row.right + inset });
 }
 
+/* Calls run() once: after "load" and the first scroll, when the element is one screen away or nearer. Never with
+   data saver. The signal takes every listener and the observer away. The same gate is in video-player.js and
+   shoppable-gallery.js; only shoppable-gallery.js leaves data saver to run(). */
+function whenNear(element, signal, run) {
+  if (navigator.connection?.saveData) return;
+  const gate = new AbortController();
+  const options = { passive: true, signal: gate.signal };
+  let observer = null;
+  let margin = 0;
+  let hasScrolled = false;
+  const stop = () => {
+    observer?.disconnect();
+    gate.abort();
+  };
+  // In px of the screen height ("%" would follow the width), so a new height needs a new observer.
+  const watch = () => {
+    if (margin === innerHeight) return;
+    margin = innerHeight;
+    observer?.disconnect();
+    observer = new IntersectionObserver((entries) => {
+      if (!entries.at(-1).isIntersecting) return;
+      stop();
+      run();
+    }, { rootMargin: `${margin}px 0px` });
+    observer.observe(element);
+  };
+  const arm = () => {
+    if (document.readyState === 'complete' && (hasScrolled || scrollY > 0)) watch();
+  };
+  window.addEventListener('load', arm, options);
+  window.addEventListener('scroll', () => {
+    hasScrolled = true;
+    arm();
+  }, options);
+  window.addEventListener('resize', () => observer && watch(), options);
+  signal.addEventListener('abort', stop, { signal: gate.signal });
+  arm();
+}
+
 const tabOf = (event) => event.target.closest?.('[data-collection-tab]');
 const hasModifier = (event) => event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
 
@@ -101,6 +143,15 @@ class CollectionTabs extends HTMLElement {
     this.recover(); // moved while loading: the selected tab still has no cards
     this.requestedTab?.click();
     this.requestedTab = null;
+    if (!this.hasPrefetchedNext) whenNear(this, signal, () => this.prefetchNext());
+  }
+
+  // Once per element: the tab after the one selected then. A request already on its way or waiting is not dropped for it.
+  prefetchNext() {
+    this.hasPrefetchedNext = true;
+    const tabs = [...this.querySelectorAll('[data-collection-tab]')];
+    const next = tabs[tabs.indexOf(this.selectedTab()) + 1];
+    if (next && !this.ahead && !this.pending) this.prefetch(next);
   }
 
   // Runs again when the element is moved: panels made earlier are kept, with their cards.

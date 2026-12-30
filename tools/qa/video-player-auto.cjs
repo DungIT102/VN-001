@@ -38,6 +38,9 @@ const spy = () => {
   window.__shows = [];
   window.__ls = [];
   window.__obs = { made: 0, off: 0 };
+  // Media events do not bubble: capture them to know which <video> got data.
+  window.__media = [];
+  for (const type of ['progress', 'loadedmetadata']) document.addEventListener(type, (e) => window.__media.push(e.target), true);
   addEventListener('unhandledrejection', (e) => window.__rej.push(String(e.reason)));
   addEventListener('pageshow', (e) => window.__shows.push(e.persisted));
   const add = EventTarget.prototype.addEventListener;
@@ -115,6 +118,10 @@ const show = (p, f) => p.evaluate(([q, part]) => {
   scrollTo({ top: r.top + scrollY - innerHeight + part * r.height, behavior: 'instant' });
 }, [Q, f]);
 const past = (p) => p.evaluate((q) => scrollTo({ top: document.querySelector(q).getBoundingClientRect().bottom + scrollY + 100, behavior: 'instant' }), Q);
+// What the auto player itself has fetched. The click players of the fixture share its mp4 URL and fetch
+// metadata ahead on purpose (assets/video-player.js:82), so requests cannot be counted by URL.
+const own = (p) => video(p, (v) => ({ preload: v.preload, ready: v.readyState, buffered: v.buffered.length, events: window.__media.filter((t) => t === v).length }));
+const nothing = (o) => o.preload === 'none' && o.ready === 0 && o.buffered === 0 && o.events === 0;
 const center = (p) => p.locator(Q).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
 const playing = (p, q = Q) => p.waitForFunction((sel) => {
   const v = document.querySelector(sel).querySelector('video');
@@ -128,6 +135,9 @@ const isHeld = (s) => s.paused && s.state === 'paused' && s.label === 'play';
 const isOn = (s) => !s.paused && s.state === 'playing' && s.label === 'pause';
 const started = async (ctx, opts) => { const p = await fresh(ctx, opts); await center(p); await playing(p); return p; };
 
+const failedNow = (p) => p.waitForFunction((q) => document.querySelector(q).hasAttribute('data-error'), Q, { timeout: 12000 }).then(() => true, () => false);
+const message = (p) => p.evaluate((q) => { const s = document.querySelector(q).querySelector('[data-video-status]'); return s.textContent !== '' && s.textContent === s.dataset.labelError; }, Q);
+
 const CASES = {
   async a1(ctx) {
     const p = await fresh(ctx);
@@ -137,7 +147,8 @@ const CASES = {
     await show(p, 0.15);
     await sleep(1500);
     s = await snap(p);
-    out('a1-15pct-no-start', s.paused && p.__mp4.length === 0, { ratio: s.ratio, state: s.state, mp4: p.__mp4.length });
+    const fetched = await own(p);
+    out('a1-15pct-no-start', s.paused && nothing(fetched), { ratio: s.ratio, state: s.state, fetched, mp4All: p.__mp4.length });
     await show(p, 0.27);
     const on = await playing(p);
     s = await snap(p);
@@ -150,7 +161,8 @@ const CASES = {
     await sleep(600);
     s = await snap(p);
     const frozen = !(await advances(p));
-    out('a1-hidden-below-stops', s.paused && s.state === 'idle' && s.label === 'pause' && frozen, { s });
+    // The name says "Pause" only while playing (assets/video-player.js:116-119).
+    out('a1-hidden-below-stops', s.paused && s.state === 'idle' && s.label === 'play' && frozen, { s });
     await center(p);
     await playing(p);
     s = await snap(p);
@@ -221,7 +233,8 @@ const CASES = {
     await center(p);
     await sleep(2500);
     const a = await snap(p);
-    out('a4-reduced-no-autoplay', isHeld(a) && a.btn && p.__mp4.length === 0, { a, mp4: p.__mp4.length });
+    const fetched = await own(p);
+    out('a4-reduced-no-autoplay', isHeld(a) && a.btn && nothing(fetched), { a, fetched, mp4All: p.__mp4.length });
     await p.locator(`${Q} [data-video-toggle]`).click({ timeout: 8000 });
     await playing(p);
     const b = await snap(p);
@@ -256,7 +269,8 @@ const CASES = {
     await hide(p, false);
     await playing(p);
     const b = await snap(p);
-    out('a5-tab-hidden-shown', a.paused && a.state === 'idle' && a.label === 'pause' && isOn(b), { hidden: a.state, shown: b.state });
+    // Same rule for a hidden tab: idle, so "Play" (assets/video-player.js:116-119, :333).
+    out('a5-tab-hidden-shown', a.paused && a.state === 'idle' && a.label === 'play' && isOn(b), { hidden: a.state, shown: b.state });
     await p.locator(`${Q} [data-video-toggle]`).click({ timeout: 8000 });
     await hide(p, true);
     await hide(p, false);
@@ -271,7 +285,8 @@ const CASES = {
     await p.evaluate(() => { dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); });
     await playing(p);
     const e = await snap(p);
-    out('a5-pagehide-pageshow-simulated', d.paused && d.label === 'pause' && isOn(e), { hide: d.state, show: e.state });
+    // leave() drops "playing" first, so the button reads "Play" (assets/video-player.js:187-190).
+    out('a5-pagehide-pageshow-simulated', d.paused && d.label === 'play' && isOn(e), { hide: d.state, show: e.state });
     await safeGoto(p, `${STORE}/pages/contact`, { waitUntil: 'load' });
     await p.goBack({ waitUntil: 'load' });
     await p.waitForFunction((q) => document.querySelector(q)?.dataset.state, Q, { timeout: 10000 });
@@ -287,12 +302,19 @@ const CASES = {
       const handler = how === 'abort' ? (r) => r.abort() : (r) => r.fulfill({ status: 404, body: '' });
       const p = await fresh(ctx, { routes: [['mp4', MP4, handler]] });
       await center(p);
-      const hidden = await p.waitForFunction((q) => document.querySelector(q).querySelector('[data-video-toggle]').hidden, Q, { timeout: 12000 }).then(() => true, () => false);
+      const reported = await failedNow(p);
       await away(p);
       await sleep(800);
       const s = await snap(p);
       const img = await p.locator(`${Q} img`).first().evaluate((i) => ({ ok: i.complete && i.naturalWidth > 0, h: Math.round(i.getBoundingClientRect().height), vis: getComputedStyle(i).visibility }));
-      out(`a6-${how}`, hidden && !s.btn && s.paused && img.ok && img.h > 0, { s, img, hits: p.__hits.mp4 });
+      // A file that cannot play leaves the button, data-error and the message; a press tries again
+      // (assets/video-player.js:9, :163-183).
+      const words = await message(p);
+      const before = p.__hits.mp4;
+      if (s.btn) await p.locator(`${Q} [data-video-toggle]`).click({ timeout: 8000 });
+      await sleep(1500);
+      const again = { asked: p.__hits.mp4 - before, reported: await failedNow(p) };
+      out(`a6-${how}`, reported && s.btn && s.paused && s.state === 'idle' && s.label === 'play' && words && img.ok && img.h > 0 && again.asked > 0 && again.reported, { s, words, img, again, hits: p.__hits.mp4 });
       await done(p, `a6-${how}`);
     }
     // Focus on the toggle when the file then fails.
@@ -302,9 +324,10 @@ const CASES = {
     await center(p);
     await p.locator(`${Q} [data-video-toggle]`).focus();
     release();
-    await p.waitForFunction((q) => document.querySelector(q).querySelector('[data-video-toggle]').hidden, Q, { timeout: 12000 }).catch(() => {});
+    const reported = await failedNow(p);
     const s = await snap(p);
-    out('a6-focus-kept', !s.btn && s.focus === 'video', { focus: s.focus, btn: s.btn, hits: p.__hits.mp4 });
+    // The button does not leave on a failure (assets/video-player.js:9), so focus stays on it.
+    out('a6-focus-kept', reported && s.btn && s.focus === 'toggle', { reported, focus: s.focus, btn: s.btn, hits: p.__hits.mp4 });
     await done(p, 'a6-focus');
   },
 
@@ -312,20 +335,21 @@ const CASES = {
     // A tall screen keeps v1 and v3 both in view.
     const p = await fresh(ctx, { height: 4000 });
     await playing(p);
-    const v1 = () => p.locator(`${Q1} video`).evaluate((v) => ({ paused: v.paused, muted: v.muted, t: +v.currentTime.toFixed(2) }));
-    await p.locator(`${Q1} [data-video-cover]`).click({ timeout: 8000 });
+    // A click player keeps the sound the server printed (assets/video-player.js:6).
+    const v1 = () => p.locator(`${Q1} video`).evaluate((v) => ({ paused: v.paused, asPrinted: v.muted === v.defaultMuted, t: +v.currentTime.toFixed(2) }));
+    await p.locator(`${Q1} [data-video-toggle]`).click({ timeout: 8000 });
     await playing(p, Q1);
     await sleep(800);
     let s = await snap(p);
     let o = await v1();
-    out('a7-click-player-does-not-stop-auto', isOn(s) && !o.paused && !o.muted, { v3: s.state, ratio: s.ratio, v1: o });
+    out('a7-click-player-does-not-stop-auto', isOn(s) && !o.paused && o.asPrinted, { v3: s.state, ratio: s.ratio, v1: o });
     await p.locator(`${Q} [data-video-toggle]`).click({ timeout: 8000 });
     await p.locator(`${Q} [data-video-toggle]`).click({ timeout: 8000 });
     await playing(p);
     await sleep(500);
     s = await snap(p);
     o = await v1();
-    out('a7-auto-does-not-stop-click-player', isOn(s) && !o.paused && !o.muted, { v3: s.state, v1: o });
+    out('a7-auto-does-not-stop-click-player', isOn(s) && !o.paused && o.asPrinted, { v3: s.state, v1: o });
     await done(p, 'a7');
   },
 

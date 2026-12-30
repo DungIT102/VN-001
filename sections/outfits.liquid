@@ -108,12 +108,12 @@
   </section-tabs>
 
   {%- if outfit_count > 1 -%}
-    <script type="module" src="{{ 'section-tabs.js' | asset_url }}"></script>
+    {% capture late_tag %}<script type="module" src="{{ 'section-tabs.js' | asset_url }}"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
   {%- endif -%}
   {%- if has_product_set -%}
-    <script src="{{ 'product-card.js' | asset_url }}" defer></script>
-    <script type="module" src="{{ 'product-set.js' | asset_url }}"></script>
-    <script type="module" src="{{ 'outfit-set.js' | asset_url }}"></script>
+    {% capture late_tag %}<script src="{{ 'product-card.js' | asset_url }}" defer></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
+    {% capture late_tag %}<script type="module" src="{{ 'product-set.js' | asset_url }}"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
+    {% capture late_tag %}<script type="module" src="{{ 'outfit-set.js' | asset_url }}"></script>{% endcapture %}{% render 'late-script', tag: late_tag %}
     {%- if settings.card_quick_view_show -%}
       {%- comment -%}
         A section cannot know whether another one already printed the quick view shell, and its ids are fixed. Inside a
@@ -198,7 +198,8 @@
 
   .s-outfits:not([data-upgraded]) .s-outfits__tab[aria-current],
   .s-outfits__tab[aria-selected='true'] {
-    text-decoration: underline var(--stf-border-thin);
+    text-decoration: underline;
+    text-decoration-thickness: var(--stf-border-thin);
     text-underline-offset: var(--stf-space-8);
   }
 
@@ -244,7 +245,8 @@
     &:has(:target:nth-child(4)) .s-outfits__tab:nth-child(4),
     &:has(:target:nth-child(5)) .s-outfits__tab:nth-child(5),
     &:has(:target:nth-child(6)) .s-outfits__tab:nth-child(6) {
-      text-decoration: underline var(--stf-border-thin);
+      text-decoration: underline;
+      text-decoration-thickness: var(--stf-border-thin);
       text-underline-offset: var(--stf-space-8);
     }
   }

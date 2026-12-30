@@ -3,7 +3,7 @@
 File: `assets/look-view.js`
 Liên quan: [shoppable-gallery-js.md](shoppable-gallery-js.md) · [shoppable-gallery-liquid.md](shoppable-gallery-liquid.md) · [_gallery-image-liquid.md](_gallery-image-liquid.md) · [look-product-liquid.md](look-product-liquid.md) · [product-form-js.md](product-form-js.md) · [quick-view-js.md](quick-view-js.md) · [quick-view-liquid.md](quick-view-liquid.md) · [video-player-js.md](video-player-js.md) · [overlay-dialog-liquid.md](overlay-dialog-liquid.md) · [impact-map.md](impact-map.md) · kế hoạch `docs/plans/home-upgrade-10.md` mục 10 · task `docs/tasks/home-feedback-2.md`, `docs/tasks/home-feedback-3.md`
 
-Module điều khiển **hộp xem bộ** của một `<shoppable-gallery>`: ảnh hoặc video của bộ, ảnh nhỏ các sản phẩm và cột mua hàng. Nó chỉ được tải khi khách bấm vào một bộ lần đầu. Viết tay. Đây không phải custom element.
+Module điều khiển **hộp xem bộ** của một `<shoppable-gallery>`: ảnh hoặc video của bộ, ảnh nhỏ các sản phẩm và cột mua hàng. Nó được nạp sẵn khi lưới tới gần, nếu chưa thì khi khách bấm một bộ lần đầu; chỉ chạy khi bấm. Viết tay. Đây không phải custom element.
 
 **Trách nhiệm duy nhất:** nội dung và trạng thái của hộp xem bộ. Thêm giỏ là việc của `product-form.js`; riêng ô chọn biến thể của cột điện thoại được xử lý ở đây (mục 2.10).
 
@@ -18,7 +18,7 @@ Module điều khiển **hộp xem bộ** của một `<shoppable-gallery>`: ả
   - mốc 48em phải khớp CSS của hộp (`WIDE_QUERY`).
 
 ```
-shoppable-gallery.js ──import() khi bấm lần đầu──► look-view.js
+shoppable-gallery.js ──importAsset(): sẵn khi tới gần, hoặc khi bấm──► look-view.js
                                                      │ import: product-form.js, product-card.js, video-player.js
                                                      │ fetch ?section_id=quick-view    (từ 48em)
                                                      │ fetch ?section_id=look-product  (dưới 48em)
@@ -34,6 +34,12 @@ shoppable-gallery.js ──import() khi bấm lần đầu──► look-view.js
 | `destroy()` | phương thức | Gỡ listener, ngắt `MutationObserver`, hủy request, đóng hộp |
 
 Người gọi: `shoppable-gallery.js`.
+
+| `root` phải có | Dùng ở |
+|---|---|
+| `importAsset(src)` | Mọi `import()` của file này (`assets/look-view.js:31`, `:165`, `:252`) |
+| `takeMedia(look)` | `showLook()` (`:151`) |
+| `takeHtml(url)` | `productHtml()` (`:266-268`) |
 
 | Thuộc tính đọc trên `root` | Dùng để |
 |---|---|
@@ -63,7 +69,7 @@ Người gọi: `shoppable-gallery.js`.
 ### 2.1 Mở hộp ngay, sản phẩm về sau
 - **Vấn đề:** chờ mạng rồi mới mở thì cú bấm trông như không ăn.
 - **Giải pháp:** `showLook()` chép `template` của bộ (ảnh, video, ảnh nhỏ) rồi gọi `showModal()`. Cột sản phẩm được tải sau; vùng status nói "đang tải".
-- **Ưu điểm:** hộp hiện ngay; trước khi bấm không tải `look-view.js`, video hay ảnh của hộp.
+- **Ưu điểm:** hộp hiện ngay; lúc tải trang chưa tải gì của hộp (tải sẵn chỉ bắt đầu sau khi cuộn tới gần, mục 2.12).
 - **Nhược điểm:** cột sản phẩm trống một lúc; CSS của section phải chừa sẵn chiều cao.
 - Danh sách bộ để lên/xuống chỉ gồm `[data-look]` **có** `[data-look-template]`, tức bộ mở cửa sổ: từ 2 sản phẩm, hoặc đúng 1 sản phẩm **có video** (`home-feedback-4`). Cả hai đều tính vào "Look x of n". Bộ 1 sản phẩm không video là link thường, không tính.
 - Bộ 1 sản phẩm có video không có ảnh nhỏ sản phẩm: `showLook()` lấy sản phẩm từ `href` của `[data-look-open]`. Lý do mở cửa sổ (quyết định người dùng 28-12, phương án B): cửa sổ là chỗ duy nhất khách xem và dừng được video. **Mất:** bấm vào bộ đó không đi thẳng tới trang sản phẩm nữa.
@@ -132,6 +138,19 @@ Mỗi lần `showProduct()` tạo `AbortController` mới, hủy cái cũ (bỏ 
 ### 2.11 Qua mốc 48em khi đang mở
 `matchMedia(WIDE_QUERY)` đổi thì `redraw()` tải lại cùng sản phẩm bằng bố cục kia, lấy `variant` từ input `id` để giữ biến thể. Chờ nếu đang thêm giỏ. **Chấp nhận:** xoay máy khi ô màu của `quick-view` đang chờ thì về biến thể trước.
 
+### 2.12 Dùng lại thứ đã tải sẵn
+File này **không tự tải sẵn** gì. Lúc nào, tải gì, khi nào không (`saveData`, giảm chuyển động, 429) do `shoppable-gallery.js` quyết: [shoppable-gallery-js.md](shoppable-gallery-js.md) mục 2.4.
+
+| Bước lúc bấm | Có sẵn | Không có hoặc hỏng |
+|---|---|---|
+| Media của bộ (`:151`) | Đặt chính phần tử đã chuẩn bị vào hộp, video đang tải dở | Chép từ `<template>` |
+| HTML sản phẩm đầu (`:253`, `:266-268`) | Chờ đúng lượt gọi lúc `pointerdown`, không gọi lần hai | Lượt sẵn lỗi cho `null`: `form.fetchHtml` gọi mới; lượt mới lỗi mới rời trang (mục 2.4) |
+| Module (`:31`, `:165`, `:252`) | `import()` trả ngay | `importAsset` thử lại bằng URL mới, rồi mới theo bảng mục 2.4 |
+
+- **Được:** không tải hai lần. **Mất:** `root` thành hợp đồng ba phương thức, đổi một phía thì gãy.
+- Qua mốc 48em giữa `pointerdown` và lúc mở thì URL khác, `takeHtml` không trả gì và hộp gọi mới.
+- Đổi sản phẩm trong khi còn chờ: `signal.aborted` chặn sản phẩm cũ hiện ra (`:254`).
+
 ## 3. Video
 `stopVideos()` không chỉ `pause()`: nó gỡ `source`, `src` rồi `load()` để ngừng tải. `poster` vẫn còn trong lúc hộp đóng.
 
@@ -147,7 +166,7 @@ Mỗi lần `showProduct()` tạo `AbortController` mới, hủy cái cũ (bỏ 
 ## 5. Byte và kết quả kiểm
 | Đo | Giá trị | Ghi chú |
 |---|---|---|
-| Minified + gzip | 2.966 B | Sau sửa G1–G3 (trước Task.03: 2.114 B; sau Task.03: 2.783 B). Sau đó chỉ dời một chú thích |
+| Minified + gzip | 3.011 B | 29-12, `docs/tasks/home-feedback-5.md`, sau Task.V03 (trước đó 2.966 B) |
 | Raw, minified | chưa đo lại | |
 
 `tools/qa/home-feedback-3.cjs` trên theme dev, sau K1–K4: FAIL=0 ở Chromium, Firefox, WebKit, 375 và 1440. Sau sửa V: Chromium 375 và 1440 FAIL=0.
@@ -162,8 +181,9 @@ Mỗi lần `showProduct()` tạo `AbortController` mới, hủy cái cũ (bỏ 
 7. Bấm 5 ảnh nhỏ liên tiếp trên mạng chậm: chỉ sản phẩm cuối được hiện.
 8. Đóng hộp khi video đang chạy: video dừng, focus về ảnh đã bấm.
 9. `node tools/qa/home-feedback-4.cjs <engine> 375` (theme dev, ca "one" cần `templates/index.qa-hf4.json`): bộ 1 sản phẩm có video mở hộp, video tắt tiếng và có nút, không ảnh nhỏ, Esc trả focus; FAIL=0. Thiếu template thì script in CHƯA KIỂM.
+10. `node tools/qa/hf5-look-video.cjs chromium reuse,k1-reuse,broken,k1-fail`: FAIL=0 (dùng lại phần tử và HTML; lỗi thì vẫn mở được). iPhone thật: CHƯA KIỂM.
 
-Cập nhật tài liệu này khi: đổi markup hộp hoặc `template`, cấu trúc `quick-view.liquid` hoặc `look-product.liquid`, export của `product-form.js`, mốc 48em, hoặc trả xong nợ ở mục 2.6, 2.9.
+Cập nhật tài liệu này khi: đổi hợp đồng `importAsset`/`takeMedia`/`takeHtml`, đổi markup hộp hoặc `template`, cấu trúc `quick-view.liquid` hoặc `look-product.liquid`, export của `product-form.js`, mốc 48em, hoặc trả xong nợ ở mục 2.6, 2.9.
 
 ## Câu hỏi mở
 - `stopVideos` và `loadQuickAdd` bị ghi là trùng lặp cần refactor (đợt `home-upgrade-10`). File nào giữ bản chung?

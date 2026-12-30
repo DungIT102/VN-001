@@ -262,7 +262,7 @@
   - .site-header__logo-image--transparent: default hide; Task.04 shows it in the transparent state
   - .site-header__logo-image: = schema default 85px; keep in sync
   - @media (prefers-reduced-motion: no-preference): Hidden on scroll down: wrapper slides away (compositor only)
-  - body:has(main > .shopify-section:first-child [data-transparent-header-ready]): Transparent over the first section. Fixed negative margin keeps the box identical to solid (CLS 0).
+  - body:has(main > .shopify-section:first-child [data-transparent-header-ready]): Transparent over the first section. Fixed negative margin keeps the box identical to solid (CLS 0). The extra 1px makes the first section overlap the bar above, so a section laid out 1px low leaves no light line under that bar: seen on iOS 16, cause not confirmed.
   - @media (forced-colors: none): forced-colors: system colors take over, keep the scrim and logo swap out of it
   - .site-header:not([data-stuck], :has(~ .menu-drawer--below[open])): FIX-28: the Below dialog is a later sibling of site-header in the same section; while it is open the header is solid again (scheme background, text and logo), the negative margin stays so the box does not move.
   - .site-header__bar--mobile-*, .site-header__bar--desktop-*: PRD-04c layouts. DOM order already matches the visual order (no order property). Below 48em the mobile modifier rules; 48em-74.99em every desktop layout looks like drawer (grid, extra search and end Menu hidden); from 75em the desktop modifier rules and the Menu button is hidden except for drawer. display none removes hidden copies from the Tab order.
@@ -571,7 +571,7 @@
 
   body:has(main > .shopify-section:first-child [data-transparent-header-ready]) {
     .shopify-section:has(> site-header) {
-      margin-bottom: calc(-1 * var(--stf-sh-height, var(--stf-size-56)));
+      margin-bottom: calc(-1 * var(--stf-sh-height, var(--stf-size-56)) - var(--stf-size-1));
     }
 
     @media (forced-colors: none) {

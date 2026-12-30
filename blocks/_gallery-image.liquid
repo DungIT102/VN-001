@@ -2,16 +2,19 @@
   One look of the shoppable-gallery section, as a list item: an image, a video, or both. With one product and no video
   it is a plain link to it. From two products, or with a video and one product, it is a link to the first product that
   the section script turns into a button opening the look window, filled from the <template> printed here; from two
-  products the link also shows their number. The image prints the media tokens that the section replaces (the images in
-  the template must not: they keep their own sizes and loading). Without image and video, printed in the theme editor
-  only.
+  products the link also shows their number. The image prints the media tokens that the section replaces. The images in
+  the template keep their own sizes and loading, except the cover under a video, which prints the sizes token so that the
+  browser picks the file the grid already loaded. Without image and video, printed in the theme editor only.
+  Below 48em, mobile_video plays instead of video; left empty, phones play the main one, and mobile_video filled alone
+  serves every screen.
 
   @example
   {%- content_for 'blocks' -%}
 {%- enddoc -%}
 
 {%- liquid
-  assign video = block.settings.video
+  assign video = block.settings.video | default: block.settings.mobile_video
+  assign phone_video = block.settings.mobile_video | default: block.settings.video
   assign cover = block.settings.image
   if cover == blank
     assign cover = video.preview_image
@@ -51,6 +54,9 @@
     assign image_sizes_token = 'media-sizes-landscape'
   endif
 
+  # Shared by the grid image and the cover under the video in the window: both have to resolve to the same file.
+  assign cover_widths = '180, 270, 360, 550, 750, 900, 1100, 1500, 1800'
+
   # On a linked look the hidden text names the link, so the picture adds nothing to it.
   assign grid_alt = image_alt
   if product_count > 0
@@ -74,7 +80,11 @@
 {%- capture large_video_url -%}
   {%- render 'video-source', video: video, max_short_side: 1080 -%}
 {%- endcapture -%}
+{%- capture phone_video_url -%}
+  {%- render 'video-source', video: phone_video, max_short_side: 720 -%}
+{%- endcapture -%}
 {%- assign video_url = video_url | strip -%}
+{%- assign phone_video_url = phone_video_url | strip | default: video_url -%}
 {%- assign large_video_url = large_video_url | strip -%}
 
 {%- liquid
@@ -91,7 +101,7 @@
 
 {%- capture image_html -%}
   {%- if cover != blank -%}
-    {{- cover | image_url: width: 1800 | image_tag: class: 'b-gallery-image__image', alt: grid_alt, widths: '180, 270, 360, 550, 750, 900, 1100, 1500, 1800', sizes: image_sizes_token, loading: 'media-loading' -}}
+    {{- cover | image_url: width: 1800 | image_tag: class: 'b-gallery-image__image', alt: grid_alt, widths: cover_widths, sizes: image_sizes_token, loading: 'media-loading' -}}
   {%- elsif has_picture -%}
     {{- 'product-1' | placeholder_svg_tag: 'b-gallery-image__image' -}}
   {%- endif -%}
@@ -146,6 +156,13 @@
     <template data-look-template>
       <div class="b-gallery-image__look-media" data-look-media>
         {%- if large_video_url != blank -%}
+          {%- if cover != blank -%}
+            {%- comment -%}
+              Lies under the video until it has a picture. Same widths and sizes token as the grid image, so no new file.
+              Loading is a literal: media-tokens would turn the token into lazy, this not being the first image it meets.
+            {%- endcomment -%}
+            {{- cover | image_url: width: 1800 | image_tag: class: 'b-gallery-image__look-image b-gallery-image__look-cover', alt: '', widths: cover_widths, sizes: image_sizes_token, loading: 'eager' -}}
+          {%- endif -%}
           <video-player class="b-gallery-image__player" data-mode="auto">
             <video
               class="b-gallery-image__player-video"
@@ -159,8 +176,8 @@
               {%- endif %}
               aria-label="{{ media_description | escape }}"
             >
-              {%- if video_url != large_video_url -%}
-                <source media="(max-width: 47.99em)" src="{{ video_url }}" type="video/mp4">
+              {%- if phone_video_url != large_video_url -%}
+                <source media="(max-width: 47.99em)" src="{{ phone_video_url }}" type="video/mp4">
               {%- endif -%}
               <source src="{{ large_video_url }}" type="video/mp4">
             </video>
@@ -180,8 +197,8 @@
           </video-player>
         {%- elsif cover != blank -%}
           {%- comment -%}
-            Literal sizes and loading: media-tokens must not reach this image. A landscape photo cropped by the upright
-            frame needs about 1.875 times the width of the frame.
+            Literal sizes and loading: this photo fills the window, so media-tokens must not reach it.
+            A landscape photo cropped by the upright frame needs about 1.875 times the width of the frame.
           {%- endcomment -%}
           {%- liquid
             assign large_sizes = '(min-width: 75em) 600px, (min-width: 48em) 58vw, 100vw'
@@ -223,6 +240,9 @@
             tabindex="-1"
             aria-hidden="true"
           >
+            {%- if phone_video_url != video_url -%}
+              <source media="(max-width: 47.99em)" src="{{ phone_video_url }}" type="video/mp4">
+            {%- endif -%}
             <source src="{{ video_url }}" type="video/mp4">
           </video>
           {%- render 'icon', name: 'play', class: 'b-gallery-image__play' -%}
@@ -250,6 +270,8 @@
   white photo, the transparent border draws its edge in forced colors.
   .b-gallery-image__badge: black on white whatever the photo, inverted on hover.
   .b-gallery-image__look-media: fills the media column of the look window of the section.
+  .b-gallery-image__look-cover: the cover under the video, seen until the video has a picture; without it iPhone shows
+  white.
   .b-gallery-image__toggle: video-player.js writes data-state and removes hidden.
   .b-gallery-image__player [data-video-status]: visually hidden until the file fails (data-error), then shown at the
   top of the frame, clear of the toggle below and of the 44px column of the close and step buttons of the window at the
@@ -366,6 +388,11 @@
     object-fit: cover;
   }
 
+  .b-gallery-image__look-cover {
+    position: absolute;
+    inset: 0;
+  }
+
   .b-gallery-image__toggle {
     position: absolute;
     inset: auto auto var(--stf-space-16) var(--stf-space-16);
@@ -466,6 +493,12 @@
       "id": "video",
       "label": "t:shoppable_gallery.image_block.settings.video.label",
       "info": "t:shoppable_gallery.image_block.settings.video.info"
+    },
+    {
+      "type": "video",
+      "id": "mobile_video",
+      "label": "t:shoppable_gallery.image_block.settings.mobile_video.label",
+      "info": "t:shoppable_gallery.image_block.settings.mobile_video.info"
     },
     {
       "type": "product_list",
