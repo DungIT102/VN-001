@@ -629,7 +629,12 @@
   assign sh_icon = section.settings.icon_size
 -%}
 {%- comment -%} 85 / 70 / 16 must match the schema defaults of logo_width, logo_width_mobile, icon_size {%- endcomment -%}
-{%- assign sh_text = section.settings.transparent_text | color_to_hex -%}
+{%- assign sh_text = settings.slideshow_color_scheme.settings.text | color_to_hex -%}
+{%- assign sh_text_brightness = sh_text | color_brightness -%}
+{%- comment -%} The header lies over a darkened slide: a blank or dark colour (brightness 125 or less) would not be read. {%- endcomment -%}
+{%- if sh_text == blank or sh_text_brightness <= 125 -%}
+  {%- assign sh_text = '#ffffff' -%}
+{%- endif -%}
 {%- assign sh_overlay = section.settings.transparent_overlay -%}
 {%- if sh_logo_w != 85 or sh_logo_wm != 70 or sh_icon != 16 or sh_text != '#ffffff' or sh_overlay != 0 -%}
   {%- style -%}
@@ -826,12 +831,6 @@
     {
       "type": "paragraph",
       "content": "t:site_header.paragraphs.transparent"
-    },
-    {
-      "type": "color",
-      "id": "transparent_text",
-      "label": "t:site_header.settings.transparent_text.label",
-      "default": "#ffffff"
     },
     {
       "type": "image_picker",

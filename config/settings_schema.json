@@ -296,6 +296,12 @@
             "default": "#1c1c1c"
           },
           {
+            "type": "color",
+            "id": "video_play",
+            "label": "t:settings.video_play",
+            "default": "#ff0000"
+          },
+          {
             "type": "header",
             "content": "t:content.primary_button"
           },
@@ -390,6 +396,13 @@
             "default": "#641723"
           },
           {
+            "type": "color",
+            "id": "product_photo_background",
+            "label": "t:settings.product_photo_background",
+            "info": "t:info.match_product_photo_background",
+            "default": "#f0f0f0"
+          },
+          {
             "type": "header",
             "content": "t:content.semantics"
           },
@@ -442,6 +455,13 @@
       },
       {
         "type": "color_scheme",
+        "id": "sections_color_scheme",
+        "label": "t:settings.sections_color_scheme",
+        "info": "t:info.applies_to_content_sections",
+        "default": "scheme-1"
+      },
+      {
+        "type": "color_scheme",
         "id": "header_color_scheme",
         "label": "t:settings.header_color_scheme",
         "default": "scheme-1"
@@ -462,6 +482,7 @@
         "type": "color_scheme",
         "id": "slideshow_color_scheme",
         "label": "t:settings.slideshow_color_scheme",
+        "info": "t:info.slideshow_color_scheme",
         "default": "scheme-2"
       },
       {

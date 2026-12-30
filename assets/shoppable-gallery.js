@@ -1,19 +1,16 @@
 /* shoppable-gallery: what a look grid needs on load. Without it every look is a plain link to its first product.
    The links become buttons of the look window (look-view.js, imported on the first press); a mouse over a look plays its
-   video, marked with data-playing on [data-look] for the stylesheet.
-   Ahead of a press, once the section is near (whenNear): the window's files, the window's video of the most exposed look
-   that has one (a detached element that look-view.js takes over, takeMedia) and the product HTML of the most exposed
-   look. A press, a mouse over a look, the window opening and its next and previous (warm) put a look's products first.
-   Product HTML is asked for ahead one at a time and kept here, by URL (productHtml, keptHtml), until an add of the
-   product is tried (dropProduct), the page is left or the element is removed. A cart change drops all of it and, with the
-   section still near or its window open, asks again. Data saver leaves only look-view.js, video-player.js and what a
-   press asks for; reduced motion leaves no video. */
+   video, marked with data-playing on [data-look] for the stylesheet. A pressed link carries aria-busy until the window
+   has its files.
+   Ahead of a press, once the section is near (whenNear): the window's files, and for the most exposed look the first
+   photos of its set and, when it has one, its video (a detached element that look-view.js takes over, takeMedia). A
+   mouse over a look asks for its photos too. Data saver leaves only look-view.js, video-player.js and what a press asks
+   for; reduced motion leaves no video. */
 const TAG = 'shoppable-gallery';
-const WIDE_QUERY = '(min-width: 48em)'; // as in look-view.js and, for the video <source>, in the template
+const WIDE_QUERY = '(min-width: 48em)'; // as for the video <source> in the template
 const AHEAD_PRELOAD = 'metadata';
 const EXPOSURE_STEPS = Array.from({ length: 21 }, (_, step) => step / 20);
-const AHEAD_SWITCH_MS = 200; // after the last change of what shows or of the cart: several in a row ask once
-let isRateLimited = false; // a 429 to one section of the page stops the requests ahead of all of them
+const AHEAD_SWITCH_MS = 200; // after the last change of what shows: several in a row ask once
 const failedImports = new Map(); // src -> how often its import failed, for every section of the page
 
 const savesData = () => navigator.connection?.saveData === true;
@@ -69,23 +66,6 @@ const whenNear = (element, signal, run) => {
   arm();
 };
 
-// the body is read whatever the status, or the connection stays busy
-const readHtml = (url, signal) =>
-  fetch(url, { signal })
-    .then(async (response) => {
-      const text = await response.text();
-      if (response.status === 429) isRateLimited = true;
-      return response.ok ? text : null;
-    })
-    // safe to ignore: null is not kept; a press asks again, then leads to the product page
-    .catch(() => null);
-
-const productHrefs = (look) => {
-  const buttons = look.querySelector('[data-look-template]').content.querySelectorAll('[data-look-product]');
-  if (!buttons.length) return [look.querySelector('[data-look-open]').href];
-  return Array.from(buttons, (button) => button.dataset.productUrl);
-};
-
 // a <video> that failed before video-player.js could listen (the test is the one of that file)
 const isBroken = ({ error, networkState, currentSrc }) =>
   Boolean(error) || (networkState === HTMLMediaElement.NETWORK_NO_SOURCE && currentSrc !== '');
@@ -119,29 +99,11 @@ if (!customElements.get(TAG)) {
       this.wide = matchMedia(WIDE_QUERY);
       this.exposure = new Map();
       this.readied = new WeakSet(); // looks whose video was made ready at least once
-      this.html = new Map(); // section URL -> the HTML of a product, or the request still running
-      this.htmlAbort = new AbortController();
-      this.queue = []; // section URLs to ask for ahead, the next one first
-      this.warmedLook = null;
-      this.listen(this, 'pointerdown', (event) => this.onPress(event));
-      this.listen(this.wide, 'change', () => {
-        this.warmedLook = null; // the other section of each product
-        this.redoVideo(); // the other <source>
-      });
+      this.copied = new WeakSet(); // looks whose first photos were asked for
+      this.listen(this.wide, 'change', () => this.redoVideo()); // the other <source>
       this.listen(document, 'visibilitychange', () => this.redoVideo());
-      this.listen(document, 'cart:updated', () => {
-        this.dropHtml(); // stock and prices may have changed
-        this.cartTimer = setTimeout(() => this.warmAgain(), AHEAD_SWITCH_MS);
-      });
-      this.listen(window, 'pagehide', () => {
-        this.dropVideo();
-        this.dropHtml();
-      });
-      this.listen(window, 'pageshow', (event) => {
-        // back from BFCache: what a waiting press asked for on the way out would be old
-        if (event.persisted) this.dropHtml();
-        this.prepare();
-      });
+      this.listen(window, 'pagehide', () => this.dropVideo());
+      this.listen(window, 'pageshow', () => this.prepare());
       if (!this.querySelector('[data-look-template]')) return;
       whenNear(this, this.abort.signal, () => {
         this.loadFiles();
@@ -154,7 +116,6 @@ if (!customElements.get(TAG)) {
       this.exposureObserver?.disconnect();
       this.exposureObserver = null;
       this.dropVideo();
-      this.dropHtml();
       this.stopPreviews();
       this.view?.destroy();
       this.view = null;
@@ -163,6 +124,7 @@ if (!customElements.get(TAG)) {
       this.querySelectorAll('[data-look-open]').forEach((link) => {
         link.removeAttribute('role');
         link.removeAttribute('aria-haspopup');
+        link.removeAttribute('aria-busy');
       });
     }
 
@@ -191,15 +153,27 @@ if (!customElements.get(TAG)) {
     }
 
     openLook(link, detail) {
+      if (link.hasAttribute('aria-busy')) return; // pressed again while the files are on their way
       const { signal } = this.abort;
+      link.setAttribute('aria-busy', 'true');
       this.stopPreviews();
-      importAsset(this.dataset.lookViewSrc)
-        .then(({ createLookView }) => {
+      // the window opens with its files run, so no press in it is lost; each of them failing has its own way out: the
+      // form posts to the cart, the thumbnails are links
+      Promise.all([importAsset(this.dataset.lookViewSrc), Promise.allSettled(this.windowFiles())])
+        .then(([{ createLookView }]) => {
           if (signal.aborted) return;
           this.view ||= createLookView(this);
           this.view.open(link, detail);
         })
-        .catch(() => location.assign(link.href)); // the link still leads to the product
+        .catch(() => location.assign(link.href)) // the link still leads to the product
+        .finally(() => link.removeAttribute('aria-busy'));
+    }
+
+    // what the set in the window runs on; product-card.js may be on the page already, as a plain script of a section
+    windowFiles() {
+      const { productCardSrc, productSetSrc, outfitSetSrc, productTabsSrc } = this.dataset;
+      const sources = [!window.productCardQuickAdd && productCardSrc, productSetSrc, outfitSetSrc, productTabsSrc];
+      return sources.filter(Boolean).map((src) => importAsset(src));
     }
 
     // for look-view.js: one record of failed imports for the files asked ahead and at the press
@@ -207,7 +181,7 @@ if (!customElements.get(TAG)) {
       return importAsset(src);
     }
 
-    // the looks of the window: a look of one product and no video is a plain link without a template
+    // the looks of the window, in page order: look-card prints a template for every look it prints
     templateLooks() {
       return Array.from(this.querySelectorAll('[data-look]')).filter((look) => look.querySelector('[data-look-template]'));
     }
@@ -217,12 +191,12 @@ if (!customElements.get(TAG)) {
     }
 
     loadFiles() {
-      const { lookViewSrc, productFormSrc, videoPlayerSrc } = this.dataset;
+      const { lookViewSrc, videoPlayerSrc } = this.dataset;
       const sources = [lookViewSrc];
-      if (!savesData()) sources.push(productFormSrc);
       if (!customElements.get('video-player') && this.videoLooks().length) sources.push(videoPlayerSrc);
+      const requests = sources.map((src) => importAsset(src)).concat(savesData() ? [] : this.windowFiles());
       // safe to ignore: the press imports the file again and handles its failure
-      sources.forEach((src) => importAsset(src).catch(() => {}));
+      requests.forEach((request) => request.catch(() => {}));
     }
 
     // No margin: whenNear has decided when; which look is decided by what shows in the window itself
@@ -243,26 +217,23 @@ if (!customElements.get(TAG)) {
     }
 
     prepare() {
-      this.warmExposed();
+      // nothing before the first observation: the section is not near yet
+      if (!this.exposure.size || document.hidden || this.querySelector('dialog[open]')) return;
+      this.prepareImages(this.mostExposed(this.templateLooks()));
       this.prepareVideo();
     }
 
-    warmExposed() {
-      // nothing before the first observation: the section is not near yet
-      if (!this.exposure.size || document.hidden || this.querySelector('dialog[open]')) return;
-      const look = this.mostExposed(this.templateLooks());
-      // one that does not show replaces nothing
-      if (!look || look === this.warmedLook || (this.warmedLook && !this.exposure.get(look))) return;
-      this.warmedLook = look;
-      this.warm(look, false);
-    }
-
-    // after a cart change: the look of the open window (its column stays as it is), else the one showing, if still near
-    warmAgain() {
-      if (this.querySelector('dialog[open]')) return this.warm(this.lastLook, false);
-      const { top, bottom } = this.getBoundingClientRect();
-      // one screen away or nearer, as whenNear; farther, the observer of exposure asks once it shows again
-      if (bottom >= -innerHeight && top <= 2 * innerHeight) this.warmExposed();
+    // the photos the window shows first; copies with the same srcset and sizes, so that it picks the same files
+    prepareImages(look) {
+      const template = look?.querySelector('[data-look-template]');
+      if (!template || savesData() || this.copied.has(look)) return;
+      this.copied.add(look);
+      template.content.querySelectorAll('[data-set-item]:first-child img, [data-outfit-tabs] img').forEach((image) => {
+        const copy = new Image();
+        copy.sizes = image.getAttribute('sizes');
+        copy.srcset = image.getAttribute('srcset');
+        copy.src = image.getAttribute('src');
+      });
     }
 
     prepareVideo() {
@@ -295,7 +266,7 @@ if (!customElements.get(TAG)) {
 
     // the window may have kept the look now showing from being made ready
     prepareAfterClose() {
-      this.warmExposed();
+      this.prepareImages(this.mostExposed(this.templateLooks()));
       if (!this.readied.has(this.mostExposed(this.videoLooks()))) this.prepareVideo();
     }
 
@@ -328,94 +299,11 @@ if (!customElements.get(TAG)) {
       return this.buildMedia(look);
     }
 
-    onPress(event) {
-      const link = event.target.closest('[data-look-open]');
-      if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      this.warm(link.closest('[data-look]'));
-    }
-
-    // Puts the products of a look at the head of the queue of requests ahead, then, with neighbours, the first product of
-    // the next and of the previous look. To turn the requests ahead off, return at the top of this method.
-    warm(look, withNeighbours = true) {
-      this.lastLook = look; // while the window is open: the look it shows
-      if (savesData() || isRateLimited) return;
-      const looks = this.templateLooks();
-      const index = looks.indexOf(look);
-      if (index < 0) return;
-      const neighbours = withNeighbours ? [looks[index + 1], looks[index - 1]].filter(Boolean) : [];
-      const hrefs = [...productHrefs(look), ...neighbours.map((other) => productHrefs(other)[0])];
-      const urls = hrefs.map((href) => this.sectionUrl(href)).filter(Boolean);
-      this.queue = [...new Set([...urls, ...this.queue])];
-      this.askAhead();
-    }
-
-    // the URL look-view.js builds (productSectionUrl of product-form.js): the key of what is kept
-    sectionUrl(href) {
-      const url = new URL(href, location.href);
-      if (url.origin !== location.origin) return null;
-      url.searchParams.set('section_id', this.wide.matches ? 'quick-view' : 'look-product');
-      return url.href;
-    }
-
-    // one request ahead at a time; a press does not wait in this queue (productHtml)
-    async askAhead() {
-      if (this.isAsking) return;
-      this.isAsking = true;
-      while (this.queue.length && !isRateLimited) {
-        const url = this.queue.shift();
-        if (!this.html.has(url)) await this.requestHtml(url);
-      }
-      this.isAsking = false;
-    }
-
-    requestHtml(url) {
-      const request = readHtml(url, this.htmlAbort.signal).then((html) => {
-        // dropped meanwhile, or a failure: nothing is kept
-        if (this.html.get(url) !== request) return html;
-        if (html === null) this.html.delete(url);
-        else this.html.set(url, html);
-        return html;
-      });
-      this.html.set(url, request);
-      return request;
-    }
-
-    // for look-view.js: the HTML when it is here already, so that it can be shown in the same task
-    keptHtml(url) {
-      const kept = this.html.get(url);
-      return typeof kept === 'string' ? kept : undefined;
-    }
-
-    // for look-view.js: kept, running or asked for now; null when it cannot be had
-    async productHtml(url) {
-      const kept = this.html.get(url);
-      const { htmlAbort } = this;
-      const html = await (kept ?? this.requestHtml(url));
-      // one that was already running failed, or all was dropped on the way (the cart changed): ask again for this press
-      const isWorthAsking = html === null && this.isConnected && (kept || htmlAbort !== this.htmlAbort);
-      return isWorthAsking ? this.productHtml(url) : html;
-    }
-
-    // for look-view.js: an add of this product is tried, its kept stock may be wrong. A running answer is not kept either
-    dropProduct(href) {
-      const { pathname } = new URL(href, location.href);
-      [...this.html.keys()].filter((url) => new URL(url).pathname === pathname).forEach((url) => this.html.delete(url));
-    }
-
-    dropHtml() {
-      clearTimeout(this.cartTimer);
-      this.htmlAbort.abort();
-      this.htmlAbort = new AbortController();
-      this.html.clear();
-      this.queue = [];
-      this.warmedLook = null;
-    }
-
     onHover(event, isEntering) {
       if (event.pointerType !== 'mouse') return; // a tap opens the look, it is not a hover
       const look = event.target.closest('[data-look]');
       if (!look || look.contains(event.relatedTarget)) return;
-      if (isEntering) this.warm(look);
+      if (isEntering) this.prepareImages(look);
       const video = look.querySelector('[data-look-video]');
       if (!video) return;
       if (!isEntering) video.pause();

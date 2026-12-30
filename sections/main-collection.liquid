@@ -1,8 +1,5 @@
 {%- liquid
-  assign mc_scheme = section.settings.color_scheme.id
-  if mc_scheme == blank
-    assign mc_scheme = 'scheme-1'
-  endif
+  assign mc_scheme = settings.sections_color_scheme.id
 
   assign mc_has_facets = false
   if section.settings.show_filters and collection.filters.size > 0
@@ -412,12 +409,6 @@
     "templates": ["collection"]
   },
   "settings": [
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:main_collection.settings.color_scheme.label",
-      "default": "scheme-1"
-    },
     {
       "type": "header",
       "content": "t:main_collection.settings.header_grid.content"

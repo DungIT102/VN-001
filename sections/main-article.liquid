@@ -1,8 +1,5 @@
 {%- liquid
-  assign scheme = section.settings.color_scheme.id
-  if scheme == blank
-    assign scheme = 'scheme-1'
-  endif
+  assign scheme = settings.sections_color_scheme.id
 
   # The account of the writer can be gone: keep the name stored on the post.
   assign author_name = article.user.name | default: article.author
@@ -346,12 +343,6 @@
       "label": "t:main_article.settings.show_navigation.label",
       "info": "t:main_article.settings.show_navigation.info",
       "default": true
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:settings.color_scheme",
-      "default": "scheme-1"
     }
   ],
   "presets": [{ "name": "t:main_article.name" }]

@@ -1,0 +1,384 @@
+{%- doc -%}
+  One look of the shoppable-gallery section, as a list item: the lead product (a dress or a top) with the products of its
+  metafield custom.style_with, 6 products at most. It is a link to the lead product that the section script turns into a
+  button opening the look window, filled from the <template> printed here: the media and the set of the products
+  (outfit-set, without its quick view links: no dialog opens inside the window). The link also shows their number.
+  Prints nothing when the list has no visible product other than the lead one.
+  The picture is custom.lifestyle_avatar, else the first product image, else a placeholder. The video is the first file of
+  custom.action_videos; below 48em the first file of custom.see_it_in_action_videos_mobile plays instead, and each of the
+  two serves every screen when the other is missing. The grid image prints the media tokens that the section replaces.
+  The images of the media in the template keep their own sizes and loading, except the cover under a video, which prints
+  the sizes token so that the browser picks the file the grid already loaded.
+
+  @param {object} lead_product - Required. The dress or top of the look; its title names the set.
+  @param {string} id_prefix - Required. Unique on the page; passed to outfit-set.
+
+  @example
+  {% render 'look-card', lead_product: dress, id_prefix: prefix %}
+{%- enddoc -%}
+
+{%- liquid
+  assign style_products = lead_product.metafields.custom.style_with.value
+  # One round over a single slot prints the lead product, the second round its list, through the same code.
+  assign lead_slot = 'lead' | split: ' '
+  assign product_limit = 6
+  assign product_count = 0
+  assign product_names = ''
+  assign links_html = ''
+-%}
+
+{%- for source in (1..2) -%}
+  {%- assign source_products = style_products -%}
+  {%- if source == 1 -%}
+    {%- assign source_products = lead_slot -%}
+  {%- endif -%}
+  {%- for listed_product in source_products -%}
+    {%- liquid
+      assign look_product = listed_product
+      if source == 1
+        assign look_product = lead_product
+      elsif look_product.handle == lead_product.handle
+        continue
+      endif
+      # A draft or hidden product stays in the list as an empty drop: it is neither shown nor counted.
+      if look_product.handle == blank or product_count == product_limit
+        continue
+      endif
+      assign product_count = product_count | plus: 1
+      if product_count == 1
+        assign product_names = look_product.title
+      else
+        assign product_names = product_names | append: ', ' | append: look_product.title
+      endif
+    -%}
+    {%- capture link_html -%}
+      <li><a class="sn-look-card__product" href="{{ look_product.url }}">{{ look_product.title | escape }}</a></li>
+    {%- endcapture -%}
+    {%- assign links_html = links_html | append: link_html -%}
+  {%- endfor -%}
+{%- endfor -%}
+
+{%- if product_count > 1 -%}
+  {%- liquid
+    assign cover = lead_product.metafields.custom.lifestyle_avatar.value | default: lead_product.featured_image | default: lead_product.featured_media.preview_image
+    # image_tag drops the attribute when it gets nil, and an image without alt fails axe.
+    assign image_alt = cover.alt | default: lead_product.title
+    assign image_sizes_token = 'media-sizes'
+    # The frame is 4 by 5 (0.8): from about square up, cropping needs more source width than the column is wide.
+    if cover.aspect_ratio > 0.9
+      assign image_sizes_token = 'media-sizes-landscape'
+    endif
+    # Shared by the grid image and the cover under the video in the window: both have to resolve to the same file.
+    assign cover_widths = '180, 270, 360, 550, 750, 900, 1100, 1500, 1800'
+
+    # Only the first file of each list counts; one that is not a video, or has no preview image yet, counts as none.
+    assign desktop_video = lead_product.metafields.custom.action_videos.value | first
+    if desktop_video.media_type != 'video' or desktop_video.preview_image == blank
+      assign desktop_video = blank
+    endif
+    assign mobile_video = lead_product.metafields.custom.see_it_in_action_videos_mobile.value | first
+    if mobile_video.media_type != 'video' or mobile_video.preview_image == blank
+      assign mobile_video = blank
+    endif
+    assign video = desktop_video | default: mobile_video
+    assign phone_video = mobile_video | default: desktop_video
+
+    assign media_description = video.alt | strip
+    if media_description != blank
+      assign play_label = 'video.play_described' | t: description: media_description
+      assign pause_label = 'video.pause_described' | t: description: media_description
+    else
+      assign media_description = 'video.label' | t
+      assign play_label = 'video.play' | t
+      assign pause_label = 'video.pause' | t
+    endif
+    assign shop_label = 'shoppable_gallery.shop_products' | t: count: product_count
+  -%}
+
+  {%- capture video_url -%}
+    {%- render 'video-source', video: video, max_short_side: 720 -%}
+  {%- endcapture -%}
+  {%- capture large_video_url -%}
+    {%- render 'video-source', video: video, max_short_side: 1080 -%}
+  {%- endcapture -%}
+  {%- capture phone_video_url -%}
+    {%- render 'video-source', video: phone_video, max_short_side: 720 -%}
+  {%- endcapture -%}
+  {%- assign video_url = video_url | strip -%}
+  {%- assign phone_video_url = phone_video_url | strip | default: video_url -%}
+  {%- assign large_video_url = large_video_url | strip -%}
+
+  <li class="sn-look-card" data-look>
+    <a class="sn-look-card__link" href="{{ lead_product.url }}" data-look-open>
+      {%- comment -%} The hidden text names the link, so the picture adds nothing to it. {%- endcomment -%}
+      {%- if cover != blank -%}
+        {{- cover | image_url: width: 1800 | image_tag: class: 'sn-look-card__image', alt: '', widths: cover_widths, sizes: image_sizes_token, loading: 'media-loading' -}}
+      {%- else -%}
+        {{- 'product-1' | placeholder_svg_tag: 'sn-look-card__image' -}}
+      {%- endif -%}
+      {%- if video_url != blank -%}
+        <video
+          class="sn-look-card__video"
+          data-look-video
+          muted
+          loop
+          playsinline
+          preload="none"
+          poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          tabindex="-1"
+          aria-hidden="true"
+        >
+          {%- if phone_video_url != video_url -%}
+            <source media="(max-width: 47.99em)" src="{{ phone_video_url }}" type="video/mp4">
+          {%- endif -%}
+          <source src="{{ video_url }}" type="video/mp4">
+        </video>
+        {%- render 'icon', name: 'play', class: 'sn-look-card__play' -%}
+      {%- endif -%}
+      <span class="sn-look-card__badge body-sm" aria-hidden="true">
+        {%- render 'icon', name: 'cloth-hanger', class: 'sn-look-card__badge-icon' -%}
+        <span class="sn-look-card__count">{{ product_count }}</span>
+      </span>
+      <span class="visually-hidden">{{ 'shoppable_gallery.shop_products_named' | t: label: shop_label, products: product_names }}</span>
+    </a>
+    <noscript>
+      <ul class="sn-look-card__products" role="list">
+        {{- links_html -}}
+      </ul>
+    </noscript>
+    <template data-look-template>
+      <div class="sn-look-card__look-media" data-look-media>
+        {%- if large_video_url != blank -%}
+          {%- if cover != blank -%}
+            {%- comment -%}
+              Lies under the video until it has a picture. Same widths and sizes token as the grid image, so no new file.
+              Loading is a literal: media-tokens would turn the token into lazy, this not being the first image it meets.
+            {%- endcomment -%}
+            {{- cover | image_url: width: 1800 | image_tag: class: 'sn-look-card__look-image sn-look-card__look-cover', alt: '', widths: cover_widths, sizes: image_sizes_token, loading: 'eager' -}}
+          {%- endif -%}
+          <video-player class="sn-look-card__player" data-mode="auto">
+            <video
+              class="sn-look-card__player-video"
+              controls
+              muted
+              loop
+              playsinline
+              preload="none"
+              {%- if cover != blank %}
+              poster="{{ cover | image_url: width: 1100 }}"
+              {%- endif %}
+              aria-label="{{ media_description | escape }}"
+            >
+              {%- if phone_video_url != large_video_url -%}
+                <source media="(max-width: 47.99em)" src="{{ phone_video_url }}" type="video/mp4">
+              {%- endif -%}
+              <source src="{{ large_video_url }}" type="video/mp4">
+            </video>
+            <button
+              type="button"
+              class="sn-look-card__toggle"
+              data-video-toggle
+              hidden
+              aria-label="{{ pause_label }}"
+              data-label-play="{{ play_label }}"
+              data-label-pause="{{ pause_label }}"
+            >
+              {%- render 'icon', name: 'pause', class: 'sn-look-card__toggle-pause' -%}
+              {%- render 'icon', name: 'play', class: 'sn-look-card__toggle-play' -%}
+            </button>
+            <span class="visually-hidden" role="status" data-video-status data-label-loading="{{ 'video.loading' | t }}" data-label-error="{{ 'video.error' | t }}"></span>
+          </video-player>
+        {%- elsif cover != blank -%}
+          {%- comment -%}
+            Literal sizes and loading: this photo fills the window, so media-tokens must not reach it.
+            A landscape photo cropped by the upright frame needs about 1.875 times the width of the frame.
+          {%- endcomment -%}
+          {%- liquid
+            assign large_sizes = '(min-width: 75em) 600px, (min-width: 48em) 58vw, 100vw'
+            if cover.aspect_ratio > 0.9
+              assign large_sizes = '(min-width: 75em) 1125px, (min-width: 48em) 108vw, 150vw'
+            endif
+          -%}
+          {{- cover | image_url: width: 1800 | image_tag: class: 'sn-look-card__look-image', alt: image_alt, widths: '360, 550, 750, 900, 1100, 1500, 1800', sizes: large_sizes, loading: 'eager' -}}
+        {%- else -%}
+          {{- 'product-1' | placeholder_svg_tag: 'sn-look-card__look-image' -}}
+        {%- endif -%}
+      </div>
+      {%- render 'outfit-set', lead_product: lead_product, products: style_products, id_prefix: id_prefix, set_name: lead_product.title, hide_quick_view: true, image_sizes: '240,23,60' -%}
+    </template>
+  </li>
+{%- endif -%}
+
+{% comment %}
+  .sn-look-card__link::after: the focus ring lies on the photo (no gap around it, and the swipe row clips an outer one):
+  white between two dark bands reads on any picture; the outline stays in forced colors.
+  .sn-look-card__link[aria-busy='true']: set by shoppable-gallery.js from the press until the window has its files. A still
+  white bar with a dark edge along the foot of the photo, above the video; a border, which forced colors keep.
+  .sn-look-card__video: shown only while it plays; shoppable-gallery.js sets data-playing on [data-look].
+  .sn-look-card__play: marks a look with a video until it plays; the half black disc keeps the white icon at 3:1 on a
+  white photo, the transparent border draws its edge in forced colors.
+  .sn-look-card__badge: black on white whatever the photo, inverted on hover.
+  .sn-look-card__look-media: fills the media column of the look window of the section.
+  .sn-look-card__look-cover: the cover under the video, seen until the video has a picture; without it iPhone shows
+  white.
+  .sn-look-card__toggle: video-player.js writes data-state and removes hidden.
+  .sn-look-card__player [data-video-status]: visually hidden until the file fails (data-error), then shown at the
+  top of the frame, clear of the toggle below and of the 44px column of the close and step buttons of the window at the
+  end side; opacity 0 before that, so showing it is not counted as a layout shift.
+{% endcomment %}
+{%- stylesheet -%}
+  .sn-look-card__link {
+    position: relative;
+    display: block;
+
+    &:focus-visible {
+      outline: 0;
+    }
+
+    &:focus-visible::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      outline: var(--stf-border-bold) solid var(--stf-color-on-media);
+      outline-offset: calc(-1 * var(--stf-space-4));
+      box-shadow: inset 0 0 0 var(--stf-space-8) var(--stf-color-overlay);
+    }
+  }
+
+  .sn-look-card__link[aria-busy='true'] {
+    cursor: progress;
+
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: var(--stf-z-raised);
+      inset: auto 0 0;
+      border-block-end: var(--stf-space-4) solid var(--stf-color-on-media);
+      box-shadow: 0 0 0 var(--stf-border-bold) var(--stf-color-overlay);
+    }
+  }
+
+  .sn-look-card__image {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+
+  .sn-look-card__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+  }
+
+  [data-playing] .sn-look-card__video {
+    opacity: 1;
+  }
+
+  .sn-look-card__play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: var(--stf-size-44);
+    height: var(--stf-size-44);
+    padding: var(--stf-space-12);
+    border: var(--stf-border-thin) solid transparent;
+    border-radius: var(--stf-radius-full);
+    color: var(--stf-color-on-media);
+    background-color: color-mix(in srgb, var(--stf-color-overlay) 50%, transparent);
+    pointer-events: none;
+  }
+
+  [data-playing] .sn-look-card__play {
+    display: none;
+  }
+
+  .sn-look-card__badge {
+    position: absolute;
+    inset: auto var(--stf-space-8) var(--stf-space-8) auto;
+    display: flex;
+    align-items: center;
+    gap: var(--stf-space-8);
+    padding: var(--stf-space-4) var(--stf-space-12);
+    border: var(--stf-border-thin) solid transparent;
+    color: var(--stf-color-overlay);
+    background-color: var(--stf-color-on-media);
+  }
+
+  .sn-look-card__link:hover .sn-look-card__badge {
+    color: var(--stf-color-on-media);
+    background-color: var(--stf-color-overlay);
+  }
+
+  .sn-look-card__badge-icon {
+    width: var(--stf-size-16);
+    height: var(--stf-size-16);
+  }
+
+  .sn-look-card__product {
+    display: block;
+    padding: var(--stf-space-4) var(--stf-space-12);
+  }
+
+  .sn-look-card__look-media,
+  .sn-look-card__player {
+    position: relative;
+    display: block;
+    height: 100%;
+  }
+
+  .sn-look-card__look-image,
+  .sn-look-card__player-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sn-look-card__look-cover {
+    position: absolute;
+    inset: 0;
+  }
+
+  .sn-look-card__toggle {
+    position: absolute;
+    inset: auto auto var(--stf-space-16) var(--stf-space-16);
+    display: grid;
+    place-items: center;
+    width: var(--stf-size-44);
+    height: var(--stf-size-44);
+    border: var(--stf-border-thin) solid transparent;
+    border-radius: var(--stf-radius-full);
+    color: var(--stf-color-overlay);
+    background-color: var(--stf-color-on-media);
+
+    &:focus-visible {
+      outline-color: var(--stf-color-overlay);
+      outline-offset: calc(-1 * var(--stf-space-4));
+    }
+  }
+
+  .sn-look-card__player:not([data-state='playing']) .sn-look-card__toggle-pause,
+  .sn-look-card__player[data-state='playing'] .sn-look-card__toggle-play {
+    display: none;
+  }
+
+  .sn-look-card__player:not([data-error]) > [data-video-status] {
+    opacity: 0;
+  }
+
+  .sn-look-card__player[data-error] > [data-video-status] {
+    inset: var(--stf-space-16) calc(var(--stf-size-44) + var(--stf-space-16)) auto var(--stf-space-16);
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: var(--stf-space-8) var(--stf-space-16);
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+    text-align: center;
+    background-color: var(--stf-scheme-bg);
+    pointer-events: none;
+  }
+{%- endstylesheet -%}

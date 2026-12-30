@@ -32,7 +32,8 @@
    Players and 3D models: a slide holding an iframe, a <video controls> or a <product-model> is inert while it is not the current
    one, so Tab never lands on a control out of view (the browser would scroll to it and change the slide). Leaving such a slide
    hands the focus it held to the track and pauses its player in place (the visitor presses play to go on); an open model closes
-   itself once out of view (product-model.js). Background videos (no controls, slide-video.js) are left alone. */
+   itself once out of view (product-model.js). Background videos (no controls, slide-video.js) are left alone.
+   Images ahead: data-preload-ahead on the root, see SlidePreload. */
 if (!customElements.get('carousel-slider')) {
   const PLAYER = 'iframe, video[controls]';
   const MODEL = 'product-model';
@@ -58,6 +59,64 @@ if (!customElements.get('carousel-slider')) {
   const SHOWN_STEPS = [0.22, 0.36, SHOWN_SHARE];
   // Keys the browser scrolls a vertical track with on its own; the arrows go through go()
   const SCROLL_KEYS = ['PageUp', 'PageDown', 'Home', 'End', ' '];
+  // Slides whose images are asked for, counted from the one shown: itself, the two after it, the one before
+  const PRELOAD_OFFSETS = [0, 1, 2, -1];
+  // ms: an image that never answers holds the next ones back no longer than this
+  const IMAGE_WAIT = 5000;
+
+  // Resolves once the image is loaded and decoded (an old phone shows no blank frame then), has failed or took too long
+  const loadImage = (image) => {
+    if (image.loading === 'lazy') image.loading = 'eager';
+    let timer;
+    const late = new Promise((resolve) => {
+      timer = setTimeout(resolve, IMAGE_WAIT);
+    });
+    // a broken image keeps its alt text on screen; the ones after it are still asked for
+    return Promise.race([image.decode().catch(() => {}), late]).finally(() => clearTimeout(timer));
+  };
+
+  /* Asks for the images of the slides around the current one before they are swiped to: after "load", while the carousel
+     is one screen away or nearer (never in a closed dialog), one slide after another; a new slide shown starts a new wave,
+     which takes over. Only <img>: no video or model file. Not for a static list, and never with data saver. */
+  class SlidePreload {
+    constructor(carousel, signal) {
+      this.carousel = carousel;
+      this.signal = signal;
+      this.wave = 0;
+      this.isNear = false;
+      this.hasMoved = false; // until it has, the slide before the first one is the far end of the loop: left out
+      if (document.readyState === 'complete') this.watch();
+      else window.addEventListener('load', () => this.watch(), { once: true, signal });
+    }
+
+    watch() {
+      this.observer = new IntersectionObserver((entries) => {
+        this.isNear = entries[entries.length - 1].isIntersecting;
+        this.ask();
+      }, { rootMargin: `${window.innerHeight}px 0px` });
+      this.observer.observe(this.carousel);
+    }
+
+    // No layout read in here: it runs while the track scrolls
+    async ask() {
+      const wave = ++this.wave;
+      const { slides, index, isStatic } = this.carousel;
+      if (!this.isNear || isStatic) return;
+      this.hasMoved = this.hasMoved || index > 0;
+      for (const offset of PRELOAD_OFFSETS) {
+        if (offset < 0 && !this.hasMoved) continue;
+        const slide = slides[(index + offset + slides.length) % slides.length];
+        // Not the fallback <img> inside a <video>: the browser never shows it, so it is not to be fetched
+        const images = [...slide.querySelectorAll('img')].filter((image) => !image.closest('video'));
+        await Promise.all(images.map(loadImage));
+        if (wave !== this.wave || this.signal.aborted) return;
+      }
+    }
+
+    disconnect() {
+      this.observer?.disconnect();
+    }
+  }
 
   customElements.define('carousel-slider', class CarouselSlider extends HTMLElement {
     connectedCallback() {
@@ -120,6 +179,7 @@ if (!customElements.get('carousel-slider')) {
           this.show(i, true);
         }
       }, { root: track, threshold: SHOWN_STEPS });
+      if (this.hasAttribute('data-preload-ahead') && !navigator.connection?.saveData) this.preload = new SlidePreload(this, signal);
       this.applyMode();
       ['pointerdown', 'touchstart'].forEach((type) => on(track, type, this, { passive: true }));
       this.listenWheel();
@@ -161,7 +221,8 @@ if (!customElements.get('carousel-slider')) {
       if (this.abort) this.abort.abort();
       if (this.observer) this.observer.disconnect();
       if (this.viewObserver) this.viewObserver.disconnect();
-      this.abort = this.observer = this.viewObserver = null;
+      this.preload?.disconnect();
+      this.abort = this.observer = this.viewObserver = this.preload = null;
     }
 
     get isStatic() {
@@ -525,6 +586,7 @@ if (!customElements.get('carousel-slider')) {
       const isFirst = this.dotIndex < 0;
       this.index = this.dotIndex = index;
       this.setMediaInert(true);
+      this.preload?.ask();
       if (this.counter) this.counter.textContent = index + 1 + '/' + this.slides.length;
       // Say the slide only for user moves or while stopped; never while autoplay runs (WCAG 2.2.2)
       const text = this.status && this.dataset.labelSlide.replace('[i]', index + 1);

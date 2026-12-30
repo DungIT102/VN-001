@@ -6,13 +6,17 @@
    State on the form: data-ready (the "Add" button of a row works), data-loading, data-error, data-success; on the pressed
    button: data-loading; on every button of a busy form: aria-disabled.
    Events sent on document when the cart may have changed without an answer that says so: cart:refresh, cart:updated.
-   Event heard on document: cart:updated with outcome 'leave' (product-card.js). */
+   Event heard on document: cart:updated with outcome 'leave' (product-card.js).
+   A result is scrolled into view, up or down only, while the pressed button or the message is still on screen. A set
+   swiped out of its row says its result in the notice of its section instead. A script that opens a dialog with its own controls sets
+   data-dialog-opener="<dialog id>" on the control that gets the focus back when the cart drawer closes. */
 const FORM = '[data-product-set]';
 const ADD_ONE = '[data-set-add-one]';
 const REFUSED = 422;
 
 const runs = new Map(); // form -> its add in progress
 const waitingResults = new Set(); // one AbortController per result that waits for a dialog to close
+const pressedIn = new WeakMap(); // form -> the button of its latest add
 let isCartStale = false; // the page was left while the cart may have changed
 
 const usableQuickAdd = () => (window.productCardQuickAdd?.drawer() ? window.productCardQuickAdd : null);
@@ -53,15 +57,53 @@ function textWithSetName(form, notice, text) {
   return notice.dataset.textNamed.replace('[set]', () => setName).replace('[message]', () => text);
 }
 
+// The boxes of the scroll and clip containers around an element. body is left out: its box need not cover the page.
+function clipFrames(element) {
+  const frames = [];
+  for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
+    if (getComputedStyle(box).overflowX !== 'visible') frames.push(box.getBoundingClientRect());
+  }
+  return frames;
+}
+
+function isOnScreen(element) {
+  const { top, bottom } = element.getBoundingClientRect();
+  if (bottom <= 0 || top >= innerHeight) return false;
+  return clipFrames(element).every((frame) => bottom > frame.top && top < frame.bottom);
+}
+
+// More than half of it is outside its row, to one side.
+function isSwipedAway(element) {
+  const { left, right } = element.getBoundingClientRect();
+  const middle = (left + right) / 2;
+  return clipFrames(element).some((frame) => middle < frame.left || middle > frame.right);
+}
+
+/* Only while the customer is still there: a result must not pull the page back from where they have scrolled since. Up or
+   down only: scrollIntoView would also pull a swipe row they have moved since back to this set. */
+function reveal(status, pressed) {
+  const { left, right } = status.getBoundingClientRect();
+  if (clipFrames(status).some((frame) => left < frame.left - 1 || right > frame.right + 1)) return;
+  if (!isOnScreen(status) && !(pressed && isOnScreen(pressed))) return;
+  status.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
 /* state: 'data-error', 'data-success' or none (progress, or nothing to say). A result that lands while its form is hidden
-   (another tab, a closed dialog) is also written, with the name of the set, to the notice of the section. */
+   (another tab, a closed dialog) or swiped out of its row is also written, with the name of the set, to the notice of the
+   section. */
 function report(form, message, state) {
   form.toggleAttribute('data-error', state === 'data-error');
   form.toggleAttribute('data-success', state === 'data-success');
-  form.querySelector('[data-set-status]').replaceChildren(...messageParts(form, message));
+  const status = form.querySelector('[data-set-status]');
   const notice = form.closest('[id^="shopify-section-"]')?.querySelector('[data-product-set-notice]');
+  const isAway = Boolean(state && notice) && (!isShown(form) || isSwipedAway(form));
+  // The notice says it then: the copy left in a swiped slide must not be read a second time.
+  if (isAway) status.setAttribute('aria-live', 'off');
+  else status.removeAttribute('aria-live');
+  status.replaceChildren(...messageParts(form, message));
+  if (state && !isAway && isShown(form)) reveal(status, pressedIn.get(form));
   if (!notice) return;
-  if (state && !isShown(form)) {
+  if (isAway) {
     notice.dataset.formId = form.id;
     const text = textWithSetName(form, notice, message.text);
     notice.replaceChildren(...messageParts(form, { ...message, text }));
@@ -121,11 +163,12 @@ function reportFailure(form, error, itemCount) {
   if (isPartial) refreshCart();
 }
 
-/* Where the cart drawer gives focus back. For a set in a dialog, the button that opened that dialog (its close button has
+/* Where the cart drawer gives focus back. For a set in a dialog, the control that opened that dialog (its close button has
    commandfor too). Otherwise the pressed button: hidden by then, it takes no focus and the browser's own restore stands. */
 function openerFor(dialog, button) {
   const id = dialog && CSS.escape(dialog.id);
-  return (id && document.querySelector(`[command="show-modal"][commandfor="${id}"]`)) || button;
+  const opener = id && document.querySelector(`[command="show-modal"][commandfor="${id}"], [data-dialog-opener="${id}"]`);
+  return opener || button;
 }
 
 function add(form, body, itemCount, button) {
@@ -138,6 +181,7 @@ function add(form, body, itemCount, button) {
     return true;
   };
   runs.set(form, run);
+  pressedIn.set(form, button);
   setBusy(form, true, button);
   report(form, { text: form.dataset.textAdding });
 

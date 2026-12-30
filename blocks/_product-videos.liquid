@@ -121,7 +121,7 @@
   - .product-videos__dialog :focus-visible: base.css rings use the scheme text color, invisible on black
   - .product-videos__video: auto width and height with inset 0 keep the video's own ratio inside the stage (base.css already gives max-width 100%)
   - .product-videos__player: below 48em the two buttons sit under the video; from 48em beside it, never on top
-  - .product-videos__dialog .product-videos__thumbs: two classes beat ul[role='list'] { padding: 0 }; safe center keeps the first thumbnail reachable when the row overflows
+  - .product-videos__dialog .product-videos__thumbs: two classes beat ul[role='list'] { padding: 0 }; auto margins on the first and last thumbnail centre a short row and become 0 once it overflows. Not "safe center": older Safari keeps centring an overflowing row, and the first thumbnails cannot be scrolled to
   - .product-videos__thumb-button[aria-current='true']: STATE written by the script; forced-colors would paint the transparent border of the others
   - @media (scripting: none): the buttons open nothing that plays without script
 {% endcomment %}
@@ -216,10 +216,17 @@
   .product-videos__dialog .product-videos__thumbs {
     display: flex;
     flex-shrink: 0;
-    justify-content: safe center;
     gap: var(--stf-space-8);
     padding: var(--stf-space-4);
     overflow-x: auto;
+  }
+
+  .product-videos__thumbs > :first-child {
+    margin-inline-start: auto;
+  }
+
+  .product-videos__thumbs > :last-child {
+    margin-inline-end: auto;
   }
 
   .product-videos__thumb-button {

@@ -1,8 +1,5 @@
 {%- liquid
-  assign scheme = section.settings.color_scheme.id
-  if scheme == blank
-    assign scheme = 'scheme-1'
-  endif
+  assign scheme = settings.sections_color_scheme.id
 
   assign modifiers = ''
   if section.settings.width == 'page'
@@ -194,25 +191,6 @@
   {% endstyle %}
 {%- endif -%}
 
-{%- if section.settings.play_hover_color != blank -%}
-  {%- liquid
-    # Opaque, so that the picture behind cannot change the contrast of the glyph on the disc.
-    assign play_hover_color = section.settings.play_hover_color | color_modify: 'alpha', 1
-    assign white_contrast = play_hover_color | color_contrast: '#ffffff'
-    assign play_hover_icon = '#000000'
-    # Above 3, not from 3: the filter rounds, so 3.0 can stand for a ratio just under it. Black is safe there.
-    if white_contrast > 3
-      assign play_hover_icon = '#ffffff'
-    endif
-  -%}
-  {% style %}
-    #shopify-section-{{ section.id }} {
-      --stf-s-video-play-hover: {{ play_hover_color }};
-      --stf-s-video-play-hover-icon: {{ play_hover_icon }};
-    }
-  {% endstyle %}
-{%- endif -%}
-
 {% comment %}
   CSS notes (kept out of the shipped stylesheet). --stf-s-video-ratio and --stf-s-video-phone-ratio are set per section by the style tag above.
   .s-video: --stf-parent-align is the existing contract read by header blocks
@@ -222,7 +200,7 @@
   .s-video__media: the transparent poster in the markup lets the cover image below show through; without it Chromium paints an opaque grey box until playback
   .s-video__toggle: covers the whole frame; the video script shows it, so without JS the native controls stay clickable
   .s-video__player:has(> … :focus-visible)::after: two-colour ring above the picture around the whole frame, a single outline can vanish into a picture; the disc can be off screen (Firefox does not scroll a partly visible element on focus). It replaces the button outline
-  .s-video__icon: dim disc and white glyph whatever the scheme (60% black keeps the glyph 5.7:1 on a white picture); hover on the frame fills it with --stf-s-video-play-hover and colours the glyph with --stf-s-video-play-hover-icon (both printed per section when the setting has a value; without them the disc keeps its resting colours)
+  .s-video__icon: dim disc and white glyph whatever the scheme (60% black keeps the glyph 5.7:1 on a white picture); hover on the frame fills it with the scheme's video play colour and colours the glyph black or white to suit it (css-variables prints both per scheme)
   .s-video__player[data-state='playing'] .s-video__icon: the disc fades out while playing and returns on keyboard focus. Only the autoplay pause button also returns on hover
   .s-video__player[data-mode='auto'][data-state='playing'] … > .s-video__icon (touch screens): the pause button shows for --stf-local-s-video-linger, then fades; a tap on the frame still pauses (the user's choice, knowing the WCAG 2.2.2 cost). An animation, not a transition delay, so it also lingers when the button first appears already playing, and keeps its delay under reduced motion. 3s is this behaviour's own time, no duration token is that long
   .s-video__player[data-error] > [data-video-status]: video-player.js sets data-error when playback fails; the line it wrote leaves visually-hidden for the bottom of the frame, below the disc, and presses go through it to the button. Until then it is transparent as well, so Chromium does not count its move as a layout shift
@@ -340,8 +318,8 @@
 
   @media (hover: hover) {
     .s-video__toggle:hover > .s-video__icon {
-      color: var(--stf-s-video-play-hover-icon, var(--stf-color-on-media));
-      background-color: var(--stf-s-video-play-hover, var(--stf-local-s-video-disc));
+      color: var(--stf-scheme-video-play-icon);
+      background-color: var(--stf-scheme-video-play);
     }
 
     .s-video__player[data-mode='auto'] .s-video__toggle:hover > .s-video__icon {
@@ -511,19 +489,6 @@
         { "value": "square", "label": "t:video.settings.shape.options.square" }
       ],
       "default": "wide"
-    },
-    {
-      "type": "color",
-      "id": "play_hover_color",
-      "label": "t:video.settings.play_hover_color.label",
-      "info": "t:video.settings.play_hover_color.info",
-      "default": "#ff0000"
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:settings.color_scheme",
-      "default": "scheme-1"
     }
   ],
   "disabled_on": {

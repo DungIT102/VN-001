@@ -337,6 +337,7 @@
       "stock_backorder": "Available on backorder",
       "editor_repeated_block": "This block is already on the page. Only the first one is shown to customers, so you can remove this one.",
       "size_chart": "Size chart",
+      "how_to_measure": "How to measure",
       "model_info": "Model: {{ info }}",
       "fit_guide": {
         "label": "Fit guide",
@@ -493,21 +494,22 @@
       "other": "Shop {{ count }} products"
     },
     "shop_products_named": "{{ label }}: {{ products }}",
-    "editor_empty": "Add an image to show this section.",
-    "editor_empty_item": "Choose an image to show it here."
+    "editor_empty": "Choose a best sellers collection or default looks to show this section.",
+    "editor_sort": "The chosen collection is not sorted by \"Best selling\", so these may not be your best sellers. Change the sort order on the collection page in your admin.",
+    "editor_skipped": "{{ product }} is left out of Default looks: add products to its \"Style it with\" field."
   },
   "look_view": {
     "title": "Shop this look",
     "previous": "Previous look",
     "next": "Next look",
-    "products_label": "Products in this look",
     "position": "Look {{ index }} of {{ count }}"
   },
   "outfits": {
     "tabs_label": "Outfits",
     "default_name": "Look {{ number }}",
-    "editor_empty": "Add an outfit to show this section.",
-    "editor_empty_item": "Add an image or products to show this outfit."
+    "editor_empty": "Add a Lifestyle block to show this section.",
+    "editor_empty_item": "Choose a collection to show outfits here.",
+    "editor_no_outfit": "No outfit to show. Add products to the \"Style it with\" field of products in this collection, or choose another collection."
   },
   "contact_form": {
     "form_label": "Contact form",

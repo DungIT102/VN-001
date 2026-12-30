@@ -384,7 +384,44 @@
       --stf-status-danger-soft: {{ s.status_error | color_modify: 'alpha', 0.1 }};
       --stf-status-processing: rgb({{ s.status_processing.rgba }});
       --stf-status-info: rgb({{ s.status_info.rgba }});
+      {%- comment -%}
+        Text on the photo background and the glyph on the play disc cannot follow the scheme: black or white, whichever
+        reads. A see-through photo colour is mixed into the scheme background, so that the text is picked for what shows.
+      {%- endcomment -%}
+      {%- liquid
+        assign photo_bg = s.product_photo_background
+        if photo_bg == blank
+          assign photo_bg = s.background_secondary
+        endif
+        if photo_bg.alpha < 1
+          assign photo_percent = photo_bg.alpha | times: 100
+          assign photo_bg = photo_bg | color_modify: 'alpha', 1 | color_mix: s.background, photo_percent
+        endif
+        # Pure black, not an off-black: only black and white together reach 4.5:1 on every solid colour.
+        assign white_contrast = photo_bg | color_contrast: '#ffffff'
+        assign black_contrast = photo_bg | color_contrast: '#000000'
+        assign photo_text = '#000000'
+        if white_contrast > black_contrast
+          assign photo_text = '#ffffff'
+        endif
 
+        assign video_play = s.video_play
+        if video_play == blank
+          assign video_play = '#ff0000'
+        endif
+        # Opaque, so that the picture behind cannot change the contrast of the glyph on the disc.
+        assign video_play = video_play | color_modify: 'alpha', 1
+        assign play_contrast = video_play | color_contrast: '#ffffff'
+        assign video_play_icon = '#000000'
+        # Above 3, not from 3: the filter rounds, so 3.0 can stand for a ratio just under it. Black is safe there.
+        if play_contrast > 3
+          assign video_play_icon = '#ffffff'
+        endif
+      -%}
+      --stf-scheme-product-photo-bg: {{ photo_bg }};
+      --stf-scheme-product-photo-text: {{ photo_text }};
+      --stf-scheme-video-play: {{ video_play }};
+      --stf-scheme-video-play-icon: {{ video_play_icon }};
     }
   {%- endfor -%}
 {%- endstyle -%}

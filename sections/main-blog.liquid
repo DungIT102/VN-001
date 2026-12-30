@@ -1,8 +1,5 @@
 {%- liquid
-  assign scheme = section.settings.color_scheme.id
-  if scheme == blank
-    assign scheme = 'scheme-1'
-  endif
+  assign scheme = settings.sections_color_scheme.id
 
   assign show_date = section.settings.show_date
   assign show_author = section.settings.show_author
@@ -299,12 +296,6 @@
       "max": 365,
       "step": 5,
       "default": 30
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:settings.color_scheme",
-      "default": "scheme-1"
     }
   ],
   "presets": [{ "name": "t:main_blog.name" }]

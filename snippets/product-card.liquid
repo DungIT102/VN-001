@@ -630,7 +630,9 @@
   - .product-card__zone-image: Image of the zone fills the whole media (the zones box), not just its strip; the strip alone takes the pointer
   - .product-card__icons: Icons: bottom end corner, hidden with opacity + transform only so Tab still reaches them
   - .product-card__icons: the column may span the media (size grid): only its children take the pointer, so the zones below keep theirs
-  - .product-card:is(:hover, :focus-within) .product-card__icons, .product-card__icons:has([data-loading], [data-error], [data-success]): stays while adding, after an error or after an add that keeps the page
+  - .product-card__icons: always shown without hover, and under 48em with a mouse too (a narrow window, the phone preview of the theme editor): a phone card keeps only the quick add, so a multi-variant card shows nothing there (quick view and size grid are display: none under 48em)
+  - .product-card:is(:hover, :has(:focus-visible)) .product-card__icons, .product-card__icons:has([data-loading], [data-error], [data-success]): stays while adding, after an error or after an add that keeps the page
+  - .product-card:has(:focus-visible): keyboard focus keeps the icons and the second image; not :focus-within, which a mouse click on a swatch or size also sets, so the card stayed open after the pointer left
   - .product-card__icons:has(.product-card__sizes): Size grid: the column spans the media width minus the same 12px inset on both sides (end inset from the base rule), so the grid edge lines up with the lens icon edge
   - .product-card__icons:has(.product-card__sizes) (from 48em): the column also reaches the top of the media, so it is a size container with the room left above the bottom inset; justify-content keeps the children at the bottom
   - .product-card__icons:has(> :first-child legend): no quick view icon (the grid wrapper is the first child): the container reaches size-44 (lens size-36 + gap space-8) above the image, so the @container heights below, which count the lens, apply to the grid alone. The added part takes no pointer
@@ -655,7 +657,7 @@
   - .product-card[data-swatch-selected] .product-card__zone:not(:has(.product-card__image--swatch)), .product-card[data-swatch-selected] .product-card__zones:not(:has(.product-card__zone:nth-child(2) .product-card__image--swatch)) .product-card__zone::after: A color with k images (k < zones): zones without a swatch image leave the grid, so the k left share the width; one left = no bar.
       Swatch images fill the zones in order, so k = 1 exactly when zone 2 holds none
   - .product-card:hover .product-card__image--secondary, .product-card__zone:hover .product-card__zone-image: only with a real pointer: touch :hover sticks after a tap
-  - .product-card .product-card__image--secondary: touch cannot hover, so image 1 stays (a tap leaves focus-within on the card); display none rather
+  - .product-card .product-card__image--secondary: touch cannot hover, so image 1 stays (a tap leaves hover and focus on the card); display none rather
       than opacity 0 gives the lazy image no box, so it is never downloaded
   - .product-card__zone:not(:first-child): image 1 only, no zones
   - .product-card__badge: a long word (24 character custom badge) must wrap inside the media, which clips; --new and --custom colors live in product-badges.liquid
@@ -1070,7 +1072,7 @@
     pointer-events: var(--stf-product-card-icons-pointer, none);
   }
 
-  .product-card:is(:hover, :focus-within) .product-card__icons,
+  .product-card:is(:hover, :has(:focus-visible)) .product-card__icons,
   .product-card__icons:has([data-loading], [data-error], [data-success]) {
     --stf-product-card-icons-pointer: auto;
     opacity: 1;
@@ -1148,7 +1150,7 @@
     transition: opacity var(--stf-duration-base) var(--stf-ease-out);
   }
 
-  .product-card:focus-within .product-card__image--secondary {
+  .product-card:has(:focus-visible) .product-card__image--secondary {
     opacity: 1;
   }
 
@@ -1202,18 +1204,20 @@
       display: none;
     }
 
-    .product-card__icons {
-      --stf-product-card-icons-pointer: auto;
-      opacity: 1;
-      transform: none;
-    }
-
     .product-card__zone:not(:first-child) {
       display: none;
     }
 
     .product-card__zone::after {
       display: none;
+    }
+  }
+
+  @media (hover: none), (width < 48em) {
+    .product-card__icons {
+      --stf-product-card-icons-pointer: auto;
+      opacity: 1;
+      transform: none;
     }
   }
 

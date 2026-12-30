@@ -71,17 +71,16 @@
   # Must equal the media column width (47%, from 48em) in sections/main-product.liquid CSS; change both together
   assign media_column_percent = 47
   assign page_width_px = settings.page_width | times: media_column_percent | divided_by: 100
-  # Equals 2 x --stf-space-20, the mobile page margin (--stf-layout-padding) in assets/base.css; sizes cannot read CSS variables, change both together
-  assign mobile_page_margins_px = 40
-  assign main_sizes = '(min-width: 48em) min(' | append: media_column_percent | append: 'vw, ' | append: page_width_px | append: 'px), calc(100vw - ' | append: mobile_page_margins_px | append: 'px)'
+  # Below 48em the slot is declared as 80vw, less than it is, so phones up to 440px at DPR 3 (1056px) take the 1080 file, not the 1500 one
+  assign main_sizes = '(min-width: 48em) min(' | append: media_column_percent | append: 'vw, ' | append: page_width_px | append: 'px), 80vw'
   assign is_grid = false
   if media_layout == 'grid'
     assign is_grid = true
   endif
   # Half and full width of the grid media column (55%, 70% from 75em) in sections/main-product.liquid CSS; change both together
-  assign grid_half_sizes = '(min-width: 75em) 35vw, (min-width: 48em) 27.5vw, 100vw'
-  assign grid_full_sizes = '(min-width: 75em) 70vw, (min-width: 48em) 55vw, 100vw'
-  # Grid uses 750, not 720: on phones it is 100vw, and 412px at DPR 1.75 needs 721px, which would pick 1080
+  # The 80vw below 48em is the same cap as in main_sizes
+  assign grid_half_sizes = '(min-width: 75em) 35vw, (min-width: 48em) 27.5vw, 80vw'
+  assign grid_full_sizes = '(min-width: 75em) 70vw, (min-width: 48em) 55vw, 80vw'
   assign image_widths = '360, 540, 720, 1080, 1500'
   if is_grid
     assign image_widths = '360, 540, 750, 1080, 1500'
@@ -181,7 +180,8 @@
         static_wide: is_grid,
         counter: is_grid,
         autoplay: false,
-        landmark: false
+        landmark: false,
+        preload_ahead: true
       -%}
       {%- if show_zoom and is_grid == false -%}
         <button
@@ -212,7 +212,8 @@
           show_dots: false,
           follow: true,
           autoplay: false,
-          landmark: false
+          landmark: false,
+          preload_ahead: true
         -%}
       {%- endcapture -%}
       {%- render 'overlay-dialog',

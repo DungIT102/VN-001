@@ -19,6 +19,7 @@
   @param {boolean} [follow] - Adds data-carousel-follow on the root (hook for zoom/scroll-follow behavior); defaults to false
   @param {boolean} [glide] - Seamless glide: when true (and the carousel has controls) the root carries data-glide and every step slides exactly one frame in the direction of travel, including last to first; false keeps the current scrolling; defaults to false
   @param {boolean} [autoplay] - Autoplay with a pause button; defaults to true
+  @param {boolean} [preload_ahead] - When true (and the carousel has controls) the root carries data-preload-ahead and the script loads the images of the neighboring slides ahead of time; defaults to false
   @param {number} [interval] - Seconds between slides; defaults to 5 (blank or <= 0 also gives 5)
   @param {boolean} [show_dots] - Show dots; defaults to true for 'hero', false for 'bar'
   @param {string} [controls_style] - 'default' (default) or 'minimal'. 'minimal' adds the class carousel--controls-minimal (flat controls, long dot bar) and, with autoplay, data-progress (the current dot shows the time to the next slide). Only applies to variant 'hero' with controls, controls_position 'end' or 'bottom'; with thumbnails only 'bottom' qualifies, and from 48em the thumbnail buttons keep their standard look; otherwise ignored. Applies at every viewport. With 'end' the track is vertical at every viewport once the script runs, and from two slides it can be swiped and scrolled vertically; with 'bottom' it is swiped horizontally
@@ -108,7 +109,7 @@
   aria-label="{{ label | escape }}"
   {%- if has_controls %}
   data-label-slide="{{ 'carousel.slide_label' | t: index: '[i]', count: carousel_count }}"
-  {%- endif %}{%- if follow == true %} data-carousel-follow{% endif %}{%- if glide == true and has_controls %} data-glide{% endif %}{%- if static_wide == true %} data-static-wide{% endif %}
+  {%- endif %}{%- if follow == true %} data-carousel-follow{% endif %}{%- if glide == true and has_controls %} data-glide{% endif %}{%- if static_wide == true %} data-static-wide{% endif %}{%- if preload_ahead == true and has_controls %} data-preload-ahead{% endif %}
   {%- if has_autoplay %}
   data-autoplay
   data-interval="{{ interval_ms }}"{% if is_minimal %} data-progress{% endif %}

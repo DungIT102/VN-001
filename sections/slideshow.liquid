@@ -44,17 +44,8 @@
   -%}
 </div>
 
-{%- if section.settings.background != blank -%}
-  {%- style -%}
-    #shopify-section-{{ section.id }} {
-      --stf-slideshow-background: {{ section.settings.background }};
-    }
-  {%- endstyle -%}
-{%- endif -%}
-
 {% comment %}
   CSS notes (kept out of the shipped stylesheet):
-  - .slideshow: unset = transparent
   - .slideshow .carousel__controls: controls precede the track in DOM and are absolute (hero, every controls_position); the slides' positioned media/overlay/content would paint over them
   - .slideshow .carousel__track > .shopify-block: content_for 'blocks' wraps each slide in div.shopify-block; without this the wrapper, not .carousel__slide, is the flex item of the track
   - .slideshow--fit_screen: the frame is as tall as the window. Only the vertical track (Right controls, two or more slides) needs it as a definite height; elsewhere it is a minimum, see the :is() rule
@@ -66,15 +57,11 @@
   - .slideshow .carousel--controls-minimal.carousel--controls-end:defined .carousel__slide (below 48em): a slide is at least one frame high and grows with its content, so long or enlarged text is never cut: the track scrolls through a taller slide
   - .slideshow .carousel (below 48em): overflow-x clip: the progress bars are clipped by clip-path only, so at 200% text their full length still counted as page width when the row has no pause button
   - .slideshow .carousel__prev, .slideshow .carousel__next (below 48em): hidden and out of the tab order; the marks and the pause button stay, and the track is swiped
-  - .slideshow .carousel--controls-minimal .carousel__dots and .slideshow .carousel__dots .carousel__dot:not([aria-current='true'])::before (below 48em, not in forced colors): the marks lie on the photo, so they get the disc of the pause button and the idle marks turn solid (white on the disc over white is 3.9:1). The current mark differs by its length; its dim track stays, so the progress fill shows. The disc replaces the soft shadow. Forced colors keep the rules of carousel
+  - .slideshow .carousel--controls-minimal .carousel__dots and .slideshow .carousel__dots .carousel__dot:not([aria-current='true'])::before (below 48em, not in forced colors): the marks lie on the photo with no disc behind them: the idle marks turn solid and a sharp 1px edge of half-strength overlay colour (four shadows without blur, in place of the wider soft shadow of carousel) keeps them at 3:1 or more on a white photo; a blurred hairline stayed near 1.5:1. The current mark differs by its length; its dim track stays, so the progress fill shows. The pause button keeps its disc. Forced colors keep the rules of carousel
   - .slideshow--adapt .carousel__track: adapt: from 48em the ratio of slide 1 image (--stf-slideshow-ratio, set by slide-frame), 16/9 when slide 1 has none; below 48em a 3:4 frame, see the next note
   - .slideshow--adapt .carousel and .slideshow--adapt .carousel__track (below 48em, both control positions): a height of 4/3 of the frame width (100cqi, so the carousel is the size container) as a minimum instead of aspect-ratio (Right with two or more slides then makes it the definite track height, see above), so enlarged or long text makes the frame grow instead of being cut (a scroll container with a ratio does not grow by itself)
 {% endcomment %}
 {%- stylesheet -%}
-  .slideshow {
-    background-color: var(--stf-slideshow-background);
-  }
-
   .slideshow .carousel__controls {
     z-index: var(--stf-z-raised);
   }
@@ -153,8 +140,8 @@
 
   @media (width < 48em) and (forced-colors: none) {
     .slideshow .carousel--controls-minimal .carousel__dots {
-      background-color: color-mix(in srgb, var(--stf-color-overlay) 50%, transparent);
-      filter: none;
+      --stf-local-slideshow-dot-edge: color-mix(in srgb, var(--stf-color-overlay) 50%, transparent);
+      filter: drop-shadow(1px 0 var(--stf-local-slideshow-dot-edge)) drop-shadow(-1px 0 var(--stf-local-slideshow-dot-edge)) drop-shadow(0 1px var(--stf-local-slideshow-dot-edge)) drop-shadow(0 -1px var(--stf-local-slideshow-dot-edge));
     }
 
     .slideshow .carousel__dots .carousel__dot:not([aria-current='true'])::before {
@@ -231,12 +218,6 @@
       "label": "t:slideshow.settings.transparent_header.label",
       "info": "t:slideshow.settings.transparent_header.info",
       "default": false
-    },
-    {
-      "type": "color",
-      "id": "background",
-      "label": "t:slideshow.settings.background.label",
-      "info": "t:slideshow.settings.background.info"
     }
   ],
   "presets": [

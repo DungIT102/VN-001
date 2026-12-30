@@ -5,10 +5,7 @@
   Each mark starts with a "<" and a theme class: safe-rich-text and escape never let merchant text print one.
 {%- endcomment -%}
 {%- liquid
-  assign scheme = section.settings.color_scheme.id
-  if scheme == blank
-    assign scheme = 'scheme-1'
-  endif
+  assign scheme = settings.sections_color_scheme.id
 
   assign panel_mark = '<div class="b-press-quote"'
   assign logo_mark = '<div class="b-press-quote__logo" data-press-logo>'
@@ -200,12 +197,6 @@
         { "value": "large", "label": "t:press_quotes.settings.text_size.options.large" }
       ],
       "default": "large"
-    },
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:settings.color_scheme",
-      "default": "scheme-1"
     }
   ],
   "disabled_on": {

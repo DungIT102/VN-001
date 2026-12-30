@@ -1,8 +1,5 @@
 {%- liquid
-  assign pr_scheme = section.settings.color_scheme.id
-  if pr_scheme == blank
-    assign pr_scheme = 'scheme-1'
-  endif
+  assign pr_scheme = settings.sections_color_scheme.id
 
   assign pr_limit = section.settings.products_to_show
   assign pr_url = routes.product_recommendations_url | append: '?product_id=' | append: product.id | append: '&limit=' | append: pr_limit | append: '&section_id=' | append: section.id | append: '&intent=related'
@@ -120,7 +117,7 @@
   - .product-recommendations__panel[data-busy]::after: same card placeholder while the recently viewed cards load (the script sets data-busy); the header line is the tab row, so only the gap stays
   - .product-recommendations__panel > scroll-row:not(:has(li)): an empty row (loading, error, no result) leaves no arrows. Its specificity (0,1,2) beats .scroll-row--over display in any bundle order
   - .product-recommendations__panel[data-busy] > .product-recommendations__status: the loading text lies over the placeholder and adds no height (CLS)
-  - .product-recommendations__tabs: min-height of a tab = heading line, so tabs replace the heading without a shift; "safe" keeps the first tab reachable when the row overflows; 4px padding with the same negative margin keeps the focus ring inside the scroll box. A name longer than the whole row wraps (max-width), so the first tab is seen whole at 320px
+  - .product-recommendations__tabs: min-height of a tab = heading line, so tabs replace the heading without a shift; auto margins on the first and last tab centre a short row and become 0 once it overflows. Not "safe center": older Safari keeps centring an overflowing row, and the first tabs cannot be scrolled to; 4px padding with the same negative margin keeps the focus ring inside the scroll box. A name longer than the whole row wraps (max-width), so the first tab is seen whole at 320px
   - .product-recommendations__grid: hook on the scroll-row root; margin-block-start = P09 heading-to-row gap. Two classes beat .scroll-row margin
   - .product-recommendations__grid--bordered: gap "none" only: one line between cards. No row inset, or 4px of the next card would show. The hairline clip on both sides (so RTL works too) hides the line of the first card in view once the row is scrolled (snap puts it on the outer edge)
   - @media (scripting: none): no JS = no fetch, hide the placeholder root instead of leaving a gap (FIX-01 Q5 = D)
@@ -170,7 +167,6 @@
 
   .product-recommendations__tabs {
     display: flex;
-    justify-content: safe center;
     gap: var(--stf-space-32);
     margin: calc(var(--stf-space-4) * -1);
     padding: var(--stf-space-4);
@@ -178,6 +174,14 @@
     overscroll-behavior-x: contain;
     scroll-padding-inline: var(--stf-space-4);
     scrollbar-width: none;
+  }
+
+  .product-recommendations__tabs > :first-child {
+    margin-inline-start: auto;
+  }
+
+  .product-recommendations__tabs > :last-child {
+    margin-inline-end: auto;
   }
 
   .product-recommendations__tab {
@@ -255,12 +259,6 @@
     "templates": ["product"]
   },
   "settings": [
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:product_recommendations.settings.color_scheme.label",
-      "default": "scheme-1"
-    },
     {
       "type": "range",
       "id": "products_to_show",

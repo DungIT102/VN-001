@@ -3,7 +3,7 @@
   that adds every product of the set. The form posts to the cart and every card is in the HTML, so it works without
   script. Sold out products keep their card and are named above the button; products with more than 50 variants or
   that need a selling plan link to their page instead. A set of one product has no thumbnail column. Prints nothing
-  when the list has no visible product.
+  when there is no visible product. At most 6 cards: lead_product first, then products.
 
   Only a product with two or more variants has a select. When any card of the set has one, every other card prints an
   empty field slot (sn-outfit-set__field--empty, holding its "Sold out" or "Choose options") so that nothing moves
@@ -17,12 +17,19 @@
   With the theme setting "quick view" on, each card with a photo has a quick view link after the photo, a child of
   the card so that it can be placed against the card's edge; the section provides the shell.
 
+  Public knob --stf-sn-outfit-set-stage-min-height: the floor of the card area from 48em (default: as tall as the 4 by 5
+  photo of outfit-slide beside it). A caller with no photo beside the set sets 0.
+
   @param {object} products - Products of the set, for example a product_list setting.
+  @param {object} [lead_product] - Printed ahead of products; the same product in products is left out.
   @param {string} id_prefix - Unique on the page; used in every id the snippet prints.
   @param {string} [set_name] - Name of the set, printed as data-set-name on the form.
+  @param {boolean} [hide_quick_view] - No quick view links, for a set inside a dialog.
+  @param {string} [image_sizes] - How wide the large photo frame is where the caller differs from half a page: three
+    numbers "px from the page width up,vw from 48em,vw below", each widened here for a photo the frame crops.
 
   @example
-  {% render 'outfit-set', products: block.settings.products, id_prefix: prefix, set_name: 'Weekend' %}
+  {% render 'outfit-set', lead_product: dress, products: style_products, id_prefix: prefix, set_name: dress.title %}
 {%- enddoc -%}
 
 {%- liquid
@@ -38,19 +45,43 @@
   assign tabs_html = ''
 
   # The large photo is 64% of its half of the page from 48em, three tenths of the page. sizes cannot read var().
-  assign frame_width = settings.page_width | times: 3 | divided_by: 10
+  assign frame_widths = settings.page_width | times: 3 | divided_by: 10 | append: ',30,60'
+  assign frame_widths = image_sizes | default: frame_widths | split: ','
 
   # Same settings and icon names as the quick view icon of product-card.
   assign has_quick_view = settings.card_quick_view_show
+  if hide_quick_view
+    assign has_quick_view = false
+  endif
   assign quick_view_icon = settings.card_quick_view_icon | replace: 'expand', 'zoom-in' | replace: 'magnifier', 'search' | replace: 'eye', 'zoom-in'
+
+  # One round over a single slot takes lead_product, the second round takes products, through the same code.
+  assign lead_slot = 'lead' | split: ' '
+  assign card_limit = 6
 
   # Known before the first card is printed: a card without a select keeps its room when another card has one.
   assign set_has_select = false
-  for set_product in products
-    if set_product.available and set_product.variants_count > 1 and set_product.variants_count <= 50 and set_product.requires_selling_plan == false
-      assign set_has_select = true
-      break
+  assign candidate_count = 0
+  for source in (1..2)
+    assign source_products = products
+    if source == 1
+      assign source_products = lead_slot
     endif
+    for listed_product in source_products
+      assign set_product = listed_product
+      if source == 1
+        assign set_product = lead_product
+      elsif set_product.handle == lead_product.handle
+        continue
+      endif
+      if set_product.handle == blank or candidate_count == card_limit
+        continue
+      endif
+      assign candidate_count = candidate_count | plus: 1
+      if set_product.available and set_product.variants_count > 1 and set_product.variants_count <= 50 and set_product.requires_selling_plan == false
+        assign set_has_select = true
+      endif
+    endfor
   endfor
 -%}
 
@@ -59,207 +90,219 @@
   Prices do not use the product-price and unit-price snippets: every part a change of variant can show has to be
   printed even while hidden, with the data-set-price-* hooks product-set.js writes into.
 {%- endcomment -%}
-{%- for set_product in products -%}
-  {%- liquid
-    # A draft or hidden product stays in the list as an empty drop.
-    if set_product.handle == blank
-      continue
-    endif
-
-    assign panel_count = panel_count | plus: 1
-    assign card_key = id_prefix | append: '-' | append: panel_count
-    assign panel_id = 'OutfitSetPanel-' | append: card_key
-
-    assign is_sold_out = false
-    assign is_link_only = false
-    assign is_sendable = false
-    if set_product.available == false
-      assign is_sold_out = true
-    elsif set_product.variants_count > 50 or set_product.requires_selling_plan
-      assign is_link_only = true
-      assign link_only_count = link_only_count | plus: 1
-    else
-      assign is_sendable = true
-    endif
-
-    assign chosen = set_product.selected_or_first_available_variant
-    assign has_select = false
-    assign select_variants = nil
-    if is_sendable
-      if set_product.variants_count > 1
-        assign has_select = true
-        assign select_variants = set_product.variants
+{%- for source in (1..2) -%}
+  {%- assign source_products = products -%}
+  {%- if source == 1 -%}
+    {%- assign source_products = lead_slot -%}
+  {%- endif -%}
+  {%- for listed_product in source_products -%}
+    {%- liquid
+      assign set_product = listed_product
+      if source == 1
+        assign set_product = lead_product
+      elsif set_product.handle == lead_product.handle
+        continue
       endif
-      unless chosen.available
-        assign available_variants = set_product.variants | where: 'available'
-        assign chosen = available_variants | first
-      endunless
-      assign item_index = item_count
-      assign item_count = item_count | plus: 1
-      if item_index == 0
-        assign form_product = set_product
+      # A draft or hidden product stays in the list as an empty drop.
+      if set_product.handle == blank or panel_count == card_limit
+        continue
       endif
-    elsif is_sold_out
-      assign sold_out_count = sold_out_count | plus: 1
-      if sold_out_names != blank
-        assign sold_out_names = sold_out_names | append: ', '
+
+      assign panel_count = panel_count | plus: 1
+      assign card_key = id_prefix | append: '-' | append: panel_count
+      assign panel_id = 'OutfitSetPanel-' | append: card_key
+
+      assign is_sold_out = false
+      assign is_link_only = false
+      assign is_sendable = false
+      if set_product.available == false
+        assign is_sold_out = true
+      elsif set_product.variants_count > 50 or set_product.requires_selling_plan
+        assign is_link_only = true
+        assign link_only_count = link_only_count | plus: 1
+      else
+        assign is_sendable = true
       endif
-      assign sold_out_names = sold_out_names | append: set_product.title
-    endif
 
-    if fallback_product == blank
-      assign fallback_product = set_product
-    endif
-
-    # The parts a change of variant can show are printed even when the chosen variant hides them.
-    assign is_on_sale = false
-    if chosen.compare_at_price > chosen.price
-      assign is_on_sale = true
-    endif
-    assign may_compare = is_on_sale
-    assign may_have_unit = false
-    if chosen.unit_price_measurement != blank
-      assign may_have_unit = true
-    endif
-
-    # featured_image is blank when the product has only a 3D model or videos: use the preview of its first media.
-    assign set_image = set_product.featured_image | default: set_product.featured_media.preview_image
-  -%}
-
-  {%- capture options_html -%}
-    {%- for variant in select_variants -%}
-      {%- liquid
-        assign option_price = variant.price | money | strip_html
-        assign option_compare = ''
-        if variant.compare_at_price > variant.price
-          assign option_compare = variant.compare_at_price | money | strip_html
-          assign may_compare = true
+      assign chosen = set_product.selected_or_first_available_variant
+      assign has_select = false
+      assign select_variants = nil
+      if is_sendable
+        if set_product.variants_count > 1
+          assign has_select = true
+          assign select_variants = set_product.variants
         endif
-        assign option_unit = ''
-        if variant.unit_price_measurement != blank
-          assign option_unit = variant.unit_price | unit_price_with_measurement: variant.unit_price_measurement | strip_html | strip
-          assign may_have_unit = true
+        unless chosen.available
+          assign available_variants = set_product.variants | where: 'available'
+          assign chosen = available_variants | first
+        endunless
+        assign item_index = item_count
+        assign item_count = item_count | plus: 1
+        if item_index == 0
+          assign form_product = set_product
         endif
-      -%}
-      <option value="{{ variant.id }}" data-price="{{ option_price | escape_once }}" data-compare-price="{{ option_compare | escape_once }}" data-unit-price="{{ option_unit | escape_once }}"{% if variant.id == chosen.id %} selected{% endif %}{% unless variant.available %} disabled{% endunless %}>
-        {%- if set_product.price_varies -%}
-          {%- comment -%}
-            An _html key keeps the entities of the money format (&euro;); t then escapes nothing, so do it here.
-          {%- endcomment -%}
-          {%- assign option_title = variant.title | escape -%}
-          {%- assign option_price_html = option_price | escape_once -%}
-          {{- 'product_set.option_with_price_html' | t: option: option_title, price: option_price_html -}}
-        {%- else -%}
-          {{- variant.title | escape -}}
-        {%- endif -%}
-      </option>
-    {%- endfor -%}
-  {%- endcapture -%}
+      elsif is_sold_out
+        assign sold_out_count = sold_out_count | plus: 1
+        if sold_out_names != blank
+          assign sold_out_names = sold_out_names | append: ', '
+        endif
+        assign sold_out_names = sold_out_names | append: set_product.title
+      endif
 
-  {%- capture panel_html -%}
-    <div class="sn-outfit-set__panel" id="{{ panel_id }}" data-set-item>
-      {%- if set_image != blank -%}
+      if fallback_product == blank
+        assign fallback_product = set_product
+      endif
+
+      # The parts a change of variant can show are printed even when the chosen variant hides them.
+      assign is_on_sale = false
+      if chosen.compare_at_price > chosen.price
+        assign is_on_sale = true
+      endif
+      assign may_compare = is_on_sale
+      assign may_have_unit = false
+      if chosen.unit_price_measurement != blank
+        assign may_have_unit = true
+      endif
+
+      # featured_image is blank when the product has only a 3D model or videos: use the preview of its first media.
+      assign set_image = set_product.featured_image | default: set_product.featured_media.preview_image
+    -%}
+
+    {%- capture options_html -%}
+      {%- for variant in select_variants -%}
         {%- liquid
-          # The 4 by 5 frame crops with cover, so a wider photo needs more source width than the frame is wide.
-          assign crop_percent = set_image.aspect_ratio | times: 125 | ceil | at_least: 100
-          assign desktop_width = frame_width | times: crop_percent | divided_by: 100
-          assign tablet_width = 30 | times: crop_percent | divided_by: 100
-          assign phone_width = 60 | times: crop_percent | divided_by: 100
-          assign image_sizes = '(min-width: ' | append: settings.page_width | append: 'px) ' | append: desktop_width | append: 'px, (min-width: 48em) ' | append: tablet_width | append: 'vw, ' | append: phone_width | append: 'vw'
+          assign option_price = variant.price | money | strip_html
+          assign option_compare = ''
+          if variant.compare_at_price > variant.price
+            assign option_compare = variant.compare_at_price | money | strip_html
+            assign may_compare = true
+          endif
+          assign option_unit = ''
+          if variant.unit_price_measurement != blank
+            assign option_unit = variant.unit_price | unit_price_with_measurement: variant.unit_price_measurement | strip_html | strip
+            assign may_have_unit = true
+          endif
         -%}
-        <div class="sn-outfit-set__media">
-          {{- set_image | image_url: width: 1500 | image_tag: class: 'sn-outfit-set__image', alt: '', widths: '180, 240, 360, 480, 550, 750, 900, 1100, 1500', sizes: image_sizes, loading: 'lazy' -}}
-        </div>
-        {%- if has_quick_view -%}
-          <a class="sn-outfit-set__quick-view" href="{{ set_product.url }}" data-quick-view aria-label="{{ 'product_card.quick_view_named' | t: product: set_product.title }}">
-            {%- render 'icon', name: quick_view_icon -%}
-          </a>
-        {%- endif -%}
-      {%- endif -%}
-      <a class="sn-outfit-set__title" href="{{ set_product.url }}">{{ set_product.title | escape }}</a>
+        <option value="{{ variant.id }}" data-price="{{ option_price | escape_once }}" data-compare-price="{{ option_compare | escape_once }}" data-unit-price="{{ option_unit | escape_once }}"{% if variant.id == chosen.id %} selected{% endif %}{% unless variant.available %} disabled{% endunless %}>
+          {%- if set_product.price_varies -%}
+            {%- comment -%}
+              An _html key keeps the entities of the money format (&euro;); t then escapes nothing, so do it here.
+            {%- endcomment -%}
+            {%- assign option_title = variant.title | escape -%}
+            {%- assign option_price_html = option_price | escape_once -%}
+            {{- 'product_set.option_with_price_html' | t: option: option_title, price: option_price_html -}}
+          {%- else -%}
+            {{- variant.title | escape -}}
+          {%- endif -%}
+        </option>
+      {%- endfor -%}
+    {%- endcapture -%}
 
-      <span class="sn-outfit-set__price" data-set-price>
-        {%- if may_compare -%}
-          <span class="visually-hidden" data-set-sale-label{% unless is_on_sale %} hidden{% endunless %}>{{ 'products.product.sale_price' | t }}</span>
+    {%- capture panel_html -%}
+      <div class="sn-outfit-set__panel" id="{{ panel_id }}" data-set-item>
+        {%- if set_image != blank -%}
+          {%- liquid
+            # The 4 by 5 frame crops with cover, so a wider photo needs more source width than the frame is wide.
+            assign crop_percent = set_image.aspect_ratio | times: 125 | ceil | at_least: 100
+            assign desktop_width = frame_widths[0] | times: crop_percent | divided_by: 100
+            assign tablet_width = frame_widths[1] | times: crop_percent | divided_by: 100
+            assign phone_width = frame_widths[2] | times: crop_percent | divided_by: 100
+            assign photo_sizes = '(min-width: ' | append: settings.page_width | append: 'px) ' | append: desktop_width | append: 'px, (min-width: 48em) ' | append: tablet_width | append: 'vw, ' | append: phone_width | append: 'vw'
+          -%}
+          <div class="sn-outfit-set__media">
+            {{- set_image | image_url: width: 1500 | image_tag: class: 'sn-outfit-set__image', alt: '', widths: '180, 240, 360, 480, 550, 750, 900, 1100, 1500', sizes: photo_sizes, loading: 'lazy' -}}
+          </div>
+          {%- if has_quick_view -%}
+            <a class="sn-outfit-set__quick-view" href="{{ set_product.url }}" data-quick-view aria-label="{{ 'product_card.quick_view_named' | t: product: set_product.title }}">
+              {%- render 'icon', name: quick_view_icon -%}
+            </a>
+          {%- endif -%}
         {%- endif -%}
-        <span class="sn-outfit-set__price-current" data-set-price-current>{{ chosen.price | default: set_product.price | money }}</span>
-        {%- if may_compare -%}
-          <span class="sn-outfit-set__price-was" data-set-price-compare{% unless is_on_sale %} hidden{% endunless %}>
-            <span class="visually-hidden">{{ 'products.product.regular_price' | t }}</span>
-            <s class="sn-outfit-set__price-compare" data-set-price-compare-value>
-              {%- if is_on_sale -%}
-                {{- chosen.compare_at_price | money -}}
-              {%- endif -%}
-            </s>
-          </span>
-        {%- endif -%}
-        {%- if may_have_unit -%}
-          <span class="sn-outfit-set__unit body-xs" data-set-price-unit{% if chosen.unit_price_measurement == blank %} hidden{% endif %}>
-            <span class="visually-hidden">{{ 'products.product.unit_price' | t }}</span>
-            <span data-set-price-unit-value>
-              {%- if chosen.unit_price_measurement != blank -%}
-                {{- chosen.unit_price | unit_price_with_measurement: chosen.unit_price_measurement -}}
-              {%- endif -%}
+        <a class="sn-outfit-set__title" href="{{ set_product.url }}">{{ set_product.title | escape }}</a>
+
+        <span class="sn-outfit-set__price" data-set-price>
+          {%- if may_compare -%}
+            <span class="visually-hidden" data-set-sale-label{% unless is_on_sale %} hidden{% endunless %}>{{ 'products.product.sale_price' | t }}</span>
+          {%- endif -%}
+          <span class="sn-outfit-set__price-current" data-set-price-current>{{ chosen.price | default: set_product.price | money }}</span>
+          {%- if may_compare -%}
+            <span class="sn-outfit-set__price-was" data-set-price-compare{% unless is_on_sale %} hidden{% endunless %}>
+              <span class="visually-hidden">{{ 'products.product.regular_price' | t }}</span>
+              <s class="sn-outfit-set__price-compare" data-set-price-compare-value>
+                {%- if is_on_sale -%}
+                  {{- chosen.compare_at_price | money -}}
+                {%- endif -%}
+              </s>
             </span>
-          </span>
-        {%- endif -%}
-      </span>
-
-      {%- if has_select -%}
-        {%- liquid
-          assign select_id = 'OutfitSetSelect-' | append: card_key
-          assign option_names = set_product.options | join: ', '
-        -%}
-        <label class="visually-hidden" for="{{ select_id }}">{{ 'product_set.options_label' | t: product: set_product.title, options: option_names }}</label>
-        <span class="sn-outfit-set__field">
-          <select class="sn-outfit-set__select" id="{{ select_id }}" name="items[{{ item_index }}][id]">
-            {{- options_html -}}
-          </select>
-          {%- render 'icon', name: 'chevron-down', class: 'sn-outfit-set__chevron' -%}
+          {%- endif -%}
+          {%- if may_have_unit -%}
+            <span class="sn-outfit-set__unit body-xs" data-set-price-unit{% if chosen.unit_price_measurement == blank %} hidden{% endif %}>
+              <span class="visually-hidden">{{ 'products.product.unit_price' | t }}</span>
+              <span data-set-price-unit-value>
+                {%- if chosen.unit_price_measurement != blank -%}
+                  {{- chosen.unit_price | unit_price_with_measurement: chosen.unit_price_measurement -}}
+                {%- endif -%}
+              </span>
+            </span>
+          {%- endif -%}
         </span>
-      {%- elsif is_sendable -%}
-        <input type="hidden" name="items[{{ item_index }}][id]" value="{{ chosen.id }}">
-      {%- endif -%}
-      {%- if is_sendable -%}
-        <input type="hidden" name="items[{{ item_index }}][quantity]" value="1">
-      {%- endif -%}
 
-      {%- capture note_html -%}
-        {%- if is_sold_out -%}
-          <span class="sn-outfit-set__sold-out">{{ 'products.product.sold_out' | t }}</span>
-        {%- elsif is_link_only -%}
-          <a class="sn-outfit-set__choose" href="{{ set_product.url }}">
-            {{- 'product_set.choose_options' | t -}}
-            <span class="visually-hidden"> {{ set_product.title | escape }}</span>
-          </a>
+        {%- if has_select -%}
+          {%- liquid
+            assign select_id = 'OutfitSetSelect-' | append: card_key
+            assign option_names = set_product.options | join: ', '
+          -%}
+          <label class="visually-hidden" for="{{ select_id }}">{{ 'product_set.options_label' | t: product: set_product.title, options: option_names }}</label>
+          <span class="sn-outfit-set__field">
+            <select class="sn-outfit-set__select" id="{{ select_id }}" name="items[{{ item_index }}][id]">
+              {{- options_html -}}
+            </select>
+            {%- render 'icon', name: 'chevron-down', class: 'sn-outfit-set__chevron' -%}
+          </span>
+        {%- elsif is_sendable -%}
+          <input type="hidden" name="items[{{ item_index }}][id]" value="{{ chosen.id }}">
         {%- endif -%}
-      {%- endcapture -%}
-      {%- if set_has_select and has_select == false -%}
-        <span class="sn-outfit-set__field sn-outfit-set__field--empty">{{ note_html }}</span>
-      {%- else -%}
-        {{- note_html -}}
-      {%- endif -%}
-    </div>
-  {%- endcapture -%}
+        {%- if is_sendable -%}
+          <input type="hidden" name="items[{{ item_index }}][quantity]" value="1">
+        {%- endif -%}
 
-  {%- capture tab_html -%}
-    <a class="sn-outfit-set__tab" id="OutfitSetTab-{{ card_key }}" href="{{ set_product.url }}" data-panel="{{ panel_id }}">
-      {%- if set_image != blank -%}
-        {%- liquid
-          # The 80 by 100 box crops with cover, so a wide image is drawn wider than the box.
-          assign thumb_width = set_image.aspect_ratio | times: 100 | ceil | at_least: 80
-          assign thumb_sizes = thumb_width | append: 'px'
-        -%}
-        {{- set_image | image_url: width: 480 | image_tag: class: 'sn-outfit-set__thumb', alt: '', widths: '80, 120, 160, 240, 320, 480', sizes: thumb_sizes, loading: 'lazy' -}}
-      {%- endif -%}
-      <span class="visually-hidden">{{ set_product.title | escape }}</span>
-    </a>
-  {%- endcapture -%}
+        {%- capture note_html -%}
+          {%- if is_sold_out -%}
+            <span class="sn-outfit-set__sold-out">{{ 'products.product.sold_out' | t }}</span>
+          {%- elsif is_link_only -%}
+            <a class="sn-outfit-set__choose" href="{{ set_product.url }}">
+              {{- 'product_set.choose_options' | t -}}
+              <span class="visually-hidden"> {{ set_product.title | escape }}</span>
+            </a>
+          {%- endif -%}
+        {%- endcapture -%}
+        {%- if set_has_select and has_select == false -%}
+          <span class="sn-outfit-set__field sn-outfit-set__field--empty">{{ note_html }}</span>
+        {%- else -%}
+          {{- note_html -}}
+        {%- endif -%}
+      </div>
+    {%- endcapture -%}
 
-  {%- liquid
-    assign panels_html = panels_html | append: panel_html
-    assign tabs_html = tabs_html | append: tab_html
-  -%}
+    {%- capture tab_html -%}
+      <a class="sn-outfit-set__tab" id="OutfitSetTab-{{ card_key }}" href="{{ set_product.url }}" data-panel="{{ panel_id }}">
+        {%- if set_image != blank -%}
+          {%- liquid
+            # The 80 by 100 box crops with cover, so a wide image is drawn wider than the box.
+            assign thumb_width = set_image.aspect_ratio | times: 100 | ceil | at_least: 80
+            assign thumb_sizes = thumb_width | append: 'px'
+          -%}
+          {{- set_image | image_url: width: 480 | image_tag: class: 'sn-outfit-set__thumb', alt: '', widths: '80, 120, 160, 240, 320, 480', sizes: thumb_sizes, loading: 'lazy' -}}
+        {%- endif -%}
+        <span class="visually-hidden">{{ set_product.title | escape }}</span>
+      </a>
+    {%- endcapture -%}
+
+    {%- liquid
+      assign panels_html = panels_html | append: panel_html
+      assign tabs_html = tabs_html | append: tab_html
+    -%}
+  {%- endfor -%}
 {%- endfor -%}
 
 {%- liquid
@@ -338,11 +381,9 @@
   .sn-outfit-set[data-upgraded] .sn-outfit-set__panel: the same cell without the media query, for browsers that have
   inert but not the scripting media feature (Safari 16, Chrome before 120): stacked, the hidden cards leave a gap.
   .sn-outfit-set__media: 64cqi, which the sizes attribute is computed for; a thumbnail is narrower, so it fills its tab.
-  Public knob --stf-sn-outfit-set-media-background (default the secondary scheme background): the card, the thumbnails and
-  the select share it, so photos on that ground show no edge.
-  Public knob --stf-sn-outfit-set-media-color (default the scheme's own text colours): everything drawn on that ground
-  reads it, text, icons, focus rings and the underline of the chosen thumbnail. currentcolor as a fallback of color
-  keeps the inherited one.
+  .sn-outfit-set__panel, __tab, __select: the product photo ground of the colour scheme (css-variables), which they share
+  so that photos on that ground show no edge; everything drawn on it takes the text colour made for it: text, icons,
+  focus rings and the underline of the chosen thumbnail.
   .sn-outfit-set__quick-view: under 48em quick view does not open, so the lens is not shown (as on the product card). It
   keeps its place in the tab order while transparent; touch screens cannot hover, so there it always shows. It sits at the
   end edge of the card, level with the foot of the photo: without subgrid pulled up by its own height and the card's gap, so
@@ -382,6 +423,8 @@
   too and gets no bar, which would grow it.
   .sn-outfit-set__submit: two classes beat .button; 44px also when the theme's button size is 40px.
   .sn-outfit-set__status: "Adding" and the empty state take no room but stay rendered, because it is a live region.
+  .sn-outfit-set__status (transition-property: none): product-set.js measures it and scrolls it into view as soon as a
+  result is written. Reduced motion (base.css) gives every change a 0.01ms transition, so it would measure the 1px box.
   A result sticks above the bottom of the screen and the buy bar (--stf-sticky-buy-space, sticky-buy.liquid).
 {% endcomment %}
 {%- stylesheet -%}
@@ -407,12 +450,12 @@
   .sn-outfit-set__panel,
   .sn-outfit-set__tab,
   .sn-outfit-set__select {
-    background-color: var(--stf-sn-outfit-set-media-background, var(--stf-scheme-bg-secondary));
+    background-color: var(--stf-scheme-product-photo-bg);
   }
 
   .sn-outfit-set__panel,
   .sn-outfit-set__tab {
-    color: var(--stf-sn-outfit-set-media-color, currentcolor);
+    color: var(--stf-scheme-product-photo-text);
   }
 
   .sn-outfit-set__title,
@@ -420,7 +463,7 @@
   .sn-outfit-set__select,
   .sn-outfit-set__quick-view {
     &:focus-visible {
-      outline-color: var(--stf-sn-outfit-set-media-color, var(--stf-scheme-text));
+      outline-color: var(--stf-scheme-product-photo-text);
     }
   }
 
@@ -466,11 +509,11 @@
     margin-inline-end: calc(-1 * var(--stf-space-4));
     border: var(--stf-border-thin) solid transparent;
     border-radius: var(--stf-radius-full);
-    color: var(--stf-sn-outfit-set-media-color, var(--stf-scheme-text));
-    background-image: radial-gradient(closest-side, var(--stf-sn-outfit-set-media-background, var(--stf-scheme-bg-secondary)) 55%, transparent 80%);
+    color: var(--stf-scheme-product-photo-text);
+    background-image: radial-gradient(closest-side, var(--stf-scheme-product-photo-bg) 55%, transparent 80%);
 
     &:focus-visible {
-      box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-sn-outfit-set-media-background, var(--stf-scheme-bg-secondary));
+      box-shadow: 0 0 0 calc(var(--stf-border-bold) * 2) var(--stf-scheme-product-photo-bg);
     }
   }
 
@@ -480,6 +523,11 @@
   .sn-outfit-set__submit,
   .sn-outfit-set__tab {
     scroll-margin-block-end: calc(var(--stf-size-148) + var(--stf-sticky-buy-space, 0px));
+  }
+
+  .sn-outfit-set__status {
+    transition-property: none;
+    scroll-margin-block-end: var(--stf-sticky-buy-space, 0px);
   }
 
   .sn-outfit-set__title,
@@ -505,7 +553,7 @@
   .sn-outfit-set__price-was,
   .sn-outfit-set__unit,
   .sn-outfit-set__sold-out {
-    color: var(--stf-sn-outfit-set-media-color, var(--stf-scheme-text-secondary));
+    color: var(--stf-scheme-product-photo-text);
   }
 
   .sn-outfit-set__select,
@@ -631,7 +679,7 @@
 
   @media (min-width: 48em) {
     .sn-outfit-set__stage {
-      min-height: calc(125cqi - var(--stf-size-60));
+      min-height: var(--stf-sn-outfit-set-stage-min-height, calc(125cqi - var(--stf-size-60)));
     }
   }
 

@@ -1,5 +1,4 @@
 {%- liquid
-  assign drawer_scheme = section.settings.color_scheme.id
   assign popular_menu = section.settings.popular_searches_menu
   assign featured_list = section.settings.featured_products
   assign popular_title = section.settings.popular_searches_title
@@ -69,7 +68,6 @@
     title: search_title,
     title_hidden: true,
     variant: 'drawer-top',
-    scheme: drawer_scheme,
     header: drawer_header,
     content: drawer_body
   -%}
@@ -406,12 +404,6 @@
 {
   "name": "t:search_drawer.name",
   "settings": [
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:search_drawer.settings.color_scheme.label",
-      "default": "scheme-1"
-    },
     {
       "type": "header",
       "content": "t:search_drawer.settings.empty_header.content",

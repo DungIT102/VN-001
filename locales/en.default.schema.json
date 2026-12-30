@@ -56,7 +56,6 @@
   "main_product": {
     "name": "Product page",
     "settings": {
-      "color_scheme": { "label": "Color scheme" },
       "media_layout": {
         "label": "Product image layout",
         "info": "The two-column grid shows on tablets and computers. Phones always swipe through the images.",
@@ -178,12 +177,29 @@
     "name": "Collapsible section",
     "settings": {
       "heading": { "label": "Heading", "default": "Details" },
+      "content_source": {
+        "label": "Content source",
+        "info": "Choices other than Text below come from each product: edit them under Metafields on the product page in your admin. Shared entries, such as care instructions, are edited in Content > Metaobjects. A product with nothing to show hides the section.",
+        "options": {
+          "custom": "Text below",
+          "designer_note": "Designer note",
+          "care": "Care instructions",
+          "shipping_returns": "Shipping and returns",
+          "size_fit": "Size and fit"
+        }
+      },
       "content": {
         "label": "Content",
-        "info": "The section is hidden when the heading or content is empty.",
+        "info": "The section is hidden when the heading or content is empty. With Shipping and returns, this text shows only for products that have no shipping and returns entry.",
         "default": "<p>Add details about this product here.</p>"
       },
       "open_by_default": { "label": "Open when the page loads" }
+    },
+    "presets": {
+      "designer_note": "Designer note",
+      "care": "Care instructions",
+      "shipping_returns": "Shipping & returns",
+      "size_fit": "Size & fit guide"
     }
   },
   "product_videos": {
@@ -222,7 +238,6 @@
   "search_drawer": {
     "name": "Search drawer",
     "settings": {
-      "color_scheme": { "label": "Color scheme" },
       "empty_header": {
         "content": "Empty search",
         "info": "Shown when the customer has not entered a search term yet."
@@ -239,7 +254,6 @@
   "newsletter_popup": {
     "name": "Newsletter popup",
     "settings": {
-      "color_scheme": { "label": "Color scheme" },
       "behavior_header": { "content": "Behavior" },
       "delay": {
         "label": "Delay until the popup appears",
@@ -328,7 +342,6 @@
   "product_recommendations": {
     "name": "Product recommendations",
     "settings": {
-      "color_scheme": { "label": "Color scheme" },
       "products_to_show": {
         "label": "Number of products",
         "info": "Suggestions are chosen by Shopify. To pick them yourself, use the Search & Discovery app."
@@ -373,14 +386,12 @@
         "label": "Heading position",
         "info": "Beside places the heading on the left on large screens. Add text, or a link and its label, to use it.",
         "options": { "above": "Above the collections", "beside": "Beside the collections" }
-      },
-      "color_scheme": { "label": "Color scheme" }
+      }
     }
   },
   "main_collection": {
     "name": "Collection products",
     "settings": {
-      "color_scheme": { "label": "Color scheme" },
       "header_grid": { "content": "Product grid" },
       "products_per_page": { "label": "Products per page" },
       "columns_desktop": { "label": "Columns on large screens" },
@@ -433,7 +444,7 @@
       },
       "transparent_header": {
         "label": "Transparent header",
-        "info": "Applies with an image, when this section is first on the page and uses a color scheme with light text. Dark-text schemes keep a solid header so it stays readable."
+        "info": "Applies with an image, when this section is first on the page and the Sections color scheme has light text. Otherwise the header stays solid so it stays readable."
       },
       "content_header": { "content": "Text" },
       "show_description": { "label": "Show collection description" },
@@ -446,11 +457,6 @@
         }
       },
       "content_position": { "label": "Text position" },
-      "overlay_header": { "content": "Colors" },
-      "color_scheme": {
-        "label": "Background image scheme",
-        "info": "Sets text color. On images, a dark or light overlay keeps text readable."
-      },
       "nav_header": { "content": "Quick navigation" },
       "menu": {
         "label": "Menu",
@@ -488,10 +494,6 @@
       "transparent_header": {
         "label": "Transparent header",
         "info": "Only works when this is the first section on the page."
-      },
-      "background": {
-        "label": "Background color",
-        "info": "Leave blank to use the color scheme background."
       }
     },
     "presets": { "banner": "Banner" }
@@ -530,7 +532,6 @@
       "content_position_desktop": { "label": "Content position (desktop)" },
       "content_position_mobile": { "label": "Content position (mobile)" },
       "overlay_header": { "content": "Overlay" },
-      "overlay_color": { "label": "Overlay color" },
       "overlay_opacity": {
         "label": "Overlay opacity",
         "info": "Keep at 60% or higher on light images so text stays readable."
@@ -772,7 +773,6 @@
       "show_country_name": { "label": "Show country name" },
       "show_country_flag": { "label": "Show country flag" },
       "show_language_selector": { "label": "Show language selector" },
-      "transparent_text": { "label": "Text" },
       "transparent_logo": {
         "label": "Logo image",
         "info": "Shown on a transparent header instead of the main logo. Uses the same dimensions as the main logo. Shown only when a main logo image is set."
@@ -950,10 +950,6 @@
         "label": "Shape",
         "info": "Wide trims the top and bottom on large screens and the sides on phones, including captions. Original keeps the most of the picture. Large screens limit the height, so Square looks wider there.",
         "options": { "original": "Original", "wide": "Wide", "square": "Square" }
-      },
-      "play_hover_color": {
-        "label": "Play button color on hover",
-        "info": "The play button takes this color when the mouse is over the video. Its icon is white, or black on a light color."
       }
     }
   },
@@ -986,60 +982,31 @@
   "shoppable_gallery": {
     "name": "Shoppable gallery",
     "settings": {
-      "columns_desktop": {
-        "label": "Images per row on desktop",
-        "info": "Phones show one image and part of the next. With 5, medium screens show 4.",
-        "options": { "three": "3", "four": "4", "five": "5" }
+      "best_sellers": {
+        "label": "Best sellers collection",
+        "info": "Shows up to 4 best-selling outfits. Choose a collection sorted by \"Best selling\", or leave empty if your store has no orders yet. Your theme cannot see product views or searches. Only the first 50 products are checked, and each one needs products in its \"Style it with\" field."
       },
-      "image_shape": {
-        "label": "Image shape",
-        "options": { "portrait": "Portrait", "square": "Square" }
+      "default_looks": {
+        "label": "Default looks (up to 4)",
+        "info": "Shown when no collection is chosen, or when it has fewer than 4 outfits. Each product needs a \"Style it with\" list. Pictures, videos and products come from its Lifestyle avatar, See it in action videos and Style it with fields."
       }
     },
-    "presets": { "heading": "Shop our favorite looks" },
-    "image_block": {
-      "name": "Gallery image",
-      "settings": {
-        "image": {
-          "label": "Image",
-          "info": "With a video, this is its cover. Leave empty to use a picture from the video."
-        },
-        "video": {
-          "label": "Video",
-          "info": "Optional. Plays without sound when the mouse is over it, and in the window that opens on click. Needs at least one product."
-        },
-        "mobile_video": {
-          "label": "Video for phones",
-          "info": "Upload a 720p version to save data: Shopify sends the file at the size you upload. Leave empty to show the main video on phones too."
-        },
-        "products": {
-          "label": "Products in this image",
-          "info": "With two or more, or with a video, clicking the image opens a window. With one and no video, it goes to the product. Two or more also show their number on the image."
-        }
-      }
-    }
+    "presets": { "heading": "Shop our favorite looks" }
   },
   "outfits": {
     "name": "Outfits",
-    "settings": {
-      "image_side": {
-        "label": "Image side",
-        "info": "Large screens only. On phones, the image sits above the products.",
-        "options": { "left": "Left", "right": "Right" }
-      },
-      "product_background": {
-        "label": "Background behind product photos",
-        "info": "Match the background of your product photos so their edges don't show. Leave empty to use the color scheme."
-      }
-    },
     "presets": { "heading": "New outfits" }
   },
   "outfit": {
-    "name": "Outfit",
+    "name": "Lifestyle",
     "settings": {
-      "title": { "label": "Outfit name", "info": "Shown on the tab. Left empty, it is called Look 1, Look 2 and so on." },
-      "image": { "label": "Image" },
-      "products": { "label": "Products", "info": "Shoppers can add them all to the cart at once." }
+      "collection": {
+        "label": "Collection",
+        "info": "The tab takes the collection's name. Shows the first 3 products, in the collection's order, that have a \"Style it with\" product. Only the first 50 products are checked."
+      },
+      "fields_help": {
+        "content": "Fill in Lifestyle avatar and Style it with on each product page, under Metafields."
+      }
     }
   },
   "contact_form": {
@@ -1262,6 +1229,9 @@
     "style": "Style",
     "enable_page_transition": "Enable page transition",
     "reveal_sections_on_scroll": "Reveal sections on scroll",
+    "sections_color_scheme": "Sections color scheme",
+    "video_play": "Video play button (on hover)",
+    "product_photo_background": "Product photo background",
     "header_color_scheme": "Header color scheme",
     "announcement_color_scheme": "Announcement bar color scheme",
     "countdown_color_scheme": "Countdown timer color scheme",
@@ -1417,6 +1387,9 @@
     "button_spacing_lg_32px": "LG (32px)"
   },
   "info": {
+    "slideshow_color_scheme": "Also sets the text color of the transparent header.",
+    "applies_to_content_sections": "Used by most page sections. The header, footer, slideshow, popups and drawers have their own settings.",
+    "match_product_photo_background": "Match the background of your product photos, so their edges do not show.",
     "play_videos_with_sound": "For product videos. Videos that start on their own, including those in the window of a look, are always muted.",
     "page_width": "Sets the maximum content width on product pages, the collection list page and the announcement bar.",
     "image_on_hover": "Second image swaps in on hover. Hover zones show up to 5 images as the pointer moves across.",

@@ -1,6 +1,9 @@
 {%- doc -%}
-  One collapsible section of product information, for example care or shipping. The content setting can be connected to a metafield.
-  Nothing is printed without a heading or when the content has no text.
+  One collapsible section of product information, for example care or shipping.
+  The content source setting picks the text typed in the block (which can be connected to a metafield) or data stored on the product.
+  Shipping and returns falls back to the typed text when the product has none.
+  Nothing is printed without a heading or when there is no text to show.
+  Needs closest.product from the caller (falls back to the global product).
 
   @example
   {%- content_for 'blocks', closest.product: product -%}
@@ -8,16 +11,56 @@
 
 {%- liquid
   assign accordion_heading = block.settings.heading
-  assign accordion_content = block.settings.content
-  assign accordion_content_text = accordion_content | strip_html | strip
+  assign accordion_source = block.settings.content_source
+  assign accordion_product = closest.product | default: product
+  assign uses_typed_content = false
+  assign source_field = nil
+  assign accordion_body = ''
+
+  # an unpublished or deleted entry is nil, so its fields are nil too
+  case accordion_source
+    when 'designer_note'
+      assign source_field = accordion_product.metafields.custom.designer_note
+    when 'care'
+      assign care_guide = accordion_product.metafields.custom.care_guide.value
+      assign source_field = care_guide.instructions
+    when 'shipping_returns'
+      assign shipping_guide = accordion_product.metafields.custom.shipping_returns.value
+      assign source_field = shipping_guide.content
+    when 'size_fit'
+      capture accordion_body
+        render 'product-size-fit', product: accordion_product
+      endcapture
+    else
+      assign uses_typed_content = true
+  endcase
+
+  if source_field.value != blank
+    assign source_markup = source_field | metafield_tag
+    capture accordion_body
+      render 'safe-rich-text', content: source_markup
+    endcapture
+  endif
+  assign accordion_text = accordion_body | strip_html | strip
+
+  if accordion_source == 'shipping_returns' and accordion_text == blank
+    assign uses_typed_content = true
+  endif
+
+  if uses_typed_content
+    capture accordion_body
+      render 'safe-rich-text', content: block.settings.content
+    endcapture
+    assign accordion_text = block.settings.content | strip_html | strip
+  endif
 -%}
 
-{%- if accordion_heading != blank and accordion_content_text != blank -%}
+{%- if accordion_heading != blank and accordion_text != blank -%}
   <details class="product-accordion" id="ProductAccordion-{{ block.id }}" {% if block.settings.open_by_default %}open{% endif %} {{ block.shopify_attributes }}>
     <summary class="product-accordion__summary">
       <h2 class="product-accordion__title">{{ accordion_heading | escape }}</h2>
     </summary>
-    <div class="product-accordion__content">{% render 'safe-rich-text', content: accordion_content %}</div>
+    <div class="product-accordion__content">{{ accordion_body }}</div>
   </details>
 {%- endif -%}
 
@@ -29,6 +72,7 @@
   - .product-accordion__content > :first-child:has(a): a short link on the first line sits too close to the summary above, which is a target too
   - .product-accordion__title: an h2 for the outline, styled as a small label, so the heading preset is replaced
   - .product-accordion__content: merchant rich text; base.css removes all margins, so paragraphs and lists get their rhythm back here; headings typed there must not outsize the section title
+  - .product-accordion__content > div: rich text read from a metafield sits in a wrapper div, so its children get the same rhythm and first link spacing as typed text
   - @media .product-accordion: looser rhythm from the two column layout up
 {% endcomment %}
 {%- stylesheet -%}
@@ -89,11 +133,13 @@
     line-height: var(--stf-lh-md);
     overflow-wrap: anywhere;
 
-    & > * + * {
+    & > * + *,
+    & > :where(div) > * + * {
       margin-block-start: var(--stf-space-12);
     }
 
-    & > :where(:first-child:has(a)) {
+    & > :where(:first-child:not(div):has(a)),
+    & > :where(div:first-child) > :where(:first-child:has(a)) {
       margin-block-start: var(--stf-space-4);
     }
 
@@ -131,11 +177,26 @@
       "default": "t:product_accordion.settings.heading.default"
     },
     {
+      "type": "select",
+      "id": "content_source",
+      "label": "t:product_accordion.settings.content_source.label",
+      "info": "t:product_accordion.settings.content_source.info",
+      "options": [
+        { "value": "custom", "label": "t:product_accordion.settings.content_source.options.custom" },
+        { "value": "designer_note", "label": "t:product_accordion.settings.content_source.options.designer_note" },
+        { "value": "care", "label": "t:product_accordion.settings.content_source.options.care" },
+        { "value": "shipping_returns", "label": "t:product_accordion.settings.content_source.options.shipping_returns" },
+        { "value": "size_fit", "label": "t:product_accordion.settings.content_source.options.size_fit" }
+      ],
+      "default": "custom"
+    },
+    {
       "type": "richtext",
       "id": "content",
       "label": "t:product_accordion.settings.content.label",
       "info": "t:product_accordion.settings.content.info",
-      "default": "t:product_accordion.settings.content.default"
+      "default": "t:product_accordion.settings.content.default",
+      "visible_if": "{{ block.settings.content_source == 'custom' or block.settings.content_source == 'shipping_returns' }}"
     },
     {
       "type": "checkbox",
@@ -147,6 +208,35 @@
   "presets": [
     {
       "name": "t:product_accordion.name"
+    },
+    {
+      "name": "t:product_accordion.presets.designer_note",
+      "settings": {
+        "heading": "t:product_accordion.presets.designer_note",
+        "content_source": "designer_note"
+      }
+    },
+    {
+      "name": "t:product_accordion.presets.care",
+      "settings": {
+        "heading": "t:product_accordion.presets.care",
+        "content_source": "care"
+      }
+    },
+    {
+      "name": "t:product_accordion.presets.shipping_returns",
+      "settings": {
+        "heading": "t:product_accordion.presets.shipping_returns",
+        "content_source": "shipping_returns",
+        "content": ""
+      }
+    },
+    {
+      "name": "t:product_accordion.presets.size_fit",
+      "settings": {
+        "heading": "t:product_accordion.presets.size_fit",
+        "content_source": "size_fit"
+      }
     }
   ]
 }
