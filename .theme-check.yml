@@ -1,5 +1,0 @@
-# Bỏ qua thư mục tài liệu tham khảo thiết kế (không phải file theme)
-ignore:
-  - Sources/**
-  - tools/**
-  - docs/**
