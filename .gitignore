@@ -1,25 +1,10 @@
 package.json
 /sources
 
-# Quy trình agent: commit CLAUDE.md, .claude/ (phương án A, người dùng chốt 2026-12-06; docs/handoff.md §3)
-/.claude/settings.local.json
-/.claude/path-guard.off
-
-# tools/: chỉ commit package*.json và script tools/qa (không phiên đăng nhập, trạng thái, ảnh, node_modules)
-/tools/*
-!/tools/package.json
-!/tools/package-lock.json
-!/tools/qa/
-/tools/qa/.auth/
-/tools/qa/.state/
-/tools/qa/*.png
-/tools/qa/*.json
-
-# Sổ làm việc cục bộ (CLAUDE.md mục 11): docs/progress.md và docs/codebase-map.md nay được commit (phương án A)
-docs/reports/
-docs/perf/
-docs/tasks/_roadmap.md
-docs/tasks/_roadmap-*.md
+# Thư mục làm việc nội bộ: không đưa lên nhánh nộp. Nhánh dev vẫn theo dõi ba thư mục này.
+/.claude/
+/docs/
+/tools/
 
 # Fixture và section kiểm thử tạm (CLAUDE.md mục 14)
 templates/index.qa*.json
